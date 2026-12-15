@@ -2,12 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Arrow 2.3.0, Gradle with --offline). The runs
-are listed in brief/retrofit/fp-07.md. The isometric scene of part 2 is in brief/gen/iso/fp-07.js.
+are listed in brief/retrofit/fp-07.md.
 """
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, figure
 
 UNIT = "l07"
 SRC = "labs/functional/src"
@@ -148,12 +148,30 @@ Look at `Err<E>`. It is an `Outcome<E, Nothing>`. `Nothing` is a type with no va
 Java has no `Nothing`, and no `out` on a type. So its branch makes a new `Err` each time. If you give `err` back, javac says `incompatible types`.
 
 Next action: run the box below, and write the names of the steps first."""
-ISO1 = iso("fp-07", "line")   # the scene is in brief/gen/iso/fp-07.js
-FIG1 = figure("A failed dough does not go to the oven: its note goes straight to the end",
-              "The cook has two ways out. At the end, you get a loaf or a note, and you must read which one it is.",
-              ISO1["svg"], ISO1["phone"],
-              "The cook is the step `mix`, the oven is `bake`, and the note is `Err`. From the run of `Outcome` with 500 g and with 5,000 g.",
-              legend=ISO1["legend"])
+def fig1(wide):
+    label = ("A flow with two tracks. Track Ok: check, mix, bake, and Ok with the value LOAF FROM DOUGH. Track Err: with 5,000 grams, mix gives Err with BowlTooSmall. "
+             "This error goes past bake to the end, with no change, and bake does not run.")
+    if wide:
+        s = Svg(700, 164, label)
+        for x, t in ((10, "check"), (177, "mix"), (344, "bake")):
+            s.card(x, 8, 116, 50, t, "sky").line(x + 123, 33, x + 160, 33, "ln", True)
+        s.card(511, 8, 179, 50, "Ok", "mint", sub="LOAF FROM DOUGH")
+        s.line(235, 65, 235, 99, "ln", True).text(248, 87, "5,000 g", "cap", "start")
+        s.card(160, 106, 150, 50, "Err", "acc", sub="BowlTooSmall").line(317, 131, 504, 131, "ln", True)
+        s.card(511, 106, 179, 50, "the same Err", "bad", sub="bake did not run")
+        return s.svg()
+    s = Svg(340, 294, label)
+    for y, t in ((4, "check"), (84, "mix"), (164, "bake")):
+        s.card(10, y, 158, 50, t, "sky").line(89, y + 56, 89, y + 73, "ln", True)
+    s.card(10, 240, 158, 50, "Ok", "mint", sub="LOAF FROM DOUGH")
+    s.line(173, 109, 190, 109, "ln", True).text(262, 76, "with 5,000 g", "cap sm")
+    s.card(194, 84, 136, 50, "Err", "acc", sub="BowlTooSmall").line(262, 141, 262, 233, "ln", True)
+    s.card(194, 240, 136, 50, "the same Err", "bad", sub="bake did not run")
+    return s.svg()
+FIG1 = figure("After the first error, no later step runs",
+              "The steps of `makeLoaf` on two tracks: one for success, and one for failure. With 500 g, the batter stays on the first track. With 5,000 g, it changes to the second one at `mix`.",
+              fig1(True), fig1(False),
+              "From one run of `Outcome` on the test Mac, with 500 g and with 5,000 g. The cook is the step `mix`, the oven is `bake`, and the note is `Err`.")
 
 # ------------------------------------------------------------------ part 3
 S2 = """Use `runCatching` only around code that throws. In a coroutine, let the `CancellationException` go on.

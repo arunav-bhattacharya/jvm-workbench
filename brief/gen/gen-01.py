@@ -2,12 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
-brief/retrofit/gen-01.md. The isometric scene of part 1 is in brief/gen/iso/gen-01.js.
+brief/retrofit/gen-01.md.
 """
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, figure, sequence
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l01/demo"
@@ -60,12 +60,15 @@ So the type check did not go away. It moved to the read, and to run time. In a l
 
 Next action: run the box below, and find the function that the exception names."""
 
-ISO0 = iso("gen-01", "box")   # the scene is in brief/gen/iso/gen-01.js
-FIG0 = figure("The back room put 12 in the box, and the exception came at the counter",
-              "The storeroom of `AnyBoxDemo`: one box of type `Any`, the back room that writes it, and the clerk who reads it. The numbers give the order of the events.",
-              ISO0["svg"], ISO0["phone"],
-              "From one run of `AnyBoxDemo` on the test Mac: `restock()` returned with no error, and the `ClassCastException` came in `signFor`, line 13.",
-              legend=ISO0["legend"])
+L0 = ("A sequence of three parties: restock, the box of type Any, and signFor. restock writes 12 in the box and returns with no error. "
+      "Later, signFor reads the value, and the box gives 12. The cast to String throws in signFor, at line 13.")
+P0 = [("restock()", "sky"), ("box: Any", "lilac"), ("signFor()", "sky")]
+R0 = [("call", 0, 1, "value = 12"), ("note", 0, "returns, no error", ""), ("call", 2, 1, "reads value"), ("reply", 1, 2, "12"),
+      ("note", 2, "as String: throws", "acc", "line 13")]
+FIG0 = figure("The bug is in `restock`, and the cast fails later, in `signFor`",
+              "One box of type `Any` in `AnyBoxDemo`. Read from the top to the bottom: `restock` writes first, and `signFor` reads much later.",
+              sequence(L0, P0, R0, True), sequence(L0, P0, R0, False),
+              "From one run of `AnyBoxDemo` on the test Mac: `restock()` returned with no error, and the `ClassCastException` came in `signFor`, line 13.")
 
 # ------------------------------------------------------------------ part 2
 K_TYPED = cut(f"{P}/TypedBoxDemo.kt", "// the back room", "fun signForTyped")
@@ -266,30 +269,6 @@ Give the type argument at the call, as in `none`, or give the variable a type, a
 
 Next action: do the box below, and write your six guesses before the first probe."""
 
-ROWS4 = [("listOf(180, 150, 210)", "List<Int>"), ("listOf(180, 2.5)", "List<Number & Comparable<*>>"), ("listOf(\"ripe\", null)", "List<String?>"),
-         ("mapOf(\"apple\" to 40, \"mango\" to 250L)", "Map<String, Long>"), ("buildList { add(\"Gala\"); add(\"Fuji\") }", "List<String>")]
-def fig4(wide):
-    label = ("A table of five Kotlin expressions and the type that the compiler inferred for each. listOf 180, 150, 210: List of Int. "
-             "listOf 180 and 2.5: List of Number and Comparable, an intersection type. listOf ripe and null: List of nullable String. "
-             "mapOf apple to 40 and mango to 250L: Map of String to Long, so the literal 40 is a Long. buildList with two names: List of String.")
-    if wide:
-        s = Svg(700, 12 + len(ROWS4) * 36, label)
-        for i, (expr, typ) in enumerate(ROWS4):
-            y = 8 + i * 36
-            s.text(10, y + 19, expr, "cap", "start")
-            s.card(400, y, 290, 28, typ, "acc" if i == 3 else "stone")
-        return s.svg()
-    s = Svg(340, 6 + len(ROWS4) * 56, label)
-    for i, (expr, typ) in enumerate(ROWS4):
-        y = 4 + i * 56
-        s.text(10, y + 14, expr, "cap sm", "start")
-        s.card(10, y + 20, 320, 28, typ, "acc" if i == 3 else "stone")
-    return s.svg()
-
-FIG4 = figure("Kotlin made the literal `40` a `Long`, so the two prices have one type",
-              "Five expressions of `InferenceDemo`, and the type that the Kotlin compiler inferred for each one.",
-              fig4(True), fig4(False),
-              "Each type is from the error message of a probe, such as `val probe4: Int = prices`, with Kotlin 2.4.21 on the test Mac. The Java twin printed `Map<String,INT#1>` for the prices.")
 
 # ------------------------------------------------------------------ part 6
 J_RAW = cut(f"{J}/RawTypeDemo.java", "static void addOldStock", "System.out.println(variety.toUpperCase());") + "\n    }"
@@ -459,7 +438,7 @@ L = {
               "In the Java twin, do the same with its two wrong lines."],
     "code": demo("GenericFunDemo"),
     "expect": "The demo prints `first on the list: Gala`, `first of an empty list: null`, `by first letter: {G=2, F=1}` and `refill: 200 g`. The wrong lines give `Initializer type mismatch: expected 'String', actual 'String?'.` and `expected 'String?', actual 'Int?'.`\n\nIn the Java twin, the first wrong line compiles, and the run ends with `NullPointerException: Cannot invoke \"String.length()\" because \"name\" is null`. The second one gives `incompatible types: inference variable T has incompatible bounds`."}},
-  {"h": "Type inference fills in the type argument", "body": S4, "figure": FIG4,
+  {"h": "Type inference fills in the type argument", "body": S4, "no_figure": "The part gives five types with one property, and the list in the text has the same five pairs.",
    "try": {"title": "Make the compiler print a type", "minutes": 5,
     "steps": ["Read `InferenceDemo.kt`, and write the type that you expect for each of the first six values.",
               "Remove the slashes of `probe1`, run, and read the type in the message. Put the slashes back.",

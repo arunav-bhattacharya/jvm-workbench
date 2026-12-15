@@ -87,3 +87,9 @@ estimate.
 - "Then, as you've heard before": a calendar word.
 - Still correct: the results of the delivery, the messages for `reified` with no `inline` and for an
   ordinary `T`, `filterIsInstance` with the two lists, `nameOf<Lemon>()`, and the quick check.
+
+### Figures, second pass
+
+The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-08.js` is deleted.
+
+- Part 1: isometric scene -> flow. Reason: the type argument goes through stages, and the cast at the read is now in the picture (question 5).

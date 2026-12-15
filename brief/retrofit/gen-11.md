@@ -69,3 +69,9 @@ compiled in a copy of the lab module in the scratchpad).
 - "Remember the card index": the lesson now says "a label on a drawer".
 - `LeakyKey` is now in part 5 (`LeakyKeyDemo`), and not in `TypedKeysDemo`. The output is the same.
 - Still correct: each output, the two messages, and the quick check.
+
+### Figures, second pass
+
+The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-11.js` is deleted.
+
+- Part 3: isometric scene -> flow. Reason: one delivery goes through a check with two ways out (question 5).

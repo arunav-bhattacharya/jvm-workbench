@@ -2,12 +2,12 @@
 
 Each output, each number and each compiler message in this lesson comes from a run or a compile of a lab demo on the
 test Mac (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are
-listed in brief/retrofit/fp-05.md. The isometric scene of part 2 is in brief/gen/iso/fp-05.js.
+listed in brief/retrofit/fp-05.md.
 """
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, bars, figure
 
 UNIT = "l05"
 SRC = "labs/functional/src"
@@ -149,12 +149,37 @@ A Java stream has the same order, and the twin printed the same lines.
 One kind of step needs all the elements: a sort. With `sortedBy` before `firstOrNull`, the service still got 518 calls. But the sequence read all 1,000,000 recipes first. No helper can find the lightest cookie from one cookie.
 
 Next action: run the box below, and then add one `toList()` in the wrong place."""
-ISO1 = iso("fp-05", "line")   # the scene is in brief/gen/iso/fp-05.js
-FIG1 = figure("When the lunchbox is full, no helper takes the next cookie",
-              "Two helpers fill a lunchbox for two cookies. One cookie goes through the two steps before the next one starts.",
-              ISO1["svg"], ISO1["phone"],
-              "The plate is the list, each helper is one step, and the lunchbox is `take(2)`. In `OrderDemo`, the cookies `c4` and `c5` stay on the plate.",
-              legend=ISO1["legend"])
+def stop(s, x1, y1, x2, y2):
+    """A link that does not get through: a line with a bar at its end."""
+    s.line(x1, y1, x2, y2)
+    s.line(*((x2 - 9, y2, x2 + 9, y2) if x1 == x2 else (x2, y2 - 9, x2, y2 + 9)))
+def fig1(wide):
+    label = ("Three cookies go through the steps of a sequence, one after the other. c1: filter, map, and 45 goes into the lunchbox. c2: filter, and it stops. c3: filter, map, and 50 goes into the lunchbox. "
+             "The lunchbox for two is full, so no step looks at c4 and c5.")
+    col = [(10, 60), (160, 110), (360, 110), (560, 130)] if wide else [(10, 42), (74, 68), (164, 54), (242, 88)]
+    s, g = Svg(700 if wide else 340, 216, label), 7 if wide else 5
+    bx, bw = col[3]
+    s.rect(bx, 8, bw, 146, "card acc")
+    s.text(bx + bw / 2, 32, "45", "lbl num on-acc").text(bx + bw / 2, 86, "lunchbox full" if wide else "full", "lbl on-acc").text(bx + bw / 2, 140, "50", "lbl num on-acc")
+    link = lambda a, b, y: s.line(sum(col[a]) + g, y, col[b][0] - g, y, "ln", True)
+    for i, c in enumerate(["c1", "c2", "c3"]):
+        y = 8 + i * 54
+        s.card(*(col[0][0], y), col[0][1], 38, c, "peach").card(col[1][0], y, col[1][1], 38, "filter", "mint")
+        link(0, 1, y + 19)
+        if c == "c2":
+            x = sum(col[1]) + g
+            stop(s, x, y + 19, x + (34 if wide else 12), y + 19)
+            s.text(x + (46 if wide else 20), y + 24, "it stops", "cap" if wide else "cap sm", "start")
+            continue
+        s.card(col[2][0], y, col[2][1], 38, "map", "mint")
+        link(1, 2, y + 19); link(2, 3, y + 19)
+    s.card(10, 174, col[0][1], 34, "c4", "ghost", "cap mute").card(16 + col[0][1], 174, col[0][1], 34, "c5", "ghost", "cap mute")
+    s.text(160 if wide else 112, 196, "no step looks at them", "cap", "start")
+    return s.svg()
+FIG1 = figure("Each cookie goes through all the steps, and `c4` never starts",
+              "The cookies of `OrderDemo` in the order of the output, one row for each cookie. The lunchbox is `take(2)`, and it keeps the grams of two cookies.",
+              fig1(True), fig1(False),
+              "From one run of `OrderDemo` on the test Mac: five calls for the sequence, and eight for the list chain.")
 
 # ------------------------------------------------------------------ part 3
 S2 = """Use `sequence { }` when each element costs work to make, such as a page from a website. The block makes the next element only when the caller asks for it.

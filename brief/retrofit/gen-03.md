@@ -108,3 +108,10 @@ lesson no longer gives.**
   the unchecked cast with a warning, the `ClassCastException` at a read with no cast in the source,
   the case with `String`, `Object` and 42, the word invariance, the read-only `List<Fruit>` as the
   fix, and the quick check.
+
+### Figures, second pass
+
+The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-03.js` is deleted.
+
+- Part 3: isometric scene -> sequence. Reason: a write and a later read on one list with two names (question 4).
+- Part 5: table -> compare. Reason: the two list types behind the same crate show why one is safe; the wrong lines are in the numbered list (question 3).

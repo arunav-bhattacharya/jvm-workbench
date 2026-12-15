@@ -2,12 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
-brief/retrofit/fp-03.md. The isometric scene of part 1 is in brief/gen/iso/fp-03.js.
+brief/retrofit/fp-03.md.
 """
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, bars, figure, sequence
 
 UNIT = "l03"
 SRC = "labs/functional/src"
@@ -108,12 +108,15 @@ Java uses a `Supplier<T>`, and calls it with `get()`. `get()` has no `throws`, s
 The friend does not read the card, and that is the limit. The demo retries work that takes an egg and then fails one time. It took two eggs for one egg. Retry only work that is safe to do again.
 
 Next action: run the box below, and count the calls to the site."""
-ISO0 = iso("fp-03", "friend")   # the scene is in brief/gen/iso/fp-03.js
-FIG0 = figure("You give the work, and `retry` decides how many times to do it",
-              "A friend takes your card, and calls the recipe site. You do not call the site.",
-              ISO0["svg"], ISO0["phone"],
-              "The card stands for the lambda `{ site.fetch(\"pancakes\") }`. In `Retry` the site answered on the third call.",
-              legend=ISO0["legend"])
+L0 = ("A sequence of three parties: your code, retry, and the recipe site. Your code gives retry a lambda that fetches the page. retry calls the site: call 1 gives a timeout, call 2 gives a timeout, "
+      "and call 3 gives page:pancakes. retry gives the page to your code.")
+P0 = [("your code", "sky"), ("retry", "mint"), (("the recipe site", "site"), "lilac")]
+R0 = [("call*", 0, 1, ("the lambda, one time", "the lambda")), ("call", 1, 2, "call 1"), ("reply", 2, 1, "timeout"), ("call", 1, 2, "call 2"), ("reply", 2, 1, "timeout"),
+      ("call", 1, 2, "call 3"), ("reply", 2, 1, "page:pancakes"), ("reply", 1, 0, "page:pancakes")]
+FIG0 = figure("You give the work one time, and `retry` calls it until it answers",
+              "One call of `retry(3) { site.fetch(\"pancakes\") }`. Read from the top to the bottom.",
+              sequence(L0, P0, R0, True), sequence(L0, P0, R0, False),
+              "From `Retry` on the test Mac: `retry: page:pancakes, calls: 3`. In the picture of the friend, the lambda is the card that you give.")
 
 # ------------------------------------------------------------------ part 2
 S1 = """Give one argument now, and get a function that waits for the other argument. Use this when one value stays the same for many calls.
@@ -202,12 +205,15 @@ Can many threads use one memoized function? The map decides that. `computeIfAbse
 This cache has two limits. It keeps each answer until the program ends, so a function with many different arguments fills the memory. A cache library with a maximum size is better there. And the function must not call its own memoized form. `sumTo(20)` in the demo stopped with `IllegalStateException: Recursive update`.
 
 Next action: run the box below, and compare the two lines with eight threads."""
-L3 = "Two bars on one scale: the lookups in the food table when eight threads ask for oats at the same moment. With computeIfAbsent, 1 lookup. With look and then store, 8 lookups."
-B3 = [("computeIfAbsent", 1, "1 lookup", "mint"), ("look, then store", 8, "8 lookups", "stone")]
-FIG3 = figure("With `computeIfAbsent`, eight threads cause one lookup",
-              "Lookups in the food table, when eight threads ask for the same food at the same moment.",
-              bars(B3, 8, L3, 0, True), bars(B3, 8, L3, 0, False),
-              "From `Memoize` on the test Mac, the same in each of three runs. A lookup takes 50 ms, so all eight threads look before the first one stores.")
+L3 = ("A sequence of three parties: the caller, the memoized function with its map, and the food table. The caller asks for oats. The memoized function does one lookup of 50 ms, gets 389, stores it, and returns 389. "
+      "The caller asks for oats again, and 389 comes from the map, with no lookup.")
+P3 = [("the caller", "sky"), (("memoized, with a map", "memoized"), "butter"), (("the food table", "food table"), "lilac")]
+R3 = [("call", 0, 1, "oats"), ("call", 1, 2, ("a lookup, 50 ms", "50 ms")), ("reply", 2, 1, "389"), ("note", 1, "stores 389", ""), ("reply", 1, 0, "389"),
+      ("call", 0, 1, "oats again"), ("reply*", 1, 0, ("389 from the map", "from the map"))]
+FIG3 = figure("The second question for the same food gets its answer from the map",
+              "Two questions for `oats`. Read from the top to the bottom. The second question does not go to the food table.",
+              sequence(L3, P3, R3, True), sequence(L3, P3, R3, False),
+              "From `Memoize` on the test Mac: five questions for two foods had 2 lookups and 110 ms, in place of 5 lookups and 275 ms.")
 
 # ------------------------------------------------------------------ part 5
 S4 = """Write `inline` before a small Kotlin function that takes a lambda. The compiler then copies the body of the function and the body of the lambda into the caller. There is no lambda object, and no Ref box.

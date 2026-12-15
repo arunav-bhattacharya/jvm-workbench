@@ -2,13 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx-collections-immutable 0.5.2, Gradle
-with --offline). The runs are listed in brief/retrofit/fp-08.md. The isometric scene of part 1 is in
-brief/gen/iso/fp-08.js.
+with --offline). The runs are listed in brief/retrofit/fp-08.md.
 """
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, bars, compare, figure
 
 UNIT = "l08"
 SRC = "labs/functional/src"
@@ -113,12 +112,24 @@ Then the menu showed `[soup]`. Use this rule for an immutable value: each proper
 Java has one thing more: the list of `List.copyOf` throws an exception if you call `add`. `Collections.unmodifiableList` is not a copy. It is also a board.
 
 Next action: run the box below, and write each line first."""
-ISO0 = iso("fp-08", "board")   # the scene is in brief/gen/iso/fp-08.js
-FIG0 = figure("The board changes under the reader, and the printed page does not",
-              "The menu can read the list of the planner, or a copy of it. It cannot write on either one.",
-              ISO0["svg"], ISO0["phone"],
-              "The board is the mutable list, and the menu has only a read-only view of it. The page is the copy. From the lines of `ReadOnly`.",
-              legend=ISO0["legend"])
+def menu(copied):
+    """The two names and the list or the lists that they point to, after the pie came."""
+    def draw(s, x, y):
+        s.card(x, y, 144, 34, "backing", "sky").card(x + 176, y, 144, 34, "menu.dishes", "sky")
+        if copied:
+            s.line(x + 72, y + 41, x + 72, y + 83, "ln", True).line(x + 248, y + 41, x + 248, y + 83, "ln", True)
+            s.card(x, y + 90, 144, 38, "[soup, pie]", "lilac").card(x + 176, y + 90, 144, 38, "[soup]", "acc")
+        else:
+            s.line(x + 84, y + 41, x + 124, y + 83, "ln", True).line(x + 236, y + 41, x + 196, y + 83, "ln", True)
+            s.card(x + 88, y + 90, 144, 38, "[soup, pie]", "lilac")
+    return draw
+L0 = ("A comparison of two menus after the caller adds pie to backing. With the same list, backing and menu.dishes point to one list, soup and pie. "
+      "With a copy, backing points to soup and pie, and menu.dishes points to its own list, only soup.")
+V0 = [("Menu(\"week-7\", backing)", menu(False)), ("Menu(\"week-7\", backing.toList())", menu(True))]
+FIG0 = figure("A menu with the same list changes, and a menu with a copy does not",
+              "The two names after `backing += \"pie\"`. An arrow goes from a name to the list that it points to.",
+              compare(L0, 130, *V0), compare(L0, 130, *V0, wide=False),
+              "From `ReadOnly` on the test Mac. The first list is the board on the wall: the menu can only read it, but the planner can write on it.")
 
 # ------------------------------------------------------------------ part 2
 S1 = """Use a persistent list when you make many versions of a large list. Each version is immutable, and one more step costs few bytes.
@@ -152,12 +163,13 @@ Before version 0.5.0, the method had the name `add`, and it also gave a new list
 Not measured on the test Mac: the README of the library says that it is experimental and that its API can change. Source: its GitHub page.
 
 Next action: run the box below, and then lose a step."""
-L1 = ("The bytes for one more step. With 10 steps: a copy 144 bytes, adding 80 bytes. With 1,000 steps: 8,064 and 176. With 100,000 steps: 800,064 and 608.")
-R1 = [("10 steps", [("144 bytes", "stone"), ("80 bytes", "mint")]), ("1,000 steps", [("8,064 bytes", "stone"), ("176 bytes", "mint")]), ("100,000 steps", [("800,064 bytes", "stone"), ("608 bytes", "acc")])]
-FIG1 = figure("One more step costs 608 bytes in a persistent list, and 800,064 bytes in a copy",
-              "The rows are the size of the list before the new step. Each cell is the memory for one new version.",
-              grid(L1, ["Copy the list", "adding"], R1, True, left=150), grid(L1, ["Copy the list", "adding"], R1, False),
-              "From `OneMoreStep` on the test Mac, with the default heap. The numbers were the same in each of ten runs. In a small number of other runs, 80 was 81.")
+L1 = ("Four bars on one scale: the bytes for one more step. With 1,000 steps in the list: a copy 8,064 bytes, adding 176 bytes. With 100,000 steps: a copy 800,064 bytes, adding 608 bytes.")
+B1 = [("1,000 steps: copy", 8064, "8,064 bytes", "stone"), ("1,000 steps: adding", 176, "176 bytes", "mint"),
+      ("100,000 steps: copy", 800064, "800,064 bytes", "stone"), ("100,000 steps: adding", 608, "608 bytes", "mint")]
+FIG1 = figure("The copy grows with the list, and `adding` stays small",
+              "The bytes for one new version with one more step. The number of steps is the size of the list before the new step.",
+              bars(B1, 800064, L1, 2, True), bars(B1, 800064, L1, 2, False),
+              "From `OneMoreStep` on the test Mac, with the default heap, the same in each of ten runs. For 10 steps, a copy takes 144 bytes and `adding` takes 80. In a small number of other runs, 80 was 81.")
 
 # ------------------------------------------------------------------ part 3
 S2 = """Use `fold` or `sumOf` first. Use `tailrec` for a problem that is recursive, and read its warnings.

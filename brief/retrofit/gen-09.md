@@ -58,3 +58,9 @@ opened, and no fact is from them. The page was not built: the figures were check
 - "In the last lesson", "Today": calendar words.
 - The lost shelf is now in part 5, and not in part 1.
 - Still correct: each output, and the message `Only classes are allowed`.
+
+### Figures, second pass
+
+The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-09.js` is deleted.
+
+- Part 5: isometric scene -> compare. Reason: the same two shelves in two maps with different keys (question 3).

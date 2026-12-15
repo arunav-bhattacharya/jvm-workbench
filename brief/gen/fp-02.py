@@ -2,12 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
-brief/retrofit/fp-02.md. The isometric scene of part 4 is in brief/gen/iso/fp-02.js.
+brief/retrofit/fp-02.md.
 """
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, figure, sequence
 
 UNIT = "l02"
 SRC = "labs/functional/src"
@@ -105,15 +105,35 @@ What is a function value on the JVM? It is an object. A Kotlin function with one
 Java has no function types. It has functional interfaces: interfaces with one abstract method, such as `Function<Dish, Problem>`. You call the value with the name of that method, here `apply`.
 
 Next action: do the box below, and give Alex the checks in a different order."""
-L0 = ("A comparison of four dishes with the check lists of three guests. Pumpkin soup: ok for each guest. Slow roast: too slow for each guest. "
-      "Leek and bacon tart: ok for everyone, has meat for Sam, ok for Alex. Strawberry cake: out of season for everyone and for Sam, has nuts for Alex.")
-R0 = [("pumpkin soup", [("ok", "mint")] * 3), ("slow roast", [("too-slow", "stone")] * 3),
-      ("leek and bacon tart", [("ok", "mint"), ("has-meat", "acc"), ("ok", "mint")]),
-      ("strawberry cake", [(("out-of-season", "season"), "stone"), (("out-of-season", "season"), "stone"), ("has-nuts", "stone")])]
-FIG0 = figure("Only Sam's list has the `meatFree` check, so only Sam says no to the tart",
-              "The first problem of each dish, for three lists of checks.",
-              grid(L0, ["everyone", "Sam", "Alex"], R0, True, left=170), grid(L0, ["everyone", "Sam", "Alex"], R0, False),
-              "From `ChecksAsValues` on the test Mac, the same in each of three runs. One function, `firstProblem`, made the 12 cells.")
+G0 = [("everyone", ["readyInAnHour", "autumnOnly"], "ok"), ("Sam", ["readyInAnHour", "autumnOnly", "meatFree"], "has-meat"), ("Alex", ["noNuts", "readyInAnHour", "autumnOnly"], "ok")]
+def fig0(wide):
+    label = ("Three lists of checks for the leek and bacon tart, and one answer for each. Everyone: readyInAnHour and autumnOnly, the answer is ok. "
+             "Sam: the same two and meatFree, the answer is has-meat. Alex: noNuts and the same two, the answer is ok.")
+    hue = lambda t: "acc" if t == "meatFree" else "sky"
+    end = lambda t: "bad" if t == "has-meat" else "mint"
+    if wide:
+        s, rows = Svg(700, 236, label), ["noNuts", "readyInAnHour", "autumnOnly", "meatFree"]
+        for c, (guest, checks, answer) in enumerate(G0):
+            x = 20 + c * 240
+            s.text(x + 90, 18, guest)
+            for t in checks:
+                s.card(x, 30 + 36 * rows.index(t), 180, 30, t, hue(t))
+            s.line(x + 90, 30 + 36 * rows.index(checks[-1]) + 36, x + 90, 190, "ln", True)
+            s.card(x, 197, 180, 32, answer, end(answer))
+        return s.svg()
+    s, y = Svg(340, 372, label), 0
+    for guest, checks, answer in G0:
+        s.text(85, y + 18, guest)
+        for i, t in enumerate(checks):
+            s.card(10, y + 28 + 30 * i, 150, 26, t, hue(t))
+        m = y + 28 + 15 * len(checks) - 2
+        s.line(168, m, 218, m, "ln", True).card(226, m - 16, 104, 32, answer, end(answer))
+        y += 28 + 30 * len(checks) + 14
+    return s.svg()
+FIG0 = figure("One function with three lists gives three guests their own answer",
+              "The leek and bacon tart goes through the list of each guest, from the first check to the last. Only the list of Sam has `meatFree`.",
+              fig0(True), fig0(False),
+              "From `ChecksAsValues` on the test Mac, the same in each of three runs. One function, `firstProblem`, gave the three answers.")
 
 # ------------------------------------------------------------------ part 2
 S1 = """Use a lambda for a short rule, and a reference when the rule already has a name. These are two of four forms that give a function value. `FourWays` writes one check in each form: does this dish take more than 60 minutes?
@@ -219,12 +239,14 @@ Two fixes gave exactly 1,000,000 in each of ten rounds:
 2. Share a safe object through a `val`, such as an `AtomicLong`.
 
 Next action: run the race in the box below, and count the rounds that look correct."""
-ISO3 = iso("fp-02", "note")   # the scene is in brief/gen/iso/fp-02.js
-FIG3 = figure("Two threads with one closure change one note",
-              "Two cooks have the same recipe card. The note of the card is on one board, and each of them reads it and writes it.",
-              ISO3["svg"], ISO3["phone"],
-              "The card stands for the closure, and the board stands for the Ref box. The numbers 41 and 42 are an example of one lost update. The lost updates of a run are in the text.",
-              legend=ISO3["legend"])
+L3 = ("A sequence of three parties: thread A, the Ref box, and thread B. The box has 41. Thread A reads 41, and thread B reads 41. Thread A writes 42. "
+      "Thread B writes 42 again, so one addition is lost.")
+P3 = [("thread A", "mint"), (("the Ref box", "Ref box"), "lilac"), ("thread B", "mint")]
+R3 = [("reply", 1, 0, "reads 41"), ("reply", 1, 2, "reads 41"), ("call", 0, 1, "writes 42"), ("call*", 2, 1, ("writes 42 again", "writes 42")), ("note", 1, "one addition is lost", "")]
+FIG3 = figure("Two threads read 41, and the two write 42, so one addition is lost",
+              "Two of the four threads and the one Ref box that they share. Read from the top to the bottom.",
+              sequence(L3, P3, R3, True), sequence(L3, P3, R3, False),
+              "The numbers 41 and 42 are an example of one lost update. In run 1 of `CapturedRace` on the test Mac, 652,943 of 1,000,000 additions were lost.")
 
 # ------------------------------------------------------------------ the record
 CK = kt("ChecksAsValues", "typealias Check", "typealias Check") + "\n\n" + kt("ChecksAsValues", "val meatFree", "val meatFree") + "\n\n" + kt("ChecksAsValues", "fun firstProblem", "fun firstProblem") + "\n\n" + kt("FourWays", "// A function type that can be null", "return hit") + "\n}\n\n" + kt("Counters", "/** A closure: the", "return { ++count }") + "\n}"

@@ -3,12 +3,11 @@
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
 brief/retrofit/gen-07.md. A line that says "Not run on the test Mac" gives a fact that was read in a source.
-The isometric scene of part 1 is in brief/gen/iso/gen-07.js.
 """
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, figure
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l07/demo"
@@ -81,12 +80,29 @@ A call with no element in its parameters stays open: `size`, `removeAt(0)` and `
 
 Next action: run the box below, and predict the message of each wrong line."""
 
-ISO0 = iso("gen-07", "unlabeled")   # the scene is in brief/gen/iso/gen-07.js
-FIG0 = figure("From a box with no label, a thing comes out, and nothing goes in",
-              "A box with no label and two helpers. The numbers name the two links: link 1 is open, and link 2 is closed.",
-              ISO0["svg"], ISO0["phone"],
-              "From `StarListDemo` on the test Mac: `val first: Any? = unlabeled[0]` compiled, and `unlabeled.add(\"Eureka\")` stopped the build.",
-              legend=ISO0["legend"])
+ROWS0 = [("unlabeled[0]", "mint", "gives an Any?"), ("size", "mint", "gives the count"), ("clear()", "mint", "empties the list"),
+         ("add(\"Eureka\")", "acc", "a String: refused"), ("add(null)", "bad", "a null: refused")]
+def fig0(wide):
+    label = ("The members of one type, MutableList of star. Three are open: unlabeled[0] gives an Any?, size gives the count, and clear empties the list. "
+             "Two are closed: add of a String is refused, and add of null is refused in Kotlin.")
+    s = Svg(700 if wide else 340, 236, label)
+    x, w = (200, 300) if wide else (10, 320)
+    s.rect(x, 8, w, 220, "card stone")
+    s.text(x + w / 2, 31, "unlabeled: MutableList<*>")
+    for i, (member, hue, effect) in enumerate(ROWS0):
+        y, use = 44 + i * 36, i < 3
+        s.card(x + (16 if wide else 10), y, w - 32 if wide else 140, 28, member, hue)
+        if not wide:
+            s.text(x + 162, y + 19, effect.split(": ")[-1], "cap sm", "start")
+        elif use:
+            s.line(506, y + 14, 544, y + 14, "ln", True).text(554, y + 19, effect, "cap", "start")
+        else:
+            s.text(146, y + 19, effect, "cap", "end").line(154, y + 14, 188, y + 14).line(188, y + 5, 188, y + 23)
+    return s.svg()
+FIG0 = figure("Through a `MutableList<*>`, a thing comes out and nothing goes in, and `clear()` stays open",
+              "One list and five of its members. The first three are open, and the two `add` calls are closed.",
+              fig0(True), fig0(False),
+              "From `StarListDemo` on the test Mac: `val first: Any? = unlabeled[0]` compiled, and the two `add` lines stopped the build. In Java, `add(null)` compiles.")
 
 # ------------------------------------------------------------------ part 2
 K_RULE = cut(f"{P}/StarRulesDemo.kt", "/** out T, with the bound", "fun peek(box: Box<*>)")

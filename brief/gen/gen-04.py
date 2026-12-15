@@ -2,12 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
-brief/retrofit/gen-04.md. The isometric scene of part 1 is in brief/gen/iso/gen-04.js.
+brief/retrofit/gen-04.md.
 """
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, figure
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l04/demo"
@@ -66,12 +66,29 @@ The two forms have names. The word on the declaration is declaration-site varian
 
 Next action: run the box below, and predict the error of the wrong line."""
 
-ISO0 = iso("gen-04", "dispenser")   # the scene is in brief/gen/iso/gen-04.js
-FIG0 = figure("An apple comes out as a `Fruit`, and a lemon has no way in",
-              "The apple dispenser of `ProducerDemo`, as a machine by the shop door: a customer who wants fruit, and a helper with a lemon. The numbers name the two links.",
-              ISO0["svg"], ISO0["phone"],
-              "From `ProducerDemo` on the test Mac: a `Dispenser<Apple>` went into `totalGrams(dispenser: Dispenser<Fruit>)`, and the demo printed `apple total: 330 g`.",
-              legend=ISO0["legend"])
+def arrows(label, box, same, foot, wide):
+    """Two subtype arrows side by side: the element types, and the generic type. An arrow goes from the subtype to the supertype."""
+    if wide:
+        s, w, xs, ax, h = Svg(700, 202, label), 230, (60, 410), (276, 424), 38
+    else:
+        s, w, xs, ax, h = Svg(340, 222, label), 155, (10, 175), (142, 198), 38
+    for x, top, low, hue in ((xs[0], "Fruit", "Apple", "peach"), (xs[1], f"{box}<Fruit>", f"{box}<Apple>", "sky")):
+        s.card(x, 8, w, h, top, hue).card(x, 122, w, h, low, hue)
+    s.line(ax[0], 115, ax[0], 53, "ln", True)
+    s.line(ax[1], *((115, ax[1], 53) if same else (53, ax[1], 115)), "ln", True)
+    s.text(ax[0] - 14, 88, "is a subtype of", "cap" if wide else "cap sm", "end")
+    t = ("the same direction" if same else "the opposite direction") if wide else ("same way" if same else "opposite way")
+    s.card(ax[1] + 14, 69, 204 if wide else 118, 30, t, "acc")
+    for i, line in enumerate([" ".join(foot)] if wide else foot):
+        s.text(s.w / 2, 190 + 20 * i, line, "cap")
+    return s.svg()
+L0 = ("A map of four types with two subtype arrows. Apple is a subtype of Fruit: the arrow goes up from Apple to Fruit. Dispenser of Apple is a subtype of Dispenser of Fruit: "
+      "this arrow also goes up, in the same direction. next gives an Apple, and each Apple is a Fruit.")
+T0 = ["next() gives an Apple,", "and each Apple is a Fruit"]
+FIG0 = figure("With `out`, the arrow of the dispensers points the same way as the arrow of the fruit",
+              "Four types of `ProducerDemo`. Each arrow goes from the subtype to its supertype.",
+              arrows(L0, "Dispenser", True, T0, True), arrows(L0, "Dispenser", True, T0, False),
+              "From `ProducerDemo` on the test Mac: a `Dispenser<Apple>` went into `totalGrams(dispenser: Dispenser<Fruit>)`, and the demo printed `apple total: 330 g`.")
 
 # ------------------------------------------------------------------ part 2
 K_POS = cut(f"{P}/PositionsDemo.kt", "interface Producer<out T>", "// class Mutable<out T>")

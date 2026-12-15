@@ -122,3 +122,10 @@ lesson no longer gives.**
   as Gradle prints them), `count.replace("Fuji")` and its message, `variety was Gala, now Fuji`,
   the place of `<T>` in a Kotlin and in a Java function, one class `Box` at run time, and the quick
   check with `Initializer type mismatch: expected 'Box<String>', actual 'Box<Int>'`.
+
+### Figures, second pass
+
+The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-01.js` is deleted.
+
+- Part 1: isometric scene -> sequence. Reason: a writer and a reader take turns on one box, and the order is the bug (question 4).
+- Part 5: table -> none. Reason: the list in the text has the same five types (no_figure).

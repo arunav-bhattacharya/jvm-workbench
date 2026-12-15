@@ -2,12 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
-brief/retrofit/fp-04.md. The isometric scene of part 3 is in brief/gen/iso/fp-04.js.
+brief/retrofit/fp-04.md.
 """
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, figure
 
 UNIT = "l04"
 SRC = "labs/functional/src"
@@ -180,12 +180,35 @@ In Java, `reduce` with no start value gives an `Optional`, and it was `Optional.
 A day with no cookies is a normal day. So use `fold`, `sumOf`, or a name with `OrNull`. Keep `reduce` and `first()` for a list that must not be empty.
 
 Next action: run the box below, and change the start value."""
-ISO2 = iso("fp-04", "jar")   # the scene is in brief/gen/iso/fp-04.js
-FIG2 = figure("From one cookie to the next, only the number on the scale goes on",
-              "A cook takes each cookie. A golden one goes into the jar on the scale, and the scale shows one number.",
-              ISO2["svg"], ISO2["phone"],
-              "The plate has the list, the cook is the step, and the number is the accumulator. In `JarFold` the number goes from 200 to 315.",
-              legend=ISO2["legend"])
+def stop(s, x1, y1, x2, y2):
+    """A link that does not get through: a line with a bar at its end."""
+    s.line(x1, y1, x2, y2)
+    s.line(*((x2 - 9, y2, x2 + 9, y2) if x1 == x2 else (x2, y2 - 9, x2, y2 + 9)))
+def fig2(wide):
+    label = ("A flow of one number through five steps. It starts at 200. c1 is golden and goes in: 245. c2 is raw and stays out: 245. c3 is golden and goes in: 285. "
+             "c4 is burnt and stays out: 285. c5 is golden and goes in: 315.")
+    values, cookies = ["200", "245", "245", "285", "285", "315"], ["c1 golden", "c2 raw", "c3 golden", "c4 burnt", "c5 golden"]
+    if wide:
+        s, d = Svg(700, 136, label), 124
+        for i, v in enumerate(values):
+            s.card(10 + i * d, 86, 60, 42, v, "acc" if i == 5 else "butter")
+        for i, c in enumerate(cookies):
+            x = 10 + i * d + 92
+            s.card(x - 46, 8, 92, 30, c, "peach", "lbl sm").line(x - 26, 107, x + 25, 107, "ln", True)
+            s.line(x, 44, x, 98, "ln", True) if "golden" in c else stop(s, x, 44, x, 66)
+        return s.svg()
+    s, d = Svg(340, 398, label), 72
+    for i, v in enumerate(values):
+        s.card(60, 4 + i * d, 80, 32, v, "acc" if i == 5 else "butter")
+    for i, c in enumerate(cookies):
+        y = 4 + i * d + 52
+        s.card(186, y - 15, 104, 30, c, "peach").line(100, y - 15, 100, y + 14, "ln", True)
+        s.line(180, y, 108, y, "ln", True) if "golden" in c else stop(s, 180, y, 152, y)
+    return s.svg()
+FIG2 = figure("`fold` carries one number from cookie to cookie",
+              "The number on the scale in grams, from the start to the end. A golden cookie goes into the step. The raw one and the burnt one stay out, and the number does not change.",
+              fig2(True), fig2(False),
+              "From the line `each step` of `JarFold` on the test Mac. The number is the accumulator.")
 
 # ------------------------------------------------------------------ part 4
 S3 = """Use `groupBy` when a key can have many elements, and `associateBy` only when each key comes one time. The second one loses data with no message.

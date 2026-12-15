@@ -3,12 +3,11 @@
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
 brief/retrofit/gen-11.md. A line that says "Not run on the test Mac" gives a fact that was read in a source.
-The isometric scene of part 3 is in brief/gen/iso/gen-11.js.
 """
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, figure
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l11/demo"
@@ -196,12 +195,26 @@ One more rule applies when a function with `inline` stores a lambda. A lambda of
 
 Next action: run the box below, and find the adapter in the two languages."""
 
-ISO2 = iso("gen-11", "door")   # the scene is in brief/gen/iso/gen-11.js
-FIG2 = figure("The adapter takes each `Fruit`, and gives the sign-writer only an `Apple`",
-              "The way of a delivery to the sign-writer. A lemon stops at the door.",
-              ISO2["svg"], ISO2["phone"],
-              "From `BellBoardDemo` on the test Mac: after a lemon, the sign-writer printed no line.",
-              legend=ISO2["legend"])
+def fig2(wide):
+    label = ("A flow with a check. ring gives each Fruit to the adapter. The adapter asks: is it an Apple? Yes: the sign-writer gets the Apple. "
+             "No: a Lemon stops there, with no error.")
+    if wide:
+        s = Svg(700, 162, label)
+        s.card(10, 8, 180, 50, "ring(item)", "sky", sub="each Fruit").card(260, 8, 180, 50, "is it an Apple?", "acc", sub="the adapter")
+        s.card(510, 8, 180, 50, "the sign-writer", "mint", sub="gets an Apple").card(260, 106, 180, 50, "a Lemon stops", "stone", sub="no error")
+        s.line(197, 33, 252, 33, "ln", True).line(447, 33, 502, 33, "ln", True).line(350, 65, 350, 98, "ln", True)
+        s.text(474, 25, "yes", "cap").text(364, 86, "no", "cap", "start")
+        return s.svg()
+    s = Svg(340, 220, label)
+    s.card(70, 4, 200, 50, "ring(item)", "sky", sub="each Fruit").card(70, 84, 200, 50, "is it an Apple?", "acc", sub="the adapter")
+    s.card(10, 166, 152, 50, "the sign-writer", "mint", sub="gets an Apple").card(178, 166, 152, 50, "a Lemon stops", "stone", sub="no error")
+    s.line(170, 60, 170, 77, "ln", True).line(110, 140, 110, 159, "ln", True).line(230, 140, 230, 159, "ln", True)
+    s.text(100, 154, "yes", "cap", "end").text(240, 154, "no", "cap", "start")
+    return s.svg()
+FIG2 = figure("The adapter takes each `Fruit`, and only an `Apple` goes on",
+              "The way of one delivery from the board to the sign-writer.",
+              fig2(True), fig2(False),
+              "From `BellBoardDemo` on the test Mac: after a lemon, the sign-writer printed no line. The check is `type.safeCast(item)?.let(listener)`.")
 
 # ------------------------------------------------------------------ part 4
 K_TK = cut(f"{P}/TypedKeysDemo.kt", "data class Key<T>", "operator fun <T> get") + "\n}\n\n" + cut(f"{P}/TypedKeysDemo.kt", "val varieties: List", "val varieties: List")

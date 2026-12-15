@@ -3,12 +3,11 @@
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
 brief/retrofit/gen-06.md. A line that says "Not run on the test Mac" gives a fact that was read in a source.
-The isometric scene of part 1 is in brief/gen/iso/gen-06.js.
 """
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, compare, figure
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l06/demo"
@@ -81,12 +80,41 @@ Kotlin stops the same copy before the program runs. Wrong line 3, `copyRow(apple
 
 Next action: run the box below, and predict the message of each wrong line."""
 
-ISO0 = iso("gen-06", "crate")   # the scene is in brief/gen/iso/gen-06.js
-FIG0 = figure("One crate gives and takes, and each helper gets an instruction for one job",
-              "A crate of apples and two helpers. The numbers name the two links: an apple that comes out, and an apple that goes in.",
-              ISO0["svg"], ISO0["phone"],
-              "From `ReadViewDemo` and `WriteViewDemo` on the test Mac: the same `MutableList<Apple>` type passed as `MutableList<out Fruit>` and as `MutableList<in Apple>`.",
-              legend=ISO0["legend"])
+def stop(s, x1, y1, x2, y2):
+    """A link that does not get through: a line with a bar at its end."""
+    s.line(x1, y1, x2, y2)
+    s.line(*((x2 - 9, y2, x2 + 9, y2) if x1 == x2 else (x2, y2 - 9, x2, y2 + 9)))
+def copy_call(out):
+    """The call with an Array<Apple>, and the parameter with the word out or with no such word."""
+    def draw(s, x, y):
+        s.card(x + 60, y, 200, 32, "apples: Array<Apple>", "peach")
+        if out:
+            s.line(x + 160, y + 38, x + 160, y + 66, "ln", True)
+        else:
+            stop(s, x + 160, y + 38, x + 160, y + 58)
+        s.text(x + 178, y + 55, "compiles" if out else "refused", "cap", "start")
+        s.rect(x, y + 72, 320, 40, "card sky")
+        if out:
+            s.text(x + 152, y + 97, "from: Array<", "lbl", "end")
+            s.card(x + 158, y + 79, 44, 26, "out", "acc")
+            s.text(x + 208, y + 97, "Fruit>", "lbl", "start")
+        else:
+            s.text(x + 160, y + 97, "from: Array<Fruit>")
+        s.line(x + 86, y + 116, x + 86, y + 130, "ln-b").line(x + 254, y + 116, x + 254, y + 130, "ln-b")
+        s.card(x, y + 134, 172, 32, "from[i]: a Fruit", "mint").card(x + 188, y + 134, 132, 32, "set: closed" if out else "set: open", "stone" if out else "bad")
+        if out:
+            s.line(x + 86, y + 172, x + 86, y + 194, "ln", True)
+            s.card(x, y + 200, 172, 32, "window: Gala, Fuji", "lilac")
+        else:
+            s.card(x, y + 200, 172, 32, "no copy", "ghost", "cap mute")
+    return draw
+L0 = ("A comparison of two parameters for the same call with an Array of Apple. copyPlain has from: Array of Fruit. The call is refused, because set is open and can write a lemon. "
+      "copyRow has from: Array of out Fruit. The call compiles, from[i] gives a Fruit, set is closed, and the window gets Gala and Fuji.")
+V0 = [("copyPlain(apples, window)", copy_call(False)), ("copyRow(apples, window)", copy_call(True))]
+FIG0 = figure("`out` on one parameter lets the apples in as a source, and closes `set`",
+              "The two functions of `ArrayCopyDemo` with the same arguments. The wide box is the parameter `from`, and the two boxes under it are what the function can do with it.",
+              compare(L0, 234, *V0), compare(L0, 234, *V0, wide=False),
+              "From `ArrayCopyDemo` on the test Mac: wrong line 1 is the refused call, and `copyRow` printed `window: Gala, Fuji`.")
 
 # ------------------------------------------------------------------ part 2
 K_READ = cut(f"{P}/ReadViewDemo.kt", "/** Weighs a mutable crate", "return sum") + "\n}"

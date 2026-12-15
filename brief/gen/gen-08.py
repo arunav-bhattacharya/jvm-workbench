@@ -3,12 +3,11 @@
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
 brief/retrofit/gen-08.md. A line that says "Not run on the test Mac" gives a fact that was read in a source.
-The isometric scene of part 1 is in brief/gen/iso/gen-08.js.
 """
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, figure, flow
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l08/demo"
@@ -85,12 +84,13 @@ Java gives `Object cannot be safely cast to List<String>`, `Object cannot be saf
 
 Next action: run the box below, and say which step throws before you look."""
 
-ISO0 = iso("gen-08", "clerk")   # the scene is in brief/gen/iso/gen-08.js
-FIG0 = figure("The compiler checks the label `List<Apple>`, and then takes it off",
-              "A box before and after the clerk at the door. The numbers name the two links.",
-              ISO0["svg"], ISO0["phone"],
-              "From `ErasureDemo` on the test Mac: an `ArrayList<String>` and an `ArrayList<Int>` have the same class, `java.util.ArrayList`.",
-              legend=ISO0["legend"])
+L0 = ("A flow with four stages. Your code has a List of String. The compiler checks the type argument and erases it. The class file has a plain List. "
+      "At the read, a cast to String takes the place of the type argument.")
+T0 = [("List<String>", "your code", "sky"), ("erases <String>", "the compiler", "acc"), ("List", "the class file", "lilac"), ("cast to String", "at the read", "mint")]
+FIG0 = figure("The compiler erases the type argument, and a cast at the read takes its place",
+              "The way of `List<String>` from your code to the run. The compiler checks the code first, and then it erases.",
+              flow(L0, T0), flow(L0, T0, wide=False),
+              "From `ErasureDemo` on the test Mac: `javap -c` printed the cast as `checkcast class java/lang/String`. An `ArrayList<String>` and an `ArrayList<Int>` have the same class, `java.util.ArrayList`.")
 
 # ------------------------------------------------------------------ part 2
 K_RE = cut(f"{P}/ReifiedDemo.kt", "/** inline copies the body", "inline fun <reified T : Any> nameOf") + "\n\n" + cut(f"{P}/ReifiedDemo.kt", "println(\"apples:", "println(\"lemons:")

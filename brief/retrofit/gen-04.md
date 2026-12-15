@@ -129,3 +129,9 @@ no longer gives.**
   why the compiler refuses a slot, the words covariance and producer, `? extends Fruit` and the
   javac message, declaration-site and use-site variance, "out does not mean read-only", and the
   answer of the quick check (`'invariant' position`).
+
+### Figures, second pass
+
+The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-04.js` is deleted.
+
+- Part 1: isometric scene -> map. Reason: the claim is the direction of two subtype arrows between four types (question 7); the pair of gen-05 part 1.

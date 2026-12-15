@@ -64,3 +64,9 @@ compiled in a copy of the lab module in the scratchpad).
 - "the same trick as the first lesson": calendar words.
 - `Liar` and the cast are now in part 2 (`SelfCastDemo`). The outputs are the same.
 - Still correct: the two chains, the messages, the static type and the run-time class, the quick check.
+
+### Figures, second pass
+
+The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-10.js` is deleted.
+
+- Part 1: isometric scene -> compare. Reason: the same chain with the first try and with the repair (question 3).
