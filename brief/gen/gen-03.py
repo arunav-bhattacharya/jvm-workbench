@@ -483,6 +483,9 @@ L = {
   {"title": "Restrictions on generics (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/restrictions.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/gen03_stage.py)
+from gen03_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/gen-03.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

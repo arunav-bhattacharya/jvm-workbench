@@ -522,6 +522,9 @@ An array is different. It knows its element type at run time: the demo printed `
   {"title": "Type erasure (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/erasure.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/gen08_stage.py)
+from gen08_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/gen-08.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

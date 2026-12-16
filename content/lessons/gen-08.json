@@ -463,5 +463,727 @@
    "title": "Type erasure (The Java Tutorials)",
    "url": "https://docs.oracle.com/javase/tutorial/java/generics/erasure.html"
   }
- ]
+ ],
+ "stage": {
+  "labels": [
+   "Which code?",
+   "What occurs?",
+   "What can go wrong?"
+  ],
+  "alt": "An isometric label room. A crate with the label apples stands in the middle. A woman takes the label off, a stamp stands at the back, and a man with a job waits at the right.",
+  "legend": [
+   [
+    "fruit",
+    "req"
+   ],
+   [
+    "the wrong thing",
+    "kill"
+   ],
+   [
+    "a question",
+    "ping"
+   ],
+   [
+    "a note",
+    "write"
+   ]
+  ],
+  "view": {
+   "wide": [
+    -350,
+    -206,
+    700,
+    424
+   ],
+   "phone": [
+    -170,
+    -220,
+    340,
+    442
+   ]
+  },
+  "slots": {
+   "left": {
+    "wide": [
+     -196,
+     -186
+    ],
+    "phone": [
+     0,
+     -202
+    ]
+   },
+   "right": {
+    "wide": [
+     196,
+     -186
+    ],
+    "phone": [
+     0,
+     -171
+    ]
+   },
+   "low": {
+    "wide": [
+     0,
+     196
+    ],
+    "phone": [
+     0,
+     206
+    ]
+   }
+  },
+  "things": {
+   "inga": {
+    "kind": "Person",
+    "at": [
+     -13,
+     0
+    ],
+    "phone": [
+     -9,
+     1
+    ],
+    "name": "Inga",
+    "opts": {
+     "shirt": "teal",
+     "skin": "light",
+     "hair": "#e0b050",
+     "bun": true,
+     "face": "right"
+    }
+   },
+   "crate": {
+    "kind": "FruitCrate",
+    "at": [
+     0,
+     0
+    ],
+    "phone": [
+     0,
+     0
+    ],
+    "name": "Crate",
+    "opts": {
+     "label": "apples",
+     "tone": "red",
+     "goods": [
+      "apple",
+      "apple",
+      "apple"
+     ]
+    }
+   },
+   "stamp": {
+    "kind": "StampPress",
+    "at": [
+     0,
+     13
+    ],
+    "phone": [
+     -1,
+     9
+    ],
+    "name": "Note stamp",
+    "tag": "over",
+    "opts": {
+     "grey": true
+    }
+   },
+   "clement": {
+    "kind": "Person",
+    "at": [
+     13,
+     0
+    ],
+    "phone": [
+     9,
+     0
+    ],
+    "name": "Clement",
+    "opts": {
+     "shirt": "orange",
+     "skin": "deep",
+     "hair": "#2a211b",
+     "glasses": true,
+     "face": "left"
+    }
+   },
+   "other": {
+    "kind": "FruitCrate",
+    "at": [
+     0,
+     -13
+    ],
+    "phone": [
+     1,
+     -9
+    ],
+    "name": "Next crate",
+    "opts": {
+     "label": "lemons",
+     "goods": [
+      "lemon",
+      "lemon",
+      "lemon"
+     ]
+    }
+   },
+   "note": {
+    "kind": "RuleCard",
+    "at": [
+     0,
+     -13
+    ],
+    "phone": [
+     1,
+     -9
+    ],
+    "name": "Note",
+    "opts": {
+     "word": "apple",
+     "tone": "green",
+     "lines": 1
+    }
+   }
+  },
+  "links": {
+   "ic": [
+    "inga",
+    "crate"
+   ],
+   "cc": [
+    "crate",
+    "clement"
+   ],
+   "sc": [
+    "stamp",
+    "crate",
+    {
+     "variant": "dashed"
+    }
+   ],
+   "oc": [
+    "other",
+    "crate",
+    {
+     "variant": "dashed"
+    }
+   ],
+   "nc": [
+    "note",
+    "crate",
+    {
+     "variant": "dashed"
+    }
+   ]
+  },
+  "steps": [
+   {
+    "part": 0,
+    "title": "Inga reads each label, and then she takes it off",
+    "chips": [
+     "`names.get(0)`",
+     "The compiler erases the label",
+     "The cast passes"
+    ],
+    "show": [
+     "inga",
+     "crate",
+     "stamp",
+     "clement",
+     "other"
+    ],
+    "beats": [
+     {
+      "say": "Each crate comes with a label. Inga reads it, checks the fruit, and takes the label off before it goes to the shelf.",
+      "mark": [
+       "inga",
+       "crate"
+      ],
+      "move": [
+       [
+        "ic",
+        "ping",
+        2300
+       ]
+      ]
+     },
+     {
+      "say": "That saves space, and by day nobody minds. At night, Clement comes for a horse that eats only apples.",
+      "mark": [
+       "clement"
+      ],
+      "set": {
+       "crate": {
+        "label": null
+       },
+       "other": {
+        "label": null
+       }
+      }
+     },
+     {
+      "say": "He asks the shelf: which crate is for apples? The shelf says: they are all crates.",
+      "mark": [
+       "crate",
+       "other"
+      ],
+      "move": [
+       [
+        "cc",
+        "ping",
+        300,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "same class: true (ArrayList)",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "He takes one and hopes, and the horse spits out a lemon.",
+      "mark": [
+       "clement"
+      ],
+      "move": [
+       [
+        "cc",
+        "kill",
+        300
+       ]
+      ],
+      "notes": [
+       [
+        "right",
+        "names[0]: ClassCastException",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "In the code, the label is the type argument, and Inga is the compiler. This is type erasure.",
+      "mark": [
+       "inga"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 1,
+    "title": "Before the label goes, stamp its word on a note",
+    "chips": [
+     "`inline fun <reified T> isA`",
+     "The body is copied to the call",
+     "inline alone is not enough"
+    ],
+    "show": [
+     "inga",
+     "crate",
+     "stamp",
+     "clement",
+     "note"
+    ],
+    "set": {
+     "crate": {
+      "label": "apples"
+     },
+     "note": {
+      "word": "?",
+      "tone": "grey"
+     }
+    },
+    "beats": [
+     {
+      "say": "The next night, Inga has an idea. The word is still there for one moment, before she pulls the label off.",
+      "mark": [
+       "inga",
+       "crate"
+      ]
+     },
+     {
+      "say": "So she stamps it on a note, and pins the note to Clement's job: apple.",
+      "mark": [
+       "stamp",
+       "note"
+      ],
+      "set": {
+       "stamp": {
+        "on": true,
+        "grey": false,
+        "word": "apple"
+       },
+       "note": {
+        "word": "apple",
+        "tone": "green"
+       }
+      },
+      "move": [
+       [
+        "sc",
+        "write",
+        700
+       ]
+      ]
+     },
+     {
+      "say": "Now the crate can be as bare as it likes. He holds the note next to each fruit, and keeps the apples.",
+      "mark": [
+       "clement"
+      ],
+      "set": {
+       "crate": {
+        "label": null
+       }
+      },
+      "move": [
+       [
+        "cc",
+        "req",
+        3200
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "apples: [Gala, Fuji]",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "In the code, inline copies the function to the call, where the type is still known. Reified puts the class into that copy.",
+      "mark": [
+       "stamp"
+      ],
+      "notes": [
+       [
+        "right",
+        "javap: instanceof Apple",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "You need the two words.",
+      "mark": [
+       "note"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 2,
+    "title": "The label is already gone, so there is nothing to stamp",
+    "chips": [
+     "`countOf(items, Lemon.class)`",
+     "The caller knows the class",
+     "An ordinary T is empty"
+    ],
+    "show": [
+     "inga",
+     "crate",
+     "stamp",
+     "clement",
+     "note"
+    ],
+    "set": {
+     "crate": {
+      "label": null
+     },
+     "note": {
+      "word": "?",
+      "tone": "grey"
+     },
+     "stamp": {
+      "grey": true
+     }
+    },
+    "beats": [
+     {
+      "say": "On another night, a new helper is at the door, and he pulls the label off first. Then he runs to the stamp.",
+      "mark": [
+       "crate",
+       "stamp"
+      ]
+     },
+     {
+      "say": "The stamp comes down on the note, and the note is empty. What can it copy?",
+      "mark": [
+       "note"
+      ],
+      "notes": [
+       [
+        "left",
+        "Cannot use 'T' as reified",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "In the code, a function with an ordinary `T` lost the class already. It cannot call a reified function with it.",
+      "voice": "In the code, a function with an ordinary T lost the class already. It cannot call a reified function with it.",
+      "mark": [
+       "stamp"
+      ]
+     },
+     {
+      "say": "Two ways are open. Each helper keeps the stamp, or somebody writes the word by hand.",
+      "mark": [
+       "inga",
+       "note"
+      ],
+      "set": {
+       "note": {
+        "word": "apple",
+        "tone": "green"
+       }
+      },
+      "move": [
+       [
+        "nc",
+        "write",
+        3200
+       ]
+      ],
+      "notes": [
+       [
+        "right",
+        "countOf<Apple>(delivery) = 2",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "The second way also works for a guest.",
+      "mark": [
+       "clement"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 3,
+    "title": "A guest with no stamp brings his own card",
+    "chips": [
+     "`defaultOf(Apple.class)`",
+     "One core, one short wrapper",
+     "Java cannot call the wrapper"
+    ],
+    "callout": [
+     "next",
+     "Rule",
+     "Put the work in a function with a Class. The reified function only calls it."
+    ],
+    "show": [
+     "inga",
+     "crate",
+     "stamp",
+     "clement",
+     "note"
+    ],
+    "set": {
+     "crate": {
+      "label": null
+     },
+     "stamp": {
+      "grey": true
+     }
+    },
+    "beats": [
+     {
+      "say": "A driver from the Java shop comes in. He has no stamp, and he cannot see yours.",
+      "mark": [
+       "stamp"
+      ],
+      "notes": [
+       [
+        "left",
+        "<Apple>defaultOf(): cannot be applied",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So Inga does the work at the counter, for everybody who brings a card with a word.",
+      "mark": [
+       "inga",
+       "note"
+      ],
+      "move": [
+       [
+        "nc",
+        "write",
+        2600
+       ]
+      ],
+      "notes": [
+       [
+        "right",
+        "defaultOf(Apple.class): Gala",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Your own people still use the stamp. It writes the card, and goes to the same counter.",
+      "mark": [
+       "stamp"
+      ],
+      "set": {
+       "stamp": {
+        "grey": false,
+        "word": "apple",
+        "on": true
+       }
+      },
+      "move": [
+       [
+        "sc",
+        "write",
+        700
+       ]
+      ]
+     },
+     {
+      "say": "In the code, the card is a class object. The core takes it as a parameter, and the reified function is a wrapper of one line.",
+      "mark": [
+       "note"
+      ]
+     },
+     {
+      "say": "The card looks good. But how much fits on it?",
+      "mark": [
+       "note"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 4,
+    "title": "The note has space for one word, and the rest is lost",
+    "chips": [
+     "`List.class`",
+     "Only the outer class",
+     "A list of numbers too"
+    ],
+    "show": [
+     "inga",
+     "crate",
+     "stamp",
+     "clement",
+     "note"
+    ],
+    "set": {
+     "crate": {
+      "label": null,
+      "goods": [
+       "note",
+       "note",
+       "note"
+      ]
+     },
+     "stamp": {
+      "on": true,
+      "grey": false,
+      "word": "list"
+     },
+     "note": {
+      "word": "list",
+      "tone": "green"
+     }
+    },
+    "beats": [
+     {
+      "say": "Clement wants more now: bring me a list of names. The note says only: list.",
+      "mark": [
+       "clement",
+       "note"
+      ],
+      "move": [
+       [
+        "cc",
+        "ping",
+        500,
+        "back"
+       ]
+      ]
+     },
+     {
+      "say": "He gets each list in the room, the names and the numbers, and nobody warns him.",
+      "mark": [
+       "crate"
+      ],
+      "move": [
+       [
+        "cc",
+        "kill",
+        600
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "[[180, 150], [Gala]]",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "In the code, a reified type is the outer class only. The word inside is gone, so it fails at the read.",
+      "mark": [
+       "note"
+      ],
+      "notes": [
+       [
+        "right",
+        "the read: ClassCastException",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "For the full label, you need a better note.",
+      "mark": [
+       "stamp"
+      ]
+     },
+     {
+      "say": "For apples, one word is enough. The horse eats from Clement's hand: in your code, who still knows the class?",
+      "mark": [
+       "clement"
+      ],
+      "set": {
+       "crate": {
+        "goods": [
+         "apple",
+         "apple",
+         "apple"
+        ]
+       },
+       "note": {
+        "word": "apple"
+       },
+       "stamp": {
+        "word": "apple"
+       }
+      },
+      "move": [
+       [
+        "cc",
+        "req",
+        800
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
 }

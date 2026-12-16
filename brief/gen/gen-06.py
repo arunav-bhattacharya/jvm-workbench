@@ -525,6 +525,9 @@ An array from Java brings the covariance of Java back. Kotlin reads a Java param
   {"title": "java.util.Collections (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collections.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/gen06_stage.py)
+from gen06_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/gen-06.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

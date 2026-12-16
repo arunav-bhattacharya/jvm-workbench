@@ -804,6 +804,9 @@ L = {
   {"title": "The jcmd command (JDK 25)", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cap103_stage.py)
+from cap103_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/cap1-03.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

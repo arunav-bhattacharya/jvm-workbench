@@ -710,6 +710,9 @@ A ledger in a database uses the same ideas with other tools. The [PostgreSQL man
   {"title": "PostgreSQL manual: Constraints", "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cap101_stage.py)
+from cap101_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/cap1-01.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

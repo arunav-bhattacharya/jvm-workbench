@@ -570,6 +570,9 @@ L = {
   {"title": "Type inference (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/genTypeInference.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/gen01_stage.py)
+from gen01_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/gen-01.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

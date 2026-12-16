@@ -510,6 +510,9 @@ Kotlin has a result type in its standard library too: `Result<out T>`. In the so
   {"title": "Inline functions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-functions.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/gen11_stage.py)
+from gen11_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/gen-11.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
