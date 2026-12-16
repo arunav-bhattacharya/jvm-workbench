@@ -80,6 +80,10 @@ reason. When an older playbook (`~/.claude/playbooks/`) does not agree with this
   from `venkat-voice`, the sentences obey `asd-ste100`, and the drawing is isometric in the style of Origin.
 - [O] While the voice speaks, the sentence that it says has the accent colour as its fill.
 - [O] Roll it out to the other lessons (approved after the pilot).
+- [O] Draw each stage first, with no audio, and publish it silent. The voice is a separate job that comes after
+  all the drawings.
+- [O] Each isometric object comes from the shared store `~/workspace/claude-code/iso-objects` (skill `iso-objects`).
+  Draw a new object only when none fits, and give it back to the store.
 - [W] Add the stage after the text of the lesson is final. A later change of the text breaks finished audio.
 
 ### Voice
@@ -99,12 +103,13 @@ reason. When an older playbook (`~/.claude/playbooks/`) does not agree with this
 ### Way of work
 
 - [O] Give a plan first: how, which skill for which purpose, and an estimate of the time.
-- [O] Use parallel subagents. The owner chose the model Fable 5.2 for them. Use a separate subagent for the object
-  library, for the stage, for page changes and for the playlist.
+- [O] Use parallel subagents. The owner chose the model Opus 5.5, at medium effort, for them. Use a
+  separate subagent for the object library, for the stage, for page changes and for the playlist.
 - [O] Pilot first, for each new kind of work. Then the rest.
 - [O] Put each lasting decision back into the skill that owns it (for example into `lesson-writer`).
 - [O] Chat replies are short: skill `caveman`. Lesson text, code, commits and documents stay normal prose.
 - [O] Default branch `main`. Concise and clear answers.
+- [O] After each release, list what is completed and what is pending.
 - [W] The coordinator does all git work, all builds and all deploys. A writer does none of these.
 
 ### Approvals
@@ -310,6 +315,7 @@ Write two texts. The caption has digits and code (`count++`, 1,604,271). The voi
 
 ### The audio
 
+- A separate job, after all the stages are live. Until then each stage is silent, with no voice button.
 - Algieba, made on the Mac of the owner with Qwen3-TTS on MLX. No service, no key. Another computer needs a set-up first.
 - One MP3 for each step, made in one take. One channel, 24 kHz, 48 kbit/s, -16 LUFS. About 1 MB for a lesson.
 - A file with the time of each sentence. The sentence that the voice says now has the full accent as its fill (`--accent`,
@@ -330,7 +336,7 @@ Write two texts. The caption has digits and code (`count++`, 1,604,271). The voi
 | `site/kit/origin.js`, `characters.js`, `things.js` | The isometric kit, the people, 27 real-life objects |
 | `brief/gen/iso/pat-05.js`, `io-05.js` | Two scenes with a good layout |
 | `site/isofig.cjs`, `site/figshot.cjs` | Draw the scenes; draw and check each figure, light and dark |
-| `site/stage/` | The stage: `player.js`, `stage.css`, `bundle.js`, `library.js`, `things-jvm.js` |
+| `site/stage/` | The stage: `player.js`, `stage.css`, `bundle.js`, `library.js`, each `things-*.js` file |
 | `site/stageshot.cjs`, `site/stagevoice.py` | Draw and check each step; make and check the audio |
 | `site/origin-style.js`, `site/style.css` | The Style menu and the Origin tokens |
 | `site/validate.py`, `site/lessoncheck.py` | Check the record, the text and the stage |
@@ -374,10 +380,10 @@ results, wrong video lines, missing objects, and what you did not test.
 ### Brief for a stage writer
 
 ```text
-Add the stage with its voice to these lessons: <ids>, in <repository path>. The text of these lessons is final.
+Add the stage, with no audio, to these lessons: <ids>, in <repository path>. The text of these lessons is final.
 Pilot: <lesson id, stage file>.
 
-Read first: the stage section of <guide for writers>; the pilot and its audio times; the skills venkat-voice and
+Read first: the stage section of <guide for writers>; the pilot; the skills venkat-voice and
 asd-ste100; the object library.
 
 For each lesson:
@@ -385,12 +391,13 @@ For each lesson:
 2. The scene is the analogy of this lesson. One scene, one step for each part. Each number is in the lesson text.
    Write the seven lines of the story first, in the docstring of the stage file. Then write the chapters.
 3. Write the caption and the voice text. Vary the openers, the questions and the bridges.
-4. Make the audio with <voice tool>. No other voice. If it needs a key or an installation, stop and report.
-   Then put each movement inside the time of its sentence.
+4. Make no audio. The voice is a separate job, after all the stages are live. Plan each beat for the time that
+   it takes to read it.
 5. Read only the captions as one text. It is one story, and the last chapter goes back to the first scene.
-6. Checks: <validator> 0 errors; <stage check> 0 problems and you looked at each sheet; <voice check> 0 differences.
+6. Checks: <validator> 0 errors; <stage check> 0 problems and you looked at each sheet.
 
-New objects go in <objects file> with small edits. Read the file again before each edit: another agent can use it.
+Look for each object in the shared store first (skill iso-objects). New objects go in <your own things file>,
+with small edits. Read the file again before each edit: another agent can use it.
 Do not: use git; run the site build; change the text, the figures or the labs; touch other lessons.
 
 Report in under 300 words: the seven lines of each story, the step titles, the length of each step, the size, the new objects, each check
