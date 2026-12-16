@@ -560,6 +560,227 @@
   G.foundShelf = function (x, y) { return { x: x, y: y, a: 42, t: 88, parts: [{ hu: 34, hv: 16, t: 88 }] }; };
   // end FoundShelf
 
+  // begin TrickBox
+  // TrickBox: a purple box with stars and a lid. In this course: a class that another program must describe.
+  // o: label (a text of 7 characters at most), open (true: the lid is up, and a rabbit looks out), highlight, enter, dim.
+  // (x, y) is the top-face centre of the box; floor at y + 30. Outline G.trickBox(x, y).
+  function TrickBox(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 27, hv = 18, s = '', M = { top: '#a98bd6', side: '#7d5fb0' }, b, g;
+    if (o.highlight) s += ring(x, y + 30, hu + 9, hv + 9);
+    if (o.open) { b = Q(x, y, 0, hv + 1); s += prism(b[0], b[1] - 24, hu + 2, 2.5, 26, M, { shadow: false, sw: 1.4 }); }
+    s += prism(x, y, hu, hv, 30, M, { sdy: 4, sw: 1.5 });
+    if (o.open) {
+      s += '<path d="' + poly([Q(x, y, -hu + 4, -hv + 4), Q(x, y, -hu + 4, hv - 4), Q(x, y, hu - 4, hv - 4), Q(x, y, hu - 4, -hv + 4)]) + '" fill="#3a2d52" stroke="' + INK + '" stroke-width="1.1"/>';
+      s += '<g stroke="' + INK + '" stroke-width="1.3" fill="#fff"><path d="M' + P([x - 6, y - 10]) + ' q-7,-17 -1,-19 q6,2 4,18 Z M' + P([x + 3, y - 10]) + ' q0,-18 6,-18 q5,4 -2,19 Z"/><path d="M' + P([x - 11, y + 3]) + ' q-1,-16 11,-16 q12,0 11,16 q-11,6 -22,0 Z"/></g><circle cx="' + n(x - 4) + '" cy="' + n(y - 4) + '" r="1.5" fill="' + INK + '"/><circle cx="' + n(x + 4) + '" cy="' + n(y - 4) + '" r="1.5" fill="' + INK + '"/><circle cx="' + n(x) + '" cy="' + n(y) + '" r="1.6" fill="#f08aa0"/>';
+    } else s += prism(x, y - 5, hu + 3, hv + 3, 7, { top: '#b79ce6', side: '#8f6bb0' }, { shadow: false, sw: 1.4 });
+    g = o.label ? rect(-22, 8, 44, 16, '#fffaf0', 2) + txt(0, 20.4, o.label, 13, { weight: 800, max: 40 }) : [[-15, 14], [0, 20], [14, 13]].map(function (p) { return '<path d="M' + p[0] + ',' + (p[1] - 5) + ' l1.6,3.4 3.6,.4 -2.7,2.5 .8,3.7 -3.3,-1.9 -3.3,1.9 .8,-3.7 -2.7,-2.5 3.6,-.4 Z" fill="#ffd84d" stroke="' + INK + '" stroke-width=".8"/>'; }).join('');
+    return wrapG('ido-trickbox', s + '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>', o);
+  }
+  G.trickBox = function (x, y) { return { x: x, y: y, a: 34, t: 30, hu: 30, hv: 21 }; };
+  // end TrickBox
+
+  // begin SweepMan
+  // SweepMan: a chimney sweep with a tall hat and a round brush. In this course: the processor, who goes from house to house.
+  // o: shirt, skin, hair, face, highlight, enter, dim. (x, y) is the centre of the body, floor at y + 40. Outline G.sweepMan(x, y).
+  function SweepMan(o) {
+    o = o || {}; var x = o.x, y = o.y, s = '<path d="M' + P([x + 15, y + 34]) + ' V' + n(y - 34) + '" stroke="#b5803f" stroke-width="3.4" stroke-linecap="round"/>', i, t;
+    for (i = 0; i < 12; i++) { t = i * Math.PI / 6; s += '<path d="M' + P([x + 15, y - 38]) + ' L' + P([x + 15 + Math.cos(t) * 12, y - 38 + Math.sin(t) * 12]) + '" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"/>'; }
+    s += '<circle cx="' + n(x + 15) + '" cy="' + n(y - 38) + '" r="4" fill="#6c7280" stroke="' + INK + '" stroke-width="1"/>';
+    s = D.Person({ x: x, y: y, shirt: o.shirt || 'blue', skin: o.skin || 'mid', hair: o.hair || '#2a211b', face: o.face || 'right', hold: 'none', highlight: o.highlight }) + s;
+    s += '<path d="M' + P([x - 8, y - 27]) + ' L' + P([x - 7, y - 44]) + ' q7,-4 14,0 L' + P([x + 8, y - 27]) + ' Z" fill="#3d3947" stroke="' + INK + '" stroke-width="1.4"/><ellipse cx="' + n(x) + '" cy="' + n(y - 26) + '" rx="14" ry="4.4" fill="#2b2833" stroke="' + INK + '" stroke-width="1.3"/>';
+    return wrapG('ido-sweepman', s, o);
+  }
+  G.sweepMan = function (x, y) { return { x: x, y: y, a: 52, t: 23, parts: [{ hu: 10, hv: 10, t: 40 }] }; };
+  // end SweepMan
+
+  // begin RoofRow
+  // RoofRow: a row of three small houses with a chimney each. In this course: the classes of a project, and the work that is done at each one.
+  // o: clean (0 to 3: houses with a green tick, from the left), bad (1 to 3: this house has a red cross), soot (true: black chimneys), smoke (true: smoke goes up), highlight, enter, dim.
+  // (x, y) is the top-face centre of the walls; floor at y + 30. Outline G.roofRow(x, y).
+  function RoofRow(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 42, hv = 15, s = '', i, c, g = '', ov = 3, C = ['#f3e3c8', '#cfe3f2', '#f6d5c4'];
+    if (o.highlight) s += ring(x, y + 30, hu + 8, hv + 8);
+    s += prism(x, y, hu, hv, 30, { top: '#f3e3c8', side: '#e0c79d' }, { sdy: 4, sw: 1.5 });
+    for (i = 0; i < 3; i++) g += '<path d="M' + (-hu + i * 28) + ',0 h28 V30 h-28 Z" fill="' + C[i] + '" stroke="' + INK + '" stroke-width="1.3"/><path d="M' + (-hu + 4 + i * 28) + ',30 V13 h8 V30 Z" fill="#8a5a3c" stroke="' + INK + '" stroke-width="1"/><rect x="' + (-hu + 15 + i * 28) + '" y="12" width="9" height="9" fill="#ffd27a" stroke="' + INK + '" stroke-width="1"/>';
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>';
+    var r0 = Q(x, y, -hu - ov, 0, 19), r1 = Q(x, y, hu + ov, 0, 19), f0 = Q(x, y, -hu - ov, -hv - ov, -2), f1 = Q(x, y, hu + ov, -hv - ov, -2), b1 = Q(x, y, hu + ov, hv + ov, -2), b0 = Q(x, y, -hu - ov, hv + ov, -2);
+    s += '<path d="' + poly([r0, r1, b1, b0]) + '" fill="#5d6a86" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="' + poly([Q(x, y, hu, -hv), Q(x, y, hu, hv), Q(x, y, hu, 0, 17)]) + '" fill="#d3b482" stroke="' + INK + '" stroke-width="1.2"/>';
+    for (i = 2; i >= 0; i--) {
+      c = Q(x, y, -24 + i * 28, 2, 30);
+      s += prism(c[0], c[1], 4.6, 4.6, 16, o.soot ? DARK : { top: '#e0a184', side: '#b5654a' }, { shadow: false, sw: 1.2 });
+      if (o.smoke) s += '<path d="M' + P([c[0], c[1] - 4]) + ' q-5,-4 0,-9 t2,-9" fill="none" stroke="#a39aa8" stroke-width="3.2" stroke-linecap="round"/>';
+    }
+    s += '<path d="' + poly([r0, r1, f1, f0]) + '" fill="#7c8bb0" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>';
+    for (i = 0; i < 3; i++) {
+      c = Q(x, y, -28 + i * 28, -hv / 2 - 1, 9);
+      if (o.bad === i + 1) s += '<circle cx="' + n(c[0]) + '" cy="' + n(c[1]) + '" r="8" fill="#e5534b" stroke="' + INK + '" stroke-width="1.3"/><path d="M' + P([c[0] - 3, c[1] - 3]) + ' l6,6 m0,-6 l-6,6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>';
+      else if (i < (o.clean || 0)) s += '<circle cx="' + n(c[0]) + '" cy="' + n(c[1]) + '" r="8" fill="#3f9a5c" stroke="' + INK + '" stroke-width="1.3"/><path d="M' + P([c[0] - 3.6, c[1]]) + ' l2.8,3 l4.6,-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    return wrapG('ido-roofrow', s, o);
+  }
+  G.roofRow = function (x, y) { return { x: x, y: y, a: 70, t: 30, hu: 45, hv: 18 }; };
+  // end RoofRow
+
+  // begin BorderBar
+  // BorderBar: a small guard house with a red and white bar. In this course: the border between a Kotlin file and a Java file, or a check that lets a thing go on.
+  // o: open (true: the bar is up), sign (a text of 6 characters at most), highlight, enter, dim.
+  // (x, y) is the top-face centre of the guard house; floor at y + 44. Outline G.borderBar(x, y).
+  function BorderBar(o) {
+    o = o || {}; var x = o.x, y = o.y, s = '', b = Q(x, y + 44, 20, -16), e, i, a;
+    if (o.highlight) s += ring(x, y + 44, 28, 26);
+    s += prism(x, y, 19, 14, 44, { top: '#f6e7a8', side: '#e3c65a' }, { sdy: 4, sw: 1.5 }) + prism(x, y - 5, 22, 17, 6, { top: '#5d6a86', side: '#45506b' }, { shadow: false, sw: 1.4 });
+    s += '<g transform="' + onLeft(x, y, 14) + '"><rect x="-13" y="17" width="26" height="14" fill="#bfe0ef" stroke="' + INK + '" stroke-width="1.3"/><path d="M0,17 v14" stroke="' + INK + '" stroke-width="1"/></g>';
+    if (o.sign) s += '<g transform="' + onLeft(x, y - 5, 17) + '">' + rect(-21, -13, 42, 16, '#fff', 2) + txt(0, -.6, o.sign, 13, { weight: 800, max: 38 }) + '</g>';
+    e = o.open ? [b[0] + 13, b[1] - 66] : [b[0] - 50, b[1] - 39];
+    a = [b[0], b[1] - 14];
+    s += '<path d="M' + P(a) + ' L' + P(e) + '" stroke="' + INK + '" stroke-width="8" stroke-linecap="round"/><path d="M' + P(a) + ' L' + P(e) + '" stroke="#fff" stroke-width="5.4" stroke-linecap="round"/><path d="M' + P(a) + ' L' + P(e) + '" stroke="#e5534b" stroke-width="5.4" stroke-dasharray="9 9"/>';
+    s += prism(b[0], b[1] - 18, 4, 4, 18, DARK, { shadow: false, sw: 1.2 });
+    return wrapG('ido-borderbar', s, o);
+  }
+  G.borderBar = function (x, y) { return { x: x, y: y, a: 40, t: 44, hu: 24, hv: 24 }; };
+  // end BorderBar
+
+  // begin TeaTins
+  // TeaTins: two large tins with tea and a label on each one. In this course: generated files, or the values that go into them.
+  // o: labels (two texts of 6 characters at most; an empty text is a tin with no label), bad (1 | 2: this label has a red cross), highlight, enter, dim.
+  // (x, y) is the top of the board between the tins; floor at y + 34. Outline G.teaTins(x, y).
+  function TeaTins(o) {
+    o = o || {}; var x = o.x, y = o.y, s = '', L = o.labels || ['', ''], C = [{ top: '#8fc7a0', side: '#3f7f58', round: '#5fa777' }, { top: '#e7a06a', side: '#a8582c', round: '#cf7a42' }];
+    if (o.highlight) s += ring(x, y + 34, 42, 21);
+    s += prism(x, y + 28, 35, 14, 6, WOOD, { sdy: 3, sw: 1.4 });
+    [-19, 19].forEach(function (u, i) {
+      var c = Q(x, y, u, 0);
+      s += cyl(c[0], c[1] - 10, 18, 38, C[i], { sw: 1.5 }) + cyl(c[0], c[1] - 14, 13, 4, C[i], { sw: 1.2 });
+      if (L[i]) s += '<rect x="' + n(c[0] - 17.4) + '" y="' + n(c[1] + 5) + '" width="34.8" height="17" rx="2" fill="#fffaf0" stroke="' + INK + '" stroke-width="1.2"/>' + txt(c[0], c[1] + 17.8, L[i], 12.8, { weight: 800, max: 32 });
+      if (o.bad === i + 1) s += '<circle cx="' + n(c[0] + 14) + '" cy="' + n(c[1] + 25) + '" r="7.4" fill="#e5534b" stroke="' + INK + '" stroke-width="1.2"/><path d="M' + P([c[0] + 11, c[1] + 22]) + ' l6,6 m0,-6 l-6,6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>';
+    });
+    return wrapG('ido-teatins', s, o);
+  }
+  G.teaTins = function (x, y) { return { x: x, y: y, a: 36, t: 34, hu: 36, hv: 15 }; };
+  // end TeaTins
+
+  // begin LabelMachine
+  // LabelMachine: a small machine with a roll of paper; a printed label comes out at the front. In this course: a library that writes correct code from a description.
+  // o: label (the text on the label, 7 characters at most; none: no label comes out), off (true: no light), highlight, enter, dim.
+  // (x, y) is the top-face centre of the machine; floor at y + 34. Outline G.labelMachine(x, y).
+  function LabelMachine(o) {
+    o = o || {}; var x = o.x, y = o.y, s = '', c = Q(x, y, -4, 4), q = Q(x, y, 21, 4);
+    if (o.highlight) s += ring(x, y + 34, 39, 28);
+    s += prism(x, y, 30, 18, 34, { top: '#8fd0d8', side: '#4b9aa5' }, { sdy: 4, sw: 1.5 });
+    s += prism(c[0], c[1] - 3, 14, 4, 3, DARK, { shadow: false, sw: 1.1 }) + '<ellipse cx="' + n(c[0]) + '" cy="' + n(c[1] - 13) + '" rx="13" ry="13" fill="#fffaf0" stroke="' + INK + '" stroke-width="1.5"/><circle cx="' + n(c[0]) + '" cy="' + n(c[1] - 13) + '" r="4.4" fill="#d6ab72" stroke="' + INK + '" stroke-width="1.2"/>';
+    s += cyl(q[0], q[1] - 4, 5, 4, { top: o.off ? '#8e94a1' : '#5fd08a', side: '#2f8a5c', round: '#3f9a5c' }, { sw: 1.1 });
+    s += '<g transform="' + onLeft(x, y, 18) + '"><path d="M-24,8 H24 V13 H-24 Z" fill="#2b2833" stroke="' + INK + '" stroke-width="1"/>' + (o.label ? rect(-23, 11, 46, 18, '#fffaf0', 2) + txt(0, 24.4, o.label, 13, { weight: 800, max: 42 }) : '') + '</g>';
+    return wrapG('ido-labelmachine', s, o);
+  }
+  G.labelMachine = function (x, y) { return { x: x, y: y, a: 34, t: 34, hu: 33, hv: 21 }; };
+  // end LabelMachine
+
+  // begin FlatBlock
+  // FlatBlock: a block of flats with four floors; a mark at each floor says how the check went. In this course: the classes of one build.
+  // o: marks (a list from the ground up: 'ok' | 'bad' | 'warn' | 'wait' | ''), smoke (true: smoke at the top floor), highlight, enter, dim.
+  // (x, y) is the top-face centre; floor at y + 92. Outline G.flatBlock(x, y).
+  function FlatBlock(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 30, hv = 17, s = '', g = '', M = o.marks || [], i, Y, m, C = { ok: '#3f9a5c', bad: '#e5534b', warn: '#f5b400', wait: '#8e94a1' }, S = { ok: 'M-3.6,0 l2.8,3 l4.6,-6', bad: 'M-3,-3 l6,6 m0,-6 l-6,6', warn: 'M0,-4 v4.6 M0,3.6 v.2', wait: 'M-3.4,0 h.2 M0,0 h.2 M3.4,0 h.2' };
+    if (o.highlight) s += ring(x, y + 92, hu + 9, hv + 9);
+    s += prism(x, y, hu, hv, 92, { top: '#e9dcc9', side: '#d9b79c' }, { sdy: 4, sw: 1.5 });
+    for (i = 0; i < 4; i++) {
+      Y = 71 - i * 22; m = M[i];
+      g += '<path d="M-30,' + (Y + 20) + ' h60" stroke="' + INK + '" stroke-opacity=".3" stroke-width="1.2"/>';
+      [-24, -8].forEach(function (a) { g += '<rect x="' + a + '" y="' + Y + '" width="11" height="13" fill="' + (m === 'bad' ? '#f2a48a' : '#ffe39a') + '" stroke="' + INK + '" stroke-width="1.2"/><path d="M' + (a + 5.5) + ',' + Y + ' v13" stroke="' + INK + '" stroke-width=".9"/>'; });
+      if (m) g += '<g transform="translate(18 ' + (Y + 7) + ')"><circle r="8.2" fill="' + C[m] + '" stroke="' + INK + '" stroke-width="1.3"/><path d="' + S[m] + '" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>';
+    }
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>';
+    if (o.smoke) s += '<path d="M' + P(Q(x, y, -10, -10, 0)) + ' q-9,-8 0,-16 t2,-16" fill="none" stroke="#8e94a1" stroke-width="5" stroke-linecap="round" opacity=".8"/>';
+    return wrapG('ido-flatblock', s, o);
+  }
+  G.flatBlock = function (x, y) { return { x: x, y: y, a: 32, t: 92, hu: 33, hv: 20 }; };
+  // end FlatBlock
+
+  // begin HorseStall
+  // HorseStall: a stable with two doors, a horse behind each one, and a name plate over each door. In this course: classes that wait for their files.
+  // o: names (two texts of 5 characters at most), horses (0 to 2, default 2), foal (true: the second horse is small), marks (two of 'ok' | 'bad' | 'wait' | ''), highlight, enter, dim.
+  // (x, y) is the top-face centre of the stable; floor at y + 56. Outline G.horseStall(x, y).
+  function HorseStall(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 39, hv = 15, s = '', g = '', N = o.names || ['', ''], H = o.horses == null ? 2 : o.horses, K = o.marks || [], C = { ok: '#3f9a5c', bad: '#e5534b', wait: '#8e94a1' }, S = { ok: 'M-3.6,0 l2.8,3 l4.6,-6', bad: 'M-3,-3 l6,6 m0,-6 l-6,6', wait: 'M-3.4,0 h.2 M0,0 h.2 M3.4,0 h.2' };
+    if (o.highlight) s += ring(x, y + 56, hu + 8, hv + 9);
+    s += prism(x, y, hu, hv, 56, { top: '#b94a3e', side: '#c98a5a' }, { sdy: 4, sw: 1.5 }) + prism(x, y - 4, hu + 3, hv + 3, 6, { top: '#d9705f', side: '#a8473b' }, { shadow: false, sw: 1.4 });
+    [-19.5, 19.5].forEach(function (a, i) {
+      var f = i === 1 && o.foal, k = f ? .74 : 1;
+      g += '<path d="M' + (a - 14) + ',56 V22 h28 V56 Z" fill="#4a2f22" stroke="' + INK + '" stroke-width="1.4"/>';
+      if (i < H) g += '<g transform="translate(' + a + ' ' + (f ? 39 : 34) + ') scale(' + k + ')"><path d="M-8,-9 l1,-6 l5,4 h4 l5,-4 l1,6 q2,12 -3,19 q-5,5 -10,0 q-5,-7 -3,-19 Z" fill="' + (f ? '#d9a066' : '#a5632f') + '" stroke="' + INK + '" stroke-width="1.4"/><path d="M-2,-11 h4 l1,13 l-3,3 l-3,-3 Z" fill="#fff6e6"/><circle cx="-5" cy="-3" r="1.5" fill="' + INK + '"/><circle cx="5" cy="-3" r="1.5" fill="' + INK + '"/><circle cx="-2.4" cy="9" r="1" fill="' + INK + '"/><circle cx="2.4" cy="9" r="1" fill="' + INK + '"/></g>';
+      g += '<path d="M' + (a - 14) + ',56 V46 h28 V56 Z" fill="#8a5a34" stroke="' + INK + '" stroke-width="1.3"/><path d="M' + (a - 14) + ',46 l28,10" stroke="' + INK + '" stroke-width="1.1"/>';
+      if (N[i]) g += rect(a - 18, 4, 36, 16, '#fffaf0', 2) + txt(a, 16.2, N[i], 12.8, { weight: 800, max: 33 });
+      if (K[i]) g += '<g transform="translate(' + (a + 13) + ' 26)"><circle r="7" fill="' + C[K[i]] + '" stroke="' + INK + '" stroke-width="1.2"/><path d="' + S[K[i]] + '" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>';
+    });
+    return wrapG('ido-horsestall', s + '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>', o);
+  }
+  G.horseStall = function (x, y) { return { x: x, y: y, a: 34, t: 56, hu: 42, hv: 18 }; };
+  // end HorseStall
+
+  // begin CanalBoats
+  // CanalBoats: a piece of a canal with house boats. In this course: the source files of a project; a boat with light is one that the program reads again.
+  // o: boats (0 to 4), lit (a list of the boats with light, from 1), fresh (true: the last boat is new and yellow), highlight, enter, dim.
+  // (x, y) is the centre of the water; the floor is y + 6. Outline G.canalBoats(x, y).
+  function CanalBoats(o) {
+    o = o || {}; var x = o.x, y = o.y, s = '', N = o.boats == null ? 3 : o.boats, L = o.lit || [], C = [['#e07060', '#b94a3e'], ['#79b0e0', '#4f8fd0'], ['#8fc7a0', '#5fa777'], ['#b79ce6', '#8f6bb0']], A = [[-20, 9], [17, 9], [-17, -10], [20, -10]];
+    if (o.highlight) s += ring(x, y + 6, 48, 28);
+    s += prism(x, y, 42, 22, 6, { top: '#a9d8e8', side: '#6fa9bf' }, { sdy: 3, sw: 1.5 });
+    [[-30, -2], [4, 0], [30, 16], [2, -18]].forEach(function (p) { var q = Q(x, y, p[0], p[1]); s += '<path d="M' + P(q) + ' q4,-3 8,0 t8,0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>'; });
+    for (var i = 0; i < N; i++) {
+      var q = Q(x, y, A[i][0], A[i][1]), f = o.fresh && i === N - 1, c = f ? ['#ffe07a', '#e3b93a'] : C[i], on = L.indexOf(i + 1) >= 0;
+      s += prism(q[0], q[1] - 6, 14.5, 6.6, 7, { top: '#e7ddd0', side: '#8a5a34' }, { shadow: false, sw: 1.3 }) + prism(q[0] - 2, q[1] - 19, 10.5, 5.4, 12, { top: c[0], side: c[1] }, { shadow: false, sw: 1.3 });
+      s += '<g transform="' + onLeft(q[0] - 2, q[1] - 19, 5.4) + '"><rect x="-8" y="3" width="6" height="6" fill="' + (on ? '#fff27a' : '#4d4758') + '" stroke="' + INK + '" stroke-width="1"/><rect x="2" y="3" width="6" height="6" fill="' + (on ? '#fff27a' : '#4d4758') + '" stroke="' + INK + '" stroke-width="1"/></g>';
+      if (on) s += '<path d="M' + P([q[0] - 2, q[1] - 24]) + ' v-9" stroke="' + INK + '" stroke-width="1.6"/><circle cx="' + n(q[0] - 2) + '" cy="' + n(q[1] - 35) + '" r="4" fill="#ffd84d" stroke="' + INK + '" stroke-width="1.2"/>';
+    }
+    return wrapG('ido-canalboats', s, o);
+  }
+  G.canalBoats = function (x, y) { return { x: x, y: y, a: 34, t: 6, hu: 44, hv: 24 }; };
+  // end CanalBoats
+
+  // begin TestUmbrella
+  // TestUmbrella: an open umbrella on a test stand. In this course: the generated code under test, or the golden copy.
+  // o: gold (true: the golden copy), hole (true: a hole in the cloth), rain (true: water falls on it), color, label (on the stand, 6 characters at most), highlight, enter, dim.
+  // (x, y) is the centre of the open cloth; floor at y + 62. Outline G.testUmbrella(x, y).
+  function TestUmbrella(o) {
+    o = o || {}; var x = o.x, y = o.y, s = '', c = o.gold ? '#ffd84d' : (o.color || '#4f8fd0'), d = o.gold ? '#e3a92a' : '#3b6ea5', i;
+    if (o.highlight) s += ring(x, y + 62, 28, 22);
+    s += prism(x, y + 46, 21, 14, 16, WOOD, { sdy: 4, sw: 1.4 });
+    if (o.label) s += '<g transform="' + onLeft(x, y + 46, 14) + '">' + rect(-19, 0, 38, 15, '#fff', 1.6) + txt(0, 12, o.label, 12.8, { weight: 800, max: 35 }) + '</g>';
+    s += '<path d="M' + P([x, y - 22]) + ' V' + n(y + 46) + '" stroke="' + INK + '" stroke-width="4"/><path d="M' + P([x, y - 20]) + ' V' + n(y + 44) + '" stroke="#b5803f" stroke-width="1.8"/>';
+    s += '<path d="M' + P([x - 38, y + 8]) + ' Q' + P([x - 32, y - 20]) + ' ' + P([x, y - 24]) + ' Q' + P([x + 32, y - 20]) + ' ' + P([x + 38, y + 8]) + ' q-9,-7 -19,0 q-9,-7 -19,1 q-10,-8 -19,-1 q-10,-7 -19,0 Z" fill="' + c + '" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>';
+    s += '<path d="M' + P([x, y - 24]) + ' Q' + P([x - 18, y - 14]) + ' ' + P([x - 19, y + 8]) + ' M' + P([x, y - 24]) + ' Q' + P([x + 18, y - 14]) + ' ' + P([x + 19, y + 8]) + ' M' + P([x, y - 24]) + ' V' + n(y + 8) + '" fill="none" stroke="' + d + '" stroke-width="1.4"/><path d="M' + P([x, y - 24]) + ' v-6" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/>';
+    if (o.hole) s += '<path d="M' + P([x + 5, y - 10]) + ' l5,-4 l4,3 l5,-1 l-1,6 l3,5 l-7,1 l-5,2 l-2,-6 Z" fill="#2b2833" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"/>';
+    if (o.rain) for (i = 0; i < 7; i++) s += '<path d="M' + P([x - 34 + i * 11.4, y - 46 + (i % 3) * 7]) + ' l-3,9" stroke="#4f9fd6" stroke-width="2.4" stroke-linecap="round"/>';
+    if (o.rain && o.hole) s += '<path d="M' + P([x + 11, y + 16]) + ' l-1,7 M' + P([x + 14, y + 28]) + ' l-1,7" stroke="#4f9fd6" stroke-width="2.4" stroke-linecap="round"/>';
+    return wrapG('ido-testumbrella', s, o);
+  }
+  G.testUmbrella = function (x, y) { return { x: x, y: y, a: 48, t: 62, hu: 22, hv: 15 }; };
+  // end TestUmbrella
+
+  // begin NewHouse
+  // NewHouse: a house that people build: walls, then a roof; a new window, or a small room next to it. In this course: your class, and what a tool can change in it.
+  // o: roof (true), window (true: a large new window in the wall), shed (true: a small wooden room at its side), smoke (true: the chimney works), highlight, enter, dim.
+  // (x, y) is the top-face centre of the walls; floor at y + 34. Outline G.newHouse(x, y).
+  function NewHouse(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 27, hv = 20, h = 34, s = '', W = { top: '#e9b79a', side: '#c9785a' }, c, r0, r1, f0, f1, b0, b1, ov = 5, q;
+    if (o.highlight) s += ring(x, y + h, hu + 12, hv + 12);
+    s += prism(x, y, hu, hv, h, W, { sdy: 4, sw: 1.5 });
+    s += '<g transform="' + onLeft(x, y, hv) + '"><path d="M-27,9 h54 M-27,18 h54 M-27,27 h54 M-18,0 v9 M0,0 v9 M18,0 v9 M-9,9 v9 M9,9 v9 M-18,18 v9 M0,18 v9 M18,18 v9" stroke="' + INK + '" stroke-opacity=".22" stroke-width="1.1"/><path d="M1,34 V12 H13 V34 Z" fill="#8a5a3c" stroke="' + INK + '" stroke-width="1.3"/>' + (o.window ? '<rect x="-24" y="7" width="20" height="17" fill="#bfe6f5" stroke="' + INK + '" stroke-width="1.6"/><path d="M-14,7 v17 M-24,15.5 h20" stroke="' + INK + '" stroke-width="1.2"/>' : '') + '</g>';
+    if (!o.roof) {
+      s += '<path d="' + poly([Q(x, y, -hu + 5, -hv + 5), Q(x, y, -hu + 5, hv - 5), Q(x, y, hu - 5, hv - 5), Q(x, y, hu - 5, -hv + 5)]) + '" fill="#8a4c38" stroke="' + INK + '" stroke-width="1.2"/>';
+      [-18, 0, 18].forEach(function (u) { var a = Q(x, y, u, -hv), b = Q(x, y, u, hv), t = Q(x, y, u, 0, 22); s += '<path d="M' + P(a) + ' L' + P(t) + ' L' + P(b) + '" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/><path d="M' + P(a) + ' L' + P(t) + ' L' + P(b) + '" fill="none" stroke="#e3bb82" stroke-width="2.6" stroke-linejoin="round"/>'; });
+    } else {
+      r0 = Q(x, y, -hu - ov, 0, 24); r1 = Q(x, y, hu + ov, 0, 24); f0 = Q(x, y, -hu - ov, -hv - ov, -3); f1 = Q(x, y, hu + ov, -hv - ov, -3); b1 = Q(x, y, hu + ov, hv + ov, -3); b0 = Q(x, y, -hu - ov, hv + ov, -3);
+      s += '<path d="' + poly([r0, r1, b1, b0]) + '" fill="#4d7a5c" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="' + poly([Q(x, y, hu, -hv), Q(x, y, hu, hv), Q(x, y, hu, 0, 21)]) + '" fill="#b5654a" stroke="' + INK + '" stroke-width="1.3"/><path d="' + poly([r0, r1, f1, f0]) + '" fill="#6fa57f" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>';
+      c = Q(x, y, -12, -6, 34); s += prism(c[0], c[1], 5, 5, 16, W, { shadow: false, sw: 1.3 });
+      if (o.smoke) s += '<path d="M' + P([c[0], c[1] - 4]) + ' q-6,-5 0,-10 t0,-10 t4,-8" fill="none" stroke="#a39aa8" stroke-width="3.4" stroke-linecap="round"/>';
+    }
+    if (o.shed) { q = Q(x, y + 14, hu + 11, -hv - 2); s += prism(q[0], q[1], 13, 10, 20, WOOD, { sdy: 3, sw: 1.4 }) + prism(q[0], q[1] - 4, 15, 12, 5, { top: '#79b0e0', side: '#4f8fd0' }, { shadow: false, sw: 1.3 }) + '<g transform="' + onLeft(q[0], q[1], 10) + '"><path d="M-5,20 V6 H5 V20 Z" fill="#8a5a3c" stroke="' + INK + '" stroke-width="1.2"/></g>'; }
+    return wrapG('ido-newhouse', s, o);
+  }
+  G.newHouse = function (x, y) { return { x: x, y: y, a: 60, t: 34, hu: 32, hv: 25 }; };
+  // end NewHouse
+
   var JVM_CATALOG = [
     { name: 'SongStand', geo: 'songStand', what: 'a singer behind a music stand with an open folder: a caller, with the code that it runs' },
     { name: 'MasterBook', geo: 'masterBook', what: 'one large open book on a table: the one body of a function that all the callers use' },
@@ -590,8 +811,19 @@
     { name: 'GlassOven', geo: 'glassOven', what: 'an oven for glass with a fire in its mouth and a chimney: one step of a chain that can go wrong' },
     { name: 'GlassVase', geo: 'glassVase', what: 'a glass vase on a small table: the good result at the end of a chain, or the error in its place' },
     { name: 'Fridge', geo: 'fridge', what: 'a tall fridge with two doors: the world outside, or a real service that a test does not use' },
-    { name: 'FoundShelf', geo: 'foundShelf', what: 'a tall shelf with lost things, in front of the wall of an office: a source with many elements' }
+    { name: 'FoundShelf', geo: 'foundShelf', what: 'a tall shelf with lost things, in front of the wall of an office: a source with many elements' },
+    { name: 'TrickBox', geo: 'trickBox', what: 'a purple box with stars and a lid: a class that another program must describe' },
+    { name: 'SweepMan', geo: 'sweepMan', what: 'a chimney sweep with a tall hat and a round brush: the processor, who goes from house to house' },
+    { name: 'RoofRow', geo: 'roofRow', what: 'a row of three small houses with a chimney each: the classes of a project, and the work that is done at each one' },
+    { name: 'BorderBar', geo: 'borderBar', what: 'a small guard house with a red and white bar: the border between a Kotlin file and a Java file, or a check that lets a thing go on' },
+    { name: 'TeaTins', geo: 'teaTins', what: 'two large tins with tea and a label on each one: generated files, or the values that go into them' },
+    { name: 'LabelMachine', geo: 'labelMachine', what: 'a small machine with a roll of paper; a printed label comes out at the front: a library that writes correct code from a description' },
+    { name: 'FlatBlock', geo: 'flatBlock', what: 'a block of flats with four floors; a mark at each floor says how the check went: the classes of one build' },
+    { name: 'HorseStall', geo: 'horseStall', what: 'a stable with two doors, a horse behind each one, and a name plate over each door: classes that wait for their files' },
+    { name: 'CanalBoats', geo: 'canalBoats', what: 'a piece of a canal with house boats: the source files of a project; a boat with light is one that the program reads again' },
+    { name: 'TestUmbrella', geo: 'testUmbrella', what: 'an open umbrella on a test stand: the generated code under test, or the golden copy' },
+    { name: 'NewHouse', geo: 'newHouse', what: 'a house that people build: walls, then a roof; a new window, or a small room next to it: your class, and what a tool can change in it' }
   ];
-  Object.assign(D, {SongStand: SongStand, MasterBook: MasterBook, PipeOrgan: PipeOrgan, CheeseTable: CheeseTable, CheeseShelf: CheeseShelf, NameBook: NameBook, RoomKeeper: RoomKeeper, ClipForm: ClipForm, WeddingTable: WeddingTable, Balloon: Balloon, GasBottle: GasBottle, LogBook: LogBook, Suitcase: Suitcase, CaseMachine: CaseMachine, OldCastle: OldCastle, HeadCook: HeadCook, Hotel: Hotel, WorkTable: WorkTable, NoteCard: NoteCard, DayLeaf: DayLeaf, IceCounter: IceCounter, RollerCoaster: RollerCoaster, CardRing: CardRing, Telescope: Telescope, StoneRow: StoneRow, TallClock: TallClock, GlassOven: GlassOven, GlassVase: GlassVase, Fridge: Fridge, FoundShelf: FoundShelf });
+  Object.assign(D, {SongStand: SongStand, MasterBook: MasterBook, PipeOrgan: PipeOrgan, CheeseTable: CheeseTable, CheeseShelf: CheeseShelf, NameBook: NameBook, RoomKeeper: RoomKeeper, ClipForm: ClipForm, WeddingTable: WeddingTable, Balloon: Balloon, GasBottle: GasBottle, LogBook: LogBook, Suitcase: Suitcase, CaseMachine: CaseMachine, OldCastle: OldCastle, HeadCook: HeadCook, Hotel: Hotel, WorkTable: WorkTable, NoteCard: NoteCard, DayLeaf: DayLeaf, IceCounter: IceCounter, RollerCoaster: RollerCoaster, CardRing: CardRing, Telescope: Telescope, StoneRow: StoneRow, TallClock: TallClock, GlassOven: GlassOven, GlassVase: GlassVase, Fridge: Fridge, FoundShelf: FoundShelf, TrickBox: TrickBox, SweepMan: SweepMan, RoofRow: RoofRow, BorderBar: BorderBar, TeaTins: TeaTins, LabelMachine: LabelMachine, FlatBlock: FlatBlock, HorseStall: HorseStall, CanalBoats: CanalBoats, TestUmbrella: TestUmbrella, NewHouse: NewHouse });
   JVM_CATALOG.forEach(function (c) { c.jvm = true; D.library.push(c); });
 })();
