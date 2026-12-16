@@ -490,4 +490,8 @@ L = {
   {"title": "Gatherers (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Gatherers.html"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/fp05_stage.py)
+from fp05_stage import STAGE
+L["stage"] = STAGE
 save(L, 6.0)

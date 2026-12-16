@@ -419,4 +419,8 @@ L = {
   {"title": "ConcurrentHashMap (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/fp03_stage.py)
+from fp03_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.5)

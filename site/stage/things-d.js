@@ -355,6 +355,17 @@
     return bx(x, F, 0, 0, 3, 40, 17, 31, GOLD, f);
   });
 
+  // MapEnvelope: a large paper envelope that stands on a foot, with one or two road maps in it and a label on its front. In this course: a module, which builds an object of a class that you cannot change.
+  // o: maps (0 to 2), label (8 characters at most), highlight, enter, dim. Floor at y + 46. Outline G.mapEnvelope(x, y).
+  var MapEnvelope = made('mapenvelope', 'mapEnvelope', 46, 34, 10, 44, 24, function (o, x, F) {
+    var n = o.maps == null ? 1 : o.maps, road = function (c) { return line('M-9,16 q6,-5 4,-9 t9,-5', 2.2, c); };
+    var f = line('M-31,2 L0,20 L31,2', 1.4) + (o.label ? rect(-26, 20, 52, 16, '#fffdf7', 2, 1.1) + txt(0, 32.5, o.label, 12.6, { max: 47, weight: 800 }) : '');
+    var s = bx(x, F, 0, 0, 0, 34, 10, 5, WOOD);
+    if (n > 1) s += bx(x, F, 13, -3, 30, 13, 1.2, 30, { top: '#eaf6ee', side: '#cfead6' }, road('#b84a40'), 1.1);
+    if (n > 0) s += bx(x, F, -13, -3, 30, 13, 1.2, 27, { top: '#fffdf7', side: '#f1ece0' }, road('#2f6fb0'), 1.1);
+    return s + bx(x, F, 0, 2, 5, 31, 3, 38, { top: '#f3e3c3', side: '#e3c890' }, f);
+  });
+
   var JVM_CATALOG = [
     { name: 'PieCounter', geo: 'pieCounter', what: 'a counter with three pies and a person behind it. a thread that needs the one price list (pies (0 to 3, default 3), the options of Person)' },
     { name: 'ListRoom', geo: 'listRoom', what: 'a small room with one door, where one list hangs. a class that the JVM initializes one time, and its static field (open (the door), list (default false: the wall is empty), lock (a padlock on the door))' },
@@ -385,8 +396,9 @@
     { name: 'TreePacker', geo: 'treePacker', what: 'a person who puts a fir tree into a net. a consumer thread at its work (tree (default true), the options of Person)' },
     { name: 'Generator', geo: 'generator', what: 'an electric generator on two wheels, with a lamp. the one shared object, or the second copy of it that nobody wants (n (1 or 2 generators), on (default true: the lamp is green), m (its colour))' },
     { name: 'MusicStage', geo: 'musicStage', what: 'an open stage with a high back wall and two loudspeakers. the part of a program that needs many other parts (band (true: two people play), lit (true: the wall is bright), sign (7 characters at most))' },
-    { name: 'SchoolBus', geo: 'schoolBus', what: 'a yellow bus, long along U, with its door at the front. the object that a plan builds near its end, because it needs a driver and a route (driver (true: a driver sits in it), kids (true: heads in the windows))' }
+    { name: 'SchoolBus', geo: 'schoolBus', what: 'a yellow bus, long along U, with its door at the front. the object that a plan builds near its end, because it needs a driver and a route (driver (true: a driver sits in it), kids (true: heads in the windows))' },
+    { name: 'MapEnvelope', geo: 'mapEnvelope', what: 'a large paper envelope that stands on a foot, with one or two road maps in it and a label on its front. a module, which builds an object of a class that you cannot change (maps (0 to 2), label (8 characters at most))' }
   ];
-  Object.assign(D, { PieCounter: PieCounter, ListRoom: ListRoom, LockBench: LockBench, BigLock: BigLock, TickForm: TickForm, CopyMachine: CopyMachine, StampDesk: StampDesk, Tent: Tent, CampHut: CampHut, Interpreter: Interpreter, LunchTable: LunchTable, CastleGate: CastleGate, Castle: Castle, FarmCart: FarmCart, Hamper: Hamper, TagDrawer: TagDrawer, PostCounter: PostCounter, Drone: Drone, StepCard: StepCard, Windmill: Windmill, SlipPin: SlipPin, Teapot: Teapot, PlanBoard: PlanBoard, PantryShelf: PantryShelf, TreeYard: TreeYard, FuseBox: FuseBox, TreePacker: TreePacker, Generator: Generator, MusicStage: MusicStage, SchoolBus: SchoolBus });
+  Object.assign(D, { PieCounter: PieCounter, ListRoom: ListRoom, LockBench: LockBench, BigLock: BigLock, TickForm: TickForm, CopyMachine: CopyMachine, StampDesk: StampDesk, Tent: Tent, CampHut: CampHut, Interpreter: Interpreter, LunchTable: LunchTable, CastleGate: CastleGate, Castle: Castle, FarmCart: FarmCart, Hamper: Hamper, TagDrawer: TagDrawer, PostCounter: PostCounter, Drone: Drone, StepCard: StepCard, Windmill: Windmill, SlipPin: SlipPin, Teapot: Teapot, PlanBoard: PlanBoard, PantryShelf: PantryShelf, TreeYard: TreeYard, FuseBox: FuseBox, TreePacker: TreePacker, Generator: Generator, MusicStage: MusicStage, SchoolBus: SchoolBus, MapEnvelope: MapEnvelope });
   JVM_CATALOG.forEach(function (c) { c.jvm = true; D.library.push(c); });
 })();

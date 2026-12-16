@@ -461,4 +461,8 @@ L = {
   {"title": "Functional Core, Imperative Shell (Destroy All Software)", "url": "https://www.destroyallsoftware.com/screencasts/catalog/functional-core-imperative-shell"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/fp01_stage.py)
+from fp01_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.6)
