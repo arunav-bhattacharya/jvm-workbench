@@ -5,505 +5,539 @@
  "steps": [
   {
    "file": "1.mp3",
-   "dur": 28.36,
-   "sha": "c5dada35d9",
-   "take": "1082924:1797366347",
-   "match": 1.0,
+   "dur": 32.24,
+   "sha": "99d9435adc",
+   "take": "1321004:1797379867",
+   "match": 0.994,
    "beats": [
     {
      "t": 0.5,
-     "d": 6.04,
+     "d": 6.64,
      "s": [
       [
        0.5,
+       4.09
+      ],
+      [
+       5.14,
+       2.01
+      ]
+     ]
+    },
+    {
+     "t": 7.89,
+     "d": 6.09,
+     "s": [
+      [
+       7.89,
+       2.51
+      ],
+      [
+       10.96,
+       3.02
+      ]
+     ]
+    },
+    {
+     "t": 14.73,
+     "d": 4.01,
+     "s": [
+      [
+       14.73,
+       4.01
+      ]
+     ]
+    },
+    {
+     "t": 19.49,
+     "d": 4.0,
+     "s": [
+      [
+       19.49,
+       4.0
+      ]
+     ]
+    },
+    {
+     "t": 24.25,
+     "d": 6.69,
+     "s": [
+      [
+       24.25,
        3.79
       ],
       [
-       4.84,
-       1.7
-      ]
-     ]
-    },
-    {
-     "t": 7.29,
-     "d": 5.62,
-     "s": [
-      [
-       7.29,
-       2.24
-      ],
-      [
-       10.08,
-       2.83
-      ]
-     ]
-    },
-    {
-     "t": 13.66,
-     "d": 6.75,
-     "s": [
-      [
-       13.66,
-       2.23
-      ],
-      [
-       16.44,
-       3.97
-      ]
-     ]
-    },
-    {
-     "t": 21.16,
-     "d": 5.9,
-     "s": [
-      [
-       21.16,
-       3.65
-      ],
-      [
-       25.56,
-       1.5
+       28.79,
+       2.15
       ]
      ]
     }
    ],
    "text": [
     [
-     "This kitchen has four chopping boards, and the cooks only chop.",
-     "Do more cooks chop faster?"
+     "It is Sunday morning in your bakery, and the line goes out to the street.",
+     "How many bakers do you need?"
     ],
     [
-     "Four cooks keep four boards busy.",
-     "A fifth cook comes, and waits for a board."
+     "Four bakers cut dough at four boards.",
+     "You hire a fifth baker, and he waits for a board."
     ],
     [
-     "A board is a core of the processor.",
-     "With twelve cores, forty-eight threads were not faster than twelve threads."
+     "In the code, a baker is a thread, and a board is a core of the processor."
+    ],
+    [
+     "On twelve cores, forty-eight threads were not faster than twelve threads."
     ],
     [
      "So for work that only computes, use one thread for each core.",
-     "But what if a cook must wait?"
+     "But your bread also needs the oven."
     ]
    ]
   },
   {
    "file": "2.mp3",
-   "dur": 28.75,
-   "sha": "b37b21ff02",
-   "take": "1129004:1797368614",
+   "dur": 29.17,
+   "sha": "1e23e44b68",
+   "take": "1178924:1797379958",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 4.53,
+     "d": 3.86,
      "s": [
       [
        0.5,
-       4.53
+       3.86
       ]
      ]
     },
     {
-     "t": 5.78,
-     "d": 5.91,
+     "t": 5.11,
+     "d": 7.26,
      "s": [
       [
-       5.78,
-       2.39
+       5.11,
+       3.0
       ],
       [
-       8.73,
-       2.96
+       8.65,
+       3.71
       ]
      ]
     },
     {
-     "t": 12.44,
-     "d": 6.79,
+     "t": 13.11,
+     "d": 6.06,
      "s": [
       [
-       12.44,
-       1.76
+       13.11,
+       1.57
       ],
       [
-       14.95,
-       4.28
+       15.23,
+       3.94
       ]
      ]
     },
     {
-     "t": 19.98,
-     "d": 5.04,
+     "t": 19.93,
+     "d": 5.42,
      "s": [
       [
-       19.98,
-       5.04
+       19.93,
+       5.42
       ]
      ]
     },
     {
-     "t": 25.77,
-     "d": 1.68,
+     "t": 26.1,
+     "d": 1.77,
      "s": [
       [
-       25.77,
-       1.68
+       26.1,
+       1.77
       ]
      ]
     }
    ],
    "text": [
     [
-     "Now each dish needs one minute on the board, and then nine minutes in the oven."
+     "Each loaf needs one minute on the board, and then nine minutes in the oven."
     ],
     [
-     "The cook waits, and the board does nothing.",
-     "One thread for each core left most cores idle."
+     "Lily and Theo wait at the oven, and their boards are empty.",
+     "In the test, most of the twelve cores had no work."
     ],
     [
-     "So send more cooks.",
-     "Nine wait for the oven, one chops, and the board is always busy."
+     "So you send more bakers.",
+     "Nine wait for the oven, one cuts, and the board is always busy."
     ],
     [
-     "The rule is one, plus the oven time divided by the board time: here, ten threads."
+     "The rule is one, plus the oven time divided by the board time: here, ten threads for each core."
     ],
     [
-     "How many dishes bake now?"
+     "But how full is the oven at that time?"
     ]
    ]
   },
   {
    "file": "3.mp3",
-   "dur": 28.25,
-   "sha": "38783084a7",
-   "take": "1121324:1797368639",
+   "dur": 29.15,
+   "sha": "18b03f30e9",
+   "take": "1121324:1797381137",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 6.83,
+     "d": 6.78,
      "s": [
       [
        0.5,
-       4.68
+       2.39
       ],
       [
-       5.73,
-       1.59
+       3.44,
+       3.84
       ]
      ]
     },
     {
-     "t": 8.08,
-     "d": 5.83,
+     "t": 8.03,
+     "d": 5.41,
      "s": [
       [
-       8.08,
-       3.37
+       8.03,
+       3.51
       ],
       [
-       11.99,
-       1.91
+       12.09,
+       1.35
       ]
      ]
     },
     {
-     "t": 14.65,
-     "d": 5.46,
+     "t": 14.19,
+     "d": 6.56,
      "s": [
       [
-       14.65,
-       5.46
+       14.19,
+       2.08
+      ],
+      [
+       16.83,
+       3.93
       ]
      ]
     },
     {
-     "t": 20.86,
-     "d": 6.09,
+     "t": 21.51,
+     "d": 6.34,
      "s": [
       [
-       20.86,
-       3.65
+       21.51,
+       3.1
       ],
       [
-       25.06,
-       1.89
+       25.36,
+       2.49
       ]
      ]
     }
    ],
    "text": [
     [
-     "Each minute, two dishes go into the oven, and each dish stays five minutes.",
-     "Guess the number inside."
+     "Now Lily and Theo bake rolls.",
+     "Each minute, two trays go into the oven, and each tray stays five minutes."
     ],
     [
-     "It is ten: two in a minute, times five minutes.",
+     "So ten trays are inside: two in a minute, times five minutes.",
      "That is Little's law."
     ],
     [
-     "It also counts requests: four hundred in a second, a quarter of a second each, keep one hundred inside."
+     "In the code, a tray is a request.",
+     "Four hundred in a second, a quarter of a second each, keep one hundred inside."
     ],
     [
      "If each request holds one thread, one hundred threads are busy.",
-     "Does a real pool obey this law?"
+     "So can you also count your bakers before you hire them?"
     ]
    ]
   },
   {
    "file": "4.mp3",
-   "dur": 27.24,
-   "sha": "1eff604f5b",
-   "take": "1029164:1797366388",
-   "match": 1.0,
+   "dur": 33.36,
+   "sha": "2023248f15",
+   "take": "1274924:1797381183",
+   "match": 0.988,
    "beats": [
     {
      "t": 0.5,
-     "d": 6.12,
+     "d": 6.43,
      "s": [
       [
        0.5,
-       2.86
+       3.09
       ],
       [
-       4.11,
-       2.51
+       4.34,
+       2.6
       ]
      ]
     },
     {
-     "t": 7.37,
-     "d": 4.98,
+     "t": 7.68,
+     "d": 6.1,
      "s": [
       [
-       7.37,
-       2.57
+       7.68,
+       3.13
       ],
       [
-       10.49,
-       1.86
+       11.37,
+       2.41
       ]
      ]
     },
     {
-     "t": 13.1,
-     "d": 6.63,
+     "t": 14.53,
+     "d": 7.02,
      "s": [
       [
-       13.1,
-       1.16
+       14.53,
+       1.57
       ],
       [
-       15.01,
-       4.72
+       16.65,
+       4.9
       ]
      ]
     },
     {
-     "t": 20.48,
-     "d": 5.45,
+     "t": 22.3,
+     "d": 4.37,
      "s": [
       [
-       20.48,
-       3.18
+       22.3,
+       4.37
+      ]
+     ]
+    },
+    {
+     "t": 27.42,
+     "d": 4.64,
+     "s": [
+      [
+       27.42,
+       2.99
       ],
       [
-       24.41,
-       1.52
+       30.96,
+       1.09
       ]
      ]
     }
    ],
    "text": [
     [
-     "A cook stands at the oven until the dish is done.",
-     "So divide the cooks by the time of one dish."
+     "Each baker stands at the oven until the tray is done.",
+     "So divide the bakers by the time of one tray."
     ],
     [
-     "Twice the cooks must then end twice the dishes.",
+     "Twice the bakers must then end twice the trays.",
      "The test agrees, up to twenty threads."
     ],
     [
-     "But measure the time.",
+     "But use a real clock.",
      "The code says fifty milliseconds, and each request held its thread for fifty-seven."
     ],
     [
-     "With the time from the code, each prediction was too high.",
-     "Next, the oven gets full."
+     "With the time from the code, each count was fourteen to twenty percent too high."
+    ],
+    [
+     "So you hire twice the bakers for the next Sunday.",
+     "Does the line get shorter?"
     ]
    ]
   },
   {
    "file": "5.mp3",
-   "dur": 28.44,
-   "sha": "167f08c478",
-   "take": "1067564:1797367383",
-   "match": 1.0,
+   "dur": 30.49,
+   "sha": "01251f335a",
+   "take": "1175084:1797381225",
+   "match": 0.981,
    "beats": [
     {
      "t": 0.5,
-     "d": 6.07,
+     "d": 5.98,
      "s": [
       [
        0.5,
-       2.78
+       0.67
       ],
       [
-       4.03,
-       2.54
+       1.92,
+       4.56
       ]
      ]
     },
     {
-     "t": 7.32,
-     "d": 4.48,
+     "t": 7.23,
+     "d": 3.32,
      "s": [
       [
-       7.32,
-       1.15
-      ],
-      [
-       9.23,
-       2.58
+       7.23,
+       3.32
       ]
      ]
     },
     {
-     "t": 12.55,
-     "d": 5.82,
+     "t": 11.3,
+     "d": 5.9,
      "s": [
       [
-       12.55,
-       3.43
-      ],
-      [
-       16.53,
-       1.84
+       11.3,
+       5.9
       ]
      ]
     },
     {
-     "t": 19.12,
-     "d": 4.76,
+     "t": 17.94,
+     "d": 5.21,
      "s": [
       [
-       19.12,
+       17.94,
+       1.62
+      ],
+      [
+       20.32,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 23.9,
+     "d": 5.29,
+     "s": [
+      [
+       23.9,
+       2.1
+      ],
+      [
+       26.55,
        2.64
-      ],
-      [
-       22.31,
-       1.57
-      ]
-     ]
-    },
-    {
-     "t": 24.63,
-     "d": 2.52,
-     "s": [
-      [
-       24.63,
-       2.52
       ]
      ]
     }
    ],
    "text": [
     [
-     "The kitchen is slow, so the manager doubles the cooks.",
-     "But this oven has only ten places."
+     "No.",
+     "Your oven has only ten places, and the extra bakers stand in front of it with cold dough."
     ],
     [
-     "Ten dishes bake.",
-     "The other cooks stand in a line and hold cold food."
+     "In the code, this oven is a database, and it has ten connections."
     ],
     [
-     "Twenty threads ended one hundred seventy-three requests in a second.",
-     "Forty threads ended one more."
+     "Twenty threads ended one hundred seventy-three requests in a second, and forty threads ended one more."
     ],
     [
-     "The full oven is often the connection pool of a database.",
-     "Find the smallest limit first."
+     "More bakers do not make an oven bigger.",
+     "So find the smallest limit first, and then hire."
     ],
     [
-     "And what if one slow dish takes all the cooks?"
+     "Then a hotel orders wedding cakes.",
+     "What about the customers who want only a sandwich?"
     ]
    ]
   },
   {
    "file": "6.mp3",
-   "dur": 27.65,
-   "sha": "9b49f30b4e",
-   "take": "1090604:1797366416",
-   "match": 1.0,
+   "dur": 33.8,
+   "sha": "7d87d2285d",
+   "take": "1347884:1797381270",
+   "match": 0.978,
    "beats": [
     {
      "t": 0.5,
-     "d": 4.72,
+     "d": 5.27,
      "s": [
       [
        0.5,
-       4.72
+       2.62
+      ],
+      [
+       3.67,
+       2.1
       ]
      ]
     },
     {
-     "t": 5.97,
-     "d": 6.11,
+     "t": 6.52,
+     "d": 4.89,
      "s": [
       [
-       5.97,
-       2.01
-      ],
-      [
-       8.53,
-       3.56
+       6.52,
+       4.89
       ]
      ]
     },
     {
-     "t": 12.83,
-     "d": 6.39,
+     "t": 12.15,
+     "d": 6.67,
      "s": [
       [
-       12.83,
-       3.02
+       12.15,
+       2.77
       ],
       [
-       16.41,
-       2.82
+       15.47,
+       3.35
       ]
      ]
     },
     {
-     "t": 19.97,
-     "d": 6.37,
+     "t": 19.57,
+     "d": 5.54,
      "s": [
       [
-       19.97,
-       3.07
+       19.57,
+       5.54
+      ]
+     ]
+    },
+    {
+     "t": 25.86,
+     "d": 6.64,
+     "s": [
+      [
+       25.86,
+       3.81
       ],
       [
-       23.59,
-       2.76
+       30.23,
+       2.27
       ]
      ]
     }
    ],
    "text": [
     [
-     "Two kinds of orders arrive: quick pages, and payments that wait for a slow bank."
+     "The cakes are slow, and a sandwich needs no oven.",
+     "All orders hang on one rail."
     ],
     [
-     "Soon each cook waits with a payment.",
-     "The pages never need the bank, and only eighteen of one hundred are fast."
+     "Soon each baker waits with a cake, and only eighteen of one hundred sandwiches are fast."
     ],
     [
-     "Now the oven takes only four payments at one time.",
-     "Other cooks stay free, and each page is fast."
+     "So the oven takes only four cakes at one time.",
+     "Ines and Jonas stay free, and each sandwich is fast."
     ],
     [
-     "That limit is a bulkhead, like a wall inside a ship.",
-     "The price: it refused twenty-eight of forty payments."
+     "That limit is a bulkhead, and it has a price: you refuse twenty-eight of forty cakes."
+    ],
+    [
+     "The next Sunday, the line moves, because you count before you hire.",
+     "Where is the smallest limit in your code?"
     ]
    ]
   }

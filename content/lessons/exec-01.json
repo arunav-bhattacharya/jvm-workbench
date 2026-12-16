@@ -503,14 +503,14 @@
    "What occurs?",
    "What can go wrong?"
   ],
-  "alt": "An isometric kitchen. A rail for order tickets stands in the middle. A waiter and a manager stand behind it, and two cooks with white hats stand in front of it, each behind a stove. Each person has a link to the rail.",
+  "alt": "An isometric kitchen of a restaurant. A rail for order tickets stands in the middle. Marta and you stand behind it, and Rosa and Paul, two cooks with white hats, stand in front of it, each behind a stove. Each person has a link to the rail.",
   "legend": [
    [
     "an order",
     "req"
    ],
    [
-    "a stop from the manager",
+    "your stop",
     "kill"
    ],
    [
@@ -589,7 +589,7 @@
     ],
     "name": "Contract"
    },
-   "waiter": {
+   "marta": {
     "kind": "Waiter",
     "at": [
      -9,
@@ -599,13 +599,15 @@
      -7,
      0
     ],
-    "name": "Waiter",
+    "name": "Marta",
     "tag": "over",
     "opts": {
-     "face": "right"
+     "face": "right",
+     "skin": "light",
+     "hair": "#a5632f"
     }
    },
-   "boss": {
+   "you": {
     "kind": "Waiter",
     "at": [
      0,
@@ -615,13 +617,13 @@
      0,
      7
     ],
-    "name": "Manager",
+    "name": "You (main)",
     "tag": "over",
     "opts": {
      "manager": true,
      "face": "left",
      "skin": "light",
-     "hair": "#8a8f99"
+     "hair": "#5a3a24"
     }
    },
    "c1": {
@@ -634,7 +636,7 @@
      0,
      -8
     ],
-    "name": "Cook 1",
+    "name": "Rosa",
     "opts": {
      "skin": "light",
      "hair": "#5a3a24",
@@ -651,7 +653,7 @@
      8,
      0
     ],
-    "name": "Cook 2",
+    "name": "Paul",
     "opts": {
      "skin": "deep",
      "hair": "#1f1a17",
@@ -790,14 +792,14 @@
   },
   "links": {
    "wr": [
-    "waiter",
+    "marta",
     "rail",
     {
      "heads": "end"
     }
    ],
    "mr": [
-    "boss",
+    "you",
     "rail",
     {
      "heads": "none",
@@ -819,7 +821,7 @@
     }
    ],
    "md": [
-    "boss",
+    "you",
     "deal",
     {
      "heads": "end"
@@ -850,20 +852,43 @@
      "The threads cost more than the work"
     ],
     "show": [
-     "waiter",
-     "boss",
-     "deal",
-     "c1"
+     "marta",
+     "you"
     ],
     "set": {
      "c1": {
-      "state": "work",
-      "order": "1"
+      "name": "Cook 1"
+     },
+     "c2": {
+      "name": "Cook 2"
      }
     },
     "beats": [
      {
-      "say": "A manager hires a new cook for each order. The cook makes one dish and leaves.",
+      "say": "Your restaurant opens tonight. You want to go home at midnight with each order cooked.",
+      "mark": [
+       "you"
+      ],
+      "notes": [
+       [
+        "left",
+        "an order is a task",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "For each order, you hire a new cook with a new contract. In the code, that cook is a new thread.",
+      "add": [
+       "deal",
+       "c1"
+      ],
+      "set": {
+       "c1": {
+        "state": "work",
+        "order": "1"
+       }
+      },
       "mark": [
        "deal"
       ],
@@ -881,15 +906,15 @@
       ],
       "notes": [
        [
-        "left",
-        "an order is a task",
+        "right",
+        "a contract starts a new thread",
         "sand"
        ]
       ]
      },
      {
-      "say": "In Java, each contract is a new thread. 5,000 small tasks took 254 ms.",
-      "voice": "In Java, each contract is a new thread. Five thousand small tasks took about a quarter of a second.",
+      "say": "5,000 small orders take 254 ms, and most of that time is paper.",
+      "voice": "Five thousand small orders take about a quarter of a second, and most of that time is paper.",
       "add": [
        "c2"
       ],
@@ -923,11 +948,6 @@
       ],
       "notes": [
        [
-        "right",
-        "a contract is a new thread",
-        "sand"
-       ],
-       [
         "top",
         "5,000 new threads: 254 ms",
         "danger"
@@ -935,8 +955,8 @@
       ]
      },
      {
-      "say": "Now the manager hires 4 cooks one time, and a rail holds the orders. The same work takes 11 ms.",
-      "voice": "Now the manager hires four cooks one time, and a rail holds the orders. The same work takes eleven milliseconds.",
+      "say": "So you hire Rosa, Paul and two more cooks one time, and a rail holds the orders: 11 ms.",
+      "voice": "So you hire Rosa, Paul and two more cooks one time, and a rail holds the orders: eleven milliseconds.",
       "remove": [
        "deal"
       ],
@@ -954,10 +974,12 @@
         ]
        },
        "c1": {
+        "name": "Rosa",
         "state": "work",
         "order": "1"
        },
        "c2": {
+        "name": "Paul",
         "state": "work",
         "order": "2"
        },
@@ -971,7 +993,8 @@
        }
       },
       "mark": [
-       "rail"
+       "c1",
+       "c2"
       ],
       "move": [
        [
@@ -1009,7 +1032,7 @@
       ]
      },
      {
-      "say": "That is a thread pool. But a new cook for each order has a second cost.",
+      "say": "That is a thread pool. But is speed the only reason for it?",
       "mark": [
        "rail"
       ],
@@ -1032,8 +1055,8 @@
      "A queue with no limit"
     ],
     "show": [
-     "waiter",
-     "boss",
+     "marta",
+     "you",
      "c1",
      "c2",
      "c3",
@@ -1059,8 +1082,8 @@
     },
     "beats": [
      {
-      "say": "On a busy evening, 3,000 orders arrive together. Now 3,000 cooks stand in the kitchen.",
-      "voice": "On a busy evening, three thousand orders arrive together. Now three thousand cooks stand in the kitchen.",
+      "say": "At eight, 3,000 orders come together. With a cook for each order, 3,000 cooks stand in your kitchen.",
+      "voice": "At eight, three thousand orders come together. With a cook for each order, three thousand cooks stand in your kitchen.",
       "add": [
        "n1",
        "n2",
@@ -1081,8 +1104,8 @@
       ]
      },
      {
-      "say": "Who says stop? Only the test Mac: at 20,000 orders, it ended with an `OutOfMemoryError`.",
-      "voice": "Who says stop? Only the computer: at twenty thousand orders, it ended with an out of memory error.",
+      "say": "Who says stop? Only the computer: at 20,000 orders, the test ended with an `OutOfMemoryError`.",
+      "voice": "Who says stop? Only the computer: at twenty thousand orders, the test ended with an out of memory error.",
       "mark": [
        "n4"
       ],
@@ -1095,8 +1118,8 @@
       ]
      },
      {
-      "say": "A pool keeps 4 cooks, and the other 2,996 orders wait on the rail. A ticket needs no thread.",
-      "voice": "A pool keeps four cooks, and almost three thousand orders wait on the rail. A ticket needs no thread.",
+      "say": "On the rail, a ticket waits with no cook. Four cooks work, and 2,996 orders hang there.",
+      "voice": "On the rail, a ticket waits with no cook. Four cooks work, and almost three thousand orders hang there.",
       "remove": [
        "n1",
        "n2",
@@ -1156,7 +1179,25 @@
       ]
      },
      {
-      "say": "But this rail has no end, so the line can grow. Next, one order goes wrong.",
+      "say": "In the code, the rail is the queue of the pool, and a ticket is a task.",
+      "mark": [
+       "rail"
+      ],
+      "notes": [
+       [
+        "left",
+        "a ticket is a task",
+        "sand"
+       ],
+       [
+        "right",
+        "the rail is the queue",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "But this rail has no end. And now one order goes wrong.",
       "mark": [
        "rail"
       ],
@@ -1184,19 +1225,25 @@
      "A failure that nobody reads"
     ],
     "show": [
-     "waiter",
-     "boss",
+     "marta",
+     "you",
      "rail",
      "c1"
     ],
     "set": {
      "rail": {
       "orders": []
+     },
+     "c1": {
+      "name": "Cook 1"
+     },
+     "c2": {
+      "name": "Cook 2"
      }
     },
     "beats": [
      {
-      "say": "The waiter sends an order, and the cook finds no eggs. Does the waiter know?",
+      "say": "Marta sends an order, and a cook finds no eggs. Does Marta know?",
       "set": {
        "c1": {
         "state": "work",
@@ -1227,8 +1274,8 @@
       ]
      },
      {
-      "say": "The call `execute` is loud: the program prints the failure. That cook leaves, and a new cook comes.",
-      "voice": "The call execute is loud: the program prints the failure. That cook leaves, and a new cook comes.",
+      "say": "With `execute`, the cook is loud: the program prints the failure. That cook goes home, and a new cook comes.",
+      "voice": "With execute, the cook is loud: the program prints the failure. That cook goes home, and a new cook comes.",
       "set": {
        "c1": {
         "state": "idle",
@@ -1270,8 +1317,8 @@
       ]
      },
      {
-      "say": "With `submit`, nothing prints. The pool puts the failure in a `Future`.",
-      "voice": "With submit, nothing prints. The pool puts the failure in a future.",
+      "say": "With `submit`, nobody hears a word. The pool puts the failure in an envelope, the `Future`.",
+      "voice": "With submit, nobody hears a word. The pool puts the failure in an envelope, the future.",
       "remove": [
        "c1"
       ],
@@ -1311,8 +1358,8 @@
       ]
      },
      {
-      "say": "The waiter learns the truth only with `get()`. So use `submit` when some code reads the result.",
-      "voice": "The waiter learns the truth only with get. So use submit when some code reads the result.",
+      "say": "Marta learns the truth only when she opens it with `get()`. So use `submit` only when some code opens the envelope.",
+      "voice": "Marta learns the truth only when she opens it with get. So use submit only when some code opens the envelope.",
       "set": {
        "c2": {
         "state": "idle",
@@ -1320,7 +1367,7 @@
        }
       },
       "mark": [
-       "waiter"
+       "marta"
       ],
       "move": [
        [
@@ -1339,9 +1386,9 @@
       ]
      },
      {
-      "say": "Next, the manager closes the kitchen.",
+      "say": "It is almost midnight. How do you close the kitchen?",
       "mark": [
-       "boss"
+       "you"
       ]
      }
     ]
@@ -1355,8 +1402,8 @@
      "The next line runs too early"
     ],
     "show": [
-     "waiter",
-     "boss",
+     "marta",
+     "you",
      "rail",
      "c1",
      "c2"
@@ -1381,15 +1428,15 @@
     },
     "beats": [
      {
-      "say": "Two cooks have six orders. The manager calls `shutdown()`, and the rail takes no new order.",
-      "voice": "Two cooks have six orders. The manager calls shut down, and the rail takes no new order.",
+      "say": "Rosa and Paul still have six orders. You call `shutdown()`, and the rail takes no new order.",
+      "voice": "Rosa and Paul still have six orders. You call shut down, and the rail takes no new order.",
       "set": {
        "rail": {
         "closed": true
        }
       },
       "mark": [
-       "boss"
+       "you"
       ],
       "move": [
        [
@@ -1407,13 +1454,13 @@
       ]
      },
      {
-      "say": "The waiter comes with order 7, and the pool rejects it.",
-      "voice": "The waiter comes with order seven, and the pool rejects it.",
+      "say": "Marta comes with order 7, and the pool rejects it.",
+      "voice": "Marta comes with order seven, and the pool rejects it.",
       "links": {
        "wr": "cut"
       },
       "mark": [
-       "waiter"
+       "marta"
       ],
       "move": [
        [
@@ -1437,8 +1484,8 @@
       ]
      },
      {
-      "say": "But the cooks go on. The call returned at 14 ms, and the last dish came at 934 ms.",
-      "voice": "But the cooks go on. The call returned at fourteen milliseconds, and the last dish came after almost one second.",
+      "say": "Can you turn the light off? `shutdown()` returned at 14 ms, and the last dish came at 934 ms.",
+      "voice": "Can you turn the light off? Shut down returned after fourteen milliseconds, and the last dish came after almost one second.",
       "set": {
        "rail": {
         "orders": []
@@ -1490,7 +1537,8 @@
       ]
      },
      {
-      "say": "So the wait is a second call, with a time limit. But what if the kitchen must stop now?",
+      "say": "So first you wait at the door, with a limit. In the code, that is `awaitTermination`.",
+      "voice": "So first you wait at the door, with a limit. In the code, that is await termination.",
       "set": {
        "c1": {
         "state": "idle",
@@ -1502,7 +1550,7 @@
        }
       },
       "mark": [
-       "boss"
+       "you"
       ],
       "notes": [
        [
@@ -1510,6 +1558,12 @@
         "awaitTermination: true at 935 ms",
         "mint"
        ]
+      ]
+     },
+     {
+      "say": "But what if the kitchen must stop now? Then you need a louder call.",
+      "mark": [
+       "you"
       ]
      }
     ]
@@ -1523,8 +1577,8 @@
      "A task that never looks up"
     ],
     "show": [
-     "waiter",
-     "boss",
+     "marta",
+     "you",
      "rail",
      "c1",
      "c2"
@@ -1549,21 +1603,21 @@
     },
     "beats": [
      {
-      "say": "The cooks start the same six orders again. After 100 ms, the manager shouts: `shutdownNow()`.",
-      "voice": "The cooks start the same six orders again. After one hundred milliseconds, the manager shouts: shut down now.",
+      "say": "On the second evening, the fire alarm rings. Six orders are in the kitchen, and after 100 ms you shout `shutdownNow()`.",
+      "voice": "On the second evening, the fire alarm rings. Six orders are in the kitchen, and after one hundred milliseconds you shout: shut down now.",
       "set": {
        "rail": {
         "closed": true
        }
       },
       "mark": [
-       "boss"
+       "you"
       ],
       "move": [
        [
         "mr",
         "kill",
-        3600
+        4200
        ]
       ],
       "notes": [
@@ -1575,7 +1629,7 @@
       ]
      },
      {
-      "say": "The four tickets on the rail go back to the manager.",
+      "say": "The four tickets on the rail come back to your hand.",
       "set": {
        "rail": {
         "orders": []
@@ -1619,7 +1673,7 @@
       ]
      },
      {
-      "say": "Each cook waits for a pan, so each cook hears the shout and stops. The shout is an interrupt.",
+      "say": "Rosa and Paul wait for a pan, so they hear the shout and stop. The shout is an interrupt.",
       "set": {
        "c1": {
         "state": "idle",
@@ -1655,15 +1709,10 @@
       ]
      },
      {
-      "say": "But a cook who never waits and never looks up does not stop. And what if nobody closes the pool?",
-      "set": {
-       "c1": {
-        "state": "work",
-        "order": "1"
-       }
-      },
+      "say": "But a cook who never waits and never looks up does not stop. A shout is only a request.",
       "mark": [
-       "c1"
+       "c1",
+       "c2"
       ],
       "notes": [
        [
@@ -1671,6 +1720,12 @@
         "an interrupt is only a request",
         "danger"
        ]
+      ]
+     },
+     {
+      "say": "And what if you forget to close the kitchen?",
+      "mark": [
+       "you"
       ]
      }
     ]
@@ -1689,8 +1744,8 @@
      "Close each pool that you make: three calls with a time limit, or close() with no time limit."
     ],
     "show": [
-     "waiter",
-     "boss",
+     "marta",
+     "you",
      "rail",
      "c1",
      "c2"
@@ -1702,9 +1757,9 @@
     },
     "beats": [
      {
-      "say": "The manager goes home after the last dish. Does the program end?",
+      "say": "You go home, and you close nothing. Does the program end?",
       "remove": [
-       "boss"
+       "you"
       ],
       "mark": [
        "rail"
@@ -1718,7 +1773,7 @@
       ]
      },
      {
-      "say": "No. Two cooks wait at an empty rail for a new order, so the program stays alive.",
+      "say": "No. Rosa and Paul wait at an empty rail for the next order, and the program stays alive.",
       "mark": [
        "c1",
        "c2"
@@ -1732,10 +1787,10 @@
       ]
      },
      {
-      "say": "With a time limit, make three calls: `shutdown`, `awaitTermination`, and then `shutdownNow`.",
-      "voice": "With a time limit, make three calls: shut down, await termination, and then shut down now.",
+      "say": "So close each pool with three calls: `shutdown`, a wait with a limit, and then `shutdownNow`.",
+      "voice": "So close each pool with three calls: shut down, a wait with a limit, and then shut down now.",
       "add": [
-       "boss"
+       "you"
       ],
       "set": {
        "rail": {
@@ -1743,7 +1798,7 @@
        }
       },
       "mark": [
-       "boss"
+       "you"
       ],
       "move": [
        [
@@ -1754,7 +1809,7 @@
        [
         "mr",
         "kill",
-        4500
+        4400
        ]
       ],
       "notes": [
@@ -1766,10 +1821,10 @@
       ]
      },
      {
-      "say": "With no time limit, `close()` does the work. But if one task never ends, `close()` never returns.",
-      "voice": "With no time limit, close does the work. But if one task never ends, close never returns.",
+      "say": "With no limit, `close()` does the work. But if one dish never ends, you never go home.",
+      "voice": "With no limit, close does the work. But if one dish never ends, you never go home.",
       "mark": [
-       "boss"
+       "you"
       ],
       "notes": [
        [
@@ -1785,10 +1840,9 @@
       ]
      },
      {
-      "say": "So how does a waiting cook learn that the day is over?",
+      "say": "One question is left. How does Rosa learn that the day is over?",
       "mark": [
-       "c1",
-       "c2"
+       "c1"
       ]
      }
     ]
@@ -1802,8 +1856,8 @@
      "A late task, with no error"
     ],
     "show": [
-     "waiter",
-     "boss",
+     "marta",
+     "you",
      "rail",
      "c1",
      "c2"
@@ -1825,7 +1879,7 @@
     },
     "beats": [
      {
-      "say": "Each cook runs one loop: take a ticket, make the dish, take the next ticket.",
+      "say": "Rosa and Paul each run one loop: take a ticket, cook, take the next ticket.",
       "mark": [
        "c1",
        "c2"
@@ -1856,7 +1910,7 @@
       ]
      },
      {
-      "say": "To close, the manager hangs one red ticket for each cook. A cook who takes it goes home.",
+      "say": "To close, you hang one red ticket for each cook. A cook who takes it goes home.",
       "set": {
        "rail": {
         "orders": [
@@ -1894,7 +1948,8 @@
       ]
      },
      {
-      "say": "But the waiter saw an open rail, and a late order now hangs behind the red tickets.",
+      "say": "But Marta saw an open rail, and she hangs order 7 behind the red tickets.",
+      "voice": "But Marta saw an open rail, and she hangs order seven behind the red tickets.",
       "set": {
        "rail": {
         "orders": [
@@ -1919,13 +1974,13 @@
        }
       },
       "mark": [
-       "waiter"
+       "marta"
       ],
       "move": [
        [
         "wr",
         "req",
-        3600
+        1900
        ]
       ],
       "notes": [
@@ -1937,7 +1992,7 @@
       ]
      },
      {
-      "say": "No cook takes it, and nobody gets an error. One lock fixes this: the check and the add are one step.",
+      "say": "No cook takes it, and no error comes. One lock fixes this: the check and the add are one step.",
       "set": {
        "rail": {
         "orders": [
@@ -1968,6 +2023,30 @@
        [
         "left",
         "one lock: no gap",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "At midnight, the light is off, and no order is lost. Which pool in your code does nobody close?",
+      "set": {
+       "rail": {
+        "orders": [],
+        "closed": true
+       }
+      },
+      "mark": [
+       "you"
+      ],
+      "notes": [
+       [
+        "top",
+        "each task ran, or the pool rejected it",
+        "mint"
+       ],
+       [
+        "right",
+        "the pool is closed",
         "mint"
        ]
       ]

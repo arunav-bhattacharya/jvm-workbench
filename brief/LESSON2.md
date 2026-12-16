@@ -347,6 +347,21 @@ Use an object from real life, from the `analogy` of the lesson. `site/stage/libr
 | `FrontDoor` | the place where a slow answer comes in (`open`, `parcel`) |
 | `NotedDish` | a coroutine and its context (`note`: 5 characters at most) |
 | `LentilTable` | a loop with no pause, which hears a cancel only at a check (`sack`: `full`, `half`, `empty`; `stones`: 0 to 5) |
+| `Car`, `Bridge` | a thread that wants two locks (`load`: `bread` or `fish`; `dir`: 1 or -1), and the two locks: a bridge with one lane in two halves (`north`, `south`: who is on it; `numbers`: the order of the locks) |
+| `KeyRack` | the locks that a thread takes before it starts (`keys`: 1 or 2 of a number, `*` for a key with no number, or empty) |
+| `ReadingRoom` | data behind a read-write lock (`readers`: 0 to 8, `keeper`: one writer, `sign`: the stamp, 3 characters at most, `closed`) |
+| `BookCart` | a bounded buffer with two reasons to wait (`books`: 0 to 3, `slots`: 1 to 3) |
+| `BidBoard`, `Bidder` | an atomic variable or a result on a board (`value`: 6 characters at most, `stamp`: 3, `bad`), and a thread that wants to write its value (`bid`: 4 characters at most) |
+| `PictureStack` | a stack of nodes behind one reference to its top, for ABA (`list`: 3 letters at most, the top first) |
+| `CardCabinet` | a hash map with its bins (`open`: a list of a drawer, 0 to 5, and a text of 4 characters at most) |
+| `WallBoard` | data that many threads read and few write: prices, listeners, a plan (`rows`: 3 texts of 7 characters at most, `!` before a new one; `torn`: half of a change) |
+| `CountGate` | a `CountDownLatch`, a `CyclicBarrier` or a `Phaser` (`count`: 3 characters at most, `open`) |
+| `Balcony`, `TokenRack` | a service with a limit (`people`: 0 to 8, `limit`, `crack`), and the `Semaphore` in front of it (`tokens`: 0 to 8) |
+| `RoundTable` | the dining philosophers (`hold`: who has each of the 5 chopsticks, `eat`, `seats`, `numbers`) |
+| `Crowd` | many threads that come together (`people`: 1 to 8, `from`: the first figure) |
+| `ServiceDesk` | a thread with its own work, or the code under test (`sign`: 8 characters at most, `bad`, `clerk`, `sleep`) |
+| `Lighthouse` | a repeating task of a scheduler: one signal of the horn is one run (`horn`: `quiet`, `sound`, `stuck`; `lamp`: false is off) |
+| `Ship` | the code that depends on a signal, or a thing that arrives one time (`load`: boxes on the deck) |
 | `Block` | a plain block: the last choice |
 
 If the analogy needs an object that is not there, add it to `site/stage/things-jvm.js` in the same way as `Tally`:
