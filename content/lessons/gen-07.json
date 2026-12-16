@@ -684,7 +684,7 @@
       ]
      },
      {
-      "say": "Upstairs, Celia waits for apples, because she bakes a birthday pie. What can he still do with this crate?",
+      "say": "Upstairs, Celia waits for apples for a birthday pie. What can he still do with this crate?",
       "mark": [
        "celia"
       ],
@@ -916,7 +916,7 @@
     },
     "beats": [
      {
-      "say": "Behind the stairs is an old box. It never had a label, and the guard does not even look up.",
+      "say": "Behind the stairs is an old box. It never had a label, and the guard does not look up.",
       "mark": [
        "old",
        "guard"

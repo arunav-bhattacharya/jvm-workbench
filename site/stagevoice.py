@@ -58,7 +58,8 @@ def gap_after_sentence(s, nxt=None):
 # ---------------------------------------------------------------- words, for the comparison of script and speech
 ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
 TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
-SAME = {"ok": ["okay"], "ms": ["milliseconds"], "putifabsent": ["put", "if", "absent"], "atomicinteger": ["atomic", "integer"]}
+SAME = {"ok": ["okay"], "ms": ["milliseconds"], "putifabsent": ["put", "if", "absent"], "atomicinteger": ["atomic", "integer"],
+        "tyre": ["tire"], "tyres": ["tires"]}   # British and American spelling of one spoken word
 
 
 def words_of(n):

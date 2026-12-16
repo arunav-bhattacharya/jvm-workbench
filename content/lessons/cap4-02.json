@@ -1203,8 +1203,8 @@
       ]
      },
      {
-      "say": "In the code, put `@Retry` on the smallest call that is safe. Priya has her visa, and she runs to the airport.",
-      "voice": "In the code, put retry on the smallest call that is safe. Priya has her visa, and she runs to the airport.",
+      "say": "In the code, put `@Retry` on the smallest call that is safe. Priya has her visa, and runs to the airport.",
+      "voice": "In the code, put retry on the smallest call that is safe. Priya has her visa, and runs to the airport.",
       "mark": [
        "pri"
       ],

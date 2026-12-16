@@ -848,7 +848,7 @@
       ]
      },
      {
-      "say": "Walt comes with his twelve, and the guard stops him, with the paper still in his hand.",
+      "say": "Walt comes with his twelve, and the guard stops him, with the paper in his hand.",
       "mark": [
        "walt",
        "door"
@@ -884,7 +884,7 @@
       ]
      },
      {
-      "say": "The shop is still closed, so no customer sees it. And if a box needs counts?",
+      "say": "The shop is closed, so no customer sees it. And if a box needs counts?",
       "mark": [
        "audrey"
       ]
@@ -1222,7 +1222,7 @@
       ]
      },
      {
-      "say": "Audrey takes the first one: Gala. She takes the second one, and has the old trouble again.",
+      "say": "Audrey takes the first one: Gala. She takes the second, and has the old trouble again.",
       "mark": [
        "audrey"
       ],

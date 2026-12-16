@@ -145,7 +145,7 @@ STAGE = {
             "show": ["fritz", "desks", "chairs", "willa", "board"],
             "set": {"desks": {"n": 2, "idle": False}, "chairs": {"n": 3}, "board": {"rows": ["done: 0"]}},
             "beats": [
-                {"say": "One quiet day, only two counters are open, and the hall stands still.",
+                {"say": "One day, only two counters are open, and the hall stands still.",
                  "mark": ["desks"], "set": {"desks": {"idle": True}}, "notes": [["left", "active=2, queued=3, completed=0", "danger"]]},
                 {"say": "Each clerk waits for a paper. The boys with the papers sit on the chairs, and wait for a counter.",
                  "mark": ["desks", "chairs"], "move": [["cd", "ping", 2200, "back"]]},

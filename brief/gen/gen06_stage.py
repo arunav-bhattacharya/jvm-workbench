@@ -134,7 +134,7 @@ STAGE = {
                  "mark": ["jerome", "crate"]},
                 {"say": "Because in the morning, somebody must fill it. A crate with that paint is never filled again.",
                  "mark": ["crate"], "move": [["dc", "kill", 2500]], "notes": [["left", "OutCrate<out T> with put: refused", "danger"]]},
-                {"say": "The glass case in the window is different. Nobody puts anything in, so it has the word for good.",
+                {"say": "The glass case is different. Nobody puts anything in, so it has the word for good.",
                  "mark": ["jerome"]},
                 {"say": "In the code, the word on the class is for types that go one way. For a type that does the two, write it at each use.",
                  "mark": ["card"], "notes": [["right", "topName(Crate<out Fruit>): Gala", "mint"]]},

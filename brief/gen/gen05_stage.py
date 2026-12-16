@@ -57,7 +57,7 @@ STAGE = {
             "beats": [
                 {"say": "Dudley cooks apple sauce for a school, and it must be sweet at noon. Hope throws the old apples away.",
                  "mark": ["dudley", "hope"]},
-                {"say": "She asks for a box for apples. The yard has only a box for all fruit, and that is even better: it takes her apples too.",
+                {"say": "She asks for a box for apples. The yard has only a box for all fruit, and that is better: it takes her apples too.",
                  "mark": ["bin"], "move": [["ab", "req", 3400]], "notes": [["left", "throwOut(apples, compost): 180 g, 150 g", "mint"]]},
                 {"say": "So may each box take the place of each box? A boy tries it, and drops a lemon into the sauce pot.",
                  "mark": ["pot"], "set": {"pot": {"goods": ["apple", "lemon"]}}, "move": [["pb", "kill", 3600]], "notes": [["right", "Bin<Fruit> = appleBin: refused", "danger"]]},
@@ -93,7 +93,7 @@ STAGE = {
             "beats": [
                 {"say": "Hope does the two. You give her an apple, and she gives you a card with the price.",
                  "mark": ["hope"], "move": [["hb", "req", 1300, "back"], ["hb", "back", 3500]]},
-                {"say": "You looked for somebody who does apples. She does each fruit, so she is right for the job.",
+                {"say": "You looked for somebody who does apples. She does each fruit, so she is right.",
                  "mark": ["hope", "apples"]},
                 {"say": "You wanted any paper back. She gives a price card, and that is also right.",
                  "mark": ["scales"], "notes": [["left", "price card for Fuji", "mint"]]},

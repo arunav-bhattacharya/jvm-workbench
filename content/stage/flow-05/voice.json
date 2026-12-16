@@ -202,82 +202,82 @@
   },
   {
    "file": "3.mp3",
-   "dur": 33.6,
-   "sha": "b523005790",
-   "take": "1374764:1797395783",
-   "match": 0.942,
+   "dur": 32.92,
+   "sha": "6d51d1564a",
+   "take": "1321004:1797438244",
+   "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 6.6,
+     "d": 5.95,
      "s": [
       [
        0.5,
-       2.05
+       2.25
       ],
       [
-       3.1,
-       4.0
+       3.3,
+       3.15
       ]
      ]
     },
     {
-     "t": 7.85,
-     "d": 6.88,
+     "t": 7.2,
+     "d": 7.13,
      "s": [
       [
-       7.85,
-       4.06
+       7.2,
+       4.6
       ],
       [
-       12.46,
-       2.27
+       12.35,
+       1.98
       ]
      ]
     },
     {
-     "t": 15.48,
-     "d": 6.28,
+     "t": 15.08,
+     "d": 5.74,
      "s": [
       [
-       15.48,
-       2.81
+       15.08,
+       2.29
       ],
       [
-       18.84,
-       2.91
+       17.92,
+       2.9
       ]
      ]
     },
     {
-     "t": 22.5,
-     "d": 7.03,
+     "t": 21.57,
+     "d": 7.26,
      "s": [
       [
-       22.5,
-       2.65
+       21.57,
+       4.48
       ],
       [
-       25.7,
-       3.83
+       26.6,
+       2.23
       ]
      ]
     },
     {
-     "t": 30.28,
-     "d": 2.02,
+     "t": 29.58,
+     "d": 2.04,
      "s": [
       [
-       30.28,
-       2.02
+       29.58,
+       2.04
       ]
      ]
     }
    ],
    "text": [
     [
-     "The air is the work of Janet.",
-     "A gauge sends the air in the tyre, and a board has the target."
+     "The tyre pressure is the work of Janet.",
+     "A gauge sends the pressure, and a board has the target."
     ],
     [
      "Her first screen makes pairs: the first with the first, the second with the second.",
@@ -288,11 +288,11 @@
      "Janet sees two lines, and the tyre gets hard."
     ],
     [
-     "A new screen uses the newest value of each side.",
-     "In the code, that is combine, and now she sees six lines."
+     "A new screen uses the newest value of each side, and now she sees six lines.",
+     "In the code, that is the combine operator."
     ],
     [
-     "But Janet types slowly."
+     "But Janet is slow at the keyboard."
     ]
    ]
   },
