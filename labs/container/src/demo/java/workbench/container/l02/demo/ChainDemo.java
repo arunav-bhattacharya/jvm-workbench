@@ -15,7 +15,7 @@ import java.util.function.LongSupplier;
 public class ChainDemo {
     public static void main(String[] args) {
         AtomicLong ticks = new AtomicLong();
-        LongSupplier clock = () -> ticks.addAndGet(10_000_000);          // a fake clock: 10 ms per read
+        LongSupplier clock = ticks::get;                                  // a fake clock: only a try of the call moves it
         Interceptor shout = inv -> {                                      // a third interceptor, to watch proceed()
             System.out.println("    -> " + inv.getName());
             try { return inv.proceed(); } finally { System.out.println("    <- " + inv.getName()); }
@@ -29,6 +29,7 @@ public class ChainDemo {
             AtomicInteger calls = new AtomicInteger();
             System.out.println(order + ":");
             Object result = new Invocation("Booking.reserve", new Object[] {"C12"}, chain, () -> {
+                ticks.addAndGet(10_000_000);                              // one try takes 10 ms
                 if (calls.incrementAndGet() < 3) throw new IllegalStateException("booking service timed out");   // fails twice
                 return "hold-C12";
             }).proceed();

@@ -78,8 +78,8 @@ private fun stillLoaded(name: String): Boolean =
 
 private fun jcmd(pid: Long, vararg command: String): List<String> {
     val cmd = listOf(Path.of(System.getProperty("java.home"), "bin", "jcmd").toString(), pid.toString()) + command
-    val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
-    val out = p.inputReader().readLines().filterNot { it.startsWith("Picked up") }
-    p.waitFor()
-    return out
+    // This JVM stands still while it writes the histogram, so it cannot read a pipe at the same time: use a file.
+    val out = Files.createTempFile("jcmd", ".txt")
+    ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(out.toFile()).start().waitFor()
+    return Files.readAllLines(out).filterNot { it.startsWith("Picked up") }.also { Files.delete(out) }
 }

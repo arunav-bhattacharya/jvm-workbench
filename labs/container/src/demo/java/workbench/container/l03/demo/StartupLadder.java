@@ -20,10 +20,13 @@ import java.util.stream.Stream;
 
 /**
  * Starts the demo app in fresh JVMs: wired by the reflective container, then by a registry generated
- * "at build time" (here, at the start of this demo), each with and without a dynamic AppCDS archive.
- * Class counts come from -Xlog:class+load and barely change between runs; times change a lot.
+ * "at build time" (here, at the start of this demo). Each one also starts with a dynamic AppCDS archive,
+ * and on JDK 25 and later with an AOT cache.
+ * The counts come from -Xlog:class+load and are stable. The times are the middle of nine starts, and they change.
  */
 public class StartupLadder {
+    static final int STARTS = 9;
+
     public static void main(String[] args) throws Exception {
         if (args.length > 0 && args[0].equals("--reflective")) {          // the child JVM's entry point
             long t0 = System.nanoTime();
@@ -45,34 +48,56 @@ public class StartupLadder {
         System.out.printf("%-26s %7s %9s %9s %9s %8s%n", "setup", "loaded", "archived", "run-time", "ready ms", "wall ms");
         String reflective = StartupLadder.class.getName();
         String generated = "workbench.container.l03.demo.gen.GeneratedStart";
-        row("reflective + Byte Buddy", List.of(), cp, reflective, "--reflective");
-        row("generated registry", List.of(), cp, generated);
-        for (String[] setup : new String[][] {{"reflective", reflective, "--reflective"}, {"generated", generated, ""}}) {
-            Path jsa = out.resolve(setup[0] + ".jsa");                    // training run: the archive is written at exit
+        List<Setup> setups = new ArrayList<>(List.of(
+                new Setup("reflective + Byte Buddy", List.of(), reflective, "--reflective"),
+                new Setup("generated registry", List.of(), generated, "")));
+        for (Setup plain : List.copyOf(setups)) {                         // training runs: each writes an archive at its end
+            String name = plain.name.split(" ")[0];
+            Path jsa = out.resolve(name + ".jsa");
             Files.deleteIfExists(jsa);
-            run(List.of("-XX:ArchiveClassesAtExit=" + jsa), cp, setup[1], setup[2]);
-            row(setup[0] + ", AppCDS", List.of("-XX:SharedArchiveFile=" + jsa), cp, setup[1], setup[2]);
+            run(List.of("-XX:ArchiveClassesAtExit=" + jsa), cp, plain.main, plain.arg);
+            setups.add(new Setup(name + ", AppCDS", List.of("-XX:SharedArchiveFile=" + jsa), plain.main, plain.arg));
+            if (Runtime.version().feature() < 25) continue;
+            Path aot = out.resolve(name + ".aot");
+            Files.deleteIfExists(aot);
+            run(List.of("-XX:AOTCacheOutput=" + aot), cp, plain.main, plain.arg);
+            setups.add(new Setup(name + ", AOT cache", List.of("-XX:AOTCache=" + aot), plain.main, plain.arg));
+        }
+        // Quiet starts in rounds, one of each setup, so that other work on the computer hits all setups in the same way.
+        for (int round = 0; round < STARTS; round++) {
+            for (Setup s : setups) {
+                long t0 = System.nanoTime();
+                String line = run(s.flags, cp, s.main, s.arg).stream().filter(l -> l.startsWith("ready: ")).findFirst().orElseThrow();
+                s.wall[round] = (System.nanoTime() - t0) / 1_000_000;
+                s.ready[round] = Long.parseLong(line.replaceAll(".* in (\\d+) ms", "$1"));
+            }
+        }
+        for (Setup s : setups) row(s, cp);
+    }
+
+    /** One way to start the app, with the times of its quiet starts. */
+    record Setup(String name, List<String> flags, String main, String arg, long[] ready, long[] wall) {
+        Setup(String name, List<String> flags, String main, String arg) {
+            this(name, flags, main, arg, new long[STARTS], new long[STARTS]);
         }
     }
 
-    /** One logged run for the class counts, then one quiet run for the times. */
-    static void row(String name, List<String> flags, String cp, String main, String... args) throws Exception {
-        List<String> logged = new ArrayList<>(flags);
+    /** One more start with the log on gives the class counts. The times are the middle values of the quiet starts. */
+    static void row(Setup s, String cp) throws Exception {
+        List<String> logged = new ArrayList<>(s.flags);
         logged.add("-Xlog:class+load");
-        List<String> lines = run(logged, cp, main, args);
-        List<String> sources = lines.stream().filter(l -> l.contains(" source: "))
+        List<String> sources = run(logged, cp, s.main, s.arg).stream().filter(l -> l.contains(" source: "))
                 .map(l -> l.substring(l.indexOf(" source: ") + 9)).toList();
-        long archived = sources.stream().filter(s -> s.startsWith("shared objects file")).count();   // "(top)": AppCDS
-        long proxies = sources.stream().filter(s -> s.equals("__dynamic_proxy__")).count();
-        long fromBytes = sources.stream().filter(s -> s.equals("__JVM_DefineClass__")).count();
-        long hidden = sources.stream().filter(s -> !s.startsWith("jrt:") && !s.startsWith("file:")
-                && !s.startsWith("shared") && !s.startsWith("__dynamic") && !s.equals("__JVM_DefineClass__")).count();
-        long byteBuddyJar = sources.stream().filter(s -> s.contains("byte-buddy-")).count();
-        long t0 = System.nanoTime();
-        String ready = run(flags, cp, main, args).stream().filter(l -> l.startsWith("ready: ")).findFirst().orElseThrow();
-        long wall = (System.nanoTime() - t0) / 1_000_000;
-        System.out.printf("%-26s %7d %9d %9d %9s %8d%n", name, sources.size(), archived, proxies + fromBytes + hidden,
-                ready.replaceAll(".* in (\\S+) ms", "$1"), wall);
+        long archived = sources.stream().filter(l -> l.startsWith("shared objects file")).count();   // "(top)": AppCDS
+        long proxies = sources.stream().filter(l -> l.equals("__dynamic_proxy__")).count();
+        long fromBytes = sources.stream().filter(l -> l.equals("__JVM_DefineClass__")).count();
+        long hidden = sources.stream().filter(l -> !l.startsWith("jrt:") && !l.startsWith("file:")
+                && !l.startsWith("shared") && !l.startsWith("__dynamic") && !l.equals("__JVM_DefineClass__")).count();
+        long byteBuddyJar = sources.stream().filter(l -> l.contains("byte-buddy-")).count();
+        Arrays.sort(s.ready);
+        Arrays.sort(s.wall);
+        System.out.printf("%-26s %7d %9d %9d %9d %8d%n", s.name, sources.size(), archived, proxies + fromBytes + hidden,
+                s.ready[STARTS / 2], s.wall[STARTS / 2]);
         System.out.printf("    parsed from byte-buddy.jar %d, JDK proxies %d, defined from bytes %d, hidden %d%n",
                 byteBuddyJar, proxies, fromBytes, hidden);
     }

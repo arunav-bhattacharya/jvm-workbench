@@ -43,10 +43,14 @@ private class QuoteOnLoopKt(private val block: Boolean) : SimpleChannelInboundHa
     }
 }
 
-/** One event loop, ten clients, a provider that answers after 100 ms: join() on the loop vs handing the future back. */
-fun main() {
+/**
+ * Ten clients, a provider that answers after 100 ms: join() on the loop vs handing the future back.
+ * The argument is the number of event loops (1 with no argument).
+ */
+fun main(args: Array<String>) {
+    val loops = args.firstOrNull()?.toInt() ?: 1
     for (block in listOf(true, false)) {
-        val group = MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory())
+        val group = MultiThreadIoEventLoopGroup(loops, NioIoHandler.newFactory())
         try {
             val server = ServerBootstrap().group(group).channel(NioServerSocketChannel::class.java)
                 .childHandler(object : ChannelInitializer<SocketChannel>() {

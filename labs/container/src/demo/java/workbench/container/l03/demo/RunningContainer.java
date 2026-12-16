@@ -100,9 +100,11 @@ public class RunningContainer {
         List<String> cmd = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "jcmd").toString(),
                 Long.toString(pid)));
         cmd.addAll(List.of(command));
-        Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-        List<String> out = p.inputReader().lines().filter(l -> !l.startsWith("Picked up")).toList();
-        p.waitFor();
-        return out;
+        // This JVM stands still while it writes the histogram, so it cannot read a pipe at the same time: use a file.
+        Path out = Files.createTempFile("jcmd", ".txt");
+        new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(out.toFile()).start().waitFor();
+        List<String> lines = Files.readAllLines(out).stream().filter(l -> !l.startsWith("Picked up")).toList();
+        Files.delete(out);
+        return lines;
     }
 }

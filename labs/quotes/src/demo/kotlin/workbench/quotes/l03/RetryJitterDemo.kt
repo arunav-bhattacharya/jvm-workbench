@@ -8,9 +8,12 @@ import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
-/** 1,000 clients fail together at 0 ms and retry after a nominal 100 ms. When do the retries land? */
-fun main() = runTest {
-    for (jitter in listOf(0.0, 0.5)) {
+/**
+ * 1,000 clients fail together at 0 ms and retry after a nominal 100 ms. When do the retries land?
+ * The argument is the jitter (0.5 with no argument).
+ */
+fun main(args: Array<String>) = runTest {
+    for (jitter in listOf(0.0, args.firstOrNull()?.toDouble() ?: 0.5)) {
         val random = Random(7)
         val retryAt = IntArray(1_000)
         val t0 = currentTime

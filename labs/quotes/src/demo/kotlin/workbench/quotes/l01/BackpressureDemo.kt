@@ -24,7 +24,7 @@ import kotlin.concurrent.thread
 import kotlin.text.Charsets.UTF_8
 
 private const val PIPELINED = 20_000
-private const val IN_FLIGHT_CAP = 16
+private var inFlightCap = 16
 private val taken = AtomicInteger()
 private val peakPending = AtomicLong()
 
@@ -51,12 +51,16 @@ private class AnswerAtOnce(private val policy: Boolean) : SimpleChannelInboundHa
     }
 
     private fun update(ctx: ChannelHandlerContext) {
-        if (policy) ctx.channel().config().isAutoRead = ctx.channel().isWritable && inFlight < IN_FLIGHT_CAP
+        if (policy) ctx.channel().config().isAutoRead = ctx.channel().isWritable && inFlight < inFlightCap
     }
 }
 
-/** A client pipelines 20,000 requests and reads nothing for 500 ms. How much does the server take on? */
-fun main() {
+/**
+ * A client pipelines 20,000 requests and reads nothing for 500 ms. How much does the server take on?
+ * The argument is the number of requests that can wait on one connection (16 with no argument).
+ */
+fun main(args: Array<String>) {
+    args.firstOrNull()?.let { inFlightCap = it.toInt() }
     for (mode in ReadPolicy.entries) {
         taken.set(0)
         peakPending.set(0)

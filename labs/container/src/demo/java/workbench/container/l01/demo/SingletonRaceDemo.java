@@ -42,11 +42,17 @@ public class SingletonRaceDemo {
             Map<String, Object> byName = new ConcurrentHashMap<>();
             try {
                 byName.computeIfAbsent(edge[0], k -> List.of(byName.computeIfAbsent(edge[1], k2 -> new Object())));
-                System.out.printf("computeIfAbsent, %s needs %s: worked%n", edge[0], edge[1]);
+                System.out.printf("computeIfAbsent, %s (bin %d) needs %s (bin %d): worked%n", edge[0], bin(edge[0]), edge[1], bin(edge[1]));
             } catch (IllegalStateException e) {
-                System.out.printf("computeIfAbsent, %s needs %s: %s%n", edge[0], edge[1], e);
+                System.out.printf("computeIfAbsent, %s (bin %d) needs %s (bin %d): %s%n", edge[0], bin(edge[0]), edge[1], bin(edge[1]), e);
             }
         }
+    }
+
+    /** The bin of a key in a new ConcurrentHashMap: it has 16 bins, and the map mixes the hash code in this way. */
+    static int bin(String key) {
+        int h = key.hashCode();
+        return (h ^ (h >>> 16)) & 15;
     }
 
     static void race(String name, Supplier<Object> get) throws InterruptedException {

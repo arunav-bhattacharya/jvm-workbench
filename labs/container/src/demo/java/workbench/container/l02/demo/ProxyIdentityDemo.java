@@ -2,6 +2,8 @@ package workbench.container.l02.demo;
 
 import workbench.container.l02.Container;
 import workbench.container.l02.ContainerException;
+import workbench.container.l02.Interception;
+import workbench.container.l02.Timed;
 import workbench.container.l02.demo.app.BookingClient;
 import workbench.container.l02.demo.app.FlakyBooking;
 import workbench.container.l02.demo.app.BookingScript;
@@ -12,8 +14,17 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** The container's JDK proxy next to one whose handler forwards every method, equals included. */
+/** The JDK proxy of the container next to one whose handler forwards every method, equals included. */
 public class ProxyIdentityDemo {
+    interface Printer {
+        void print(String seat);
+    }
+
+    static class TicketPrinter implements Printer {
+        @Timed                                                        // on the class: a JDK proxy does not see it
+        public void print(String seat) {}
+    }
+
     public static void main(String[] args) {
         Container c = new Container(List.of(BookingScript.class, FlakyBooking.class));
         BookingClient booking = c.get(BookingClient.class);
@@ -30,6 +41,11 @@ public class ProxyIdentityDemo {
             c.get(FlakyBooking.class);
         } catch (ContainerException e) {
             System.out.println("get(FlakyBooking.class): " + e.getMessage());
+        }
+        try {
+            new Interception().check(TicketPrinter.class);            // the container does this at its start
+        } catch (ContainerException e) {
+            System.out.println("TicketPrinter: " + e.getMessage());
         }
     }
 

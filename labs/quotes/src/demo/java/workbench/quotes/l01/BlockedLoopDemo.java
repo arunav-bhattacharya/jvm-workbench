@@ -29,7 +29,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-/** One event loop, ten clients, a provider that answers after 100 ms: join() on the loop vs handing the future back. */
+/**
+ * Ten clients, a provider that answers after 100 ms: join() on the loop vs handing the future back.
+ * The argument is the number of event loops (1 with no argument).
+ */
 public class BlockedLoopDemo {
     static final ScheduledExecutorService provider = Executors.newSingleThreadScheduledExecutor();
     static final AtomicInteger inFlight = new AtomicInteger();
@@ -65,13 +68,14 @@ public class BlockedLoopDemo {
     }
 
     public static void main(String[] args) throws Exception {
-        run(true);
-        run(false);
+        int loops = args.length > 0 ? Integer.parseInt(args[0]) : 1;
+        run(true, loops);
+        run(false, loops);
         provider.shutdown();
     }
 
-    static void run(boolean block) throws Exception {
-        EventLoopGroup group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
+    static void run(boolean block, int loops) throws Exception {
+        EventLoopGroup group = new MultiThreadIoEventLoopGroup(loops, NioIoHandler.newFactory());
         try {
             Channel server = new ServerBootstrap().group(group).channel(NioServerSocketChannel.class)
                     .childHandler(new ChannelInitializer<SocketChannel>() {

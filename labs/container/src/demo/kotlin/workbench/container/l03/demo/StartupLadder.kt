@@ -14,7 +14,7 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
 // Starts the demo app in fresh JVMs, wired by reflection and by a generated registry, and counts
-// the classes each start loads. StartupLadder.java adds the AppCDS rows.
+// the classes each start loads. StartupLadder.java also has the rows for the archives.
 private object Ladder
 
 fun main(args: Array<String>) {
@@ -34,7 +34,9 @@ fun main(args: Array<String>) {
                                 "generated registry" to listOf("workbench.container.l03.demo.gen.GeneratedStart"))) {
         val sources = run(listOf("-Xlog:class+load", "-cp", cp) + main)
             .filter { " source: " in it }.map { it.substringAfter(" source: ") }
-        val ready = run(listOf("-cp", cp) + main).first { it.startsWith("ready: ") }.substringAfter(" in ").removeSuffix(" ms")
+        val ready = List(9) {                                         // the middle of nine starts
+            run(listOf("-cp", cp) + main).first { it.startsWith("ready: ") }.substringAfter(" in ").removeSuffix(" ms").toInt()
+        }.sorted()[4]
         println("%-24s %7d %9d %11d %9s".format(name, sources.size,
             sources.count { it.startsWith("shared objects file") }, sources.count { "byte-buddy-" in it }, ready))
     }

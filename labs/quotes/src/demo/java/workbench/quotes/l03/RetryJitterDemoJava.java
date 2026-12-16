@@ -5,10 +5,13 @@ import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
 
-/** 1,000 clients fail together at 0 ms and retry after a nominal 100 ms. When do the retries land? */
+/**
+ * 1,000 clients fail together at 0 ms and retry after a nominal 100 ms. When do the retries land?
+ * The argument is the jitter (0.5 with no argument).
+ */
 public class RetryJitterDemoJava {
     public static void main(String[] args) {
-        for (double jitter : new double[] {0.0, 0.5}) {
+        for (double jitter : new double[] {0.0, args.length > 0 ? Double.parseDouble(args[0]) : 0.5}) {
             Random random = new Random(7);
             Map<Integer, Integer> buckets = new TreeMap<>();
             Map<Integer, Integer> perMs = new TreeMap<>();
