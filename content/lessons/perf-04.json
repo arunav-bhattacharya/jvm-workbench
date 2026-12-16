@@ -1,361 +1,514 @@
 {
  "id": "perf-04",
+ "format": 2,
  "title": "CPU caches, false sharing and @Contended",
- "minutes": 36,
- "goal": "By the end you can explain why two threads writing different fields can slow each other down, check field offsets with JOL, pad hot fields apart, and know when `LongAdder` is the better answer.",
- "opening": "Picture two cooks at one counter, sharing a single cutting board. One chops onions, the other chops peppers. They never touch each other's vegetables, so there's nothing to argue about. But only one knife fits on the board at a time, so each cook keeps stepping back to wait for the other.\n\nYour processor has the same problem in miniature. Two threads, two lines of work running at the same time, can slow each other down even when each writes only its own field. The two fields share one small block of memory, and the hardware moves that block around as a unit.\n\nIt's an easy trap, because the code looks perfect: no shared data, no locks, no race. And this time the JIT isn't involved at all; the cost lives in the hardware. Lesson 3 gave us honest benchmarks on one thread; now a second thread joins. In this lesson, we'll see how caches move memory, read real field offsets, set two counters fighting over one line, pad them apart, and meet the JDK's own answer, `LongAdder`. Before we start, make a guess, and keep it in mind.",
+ "minutes": 65,
+ "goal": "By the end, you can say why two threads with two different fields can slow each other down. You can read the place of a field with JOL, and keep two hot fields apart with a chain of classes. You can also say when a `LongAdder` is the better answer.",
+ "before": [
+  {
+   "id": "jmm-01",
+   "idea": "A `volatile` field makes a write visible to other threads. `++` on it is still a read and a write."
+  },
+  {
+   "id": "conc-08",
+   "idea": "`AtomicLong` adds with compare-and-set, and tries again when a different thread was first."
+  },
+  {
+   "id": "perf-03",
+   "idea": "A time is different in each run. So measure more than one time, and give the range."
+  }
+ ],
  "warmup": {
-  "q": "In the report service, one thread only ever writes `stats.parsed` (documents parsed), and another only ever writes `stats.written` (reports written). Both fields are `volatile long` in the same small object. What can go wrong?",
+  "q": "One thread writes only `stats.parsed`, and one thread writes only `stats.written`. Both are `volatile long` fields of one small object. What can go wrong?",
   "options": [
-   "Nothing: they never touch the same field, so there's no contention",
-   "Lost updates, because `++` on a volatile isn't atomic",
-   "Both threads can slow down, because the two fields share a cache line that the cores keep taking from each other",
-   "A deadlock between the two threads"
+   "Nothing, because the threads share no field",
+   "Updates get lost, because `++` on a `volatile` is not atomic",
+   "Both threads can get slow, because the two fields are in one cache line",
+   "The two threads can wait for each other without an end"
   ],
   "answer": 2,
-  "why": "Caches move memory in 64-byte lines, and a core that writes a line needs the only copy. Two fields 8 bytes apart sit on one line, so every write by one thread invalidates the other core's copy, and the other way round. Nothing is lost: each field has a single writer, so `++` on it is safe. How much time it costs depends on the machine, as the section on false sharing shows."
+  "why": "The fields are 8 bytes apart, so they are in the same block that the cores move. Each write takes the block away from the other core. On the test Mac this was about 7 times as slow as two fields with padding. No update gets lost, because each field has one thread that writes it."
  },
  "sections": [
   {
-   "h": "Caches move memory in 64-byte lines",
-   "body": "A processor never reads a single `long` from memory on its own. Main memory is far away, as distances inside a computer go. So each core, one of the processor's units that runs a thread, keeps small, fast memories close by: its **caches** (called L1 and L2). They don't hold single variables. They hold **cache lines**, blocks of 64 bytes on x86 processors. The course machine says so directly: the file `/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size` contains 64.\n\nA cache line is the cutting board: a fixed-size surface where the work happens. The hardware moves the whole board, never a single onion.\n\nEach core keeps its own copy of any line it uses, and the hardware keeps the copies in step. That's **cache coherence**, which the memory model track met as the reason caches don't serve stale values. Coherence has a price, though. A core that wants to write a line needs the only valid copy of it. Every other core's copy is marked invalid, and the next time one of those cores touches the line, it has to fetch it again.\n\nNow look at an ordinary object in memory. The report service works in two stages: a parser reads each document, and a writer produces its report. It counts what each stage has done. **JOL** (Java Object Layout), a small OpenJDK library, reads the real field offsets from the running JVM. An offset is a field's distance in bytes from the start of the object:\n\n```java\nstatic final class Adjacent {\n    volatile long parsed;     // written only by the parsing thread\n    volatile long written;    // written only by the writing thread\n}\n// JOL on JDK 21 and JDK 25: 32 bytes; parsed at offset 16, written at offset 24\n```\n\n```kotlin\nclass KAdjacent {\n    @Volatile var parsed = 0L     // written only by the parsing thread\n    @Volatile var written = 0L    // written only by the writing thread\n}\n// JOL on JDK 21 and JDK 25: 32 bytes; parsed at offset 16, written at offset 24\n```\n\n(`volatile` makes each write visible to other threads at once, as the memory model track showed.) The first 12 bytes are the object header: 8 bytes of bookkeeping and a 4-byte pointer to the object's class. Then come 4 bytes of gap, so the `long`s start on an 8-byte boundary, and then the two fields, 8 bytes apart. The whole object is 32 bytes. Unless it happens to straddle the edge of a line, both counters sit on the same 64-byte line: the same board.\n\nFor code that reads, that's good news. Reading `parsed` brings `written` along for free, and arrays of numbers are fast to scan for the same reason. For two threads that each write their own field, it's bad news, as the next section shows.\n\nOffsets depend on the JVM and its flags. On JDK 25 with `-XX:+UseCompactObjectHeaders` (JEP 519), the header shrinks to 8 bytes, and `LayoutDemo` then shows `parsed` at 8 and `written` at 16 in a 24-byte object. JDK 27 turns compact headers on by default (JEP 534). So when you check a layout in a test, check the distance between fields, never their absolute offsets.\n\n**Memory moves in 64-byte lines, not in fields. Fields 8 bytes apart travel together.**\n\nTwo counters on one line cost nothing while one thread reads them. Let's give each of them a writer of its own.",
+   "h": "Caches move memory in lines, not in fields",
+   "body": "Think in cache lines, and not in fields. A processor moves memory in blocks, and all fields of one block travel together.\n\nThe main memory is slow. So each core, a unit that runs one thread at a time, has a small and fast memory next to it: the cache. The block that moves into a cache is a cache line. The JVM expects 64 bytes for a line on x86 and on ARM processors. On the test Mac, `sysctl hw.cachelinesize` says 128.\n\nMany cores can have a copy of one line, to read it. To write, a core needs the only valid copy. The copies of the other cores become invalid. A core that needs the line again must get it again. This is cache coherence.\n\nNow look at an object of the report service. One thread counts the documents that it read, and one counts the reports that it wrote:\n\n```java\nstatic final class Adjacent {\n    volatile long parsed;\n    volatile long written;\n}\n```\n\n```kotlin\nclass KAdjacent {\n    @Volatile var parsed = 0L\n    @Volatile var written = 0L\n}\n```\n\nWhere are these two fields in the memory? JOL is a small OpenJDK library that reads it from the running JVM. `LayoutDemo` prints:\n\n```text\nAdjacent: 32 bytes\n  parsed  at offset  16\n  written at offset  24\n```\n\nAn offset is the distance from the start of the object. The first 16 bytes are the header of the object and a gap. The two fields are 8 bytes apart. So they are almost always in the same line.\n\nFor one thread this is good: it reads `parsed`, and gets `written` with it. For two threads that write, it is a problem, as the next part shows.\n\nDo not learn the offsets. JDK 27 has a shorter header, and the same class has `parsed` at 8 and `written` at 16 there. The distance is 8 in each JDK that we tried.\n\nNext action: run the box below, and find the class whose fields are far apart.",
+   "figure": {
+    "title": "The two counters are neighbors in one cache line",
+    "lead": "The object `Adjacent` in a line of 64 bytes, to scale.",
+    "svg": "<svg viewBox=\"0 0 700 150\" role=\"img\" aria-label=\"One cache line of 64 bytes, drawn to scale. The object has a header of 16 bytes, then parsed at offset 16 and written at offset 24. Both fields are in the same line. Other objects fill the rest.\"><rect class=\"card butter\" x=\"30\" y=\"44\" width=\"640\" height=\"54\" rx=\"6\"/><text class=\"lbl\" x=\"30\" y=\"30\">one cache line: 64 bytes</text><rect class=\"card stone\" x=\"36\" y=\"52\" width=\"152\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"112\" y=\"76\" text-anchor=\"middle\">header</text><rect class=\"card acc\" x=\"191\" y=\"52\" width=\"78\" height=\"38\" rx=\"6\"/><rect class=\"card sky\" x=\"271\" y=\"52\" width=\"78\" height=\"38\" rx=\"6\"/><text class=\"cap\" x=\"510\" y=\"76\" text-anchor=\"middle\">other objects</text><line class=\"ln-b\" x1=\"230\" y1=\"94\" x2=\"230\" y2=\"112\"/><line class=\"ln-b\" x1=\"310\" y1=\"94\" x2=\"310\" y2=\"112\"/><text class=\"cap\" x=\"258\" y=\"130\" text-anchor=\"end\">parsed, at 16</text><text class=\"cap\" x=\"282\" y=\"130\">written, at 24</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 150\" role=\"img\" aria-label=\"One cache line of 64 bytes, drawn to scale. The object has a header of 16 bytes, then parsed at offset 16 and written at offset 24. Both fields are in the same line. Other objects fill the rest.\"><rect class=\"card butter\" x=\"10\" y=\"44\" width=\"320\" height=\"54\" rx=\"6\"/><text class=\"lbl\" x=\"10\" y=\"30\">one cache line: 64 bytes</text><rect class=\"card stone\" x=\"16\" y=\"52\" width=\"72\" height=\"38\" rx=\"6\"/><text class=\"cap sm\" x=\"52\" y=\"76\" text-anchor=\"middle\">head</text><rect class=\"card acc\" x=\"91\" y=\"52\" width=\"38\" height=\"38\" rx=\"6\"/><rect class=\"card sky\" x=\"131\" y=\"52\" width=\"38\" height=\"38\" rx=\"6\"/><text class=\"cap\" x=\"250\" y=\"76\" text-anchor=\"middle\">other objects</text><line class=\"ln-b\" x1=\"110\" y1=\"94\" x2=\"110\" y2=\"112\"/><line class=\"ln-b\" x1=\"150\" y1=\"94\" x2=\"150\" y2=\"112\"/><text class=\"cap\" x=\"120\" y=\"130\" text-anchor=\"end\">parsed, at 16</text><text class=\"cap\" x=\"142\" y=\"130\">written, at 24</text></svg>",
+    "caption": "The offsets are from JOL on the test Mac, JDK 25.0.5. The object can also start in the middle of a line."
+   },
+   "refs": [
+    {
+     "title": "JOL: the library that reads the layout",
+     "url": "https://github.com/openjdk/jol",
+     "kind": "docs"
+    },
+    {
+     "title": "globalDefinitions_x86.hpp (JDK 25): the cache line that the JVM expects",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/cpu/x86/globalDefinitions_x86.hpp",
+     "kind": "read"
+    }
+   ],
    "try": {
-    "title": "Read real layouts with JOL",
+    "title": "Read the place of each field",
     "minutes": 4,
     "steps": [
-     "Before you run anything, predict the offset of `written` in each of the three classes in `LayoutDemo`.",
-     "Run `LayoutDemo`. Ignore JOL's two `# WARNING` lines about attaching to the JVM.",
-     "Look at the last entry: `Striped64$Cell`, the class `LongAdder` uses inside. Where is its only field?",
-     "Run the Kotlin twin and compare."
+     "Read the classes of `LayoutDemo`. Write the distance between `parsed` and `written` for each one.",
+     "Run the command of the box.",
+     "Look at the last class, `Cell`. Where is its only field?"
     ],
     "code": {
      "lang": "java",
      "title": "LayoutDemo.java",
      "src": "package workbench.performance.l04;\n\nimport org.openjdk.jol.info.ClassLayout;\n\n/** Prints the real field layout of four classes with JOL: where each field sits, in bytes. */\npublic class LayoutDemo {\n    static final class Adjacent {\n        volatile long parsed;\n        volatile long written;\n    }\n\n    static final class PaddedInOneClass {         // padding fields between the counters\n        volatile long parsed;\n        long p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16;\n        volatile long written;\n    }\n\n    static class ParsedField { volatile long parsed; }   // superclass fields are laid out first\n    static class Pad1 extends ParsedField { long p1, p2, p3, p4, p5, p6, p7, p8; }\n    static class WrittenField extends Pad1 { volatile long written; }\n    static final class Padded extends WrittenField { long q1, q2, q3, q4, q5, q6, q7, q8; }\n\n    public static void main(String[] args) throws Exception {\n        print(Adjacent.class);\n        print(PaddedInOneClass.class);\n        print(Padded.class);\n        // the cell behind LongAdder: the JDK pads it with @Contended\n        print(Class.forName(\"java.util.concurrent.atomic.Striped64$Cell\"));\n    }\n\n    static void print(Class<?> type) {\n        ClassLayout layout = ClassLayout.parseClass(type);\n        System.out.println(type.getSimpleName() + \": \" + layout.instanceSize() + \" bytes\");\n        layout.fields().stream()\n              .filter(f -> f.name().equals(\"parsed\") || f.name().equals(\"written\") || f.name().equals(\"value\"))\n              .forEach(f -> System.out.printf(\"  %-7s at offset %3d%n\", f.name(), f.offset()));\n    }\n}\n",
-     "run": "./gradlew :performance:demo -Pmain=workbench.performance.l04.LayoutDemo",
+     "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l04.LayoutDemo --offline",
      "file": "labs/performance/src/demo/java/workbench/performance/l04/LayoutDemo.java",
      "alt": {
       "lang": "kotlin",
       "title": "LayoutDemo.kt",
       "src": "package workbench.performance.l04\n\nimport org.openjdk.jol.info.ClassLayout\n\n// Kotlin twin of LayoutDemo.java: the same layouts, declared in Kotlin.\n// @Volatile var compiles to a volatile field, so JOL sees the same thing as in Java.\n\nclass KAdjacent {\n    @Volatile var parsed = 0L\n    @Volatile var written = 0L\n}\n\nopen class KParsedField { @Volatile var parsed = 0L }   // superclass fields are laid out first\nopen class KPad1 : KParsedField() { var p1 = 0L; var p2 = 0L; var p3 = 0L; var p4 = 0L; var p5 = 0L; var p6 = 0L; var p7 = 0L; var p8 = 0L }\nopen class KWrittenField : KPad1() { @Volatile var written = 0L }\nclass KPadded : KWrittenField() { var q1 = 0L; var q2 = 0L; var q3 = 0L; var q4 = 0L; var q5 = 0L; var q6 = 0L; var q7 = 0L; var q8 = 0L }\n\nfun main() {\n    printLayout(KAdjacent::class.java)\n    printLayout(KPadded::class.java)\n    // the cell behind LongAdder: the JDK pads it with @Contended\n    printLayout(Class.forName(\"java.util.concurrent.atomic.Striped64\\$Cell\"))\n}\n\nfun printLayout(type: Class<*>) {\n    val layout = ClassLayout.parseClass(type)\n    println(\"${type.simpleName}: ${layout.instanceSize()} bytes\")\n    layout.fields()\n        .filter { it.name() in setOf(\"parsed\", \"written\", \"value\") }\n        .forEach { println(\"  %-7s at offset %3d\".format(it.name(), it.offset())) }\n}\n",
-      "run": "./gradlew :performance:demo -Pmain=workbench.performance.l04.LayoutDemoKt",
+      "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l04.LayoutDemoKt --offline",
       "file": "labs/performance/src/demo/kotlin/workbench/performance/l04/LayoutDemo.kt"
      }
     },
-    "expect": "On JDK 21 and JDK 25: `Adjacent` is 32 bytes with `parsed` at 16 and `written` at 24. `PaddedInOneClass` is 160 bytes with `written` at 152. `Padded`, built from a chain of classes, is 160 bytes with `written` at 88, 72 bytes after `parsed`. `Cell` is 152 bytes, and its `value` field sits at offset 144: the JDK pads it on purpose. Kotlin's `@Volatile var` fields get exactly the same layout. With `-XX:+UseCompactObjectHeaders` on JDK 25, every offset moves down by 8 and every distance stays the same. On JDK 25, JOL also prints warnings about `sun.misc.Unsafe`, which it uses internally."
-   },
-   "refs": [
-    {
-     "title": "JOL (Java Object Layout)",
-     "url": "https://github.com/openjdk/jol",
-     "kind": "docs"
-    }
-   ]
+    "expect": "On JDK 25: `Adjacent` has 16 and 24, `PaddedInOneClass` 16 and 152, `Padded` 16 and 88, and the field of `Cell` is at 144. The Kotlin classes have the same layout, because the JVM makes it. JOL also prints some warnings, and you can ignore them."
+   }
   },
   {
    "h": "False sharing: two threads, two fields, one line",
-   "body": "The parsing thread now writes only `parsed`, and the writing thread writes only `written`. They share no data, so there's nothing to lock and no race, no two threads writing the same variable. But they share a line, and the line can live in only one core's cache for writing at a time.\n\nTrace two writes. Core 1 holds the line and adds 1 to `parsed`. Core 2 wants to add 1 to `written`, finds its copy invalid, and waits while the line travels over. Now core 1's copy is invalid, so its next `parsed++` waits for the line to travel back. Each `++` is a few nanoseconds of work wrapped in a wait. When both threads run at the same moment, the line bounces between the cores on almost every write. This is **false sharing**: the program shares nothing, and the hardware shares a lot. The figure shows the bounce.\n\n`FalseSharingDemo` runs exactly that, 25 million increments per thread: first with the adjacent fields, then with the fields padded apart. Before you read on, decide what you expect. Here is one run on the busy course machine:\n\n```text\nround 1: adjacent   994 ms   padded   785 ms\nround 2: adjacent   977 ms   padded   784 ms\nround 3: adjacent 1,124 ms   padded   806 ms\n```\n\nThat's a gap, but a small one, and it wasn't even steady. Across nine runs here, in Java and Kotlin, the padded version lost one round in three. Was the mechanism wrong? No. More than 20 other busy programs were sharing the machine's four cores, so our two threads were rarely running at the same moment. A line can only bounce between two cores that both want it right now. When this lesson was first written, on a quieter day, the same demo on the same machine told the textbook story: adjacent took 957 to 1,387 ms and padded 206 to 247 ms, about five times faster.\n\nWhere the threads run matters too. Two hyperthreads, two hardware threads that share one physical core, also share that core's L1 and L2 caches. Put the two writers there, and there's no line to bounce at all.\n\nSo don't promise anyone a speed-up from padding. The mechanism is certain, and the size of the effect isn't. The only way to know is to measure on the hardware you run on, under the load you run with. When it does hit, it hits code that looks perfectly innocent: a stats object with one counter per worker thread, or an array of per-thread totals whose slots sit 8 bytes apart.\n\n**Separate fields aren't separate memory. Fields that different threads write in a hot loop need lines of their own.**\n\nThe cure, when you need it, is space between the fields. Java makes that a little harder than it sounds.",
+   "body": "Two threads can slow each other down with no shared field. It is sufficient that their fields are in the same cache line.\n\nFollow two writes. Core 1 has the line, and adds 1 to `parsed`. Core 2 wants to add 1 to `written`. Its copy is invalid, so it asks for the line and waits. Now the copy of core 1 is invalid, so its next write waits too. And this goes on, for each write.\n\nThe name is false sharing. The program shares nothing, and the hardware shares the line.\n\n`FalseSharingDemo` measures it. Each of two threads adds 1 to its own counter 25 million times. First the counters are neighbors. Then there are 64 bytes of padding between them: fields that nobody uses. On the test Mac:\n\n```text\nround 1: adjacent   922 ms   padded   139 ms   (counts 25000000/25000000, 25000000/25000000)\nround 2: adjacent 1,018 ms   padded   147 ms   (counts 25000000/25000000, 25000000/25000000)\nround 3: adjacent   949 ms   padded   133 ms   (counts 25000000/25000000, 25000000/25000000)\n```\n\nThe same 50 million writes take about 7 times as long when the counters are neighbors.\n\nLook at the counts in the output: each one is exactly 25,000,000. False sharing costs time. It never gives a wrong result, because each field has one thread that writes it.\n\nThe number is not the same on each computer. The two threads must write at the same moment, on two cores. If they take turns on a computer with much work, the line stays where it is. So measure on the computer where your program runs.\n\nYou find this in code that looks correct. It can be an array with one slot for each thread, or an object with one counter for each worker.\n\nNext action: run the box below two times, and compare the two columns.",
    "figure": {
-    "svg": "<svg viewBox=\"0 0 680 300\" role=\"img\" aria-label=\"Top: parsed and written share one 64-byte cache line, so each write by one core invalidates the other core's copy. Bottom: padded onto two lines, each core keeps its own line.\">\n<text class=\"t-s t-bad\" x=\"340\" y=\"18\" text-anchor=\"middle\">adjacent: one line, two writers</text>\n<rect class=\"box\" x=\"20\" y=\"28\" width=\"224\" height=\"34\" rx=\"8\"/><text class=\"t\" x=\"132\" y=\"50\" text-anchor=\"middle\">core 1 writes parsed</text>\n<rect class=\"box\" x=\"436\" y=\"28\" width=\"224\" height=\"34\" rx=\"8\"/><text class=\"t\" x=\"548\" y=\"50\" text-anchor=\"middle\">core 2 writes written</text>\n<rect class=\"box-dim\" x=\"20\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box-dim\" x=\"48\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box-a\" x=\"76\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box-b\" x=\"104\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"132\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"160\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"188\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"216\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box-dim\" x=\"436\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box-dim\" x=\"464\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box-a\" x=\"492\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box-b\" x=\"520\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"548\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"576\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"604\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"632\" y=\"76\" width=\"28\" height=\"30\" rx=\"4\"/>\n<text class=\"t-s t-m\" x=\"48\" y=\"124\" text-anchor=\"middle\">header</text>\n<text class=\"t-s t-a\" x=\"90\" y=\"140\" text-anchor=\"middle\">parsed</text>\n<text class=\"t-s t-b\" x=\"118\" y=\"124\" text-anchor=\"middle\">written</text>\n<text class=\"t-s t-a\" x=\"506\" y=\"140\" text-anchor=\"middle\">parsed</text>\n<text class=\"t-s t-b\" x=\"534\" y=\"124\" text-anchor=\"middle\">written</text>\n<line class=\"ln-bad\" x1=\"248\" y1=\"84\" x2=\"432\" y2=\"84\" marker-end=\"url(#arr)\"/>\n<line class=\"ln-bad\" x1=\"432\" y1=\"100\" x2=\"248\" y2=\"100\" marker-end=\"url(#arr)\"/>\n<text class=\"t-s t-bad\" x=\"340\" y=\"78\" text-anchor=\"middle\">invalidate</text>\n<text class=\"t-s t-bad\" x=\"340\" y=\"120\" text-anchor=\"middle\">fetch it back, again and again</text>\n<text class=\"t-s t-ok\" x=\"340\" y=\"178\" text-anchor=\"middle\">padded: two lines, no fight</text>\n<rect class=\"box\" x=\"20\" y=\"188\" width=\"224\" height=\"34\" rx=\"8\"/><text class=\"t\" x=\"132\" y=\"210\" text-anchor=\"middle\">core 1 writes parsed</text>\n<rect class=\"box\" x=\"436\" y=\"188\" width=\"224\" height=\"34\" rx=\"8\"/><text class=\"t\" x=\"548\" y=\"210\" text-anchor=\"middle\">core 2 writes written</text>\n<rect class=\"box\" x=\"20\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"48\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box-a\" x=\"76\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"104\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"132\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"160\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"188\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"216\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"436\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"464\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box-b\" x=\"492\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"520\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"548\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"576\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"604\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<rect class=\"box\" x=\"632\" y=\"236\" width=\"28\" height=\"30\" rx=\"4\"/>\n<text class=\"t-s t-a\" x=\"90\" y=\"286\" text-anchor=\"middle\">parsed, line A</text>\n<text class=\"t-s t-b\" x=\"506\" y=\"286\" text-anchor=\"middle\">written, line B</text>\n<text class=\"t-s t-ok\" x=\"340\" y=\"256\" text-anchor=\"middle\">no traffic</text>\n</svg>",
-    "caption": "Adjacent fields share a line, so every write by one core invalidates the other core's copy. Padded apart, each core keeps its own line."
+    "title": "Each write takes the line away from the other core",
+    "lead": "Two threads on two cores. Each thread has its own field, and the two fields are in one line.",
+    "svg": "<svg viewBox=\"0 0 700 339\" role=\"img\" aria-label=\"Two cores take turns with one line. Core 1 writes parsed. Core 2 asks for the line, and core 1 gives it, so the copy of core 1 is invalid. Core 2 writes written. Then core 1 asks for the line again.\"><line class=\"axis\" x1=\"175\" y1=\"46\" x2=\"175\" y2=\"60\"/><line class=\"axis\" x1=\"175\" y1=\"90\" x2=\"175\" y2=\"291\"/><line class=\"axis\" x1=\"175\" y1=\"321\" x2=\"175\" y2=\"335\"/><line class=\"axis\" x1=\"525\" y1=\"46\" x2=\"525\" y2=\"168\"/><line class=\"axis\" x1=\"525\" y1=\"198\" x2=\"525\" y2=\"335\"/><rect class=\"card sky\" x=\"12\" y=\"8\" width=\"326\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"175\" y=\"31.5\" text-anchor=\"middle\">Core 1: thread parsed</text><rect class=\"card mint\" x=\"362\" y=\"8\" width=\"326\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"525\" y=\"31.5\" text-anchor=\"middle\">Core 2: thread written</text><rect class=\"card sky\" x=\"97\" y=\"60\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"175\" y=\"79.5\" text-anchor=\"middle\">adds 1 to parsed</text><text class=\"cap\" x=\"350\" y=\"115\" text-anchor=\"middle\">give me the line</text><line class=\"ln\" x1=\"522\" y1=\"123\" x2=\"179\" y2=\"123\"/><path class=\"ah\" d=\"M179 123L187.0 126.6L187.0 119.4Z\"/><text class=\"cap\" x=\"350\" y=\"147\" text-anchor=\"middle\">the line</text><line class=\"ln-r\" x1=\"178\" y1=\"155\" x2=\"521\" y2=\"155\"/><path class=\"ah\" d=\"M521 155L513.0 151.4L513.0 158.6Z\"/><rect class=\"card mint\" x=\"442.688\" y=\"168\" width=\"164.625\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"525\" y=\"187.5\" text-anchor=\"middle\">adds 1 to written</text><rect class=\"card acc\" x=\"289.25\" y=\"210\" width=\"121.5\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"350\" y=\"228.5\" text-anchor=\"middle\">give it back</text><line class=\"ln\" x1=\"178\" y1=\"246\" x2=\"521\" y2=\"246\"/><path class=\"ah\" d=\"M521 246L513.0 242.4L513.0 249.6Z\"/><text class=\"cap\" x=\"350\" y=\"270\" text-anchor=\"middle\">the line</text><line class=\"ln-r\" x1=\"522\" y1=\"278\" x2=\"179\" y2=\"278\"/><path class=\"ah\" d=\"M179 278L187.0 281.6L187.0 274.4Z\"/><rect class=\"card sky\" x=\"97\" y=\"291\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"175\" y=\"310.5\" text-anchor=\"middle\">adds 1 to parsed</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 339\" role=\"img\" aria-label=\"Two cores take turns with one line. Core 1 writes parsed. Core 2 asks for the line, and core 1 gives it, so the copy of core 1 is invalid. Core 2 writes written. Then core 1 asks for the line again.\"><line class=\"axis\" x1=\"85\" y1=\"46\" x2=\"85\" y2=\"60\"/><line class=\"axis\" x1=\"85\" y1=\"90\" x2=\"85\" y2=\"291\"/><line class=\"axis\" x1=\"85\" y1=\"321\" x2=\"85\" y2=\"335\"/><line class=\"axis\" x1=\"255\" y1=\"46\" x2=\"255\" y2=\"168\"/><line class=\"axis\" x1=\"255\" y1=\"198\" x2=\"255\" y2=\"335\"/><rect class=\"card sky\" x=\"3.5\" y=\"8\" width=\"163\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"85\" y=\"31.5\" text-anchor=\"middle\">Core 1</text><rect class=\"card mint\" x=\"173.5\" y=\"8\" width=\"163\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"255\" y=\"31.5\" text-anchor=\"middle\">Core 2</text><rect class=\"card sky\" x=\"7\" y=\"60\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"85\" y=\"79.5\" text-anchor=\"middle\">adds 1 to parsed</text><text class=\"cap\" x=\"170\" y=\"115\" text-anchor=\"middle\">give me the line</text><line class=\"ln\" x1=\"252\" y1=\"123\" x2=\"89\" y2=\"123\"/><path class=\"ah\" d=\"M89 123L97.0 126.6L97.0 119.4Z\"/><text class=\"cap\" x=\"170\" y=\"147\" text-anchor=\"middle\">the line</text><line class=\"ln-r\" x1=\"88\" y1=\"155\" x2=\"251\" y2=\"155\"/><path class=\"ah\" d=\"M251 155L243.0 151.4L243.0 158.6Z\"/><rect class=\"card mint\" x=\"171.375\" y=\"168\" width=\"164.625\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"253.688\" y=\"187.5\" text-anchor=\"middle\">adds 1 to written</text><rect class=\"card acc\" x=\"109.25\" y=\"210\" width=\"121.5\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"228.5\" text-anchor=\"middle\">give it back</text><line class=\"ln\" x1=\"88\" y1=\"246\" x2=\"251\" y2=\"246\"/><path class=\"ah\" d=\"M251 246L243.0 242.4L243.0 249.6Z\"/><text class=\"cap\" x=\"170\" y=\"270\" text-anchor=\"middle\">the line</text><line class=\"ln-r\" x1=\"252\" y1=\"278\" x2=\"89\" y2=\"278\"/><path class=\"ah\" d=\"M89 278L97.0 281.6L97.0 274.4Z\"/><rect class=\"card sky\" x=\"7\" y=\"291\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"85\" y=\"310.5\" text-anchor=\"middle\">adds 1 to parsed</text></svg>",
+    "caption": "A simple picture of cache coherence. It does not show the messages of a specific processor."
    },
+   "refs": [
+    {
+     "title": "JMHSample_22_FalseSharing: the same problem as a benchmark",
+     "url": "https://raw.githubusercontent.com/openjdk/jmh/master/jmh-samples/src/main/java/org/openjdk/jmh/samples/JMHSample_22_FalseSharing.java",
+     "kind": "read"
+    }
+   ],
    "try": {
-    "title": "Race two counters on one line",
+    "title": "Measure two counters in one line",
     "minutes": 4,
     "steps": [
-     "Read `FalseSharingDemo`. Predict: will the adjacent run be slower, the same, or faster than the padded one on your machine?",
-     "Close other busy programs if you can. Run it, then run it again. Then run the Kotlin twin.",
-     "If you see a big gap, check how many physical cores your machine has (`lscpu` on Linux, `sysctl -n hw.physicalcpu` on macOS). If you see none, check how busy the machine is (`uptime` shows the load)."
+     "Write how many times as slow the neighbors are, in your opinion.",
+     "Run the command of the box two times.",
+     "If you see no difference, run `uptime`. A load above the number of your cores means that the threads take turns."
     ],
     "code": {
      "lang": "java",
      "title": "FalseSharingDemo.java",
      "src": "package workbench.performance.l04;\n\n/**\n * Two threads, each incrementing its OWN volatile counter 25 million times: one counts the\n * documents the report service has parsed, the other the reports it has written.\n * Run 1: the two counters sit next to each other. Run 2: they are padded apart.\n * Whether you see a difference depends on your CPU and where the OS puts the threads.\n */\npublic class FalseSharingDemo {\n    // the two counters in one 32-byte object: almost certainly on the same 64-byte cache line\n    static final class Adjacent {\n        volatile long parsed;\n        volatile long written;\n    }\n\n    // superclass fields come first, so the padding class sits between parsed and written\n    static class ParsedField { volatile long parsed; }\n    static class Pad1 extends ParsedField { long p1, p2, p3, p4, p5, p6, p7, p8; }\n    static class WrittenField extends Pad1 { volatile long written; }\n    static final class Padded extends WrittenField { long q1, q2, q3, q4, q5, q6, q7, q8; }\n\n    static final int N = 25_000_000;\n\n    static long run(Runnable a, Runnable b) throws InterruptedException {\n        Thread t1 = new Thread(a), t2 = new Thread(b);\n        long t0 = System.nanoTime();\n        t1.start(); t2.start();\n        t1.join(); t2.join();\n        return (System.nanoTime() - t0) / 1_000_000;\n    }\n\n    public static void main(String[] args) throws InterruptedException {\n        for (int round = 1; round <= 3; round++) {\n            Adjacent adj = new Adjacent();\n            long msAdjacent = run(() -> { for (int i = 0; i < N; i++) adj.parsed++; },\n                                  () -> { for (int i = 0; i < N; i++) adj.written++; });\n            Padded pad = new Padded();\n            long msPadded = run(() -> { for (int i = 0; i < N; i++) pad.parsed++; },\n                                () -> { for (int i = 0; i < N; i++) pad.written++; });\n            System.out.printf(\"round %d: adjacent %,5d ms   padded %,5d ms   (counts %d/%d, %d/%d)%n\",\n                    round, msAdjacent, msPadded, adj.parsed, adj.written, pad.parsed, pad.written);\n        }\n    }\n}\n",
-     "run": "./gradlew :performance:demo -Pmain=workbench.performance.l04.FalseSharingDemo",
+     "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l04.FalseSharingDemo --offline",
      "file": "labs/performance/src/demo/java/workbench/performance/l04/FalseSharingDemo.java",
      "alt": {
       "lang": "kotlin",
       "title": "FalseSharingDemo.kt",
       "src": "package workbench.performance.l04\n\nimport kotlin.concurrent.thread\n\n// Kotlin twin of FalseSharingDemo.java: two threads, each incrementing its OWN volatile counter\n// (documents parsed, reports written).\n// Run 1: the counters sit next to each other. Run 2: they are padded apart (KPadded from LayoutDemo.kt).\n// Whether you see a difference depends on your CPU and where the OS puts the threads.\n\nprivate const val N = 25_000_000\n\nprivate fun timeTwo(a: () -> Unit, b: () -> Unit): Long {\n    val t0 = System.nanoTime()\n    val t1 = thread { a() }\n    val t2 = thread { b() }\n    t1.join(); t2.join()\n    return (System.nanoTime() - t0) / 1_000_000\n}\n\nfun main() {\n    for (round in 1..3) {\n        val adj = KAdjacent()\n        val msAdjacent = timeTwo({ repeat(N) { adj.parsed++ } }, { repeat(N) { adj.written++ } })\n        val pad = KPadded()\n        val msPadded = timeTwo({ repeat(N) { pad.parsed++ } }, { repeat(N) { pad.written++ } })\n        println(\"round %d: adjacent %,5d ms   padded %,5d ms   (counts %d/%d, %d/%d)\"\n            .format(round, msAdjacent, msPadded, adj.parsed, adj.written, pad.parsed, pad.written))\n    }\n}\n",
-      "run": "./gradlew :performance:demo -Pmain=workbench.performance.l04.FalseSharingDemoKt",
+      "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l04.FalseSharingDemoKt --offline",
       "file": "labs/performance/src/demo/kotlin/workbench/performance/l04/FalseSharingDemo.kt"
      }
     },
-    "expect": "On a laptop with several physical cores and little else running, the adjacent run is often several times slower than the padded one. On a busy machine you may see a small gap, none, or the reverse, as the course machine did (about 1,000 ms against 800 ms, with some rounds reversed). All four counts always end at exactly 25,000,000: false sharing costs time, never correctness."
+    "expect": "On the test Mac, the neighbors took 833 to 1,029 ms in eight of nine rounds, and the padded counters 130 to 182 ms. One round was the other way around: 154 ms for the neighbors and 250 ms for the padded ones. So one round proves nothing. The Kotlin twin took 644 to 733 ms, and 112 to 117 ms with padding. The counts are always 25,000,000."
    }
   },
   {
-   "h": "Padding pushes hot fields onto separate lines",
-   "body": "The fix is to keep at least 64 bytes between fields that different threads write: give each cook a board of their own. **Padding** means unused bytes placed between fields for exactly that reason. There are three ways to add it.\n\nThe first is padding fields inside one class: 8 or more unused `long`s between `parsed` and `written`. On today's HotSpot it works (`written` moved to offset 152), but JMH's false-sharing sample warns that this is \"not versatile because JVMs can freely rearrange the field order, even of the same type\".\n\nThe second is a chain of classes. The same sample notes that \"superclass fields are usually laid out first\". So put each hot field and each block of padding in a class of its own, and chain them, each class extending the one before:\n\n```java\nabstract class ParsedCounter { volatile long parsed; }\nabstract class PadAfterParsed extends ParsedCounter { long p1, p2, p3, p4, p5, p6, p7, p8; }\nabstract class WrittenCounter extends PadAfterParsed { volatile long written; }\n\npublic final class StageCounters extends WrittenCounter {\n    public void addParsed() { parsed++; }      // only the parsing thread calls this\n    public void addWritten() { written++; }    // only the writing thread calls this\n}\n```\n\n```kotlin\nabstract class ParsedCounter { @Volatile @JvmField var parsed = 0L }\nabstract class PadAfterParsed : ParsedCounter() {\n    @JvmField var p1 = 0L; @JvmField var p2 = 0L; @JvmField var p3 = 0L; @JvmField var p4 = 0L\n    @JvmField var p5 = 0L; @JvmField var p6 = 0L; @JvmField var p7 = 0L; @JvmField var p8 = 0L\n}\nabstract class WrittenCounter : PadAfterParsed() { @Volatile @JvmField var written = 0L }\n\nclass StageCounters : WrittenCounter() {\n    fun addParsed() { parsed++ }               // only the parsing thread calls this\n    fun addWritten() { written++ }             // only the writing thread calls this\n}\n```\n\nThis is the shape the lab asks for. `@JvmField` in the Kotlin version makes each property a plain public field, which keeps the layout easy to read.\n\nThe third is `@Contended`, the JDK's own annotation, `jdk.internal.vm.annotation.Contended`, available since JDK 8. The JVM adds `ContendedPaddingWidth` bytes of padding, 128 by default, around each annotated field. On JDK 25, JOL on a class with both counters annotated showed `parsed` at offset 144, `written` at 280, and a 288-byte object. Its Javadoc warns that it \"will nearly always add significant space overhead to objects\".\n\nThere are two catches for your own classes. First, the JVM ignores the annotation outside the JDK unless you run with `-XX:-RestrictContended`. Without that flag, JOL showed the same 16 and 24 as no annotation at all, and the JVM printed no warning. It simply ignores you, politely. Second, the annotation lives in an internal package, so compiling needs `--add-exports java.base/jdk.internal.vm.annotation=ALL-UNNAMED`. javac refuses that together with `--release`: \"exporting a package from system module java.base is not allowed with --release\". This course's labs compile with `--release 21`, so they can't use it.\n\nEvery kind of padding costs memory: 160 bytes instead of 32 here, and 288 with `@Contended`. That's nothing for one counter object and a lot for a million of them.\n\n**Padding costs memory on every object. Pad the few that several threads write in a hot loop, and check their offsets.**\n\nCheck yourself: a class declares `volatile long a;`, then seven padding `long`s, then `volatile long b;`. JOL shows `a` at 16 and `b` at 80. Can they share a line? (No: they're 64 bytes apart. But another JVM may order the fields differently, which is why the lab's test reads the real offsets instead of trusting the source.)\n\nHand padding is fiddly, costs memory and leans on JVM habits. For the most common case, a counter that many threads bump, the JDK has already done all of it.",
+   "h": "How far apart is far enough?",
+   "body": "Put more than one line between two fields that two threads write. 128 bytes are a safe number for the computers of today.\n\nHow far is far enough? You can measure it. `DistanceDemo` uses plain memory, and not an object. Four pairs of threads run at the same time, and the two counters of a pair are 8 bytes apart, then 32, then 64:\n\n```text\n  8 bytes apart:  1493 ms   (lowest 1297, highest 1573)\n 32 bytes apart:  1582 ms   (lowest 1478, highest 1586)\n 64 bytes apart:   485 ms   (lowest 430, highest 517)\n120 bytes apart:   541 ms   (lowest 410, highest 559)\n128 bytes apart:   200 ms   (lowest 198, highest 208)\n256 bytes apart:   226 ms   (lowest 206, highest 227)\n```\n\nThe time goes down in two steps. The first step is at 64 bytes: the pairs need a third of the time. The second step is at 128 bytes, and it halves the time again. macOS says that a line has 128 bytes, and this result agrees.\n\nWith one pair of threads, the second step is much smaller. So a test with two threads is too small for this question. The demo cannot choose the cores for its threads, and each chip has its own rules. Take the result as a fact about this computer.\n\nThe JVM takes the double distance for its own data: 128 bytes. A comment in its source code gives the reason: some processors fetch the next line too, so two lines can travel together. The same comment asks if this is still true for new processors.\n\nFor you, the rule is simple:\n\n- Less than 64 bytes apart: the two fields can be in one line.\n- 64 bytes or more: they are in two lines on a computer with lines of 64 bytes.\n- 128 bytes or more: they are apart on the computers that we know, and you lose 64 more bytes.\n\nNext action: run the box below, and find the distance where your computer gets fast.",
+   "figure": {
+    "title": "The time goes down at 64 bytes, and again at 128",
+    "lead": "Time for four pairs of threads with 25 million writes each, for the distance between the two counters of a pair.",
+    "svg": "<svg viewBox=\"0 0 700 224\" role=\"img\" aria-label=\"Six bars for the time at each distance. 8 and 32 bytes take about 1,500 ms. 64 and 120 bytes take about 500 ms. 128 and 256 bytes take about 200 ms.\"><line class=\"axis\" x1=\"93.625\" y1=\"12\" x2=\"93.625\" y2=\"216\"/><text class=\"lbl\" x=\"10\" y=\"33\">8 bytes</text><rect class=\"bar sky\" x=\"93.625\" y=\"17\" width=\"466.336\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">1,493 ms</text><text class=\"lbl\" x=\"10\" y=\"67\">32 bytes</text><rect class=\"bar sky\" x=\"93.625\" y=\"51\" width=\"494.135\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">1,582 ms</text><text class=\"lbl\" x=\"10\" y=\"101\">64 bytes</text><rect class=\"bar sky\" x=\"93.625\" y=\"85\" width=\"151.489\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"101\" text-anchor=\"end\">485 ms</text><text class=\"lbl\" x=\"10\" y=\"135\">120 bytes</text><rect class=\"bar sky\" x=\"93.625\" y=\"119\" width=\"168.981\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"135\" text-anchor=\"end\">541 ms</text><text class=\"lbl\" x=\"10\" y=\"169\">128 bytes</text><rect class=\"bar acc\" x=\"93.625\" y=\"153\" width=\"62.4697\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"169\" text-anchor=\"end\">200 ms</text><text class=\"lbl\" x=\"10\" y=\"203\">256 bytes</text><rect class=\"bar sky\" x=\"93.625\" y=\"187\" width=\"70.5908\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"203\" text-anchor=\"end\">226 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 286\" role=\"img\" aria-label=\"Six bars for the time at each distance. 8 and 32 bytes take about 1,500 ms. 64 and 120 bytes take about 500 ms. 128 and 256 bytes take about 200 ms.\"><text class=\"lbl\" x=\"10\" y=\"21\">8 bytes</text><rect class=\"bar sky\" x=\"10\" y=\"26\" width=\"216.259\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">1,493 ms</text><text class=\"lbl\" x=\"10\" y=\"67\">32 bytes</text><rect class=\"bar sky\" x=\"10\" y=\"72\" width=\"229.15\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">1,582 ms</text><text class=\"lbl\" x=\"10\" y=\"113\">64 bytes</text><rect class=\"bar sky\" x=\"10\" y=\"118\" width=\"70.2515\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"132\" text-anchor=\"end\">485 ms</text><text class=\"lbl\" x=\"10\" y=\"159\">120 bytes</text><rect class=\"bar sky\" x=\"10\" y=\"164\" width=\"78.363\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"178\" text-anchor=\"end\">541 ms</text><text class=\"lbl\" x=\"10\" y=\"205\">128 bytes</text><rect class=\"bar acc\" x=\"10\" y=\"210\" width=\"28.9697\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"224\" text-anchor=\"end\">200 ms</text><text class=\"lbl\" x=\"10\" y=\"251\">256 bytes</text><rect class=\"bar sky\" x=\"10\" y=\"256\" width=\"32.7358\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"270\" text-anchor=\"end\">226 ms</text></svg>",
+    "caption": "The middle value of five rounds, from the first run of `DistanceDemo` on the test Mac, JDK 25.0.5. Four pairs of threads."
+   },
    "refs": [
     {
-     "title": "JMHSample_22_FalseSharing",
-     "url": "https://github.com/openjdk/jmh/blob/master/jmh-samples/src/main/java/org/openjdk/jmh/samples/JMHSample_22_FalseSharing.java",
+     "title": "globalDefinitions_x86.hpp (JDK 25): why the JVM takes the double distance",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/cpu/x86/globalDefinitions_x86.hpp",
      "kind": "read"
     }
-   ]
+   ],
+   "try": {
+    "title": "Find the size of the line yourself",
+    "minutes": 4,
+    "steps": [
+     "Ask your computer: `sysctl hw.cachelinesize` on macOS, `getconf LEVEL1_DCACHE_LINESIZE` on Linux.",
+     "Run the command of the box, and find the last step down.",
+     "Run it with one pair: `./gradlew -q :performance:demo -Pmain=workbench.performance.l04.DistanceDemo -Pargs=1 --offline`. Is the step at 128 still clear?"
+    ],
+    "code": {
+     "lang": "java",
+     "title": "DistanceDemo.java",
+     "src": "package workbench.performance.l04;\n\nimport java.lang.invoke.MethodHandles;\nimport java.lang.invoke.VarHandle;\nimport java.nio.ByteBuffer;\nimport java.nio.ByteOrder;\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * Pairs of threads, and each thread adds 1 to its own long 25 million times. Only the distance between the two longs\n * of a pair changes. The first long is at the start of a cache line, so the distance says if the second one is on the\n * same line. The argument is the number of pairs; the default is 1.\n */\npublic class DistanceDemo {\n    static final VarHandle LONG = MethodHandles.byteBufferViewVarHandle(long[].class, ByteOrder.nativeOrder());\n    static final int N = 25_000_000;\n\n    static void addTo(ByteBuffer memory, int offset) {\n        for (int i = 0; i < N; i++) LONG.setVolatile(memory, offset, (long) LONG.getVolatile(memory, offset) + 1);\n        if ((long) LONG.getVolatile(memory, offset) != N) throw new AssertionError(\"an update was lost\");\n    }\n\n    static long millis(int pairs, int distance) throws InterruptedException {\n        List<Thread> threads = new ArrayList<>();\n        for (int p = 0; p < pairs; p++) {\n            ByteBuffer memory = ByteBuffer.allocateDirect(2048).alignedSlice(512);  // starts at a multiple of 512 bytes\n            threads.add(new Thread(() -> addTo(memory, 0)));\n            threads.add(new Thread(() -> addTo(memory, distance)));\n        }\n        long t0 = System.nanoTime();\n        for (Thread t : threads) t.start();\n        for (Thread t : threads) t.join();\n        return (System.nanoTime() - t0) / 1_000_000;\n    }\n\n    public static void main(String[] args) throws InterruptedException {\n        int pairs = args.length > 0 ? Integer.parseInt(args[0]) : 1;\n        millis(pairs, 512);                                                         // warm-up, with no line in common\n        for (int distance : new int[] {8, 32, 64, 120, 128, 256}) {\n            long[] ms = new long[5];\n            for (int i = 0; i < ms.length; i++) ms[i] = millis(pairs, distance);\n            java.util.Arrays.sort(ms);\n            System.out.printf(\"%3d bytes apart: %5d ms   (lowest %d, highest %d)%n\", distance, ms[2], ms[0], ms[4]);\n        }\n    }\n}\n",
+     "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l04.DistanceDemo -Pargs=4 --offline",
+     "file": "labs/performance/src/demo/java/workbench/performance/l04/DistanceDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "DistanceDemo.kt",
+      "src": "package workbench.performance.l04\n\nimport java.lang.invoke.MethodHandles\nimport java.lang.invoke.VarHandle\nimport java.nio.ByteBuffer\nimport java.nio.ByteOrder\n\n// Kotlin twin of DistanceDemo.java: pairs of threads, and each thread adds 1 to its own long 25 million times.\n// Only the distance between the two longs of a pair changes. The argument is the number of pairs; the default is 1.\n\nprivate val LONG: VarHandle = MethodHandles.byteBufferViewVarHandle(LongArray::class.java, ByteOrder.nativeOrder())\nprivate const val N = 25_000_000\n\nprivate fun addTo(memory: ByteBuffer, offset: Int) {\n    for (i in 0 until N) LONG.setVolatile(memory, offset, (LONG.getVolatile(memory, offset) as Long) + 1L)\n    check((LONG.getVolatile(memory, offset) as Long) == N.toLong()) { \"an update was lost\" }\n}\n\nprivate fun millis(pairs: Int, distance: Int): Long {\n    val threads = List(pairs) {\n        val memory = ByteBuffer.allocateDirect(2048).alignedSlice(512)      // starts at a multiple of 512 bytes\n        listOf(Thread { addTo(memory, 0) }, Thread { addTo(memory, distance) })\n    }.flatten()\n    val t0 = System.nanoTime()\n    threads.forEach { it.start() }\n    threads.forEach { it.join() }\n    return (System.nanoTime() - t0) / 1_000_000\n}\n\nfun main(args: Array<String>) {\n    val pairs = args.firstOrNull()?.toInt() ?: 1\n    millis(pairs, 512)                                                      // warm-up, with no line in common\n    for (distance in listOf(8, 32, 64, 120, 128, 256)) {\n        val ms = List(5) { millis(pairs, distance) }.sorted()\n        println(\"%3d bytes apart: %5d ms   (lowest %d, highest %d)\".format(distance, ms[2], ms[0], ms[4]))\n    }\n}\n",
+      "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l04.DistanceDemoKt -Pargs=4 --offline",
+      "file": "labs/performance/src/demo/kotlin/workbench/performance/l04/DistanceDemo.kt"
+     }
+    },
+    "expect": "In three runs with four pairs on the test Mac, 64 bytes gave 467 to 485 ms and 128 bytes gave 183 to 207. With one pair, the second step is small: 179 to 424 ms at 64 bytes, and 126 to 257 at 128. So a small test can say that 64 bytes are enough. The larger one shows that they are not."
+   }
   },
   {
-   "h": "LongAdder: the padding the JDK already did for you",
-   "body": "Hand padding is for library authors. For a counter in your own code, use `LongAdder`. `LongAdder` (and its sibling `LongAccumulator`) extends `Striped64`, whose source explains the design. Its table entries are a \"variant of AtomicLong padded (via @Contended) to reduce cache contention\", because \"Atomic objects residing in arrays will tend to be placed adjacent to each other, and so will most often share cache lines (with a huge negative performance impact) without this precaution\". That's the `value` at offset 144 you saw in `LayoutDemo`.\n\nIn the kitchen, it's each cook keeping a tally of dishes on a slip by their own board, and the manager adding the slips up at closing time.\n\nThe slips are only handed out when needed. The source says: \"When there is no contention, all updates are made to the base field.\" **Contention** means threads getting in each other's way. Here it's a failed compare-and-set. Compare-and-set is the \"update it only if nobody beat me to it\" instruction behind `AtomicLong`, the JDK's thread-safe counter, and it fails when another thread changed the value first. On the first failed compare-and-set, `LongAdder` creates a table of 2 cells, and it doubles the table under more contention. Each thread then mostly updates its own cell, on its own line. `sum()` adds up the base and the cells. As \"Atomics and compare-and-set\" said, `sum()` is not an atomic snapshot. So use `LongAdder` for counters you read now and then, such as metrics, and `AtomicLong` when the value drives a decision.\n\nHere's the report service's request counter, the one the lab fixes. Every request thread calls `record` once per report, and a monitoring program reads the totals every few seconds:\n\n```java\npublic final class RequestMetrics {\n    private final LongAdder count = new LongAdder();\n    private final LongAdder totalWords = new LongAdder();\n\n    public void record(long words) {          // called by every request thread\n        count.increment();\n        totalWords.add(words);\n    }\n\n    public long count() { return count.sum(); }   // read by the monitoring program\n}\n```\n\n```kotlin\nclass RequestMetrics {\n    private val count = LongAdder()\n    private val totalWords = LongAdder()\n\n    fun record(words: Long) {                  // called by every request thread\n        count.increment()\n        totalWords.add(words)\n    }\n\n    fun count(): Long = count.sum()            // read by the monitoring program\n}\n```\n\n`AdderDemo` races the two kinds of counter: four threads count 10 million requests each, first into one `AtomicLong`, then into one `LongAdder`. On the busy course machine, the race came out backwards:\n\n```text\nround 1: AtomicLong   705 ms (40,000,000)   LongAdder 1,320 ms (40,000,000)\nround 2: AtomicLong   693 ms (40,000,000)   LongAdder 1,144 ms (40,000,000)\nround 3: AtomicLong   680 ms (40,000,000)   LongAdder 1,156 ms (40,000,000)\n```\n\nBoth counts are exact, as they always are. The speed tells the false-sharing story again. With 20 other programs competing for four cores, our four threads mostly took turns, so their compare-and-sets rarely failed, and `LongAdder` paid for bookkeeping it didn't need. On the quieter day when this lesson was first written, the same demo gave `AtomicLong` 640 to 760 ms per round and `LongAdder` about 200 ms. With four threads really running at once, all four cores fought over the `AtomicLong`'s single line, and `LongAdder` let each of them work on its own padded cell.\n\nThis is also where the cutting-board picture breaks. A cook who waits for the board notices, and it costs seconds. A core waits nanoseconds for a line, and nobody notices until it happens a few hundred million times. That's why you measure instead of guessing.\n\n**Many writers and rare readers: count with LongAdder. When the value drives a decision, use AtomicLong.**\n\nWe can now measure a piece of code carefully, but only a piece we already suspect. A real program has thousands of methods, so the next question is how to catch a running JVM in the act.",
+   "h": "Padding with a chain of classes",
+   "body": "Use a chain of classes to keep two fields apart. The JVM can change the order of the fields inside one class, so padding in one class is no promise.\n\n`LayoutDemo` has a class with `parsed`, then 16 unused fields, then `written`. JDK 25 keeps this order. JDK 21 does not:\n\n```text\nJDK 25.0.5    parsed  at offset  16    written at offset 152\nJDK 21.0.13   written at offset  16    parsed  at offset 152\n```\n\nHere the two fields are still apart. But the JVM did not keep the order of the source code, and nothing says that it must.\n\nThe JVM puts the fields of a superclass before the fields of its subclass. So give each block its own class:\n\n```java\nabstract class ParsedCounter {\n    volatile long parsed;\n}\n\nabstract class PadAfterParsed extends ParsedCounter {\n    long p1, p2, p3, p4, p5, p6, p7, p8;          // 64 bytes between parsed and written\n}\n\nabstract class WrittenCounter extends PadAfterParsed {\n    volatile long written;\n}\n\nabstract class PadAfterWritten extends WrittenCounter {\n    long q1, q2, q3, q4, q5, q6, q7, q8;          // and 64 bytes after written, away from the next object\n}\n\npublic final class StageCounters extends PadAfterWritten { }\n```\n\n```kotlin\nopen class KParsedField { @Volatile var parsed = 0L }   // superclass fields are laid out first\nopen class KPad1 : KParsedField() { var p1 = 0L; var p2 = 0L; var p3 = 0L; var p4 = 0L; var p5 = 0L; var p6 = 0L; var p7 = 0L; var p8 = 0L }\nopen class KWrittenField : KPad1() { @Volatile var written = 0L }\nclass KPadded : KWrittenField() { var q1 = 0L; var q2 = 0L; var q3 = 0L; var q4 = 0L; var q5 = 0L; var q6 = 0L; var q7 = 0L; var q8 = 0L }\n```\n\nJOL shows `parsed` at 16 and `written` at 88 on JDK 21 and JDK 25. They are 72 bytes apart. For a computer with lines of 128 bytes, put 16 unused fields between them. The last block keeps the next object away from `written`.\n\nThe price is memory: 160 bytes for one object in place of 32. For one object with counters, this is nothing. For a million objects, it is 128 MB more.\n\nSo pad only fields that different threads write in a hot loop. And check the distance in a test with JOL, because a new JDK can change the layout. Compare distances there, and not offsets.\n\nNext action: run the box below, and look at the order of the fields on your JDK.",
+   "figure": {
+    "title": "64 unused bytes keep the two fields in their places, 72 bytes apart",
+    "lead": "The object `StageCounters` of the solution, from offset 0 to 160.",
+    "svg": "<svg viewBox=\"0 0 700 112\" role=\"img\" aria-label=\"The object of the chain of classes, block by block. The header starts at 0, parsed at 16. Then 8 unused fields with 64 bytes, then written at 88, and 8 more unused fields.\"><rect class=\"card stone\" x=\"10\" y=\"34\" width=\"84\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"52\" y=\"61.5\" text-anchor=\"middle\">header</text><text class=\"cap\" x=\"12\" y=\"24\">0</text><text class=\"cap\" x=\"52\" y=\"100\" text-anchor=\"middle\">16 bytes</text><rect class=\"card sky\" x=\"98\" y=\"34\" width=\"84\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"140\" y=\"61.5\" text-anchor=\"middle\">parsed</text><text class=\"cap\" x=\"100\" y=\"24\">16</text><text class=\"cap\" x=\"140\" y=\"100\" text-anchor=\"middle\">8 bytes</text><rect class=\"card acc\" x=\"186\" y=\"34\" width=\"214\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"293\" y=\"61.5\" text-anchor=\"middle\">8 unused fields</text><text class=\"cap\" x=\"188\" y=\"24\">24</text><text class=\"cap\" x=\"293\" y=\"100\" text-anchor=\"middle\">64 bytes</text><rect class=\"card mint\" x=\"404\" y=\"34\" width=\"84\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"446\" y=\"61.5\" text-anchor=\"middle\">written</text><text class=\"cap\" x=\"406\" y=\"24\">88</text><text class=\"cap\" x=\"446\" y=\"100\" text-anchor=\"middle\">8 bytes</text><rect class=\"card stone\" x=\"492\" y=\"34\" width=\"198\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"591\" y=\"61.5\" text-anchor=\"middle\">8 unused fields</text><text class=\"cap\" x=\"494\" y=\"24\">96</text><text class=\"cap\" x=\"591\" y=\"100\" text-anchor=\"middle\">64 bytes</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 238\" role=\"img\" aria-label=\"The object of the chain of classes, block by block. The header starts at 0, parsed at 16. Then 8 unused fields with 64 bytes, then written at 88, and 8 more unused fields.\"><text class=\"cap\" x=\"40\" y=\"30\" text-anchor=\"end\">0</text><rect class=\"card stone\" x=\"52\" y=\"6\" width=\"180\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"142\" y=\"29.5\" text-anchor=\"middle\">header</text><text class=\"cap\" x=\"330\" y=\"30\" text-anchor=\"end\">16 bytes</text><text class=\"cap\" x=\"40\" y=\"76\" text-anchor=\"end\">16</text><rect class=\"card sky\" x=\"52\" y=\"52\" width=\"180\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"142\" y=\"75.5\" text-anchor=\"middle\">parsed</text><text class=\"cap\" x=\"330\" y=\"76\" text-anchor=\"end\">8 bytes</text><text class=\"cap\" x=\"40\" y=\"122\" text-anchor=\"end\">24</text><rect class=\"card acc\" x=\"52\" y=\"98\" width=\"180\" height=\"38\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"142\" y=\"121.5\" text-anchor=\"middle\">8 unused fields</text><text class=\"cap\" x=\"330\" y=\"122\" text-anchor=\"end\">64 bytes</text><text class=\"cap\" x=\"40\" y=\"168\" text-anchor=\"end\">88</text><rect class=\"card mint\" x=\"52\" y=\"144\" width=\"180\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"142\" y=\"167.5\" text-anchor=\"middle\">written</text><text class=\"cap\" x=\"330\" y=\"168\" text-anchor=\"end\">8 bytes</text><text class=\"cap\" x=\"40\" y=\"214\" text-anchor=\"end\">96</text><rect class=\"card stone\" x=\"52\" y=\"190\" width=\"180\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"142\" y=\"213.5\" text-anchor=\"middle\">8 unused fields</text><text class=\"cap\" x=\"330\" y=\"214\" text-anchor=\"end\">64 bytes</text></svg>",
+    "caption": "The offsets are from JOL, the same on JDK 21.0.13 and 25.0.5. The blocks are not to scale."
+   },
+   "refs": [
+    {
+     "title": "JMHSample_22_FalseSharing: four ways to pad",
+     "url": "https://raw.githubusercontent.com/openjdk/jmh/master/jmh-samples/src/main/java/org/openjdk/jmh/samples/JMHSample_22_FalseSharing.java",
+     "kind": "read"
+    }
+   ],
    "try": {
-    "title": "AtomicLong against LongAdder",
+    "title": "Put one more field into the chain",
+    "minutes": 4,
+    "steps": [
+     "In `LayoutDemo.java`, take the fields `p5` to `p8` out of the class `Pad1`.",
+     "Run `./gradlew -q :performance:demo -Pmain=workbench.performance.l04.LayoutDemo --offline`. How far apart are the two fields of `Padded` now?",
+     "Put the four fields back."
+    ],
+    "expect": "`Padded` has 128 bytes now, with `parsed` at 16 and `written` at 56. The distance is 40 bytes, so the two fields can be in one line again. Nothing warns you about it."
+   }
+  },
+  {
+   "h": "@Contended works for the JDK, and not for you",
+   "body": "Leave `@Contended` to the JDK. It is the annotation of the JDK for padding, and for your own classes the JVM ignores it, with no warning.\n\n`@Contended` on a field says: keep this field away from all others. The JVM then puts 128 bytes of padding around it.\n\n`ContendedDemo` writes a small class with the annotation on both counters, and runs it two times:\n\n| | `parsed` | `written` | Size |\n|---|---|---|---|\n| With no flag | 16 | 24 | 32 bytes |\n| With `-XX:-RestrictContended` | 144 | 280 | 288 bytes |\n\nIn the first run, the annotation does nothing. The JVM accepts it only in classes of the JDK, until you set the flag. It says nothing about that. So a person can add the annotation, see no error, and believe that the problem is gone.\n\nThere is a second problem. The annotation is in an internal package, so `javac` needs `--add-exports`. And `javac` does not accept that together with `--release`:\n\n```text\nerror: exporting a package from system module java.base is not allowed with --release\n```\n\nMany builds use `--release`, and the labs of this course do too. That is why the demo compiles its class on its own.\n\nWhere does the annotation help? In the JDK itself. `LayoutDemo` shows the class `Cell`, the inside of `LongAdder`. Its one field `value` is at offset 144, in an object of 152 bytes. The other bytes are only there to keep it alone.\n\nNext action: run the box below, and compare the two sizes.",
+   "no_figure": "Two runs with the same three numbers are a table.",
+   "refs": [
+    {
+     "title": "Contended.java (JDK 25): what the annotation asks for",
+     "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/jdk/internal/vm/annotation/Contended.java",
+     "kind": "read"
+    }
+   ],
+   "try": {
+    "title": "Use the annotation, and see nothing",
     "minutes": 3,
     "steps": [
-     "Predict which one finishes first with four threads, and by how much.",
-     "Run `AdderDemo`, then the Kotlin twin.",
-     "Change `THREADS` to 1 and run again. Does `LongAdder` still win?"
+     "Read the class in the text `SOURCE` of the demo.",
+     "Run the command of the box.",
+     "Run `java -XX:+PrintFlagsFinal -version | grep Contended`, and find the two flags."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "ContendedDemo.java",
+     "src": "package workbench.performance.l04;\n\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * What does @Contended do for a class of your own? The labs compile with --release 21, and that forbids the internal\n * package of the annotation. So this demo writes a small class to a file, and a new JVM compiles and runs it.\n */\npublic class ContendedDemo {\n    static final String EXPORT = \"java.base/jdk.internal.vm.annotation=ALL-UNNAMED\";\n    static final String SOURCE = \"\"\"\n            import jdk.internal.vm.annotation.Contended;\n            import org.openjdk.jol.info.ClassLayout;\n\n            public class Counters {\n                @Contended volatile long parsed;\n                @Contended volatile long written;\n\n                public static void main(String[] args) {\n                    var layout = ClassLayout.parseClass(Counters.class);\n                    layout.fields().forEach(f -> System.out.printf(\"  %-7s at offset %d%n\", f.name(), f.offset()));\n                    System.out.println(\"  size \" + layout.instanceSize() + \" bytes\");\n                }\n            }\n            \"\"\";\n\n    static void run(String... command) throws Exception {\n        Process p = new ProcessBuilder(command).redirectErrorStream(true).start();\n        try (var out = p.inputReader()) {                             // JOL and the JVM print warnings: leave them out\n            out.lines().filter(line -> line.startsWith(\"  \") || line.startsWith(\"error:\")).forEach(System.out::println);\n        }\n        p.waitFor();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Path folder = Files.createTempDirectory(\"contended\"), file = folder.resolve(\"Counters.java\");\n        Files.writeString(file, SOURCE);\n        Path bin = Path.of(System.getProperty(\"java.home\"), \"bin\");\n        String cp = System.getProperty(\"java.class.path\");\n        for (String flag : List.of(\"\", \"-XX:-RestrictContended\")) {\n            System.out.println(flag.isEmpty() ? \"with no flag\" : \"with \" + flag);\n            List<String> command = new ArrayList<>(List.of(bin.resolve(\"java\").toString(), \"-Djol.skipHotspotSAAttach=true\",\n                    \"--add-exports\", EXPORT, \"-cp\", cp));\n            if (!flag.isEmpty()) command.add(flag);\n            command.add(file.toString());\n            run(command.toArray(String[]::new));\n        }\n        System.out.println(\"javac with --release 21\");\n        run(bin.resolve(\"javac\").toString(), \"--release\", \"21\", \"--add-exports\", EXPORT, \"-cp\", cp, \"-d\", folder.toString(), file.toString());\n    }\n}\n",
+     "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l04.ContendedDemo --offline",
+     "file": "labs/performance/src/demo/java/workbench/performance/l04/ContendedDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "ContendedDemo.kt",
+      "src": "package workbench.performance.l04\n\nimport java.nio.file.Files\nimport java.nio.file.Path\n\n// Kotlin twin of ContendedDemo.java: it starts the same small class (the text SOURCE of ContendedDemo) in a new JVM,\n// with and without the flag. The layout comes from the JVM, so the language of the class changes nothing.\n\nfun main() {\n    val file = Files.createTempDirectory(\"contended\").resolve(\"Counters.java\")\n    Files.writeString(file, ContendedDemo.SOURCE)\n    val java = Path.of(System.getProperty(\"java.home\"), \"bin\", \"java\").toString()\n    for (flag in listOf(null, \"-XX:-RestrictContended\")) {\n        println(if (flag == null) \"with no flag\" else \"with $flag\")\n        val command = listOfNotNull(java, \"-Djol.skipHotspotSAAttach=true\", \"--add-exports\", ContendedDemo.EXPORT,\n            \"-cp\", System.getProperty(\"java.class.path\"), flag, file.toString())\n        val p = ProcessBuilder(command).redirectErrorStream(true).start()\n        p.inputReader().useLines { lines -> lines.filter { it.startsWith(\"  \") }.forEach(::println) }   // no warnings\n        p.waitFor()\n    }\n}\n",
+      "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l04.ContendedDemoKt --offline",
+      "file": "labs/performance/src/demo/kotlin/workbench/performance/l04/ContendedDemo.kt"
+     }
+    },
+    "expect": "The numbers of the table, and the error of `javac`. They are the same in each run. The flags say `ContendedPaddingWidth = 128` and `RestrictContended = true`."
+   }
+  },
+  {
+   "h": "LongAdder: the padding that the JDK did for you",
+   "body": "Use a `LongAdder` for a counter that many threads write and few threads read. It has the padding inside, and you write no padding of your own.\n\nWith an `AtomicLong`, all threads write one field. That is true sharing: padding cannot help, because it is the same field. A thread writes with compare-and-set: \"change it only if nobody changed it before me\". When another thread was quicker, it tries again.\n\nA `LongAdder` starts with one number too. After the first failed try, it makes a table of cells. Each thread then mostly writes its own cell, in a line of its own. `sum()` adds them up.\n\n`AdderDemo` lets four threads count 10 million each:\n\n```text\nround 1: AtomicLong   580 ms (40,000,000)   LongAdder    82 ms (40,000,000)\nround 2: AtomicLong   646 ms (40,000,000)   LongAdder    75 ms (40,000,000)\nround 3: AtomicLong   573 ms (40,000,000)   LongAdder    63 ms (40,000,000)\n```\n\nThe `LongAdder` is 7 to 9 times as fast here. With one thread it loses: 51 to 57 ms against 19 to 23 ms for the `AtomicLong`. With nobody to wait for, the simple counter is better.\n\nBoth counters are exact at the end. There is one difference. `sum()` reads the cells one after the other, so a write in the same moment can be missing. For a metric this is no problem. When the number decides something, such as a limit, use `AtomicLong`.\n\nThis is the metric of the report service with `LongAdder`:\n\n```java\npublic void record(long words) {\n    count.increment();\n    totalWords.add(words);\n}\n```\n\n```kotlin\nfun record(words: Long) {\n    count.increment()\n    totalWords.add(words)\n}\n```\n\nNext action: run the box below with four threads, and then with one.",
+   "figure": {
+    "title": "With `LongAdder`, each thread has a place of its own to write",
+    "lead": "Four threads that count, with the two counters.",
+    "svg": "<svg viewBox=\"0 0 700 148\" role=\"img\" aria-label=\"Four threads count in two ways. With AtomicLong, the four arrows go to one number. With LongAdder, each thread has an arrow to its own cell.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">AtomicLong</text><rect class=\"card sky\" x=\"14\" y=\"32\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"50\" y=\"52.5\" text-anchor=\"middle\">T1</text><line class=\"ln\" x1=\"50\" y1=\"69\" x2=\"131\" y2=\"97\"/><path class=\"ah\" d=\"M131 97L124.6 91.0L122.3 97.8Z\"/><rect class=\"card sky\" x=\"94\" y=\"32\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"130\" y=\"52.5\" text-anchor=\"middle\">T2</text><line class=\"ln\" x1=\"130\" y1=\"69\" x2=\"157\" y2=\"97\"/><path class=\"ah\" d=\"M157 97L154.0 88.7L148.9 93.7Z\"/><rect class=\"card sky\" x=\"174\" y=\"32\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"210\" y=\"52.5\" text-anchor=\"middle\">T3</text><line class=\"ln\" x1=\"210\" y1=\"69\" x2=\"183\" y2=\"97\"/><path class=\"ah\" d=\"M183 97L191.1 93.7L186.0 88.7Z\"/><rect class=\"card sky\" x=\"254\" y=\"32\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"290\" y=\"52.5\" text-anchor=\"middle\">T4</text><line class=\"ln\" x1=\"290\" y1=\"69\" x2=\"209\" y2=\"97\"/><path class=\"ah\" d=\"M209 97L217.7 97.8L215.4 91.0Z\"/><rect class=\"card stone\" x=\"94\" y=\"102\" width=\"152\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"123.5\" text-anchor=\"middle\">one number</text><text class=\"lbl\" x=\"530\" y=\"18\" text-anchor=\"middle\">LongAdder</text><rect class=\"card sky\" x=\"374\" y=\"32\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"410\" y=\"52.5\" text-anchor=\"middle\">T1</text><line class=\"ln\" x1=\"410\" y1=\"69\" x2=\"410\" y2=\"97\"/><path class=\"ah\" d=\"M410 97L413.6 89.0L406.4 89.0Z\"/><rect class=\"card acc\" x=\"374\" y=\"102\" width=\"72\" height=\"34\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"410\" y=\"123.5\" text-anchor=\"middle\">cell</text><rect class=\"card sky\" x=\"454\" y=\"32\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"490\" y=\"52.5\" text-anchor=\"middle\">T2</text><line class=\"ln\" x1=\"490\" y1=\"69\" x2=\"490\" y2=\"97\"/><path class=\"ah\" d=\"M490 97L493.6 89.0L486.4 89.0Z\"/><rect class=\"card mint\" x=\"454\" y=\"102\" width=\"72\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"490\" y=\"123.5\" text-anchor=\"middle\">cell</text><rect class=\"card sky\" x=\"534\" y=\"32\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"570\" y=\"52.5\" text-anchor=\"middle\">T3</text><line class=\"ln\" x1=\"570\" y1=\"69\" x2=\"570\" y2=\"97\"/><path class=\"ah\" d=\"M570 97L573.6 89.0L566.4 89.0Z\"/><rect class=\"card mint\" x=\"534\" y=\"102\" width=\"72\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"570\" y=\"123.5\" text-anchor=\"middle\">cell</text><rect class=\"card sky\" x=\"614\" y=\"32\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"650\" y=\"52.5\" text-anchor=\"middle\">T4</text><line class=\"ln\" x1=\"650\" y1=\"69\" x2=\"650\" y2=\"97\"/><path class=\"ah\" d=\"M650 97L653.6 89.0L646.4 89.0Z\"/><rect class=\"card mint\" x=\"614\" y=\"102\" width=\"72\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"650\" y=\"123.5\" text-anchor=\"middle\">cell</text><line class=\"axis\" x1=\"350\" y1=\"8\" x2=\"350\" y2=\"140\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 300\" role=\"img\" aria-label=\"Four threads count in two ways. With AtomicLong, the four arrows go to one number. With LongAdder, each thread has an arrow to its own cell.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">AtomicLong</text><rect class=\"card sky\" x=\"14\" y=\"32\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"50\" y=\"52.5\" text-anchor=\"middle\">T1</text><line class=\"ln\" x1=\"50\" y1=\"69\" x2=\"131\" y2=\"97\"/><path class=\"ah\" d=\"M131 97L124.6 91.0L122.3 97.8Z\"/><rect class=\"card sky\" x=\"94\" y=\"32\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"130\" y=\"52.5\" text-anchor=\"middle\">T2</text><line class=\"ln\" x1=\"130\" y1=\"69\" x2=\"157\" y2=\"97\"/><path class=\"ah\" d=\"M157 97L154.0 88.7L148.9 93.7Z\"/><rect class=\"card sky\" x=\"174\" y=\"32\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"210\" y=\"52.5\" text-anchor=\"middle\">T3</text><line class=\"ln\" x1=\"210\" y1=\"69\" x2=\"183\" y2=\"97\"/><path class=\"ah\" d=\"M183 97L191.1 93.7L186.0 88.7Z\"/><rect class=\"card sky\" x=\"254\" y=\"32\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"290\" y=\"52.5\" text-anchor=\"middle\">T4</text><line class=\"ln\" x1=\"290\" y1=\"69\" x2=\"209\" y2=\"97\"/><path class=\"ah\" d=\"M209 97L217.7 97.8L215.4 91.0Z\"/><rect class=\"card stone\" x=\"94\" y=\"102\" width=\"152\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"123.5\" text-anchor=\"middle\">one number</text><text class=\"lbl\" x=\"170\" y=\"170\" text-anchor=\"middle\">LongAdder</text><rect class=\"card sky\" x=\"14\" y=\"184\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"50\" y=\"204.5\" text-anchor=\"middle\">T1</text><line class=\"ln\" x1=\"50\" y1=\"221\" x2=\"50\" y2=\"249\"/><path class=\"ah\" d=\"M50 249L53.6 241.0L46.4 241.0Z\"/><rect class=\"card acc\" x=\"14\" y=\"254\" width=\"72\" height=\"34\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"50\" y=\"275.5\" text-anchor=\"middle\">cell</text><rect class=\"card sky\" x=\"94\" y=\"184\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"130\" y=\"204.5\" text-anchor=\"middle\">T2</text><line class=\"ln\" x1=\"130\" y1=\"221\" x2=\"130\" y2=\"249\"/><path class=\"ah\" d=\"M130 249L133.6 241.0L126.4 241.0Z\"/><rect class=\"card mint\" x=\"94\" y=\"254\" width=\"72\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"130\" y=\"275.5\" text-anchor=\"middle\">cell</text><rect class=\"card sky\" x=\"174\" y=\"184\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"210\" y=\"204.5\" text-anchor=\"middle\">T3</text><line class=\"ln\" x1=\"210\" y1=\"221\" x2=\"210\" y2=\"249\"/><path class=\"ah\" d=\"M210 249L213.6 241.0L206.4 241.0Z\"/><rect class=\"card mint\" x=\"174\" y=\"254\" width=\"72\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"210\" y=\"275.5\" text-anchor=\"middle\">cell</text><rect class=\"card sky\" x=\"254\" y=\"184\" width=\"72\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"290\" y=\"204.5\" text-anchor=\"middle\">T4</text><line class=\"ln\" x1=\"290\" y1=\"221\" x2=\"290\" y2=\"249\"/><path class=\"ah\" d=\"M290 249L293.6 241.0L286.4 241.0Z\"/><rect class=\"card mint\" x=\"254\" y=\"254\" width=\"72\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"290\" y=\"275.5\" text-anchor=\"middle\">cell</text><line class=\"axis\" x1=\"10\" y1=\"146\" x2=\"330\" y2=\"146\"/></svg>",
+    "caption": "From the comment in `Striped64.java` (JDK 25). Two threads can also get the same cell."
+   },
+   "refs": [
+    {
+     "title": "Striped64.java (JDK 25): the cells of LongAdder",
+     "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/atomic/Striped64.java",
+     "kind": "read"
+    },
+    {
+     "title": "LongAdder (Java SE 25 API)",
+     "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/LongAdder.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Four threads, and then one",
+    "minutes": 4,
+    "steps": [
+     "Write which counter is faster with four threads, and which one with one thread.",
+     "Run the command of the box.",
+     "Run `./gradlew -q :performance:demo -Pmain=workbench.performance.l04.AdderDemo -Pargs=1 --offline`."
     ],
     "code": {
      "lang": "java",
      "title": "AdderDemo.java",
-     "src": "package workbench.performance.l04;\n\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.atomic.AtomicLong;\nimport java.util.concurrent.atomic.LongAdder;\n\n/** Four threads count 10 million report requests each, into one AtomicLong and then into one LongAdder. */\npublic class AdderDemo {\n    static final int THREADS = 4, PER_THREAD = 10_000_000;\n\n    static long time(Runnable perThread) throws InterruptedException {\n        CountDownLatch go = new CountDownLatch(1);\n        Thread[] ts = new Thread[THREADS];\n        for (int i = 0; i < THREADS; i++) {\n            ts[i] = new Thread(() -> {\n                try { go.await(); } catch (InterruptedException e) { return; }\n                perThread.run();\n            });\n            ts[i].start();\n        }\n        long t0 = System.nanoTime();\n        go.countDown();\n        for (Thread t : ts) t.join();\n        return (System.nanoTime() - t0) / 1_000_000;\n    }\n\n    public static void main(String[] args) throws InterruptedException {\n        for (int round = 1; round <= 3; round++) {\n            AtomicLong atomic = new AtomicLong();\n            long msAtomic = time(() -> { for (int i = 0; i < PER_THREAD; i++) atomic.incrementAndGet(); });\n            LongAdder adder = new LongAdder();\n            long msAdder = time(() -> { for (int i = 0; i < PER_THREAD; i++) adder.increment(); });\n            System.out.printf(\"round %d: AtomicLong %,5d ms (%,d)   LongAdder %,5d ms (%,d)%n\",\n                    round, msAtomic, atomic.get(), msAdder, adder.sum());\n        }\n    }\n}\n",
-     "run": "./gradlew :performance:demo -Pmain=workbench.performance.l04.AdderDemo",
+     "src": "package workbench.performance.l04;\n\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.atomic.AtomicLong;\nimport java.util.concurrent.atomic.LongAdder;\n\n/** Four threads (or -Pargs=1, =8) count 10 million report requests each, into one AtomicLong and then into one LongAdder. */\npublic class AdderDemo {\n    static final int PER_THREAD = 10_000_000;\n\n    static long time(int threads, Runnable perThread) throws InterruptedException {\n        CountDownLatch go = new CountDownLatch(1);\n        Thread[] ts = new Thread[threads];\n        for (int i = 0; i < threads; i++) {\n            ts[i] = new Thread(() -> {\n                try { go.await(); } catch (InterruptedException e) { return; }\n                perThread.run();\n            });\n            ts[i].start();\n        }\n        long t0 = System.nanoTime();\n        go.countDown();\n        for (Thread t : ts) t.join();\n        return (System.nanoTime() - t0) / 1_000_000;\n    }\n\n    public static void main(String[] args) throws InterruptedException {\n        int threads = args.length > 0 ? Integer.parseInt(args[0]) : 4;\n        for (int round = 1; round <= 3; round++) {\n            AtomicLong atomic = new AtomicLong();\n            long msAtomic = time(threads, () -> { for (int i = 0; i < PER_THREAD; i++) atomic.incrementAndGet(); });\n            LongAdder adder = new LongAdder();\n            long msAdder = time(threads, () -> { for (int i = 0; i < PER_THREAD; i++) adder.increment(); });\n            System.out.printf(\"round %d: AtomicLong %,5d ms (%,d)   LongAdder %,5d ms (%,d)%n\",\n                    round, msAtomic, atomic.get(), msAdder, adder.sum());\n        }\n    }\n}\n",
+     "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l04.AdderDemo --offline",
      "file": "labs/performance/src/demo/java/workbench/performance/l04/AdderDemo.java",
      "alt": {
       "lang": "kotlin",
       "title": "AdderDemo.kt",
-      "src": "package workbench.performance.l04\n\nimport java.util.concurrent.CountDownLatch\nimport java.util.concurrent.atomic.AtomicLong\nimport java.util.concurrent.atomic.LongAdder\nimport kotlin.concurrent.thread\n\n// Kotlin twin of AdderDemo.java: four threads count 10 million report requests each,\n// into one AtomicLong and then into one LongAdder.\n\nprivate const val THREADS = 4\nprivate const val PER_THREAD = 10_000_000\n\nprivate fun timeAll(perThread: () -> Unit): Long {\n    val go = CountDownLatch(1)\n    val ts = List(THREADS) { thread { go.await(); perThread() } }\n    val t0 = System.nanoTime()\n    go.countDown()\n    ts.forEach { it.join() }\n    return (System.nanoTime() - t0) / 1_000_000\n}\n\nfun main() {\n    for (round in 1..3) {\n        val atomic = AtomicLong()\n        val msAtomic = timeAll { repeat(PER_THREAD) { atomic.incrementAndGet() } }\n        val adder = LongAdder()\n        val msAdder = timeAll { repeat(PER_THREAD) { adder.increment() } }\n        println(\"round %d: AtomicLong %,5d ms (%,d)   LongAdder %,5d ms (%,d)\"\n            .format(round, msAtomic, atomic.get(), msAdder, adder.sum()))\n    }\n}\n",
-      "run": "./gradlew :performance:demo -Pmain=workbench.performance.l04.AdderDemoKt",
+      "src": "package workbench.performance.l04\n\nimport java.util.concurrent.CountDownLatch\nimport java.util.concurrent.atomic.AtomicLong\nimport java.util.concurrent.atomic.LongAdder\nimport kotlin.concurrent.thread\n\n// Kotlin twin of AdderDemo.java: four threads (or -Pargs=1, =8) count 10 million report requests each,\n// into one AtomicLong and then into one LongAdder.\n\nprivate const val PER_THREAD = 10_000_000\n\nprivate fun timeAll(threads: Int, perThread: () -> Unit): Long {\n    val go = CountDownLatch(1)\n    val ts = List(threads) { thread { go.await(); perThread() } }\n    val t0 = System.nanoTime()\n    go.countDown()\n    ts.forEach { it.join() }\n    return (System.nanoTime() - t0) / 1_000_000\n}\n\nfun main(args: Array<String>) {\n    val threads = args.firstOrNull()?.toInt() ?: 4\n    for (round in 1..3) {\n        val atomic = AtomicLong()\n        val msAtomic = timeAll(threads) { repeat(PER_THREAD) { atomic.incrementAndGet() } }\n        val adder = LongAdder()\n        val msAdder = timeAll(threads) { repeat(PER_THREAD) { adder.increment() } }\n        println(\"round %d: AtomicLong %,5d ms (%,d)   LongAdder %,5d ms (%,d)\"\n            .format(round, msAtomic, atomic.get(), msAdder, adder.sum()))\n    }\n}\n",
+      "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l04.AdderDemoKt --offline",
       "file": "labs/performance/src/demo/kotlin/workbench/performance/l04/AdderDemo.kt"
      }
     },
-    "expect": "Both always count exactly 40,000,000. With four threads on a machine with free cores, `LongAdder` usually finishes well ahead. On a busy machine it can lose, as it did on the course machine (about 690 ms against 1,150 ms). With one thread, the counts are 10,000,000 and `AtomicLong` wins: 103 ms against 181 ms in the last round on the course machine. With no contention, `LongAdder` only touches its base field, its cells never exist, and its extra checks are pure cost."
+    "expect": "On the test Mac with four threads, `AtomicLong` took 565 to 646 ms in three runs, and `LongAdder` 63 to 82. With one thread it was 19 to 23 ms against 51 to 57. With eight threads (`-Pargs=8`) it was 1,599 to 1,792 ms against 56 to 84. The sums in the brackets are always exact."
    }
   }
  ],
+ "analogy": "Picture two cooks with one cutting board. Anna cuts onions, and Ben cuts peppers. They share no vegetable. But the board has room for one knife, so each cook waits for the board again and again.\n\nThe board is the cache line. The onions and the peppers are the two fields. The way of the board from one cook to the other is the time that you lose.\n\nGive each cook a board of their own, and nobody waits. In the memory, this is the job of padding. It costs room on the table.\n\nA `LongAdder` is a different idea. Each cook makes marks on a paper of their own, and the manager adds the papers when the kitchen closes.\n\nThe picture breaks in one place. A cook sees that she waits. A core waits some nanoseconds, and nobody sees it. Only a measurement shows it.",
+ "in_your_world": "You meet this in code that is quick with one thread and slow with many. A profile shows much time in a line such as `count++`, and the line looks harmless.\n\nLook for three forms:\n\n- an array with one slot for each thread;\n- an object with one counter for each worker;\n- two hot fields next to each other in a queue.\n\nMost programs never need padding. A library such as a queue or a thread pool needs it, and its authors did the work. For your own metrics, use `LongAdder`, or the counter of your metrics library.",
+ "mistake": "The usual mistake is to add padding and to measure nothing. The memory is gone, and nobody knows if it helped. If the two threads seldom write at the same time, it helps nothing.\n\nThe second mistake is `@Contended` in your own class with no flag. The program compiles, it runs, and the JVM ignores the annotation.\n\nThe fix for both: read the distance with JOL, and measure with and without the padding. If you see no clear difference, keep the simple code.",
  "compare": {
-  "title": "A padded counter in Java and Kotlin",
+  "title": "The chain of classes in Java and in Kotlin",
   "java": {
-   "title": "StageCounters.java",
-   "src": "abstract class ParsedCounter { volatile long parsed; }\nabstract class PadAfterParsed extends ParsedCounter { long p1, p2, p3, p4, p5, p6, p7, p8; }\nabstract class WrittenCounter extends PadAfterParsed { volatile long written; }\n\npublic final class StageCounters extends WrittenCounter {\n    public void addParsed() { parsed++; }      // only the parsing thread calls this\n    public void addWritten() { written++; }    // only the writing thread calls this\n}"
+   "title": "LayoutDemo.java",
+   "src": "static class ParsedField { volatile long parsed; }   // superclass fields are laid out first\nstatic class Pad1 extends ParsedField { long p1, p2, p3, p4, p5, p6, p7, p8; }\nstatic class WrittenField extends Pad1 { volatile long written; }\nstatic final class Padded extends WrittenField { long q1, q2, q3, q4, q5, q6, q7, q8; }"
   },
   "kotlin": {
-   "title": "StageCounters.kt",
-   "src": "abstract class ParsedCounter { @Volatile @JvmField var parsed = 0L }\nabstract class PadAfterParsed : ParsedCounter() {\n    @JvmField var p1 = 0L; @JvmField var p2 = 0L; @JvmField var p3 = 0L; @JvmField var p4 = 0L\n    @JvmField var p5 = 0L; @JvmField var p6 = 0L; @JvmField var p7 = 0L; @JvmField var p8 = 0L\n}\nabstract class WrittenCounter : PadAfterParsed() { @Volatile @JvmField var written = 0L }\n\nclass StageCounters : WrittenCounter() {\n    fun addParsed() { parsed++ }               // only the parsing thread calls this\n    fun addWritten() { written++ }             // only the writing thread calls this\n}"
+   "title": "LayoutDemo.kt",
+   "src": "open class KParsedField { @Volatile var parsed = 0L }   // superclass fields are laid out first\nopen class KPad1 : KParsedField() { var p1 = 0L; var p2 = 0L; var p3 = 0L; var p4 = 0L; var p5 = 0L; var p6 = 0L; var p7 = 0L; var p8 = 0L }\nopen class KWrittenField : KPad1() { @Volatile var written = 0L }\nclass KPadded : KWrittenField() { var q1 = 0L; var q2 = 0L; var q3 = 0L; var q4 = 0L; var q5 = 0L; var q6 = 0L; var q7 = 0L; var q8 = 0L }"
   },
-  "note": "Both compile to the same JVM classes with the same field layout, because the JVM decides the layout, not the language. The differences are in what you write. Kotlin classes are final by default, so the padding classes need `abstract` or `open`. A Kotlin `var` property is a private field plus a getter and a setter; `@JvmField` exposes the field directly, and `@Volatile` makes it volatile. In both languages the padding fields are never read, and nothing in either language promises the order of fields within one class, which is why the chain of classes is the safer trick."
+  "note": "The JVM makes the layout, so both languages get the same offsets. A class in Kotlin is final, so the classes of the chain need `open` or `abstract`.\n\nA `var` in Kotlin is a private field with a getter and a setter. `@Volatile` goes to the field. Both compilers keep the unused fields, so JOL can see them."
  },
  "worked": {
-  "title": "Find false sharing in a stats object and fix it",
+  "title": "Find false sharing in an object with two counters",
   "steps": [
    {
-    "say": "The report service has two worker threads, and each updates its own counter in one shared stats object. A profile shows both threads spending time in `record`, which does almost nothing. Start by printing the layout.",
+    "say": "Two worker threads write `done0` and `done1` of one object, and the job is slow. First, print the layout.",
     "code": "System.out.println(ClassLayout.parseClass(WorkerStats.class).toPrintable());",
     "lang": "java",
     "alt_lang": "kotlin",
     "alt_code": "println(ClassLayout.parseClass(WorkerStats::class.java).toPrintable())"
    },
    {
-    "say": "The two hot fields are 8 bytes apart. Worker 0 writes `done0`, worker 1 writes `done1`, and both sit on one line. This is JOL's real output on JDK 25.",
-    "code": "OFF  SZ   TYPE DESCRIPTION               VALUE\n  0   8        (object header: mark)     N/A\n  8   4        (object header: class)    N/A\n 12   4        (alignment/padding gap)   \n 16   8   long WorkerStats.done0         N/A\n 24   8   long WorkerStats.done1         N/A\nInstance size: 32 bytes",
+    "say": "The two fields are 8 bytes apart, so they are neighbors in one line. This is the output of JOL on JDK 25, with the columns for the place and the size.",
+    "code": "OFF  SZ   TYPE DESCRIPTION\n  0   8        (object header: mark)\n  8   4        (object header: class)\n 12   4        (alignment/padding gap)\n 16   8   long WorkerStats.done0\n 24   8   long WorkerStats.done1",
     "lang": "text"
    },
    {
-    "say": "Give each worker its own object instead of padding one. Two `WorkerCounter` objects created one after the other can still end up next to each other in memory, so if the profile still shows the problem, pad the counter class or use a `LongAdder`. Self-check: why don't separate objects guarantee separate lines? (Answer: each thread gets new objects from its own stretch of the heap, one after another, so two small objects created together are often only a few bytes apart.)",
-    "code": "final class WorkerCounter {\n    volatile long done;             // one writer: the worker's own thread\n}\nWorkerCounter[] counters = { new WorkerCounter(), new WorkerCounter() };",
+    "say": "Can you give each worker an object of its own? That is no promise. A thread makes its new objects one after the other, so two small objects can be neighbors too. Use a `LongAdder` for each counter, or pad the class of the counter.",
+    "code": "final class WorkerCounter {\n    volatile long done;              // one thread writes it\n    long p1, p2, p3, p4, p5, p6, p7, p8;\n}",
     "lang": "java",
     "alt_lang": "kotlin",
-    "alt_code": "class WorkerCounter {\n    @Volatile var done = 0L         // one writer: the worker's own thread\n}\nval counters = arrayOf(WorkerCounter(), WorkerCounter())"
+    "alt_code": "class WorkerCounter {\n    @Volatile var done = 0L          // one thread writes it\n    var p1 = 0L; var p2 = 0L; var p3 = 0L; var p4 = 0L\n    var p5 = 0L; var p6 = 0L; var p7 = 0L; var p8 = 0L\n}"
    },
    {
-    "say": "Verify with a forked JMH benchmark that runs two threads, on the hardware and under the load you deploy to, not on your laptop alone. Keep the version that measures faster there. If neither is clearly faster, keep the simpler code.",
-    "code": "",
-    "lang": ""
+    "say": "Measure the two versions on the computer where the program runs, with its normal work. If the two ranges overlap, keep the simple code.",
+    "code": "./gradlew -q :performance:demo -Pmain=workbench.performance.l04.FalseSharingDemo --offline",
+    "lang": "bash"
    }
   ]
  },
  "lab": {
-  "title": "Pad two counters and fix a metrics counter",
-  "minutes": 13,
+  "title": "Pad two counters, and repair a metric",
+  "minutes": 15,
   "files": [
    "labs/performance/src/main/java/workbench/performance/l04/StageCounters.java",
    "labs/performance/src/main/java/workbench/performance/l04/RequestMetrics.java"
   ],
   "run": "./gradlew :performance:test --tests 'workbench.performance.l04.*'",
   "steps": [
-   "Open `StageCounters`, the report service's two counters: `parsed`, written only by the parsing thread, and `written`, written only by the writing thread. Then open `RequestMetrics`, which every request thread calls once per report. Run the tests. Three of four fail: `parsed` and `written` are 8 bytes apart (at 16 and 24), and `RequestMetrics` loses updates when 8 threads record at once.",
-   "Lay out `StageCounters` so `parsed` and `written` are at least 64 bytes apart. Keep both fields `volatile long` with those exact names, and keep the public methods. A chain of classes is the reliable way.",
-   "Fix `RequestMetrics` so `count()` and `totalWords()` are exact under contention. Writes happen on every request and reads every few seconds, so pick the tool built for that.",
-   "Run the tests until all four pass. Run them twice: the metrics tests are race tests.",
-   "Optional: print `ClassLayout.parseClass(StageCounters.class).toPrintable()` in a scratch test and look at your layout."
+   "Run the tests from the `labs` folder. Three of the four fail: the two fields of `StageCounters` are 8 bytes apart, and `RequestMetrics` loses updates with 8 threads.",
+   "Put 64 bytes or more between `parsed` and `written` in `StageCounters`. Keep both names, and keep them `volatile long`. Use a chain of classes.",
+   "Repair `RequestMetrics`, so that `count()` and `totalWords()` are exact. Many threads write, and one program reads every few seconds.",
+   "Run the tests two times. All four must pass each time, because two of them are race tests."
   ],
   "hints": [
-   "HotSpot lays out superclass fields before subclass fields. `abstract class ParsedCounter { volatile long parsed; }`, then a class with eight `long` padding fields extending it, then a class with `written` extending that, and `StageCounters` at the end of the chain.",
-   "The fields in the superclasses can't be `private` if `StageCounters` needs to read them. Package-private works, and JOL finds fields in superclasses too.",
-   "`count++` on a `volatile` is a read and a write, so two threads can both read 41 and both write 42. With many writers, `LongAdder.increment()` and `add(words)` are exact and spread the writes over padded cells.",
-   "The reference solution puts `written` 72 bytes after `parsed` and passes on JDK 21 and JDK 25."
+   "Make a class with `parsed`, then a subclass with eight `long` fields, then a subclass with `written`. `StageCounters` is the last one.",
+   "The fields of the superclasses cannot be `private`, because `StageCounters` reads them.",
+   "`count++` is a read and a write. Two threads can read 41, and both write 42. `LongAdder.increment()` does not lose an update."
   ],
-  "done_when": "All four tests in `CacheLineTest` pass, twice in a row."
+  "done_when": "All four tests in `CacheLineTest` pass, two times one after the other."
  },
  "drill": {
-  "title": "Explain a layout and write the fix from memory",
-  "minutes": 4,
-  "prompt": "Close this page. JOL prints `parsed` at offset 16 and `written` at offset 24 for a class that two threads write. Write two sentences on what goes wrong and why, then write a padded version using a chain of classes. Then write the one-line answer you'd give for a request counter written by 200 threads.",
+  "title": "Two fields apart, from memory",
+  "minutes": 5,
+  "prompt": "Close this page. A queue has two fields: `head`, which the reader thread writes, and `tail`, which the writer thread writes. JOL shows them at 16 and 24. Say in one sentence what goes wrong. Then write the classes that keep the two fields 64 bytes or more apart.",
   "answer": {
    "lang": "java",
-   "src": "// parsed and written are 8 bytes apart, so they share one 64-byte cache line. Each write by one\n// core invalidates the other core's copy, so the line bounces between them (false sharing).\n\nabstract class ParsedCounter { volatile long parsed; }\nabstract class PadAfterParsed extends ParsedCounter { long p1, p2, p3, p4, p5, p6, p7, p8; }\nabstract class WrittenCounter extends PadAfterParsed { volatile long written; }\npublic final class StageCounters extends WrittenCounter { }\n\n// 200 writers, occasional reads: use a LongAdder\nprivate final LongAdder requests = new LongAdder();",
+   "src": "// Both fields are in one cache line, so each write of one thread takes the line away from the other thread.\nabstract class Head { volatile long head; }\nabstract class PadAfterHead extends Head { long p1, p2, p3, p4, p5, p6, p7, p8; }\nabstract class Tail extends PadAfterHead { volatile long tail; }\nabstract class PadAfterTail extends Tail { long q1, q2, q3, q4, q5, q6, q7, q8; }\nfinal class QueueIndexes extends PadAfterTail { }   // head at 16, tail at 88 on JDK 25",
    "alt": {
     "lang": "kotlin",
-    "src": "// parsed and written are 8 bytes apart, so they share one 64-byte cache line. Each write by one\n// core invalidates the other core's copy, so the line bounces between them (false sharing).\n\nabstract class ParsedCounter { @Volatile @JvmField var parsed = 0L }\nabstract class PadAfterParsed : ParsedCounter() {\n    @JvmField var p1 = 0L; @JvmField var p2 = 0L; @JvmField var p3 = 0L; @JvmField var p4 = 0L\n    @JvmField var p5 = 0L; @JvmField var p6 = 0L; @JvmField var p7 = 0L; @JvmField var p8 = 0L\n}\nabstract class WrittenCounter : PadAfterParsed() { @Volatile @JvmField var written = 0L }\nclass StageCounters : WrittenCounter()\n\n// 200 writers, occasional reads: use a LongAdder\nprivate val requests = LongAdder()"
+    "src": "// Both fields are in one cache line, so each write of one thread takes the line away from the other thread.\nabstract class Head { @Volatile var head = 0L }\nabstract class PadAfterHead : Head() { var p1 = 0L; var p2 = 0L; var p3 = 0L; var p4 = 0L; var p5 = 0L; var p6 = 0L; var p7 = 0L; var p8 = 0L }\nabstract class Tail : PadAfterHead() { @Volatile var tail = 0L }\nabstract class PadAfterTail : Tail() { var q1 = 0L; var q2 = 0L; var q3 = 0L; var q4 = 0L; var q5 = 0L; var q6 = 0L; var q7 = 0L; var q8 = 0L }\nclass QueueIndexes : PadAfterTail()                 // head at 16, tail at 88 on JDK 25"
    }
   }
  },
  "recap": [
-  "Caches move memory in 64-byte lines, and a core that writes a line invalidates every other core's copy.",
-  "False sharing: two threads writing different fields on the same line make it bounce between cores. It costs time, never correctness, and how much depends on the hardware and on whether the threads really run at once.",
-  "Pad hot fields at least 64 bytes apart. A chain of classes is reliable; padding fields in one class may be reordered; `@Contended` needs `-XX:-RestrictContended` and an internal export for your own classes.",
-  "Check layouts with JOL and assert distances, not offsets: headers differ between JDKs and flags (compact object headers are the default in JDK 27).",
-  "For counters in your own code, use `LongAdder`: its cells are padded with `@Contended` and only created under contention. Without contention, `AtomicLong` is a little faster.",
-  "The limit: everything here makes one known hot spot cheaper. None of it tells you where a running program actually spends its time; that's what the profilers in the next lessons are for."
+  "A cache moves lines, and not fields. A core that writes a line makes the copies of the other cores invalid.",
+  "Two threads that write two fields of one line slow each other down: about 7 times on the test Mac. The result stays correct.",
+  "With four pairs of threads on the test Mac, 64 bytes between two counters helped, and 128 helped more. The JVM takes 128 for its own data.",
+  "The JVM can change the order of fields in one class. A chain of classes keeps the padding in its place.",
+  "`@Contended` does nothing in your own classes until you set `-XX:-RestrictContended`.",
+  "For a counter with many threads that write, use `LongAdder`. With one thread, `AtomicLong` was more than two times as fast."
  ],
- "closing": "We started with two cooks who never touch each other's vegetables and still keep waiting, because they share one cutting board. Two threads that write two fields on one cache line do the same, and padding, a chain of classes or `LongAdder`'s padded cells give each its own board. How much it costs depends on the machine, so measure where you run.\n\nNow look in your code for an array or object where each thread writes its own slot or field in a busy loop. Slots 8 bytes apart share a line.\n\nNext, we'll stop guessing where a running program spends its time: how can the JDK Flight Recorder log what the JVM was doing, on one clock, cheaply enough to leave on?",
  "quiz": [
   {
-   "q": "JOL shows `w0` at offset 16 and `w1` at offset 24 in a stats object. Thread 0 only writes `w0`, thread 1 only writes `w1`. What is the problem, if any?",
+   "q": "JOL shows `w0` at 16 and `w1` at 24. Thread 0 writes only `w0`, and thread 1 writes only `w1`. What is the problem?",
    "options": [
-    "A race: updates to `w0` and `w1` can be lost",
-    "False sharing: the fields share a cache line, so the two cores keep invalidating each other's copy",
-    "None: different fields never interact",
-    "The object is too big to fit in a cache line"
-   ],
-   "answer": 1,
-   "why": "8 bytes apart means one 64-byte line. Each field has one writer, so nothing is lost, but every write takes the line away from the other core. That costs time, not correctness."
-  },
-  {
-   "q": "You annotate two fields of your own class with `@jdk.internal.vm.annotation.Contended`, compile it, and run it normally. JOL shows them at 16 and 24. Why?",
-   "options": [
-    "`@Contended` only works on JDK 27",
-    "JOL can't see padding",
-    "The JVM ignores `@Contended` outside the JDK unless you run with `-XX:-RestrictContended`",
-    "The fields must also be `final`"
-   ],
-   "answer": 2,
-   "why": "`RestrictContended` is true by default, so the annotation only takes effect in JDK classes. With `-XX:-RestrictContended`, the same class shows the fields at 144 and 280. The JVM prints no warning either way."
-  },
-  {
-   "q": "A metrics counter is incremented by every request thread and read by a monitoring program every 10 seconds. Which is the best fit?",
-   "options": [
-    "A `volatile long` with `count++`",
-    "An `AtomicLong`",
-    "A `long` field inside a `synchronized` method",
-    "A `LongAdder`"
+    "Updates of the two fields can get lost",
+    "The two threads can block each other",
+    "The object is too large for a cache line",
+    "Each write takes the line away from the other core"
    ],
    "answer": 3,
-   "why": "Many writers and rare reads is exactly what `LongAdder` is for: under contention, each thread mostly updates its own padded cell. `AtomicLong` is correct but makes all writers fight over one line. `volatile` with `++` loses updates."
+   "why": "The fields are 8 bytes apart, so they are in one line. Each field has one thread that writes it, so no update gets lost. The cost is time."
   },
   {
-   "q": "Your test checks that two fields are \"at offset 16 and offset 88\". It passes on JDK 21 and fails on JDK 27. What's the best fix?",
+   "q": "You put `@Contended` on two fields of your own class. It compiles, and you start it as always. JOL shows the fields at 16 and 24. Why?",
    "options": [
-    "Assert the distance between the fields (at least 64 bytes) instead of absolute offsets",
-    "Pin the tests to JDK 21",
-    "Turn off JOL on JDK 27",
-    "Add more padding until both pass"
+    "The JVM ignores it in your classes with no flag",
+    "JOL does not show padding",
+    "The fields must be `final` too",
+    "The annotation came with JDK 27"
    ],
    "answer": 0,
-   "why": "JDK 27 turns compact object headers on by default, so every field moves by a few bytes. The distance between the two fields is what decides whether they share a line, and it doesn't depend on the header size."
+   "why": "`RestrictContended` is true, so only classes of the JDK get the padding. With `-XX:-RestrictContended`, the fields are at 144 and 280. The JVM prints no warning."
   },
   {
-   "q": "From the first track: two threads call `counter.incrementAndGet()` on a shared `AtomicLong` 10 million times each. Then you switch to `LongAdder.increment()`. What changes in the result?",
+   "q": "All request threads add to one metric, and a monitor reads it every 10 seconds. Which counter fits?",
    "options": [
-    "`LongAdder` may lose some increments, but it's faster",
-    "Nothing: both count exactly. Under real contention `LongAdder` usually gets there faster",
-    "`AtomicLong` loses increments under contention",
-    "`LongAdder.sum()` is always more up to date than `AtomicLong.get()`"
+    "A `volatile long` with `count++`",
+    "A `LongAdder`",
+    "A padded `AtomicLong`",
+    "A `long` with eight unused fields"
    ],
    "answer": 1,
-   "why": "Both are exact once all the writes finish. `LongAdder` spreads writes over cells so threads stop fighting over one cache line, which pays off when they really run at the same time. Its `sum()` is not an atomic snapshot while writes are still happening, which is why decisions should use `AtomicLong`.",
-   "from": "conc-08"
+   "why": "Many threads write, and few read: that is the case for `LongAdder`. Padding does not help an `AtomicLong` here, because all threads write the same field. `count++` on a `volatile` loses updates."
+  },
+  {
+   "q": "A test says that `parsed` is at 16 and `written` at 88. It passes on JDK 25 and fails on JDK 27. What is the best repair?",
+   "options": [
+    "Run the tests only on JDK 25",
+    "Add more unused fields",
+    "Check that the distance is 64 or more",
+    "Change the two numbers to 8 and 80"
+   ],
+   "answer": 2,
+   "why": "JDK 27 has a shorter header, so each field moves by 8 bytes. The distance stays 72. Only the distance decides if the fields can be in one line."
+  },
+  {
+   "q": "Eight threads call `incrementAndGet()` on one `AtomicLong`. A colleague pads the object with 128 bytes. The time stays the same. Why?",
+   "options": [
+    "All threads write the same field, so there is nothing to keep apart",
+    "The padding must be 256 bytes",
+    "An `AtomicLong` is always in its own line",
+    "Compare-and-set does not use the cache"
+   ],
+   "answer": 0,
+   "from": "conc-08",
+   "why": "This is true sharing. Each compare-and-set needs the one field, so the line must move. The repair is to split the number, and `LongAdder` does that."
   }
  ],
  "flashcards": [
   {
-   "front": "How big is a cache line on x86?",
-   "back": "64 bytes. Caches move whole lines, never single fields."
+   "front": "What is a cache line?",
+   "back": "The block of memory that a cache moves: 64 bytes on x86. macOS says 128 on an Apple M2."
   },
   {
    "front": "What is false sharing?",
-   "back": "Threads writing different fields that sit on the same cache line, so the line keeps moving between cores. It costs time, not correctness."
+   "back": "Two threads write two different fields of one cache line, and the line goes from core to core. It costs time, and the result stays correct."
   },
   {
-   "front": "How far apart must two hot fields be to avoid sharing a 64-byte line?",
-   "back": "At least 64 bytes between their offsets."
+   "front": "Why is a chain of classes better than padding in one class?",
+   "back": "The JVM puts the fields of a superclass first. Inside one class, it can change the order. JDK 21 does it in our demo."
   },
   {
-   "front": "Why is a chain of classes better than padding fields inside one class?",
-   "back": "HotSpot lays out superclass fields before subclass fields; within one class the JVM may reorder fields, even of the same type."
+   "front": "What does `@Contended` need in your own class?",
+   "back": "`-XX:-RestrictContended` when you run it, and `--add-exports` when you compile it. With no flag, the JVM ignores it."
   },
   {
-   "front": "What does `@Contended` need to work on your own classes?",
-   "back": "`-XX:-RestrictContended` at run time (otherwise it's silently ignored) and `--add-exports java.base/jdk.internal.vm.annotation=ALL-UNNAMED` to compile."
+   "front": "How does `LongAdder` keep threads apart?",
+   "back": "It has cells with padding, and each thread mostly writes its own cell. `sum()` adds the cells."
   },
   {
-   "front": "How does `LongAdder` avoid false sharing?",
-   "back": "Under contention it spreads updates over `Striped64.Cell` objects, each padded with `@Contended` (JOL shows the value at offset 144). `sum()` adds them up."
+   "front": "When is `AtomicLong` the better choice?",
+   "back": "When the number decides something, or when few threads write it."
   },
   {
-   "front": "Why should a layout test assert distances, not offsets?",
-   "back": "Header sizes differ between JDKs and flags: compact object headers (default in JDK 27) move every field."
+   "front": "What does a layout test compare?",
+   "back": "The distance between two fields. The offsets change with the header of the JDK."
   }
  ],
  "terms": [
   {
+   "term": "Core",
+   "plain": "A unit of the processor that runs one thread at a time."
+  },
+  {
    "term": "Cache line",
-   "plain": "The unit a CPU cache moves around: 64 bytes on x86."
+   "plain": "The block of memory that a cache moves and keeps."
   },
   {
    "term": "Cache coherence",
-   "plain": "The hardware keeping every core's copy of a line consistent, by invalidating copies on writes."
+   "plain": "The rule of the hardware that a core needs the only valid copy of a line to write it."
   },
   {
    "term": "False sharing",
-   "plain": "Different data on one cache line, written by different cores, making the line bounce between them."
+   "plain": "Two threads write different data in one cache line, and slow each other down."
   },
   {
    "term": "Padding",
-   "plain": "Unused bytes placed between fields so they land on different cache lines."
+   "plain": "Unused bytes that keep two fields in different cache lines."
   },
   {
-   "term": "@Contended",
-   "plain": "A JDK-internal annotation that makes the JVM pad a field or class, 128 bytes by default."
+   "term": "Offset",
+   "plain": "The distance of a field from the start of its object, in bytes."
   },
   {
    "term": "JOL",
-   "plain": "Java Object Layout, a tool that prints the real field offsets and object sizes."
+   "plain": "A library that reads the layout of objects from the running JVM."
   },
   {
-   "term": "LongAdder",
-   "plain": "A counter that spreads contended updates over padded cells and adds them up on read."
+   "term": "`@Contended`",
+   "plain": "An annotation of the JDK that asks the JVM for padding."
   }
  ],
  "explain_back": {
-  "prompt": "Explain to a teammate why giving each worker thread its own field in a shared stats object didn't make the counters fast, and what you'd do instead.",
-  "answer": "The fields are separate, so there's no race, but they sit 8 bytes apart, which puts them on the same 64-byte cache line. A core can only write a line it holds alone, so each write by one thread invalidates the other core's copy, and the line moves back and forth on almost every update. That's false sharing. One fix is to pad the fields at least 64 bytes apart, ideally with a chain of classes because the JVM may reorder fields within one class, and to check the offsets with JOL. For ordinary counters I'd use a LongAdder per counter instead: it creates padded cells only when threads contend and adds them up when we read. And I'd only believe a speed-up after measuring it on our real hardware under real load, because how much false sharing costs depends on the CPU and on whether the threads truly run at the same time."
+  "prompt": "A person on your team says: \"Each worker has its own field, so they cannot disturb each other.\" Explain what is wrong, and how you check it.",
+  "answer": "The fields are separate, but the hardware does not move fields. It moves blocks of 64 bytes or more. Two fields that are 8 bytes apart are in one block. A core must have the only copy to write, so each write takes the block away from the other core. I read the distance with JOL. Then I measure the same work with 128 bytes between the fields. If it is clearly faster, I keep the padding in a chain of classes, or I use a `LongAdder` for each counter."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "JMH protects you from one source of false sharing automatically. Its false-sharing sample says \"@States are automatically padded\", but \"This padding does not extend to the State internals\". Fields inside your `@State` object can still share a line, which is exactly what that sample demonstrates, with several fixes side by side. To measure it on your own hardware, run that sample with several forks on a machine with real cores and little else running.\n\nWhy does the JDK pad with 128 bytes when lines are 64? The flag `ContendedPaddingWidth` only says how many bytes to pad. A common explanation is that some processors also fetch the neighbouring line, so a 64-byte gap can still let two hot fields interfere. This course couldn't check that against a primary source, so treat 128 as \"the JDK's safe default\" rather than a rule.\n\nTwo other tools look at the same problem from the hardware side. `perf c2c` on Linux reports cache lines that bounce between cores (JMH wraps it as `-prof perfc2c`). And a CPU profiler such as async-profiler, in lesson 6, shows the symptom: lots of samples on a trivial line such as `count++`.\n\nThere's also true sharing, which padding can't fix: many threads writing the same field, like an `AtomicLong` hit by every request. The only fixes there are to write less often or to split the value, which is what `LongAdder` does."
+  "minutes": 8,
+  "body": "JMH has a sample for this lesson, `JMHSample_22_FalseSharing`. It has the problem and four repairs next to each other. JMH pads the `@State` objects by itself, but not the fields inside them.\n\nOn Linux, `perf c2c` finds the lines that go from core to core in a running program. Not measured on the test Mac, because the tool is only for Linux. Source: its manual page.\n\nRead the long comment at the top of `Striped64.java` too. It tells when the table of `LongAdder` grows: up to the number of processors, and only after a try that failed."
  },
  "sources": [
   {
-   "title": "Striped64.java: the padded cells behind LongAdder (JDK 25)",
+   "title": "Striped64.java (JDK 25): the cells of LongAdder",
    "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/atomic/Striped64.java"
   },
   {
-   "title": "Contended.java: the annotation and its Javadoc (JDK 25)",
+   "title": "Contended.java (JDK 25)",
    "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/jdk/internal/vm/annotation/Contended.java"
   },
   {
    "title": "JMHSample_22_FalseSharing",
-   "url": "https://github.com/openjdk/jmh/blob/master/jmh-samples/src/main/java/org/openjdk/jmh/samples/JMHSample_22_FalseSharing.java"
+   "url": "https://raw.githubusercontent.com/openjdk/jmh/master/jmh-samples/src/main/java/org/openjdk/jmh/samples/JMHSample_22_FalseSharing.java"
   },
   {
-   "title": "LongAdder (Java SE 25 API)",
-   "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/LongAdder.html"
+   "title": "globalDefinitions_x86.hpp (JDK 25): line and padding sizes",
+   "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/cpu/x86/globalDefinitions_x86.hpp"
   },
   {
-   "title": "JOL (Java Object Layout)",
-   "url": "https://github.com/openjdk/jol"
+   "title": "perf c2c: the manual page of the Linux tool",
+   "url": "https://man7.org/linux/man-pages/man1/perf-c2c.1.html"
   }
  ]
 }
