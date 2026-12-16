@@ -490,4 +490,7 @@ L = {
   {"title": "Quarkus guide: Measuring performance", "url": QK}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/boot01_stage.py)
+from boot01_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.9)

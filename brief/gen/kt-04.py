@@ -434,4 +434,8 @@ L = {
   {"title": "What's new in Kotlin 2.3.20: context receivers are removed", "url": "https://kotlinlang.org/docs/whatsnew2320.html"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/kt04_stage.py)
+from kt04_stage import STAGE
+L["stage"] = STAGE
 save(L, 5)

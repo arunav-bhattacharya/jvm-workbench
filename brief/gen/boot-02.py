@@ -453,4 +453,7 @@ L = {
   {"title": "Quarkus 3.40 guide: AOT", "url": QK}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/boot02_stage.py)
+from boot02_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.9)

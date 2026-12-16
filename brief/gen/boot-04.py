@@ -499,4 +499,7 @@ L = {
   {"title": "AWS Lambda: hooks for SnapStart", "url": SNAP}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/boot04_stage.py)
+from boot04_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)

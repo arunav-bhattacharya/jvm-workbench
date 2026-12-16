@@ -440,4 +440,8 @@ L = {
   {"title": "PreviewFeature.java of JDK 28: the list of preview features", "url": "https://github.com/openjdk/jdk/blob/jdk28/src/java.base/share/classes/jdk/internal/javac/PreviewFeature.java"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/kt02_stage.py)
+from kt02_stage import STAGE
+L["stage"] = STAGE
 save(L, 7)

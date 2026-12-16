@@ -440,4 +440,8 @@ L = {
   {"title": "What's new in Kotlin 2.4.0", "url": "https://kotlinlang.org/docs/whatsnew24.html"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/kt05_stage.py)
+from kt05_stage import STAGE
+L["stage"] = STAGE
 save(L, 5)
