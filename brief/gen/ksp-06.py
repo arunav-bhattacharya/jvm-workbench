@@ -1,107 +1,93 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-read = lambda p: (ROOT / p).read_text()
-APP = "labs/ksp/app/src/l06"
+"""Lesson ksp-06, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/ksp-06.py
+
+Each output in this lesson comes from a run of a lab demo or of the real build in labs/ksp/app on the test Mac
+(Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, KSP 2.3.14, Gradle 9.8.2). The runs, the sources and the
+choice of each figure are in brief/retrofit/ksp-06.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, compare, figure, flow, sequence, tw
+
+UNIT = "l06"
 LAB = "labs/ksp/src"
-DEMO = "./gradlew :ksp:demo -Pmain=workbench.ksp.l06.demo."
-APPDEMO = "./gradlew :ksp:app:demo -Pmain=workbench.ksp.app.l06."
+DJ, DK = f"{LAB}/demo/java/workbench/ksp/{UNIT}/demo", f"{LAB}/demo/kotlin/workbench/ksp/{UNIT}/demo"
+SOL = f"{LAB}/solution/kotlin/workbench/ksp/{UNIT}"
+APP = f"labs/ksp/app/src/{UNIT}"
+AK, AJ = f"{APP}/kotlin/workbench/ksp/app/{UNIT}", f"{APP}/java/workbench/ksp/app/{UNIT}"
+read = lambda p: (ROOT / p).read_text()
+run = lambda cls: f"./gradlew -q :ksp:demo -Pmain=workbench.ksp.{UNIT}.demo.{cls} --offline"
+KSP = "./gradlew :ksp:app:kspL06Kotlin --rerun --offline"
+def demo(name):
+    """A KSP demo in Kotlin and its javac twin, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{DK}/{name}.kt"), "run": run(name + "Kt"), "file": f"{DK}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java (javac)", "src": read(f"{DJ}/{name}Java.java"), "run": run(name + "Java"), "file": f"{DJ}/{name}Java.java"}}
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def pair(java, kotlin): return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 6 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+RECEIPT = f"{SOL}/ReceiptProcessor.kt"
+CARDS = f"{SOL}/InventoryProcessor.kt"
+JR = f"{DJ}/RoundsDemoJava.java"
+MULTI = "https://kotlinlang.org/docs/ksp-multi-round.html"
+RENV = "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/RoundEnvironment.html"
+FILER = "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Filer.html"
 
-def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
-    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+# ------------------------------------------------------------------ part 1
+S0 = """A file that a processor writes in one round is visible in the next round, for each processor. A round is one pass: KSP calls `process()` on each processor, one after the other.
 
+The lab has two processors. The receipt processor is new. For each class with `@Moving`, it writes a receipt: `Lamp` gets `LampReceipt`, with the same properties and `signedBy`. The receipt has the annotation `@Inventory`. The card processor is the one from the lesson on your first processor. It writes a card for each class with `@Inventory`.
 
-def app_demo(kt, java):
-    """A Kotlin program in the real-build playground and its runnable Java twin."""
-    return {"lang": "kotlin", "title": f"{kt}.kt", "src": read(f"{APP}/kotlin/workbench/ksp/app/l06/{kt}.kt"),
-            "run": APPDEMO + kt + "Kt", "file": f"{APP}/kotlin/workbench/ksp/app/l06/{kt}.kt",
-            "alt": {"lang": "java", "title": f"{java}.java", "src": read(f"{APP}/java/workbench/ksp/app/l06/{java}.java"),
-                    "run": APPDEMO + java, "file": f"{APP}/java/workbench/ksp/app/l06/{java}.java"}}
+You then use the two generated files like this:
 
+""" + pair(cut(f"{AJ}/MovingDayJava.java", "LampReceipt lampReceipt", "LampReceipt lampReceipt") + "\n" + cut(f"{AJ}/MovingDayJava.java", "LampReceiptInventoryCardKt", "LampReceiptInventoryCardKt"),
+           cut(f"{AK}/MovingDay.kt", "val lampReceipt", "val lampReceipt") + "\n" + cut(f"{AK}/MovingDay.kt", "println(lampReceipt", "println(lampReceipt")) + """
 
-def cell(x, y, cls, line1, line2=None, cls2="t-s t-m"):
-    out = f'<rect class="{cls}" x="{x}" y="{y}" width="130" height="50" rx="8"/>'
-    if line2 is None:
-        return out + f'<text class="t-s t-code" x="{x + 65}" y="{y + 30}" text-anchor="middle">{line1}</text>'
-    return (out + f'<text class="t-s t-code" x="{x + 65}" y="{y + 22}" text-anchor="middle">{line1}</text>'
-            f'<text class="{cls2}" x="{x + 65}" y="{y + 40}" text-anchor="middle">{line2}</text>')
-
-
-XS = [110, 255, 400, 545]
-FIG = (
-    '<svg viewBox="0 0 700 260" role="img" aria-label="Four rounds side by side. Round 1: the receipt processor writes LampReceipt and sets Van aside, the card processor writes the card for Box. Round 2: VanReceipt and the card for LampReceipt. Round 3: the card for VanReceipt. Round 4: nothing new, so KSP calls finish()">'
-    + "".join(f'<text class="t-s t-m" x="{x + 65}" y="36" text-anchor="middle">round {i + 1}</text>' for i, x in enumerate(XS))
-    + '<text class="t-s" x="55" y="90" text-anchor="middle">receipts</text>'
-    + '<text class="t-s" x="55" y="170" text-anchor="middle">cards</text>'
-    + cell(110, 60, "box-a", "LampReceipt", "Van set aside", "t-s t-bad")
-    + cell(255, 60, "box-a", "VanReceipt", "nothing set aside")
-    + cell(400, 60, "box-dim", "nothing new")
-    + cell(545, 60, "box-dim", "nothing new")
-    + cell(110, 140, "box-b", "Box card")
-    + cell(255, 140, "box-b", "LampReceipt card")
-    + cell(400, 140, "box-b", "VanReceipt card")
-    + cell(545, 140, "box-dim", "nothing new")
-    + '<line class="ln-d" x1="240" y1="98" x2="252" y2="98" marker-end="url(#arr)"/>'
-    + '<line class="ln" x1="232" y1="112" x2="262" y2="136" marker-end="url(#arr)"/>'
-    + '<line class="ln" x1="377" y1="112" x2="407" y2="136" marker-end="url(#arr)"/>'
-    + '<text class="t-s t-m" x="350" y="222" text-anchor="middle">what one round writes, the next round reads, for every processor</text>'
-    + '<text class="t-s t-m" x="350" y="242" text-anchor="middle">a round runs only if the round before wrote a file: round 4 wrote none, so KSP calls finish()</text>'
-    + '</svg>'
-)
-
-# ---------------------------------------------------------------- opening
-OPENING = """A family is moving house. Every box is sealed and labeled, and a helper with a clipboard reads the labels and writes new cards that travel with the move. On moving day, the movers also sign a receipt for each piece of furniture, and each receipt needs an inventory card of its own. Nobody can write that card on the first walk through the house, because the receipt didn't exist when the walk began. So the helpers walk through again, looking at what the last walk produced.
-
-KSP works the same way, and lesson 2 saw the edge of it: processing stopped when a pass brought nothing new. In the last lesson, `validate()` set aside a class whose label mentioned a type that didn't exist yet, with a promise that a later pass might bring it. Now we'll write the processor that brings it, and meet the catch. In KSP 2.3.14, a box that stays set aside until the van leaves gets no word at all.
-
-In this lesson, we'll make the passes visible, set a class aside until its type exists, and check what's left at the end. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-J_USE = """// Java calling the same generated Kotlin: extension functions are static methods of their file's class
-LampReceipt lampReceipt = LampReceiptKt.receipt(new Lamp("desk lamp", 1, null), "Ana");
-System.out.println(LampReceiptInventoryCardKt.inventoryCard(lampReceipt));"""
-K_USE = """val lampReceipt = Lamp("desk lamp", 1, null).receipt(signedBy = "Ana")
-println(lampReceipt.inventoryCard())   // LampReceipt: name=desk lamp, bulbs=1, shade=null, signedBy=Ana"""
-J_COUNT = """// Closest Java equivalent: javac calls process() once per round, on the same processor object
-private int round = 0;
-
-@Override
-public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
-    round++;
-    processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING,
-            "[receipts] round " + round + ", processingOver=" + roundEnv.processingOver());
-    // ... find, check, read, write
-    return false;
-}"""
-K_COUNT = """private var round = 0      // KSP creates the processor once, so the field lives across rounds
-
-fun processReceipts(resolver: Resolver): List<KSAnnotated> {
-    round++
-    // ... find, check, read, write
-    logger.warn("[receipts] round $round: wrote $written, set aside ${later.map(::nameOf)}")
-    return later
-}"""
-
-S0 = """This lesson's lab has two processors. The receipt processor is new: for each class marked `@Moving`, it writes a `<Name>Receipt` data class with the same properties plus `signedBy`, and a `receipt(signedBy)` function to make one. The receipt carries `@Inventory`, the sticky note that asks for an inventory card. The second processor is lesson 2's card processor, copied into the lab and rewritten with KotlinPoet, which writes `inventoryCard()` for every `@Inventory` class. Used from code, the two outputs look like this:
-
-""" + pair(J_USE, K_USE) + """
-
-The card processor must write a card for a class that the receipt processor writes during the same build. How can it see that class?
-
-The answer is rounds. A round is one pass in which KSP calls `process()` on every processor, one after another, in the order of the services file. Each call gets a new `Resolver`, the object a processor asks for symbols. In round 1, the Resolver offers the source files. When a round is over, KSP reads the files written during it, and the next round offers those, plus the symbols set aside the round before. A new round starts only if the previous one wrote at least one file. javac, which has run Java's annotation processors since Java 6, works in rounds too. KSP is Kotlin's own, faster way to do the same job for Kotlin code.
-
-To watch the rounds, count them. KSP's docs say it "creates a processor instance only once", so a field lives from round to round. The Resolver must not be kept: each round brings a new one. Both lab processors log each round with `logger.warn`, so it shows at Gradle's default log level:
-
-""" + pair(J_COUNT, K_COUNT) + """
-
-Here is `./gradlew :ksp:app:kspL06Kotlin` on the lab's playground, with `@Moving` on `Lamp` and `Van`, and `@Inventory` on `Box`:
+The card processor comes second in each round. Does it see `LampReceipt` in round 1? The two processors log one line for each round. These are the first four lines of the real build:
 
 ```text
 w: [ksp] [receipts] round 1: wrote [LampReceipt], set aside [Van]
 w: [ksp] [cards] round 1: wrote cards for [Box]
 w: [ksp] [receipts] round 2: wrote [VanReceipt], set aside []
 w: [ksp] [cards] round 2: wrote cards for [LampReceipt]
+```
+
+No. In round 1 it finds only `Box`, which is in your source code. In round 2 it finds `LampReceipt`.
+
+We also changed the order of the two processors in the services file. The card for `LampReceipt` again came in round 2. So do not use the order of the processors to solve a problem between them.
+
+javac has rounds too, with the same rule.
+
+Next action: run the box below, and find the round of each generated file."""
+L0 = ("KSP, the receipt processor and the card processor take turns. Round 1: KSP calls the receipt processor, which writes LampReceipt. KSP calls the card processor, which finds only Box. Round 2: KSP calls the receipt processor again, and then the card processor, which now finds LampReceipt.")
+P0 = [("KSP", "stone"), (("receipt processor", "receipts"), "mint"), (("card processor", "cards"), "mint")]
+R0 = [("call", 0, 1, ("round 1: process()", "round 1")), ("reply", 1, 0, ("writes LampReceipt", "LampReceipt")),
+      ("call", 0, 2, ("round 1: process()", "round 1: process()")), ("reply", 2, 0, ("finds only Box", "finds only Box")),
+      ("call", 0, 1, ("round 2: process()", "round 2")), ("reply", 1, 0, ("writes VanReceipt", "VanReceipt")),
+      ("call", 0, 2, ("round 2: process()", "round 2: process()")), ("reply*", 2, 0, ("finds LampReceipt", "finds LampReceipt"))]
+FIG0 = figure("The card processor finds `LampReceipt` one round after it was written",
+              "The first two rounds of the real build. KSP calls one processor at a time.",
+              sequence(L0, P0, R0), sequence(L0, P0, R0, wide=False),
+              "From the log of `kspL06Kotlin` on the test Mac, with KSP 2.3.14. `VanReceipt` is the subject of part 3.")
+
+# ------------------------------------------------------------------ part 2
+S1 = """KSP starts a new round only if the last round wrote a file. When a round writes nothing, KSP stops.
+
+So the last round is always an empty one. These are the other lines of the same build:
+
+```text
 w: [ksp] [receipts] round 3: wrote [], set aside []
 w: [ksp] [cards] round 3: wrote cards for [VanReceipt]
 w: [ksp] [receipts] round 4: wrote [], set aside []
@@ -109,141 +95,123 @@ w: [ksp] [cards] round 4: wrote cards for []
 w: [ksp] [receipts] finish() after 4 rounds
 ```
 
-Read it as a story. In round 1 the receipts processor wrote `LampReceipt`, and the cards processor, running right after it, still didn't see it: it found only `Box`. In round 2 the new file was offered to everyone, and `LampReceipt` got its card. Each round wrote something, so another followed, until round 4 wrote nothing and KSP ended with `finish()`. Four rounds for three classes.
+The build has three annotated classes, and it needs four rounds. After the last one, KSP calls `finish()` on each processor. The file does not need to be Kotlin. In `LastRoundDemo`, a text file also started a new round.
 
-In the picture, each round is a walk through the house, and the cards written on one walk are new boxes for the next. The picture breaks in one way. Real helpers work side by side, while KSP's take turns, and a card that helper A writes is invisible to helper B until the next walk.
+How does a processor know the number of its round? It counts. KSP makes one object of your processor for the full build, so a field keeps its value from round to round:
 
-**What a round writes, the next round reads.**
+""" + pair(cut(JR, "private int round", "private int round") + "\n\n@Override\npublic boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {\n    round++;\n    // ...\n}",
+           cut(RECEIPT, "private var round", "private var round") + "\n\nfun processReceipts(resolver: Resolver): List<KSAnnotated> {\n    round++\n    // ...\n}") + """
 
-That leaves `Van`, set aside in round 1. Why it had to wait is the next step."""
+Keep your own values in fields, and do not keep the `Resolver`. Each round brings a new one. The documentation also says that not all symbols are good in a later round. Keep a name, and ask the new `Resolver`.
 
-# ---------------------------------------------------------------- section 1
-J_DEFER = """// Closest Java equivalent: javac has no deferral; keep the names and look them up next round
-for (TypeElement type : candidates) {
-    boolean ready = ElementFilter.fieldsIn(type.getEnclosedElements()).stream()
-            .noneMatch(f -> f.asType().getKind() == TypeKind.ERROR);
-    if (ready) writeReceipt(type);
-    else waiting.add(type.getQualifiedName().toString());   // next round: elements.getTypeElement(name)
-}"""
-K_DEFER = """fun processReceipts(resolver: Resolver): List<KSAnnotated> {
-    round++
-    val symbols = resolver.getSymbolsWithAnnotation(Moving::class.qualifiedName!!).toList()
-    val (ready, later) = symbols.partition { it.validate(apiFeatures = apiFeatures) }
-    val written = mutableListOf<String>()
-    for (symbol in ready) {
-        if (!check(symbol)) continue
-        val file = receiptFile(symbol as KSClassDeclaration)
-        file.writeTo(codeGenerator, aggregating = false)
-        written += file.name
-    }
-    waiting = later
-    logger.warn("[receipts] round $round: wrote $written, set aside ${later.map(::nameOf)}")
-    return later
-}"""
+The log uses `logger.warn`, because Gradle shows warnings with no extra flag.
 
-S1 = """`Van` is a moving van whose label mentions the last receipt it carried:
+Next action: run the box below, and add one round to the build."""
+L1 = ("Four rounds in a row, and then finish. Round 1 writes two files, round 2 writes two files, round 3 writes one file, round 4 writes no file, so KSP calls finish.")
+F1 = [("round 1", "2 files", "mint"), ("round 2", "2 files", "mint"), ("round 3", "1 file", "mint"), ("round 4", "no file", "acc"), ("finish()", "one time", "stone")]
+FIG1 = figure("The round that writes nothing is the last one",
+              "The number of files that the two processors wrote in each round of the real build.",
+              flow(L1, F1), flow(L1, F1, wide=False),
+              "From the log of `kspL06Kotlin` on the test Mac: five generated files for three annotated classes.")
 
-```text
-@Moving
-data class Van(val plate: String, val lastLoad: LampReceipt)
+# ------------------------------------------------------------------ part 3
+S2 = """If a class needs a type that does not exist yet, return the class from `process()`. KSP then gives it to you again in the next round. This is called deferral.
+
+`Van` is such a class. Its property has a type that the same build writes:
+
+```kotlin solo
+""" + cut(f"{AK}/MoveMate.kt", "data class Van", "data class Van").replace("data class", "@Moving\ndata class") + """
 ```
 
-A receipt copies its class's property types, so `VanReceipt` needs the type `LampReceipt`, and in round 1 that type doesn't exist yet. Let's first see what happens if the processor doesn't care. The Try it's first run writes every receipt at once, ready or not:
+In round 1 there is no `LampReceipt`. KSP gives you an error type in its place: a type that it cannot find. A processor that does not check for this stops with an exception:
 
 ```text
-=== 1. eager, no validate(): INTERNAL_ERROR
 java.lang.IllegalArgumentException: Error type '<ERROR TYPE: LampReceipt>' is not resolvable in the current round of processing.
 ```
 
-That's the crash from lesson 5, and this time the missing type isn't a typo. It's on its way, written by the same build one round from now. An error type is a type the compiler can't resolve; KSP shows it as `<ERROR TYPE: LampReceipt>`.
+So split the classes first. `validate()` gives `false` for a class with an error type in its declaration:
 
-So the processor sets `Van` aside: `validate()` returns `false` for it, and `process()` returns it to KSP. Setting a symbol aside for a later round is called deferral. Here is the lab's whole round, with the Java version for comparison:
+""" + pair(cut(JR, "for (TypeElement type : candidates)", "else waiting.add") + "\n}",
+           cut(RECEIPT, "val (ready, later)", "val (ready, later)") + "\n// ... write a receipt for each class in ready\n" + cut(RECEIPT, "waiting = later", "waiting = later") + "\nreturn later") + """
 
-""" + pair(J_DEFER, K_DEFER) + """
+The list that you return is the list of the classes that wait. In round 2, `getSymbolsWithAnnotation` gives the classes of the new files, and the classes that waited. `LampReceipt` exists now, so `Van` is valid, and the processor writes `VanReceipt`.
 
-Walk through it in order. Count the round. Ask for the `@Moving` symbols. Split them into the ones whose types all resolve and the rest. Check, read and write the ready ones. Remember the rest in `waiting` for later, log the round, and hand the rest back.
+javac does not give a class back. The Java processor keeps the name in a field. In the next round it looks the name up with `getTypeElement`.
 
-What KSP does with that list is the second half of the mechanism. Its docs say that in later rounds `getSymbolsWithAnnotation` returns "only deferred symbols from the last round and symbols from newly generated files". So in round 2 the receipt processor asks for `@Moving` again and gets `Van` back, now with a `LampReceipt` to point at. `validate()` says yes, and `VanReceipt` is written. javac has no such list: a Java processor keeps the class names itself and looks them up again with `Elements.getTypeElement`, as the Java twin's comment says.
+A chain costs one round for each link. The worked example has a truck that needs `VanReceipt`, and it waits for two rounds.
 
-Why return the symbol, rather than keep it in a field and reuse it? Because KSP drops its caches between rounds, and its docs warn that "not all KSP symbols can be reused across rounds". The symbol you get back from the next Resolver is the safe one.
+Next action: run the box below, and compare its first two runs."""
+L2 = ("The class Van in two rounds. In round 1 its property lastLoad points to LampReceipt, which does not exist, and Van waits. In round 2 the file LampReceipt exists, the arrow reaches it, and the processor writes VanReceipt.")
+def van(later):
+    def draw(s, x, y):
+        s.card(x + 10, y + 4, 124, 48, "Van", "sky", sub="lastLoad")
+        s.line(x + 138, y + 28, x + (180 if later else 166), y + 28, "ln", True)
+        if later:
+            s.card(x + 186, y + 4, 126, 48, "LampReceipt", "acc", sub="from round 1")
+        else:
+            s.rect(x + 186, y + 4, 126, 48, "ghost"); s.text(x + 249, y + 33, "no type yet", "cap")
+        s.line(x + 72, y + 56, x + 72, y + 80, "ln", True)
+        s.card(x + 10, y + 86, 124, 34, "VanReceipt" if later else "Van waits", "mint" if later else "stone")
+    return draw
+P2 = (("round 1", van(False)), ("round 2", van(True)))
+FIG2 = figure("`Van` waits one round, until its type exists",
+              "The same class in two rounds: what its property finds, and what the processor does.",
+              compare(L2, 126, *P2), compare(L2, 126, *P2, wide=False),
+              "From the log of `kspL06Kotlin` on the test Mac: `set aside [Van]` in round 1, and `wrote [VanReceipt]` in round 2.")
 
-In the picture, `Van` is a box set aside because its label mentions a receipt that isn't written yet. On the next walk, the receipt is there, and the box goes on the van.
+# ------------------------------------------------------------------ part 4
+S3 = """A class that one processor returns comes back to each processor. So remember which files you wrote, and do not write one a second time.
 
-The set-aside pile has one more property, and it's easy to miss."""
+Give `Van` the two annotations, `@Moving` and `@Inventory`. In round 1 the receipt processor returns `Van`. The card processor needs only names, so it writes `VanInventoryCard.kt` immediately, and it returns nothing.
 
-# ---------------------------------------------------------------- section 2
-J_GUARD = """// Closest Java equivalent: javac's Filer refuses a second file with the same name,
-// so a processor that may meet an element twice keeps its own list
-private final Set<String> carded = new HashSet<>();
-
-if (!carded.add(type.getQualifiedName().toString())) continue;
-writeCard(type);   // a second createSourceFile for the same name throws FilerException"""
-K_GUARD = """/** Classes that already have a card. A symbol another processor set aside comes back here too. */
-private val carded = mutableSetOf<String>()
-
-if (!carded.add(cls.qualifiedName!!.asString())) continue
-cardFile(cls).writeTo(codeGenerator, aggregating = false)"""
-
-S2 = """Suppose `Van` deserves an inventory card too, so it carries both notes, `@Moving @Inventory`. In round 1 the receipt processor sets it aside, and the card processor writes `VanInventoryCard.kt`, since a card needs only names, never types. Now remove one line from the card processor, the guard that remembers which classes have a card, and run the real build again:
+Now remove the check from the card processor, and build:
 
 ```text
 w: [ksp] [receipts] round 1: wrote [LampReceipt], set aside [Van]
 w: [ksp] [cards] round 1: wrote cards for [Box, Van]
 w: [ksp] [receipts] round 2: wrote [VanReceipt], set aside []
-e: [ksp] kotlin.io.FileAlreadyExistsException: /…/build/generated/ksp/l06/kotlin/workbench/ksp/app/l06/VanInventoryCard.kt
+e: [ksp] kotlin.io.FileAlreadyExistsException: .../VanInventoryCard.kt
 ```
 
-The card processor set nothing aside, and yet in round 2 it got `Van` again. KSP keeps one pile of set-aside symbols for all processors, and a symbol on the pile comes back in every processor's lookup, for every annotation it carries. The card processor wrote the same file a second time, and KSP refuses that, in round 2 just as in round 1.
+KSP has one list of waiting classes, and not one for each processor. In round 2 it offers `Van` for each annotation that `Van` has. The card processor finds `Van` again, writes the same file again, and KSP stops.
 
-The fix is to remember what you've written, keyed by the class's full name:
+The check is a set of names:
 
-""" + pair(J_GUARD, K_GUARD) + """
+""" + pair("""private final Set<String> carded = new HashSet<>();
 
-With the guard in place, the same build prints `[cards] round 2: wrote cards for [LampReceipt]` and carries on to round 4. In javac the problem has a different source, since nothing is ever handed back. A Java processor meets an element twice only when it looks up its own saved names again, and its `Filer` refuses the second file with a `FilerException`.
+if (!carded.add(type.getQualifiedName().toString())) continue;""",
+           cut(CARDS, "private val carded", "private val carded") + "\n\n" + cut(CARDS, "if (!carded.add", "if (!carded.add")) + """
 
-This is where the picture breaks again. In a real house each helper keeps their own pile of boxes to come back to. In KSP the pile is shared, and every helper on the next walk trips over every box on it.
+`add` gives `false` for a name that is in the set. With the check, round 2 writes only the card for `LampReceipt`, and the build is good.
 
-**A set-aside symbol comes back to every processor. Never write a file twice for one symbol.**
+This error is hard to find. Your processor is correct alone, and its tests are green. It fails in a build with a second processor that defers a class. So put the check in each processor that writes one file for each class.
 
-So far every set-aside box found its type a round later. The last case is the one the docs and KSP 2.3.14 disagree about."""
+In javac, you get a class two times only if you look it up yourself.
 
-# ---------------------------------------------------------------- section 3
-J_FINISH = """// Closest Java equivalent: javac's last round, where processingOver() is true
-if (roundEnv.processingOver()) {
-    for (String name : waiting) {
-        processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR,
-                name + "Receipt was never written: a type it needs was never generated",
-                processingEnv.getElementUtils().getTypeElement(name));
-    }
-}"""
-K_FINISH = """fun reportLeftovers() {     // called from finish(), after the last round
-    logger.warn("[receipts] finish() after ${rounds(round)}")
-    for (symbol in waiting) {
-        val cls = symbol as KSClassDeclaration
-        val missing = missingTypes(cls).joinToString(", ")
-        logger.error(
-            "${receiptName(cls).simpleName} was never written: ${nameOf(cls)} still needed $missing " +
-                "when processing ended after ${rounds(round)}. Check the spelling, or the annotation that should generate $missing.",
-            cls,
-        )
-    }
-}"""
+Next action: do the box below, and look for `Van` in the lines of the card processor."""
+L3 = ("KSP, the receipt processor and the card processor. Round 1: the receipt processor returns Van to KSP. The card processor writes a card for Van. Round 2: KSP gives Van to the receipt processor, and also to the card processor, which did not return it.")
+R3 = [("reply", 1, 0, ("round 1: returns Van", "1: returns Van")), ("reply", 2, 0, ("round 1: writes the card for Van", "1: writes the card for Van")),
+      ("call", 0, 1, ("round 2: Van again", "2: Van again")), ("call*", 0, 2, ("round 2: Van again", "2: Van again"))]
+FIG3 = figure("One processor returns `Van`, and the two processors get it again",
+              "`Van` has the two annotations. KSP keeps one list of the classes that wait. The numbers are the rounds.",
+              sequence(L3, P0, R3), sequence(L3, P0, R3, wide=False),
+              "From two runs of `kspL06Kotlin` on the test Mac, with the check and without it.")
 
-S3 = """Here is a trailer that will wait forever, because nobody put `@Moving` on `Piano`, so no round will ever write `PianoReceipt`:
+# ------------------------------------------------------------------ part 5
+S4 = """Check your waiting classes in `finish()`, and log an error for each one. KSP 2.3.14 does not do it for you.
 
-```text
+A trailer can wait for a type that nobody writes. `Piano` has no `@Moving`, so there is never a `PianoReceipt`:
+
+```kotlin solo
 data class Piano(val keys: Int)
 
 @Moving
 data class Trailer(val plate: String, val load: PianoReceipt)
 ```
 
-KSP's docs say what should happen: "If deferred symbols remain unprocessed, KSP logs an error for each processor with remaining deferred symbols." Let the build be the referee. Here is the KSP task with a receipt processor that sets `Trailer` aside each round and checks nothing at the end:
+The documentation of KSP says that KSP logs an error for each processor with classes that still wait. We removed our own check, and ran the task:
 
 ```text
-> Task :ksp:app:kspL06Kotlin
-w: [ksp] [receipts] round 1: wrote [LampReceipt], set aside [Van, Trailer]
-...
 w: [ksp] [receipts] round 4: wrote [], set aside [Trailer]
 w: [ksp] [cards] round 4: wrote cards for []
 w: [ksp] [receipts] finish() after 4 rounds
@@ -251,260 +219,232 @@ w: [ksp] [receipts] finish() after 4 rounds
 BUILD SUCCESSFUL in 2s
 ```
 
-Not a word. KSP 2.3.14 has no code that reports leftovers. When a round writes nothing, the loop stops, `finish()` runs, and the set-aside symbols are dropped. The lab has a test that proves it with a processor that sets every symbol aside forever: the exit code is `OK`, and there is no error. Here the compiler trips over `PianoReceipt` later, `e: …/Trailer.kt:9:49 Unresolved reference 'PianoReceipt'.`, because `Trailer`'s own label mentions it. That error names the type but not the reason, and a processor that sets symbols aside for any other reason gets a green build and a missing file.
+No error. The Kotlin compiler then fails with `Unresolved reference 'PianoReceipt'`. It names the type, and it does not name the cause. If your class waits for a different reason, the compiler finds nothing either. A test of the lab returns a correct class in each round, and its build is green with no file.
 
-So the careful processor checks at the end itself. `finish()` is the method KSP calls on every processor once, after the last round, when no error was logged (after an error it calls `onError()` instead). Our processor still holds the last round's set-aside list in `waiting`, and its symbols are still good for a location:
+So keep the last list in a field, and read it at the end:
 
-""" + pair(J_FINISH, K_FINISH) + """
+""" + pair(cut(JR, "if (roundEnv.processingOver())", "getTypeElement(name));") + "\n    }\n}",
+           "override fun finish() {\n    for (symbol in waiting) {\n        logger.error(\"... was never written: a type it needs does not exist\", symbol)\n    }\n}") + """
 
-Now the same build fails where the cause is:
+With the check of the lab, the same build stops at the correct line:
 
 ```text
-e: [ksp] /…/l06/Trailer.kt:9: TrailerReceipt was never written: Trailer still needed PianoReceipt when processing ended after 4 rounds. Check the spelling, or the annotation that should generate PianoReceipt.
+e: [ksp] .../Trailer.kt:8: TrailerReceipt was never written: Trailer still needed PianoReceipt when processing ended after 4 rounds. Check the spelling, or the annotation that should generate PianoReceipt.
 ```
 
-An error logged in `finish()` still fails the build. javac's twin is its last round: javac runs one more round in which `processingOver()` returns `true`, and leftovers are checked there.
+javac has one extra round at the end, and `processingOver()` is `true` in it. The Java processor does its check there.
 
-In the picture, `finish()` is the last walk through the empty house before the van leaves, and the careful helper counts the set-aside pile.
+Next action: make the trailer in the box below, and read the error."""
+L4 = ("The end of processing in two versions. KSP alone: Trailer waits after round 4, and the KSP task is green. With a check in finish: Trailer waits after round 4, finish logs an error, and the KSP task fails at Trailer.kt line 8.")
+def ending(check):
+    def draw(s, x, y):
+        s.card(x + 40, y, 240, 34, "Trailer waits", "sky")
+        s.line(x + 160, y + 38, x + 160, y + 56, "ln", True)
+        if check: s.card(x + 40, y + 62, 240, 34, "finish() reads the list", "acc")
+        else:
+            s.rect(x + 40, y + 62, 240, 34, "ghost"); s.text(x + 160, y + 84, "nobody reads the list", "cap")
+        s.line(x + 160, y + 100, x + 160, y + 118, "ln", True)
+        s.card(x + 40, y + 124, 240, 48, "error" if check else "the task is green", "peach" if check else "stone", sub="Trailer.kt:8" if check else "and a file is missing")
+    return draw
+P4 = (("KSP alone", ending(False)), ("with your check", ending(True)))
+FIG4 = figure("KSP forgets a class that still waits, so `finish()` must report it",
+              "The end of the same build: `Trailer` waits for `PianoReceipt`, which nobody writes.",
+              compare(L4, 178, *P4), compare(L4, 178, *P4, wide=False),
+              "From two runs of `kspL06Kotlin` on the test Mac, with KSP 2.3.14.")
 
-**KSP 2.3.14 forgets what you set aside. Check in `finish()`, and report each symbol still waiting.**
+# ------------------------------------------------------------------ part 6
+S5 = """Use `finish()` for a report, and not to write code that needs a processor. No round comes after it.
 
-Rounds have limits worth knowing. Every round costs a new Resolver and a new `validate()` pass, so a chain of receipts that need receipts adds a round per link. A file written in `finish()` is compiled, but no round reads it, so its sticky notes are ignored. And none of this lets a processor see more of a box: each round still reads labels, never bodies."""
+`LastRoundDemo` runs one small processor in five ways. Each line of the table is a run on the test Mac:
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started with a moving day that needed more than one walk through the house: receipts on the first, their cards on the second. Now the walks are visible in the log, `Van` waits one round for `LampReceipt`, and a `Trailer` that would wait forever gets a note in `finish()` instead of silence.
+| What the processor does in round 1 | Then KSP calls | Result |
+|---|---|---|
+| nothing | `finish()` | good |
+| writes a text file | round 2, and then `finish()` | good |
+| nothing, and it writes `Late.kt` in `finish()` | nothing | good, but `Late` has no card |
+| `logger.error` | `onError()` | the build fails |
+| throws an exception | nothing | KSP stops |
 
-In a processor of your own, find the `return` at the end of `process()`. If it can return anything but an empty list, make sure something checks that list in `finish()`.
+Look at the third line. `Late` has `@Inventory`. The compiler compiles it, but no processor reads it. So it has no card, and KSP says nothing about it. javac does the same, and it gives a warning: `File for type 'movemate.Late' created in the last round will not be subject to annotation processing.`
 
-Next, we'll repack one box a week after the move. Which cards does KSP redo, and how does it know which box each card came from?"""
+The fourth line has an important result for your check. After an error, KSP calls `onError()` in place of `finish()`. So the report about the waiting classes does not come when there is a different error. Correct the first error, build again, and then you get the report.
 
+The last line is different from the documentation. It says that KSP calls `onError()` after an exception too. In our run with KSP 2.3.14, it called nothing. So do not put important work, such as closing a file, only in these two functions.
+
+How many rounds are too many? Each one costs a new `Resolver` and a new check of the waiting classes. Your design sets the number, with the length of the longest chain. If you can write two things in one round, do so.
+
+Next action: run the box below, and find the two runs with no `finish()`."""
+
+# ------------------------------------------------------------------ the record
 L = {
- "id": "ksp-06",
+ "id": "ksp-06", "format": 2,
  "title": "Rounds, generated code and deferral",
- "minutes": 40,
- "goal": "By the end you can explain what a round is and when KSP starts another, make the rounds visible in the log, set aside a symbol whose types haven't been generated yet and pick it up in the next round, and catch in `finish()` a symbol that stays set aside to the end, which KSP 2.3.14 itself doesn't report.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can say what a round is and when KSP starts another one. You can defer a class until its type exists. You can also report a class that still waits at the end.",
+ "before": [{"id": "ksp-02", "idea": "A processor finds classes by their annotation, and writes new files next to them."},
+            {"id": "ksp-04", "idea": "KotlinPoet writes the code, and `toTypeName()` needs a type that KSP can find."},
+            {"id": "ksp-05", "idea": "`validate()` finds a type that is missing, and `logger.error` reports a problem on the correct line."}],
  "warmup": {
-  "q": "In one build, processor A writes `LampReceipt.kt`, and the class in it carries `@Inventory`. Processor B, which runs after A, writes a card for every `@Inventory` class. When does B see `LampReceipt`?",
-  "options": ["In the same round, right after A writes it, because B runs second",
-              "In the next round: files written during a round are offered to every processor in the round after",
-              "Never: B only sees the source files you wrote",
-              "Only if B is listed before A in the services file"],
+  "q": "Processor A writes `LampReceipt.kt`, and the class in it has `@Inventory`. Processor B comes after A in the same build, and it writes a card for each `@Inventory` class. When does B find `LampReceipt`?",
+  "options": ["In the same round, because B comes after A", "In the next round", "Never, because B sees only your own files", "Only if you build a second time"],
   "answer": 1,
-  "why": "KSP reads the files written during a round only when the round is over, and offers them in the next round to every processor. So B, even running right after A, can't see `LampReceipt` until round 2. That's why one build can need several rounds, and why the lab's log shows the receipt's card one round after the receipt. The first option is the natural guess when you picture the processors running side by side."
+  "why": "KSP reads the new files when the round is over. Then it offers them to each processor in the next round. In the log of the real build, the receipt comes in round 1 and its card in round 2. The order of A and B did not change this."
  },
  "sections": [
-  {
-   "h": "A receipt that needs its own card: rounds made visible",
-   "body": S0,
-   "figure": {"svg": FIG, "caption": "The lab's build, round by round: each output is read one round later, and Van, set aside in round 1, is written in round 2."},
-   "try": {
-    "title": "Watch the rounds in a real build",
-    "minutes": 4,
-    "steps": [
-     "From `labs/`, run `./gradlew :ksp:app:kspL06Kotlin` and read the nine `w: [ksp]` lines. Before you look at the figure, mark for each line which file it saw for the first time.",
-     "Open `labs/ksp/app/build/generated/ksp/l06/kotlin/workbench/ksp/app/l06/` and match the five files to the rounds that wrote them.",
-     "Run the two programs below, which make receipts and print cards from Kotlin and from Java."
-    ],
-    "code": app_demo("MovingDay", "MovingDayJava"),
-    "expect": "The log matches this section line for line, ending with `[receipts] finish() after 4 rounds`. The folder holds `LampReceipt.kt` and `BoxInventoryCard.kt` from round 1, `VanReceipt.kt` and `LampReceiptInventoryCard.kt` from round 2, and `VanReceiptInventoryCard.kt` from round 3. Both programs print `Box: label=plates, ...`, `LampReceipt: name=desk lamp, bulbs=1, shade=null, signedBy=Ana`, and a `VanReceipt` card that holds the lamp's receipt. If the log doesn't appear, the task was `UP-TO-DATE`: add a comment to `MoveMate.kt` and run again."
-   },
-   "refs": [{"title": "Multiple round processing (KSP docs)", "url": "https://kotlinlang.org/docs/ksp-multi-round.html", "kind": "docs"}]
-  },
-  {
-   "h": "A label that mentions a card not written yet: setting Van aside",
-   "body": S1,
-   "try": {
-    "title": "Crash, then wait a round",
-    "minutes": 4,
-    "steps": [
-     "Open `labs/ksp/src/demo/kotlin/workbench/ksp/l06/demo/RoundsDemo.kt`. `Eager` writes every receipt at once; `Quiet` sets aside what isn't valid yet. Each run also has the card processor.",
-     "Predict the first two runs, then run `" + DEMO + "RoundsDemoKt`. Look only at runs 1 and 2 for now.",
-     "In the demo's `move` source, add `@Moving data class Truck(val plate: String, val towing: VanReceipt)`. How many rounds will run 2 need now? Predict, then run."
-    ],
-    "expect": "Run 1 ends `INTERNAL_ERROR` with `Error type '<ERROR TYPE: LampReceipt>' is not resolvable in the current round of processing.` Run 2 ends `OK` with the same eight round lines as the real build: `Van` is set aside in round 1 and written in round 2. With `Truck` added, `Truck` waits two rounds (round 1 for `LampReceipt`, round 2 for `VanReceipt`), `TruckReceipt` is written in round 3, its card in round 4, and round 5 is the empty one. Runs 3 and 4 belong to the last section of this lesson.",
-    "refs": [{"title": "Java annotation processing to KSP reference (Kotlin docs)", "url": "https://kotlinlang.org/docs/ksp-reference.html", "kind": "docs"}]
-   }
-  },
-  {
-   "h": "The set-aside pile is shared by every processor",
-   "body": S2,
-   "try": {
-    "title": "Give Van a second sticky note",
-    "minutes": 3,
-    "steps": [
-     "In `labs/ksp/app/src/l06/kotlin/workbench/ksp/app/l06/MoveMate.kt`, change `@Moving` above `Van` to `@Moving @Inventory`. Predict in which round `Van` gets its card, and whether it gets two.",
-     "Run `./gradlew :ksp:app:kspL06Kotlin` and read the `[cards]` lines.",
-     "After you finish the lab: in your own `labs/ksp/src/main/kotlin/workbench/ksp/l06/InventoryProcessor.kt`, comment out the line with `carded.add`, run `./gradlew :ksp:app:kspL06Kotlin -Pmine=l06`, read the failure, then put the line back and undo the change to `MoveMate.kt`."
-    ],
-    "expect": "With the guard, round 1 prints `[cards] round 1: wrote cards for [Box, Van]` and round 2 `[cards] round 2: wrote cards for [LampReceipt]`: `Van` came back in round 2, and the guard skipped it. Without the guard, round 2 fails with `e: [ksp] kotlin.io.FileAlreadyExistsException: .../VanInventoryCard.kt`, the output shown in this section.",
-    "refs": [{"title": "Filer (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Filer.html", "kind": "docs"}]
-   }
-  },
-  {
-   "h": "A box set aside forever, and the check in finish()",
-   "body": S3,
-   "try": {
-    "title": "Leave a trailer waiting forever",
-    "minutes": 4,
-    "steps": [
-     "Look at runs 3 and 4 of the demo from the second Try it. Run 3 uses `Quiet`, run 4 the lab's processor, on the same `Trailer`.",
-     "Create `labs/ksp/app/src/l06/kotlin/workbench/ksp/app/l06/Trailer.kt` with `package workbench.ksp.app.l06`, `import workbench.ksp.annotations.Moving`, `data class Piano(val keys: Int)`, and `@Moving data class Trailer(val plate: String, val load: PianoReceipt)`.",
-     "Run `./gradlew :ksp:app:kspL06Kotlin`. Read the last line, then add `@Moving` above `Piano`, predict, and run again. Delete `Trailer.kt` when you're done."
-    ],
-    "expect": "In the demo, run 3 prints the round lines and then only the compiler's `e: Trailer.kt:8:49 Unresolved reference 'PianoReceipt'.`; run 4 adds `[receipts] finish() after 1 round` and the lab's error on `Trailer.kt:8`. In the real build the task fails with `TrailerReceipt was never written: Trailer still needed PianoReceipt when processing ended after 4 rounds. ...` on `Trailer.kt`'s declaration line. The round count can be lower when KSP rereads only the files that changed, which lesson 7 explains. With `@Moving` on `Piano`, `PianoReceipt` is written in round 1, `Trailer` is set aside once and written in round 2, and the build passes.",
-    "refs": [{"title": "RoundEnvironment and processingOver() (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/RoundEnvironment.html", "kind": "docs"}]
-   }
-  }
+  {"h": "What a round writes, the next round reads", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Multiple round processing (KSP documentation)", "url": MULTI, "kind": "docs"}],
+   "try": {"title": "Find the round of each file", "minutes": 4,
+    "steps": [f"From the `labs` folder, run `{KSP}`. Read the nine lines that start with `w: [ksp]`.",
+              "Open the folder `ksp/app/build/generated/ksp/l06/kotlin/workbench/ksp/app/l06`. Write the round next to the name of each file.",
+              "Run the program of the box, in Kotlin or in Java."],
+    "code": {"lang": "kotlin", "title": "MovingDay.kt", "src": read(f"{AK}/MovingDay.kt"), "run": "./gradlew -q :ksp:app:demo -Pmain=workbench.ksp.app.l06.MovingDayKt --offline", "file": f"{AK}/MovingDay.kt",
+             "alt": {"lang": "java", "title": "MovingDayJava.java", "src": read(f"{AJ}/MovingDayJava.java"), "run": "./gradlew -q :ksp:app:demo -Pmain=workbench.ksp.app.l06.MovingDayJava --offline", "file": f"{AJ}/MovingDayJava.java"}},
+    "expect": "Five files. `LampReceipt` and the card for `Box` are from round 1. `VanReceipt` and the card for `LampReceipt` are from round 2. The card for `VanReceipt` is from round 3. The program prints three cards, and the second is `LampReceipt: name=desk lamp, bulbs=1, shade=null, signedBy=Ana`. Without `--rerun`, Gradle can skip the task, and then there is no log."}},
+  {"h": "An empty round is the last one", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Multiple round processing (KSP documentation)", "url": MULTI, "kind": "docs"}],
+   "try": {"title": "Add one round", "minutes": 4,
+    "steps": ["Open `labs/ksp/src/demo/kotlin/workbench/ksp/l06/demo/RoundsDemo.kt`. Below `Van` in the text `move`, add `@Moving data class Truck(val plate: String, val towing: VanReceipt)`.",
+              "Write the number of rounds that you expect for run 2.",
+              f"Run `{run('RoundsDemoKt')}`, and read run 2. Then remove the truck."],
+    "expect": "Five rounds in place of four. `Truck` waits in round 1 and in round 2. Its receipt comes in round 3, and the card for the receipt in round 4. Round 5 writes nothing. `RoundsDemo` takes about 10 seconds, because it starts the Kotlin compiler."}},
+  {"h": "Deferral: return a class that cannot be read yet", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Multiple round processing (KSP documentation)", "url": MULTI, "kind": "docs"}],
+   "try": {"title": "Crash, and then wait", "minutes": 4,
+    "steps": [f"Run `{run('RoundsDemoKt')}`, and compare run 1 with run 2.",
+              "In the file, find the one difference between the classes `Eager` and `Quiet` that stops the crash.",
+              f"Run the Java twin: `{run('RoundsDemoJava')}`."],
+    "code": demo("RoundsDemo"),
+    "expect": "Run 1 gives `INTERNAL_ERROR` and the message about `LampReceipt`. Run 2 gives `OK`, with `set aside [Van]` in round 1. The difference is `partition` with `validate`. javac also writes `VanReceipt` in round 2. Its round 4 has `processingOver=true`."}},
+  {"h": "The waiting classes come back to each processor", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Filer (Java SE 25 API)", "url": FILER, "kind": "docs"}],
+   "try": {"title": "Give `Van` a second annotation", "minutes": 5,
+    "steps": ["In `labs/ksp/app/src/l06/kotlin/workbench/ksp/app/l06/MoveMate.kt`, add `@Inventory` below `@Moving` on `Van`.",
+              f"Run `{KSP}`. In which round does `Van` get its card?",
+              "In `labs/ksp/src/solution/kotlin/workbench/ksp/l06/InventoryProcessor.kt`, put `//` before the line with `carded.add`. Run the command again.",
+              "Change the two files back."],
+    "expect": "With the check, `Van` gets its card in round 1: `wrote cards for [Box, Van]`. Round 2 has only `[LampReceipt]`. Without the check, the task fails in round 2 with `kotlin.io.FileAlreadyExistsException` and the name `VanInventoryCard.kt`."}},
+  {"h": "Report what still waits, in `finish()`", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Multiple round processing (KSP documentation)", "url": MULTI, "kind": "docs"}, {"title": "RoundEnvironment (Java SE 25 API)", "url": RENV, "kind": "docs"}],
+   "try": {"title": "A trailer that waits for nothing", "minutes": 5,
+    "steps": ["Make the file `Trailer.kt` of the box in `labs/ksp/app/src/l06/kotlin/workbench/ksp/app/l06`.",
+              f"Run `{KSP}`, and read the line that starts with `e:`.",
+              "Add `@Moving` above `Piano`. Write what changes, and run the command again.",
+              "Delete `Trailer.kt`."],
+    "code": {"lang": "kotlin", "solo": True, "title": "Trailer.kt", "src": "package workbench.ksp.app.l06\n\nimport workbench.ksp.annotations.Moving\n\ndata class Piano(val keys: Int)\n\n@Moving\ndata class Trailer(val plate: String, val load: PianoReceipt)", "run": ""},
+    "expect": "First the task fails at `Trailer.kt:8` with the message of this part. With `@Moving` on `Piano`, round 1 writes `PianoReceipt`, and round 2 writes `TrailerReceipt`. The build is good, and it still has four rounds."}},
+  {"h": "After the last round, nobody reads your file", "body": S5,
+   "no_figure": "The part compares five runs with the same two properties. That is a table, and the table is in the text.",
+   "refs": [{"title": "Multiple round processing (KSP documentation)", "url": MULTI, "kind": "docs"}],
+   "try": {"title": "Five ends of one build", "minutes": 4,
+    "steps": [f"Run `{run('LastRoundDemoKt')}`.",
+              "Find the runs with no line `finish()`. For each of them, say what KSP called in its place.",
+              f"Run the Java twin, `{run('LastRoundDemoJava')}`, and read its warning."],
+    "code": demo("LastRoundDemo"),
+    "expect": "`LOG_ERROR` has the line `onError()`. `THROW` has no line after `process() round 1`, and its result is `INTERNAL_ERROR`. `FILE_IN_FINISH` prints `Late is compiled: true, Late has a card: false`. The Java twin prints the warning about the last round."}}
  ],
+ "analogy": "A family moves to a new house, and two helpers walk through the old one with clipboards. The first helper writes a receipt for each piece of furniture. The second helper writes a card for each thing that needs one. The new papers go on a pile at the door, and nobody reads the pile before the walk is over.\n\nA walk is a round. The pile at the door is the files of that round. If the pile is not empty, the helpers walk again. A box that mentions a missing receipt goes to the side: that is deferral. Before the van leaves, a careful helper looks at the side of the room. That is the check in `finish()`.\n\nThe picture breaks in one place. A real helper has a side of the room of their own. In KSP there is one for all, so each helper gets each of these boxes again.",
+ "in_your_world": "Deferral is necessary when processors build on each other. One library writes a class, and your processor reads a class that uses it. In the first round, your processor sees an error type. Nothing is wrong, and the type comes one round later.\n\nThe bug of part 4 is also typical for real projects. You test your processor alone, and it is good. Then a team adds a second processor, and your processor fails with `FileAlreadyExistsException`. Look for a class that a different processor returned.\n\nWhen a generated file is missing with no error, look first at the list that `process()` returns. Find out if somebody reads that list at the end.",
+ "mistake": "The usual mistake is to return the classes that wait, and to trust KSP for the rest. The documentation promises an error, and KSP 2.3.14 gives none. The build of your processor is green, and a file is missing.\n\nYou see it later, as `Unresolved reference` in code that uses the missing file. Or you see nothing, if nobody uses it. Keep the last list in a field. In `finish()`, call `logger.error` for each class, with the class as the second argument.",
  "compare": {
-  "title": "Rounds and leftovers: javac's processingOver() and KSP's finish()",
-  "java": {"title": "ReceiptProcessor.java (javac)", "src": """// Closest Java equivalent: a javac annotation processor
-private final Set<String> waiting = new LinkedHashSet<>();
-private int round = 0;
-
-@Override
-public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
-    round++;
-    Elements elements = processingEnv.getElementUtils();
-    List<TypeElement> candidates = new ArrayList<>();
-    for (Element e : roundEnv.getElementsAnnotatedWith(Moving.class)) candidates.add((TypeElement) e);
-    for (String name : waiting) candidates.add(elements.getTypeElement(name));   // no deferral: look up again
-    waiting.clear();
-    for (TypeElement type : candidates) {
-        if (hasErrorTypes(type)) waiting.add(type.getQualifiedName().toString());
-        else writeReceipt(type);
-    }
-    if (roundEnv.processingOver()) {                 // javac's extra, final round
-        for (String name : waiting) {
-            processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR,
-                    name + "Receipt was never written", elements.getTypeElement(name));
-        }
-    }
-    return false;
-}"""},
-  "kotlin": {"title": "ReceiptProcessor.kt (KSP)", "src": """private var round = 0
-private var waiting: List<KSAnnotated> = emptyList()
-
-override fun process(resolver: Resolver): List<KSAnnotated> {
-    round++
-    val symbols = resolver.getSymbolsWithAnnotation(Moving::class.qualifiedName!!).toList()
-    val (ready, later) = symbols.partition { it.validate(apiFeatures = apiFeatures) }
-    for (symbol in ready) {
-        if (check(symbol)) receiptFile(symbol as KSClassDeclaration).writeTo(codeGenerator, aggregating = false)
-    }
-    waiting = later
-    return later                                      // KSP hands these back next round
-}
-
-override fun finish() {                               // once, after the last round
-    for (symbol in waiting) {
-        logger.error("${receiptName(symbol as KSClassDeclaration).simpleName} was never written", symbol)
-    }
-}"""},
-  "note": "Both run in rounds, and in both a file written in one round is read in the next. The bookkeeping differs. javac has no deferral, so the Java processor keeps class names itself and looks them up again each round with `Elements.getTypeElement`; KSP takes the symbols back from `process()` and returns them, pooled across all processors. javac ends with one extra round in which `processingOver()` is `true` and nothing new is processed; KSP has no extra round and calls `finish()` instead (or `onError()` after an error). And in KSP 2.3.14, unlike its docs, nothing reports what is still set aside: the Kotlin version must do it in `finish()`."
+  "title": "Wait and report, with javac and with KSP",
+  "java": {"title": "RoundsDemoJava.java (javac)", "src": cut(JR, "@Override", "return false;") + "\n}"},
+  "kotlin": {"title": "ReceiptProcessor.kt (KSP)", "src": cut(RECEIPT, "fun processReceipts", "return later") + "\n}\n\n" + cut(RECEIPT, "fun reportLeftovers", "logger.error(").replace("logger.error(", "logger.error(/* the message */, cls)\n    }\n}")},
+  "note": "The two processors do the same work in rounds. Three things are different.\n\n- KSP gives a class back to you. In javac you keep the name, and look it up again.\n- javac has one more round at the end, with `processingOver()`. KSP calls `finish()` in its place.\n- javac calls `process()` after an error too. KSP calls `onError()`, and not `finish()`.\n\nThe Java version has `@SupportedAnnotationTypes(\"*\")`. Without it, javac can leave the processor out of the first round when no class has the annotation."
  },
  "worked": {
-  "title": "Predict the rounds for a truck that tows a van",
+  "title": "In which round does the truck get its receipt?",
   "steps": [
-   {"say": "Add one class to the lab's move: a truck whose label mentions the van's receipt. Before you run anything, decide in which round `TruckReceipt` will be written.",
-    "code": "@Moving\ndata class Lamp(val name: String, val bulbs: Int, val shade: String?)\n\n@Moving\ndata class Van(val plate: String, val lastLoad: LampReceipt)\n\n@Moving\ndata class Truck(val plate: String, val towing: VanReceipt)", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "// The same chain in Java, using the generated Kotlin receipts as ordinary types\n@Moving public record Truck(String plate, VanReceipt towing) {}\n// VanReceipt needs LampReceipt, which needs Lamp: three links, one per round"},
-   {"say": "Trace it like a helper. Round 1 offers all three classes: only `Lamp` is valid, so `LampReceipt` is written and `Van` and `Truck` are set aside. Round 2 offers the set-aside pair plus `LampReceipt.kt`: `Van` is valid now, `Truck` still isn't, and the cards processor meets `LampReceipt`. Round 3: `Truck` at last, and `VanReceipt`'s card. Round 4: `TruckReceipt`'s card. Round 5 writes nothing, so it's the last.", "code": "", "lang": ""},
-   {"say": "Now the referee. This is the real log from the lab's processors:",
-    "code": "w: [ksp] [receipts] round 1: wrote [LampReceipt], set aside [Van, Truck]\nw: [ksp] [cards] round 1: wrote cards for []\nw: [ksp] [receipts] round 2: wrote [VanReceipt], set aside [Truck]\nw: [ksp] [cards] round 2: wrote cards for [LampReceipt]\nw: [ksp] [receipts] round 3: wrote [TruckReceipt], set aside []\nw: [ksp] [cards] round 3: wrote cards for [VanReceipt]\nw: [ksp] [receipts] round 4: wrote [], set aside []\nw: [ksp] [cards] round 4: wrote cards for [TruckReceipt]\nw: [ksp] [receipts] round 5: wrote [], set aside []\nw: [ksp] [cards] round 5: wrote cards for []\nw: [ksp] [receipts] finish() after 5 rounds", "lang": "text"},
-   {"say": "Read the shape, not just the numbers. Each link in a chain of generated types costs one round, and the cards trail one round behind the receipts they describe. The last round always writes nothing, because that is how KSP knows to stop. Each round also means a fresh Resolver and another `validate()` pass over everything set aside, which is why a processor should validate only what its output needs.", "code": "", "lang": ""}
+   {"say": "The text of the demo has three classes with `@Moving`. `Truck` needs `VanReceipt`, and `Van` needs `LampReceipt`. Write the round of each receipt before you read on.",
+    "code": "@Moving data class Lamp(val name: String, val bulbs: Int, val shade: String?)\n@Moving data class Van(val plate: String, val lastLoad: LampReceipt)\n@Moving data class Truck(val plate: String, val towing: VanReceipt)", "lang": "kotlin",
+    "alt_lang": "java", "alt_code": "@Moving record Lamp(String name, int bulbs, String shade) {}\n@Moving record Van(String plate, LampReceipt lastLoad) {}\n@Moving record Truck(String plate, VanReceipt towing) {}"},
+   {"say": "Round 1: only `Lamp` is valid. Round 2: `LampReceipt` exists, so `Van` is valid, and `Truck` waits again. Round 3: `VanReceipt` exists, so `Truck` is valid. The answer is 1, 2 and 3: one round for each link of the chain.", "code": "", "lang": ""},
+   {"say": "Each card comes one round after its receipt. So the last card comes in round 4, and round 5 is the empty one. The log of the demo agrees.",
+    "code": "[receipts] round 1: wrote [LampReceipt], set aside [Van, Truck]\n[receipts] round 2: wrote [VanReceipt], set aside [Truck]\n[receipts] round 3: wrote [TruckReceipt], set aside []\n[cards] round 4: wrote cards for [TruckReceipt]\n[cards] round 5: wrote cards for []", "lang": "text"},
+   {"say": "Now the usual error: `Van` has no `@Moving`. `Van` needs no receipt, so nobody writes `VanReceipt`, and `Truck` waits to the end. The check in `finish()` then names `Truck` and the missing `VanReceipt`.", "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "Receipts over several rounds, and a check in finish()",
+  "title": "Receipts over more than one round",
   "minutes": 15,
-  "files": [f"{LAB}/main/kotlin/workbench/ksp/l06/ReceiptProcessor.kt", f"{LAB}/main/kotlin/workbench/ksp/l06/InventoryProcessor.kt", f"{LAB}/test/kotlin/workbench/ksp/l06/RoundsTest.kt", f"{APP}/kotlin/workbench/ksp/app/l06/MoveMate.kt"],
+  "files": ["labs/ksp/src/main/kotlin/workbench/ksp/l06/ReceiptProcessor.kt", "labs/ksp/src/test/kotlin/workbench/ksp/l06/RoundsTest.kt"],
   "run": "./gradlew :ksp:test --tests 'workbench.ksp.l06.*'",
   "steps": [
-   "Run the tests in `labs/ksp/src/test/kotlin/workbench/ksp/l06/RoundsTest.kt`. Four fail, with `KSP generated no movemate/LampReceipt.kt` and `l06 not done yet: processReceipts: ...`. One passes from the start: it proves what KSP 2.3.14 itself does with a symbol that stays set aside, which is nothing.",
-   "Read the given code in `labs/ksp/src/main/kotlin/workbench/ksp/l06/`: `InventoryProcessor.kt` (lesson 2's card processor, with a round log and the guard), and in `ReceiptProcessor.kt` the fields `round` and `waiting`, `check`, `receiptFile`, `missingTypes` and `rounds`.",
-   "Find: in `processReceipts`, count the round, then ask the Resolver for the `@Moving` symbols.",
-   "Check: split them with `partition { it.validate(apiFeatures = apiFeatures) }`, and call the given `check` on each valid one.",
-   "Read and Write: `receiptFile(cls).writeTo(codeGenerator, aggregating = false)` for each symbol that passed, collecting `file.name` for the log. Store the set-aside symbols in `waiting`, log the round with the exact line from the KDoc, and return them.",
-   "Then the end of the build: write `reportLeftovers`, which `finish()` calls. Log `[receipts] finish() after ...` with `rounds(round)`, then call `logger.error` on each symbol still in `waiting`, with the message from the KDoc.",
-   "Prove: run the tests until all five pass. Then run `./gradlew :ksp:app:kspL06Kotlin -Pmine=l06`, compare your round log with this lesson's, and open `labs/ksp/app/build/generated/ksp/l06/kotlin/workbench/ksp/app/l06/VanReceipt.kt`.",
-   "From memory: do the drill below without looking at your code."
+   "Run the tests from the `labs` folder. Four of the 5 fail with `l06 not done yet`. The fifth one shows what KSP does alone, so it passes.",
+   "Read `ReceiptProcessor.kt`. The fields `round` and `waiting`, the check and the code for KotlinPoet are ready for you.",
+   "Write `processReceipts`: count, find, split with `validate`, write and log. Store the classes that wait in `waiting`, and return them. Then 3 tests pass.",
+   "Write `reportLeftovers`: one line in the log, and then one error for each class in `waiting`. The exact texts are in the comment above it.",
+   "Run the tests until all 5 pass. Then run `./gradlew :ksp:app:kspL06Kotlin -Pmine=l06 --rerun`, and compare your nine lines with part 1 and part 2."
   ],
   "hints": [
-   "The log line relies on Kotlin's list printing: `\"[receipts] round $round: wrote $written, set aside ${later.map(::nameOf)}\"` prints `[LampReceipt]` and `[Van]`.",
-   "If the round test shows `set aside [Van]` in every round, you're returning all the symbols, or setting `waiting` before the split. Return only the ones `validate` rejected.",
-   "If round 2 crashes with `Error type '<ERROR TYPE: LampReceipt>'`, a symbol reached `receiptFile` without passing `validate`.",
-   "In `reportLeftovers`, the symbols in `waiting` still carry their location: pass each one as the second argument of `logger.error`, and the test finds `Trailer.kt:9`."
+   "Kotlin prints a list as `[LampReceipt]`, so `$written` and `${later.map(::nameOf)}` give the format of the log.",
+   "If round 2 stops with `Error type '<ERROR TYPE: LampReceipt>'`, you write a receipt for a class that is not valid.",
+   "`-Pmine=l06` uses your processor in the real build. Without it, the build uses the solution."
   ],
-  "done_when": "All five tests in `RoundsTest` pass, and the real build with `-Pmine=l06` prints the same nine round lines as this lesson."
+  "done_when": "All 5 tests in `RoundsTest` pass, and the real build prints the same nine lines."
  },
  "drill": {
-  "title": "A round and its last check, from memory",
+  "title": "Wait and report, from memory",
   "minutes": 5,
-  "prompt": "Close this page. Write a KSP processor's `process()` that counts rounds, sets aside every symbol that isn't valid yet and remembers them, and a `finish()` that reports each symbol still set aside with `logger.error` on the symbol. Then write the javac version, with `processingOver()`. What does each one do about symbols it can't handle yet?",
-  "answer": {"lang": "kotlin", "src": "private var round = 0\nprivate var waiting: List<KSAnnotated> = emptyList()\n\noverride fun process(resolver: Resolver): List<KSAnnotated> {\n    round++\n    val (ready, later) = resolver.getSymbolsWithAnnotation(\"workbench.ksp.annotations.Moving\").toList()\n        .partition { it.validate(apiFeatures = apiFeatures) }\n    ready.forEach(::write)\n    waiting = later\n    return later                 // KSP offers these again next round\n}\n\noverride fun finish() {\n    for (symbol in waiting) logger.error(\"still set aside after $round rounds\", symbol)\n}",
-             "alt": {"lang": "java", "title": "javac", "src": "private final Set<String> waiting = new LinkedHashSet<>();\n\n@Override\npublic boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {\n    List<TypeElement> candidates = new ArrayList<>();\n    for (Element e : roundEnv.getElementsAnnotatedWith(Moving.class)) candidates.add((TypeElement) e);\n    for (String name : waiting) candidates.add(processingEnv.getElementUtils().getTypeElement(name));\n    waiting.clear();\n    for (TypeElement type : candidates) {\n        if (hasErrorTypes(type)) waiting.add(type.getQualifiedName().toString());   // keep the name\n        else write(type);\n    }\n    if (roundEnv.processingOver()) {\n        for (String name : waiting) {\n            processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, \"still waiting\",\n                    processingEnv.getElementUtils().getTypeElement(name));\n        }\n    }\n    return false;\n}"}}
+  "prompt": "Close this page. Write `process()` and `finish()` of a processor that defers each class that is not valid, and reports each class that still waits at the end. Then write the javac version of the two parts.",
+  "answer": {"lang": "kotlin",
+   "src": "private var waiting: List<KSAnnotated> = emptyList()\n\noverride fun process(resolver: Resolver): List<KSAnnotated> {\n    val (ready, later) = resolver.getSymbolsWithAnnotation(\"workbench.ksp.annotations.Moving\").toList()\n        .partition { it.validate(apiFeatures = apiFeatures) }\n    ready.forEach(::write)\n    waiting = later\n    return later                       // KSP gives these back in the next round\n}\n\noverride fun finish() {\n    for (symbol in waiting) logger.error(\"no receipt: a type is missing\", symbol)\n}",
+   "alt": {"lang": "java", "src": "private final Set<String> waiting = new LinkedHashSet<>();\n\n@Override\npublic boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {\n    Elements elements = processingEnv.getElementUtils();\n    List<TypeElement> all = new ArrayList<>();\n    for (Element e : roundEnv.getElementsAnnotatedWith(Moving.class)) all.add((TypeElement) e);\n    for (String name : waiting) all.add(elements.getTypeElement(name));      // look the names up again\n    waiting.clear();\n    for (TypeElement type : all) {\n        if (hasErrorType(type)) waiting.add(type.getQualifiedName().toString());\n        else write(type);\n    }\n    if (roundEnv.processingOver())                                           // the last round\n        for (String name : waiting)\n            processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, \"no receipt\", elements.getTypeElement(name));\n    return false;\n}"}}
  },
  "recap": [
-  "A round is one pass: KSP calls `process()` on every processor in services-file order, each with a fresh Resolver. A new round starts only if the round before wrote a file, and files written in a round are read in the next one, by every processor.",
-  "KSP creates each processor once, so a field can count the rounds; logging the count with `logger.warn` makes the passes visible. Never keep a Resolver from one round to the next.",
-  "Return from `process()` the symbols that can't be handled yet, those where `validate(apiFeatures = apiFeatures)` is false; KSP offers them again with the next round's new files.",
-  "The set-aside pile is shared: a deferred symbol comes back to every processor, for every annotation it carries, so never write a file twice for one symbol.",
-  "The trap: in KSP 2.3.14, a symbol still set aside at the end gets no error and no warning, although the docs promise one. Check in `finish()` and report it with `logger.error` on the symbol.",
-  "The limit: every round costs a new Resolver and new validation, a file written in `finish()` is compiled but never processed, and no round shows a processor any function bodies."
+  "A round is one pass over all processors. A file from one round is visible in the next one.",
+  "KSP starts a new round only if the last one wrote a file. So the last round is empty.",
+  "If a type is missing, return the class from `process()`. KSP gives it back in the next round.",
+  "A class that waits comes back to each processor, so write each file only one time.",
+  "KSP 2.3.14 says nothing about a class that still waits at the end. Report it in `finish()`.",
+  "No round reads a file from `finish()`. After an error, KSP calls `onError()` in place of `finish()`."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "In a build, the last file any processor writes is `TruckReceiptInventoryCard.kt`, in round 4. How many rounds run in total?",
-   "options": ["4: the round that wrote the last file is the last round", "5: round 5 runs because round 4 wrote a file, finds nothing to do, and ends the loop", "As many as there are annotated classes", "Until every symbol has been set aside at least once"],
-   "answer": 1, "why": "KSP starts a new round whenever the previous one wrote at least one file, so round 4's card triggers round 5. Round 5 writes nothing, and only then does KSP stop and call `finish()`. The lab's log shows the same shape: the last line before `finish()` is always a round that wrote nothing."},
-  {"q": "The receipt processor sets aside `Van`, which carries `@Moving` and `@Inventory`. In round 2, what does the card processor get from `getSymbolsWithAnnotation(\"workbench.ksp.annotations.Inventory\")`?",
-   "options": ["Only `LampReceipt`, from the new file", "Nothing: the card processor deferred nothing", "`LampReceipt` and `Van`: set-aside symbols return to every processor, for every annotation they carry", "Only `Van`, because deferred symbols come first"],
-   "answer": 2, "why": "KSP keeps one pool of set-aside symbols and merges it into every processor's lookup. So `Van` comes back to the card processor even though the receipt processor set it aside, and a card processor without a guard writes `VanInventoryCard.kt` a second time and fails with `FileAlreadyExistsException`."},
-  {"q": "A processor returns the same perfectly valid symbol from every `process()` call and never reports anything. What does KSP 2.3.14 do at the end?",
-   "options": ["Logs an error for that processor, as the docs say", "Logs a warning and passes the build", "Keeps starting rounds until a timeout", "Nothing: no file was written, so the loop stops, `finish()` runs, the symbol is dropped, and the build passes"],
-   "answer": 3, "why": "A round that writes no file ends processing, whatever is still set aside. KSP's docs say it logs an error for each processor with deferred symbols left; 2.3.14 has no code that does, and the lab's test shows exit code `OK` with no error. That's why the lab's processor checks `waiting` in `finish()` itself."},
-  {"q": "Where should a processor report the symbols that are still set aside when processing ends?",
-   "options": ["In `finish()`, which KSP calls once after the last round", "In `process()`, when it notices that this is the last round", "In `onError()`, which KSP calls when processing ends", "In the provider's `create()`"],
-   "answer": 0, "why": "`process()` can't know a round is the last one: KSP decides that only after the round, when it sees no new files. `finish()` runs exactly once afterwards, and an error logged there still fails the build. `onError()` runs only after an error was already logged, and `create()` runs before the first round."},
-  {"q": "From lesson 5: the receipt processor skips `validate()` and calls KotlinPoet's `toTypeName()` on `Van`'s property `lastLoad: LampReceipt` in round 1. What happens?",
-   "options": ["KotlinPoet writes `LampReceipt` anyway, and the build passes", "The processor throws `IllegalArgumentException: Error type '<ERROR TYPE: LampReceipt>' is not resolvable in the current round of processing.`, and KSP stops with an internal error", "KSP sets `Van` aside by itself", "The compiler reports `Unresolved reference 'LampReceipt'`"],
-   "answer": 1, "why": "In round 1, `LampReceipt` is an error type, because it is only being written in this round. `toTypeName()` refuses error types and throws, which ends processing at once, as lesson 5's crash did. KSP never sets symbols aside by itself: a processor must check with `validate()` and return the symbol, and then `Van` is written in round 2.",
+  {"q": "The last generated file of a build comes in round 4. How many rounds does the build have?",
+   "options": ["4, because round 4 wrote the last file", "5, because KSP needs an empty round to stop", "One for each annotated class", "One for each processor"], "answer": 1,
+   "why": "Round 4 wrote a file, so KSP starts round 5. Round 5 writes nothing, and KSP calls `finish()`. In the lab, three annotated classes need four rounds."},
+  {"q": "The receipt processor returns `Van`. `Van` has `@Moving` and `@Inventory`. What does the card processor get in round 2?",
+   "options": ["Only `LampReceipt`, the class of the new file", "`LampReceipt` and `Van`", "Nothing, because it returned no class", "Only `Van`, because waiting classes come first"], "answer": 1,
+   "why": "KSP has one list of waiting classes for all processors. `Van` comes back for each annotation that it has. A card processor with no check then writes the same file again, and KSP stops with `FileAlreadyExistsException`."},
+  {"q": "A processor returns the same correct class in each round, and it writes nothing. What does KSP 2.3.14 do?",
+   "options": ["It logs an error, as the documentation says", "It starts new rounds until the memory is full", "It throws an exception in round 2", "It stops, and the build is green"], "answer": 3,
+   "why": "A round with no new file is the last one, also if classes wait. The test of the lab has this processor: the result is `OK`, with no error line. So your own code must report the classes."},
+  {"q": "Your processor writes a class with `@Inventory` in `finish()`. What occurs?",
+   "options": ["KSP starts one more round for it", "KSP stops with an error", "It is compiled, and it gets no card", "It is written, but the compiler ignores it"], "answer": 2,
+   "why": "`finish()` comes after the last round, so no processor reads the file. In `LastRoundDemo`, the class `Late` is compiled and has no card. Write such a file in a round."},
+  {"q": "In round 1, a processor calls `toTypeName()` for the type of `lastLoad`, which is `LampReceipt`. It did not call `validate()`. What occurs?",
+   "options": ["KSP defers the class for you", "KotlinPoet writes the name `LampReceipt`", "`toTypeName()` throws an exception, and KSP stops", "The property is left out of the receipt"], "answer": 2,
+   "why": "`LampReceipt` is an error type in round 1. `toTypeName()` does not accept it: `Error type '<ERROR TYPE: LampReceipt>' is not resolvable in the current round of processing.` KSP does not defer a class by itself.",
    "from": "ksp-05"}
  ],
  "flashcards": [
-  {"front": "When does KSP start another round?", "back": "When the round that just ended wrote at least one file. A round that writes nothing ends processing."},
-  {"front": "In round 2, what does `getSymbolsWithAnnotation` return?", "back": "Symbols from the files written in round 1, plus the symbols set aside in round 1, by any processor."},
-  {"front": "Can a processor keep state from one round to the next?", "back": "Yes, in fields: KSP creates each processor once. But never keep the Resolver; each round brings a new one."},
-  {"front": "What does KSP 2.3.14 report about symbols still set aside at the end?", "back": "Nothing: no error, no warning. The docs say it logs an error; check in `finish()` yourself."},
-  {"front": "`finish()` or `onError()`: which runs when?", "back": "Exactly one runs, once, after the last round: `onError()` if an error was logged, otherwise `finish()`. A thrown exception skips both."},
-  {"front": "Why can a symbol set aside by processor A crash processor B?", "back": "The set-aside pile is shared: the symbol returns to B for every annotation it carries, and B may write the same file twice (`FileAlreadyExistsException`)."},
-  {"front": "What is javac's counterpart of KSP's `finish()`?", "back": "The final round, in which `RoundEnvironment.processingOver()` returns true."}
+  {"front": "When does KSP start a new round?", "back": "When the last round wrote at least one file. A text file counts too."},
+  {"front": "What does `getSymbolsWithAnnotation` give in round 2?", "back": "The classes of the files from round 1, and the classes that a processor returned in round 1."},
+  {"front": "How do you defer a class?", "back": "Return it from `process()`. KSP gives it back in the next round."},
+  {"front": "What does KSP 2.3.14 say about a class that still waits at the end?", "back": "Nothing. Report it in `finish()` with `logger.error`."},
+  {"front": "When does KSP call `onError()`?", "back": "At the end, in place of `finish()`, if somebody logged an error. After an exception it called neither in our run."},
+  {"front": "Why can a class come to your processor two times?", "back": "A processor returned it, and this can be a different processor. The list of waiting classes is for all."},
+  {"front": "What does javac have in place of `finish()`?", "back": "An extra last round in which `roundEnv.processingOver()` is `true`."}
  ],
  "terms": [
-  {"term": "Round", "plain": "One pass in which KSP calls `process()` on every processor; files written in it are read in the next round."},
-  {"term": "Resolver", "plain": "The object a processor asks for symbols; KSP gives it a new one each round."},
-  {"term": "Deferral", "plain": "Returning a symbol from `process()` so that KSP offers it again in the next round."},
-  {"term": "Error type", "plain": "A type the compiler can't resolve yet, shown by KSP as `<ERROR TYPE: LampReceipt>`."},
-  {"term": "finish()", "plain": "The method KSP calls on every processor once, after the last round, when no error was logged."},
-  {"term": "processingOver()", "plain": "javac's signal, on `RoundEnvironment`, that this is the final round of annotation processing."}
+  {"term": "Round", "plain": "One pass in which KSP calls `process()` on each processor. The next round reads the files that it wrote."},
+  {"term": "Resolver", "plain": "The object that gives you the classes and their types. Each round has a new one."},
+  {"term": "Deferral", "plain": "To return a class from `process()`, so that KSP gives it back in the next round."},
+  {"term": "Error type", "plain": "What KSP gives you for a type that it cannot find. Possibly the type comes in a later round."},
+  {"term": "finish()", "plain": "The function that KSP calls one time after the last round, if nobody logged an error."},
+  {"term": "processingOver()", "plain": "In javac, the function that says that this is the last round."}
  ],
  "explain_back": {
-  "prompt": "A teammate says: \"My processor returns the classes it can't handle yet from `process()`, so KSP will tell me if one is never handled.\" Explain what really happens in KSP 2.3.14, using rounds, and what you'd add to the processor.",
-  "answer": "Returning a symbol from `process()` sets it aside: KSP offers it again in the next round, together with the symbols from the files written in this round, and it offers it to every processor. A new round starts only if the round before wrote a file. When a round writes nothing, KSP stops, calls `finish()` on every processor, and simply drops whatever is still set aside. The docs say KSP logs an error for that, but 2.3.14 has no such code: the build passes and the file for that class is just missing. Sometimes the compiler trips over the missing type later, but it can't say why it's missing. So I'd keep the last round's set-aside list in a field and, in `finish()`, call `logger.error` on each symbol still in it, with a message that says which generated file was never written and which type it was waiting for. An error in `finish()` still fails the build, on the right file and line."
+  "prompt": "A person on your team says: \"My processor returns the classes that it cannot read yet. If one of them is never ready, KSP will tell me.\" Explain what occurs in KSP 2.3.14, and what you add to the processor.",
+  "answer": "A class that you return comes back in the next round, with the classes of the new files. KSP starts a new round only if the last one wrote a file. When a round writes nothing, KSP stops, and it forgets the classes that still wait. The documentation promises an error, but in our test the build was green. So we keep the last list in a field, and in finish we call logger.error for each class in it. The message says which file is missing and which type the class needed. Such an error makes the build fail, at the correct line."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Processors run in the order the services file lists them: swap two lines, and the order swaps in every round. KSP's docs make no promise about order, though, and across several jars it depends on the classpath, so write processors that don't care who runs first.\n\nIn round 1, `resolver.getNewFiles()` returns the source files themselves, not an empty list. On an incremental build, a later lesson's subject, it returns only the files KSP decided to reprocess, and `getSymbolsWithAnnotation` likewise offers only symbols from those files. A processor that expects to see every annotated class in round 1 will be surprised on the second build.\n\nFiles are parsed for the next round only if they are Kotlin or Java. A processor can also write other files, such as a text resource with `createNewFile(..., extensionName = \"txt\")`, and those don't start a new round's processing of their own content. Everything a processor writes in `finish()` is still compiled and packed, but no round reads it, so its annotations are never seen.\n\n`getSymbolsWithAnnotation(name, inDepth = true)` also finds annotated declarations nested inside function bodies, such as a local class, at a higher cost. The notes on what a round offers apply to it in the same way."
+  "minutes": 4,
+  "body": "Round 1 has one more surprise on a second build. When you change one file, KSP gives your processor only a part of the classes in round 1. A processor that counts all classes then counts too few. The lesson on incremental builds shows this.\n\nA second subject is the order of the processors. We changed the two lines in the services file. The log then had the card processor first in each round, and each file came in the same round as before. The documentation makes no promise about the order, so a good processor gives the same result in each order.\n\nThe third subject is the size of a check. `validate()` looks at the full declaration of a class: its properties, its functions and its parent. So a class can wait for a type that your output does not need. You can give `validate` a function that leaves some parts out. Then the class is ready earlier, but an error type in a part that you left out is your problem. The lab does not do this."
  },
  "sources": [
-  {"title": "Multiple round processing (KSP docs)", "url": "https://kotlinlang.org/docs/ksp-multi-round.html"},
-  {"title": "Java annotation processing to KSP reference (Kotlin docs)", "url": "https://kotlinlang.org/docs/ksp-reference.html"},
-  {"title": "RoundEnvironment (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/RoundEnvironment.html"},
-  {"title": "Filer (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Filer.html"}
+  {"title": "Multiple round processing (KSP documentation)", "url": MULTI},
+  {"title": "RoundEnvironment (Java SE 25 API)", "url": RENV},
+  {"title": "Filer (Java SE 25 API)", "url": FILER}
  ]
 }
-out = ROOT / "content/lessons/ksp-06.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 6)
