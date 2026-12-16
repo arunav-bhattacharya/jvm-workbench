@@ -591,6 +591,9 @@ L = {
   {"title": "Java Concurrency in Practice, Goetz et al., section 6.2.5 (delayed and periodic tasks)", "url": "https://jcip.net/"}
  ]
 }
+# the stage: the lesson in five steps, at the top of the page (brief/gen/exec05_stage.py)
+from exec05_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/exec-05.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

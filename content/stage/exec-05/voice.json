@@ -1,0 +1,487 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.36,
+   "sha": "57c67ef488",
+   "take": "1263404:1797383668",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.68,
+     "s": [
+      [
+       0.5,
+       2.43
+      ],
+      [
+       3.48,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 6.93,
+     "d": 6.27,
+     "s": [
+      [
+       6.93,
+       3.0
+      ],
+      [
+       10.48,
+       2.72
+      ]
+     ]
+    },
+    {
+     "t": 13.95,
+     "d": 5.97,
+     "s": [
+      [
+       13.95,
+       5.97
+      ]
+     ]
+    },
+    {
+     "t": 20.67,
+     "d": 5.16,
+     "s": [
+      [
+       20.67,
+       3.29
+      ],
+      [
+       24.51,
+       1.32
+      ]
+     ]
+    },
+    {
+     "t": 26.58,
+     "d": 4.48,
+     "s": [
+      [
+       26.58,
+       2.13
+      ],
+      [
+       29.45,
+       1.6
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You look after a lighthouse, and the fog is thick.",
+     "The ships hear your horn, and stay away from the rocks."
+    ],
+    [
+     "Henry is the keeper: in the code, a thread.",
+     "A food boat comes one time: that is schedule."
+    ],
+    [
+     "For the horn, Henry looks at the clock, and starts a signal each hundred milliseconds: that is a fixed rate."
+    ],
+    [
+     "After he cleans the lamp, he rests, and cleans again.",
+     "That is a fixed delay."
+    ],
+    [
+     "On a quiet night, the two rules look the same.",
+     "Then one signal is too long."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.39,
+   "sha": "835a0482ad",
+   "take": "1225004:1797383683",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.07,
+     "s": [
+      [
+       0.5,
+       4.69
+      ],
+      [
+       5.74,
+       1.83
+      ]
+     ]
+    },
+    {
+     "t": 8.32,
+     "d": 5.69,
+     "s": [
+      [
+       8.32,
+       1.35
+      ],
+      [
+       10.42,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 14.76,
+     "d": 2.06,
+     "s": [
+      [
+       14.76,
+       2.06
+      ]
+     ]
+    },
+    {
+     "t": 17.57,
+     "d": 5.84,
+     "s": [
+      [
+       17.57,
+       2.02
+      ],
+      [
+       20.14,
+       3.26
+      ]
+     ]
+    },
+    {
+     "t": 24.16,
+     "d": 6.93,
+     "s": [
+      [
+       24.16,
+       2.63
+      ],
+      [
+       27.54,
+       3.56
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Signal two takes two hundred fifty milliseconds, and Henry must wait for its end.",
+     "Two more signals become late."
+    ],
+    [
+     "Henry goes by the clock.",
+     "So he gives signals three and four only fifteen milliseconds apart."
+    ],
+    [
+     "Signal five is on time again."
+    ],
+    [
+     "With the other rule, Henry rests first.",
+     "No signal comes early, but each later signal moves."
+    ],
+    [
+     "A ship needs the clock, so you keep the fixed rate.",
+     "But a slow horn is not the worst: a horn can also break."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 34.76,
+   "sha": "0532422b2a",
+   "take": "1370924:1797383699",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.9,
+     "s": [
+      [
+       0.5,
+       3.66
+      ],
+      [
+       4.71,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 8.15,
+     "d": 6.85,
+     "s": [
+      [
+       8.15,
+       3.85
+      ],
+      [
+       12.55,
+       2.45
+      ]
+     ]
+    },
+    {
+     "t": 15.75,
+     "d": 6.03,
+     "s": [
+      [
+       15.75,
+       4.25
+      ],
+      [
+       20.55,
+       1.23
+      ]
+     ]
+    },
+    {
+     "t": 22.53,
+     "d": 5.78,
+     "s": [
+      [
+       22.53,
+       3.42
+      ],
+      [
+       26.5,
+       1.81
+      ]
+     ]
+    },
+    {
+     "t": 29.06,
+     "d": 4.4,
+     "s": [
+      [
+       29.06,
+       0.81
+      ],
+      [
+       30.81,
+       2.65
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The next night, signal three fails with an exception.",
+     "Henry puts the note in his pocket, and goes to bed."
+    ],
+    [
+     "In one second, the ships hear three signals, and not ten.",
+     "You open the log book, and it is empty."
+    ],
+    [
+     "That is the rule of the scheduler: a task that throws never runs again.",
+     "And nobody tells you."
+    ],
+    [
+     "So you tell Henry: write the failure in the book, and go on.",
+     "That is a catch in the task."
+    ],
+    [
+     "It works.",
+     "But one night later, the horn is silent again."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 35.72,
+   "sha": "2358a81476",
+   "take": "1420844:1797383720",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.82,
+     "s": [
+      [
+       0.5,
+       1.8
+      ],
+      [
+       2.85,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 7.07,
+     "d": 6.5,
+     "s": [
+      [
+       7.07,
+       1.38
+      ],
+      [
+       9.21,
+       4.37
+      ]
+     ]
+    },
+    {
+     "t": 14.33,
+     "d": 8.55,
+     "s": [
+      [
+       14.33,
+       2.56
+      ],
+      [
+       17.44,
+       5.43
+      ]
+     ]
+    },
+    {
+     "t": 23.62,
+     "d": 6.19,
+     "s": [
+      [
+       23.62,
+       2.38
+      ],
+      [
+       26.75,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 30.57,
+     "d": 3.85,
+     "s": [
+      [
+       30.57,
+       1.43
+      ],
+      [
+       32.55,
+       1.87
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "This time, nothing is broken.",
+     "Henry sits at his desk, and writes a long report."
+    ],
+    [
+     "Henry is one thread.",
+     "The ship hears nothing for half a second, and then five signals at the same time."
+    ],
+    [
+     "So you hire Molly, a second thread.",
+     "Henry writes, Molly gives the signals, and the longest silence is about a hundred milliseconds."
+    ],
+    [
+     "But two long reports hold two keepers.",
+     "So Molly gets only the horn: a scheduler of its own."
+    ],
+    [
+     "Now the horn is safe.",
+     "And one morning, the fog is gone."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 28.01,
+   "sha": "7ef3284dfb",
+   "take": "1105964:1797383738",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.82,
+     "s": [
+      [
+       0.5,
+       2.84
+      ],
+      [
+       3.89,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 8.07,
+     "d": 6.13,
+     "s": [
+      [
+       8.07,
+       2.87
+      ],
+      [
+       11.5,
+       2.71
+      ]
+     ]
+    },
+    {
+     "t": 14.96,
+     "d": 3.41,
+     "s": [
+      [
+       14.96,
+       3.41
+      ]
+     ]
+    },
+    {
+     "t": 19.12,
+     "d": 4.17,
+     "s": [
+      [
+       19.12,
+       4.17
+      ]
+     ]
+    },
+    {
+     "t": 24.04,
+     "d": 2.67,
+     "s": [
+      [
+       24.04,
+       2.67
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The ships see the rocks now, so you stop the horn.",
+     "Cancel lets a signal end, and no new one starts."
+    ],
+    [
+     "Then you close the lighthouse for the summer, with shutdown.",
+     "Henry gives no more signals, but he waits for the food boat."
+    ],
+    [
+     "With shutdown now, he goes home at once, and no boat comes."
+    ],
+    [
+     "In the next fog, Molly follows the clock again, and each failure is in the book."
+    ],
+    [
+     "Which repeating task in your code has no catch?"
+    ]
+   ]
+  }
+ ]
+}

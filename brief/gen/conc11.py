@@ -749,6 +749,9 @@ L = {
   {"title": "JEP 506: Scoped Values", "url": "https://openjdk.org/jeps/506"}
  ]
 }
+# the stage: the lesson in seven steps, at the top of the page (brief/gen/conc11_stage.py)
+from conc11_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/conc-11.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
