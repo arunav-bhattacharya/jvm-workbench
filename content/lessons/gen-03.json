@@ -722,7 +722,7 @@
       ]
      },
      {
-      "say": "All your crates are the same wood. Only the labels are different, and one of them says: an apple, or nothing.",
+      "say": "All your crates are the same wood. Only the labels are different, and one says: an apple, or nothing.",
       "mark": [
        "crate",
        "maybe"

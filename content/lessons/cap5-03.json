@@ -800,7 +800,7 @@
       ]
      },
      {
-      "say": "On most days, nobody asks him. So the new plan has only a bell at his tent.",
+      "say": "Most days, nobody asks him. So the new plan has only a bell at his tent.",
       "mark": [
        "guide"
       ],
@@ -813,7 +813,7 @@
       ]
      },
      {
-      "say": "The first team that rings must wait. The second team gets its answer at once, because he is awake.",
+      "say": "The first team that rings must wait. The second team gets its answer at once.",
       "mark": [
        "cyr"
       ],
@@ -943,7 +943,7 @@
     ],
     "beats": [
      {
-      "say": "Three children say: a torch. But each of them means something different.",
+      "say": "Three children say: a torch. But each means something different.",
       "mark": [
        "ade"
       ],
@@ -956,7 +956,7 @@
       ]
      },
      {
-      "say": "One wants it now, and one wants it later, when it is dark. One wants a new torch at each cave.",
+      "say": "One wants it now, one wants it later, when it is dark. One wants a new torch at each cave.",
       "mark": [
        "ade"
       ],

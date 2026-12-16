@@ -70,9 +70,9 @@ STAGE = {
             "beats": [
                 {"say": "A guide with a radio sleeps in his tent. He gets up slowly, and the old plan waits for him at each start.",
                  "mark": ["guide"], "move": [["gg", "slow", 2600]], "notes": [["left", "GpsUnit: ready after 314 ms", "danger"]]},
-                {"say": "On most days, nobody asks him. So the new plan has only a bell at his tent.",
+                {"say": "Most days, nobody asks him. So the new plan has only a bell at his tent.",
                  "mark": ["guide"], "notes": [["right", "Lazy: ready after 11 ms", "mint"]]},
-                {"say": "The first team that rings must wait. The second team gets its answer at once, because he is awake.",
+                {"say": "The first team that rings must wait. The second team gets its answer at once.",
                  "mark": ["cyr"], "move": [["gg", "req", 900], ["gg", "back", 4300, "back"]]},
                 {"say": "In the code, that is `Lazy`. It does not remove the cost, but moves it, and a mistake also comes later.",
                  "voice": "In the code, that is lazy. It does not remove the cost, but moves it, and a mistake also comes later.",
@@ -107,9 +107,9 @@ STAGE = {
             "callout": ["next", "Rule", "The type says what, and the form says when."],
             "show": ["ade", "gate", "cyr", "plan", "guide"],
             "beats": [
-                {"say": "Three children say: a torch. But each of them means something different.",
+                {"say": "Three children say: a torch. But each means something different.",
                  "mark": ["ade"], "move": [["ag", "req", 1500]]},
-                {"say": "One wants it now, and one wants it later, when it is dark. One wants a new torch at each cave.",
+                {"say": "One wants it now, one wants it later, when it is dark. One wants a new torch at each cave.",
                  "mark": ["ade"], "move": [["ag", "back", 600, "back"], ["ag", "back", 2500, "back"], ["ag", "back", 4300, "back"]]},
                 {"say": "What they want is the type, and when they want it is the form. To see if a torch is there, the type is sufficient.",
                  "mark": ["plan"], "notes": [["left", "T, Lazy<T>, () -> T", "plain"]]},

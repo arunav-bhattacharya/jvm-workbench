@@ -57,7 +57,7 @@ STAGE = {
             "beats": [
                 {"say": "At night, a pipe broke in your cellar. In the morning, the labels are on the floor, and Oswald sighs.",
                  "mark": ["oswald", "crate"]},
-                {"say": "Upstairs, Celia waits for apples, because she bakes a birthday pie. What can he still do with this crate?",
+                {"say": "Upstairs, Celia waits for apples for a birthday pie. What can he still do with this crate?",
                  "mark": ["celia"], "move": [["cc", "ping", 900, "back"]]},
                 {"say": "He can take one thing out and look at it, he can count, and he can empty the crate.",
                  "mark": ["crate"], "notes": [["left", "emptied 2 names and 3 weights", "mint"]]},
@@ -111,7 +111,7 @@ STAGE = {
             "show": ["oswald", "crate", "guard", "celia", "old"],
             "set": {"crate": {"label": "names", "tone": "green", "goods": ["apple"]}},
             "beats": [
-                {"say": "Behind the stairs is an old box. It never had a label, and the guard does not even look up.",
+                {"say": "Behind the stairs is an old box. It never had a label, and the guard does not look up.",
                  "mark": ["old", "guard"], "set": {"guard": {"state": "open"}}},
                 {"say": "Somebody empties it into a good crate, with a hammer in it. Nobody hears it.",
                  "mark": ["crate"], "set": {"crate": {"goods": ["apple", "hammer"]}}, "move": [["bc", "kill", 600]], "notes": [["left", "varieties = [Gala, 42]", "sand"]]},

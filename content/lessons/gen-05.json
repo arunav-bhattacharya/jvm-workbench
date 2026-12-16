@@ -719,7 +719,7 @@
       ]
      },
      {
-      "say": "She asks for a box for apples. The yard has only a box for all fruit, and that is even better: it takes her apples too.",
+      "say": "She asks for a box for apples. The yard has only a box for all fruit, and that is better: it takes her apples too.",
       "mark": [
        "bin"
       ],
@@ -893,7 +893,7 @@
       ]
      },
      {
-      "say": "You looked for somebody who does apples. She does each fruit, so she is right for the job.",
+      "say": "You looked for somebody who does apples. She does each fruit, so she is right.",
       "mark": [
        "hope",
        "apples"

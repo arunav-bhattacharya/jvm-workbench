@@ -5,7 +5,7 @@ brief/gen/cap1-01.py reads STAGE and writes it as the key "stage" of the record.
 The story, in seven lines:
   The place       the strong room under your bank, with a wall of boxes and one key on a hook for each box.
   The people      Reggie and Gladys, two clerks who move money between the boxes.
-  The stake       the savings of the town are in the boxes. If the count is wrong tonight, the bank stays closed tomorrow.
+  The stake       the savings of the town are in the boxes. If the count is wrong tonight, the bank stays closed.
   The search      who makes money appear, and who makes it vanish?
   The first fix   a key for each box. Then Reggie and Gladys each hold one key, and they wait for each other.
   The turn        the key with the lower number first, always, and the look into the box only with the key in the hand.
@@ -55,9 +55,9 @@ STAGE = {
             "chips": ["`balance[from] -= cents;`", "Two reads of one balance", "No error, a wrong sum"],
             "show": ["reggie", "wall", "board", "gladys", "slate"],
             "beats": [
-                {"say": "The savings of the town are in these boxes. If tonight's count is wrong, the bank stays closed tomorrow.",
+                {"say": "The savings of the town are in these boxes. If tonight's count is wrong, the bank stays closed.",
                  "mark": ["wall", "board"]},
-                {"say": "Reggie and Gladys move money between the boxes, all day. In the evening, the boxes hold far too much.",
+                {"say": "Reggie and Gladys move money between the boxes, all day. In the evening, the boxes hold too much.",
                  "mark": ["reggie", "gladys"], "set": {"board": {"rows": ["6.1 M"], "torn": True}}, "move": [["rw", "req", 600], ["gw", "req", 1600]],
                  "notes": [["left", "expected 500,000", "plain"], ["right", "run 1: total 6,161,121 cents", "danger"]]},
                 {"say": "Two people read the same number in one box. Each one writes a new number, and one of the two is lost.",

@@ -58,7 +58,7 @@ STAGE = {
             "beats": [
                 {"say": "Lloyd loves apples, but a lemon makes him ill. So he takes only from the crate of apples.",
                  "mark": ["lloyd"], "move": [["cl", "req", 4200]]},
-                {"say": "All your crates are the same wood. Only the labels are different, and one of them says: an apple, or nothing.",
+                {"say": "All your crates are the same wood. Only the labels are different, and one says: an apple, or nothing.",
                  "mark": ["crate", "maybe"]},
                 {"say": "Can you give a full crate to somebody who expects an apple or nothing? Yes, nothing can go wrong.",
                  "mark": ["maybe"], "notes": [["left", "String? = String: compiles", "mint"]]},

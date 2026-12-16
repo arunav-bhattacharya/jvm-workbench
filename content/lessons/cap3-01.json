@@ -738,7 +738,7 @@
     ],
     "beats": [
      {
-      "say": "Kit walks in the forest of your nature park, and he writes notes. A bear is near the tents.",
+      "say": "Kit walks in the forest of your park, and writes notes. A bear is near the tents.",
       "mark": [
        "kit"
       ],
@@ -764,8 +764,8 @@
       ]
      },
      {
-      "say": "The food desk reads a weight of 2.5, and wants a whole number. So it stops the full line.",
-      "voice": "The food desk reads a weight of two point five, and wants a whole number. So it stops the full line.",
+      "say": "The food desk reads a weight of 2.5, and wants a whole number. So it stops the line.",
+      "voice": "The food desk reads a weight of two point five, and wants a whole number. So it stops the line.",
       "mark": [
        "food"
       ],

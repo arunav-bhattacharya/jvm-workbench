@@ -684,14 +684,14 @@
     ],
     "beats": [
      {
-      "say": "The savings of the town are in these boxes. If tonight's count is wrong, the bank stays closed tomorrow.",
+      "say": "The savings of the town are in these boxes. If tonight's count is wrong, the bank stays closed.",
       "mark": [
        "wall",
        "board"
       ]
      },
      {
-      "say": "Reggie and Gladys move money between the boxes, all day. In the evening, the boxes hold far too much.",
+      "say": "Reggie and Gladys move money between the boxes, all day. In the evening, the boxes hold too much.",
       "mark": [
        "reggie",
        "gladys"

@@ -102,7 +102,7 @@ STAGE = {
             "chips": ["`combine(readings, dial)`", "Pairs, or the newest values", "`zip` holds the faster flow"],
             "show": ["air", "screen", "target", "janet", "book"],
             "beats": [
-                {"say": "The air is the work of Janet. A gauge sends the air in the tyre, and a board has the target.",
+                {"say": "The tyre pressure is the work of Janet. A gauge sends the pressure, and a board has the target.",
                  "mark": ["air", "target"], "set": {"target": {"value": "180"}}, "move": [["as", "req", 2200], ["ts", "req", 4300]]},
                 {"say": "Her first screen makes pairs: the first with the first, the second with the second. In the code, that is `zip`.",
                  "voice": "Her first screen makes pairs: the first with the first, the second with the second. In the code, that is zip.",
@@ -110,11 +110,11 @@ STAGE = {
                 {"say": "So the gauge must wait until the board changes. Janet sees two lines, and the tyre gets hard.",
                  "mark": ["air"], "set": {"air": {"value": 0.85}}, "move": [["as", "ping", 900, "back"]],
                  "notes": [["left", "zip: 2 lines, and the gauge waits", "danger"]]},
-                {"say": "A new screen uses the newest value of each side. In the code, that is `combine`, and now she sees six lines.",
-                 "voice": "A new screen uses the newest value of each side. In the code, that is combine, and now she sees six lines.",
+                {"say": "A new screen uses the newest value of each side, and now she sees six lines. In the code, that is the `combine` operator.",
+                 "voice": "A new screen uses the newest value of each side, and now she sees six lines. In the code, that is the combine operator.",
                  "mark": ["screen"], "set": {"screen": {"word": "152 / 180"}}, "move": [["as", "req", 900], ["as", "req", 2400], ["ts", "req", 3600]],
                  "notes": [["right", "combine: 6 lines", "mint"]]},
-                {"say": "But Janet types slowly.", "mark": ["janet"]},
+                {"say": "But Janet is slow at the keyboard.", "mark": ["janet"]},
             ],
         },
         {   # chapter 4, part 4: a slow collector behind combine

@@ -156,11 +156,11 @@ STAGE = {
             "beats": [
                 {"say": "First he takes a photo, so he can go back. Then he puts jam in front, and it looks bad.",
                  "mark": ["photo"], "set": {"shelf": {"jam": True}}, "move": [["ps", "req", 900, "back"]]},
-                {"say": "He clears the shelf, and he looks at the photo. It is empty, because it was only a window to the shelf.",
+                {"say": "He clears the shelf, and looks at the photo. It is empty, because it was only a window to the shelf.",
                  "mark": ["photo"], "set": {"shelf": {"bread": False, "jam": False}}, "notes": [["left", "a shared list: restored: []", "danger"]]},
                 {"say": "In the code, the photo is a memento. If it keeps the same list, each change is also in the photo.",
                  "mark": ["photo"]},
-                {"say": "So copy the list two times: when you save, and when you go back. Now the bread is there.",
+                {"say": "So copy the list when you save, and when you go back. Now the bread is there.",
                  "mark": ["shelf"], "set": {"shelf": {"bread": True}}, "move": [["ps", "back", 900], ["ps", "back", 2500]], "notes": [["right", "copied: [rye bread]", "mint"]]},
                 {"say": "The shelf is good. Who brings the last heavy box?",
                  "mark": ["bri"]},

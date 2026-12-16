@@ -59,7 +59,7 @@ STAGE = {
                  "mark": ["chair"]},
                 {"say": "Vernon has the one chair at the front, only for a quick look. The long work goes to the rooms at the back.",
                  "mark": ["vernon", "rooms"], "move": [["cr", "req", 3800]]},
-                {"say": "Heidi decides, and she opens no mouth. She reads the card: quick, or no word at all.",
+                {"say": "Heidi decides, and opens no mouth. She reads the card: quick, or no word at all.",
                  "mark": ["card", "heidi"]},
                 {"say": "In the code, the card is the return type of your endpoint. A `Uni` stays on the IO thread, and a plain value goes to a worker.",
                  "voice": "In the code, the card is the return type of your endpoint. A Uni stays on the I O thread, and a plain value goes to a worker.",

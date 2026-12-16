@@ -154,7 +154,7 @@ STAGE = {
                  "mark": ["wall"]},
                 {"say": "They found a trick. A thing loses its label, but a lid keeps its print.",
                  "mark": ["card"]},
-                {"say": "So they make a tiny empty box, only for its lid, and read the words from there.",
+                {"say": "So they make an empty box, only for its lid, and read the words from there.",
                  "mark": ["card"], "move": [["cw", "write", 700]], "notes": [["left", "token: java.util.List<java.lang.String>", "mint"]]},
                 {"say": "In the code, two braces make a subclass with no name. Its declaration keeps the type argument, and the token reads it.",
                  "mark": ["card"], "notes": [["right", "in a generic method: java.util.List<T>", "sand"]]},

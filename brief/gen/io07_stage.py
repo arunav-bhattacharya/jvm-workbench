@@ -131,7 +131,7 @@ STAGE = {
             "beats": [
                 {"say": "Then the power fails on one floor, and forty heaters stop. Ten of the crew are free, so thirty guests wait.",
                  "mark": ["wall", "crew"], "notes": [["left", "40 requests, 12 threads: 1,608 ms", "danger"]]},
-                {"say": "But this ship is also a school. Now each long job gets a young helper, and Faye stays at the wall.",
+                {"say": "But this ship is also a school. Now each long job gets a helper, and Faye stays at the wall.",
                  "mark": ["crew"], "set": {"crew": {"people": 6}}, "move": [["rw", "req", 2300], ["rw", "req", 2700], ["rw", "req", 3100]],
                  "notes": [["right", "with virtual threads: 323 ms", "mint"]]},
                 {"say": "In the code, the helpers are virtual threads. The quick jobs stay where they are.",

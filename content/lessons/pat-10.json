@@ -1279,7 +1279,7 @@
       ]
      },
      {
-      "say": "He clears the shelf, and he looks at the photo. It is empty, because it was only a window to the shelf.",
+      "say": "He clears the shelf, and looks at the photo. It is empty, because it was only a window to the shelf.",
       "mark": [
        "photo"
       ],
@@ -1304,7 +1304,7 @@
       ]
      },
      {
-      "say": "So copy the list two times: when you save, and when you go back. Now the bread is there.",
+      "say": "So copy the list when you save, and when you go back. Now the bread is there.",
       "mark": [
        "shelf"
       ],

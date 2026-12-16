@@ -949,7 +949,7 @@
       ]
      },
      {
-      "say": "The others hear a busy tone at once. Louise can ask the vans, and nobody stands and waits.",
+      "say": "The others hear a busy tone at once. Louise can ask the vans, and nobody waits.",
       "mark": [
        "lou"
       ],
@@ -1158,7 +1158,7 @@
       ]
      },
      {
-      "say": "It is the same rule as for the sign at the trees. Look and move with one step, and one person wins.",
+      "say": "It is the rule of the sign at the trees. Look and move with one step, and one person wins.",
       "mark": [
        "fuse"
       ],

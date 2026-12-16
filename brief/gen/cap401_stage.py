@@ -150,7 +150,7 @@ STAGE = {
                  "mark": ["help"], "set": {"help": {"people": 8}}, "move": [["hc", "slow", 500]], "notes": [["left", "constructor ran 1 time", "mint"]]},
                 {"say": "In the code, the box is a cell, with two looks and a volatile field. And with no circle of parts, no two locks wait for each other.",
                  "mark": ["car"]},
-                {"say": "It gets dark. Elton's one generator hums on the field, the lamps go on, and the band plays.",
+                {"say": "Elton's one generator hums on the field, the lamps go on, and the band plays.",
                  "mark": ["stage"], "set": {"stage": {"band": True, "lit": True}}, "move": [["cg", "back", 2000, "back"]]},
                 {"say": "In your code, which shared object is built two times?",
                  "mark": ["gen"]},
