@@ -610,6 +610,9 @@ L = {
   {"title": "StructuredTaskScope (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/StructuredTaskScope.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/vt05_stage.py)
+from vt05_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/vt-05.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

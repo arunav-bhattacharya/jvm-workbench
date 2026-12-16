@@ -636,6 +636,9 @@ L = {
   {"title": "JEP 531: Lazy Constants (Third Preview)", "url": JEP531}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/jmm05_stage.py)
+from jmm05_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/jmm-05.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

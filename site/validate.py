@@ -489,9 +489,9 @@ NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?!\w)")
 
 
 def stage_kinds():
-    """The things that a stage can show: the catalog of site/stage/library.js and of things-jvm.js (an entry with an outline)."""
+    """The things that a stage can show: the catalog of site/stage/library.js and of each things-*.js (an entry with an outline)."""
     kinds = {"Block"}
-    for f in ("library.js", "things-jvm.js"):
+    for f in ("library.js", *sorted(p.name for p in (ROOT / "site/stage").glob("things-*.js"))):
         src = (ROOT / "site/stage" / f).read_text()
         for m in re.finditer(r"\{ name: '(\w+)', geo: '\w+'(, kind: '(\w+)')?", src):
             if m.group(3) != "flat":
@@ -594,7 +594,7 @@ def check_stage(L, r):
     cell = lambda c: isinstance(c, list) and len(c) == 2 and all(isinstance(x, int) for x in c)
     for tid, t in things.items():
         if not isinstance(t, dict) or t.get("kind") not in kinds:
-            r.err(f"stage.things.{tid}: kind must be a thing of site/stage/library.js or things-jvm.js")
+            r.err(f"stage.things.{tid}: kind must be a thing of site/stage/library.js or of a site/stage/things-*.js")
             continue
         if not cell(t.get("at")):
             r.err(f"stage.things.{tid}.at: needs [u, v], cells along the two axes (whole numbers)")

@@ -686,6 +686,9 @@ L = {
   {"title": "Mono Javadoc source: block, fromCallable (reactor-core 3.8.x)", "url": MONO}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/rx06_stage.py)
+from rx06_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/rx-06.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

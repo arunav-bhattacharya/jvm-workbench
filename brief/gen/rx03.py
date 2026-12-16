@@ -554,6 +554,9 @@ L = {
   {"title": "Kotlin docs: asynchronous Flow", "url": "https://kotlinlang.org/docs/flow.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/rx03_stage.py)
+from rx03_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/rx-03.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

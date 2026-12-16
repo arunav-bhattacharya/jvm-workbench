@@ -475,6 +475,9 @@ L = {
   {"title": "Aleksey Shipilev, Close Encounters of The Java Memory Model Kind", "url": "https://shipilev.net/blog/2016/close-encounters-of-jmm-kind/"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/jmm02_stage.py)
+from jmm02_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/jmm-02.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

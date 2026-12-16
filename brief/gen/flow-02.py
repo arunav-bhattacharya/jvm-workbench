@@ -727,6 +727,9 @@ L = {
   {"title": "Asynchronous Flow: exception transparency (Kotlin documentation)", "url": "https://kotlinlang.org/docs/flow.html#exception-transparency"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/flow02_stage.py)
+from flow02_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/flow-02.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

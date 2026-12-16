@@ -493,6 +493,9 @@ L = {
   {"title": "Virtual thread support reference (Quarkus guide)", "url": QUARKUS}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/vt06_stage.py)
+from vt06_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/vt-06.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

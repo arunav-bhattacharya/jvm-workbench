@@ -623,6 +623,9 @@ L = {
   {"title": "JEP 500: Prepare to Make Final Mean Final", "url": "https://openjdk.org/jeps/500"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/jmm04_stage.py)
+from jmm04_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/jmm-04.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

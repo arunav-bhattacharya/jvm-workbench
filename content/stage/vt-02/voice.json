@@ -1,0 +1,492 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.42,
+   "sha": "b63e7c3b94",
+   "take": "1297964:1797392576",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.76,
+     "s": [
+      [
+       0.5,
+       2.36
+      ],
+      [
+       3.41,
+       3.84
+      ]
+     ]
+    },
+    {
+     "t": 8.01,
+     "d": 5.27,
+     "s": [
+      [
+       8.01,
+       2.71
+      ],
+      [
+       11.47,
+       1.81
+      ]
+     ]
+    },
+    {
+     "t": 14.03,
+     "d": 6.41,
+     "s": [
+      [
+       14.03,
+       2.75
+      ],
+      [
+       17.33,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 21.19,
+     "d": 5.94,
+     "s": [
+      [
+       21.19,
+       2.01
+      ],
+      [
+       23.75,
+       3.38
+      ]
+     ]
+    },
+    {
+     "t": 27.88,
+     "d": 4.24,
+     "s": [
+      [
+       27.88,
+       2.37
+      ],
+      [
+       30.8,
+       1.32
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is a full Saturday in your hair salon.",
+     "Stella's sister marries this evening, and Stella wants red hair."
+    ],
+    [
+     "Tess puts the colour on, and now it must soak.",
+     "So Tess helps the next customer."
+    ],
+    [
+     "When she comes back, she does not know where she stopped.",
+     "She washes the hair again, and the colour runs out."
+    ],
+    [
+     "So you give each customer a card.",
+     "It has one line for each step, and a mark where the work stopped."
+    ],
+    [
+     "In the code, the card is a continuation.",
+     "And who reads it next?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.81,
+   "sha": "6625137833",
+   "take": "1336364:1797392611",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.91,
+     "s": [
+      [
+       0.5,
+       2.79
+      ],
+      [
+       3.84,
+       4.56
+      ]
+     ]
+    },
+    {
+     "t": 9.16,
+     "d": 5.84,
+     "s": [
+      [
+       9.16,
+       2.3
+      ],
+      [
+       12.01,
+       2.99
+      ]
+     ]
+    },
+    {
+     "t": 15.75,
+     "d": 5.43,
+     "s": [
+      [
+       15.75,
+       3.2
+      ],
+      [
+       19.5,
+       1.68
+      ]
+     ]
+    },
+    {
+     "t": 21.93,
+     "d": 6.98,
+     "s": [
+      [
+       21.93,
+       4.48
+      ],
+      [
+       26.96,
+       1.95
+      ]
+     ]
+    },
+    {
+     "t": 29.66,
+     "d": 1.85,
+     "s": [
+      [
+       29.66,
+       1.85
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You have two hairdressers and many customers.",
+     "The rule is short: when a colour soaks, put the card down and take another."
+    ],
+    [
+     "So nobody stands next to Stella now.",
+     "Her hair gets red, and that needs no hands."
+    ],
+    [
+     "Her clock rings, and her card goes to the cards that are ready.",
+     "The next free hairdresser takes it."
+    ],
+    [
+     "In the code, a hairdresser is a carrier, and a customer is a virtual thread.",
+     "To take a card is to mount it."
+    ],
+    [
+     "And if the next free one is not Tess?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.11,
+   "sha": "354c3b46fe",
+   "take": "1244204:1797392644",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.75,
+     "s": [
+      [
+       0.5,
+       1.01
+      ],
+      [
+       2.26,
+       3.99
+      ]
+     ]
+    },
+    {
+     "t": 7.0,
+     "d": 5.61,
+     "s": [
+      [
+       7.0,
+       2.93
+      ],
+      [
+       10.48,
+       2.13
+      ]
+     ]
+    },
+    {
+     "t": 13.36,
+     "d": 5.75,
+     "s": [
+      [
+       13.36,
+       3.58
+      ],
+      [
+       17.49,
+       1.62
+      ]
+     ]
+    },
+    {
+     "t": 19.86,
+     "d": 6.06,
+     "s": [
+      [
+       19.86,
+       1.96
+      ],
+      [
+       22.38,
+       3.55
+      ]
+     ]
+    },
+    {
+     "t": 26.68,
+     "d": 4.14,
+     "s": [
+      [
+       26.68,
+       4.14
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is Nadia.",
+     "She reads the card, she finds the mark, and she goes on from that line."
+    ],
+    [
+     "Stella has her eyes shut, and she feels no change.",
+     "It is the same chair and the same card."
+    ],
+    [
+     "But she told Tess, and only Tess, that she wants it short.",
+     "Nadia does not know that."
+    ],
+    [
+     "So write on the card what must stay.",
+     "In the code, a virtual thread does not see the values of its carrier."
+    ],
+    [
+     "Now it is four o'clock, and a customer asks for a very long braid."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.46,
+   "sha": "4e59df4ad0",
+   "take": "1201964:1797392676",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.51,
+     "s": [
+      [
+       0.5,
+       3.0
+      ],
+      [
+       4.05,
+       2.96
+      ]
+     ]
+    },
+    {
+     "t": 7.76,
+     "d": 5.72,
+     "s": [
+      [
+       7.76,
+       2.38
+      ],
+      [
+       10.69,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 14.23,
+     "d": 5.21,
+     "s": [
+      [
+       14.23,
+       2.54
+      ],
+      [
+       17.32,
+       2.12
+      ]
+     ]
+    },
+    {
+     "t": 20.19,
+     "d": 4.58,
+     "s": [
+      [
+       20.19,
+       2.07
+      ],
+      [
+       22.8,
+       1.96
+      ]
+     ]
+    },
+    {
+     "t": 25.51,
+     "d": 4.65,
+     "s": [
+      [
+       25.51,
+       2.33
+      ],
+      [
+       28.4,
+       1.76
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tess eats her lunch, so Nadia is alone.",
+     "And a braid has no pause: her hands are always busy."
+    ],
+    [
+     "Stella's clock rings, and nobody comes.",
+     "The salon has no rule that takes Nadia from a braid."
+    ],
+    [
+     "In the code, the braid is a loop that calculates.",
+     "The scheduler never takes a carrier from it."
+    ],
+    [
+     "A sleep, a queue, a lock or a socket is different.",
+     "There, the hands are free at once."
+    ],
+    [
+     "So Nadia stops after each part of the braid.",
+     "Where are all the cards that wait?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.88,
+   "sha": "251081f8cd",
+   "take": "1132844:1797392706",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.11,
+     "s": [
+      [
+       0.5,
+       1.98
+      ],
+      [
+       3.03,
+       3.58
+      ]
+     ]
+    },
+    {
+     "t": 7.36,
+     "d": 5.55,
+     "s": [
+      [
+       7.36,
+       2.63
+      ],
+      [
+       10.53,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 13.66,
+     "d": 4.54,
+     "s": [
+      [
+       13.66,
+       4.54
+      ]
+     ]
+    },
+    {
+     "t": 18.95,
+     "d": 5.95,
+     "s": [
+      [
+       18.95,
+       3.42
+      ],
+      [
+       22.92,
+       1.98
+      ]
+     ]
+    },
+    {
+     "t": 25.65,
+     "d": 2.93,
+     "s": [
+      [
+       25.65,
+       2.93
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "They are in a cabinet at the wall.",
+     "A card is small, so the cabinet holds thousands of them."
+    ],
+    [
+     "A hairdresser needs a room of her own for the full day.",
+     "A card needs only the lines that are on it."
+    ],
+    [
+     "In the code, the cabinet is the heap, and the lines are the frames of the stack."
+    ],
+    [
+     "Then Tess takes Stella's card, and cuts the hair short, as it says.",
+     "Stella leaves for the wedding in time."
+    ],
+    [
+     "In your own code, which loop never stops to wait?"
+    ]
+   ]
+  }
+ ]
+}

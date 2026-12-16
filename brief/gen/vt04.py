@@ -561,6 +561,9 @@ L = {
   {"title": "Java 21 Virtual Threads: Dude, Where's My Lock? (Netflix Technology Blog)", "url": "https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/vt04_stage.py)
+from vt04_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/vt-04.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

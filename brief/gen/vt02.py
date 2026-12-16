@@ -457,6 +457,9 @@ L = {
   {"title": "Kotlin coroutines design document (KEEP): state machines", "url": "https://github.com/Kotlin/KEEP/blob/master/proposals/coroutines.md"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/vt02_stage.py)
+from vt02_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/vt-02.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

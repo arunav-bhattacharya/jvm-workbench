@@ -543,6 +543,9 @@ L = {
   {"title": "Reactor reference: introduction to reactive programming, with backpressure (source, 3.8.x)", "url": GUIDE}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/rx07_stage.py)
+from rx07_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/rx-07.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

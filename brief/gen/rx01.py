@@ -629,6 +629,9 @@ L = {
   {"title": "Spring Framework reference: WebFlux overview", "url": SPRING}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/rx01_stage.py)
+from rx01_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/rx-01.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

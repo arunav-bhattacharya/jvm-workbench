@@ -294,7 +294,7 @@ ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width
                   for c in range(3) for r in range(3)) + "</svg>")
 
 
-STAGE_JS = ["bundle.js", "library.js", "things-jvm.js", "player.js"]   # site/stage/, in load order
+STAGE_JS = ["bundle.js", "library.js", *sorted(f.name for f in (SITE / "stage").glob("things-*.js")), "player.js"]   # site/stage/, in load order
 
 
 def page(course, mode, data=None):

@@ -658,6 +658,9 @@ L = {
   {"title": "Reactor 3 reference guide", "url": "https://projectreactor.io/docs/core/release/reference/index.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/rx04_stage.py)
+from rx04_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/rx-04.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

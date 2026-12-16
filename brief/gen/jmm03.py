@@ -444,6 +444,9 @@ L = {
   {"title": "Kotlin API: @Volatile", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.concurrent/-volatile/"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/jmm03_stage.py)
+from jmm03_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/jmm-03.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

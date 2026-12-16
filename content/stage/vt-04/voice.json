@@ -1,0 +1,593 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.78,
+   "sha": "1ad93f2e3d",
+   "take": "1201964:1797393390",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.21,
+     "s": [
+      [
+       0.5,
+       3.46
+      ],
+      [
+       4.51,
+       3.2
+      ]
+     ]
+    },
+    {
+     "t": 8.46,
+     "d": 6.95,
+     "s": [
+      [
+       8.46,
+       1.75
+      ],
+      [
+       10.96,
+       4.44
+      ]
+     ]
+    },
+    {
+     "t": 16.15,
+     "d": 4.44,
+     "s": [
+      [
+       16.15,
+       1.3
+      ],
+      [
+       18.2,
+       2.4
+      ]
+     ]
+    },
+    {
+     "t": 21.35,
+     "d": 5.19,
+     "s": [
+      [
+       21.35,
+       3.75
+      ],
+      [
+       25.65,
+       0.88
+      ]
+     ]
+    },
+    {
+     "t": 27.28,
+     "d": 2.2,
+     "s": [
+      [
+       27.28,
+       2.2
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is Sunday, and Hazel is alone in your animal clinic.",
+     "Her rule: when a pet only waits, she takes the next one."
+    ],
+    [
+     "The cat waits for a blood result.",
+     "But the tag of the room hangs on Hazel's coat, and with the tag, nobody can leave."
+    ],
+    [
+     "So she stands there.",
+     "A dog with a hurt paw cries in front of the door."
+    ],
+    [
+     "In the code, Hazel is the carrier, and the tag is the monitor of synchronized.",
+     "She is pinned."
+    ],
+    [
+     "Milo hangs the tag on the cat's collar."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 34.82,
+   "sha": "66cd758d33",
+   "take": "1313324:1797393421",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.25,
+     "s": [
+      [
+       0.5,
+       1.38
+      ],
+      [
+       2.83,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 6.5,
+     "d": 6.19,
+     "s": [
+      [
+       6.5,
+       2.53
+      ],
+      [
+       9.58,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 13.44,
+     "d": 7.4,
+     "s": [
+      [
+       13.44,
+       2.98
+      ],
+      [
+       16.97,
+       3.87
+      ]
+     ]
+    },
+    {
+     "t": 21.59,
+     "d": 5.54,
+     "s": [
+      [
+       21.59,
+       1.84
+      ],
+      [
+       23.98,
+       3.15
+      ]
+     ]
+    },
+    {
+     "t": 27.88,
+     "d": 5.64,
+     "s": [
+      [
+       27.88,
+       3.33
+      ],
+      [
+       31.96,
+       1.56
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now she can go.",
+     "Then the telephone rings: a call from outside."
+    ],
+    [
+     "The other person says: one moment, please.",
+     "Hazel cannot put the call down, or give it to the cat."
+    ],
+    [
+     "In the code, the call is a frame that is not Java.",
+     "The JVM runs a class initializer, or native code calls you."
+    ],
+    [
+     "Java frames can go to the heap.",
+     "Such a frame cannot, so the virtual thread stays."
+    ],
+    [
+     "The fix is short: no slow work during such a call.",
+     "But how do you find all of them?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.67,
+   "sha": "12117d5be4",
+   "take": "1344044:1797393432",
+   "match": 0.952,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.21,
+     "s": [
+      [
+       0.5,
+       3.19
+      ],
+      [
+       4.24,
+       1.47
+      ]
+     ]
+    },
+    {
+     "t": 6.46,
+     "d": 5.06,
+     "s": [
+      [
+       6.46,
+       1.69
+      ],
+      [
+       8.7,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 12.27,
+     "d": 4.22,
+     "s": [
+      [
+       12.27,
+       4.22
+      ]
+     ]
+    },
+    {
+     "t": 17.24,
+     "d": 6.41,
+     "s": [
+      [
+       17.24,
+       4.25
+      ],
+      [
+       22.04,
+       1.61
+      ]
+     ]
+    },
+    {
+     "t": 24.4,
+     "d": 6.98,
+     "s": [
+      [
+       24.4,
+       5.33
+      ],
+      [
+       30.27,
+       1.1
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "In the evening, all say that nothing held her today.",
+     "The dog does not agree."
+    ],
+    [
+     "So Milo hangs up a log.",
+     "He writes a line when Hazel stands still for too long."
+    ],
+    [
+     "Each line has three things: how long, why, and in which room."
+    ],
+    [
+     "In the code, the log is J F R, the recorder in the JVM.",
+     "The line shows your own code."
+    ],
+    [
+     "On a new J D K, the old trace property prints nothing, so do not trust it.",
+     "What else costs time?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.27,
+   "sha": "49a0fb481f",
+   "take": "1228844:1797393447",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.77,
+     "s": [
+      [
+       0.5,
+       2.0
+      ],
+      [
+       3.05,
+       3.22
+      ]
+     ]
+    },
+    {
+     "t": 7.02,
+     "d": 4.58,
+     "s": [
+      [
+       7.02,
+       3.56
+      ],
+      [
+       11.13,
+       0.47
+      ]
+     ]
+    },
+    {
+     "t": 12.36,
+     "d": 5.8,
+     "s": [
+      [
+       12.36,
+       2.42
+      ],
+      [
+       15.33,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 18.91,
+     "d": 6.7,
+     "s": [
+      [
+       18.91,
+       2.93
+      ],
+      [
+       22.39,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 26.35,
+     "d": 4.62,
+     "s": [
+      [
+       26.35,
+       2.21
+      ],
+      [
+       29.31,
+       1.66
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The log has no line for this.",
+     "Milo sees it in the bin: it is full of scales."
+    ],
+    [
+     "In the old clinic, each doctor had her own scales, for years.",
+     "That was clever."
+    ],
+    [
+     "Here, each pet gets its own scales.",
+     "They weigh one cat, and they go into the bin."
+    ],
+    [
+     "In the code, this is a cache in a thread local.",
+     "Each task has a new thread, so it builds a new object."
+    ],
+    [
+     "So use one pair of scales for all.",
+     "Then comes the first operation."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.84,
+   "sha": "b63e9b87e7",
+   "take": "1236524:1797393471",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.9,
+     "s": [
+      [
+       0.5,
+       1.56
+      ],
+      [
+       2.61,
+       4.79
+      ]
+     ]
+    },
+    {
+     "t": 8.15,
+     "d": 7.18,
+     "s": [
+      [
+       8.15,
+       0.88
+      ],
+      [
+       9.78,
+       5.55
+      ]
+     ]
+    },
+    {
+     "t": 16.08,
+     "d": 6.39,
+     "s": [
+      [
+       16.08,
+       3.24
+      ],
+      [
+       19.87,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 23.22,
+     "d": 4.28,
+     "s": [
+      [
+       23.22,
+       1.95
+      ],
+      [
+       25.72,
+       1.78
+      ]
+     ]
+    },
+    {
+     "t": 28.25,
+     "d": 2.3,
+     "s": [
+      [
+       28.25,
+       2.3
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The cat needs an operation.",
+     "You hope that the good rule makes it faster, because it made all other visits so easy."
+    ],
+    [
+     "It does not.",
+     "An operation has no moment to wait, so Hazel's hands are busy from the first minute to the last."
+    ],
+    [
+     "In the code, this is work that only calculates.",
+     "Each calculation needs a core for its full time."
+    ],
+    [
+     "Virtual threads make a wait cheap.",
+     "They do not make a hand faster."
+    ],
+    [
+     "And who looks at the dog during the operation?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 34.57,
+   "sha": "ef0c7a7115",
+   "take": "1390124:1797393502",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.14,
+     "s": [
+      [
+       0.5,
+       1.0
+      ],
+      [
+       2.25,
+       4.39
+      ]
+     ]
+    },
+    {
+     "t": 7.39,
+     "d": 5.45,
+     "s": [
+      [
+       7.39,
+       2.36
+      ],
+      [
+       10.29,
+       2.55
+      ]
+     ]
+    },
+    {
+     "t": 13.59,
+     "d": 7.29,
+     "s": [
+      [
+       13.59,
+       3.3
+      ],
+      [
+       17.44,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 21.63,
+     "d": 5.14,
+     "s": [
+      [
+       21.63,
+       1.19
+      ],
+      [
+       23.57,
+       3.2
+      ]
+     ]
+    },
+    {
+     "t": 27.52,
+     "d": 5.75,
+     "s": [
+      [
+       27.52,
+       5.75
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nobody does.",
+     "No rule takes Hazel away from an operation, so the dog waits until the end."
+    ],
+    [
+     "So the cat goes to the pet hospital.",
+     "It has doctors who do only operations."
+    ],
+    [
+     "In the code, the hospital is a pool of platform threads.",
+     "The virtual thread waits for the result, and the carrier is free."
+    ],
+    [
+     "Hazel helps the dog.",
+     "It takes one minute, and he runs home on four good legs."
+    ],
+    [
+     "In your code, what holds the carrier: a lock, a call from outside, or a long calculation?"
+    ]
+   ]
+  }
+ ]
+}

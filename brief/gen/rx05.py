@@ -724,6 +724,9 @@ L = {
   {"title": "Mono Javadoc source: timeout, retry, defer (reactor-core 3.8.x)", "url": MONO}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/rx05_stage.py)
+from rx05_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/rx-05.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
