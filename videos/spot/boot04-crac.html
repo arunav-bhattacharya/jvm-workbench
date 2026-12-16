@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>boot04-crac: save one warm JVM, and start each copy warm</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A new Java process starts cold, so save a warm one and start each copy from it." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Save one warm JVM, and start each copy warm.">
+<text class="big" x="640" y="316">Save one warm JVM,</text>
+<text class="big" x="640" y="396">and start each copy warm.</text>
+</svg>
+</section>
+
+<section data-say="Each round checks the last digit of twenty thousand parcel numbers, and round one took fourteen milliseconds. The last rounds took about two milliseconds, with the same code. Over three runs, round one took fourteen to thirty-two milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="WarmupDemo, one run: round 1 14.0 ms, round 2 2.6 ms, round 5 1.9 ms, round 10 1.9 ms. Over three runs, round 1 took 14 to 32 ms and the last rounds 1.9 to 4.6 ms.">
+  <text class="title" x="640" y="130">Round 1 took 14 ms, the last rounds about 2</text>
+<g class="part" data-now="1 3">
+  <text class="name" x="240" y="200">Round 1</text>
+  <text class="value end" x="1040" y="200">14.0 ms (14–32 ms)</text>
+  <rect class="shape m-stone" x="240" y="216" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="216" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="290">Round 2</text>
+  <text class="value end" x="1040" y="290">2.6 ms</text>
+  <rect class="shape m-stone" x="240" y="306" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="306" width="146.29" height="40" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="380">Round 5</text>
+  <text class="value end" x="1040" y="380">1.9 ms</text>
+  <rect class="shape m-stone" x="240" y="396" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="396" width="111.43" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="470">Round 10</text>
+  <text class="value end" x="1040" y="470">1.9 ms (1.9–4.6 ms)</text>
+  <rect class="shape m-stone" x="240" y="486" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="486" width="108.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="At the start, the interpreter runs each method and counts the calls. C one, the quick compiler, makes machine code for a hot method. If the method stays hot, C two makes better machine code from what the program did.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Warm-up: the interpreter counts calls, C1 compiles hot methods, C2 compiles them again, better.">
+  <text class="title" x="640" y="130">The JVM gets warm while it runs</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="130.0" y="290" width="260" height="160" rx="12"/>
+  <text class="name mid" x="260.0" y="350">Interpreter</text>
+  <rect class="hl" x="232.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="260.0" y="406">counts calls</text>
+</g>
+<g class="part">
+  <line class="line" x1="398.0" y1="370.0" x2="486.0" y2="370.0"/>
+  <polygon class="head" points="500.0,370.0 482.0,361.0 482.0,379.0"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="510.0" y="290" width="260" height="160" rx="12"/>
+  <text class="name mid" x="640.0" y="350">C1</text>
+  <rect class="hl" x="612.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="406">quick code</text>
+</g>
+<g class="part">
+  <line class="line" x1="778.0" y1="370.0" x2="866.0" y2="370.0"/>
+  <polygon class="head" points="880.0,370.0 862.0,361.0 862.0,379.0"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="890.0" y="290" width="260" height="160" rx="12"/>
+  <text class="name mid" x="1020.0" y="350">C2</text>
+  <rect class="hl" x="992.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1020.0" y="406">better code</text>
+</g>
+</svg>
+</section>
+
+<section data-say="After some real work, the process is warm, with its heap, its classes and its machine code. A checkpoint writes it into a folder on the disk. A restore makes a new process from the folder, and it goes on where the old one stopped.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="A warm JVM, a checkpoint to a folder on the disk, and a restore into a warm copy.">
+  <text class="title" x="640" y="130">A checkpoint saves the warm JVM to disk</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="95" y="290" width="260" height="170" rx="12"/>
+  <text class="name mid" x="225.0" y="350">Warm JVM</text>
+  <rect class="hl" x="197.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="225.0" y="406">heap, classes, code</text>
+</g>
+<g class="part">
+  <line class="line" x1="363" y1="375" x2="486" y2="375"/>
+  <polygon class="head" points="500,375 482,366 482,384"/>
+  <text class="cap" x="431.5" y="359">checkpoint</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-lilac" x="510" y="290" width="260" height="170" rx="12"/>
+  <text class="name mid" x="640.0" y="350">Folder</text>
+  <rect class="hl" x="612.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="406">on the disk</text>
+</g>
+<g class="part">
+  <line class="line" x1="778" y1="375" x2="901" y2="375"/>
+  <polygon class="head" points="915,375 897,366 897,384"/>
+  <text class="cap" x="846.5" y="359">restore</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="925" y="290" width="260" height="170" rx="12"/>
+  <text class="name mid" x="1055.0" y="350">Warm copy</text>
+  <rect class="hl" x="1027.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1055.0" y="406">goes on at once</text>
+</g>
+</svg>
+</section>
+
+<section data-say="With a normal start, Spring Boot needed three thousand eight hundred ninety-eight milliseconds to its first operation. From the folder, it needed thirty-eight milliseconds. These times come from the documentation of the project, not from the test Mac.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Time to the first operation, Spring Boot: normal start 3,898 ms, restore 38 ms. Source: the CRaC project, an early version on a laptop with JDK 14.">
+  <text class="title" x="640" y="130">Spring Boot: 3,898 ms to start, 38 ms to restore</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="230">Normal start</text>
+  <text class="value end" x="1040" y="230">3,898 ms</text>
+  <rect class="shape m-stone" x="240" y="246" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="246" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="340">Restore</text>
+  <text class="value end" x="1040" y="340">38 ms</text>
+  <rect class="shape m-stone" x="240" y="356" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="356" width="7.80" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="value mid" x="640" y="470">Source: CRaC project, JDK 14 laptop</text>
+  <rect class="hl" x="612" y="484" width="56" height="6" rx="3"/>
+</g>
+</svg>
+</section>
+
+<section data-say="You need a special Java build that has it, for example Zulu from Azul. It works on Linux, and the tool that saves the process needs root rights. A checkpoint stops when a file or a socket is open, so your code closes them first.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The price: a JDK with CRaC such as Azul Zulu; Linux with CRIU and root rights; open files and sockets must be closed first.">
+  <text class="title" x="640" y="130">Coordinated: your code closes each connection</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="130.0" y="290" width="300" height="160" rx="12"/>
+  <text class="name mid" x="280.0" y="350">Special JDK</text>
+  <rect class="hl" x="252.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="280.0" y="406">Zulu from Azul</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="490.0" y="290" width="300" height="160" rx="12"/>
+  <text class="name mid" x="640.0" y="350">Linux only</text>
+  <rect class="hl" x="612.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="406">CRIU, root rights</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-peach" x="850.0" y="290" width="300" height="160" rx="12"/>
+  <text class="name mid" x="1000.0" y="350">Open sockets</text>
+  <rect class="hl" x="972.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1000.0" y="406">close them first</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Close each connection first, then save the warm process and restore it." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Close each connection, then save the warm JVM.">
+<text class="big" x="640" y="316">Close each connection,</text>
+<text class="big" x="640" y="396">then save the warm JVM.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

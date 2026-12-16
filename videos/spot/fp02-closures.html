@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>fp02-closures: a captured var is one box that all holders share</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A captured var is one box, and all holders share it." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A captured var is one box that all holders share.">
+<text class="big" x="640" y="316">A captured var is one box</text>
+<text class="big" x="640" y="396">that all holders share.</text>
+</svg>
+</section>
+
+<section data-say="The closure called a printed one, two and three. A second name for it, friend, gave four, and then a gave five. The closure b, from a second call of make counter, gave one.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Counters: closure a printed 1, 2, 3, friend gave 4, then a gave 5. Closure b from a second makeCounter() gave 1.">
+  <text class="title" x="640" y="130">a and friend share one count; b has its own</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="110" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="260.0" y="360">a</text>
+  <rect class="hl" x="232.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="260.0" y="416">1, 2, 3, then 5</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="490" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">friend</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">4</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="870" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="1020.0" y="360">b</text>
+  <rect class="hl" x="992.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1020.0" y="416">1, its own count</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The Kotlin compiler moves the captured var into a small object on the heap, a ref box. Java refuses this capture, so Java programmers write the box themselves, as an array.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Kotlin moves var count into a kotlin.jvm.internal.Ref$IntRef. Java refuses the capture, so the box is an int array with one element.">
+  <text class="title" x="640" y="130">The compiler moves the var into a Ref box</text>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="150" y="230" width="420" height="240" rx="12"/>
+  <text class="name mid" x="360.0" y="290">Kotlin</text>
+  <rect class="hl" x="332.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="346">var count</text>
+  <text class="value mid" x="360.0" y="388">field Ref$IntRef</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-lilac" x="710" y="230" width="420" height="240" rx="12"/>
+  <text class="name mid" x="920.0" y="290">Java</text>
+  <rect class="hl" x="892.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="346">int[] count = {0}</text>
+  <text class="value mid" x="920.0" y="388">a box by hand</text>
+</g>
+</svg>
+</section>
+
+<section data-say="In run one, four threads that share one closure got three hundred forty-seven thousand fifty-seven of one million. They lost six hundred fifty-two thousand nine hundred forty-three additions. The first four to seven of ten rounds lost updates, and the rest were exact.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="CapturedRace, one run: run 1 got 347,057 of 1,000,000, run 2 503,387, run 3 503,561, run 4 523,177, run 5 1,000,000.">
+  <text class="title" x="640" y="130">Four threads lost 652,943 of 1,000,000 additions</text>
+<g class="part" data-now="1 2">
+  <text class="name" x="240" y="200">Run 1</text>
+  <text class="value end" x="1040" y="200">347,057</text>
+  <rect class="shape m-stone" x="240" y="211" width="800" height="28" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="211" width="277.65" height="28" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="268">Run 2</text>
+  <text class="value end" x="1040" y="268">503,387</text>
+  <rect class="shape m-stone" x="240" y="279" width="800" height="28" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="279" width="402.71" height="28" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="336">Run 3</text>
+  <text class="value end" x="1040" y="336">503,561</text>
+  <rect class="shape m-stone" x="240" y="347" width="800" height="28" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="347" width="402.85" height="28" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="404">Run 4</text>
+  <text class="value end" x="1040" y="404">523,177</text>
+  <rect class="shape m-stone" x="240" y="415" width="800" height="28" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="415" width="418.54" height="28" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="472">Run 5</text>
+  <text class="value end" x="1040" y="472">1,000,000</text>
+  <rect class="shape m-stone" x="240" y="483" width="800" height="28" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="483" width="800.00" height="28" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Total plus equals one is a read, an addition and a write, and two threads read forty-one. Each thread adds one, and writes forty-two. So the box holds forty-two after two additions, and one addition is lost.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Thread A and thread B both read 41 from the Ref box, and both write 42, so one addition is lost.">
+  <text class="title" x="640" y="130">Two threads read 41, and the two write 42</text>
+<g class="part" data-now="">
+  <rect class="shape m-sky" x="170" y="170" width="240" height="120" rx="12"/>
+  <text class="name mid" x="290" y="222">Thread A</text>
+  <rect class="hl" x="262" y="234" width="56" height="6" rx="3"/>
+  <text class="value mid" x="290" y="270">total += 1</text>
+  <line class="line" x1="290" y1="302" x2="290" y2="530" stroke-dasharray="4 6"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-sky" x="870" y="170" width="240" height="120" rx="12"/>
+  <text class="name mid" x="990" y="222">Thread B</text>
+  <rect class="hl" x="962" y="234" width="56" height="6" rx="3"/>
+  <text class="value mid" x="990" y="270">total += 1</text>
+  <line class="line" x1="990" y1="302" x2="990" y2="530" stroke-dasharray="4 6"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-lilac" x="520" y="170" width="240" height="120" rx="12"/>
+  <text class="name mid" x="640" y="222">Ref box</text>
+  <rect class="hl" x="612" y="234" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="270">41, then 42</text>
+  <line class="line" x1="640" y1="302" x2="640" y2="530" stroke-dasharray="4 6"/>
+</g>
+<g class="part" data-now="1">
+  <line class="line" x1="620" y1="360" x2="326" y2="360"/>
+  <polygon class="head" points="310,360 328,351 328,369"/>
+  <text class="cap" x="465.0" y="342">read 41</text>
+  <rect class="hl" x="437.0" y="349" width="56" height="5" rx="2.5"/>
+  <line class="line" x1="660" y1="360" x2="954" y2="360"/>
+  <polygon class="head" points="970,360 952,351 952,369"/>
+  <text class="cap" x="815.0" y="342">read 41</text>
+  <rect class="hl" x="787.0" y="349" width="56" height="5" rx="2.5"/>
+</g>
+<g class="part" data-now="2">
+  <line class="line" x1="310" y1="460" x2="604" y2="460"/>
+  <polygon class="head" points="620,460 602,451 602,469"/>
+  <text class="cap" x="465.0" y="442">write 42</text>
+  <rect class="hl" x="437.0" y="449" width="56" height="5" rx="2.5"/>
+  <line class="line" x1="970" y1="460" x2="676" y2="460"/>
+  <polygon class="head" points="660,460 678,451 678,469"/>
+  <text class="cap" x="815.0" y="442">write 42</text>
+  <rect class="hl" x="787.0" y="449" width="56" height="5" rx="2.5"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Share nothing: each task counts in its own var, and one thread adds the four results. Or share a safe object, such as an atomic long, through a val.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Two fixes gave exactly 1,000,000 in each of ten rounds: share nothing, or share an AtomicLong through a val.">
+  <text class="title" x="640" y="130">Two fixes gave exactly 1,000,000 every round</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="230" width="420" height="240" rx="12"/>
+  <text class="name mid" x="360.0" y="290">Share nothing</text>
+  <rect class="hl" x="332.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="346">own var in each task</text>
+  <text class="value mid" x="360.0" y="388">1,000,000 each round</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="230" width="420" height="240" rx="12"/>
+  <text class="name mid" x="920.0" y="290">AtomicLong in a val</text>
+  <rect class="hl" x="892.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="346">one safe object</text>
+  <text class="value mid" x="920.0" y="388">1,000,000 each round</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Let only one thread run a lambda that changes a captured var." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="One thread for a lambda that changes a captured var.">
+<text class="big" x="640" y="316">One thread for each lambda</text>
+<text class="big" x="640" y="396">that changes a captured var.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

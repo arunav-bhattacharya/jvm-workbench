@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cap5-payoff: check each claim with a file you can read</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="Check each claim about generated code with a number or a file that you can read." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Check each claim with a file you can read.">
+<text class="big" x="640" y="316">Check each claim</text>
+<text class="big" x="640" y="396">with a file you can read.</text>
+</svg>
+</section>
+
+<section data-say="In one run, the generated plan connected the crew in eleven milliseconds. The container with reflection needed fifty-eight milliseconds. Over six runs, the generated plan was four to six times as fast.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="StartupRace, one run: create plus first get, generated 11 ms, reflection 58 ms. Over six runs, generated was 4 to 6 times as fast.">
+  <text class="title" x="640" y="130">The plan wires the crew in 11 ms, reflection in 58</text>
+<g class="part" data-now="1 3">
+  <text class="name" x="240" y="250">Generated plan</text>
+  <text class="value end" x="1040" y="250">11 ms</text>
+  <rect class="shape m-stone" x="240" y="266" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="266" width="156.55" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="360">Reflection container</text>
+  <text class="value end" x="1040" y="360">58 ms</text>
+  <rect class="shape m-stone" x="240" y="376" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="376" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="The generated plan loaded eight hundred thirty-eight classes, with no proxy and no annotation. The container loaded one thousand thirty-one, with six proxy classes and four annotations.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Classes loaded: generated 838, with 0 proxy classes and 0 annotations; reflection 1,031, with 6 proxy classes and 4 annotations.">
+  <text class="title" x="640" y="130">Reflection loads 193 more classes</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Generated plan</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">838 classes</text>
+  <text class="value mid" x="360.0" y="378">0 proxies, 0 annotations</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Reflection</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">1,031 classes</text>
+  <text class="value mid" x="920.0" y="378">6 proxies, 4 annotations</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A test reads each generated file and looks for six words of reflection, and all eight files are clean. The same test finds three of the words in the container, so the check can fail.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="NoReflectionDemo: the eight generated files have none of six reflection words; the container has three.">
+  <text class="title" x="640" y="130">The generated files hold no reflection</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">8 generated files</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">0 of 6 words</text>
+  <text class="value mid" x="360.0" y="378">no reflection</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">The container</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">3 of 6 words</text>
+  <text class="value mid" x="920.0" y="378">the check can fail</text>
+</g>
+</svg>
+</section>
+
+<section data-say="One comment at the end of the truck file made five of seventeen files dirty. The crew file and the component file use the truck. The moving day file uses the crew, and the route module is a source of the component.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One comment in Truck.kt: dirty files Truck.kt, Crew.kt, MovingDayComponent.kt, MovingDay.kt, RouteModule.kt. Dirty / All: 29.41 percent.">
+  <text class="title" x="640" y="130">One comment: 5 of 17 files dirty, 29.41%</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="510" y="170" width="260" height="80" rx="12"/>
+  <text class="name mid" x="640.0" y="218.0">Truck.kt</text>
+  <rect class="hl" x="612.0" y="230.0" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2" data-pair>
+  <rect class="shape m-sky" x="250" y="280" width="360" height="110" rx="12"/>
+  <text class="name mid" x="430.0" y="326">Crew.kt</text>
+  <rect class="hl" x="402.0" y="338" width="56" height="6" rx="3"/>
+  <text class="value mid" x="430.0" y="370">uses the truck</text>
+</g>
+<g class="part" data-now="2" data-pair>
+  <rect class="shape m-sky" x="670" y="280" width="360" height="110" rx="12"/>
+  <text class="name mid" x="850.0" y="326">MovingDayComponent.kt</text>
+  <rect class="hl" x="822.0" y="338" width="56" height="6" rx="3"/>
+  <text class="value mid" x="850.0" y="370">uses the truck</text>
+</g>
+<g class="part" data-now="3" data-pair>
+  <rect class="shape m-sky" x="250" y="410" width="360" height="110" rx="12"/>
+  <text class="name mid" x="430.0" y="456">MovingDay.kt</text>
+  <rect class="hl" x="402.0" y="468" width="56" height="6" rx="3"/>
+  <text class="value mid" x="430.0" y="500">uses the crew</text>
+</g>
+<g class="part" data-now="3" data-pair>
+  <rect class="shape m-sky" x="670" y="410" width="360" height="110" rx="12"/>
+  <text class="name mid" x="850.0" y="456">RouteModule.kt</text>
+  <rect class="hl" x="822.0" y="468" width="56" height="6" rx="3"/>
+  <text class="value mid" x="850.0" y="500">source of the component</text>
+</g>
+</svg>
+</section>
+
+<section data-say="An edit with notes from the last run makes twenty-nine percent of the files dirty. After an undo, Gradle copies the old output from its cache, and the notes of K S P are gone. So the next edit makes all files dirty, and the cause is the build cache.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Build 1: an edit with notes, 29 percent dirty. Build 2: the undo comes FROM-CACHE, and the notes are gone. Build 3: a new edit with no notes, 100 percent dirty.">
+  <text class="title" x="640" y="130">After an undo, the build cache gives a full pass</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="115.0" y="270" width="290" height="210" rx="12"/>
+  <text class="name mid" x="260.0" y="330">Build 1</text>
+  <rect class="hl" x="232.0" y="342" width="56" height="6" rx="3"/>
+  <text class="value mid" x="260.0" y="386">edit, with notes</text>
+  <text class="value mid" x="260.0" y="428">29% dirty</text>
+</g>
+<g class="part">
+  <line class="line" x1="413.0" y1="375.0" x2="471.0" y2="375.0"/>
+  <polygon class="head" points="485.0,375.0 467.0,366.0 467.0,384.0"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-butter" x="495.0" y="270" width="290" height="210" rx="12"/>
+  <text class="name mid" x="640.0" y="330">Build 2</text>
+  <rect class="hl" x="612.0" y="342" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="386">undo: FROM-CACHE</text>
+  <text class="value mid" x="640.0" y="428">notes are gone</text>
+</g>
+<g class="part">
+  <line class="line" x1="793.0" y1="375.0" x2="851.0" y2="375.0"/>
+  <polygon class="head" points="865.0,375.0 847.0,366.0 847.0,384.0"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-peach" x="875.0" y="270" width="290" height="210" rx="12"/>
+  <text class="name mid" x="1020.0" y="330">Build 3</text>
+  <rect class="hl" x="992.0" y="342" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1020.0" y="386">new edit</text>
+  <text class="value mid" x="1020.0" y="428">100% dirty</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Trust a count or a file that you can read, and read the log before the percent." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Trust a count you can read, and read the log first.">
+<text class="big" x="640" y="316">Trust a count you can read,</text>
+<text class="big" x="640" y="396">and read the log first.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

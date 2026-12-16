@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>exec07-cf-errors: a failure skips each step until a handler</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A failure skips each step until a handler." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A failure skips each step until a handler.">
+<text class="big" x="640" y="316">A failure skips each step</text>
+<text class="big" x="640" y="396">until a handler.</text>
+</svg>
+</section>
+
+<section data-say="The grill throws, because the steak burned. None of the three steps after the grill ran, in three runs. The handler at the end can only return an apology.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="ErrorPathDemo: the grill throws, the three steps do not run, and exceptionally at the end returns an apology.">
+  <text class="title" x="640" y="130">With the handler at the end, no step ran</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="110" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="260.0" y="360">Grill</text>
+  <rect class="hl" x="232.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="260.0" y="416">throws: burned</text>
+</g>
+<g class="part">
+  <line class="line" x1="422" y1="375" x2="464" y2="375"/>
+  <polygon class="head" points="478,375 460,366 460,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="490" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Steps 1 to 3</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">did not run</text>
+</g>
+<g class="part">
+  <line class="line" x1="802" y1="375" x2="844" y2="375"/>
+  <polygon class="head" points="858,375 840,366 840,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-lilac" x="870" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="1020.0" y="360">exceptionally</text>
+  <rect class="hl" x="992.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1020.0" y="416">an apology</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Move the handler directly after the grill, and it returns a spare steak. Then all three steps see a success, and table four gets its plate.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="With exceptionally directly after the grill, it returns a spare steak, and all three steps run.">
+  <text class="title" x="640" y="130">With the handler after the grill, all 3 steps ran</text>
+<g class="part" data-now="">
+  <rect class="shape m-peach" x="110" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="260.0" y="360">Grill</text>
+  <rect class="hl" x="232.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="260.0" y="416">throws: burned</text>
+</g>
+<g class="part">
+  <line class="line" x1="422" y1="375" x2="464" y2="375"/>
+  <polygon class="head" points="478,375 460,366 460,384"/>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="490" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">exceptionally</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">a spare steak</text>
+</g>
+<g class="part">
+  <line class="line" x1="802" y1="375" x2="844" y2="375"/>
+  <polygon class="head" points="858,375 840,366 840,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="870" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="1020.0" y="360">Steps 1 to 3</text>
+  <rect class="hl" x="992.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1020.0" y="416">all ran</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Or timeout with two hundred milliseconds failed the future at two hundred eleven. The call of six hundred milliseconds still held its thread until six hundred eleven.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="KeepsRunningDemo: orTimeout(200 ms) failed the future at 211 ms. The 600 ms call held the thread io-1 until 611 ms.">
+  <text class="title" x="640" y="130">The future failed at 211 ms; the call ran on</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="270">Future, orTimeout(200 ms)</text>
+  <text class="value end" x="1040" y="270">failed at 211 ms</text>
+  <rect class="shape m-stone" x="240" y="288" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240.00" y="288" width="241.14" height="40" rx="6"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="400">Call on io-1, 600 ms</text>
+  <text class="value end" x="1040" y="400">returned at 611 ms</text>
+  <rect class="shape m-stone" x="240" y="418" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240.00" y="418" width="698.29" height="40" rx="6"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Three suppliers start together, and the corner shop fails after sixty milliseconds. All of waits for the slowest call, and it fails at three hundred nine to three hundred ten.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="FanOutDemo with all: corner fails at 60 ms, market 21.50 at 113 ms, mill 19.80 at 308 ms, allOf failed at 310 ms.">
+  <text class="title" x="640" y="130">allOf gave the failure only at 310 ms</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="205">Corner shop</text>
+  <text class="value end" x="1040" y="205">fails at 60 ms</text>
+  <rect class="shape m-stone" x="240" y="223" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240.00" y="223" width="120.00" height="40" rx="6"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="290">Market</text>
+  <text class="value end" x="1040" y="290">21.50 at 113 ms</text>
+  <rect class="shape m-stone" x="240" y="308" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240.00" y="308" width="226.00" height="40" rx="6"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="375">Mill</text>
+  <text class="value end" x="1040" y="375">19.80 at 308 ms</text>
+  <rect class="shape m-stone" x="240" y="393" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240.00" y="393" width="616.00" height="40" rx="6"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="460">allOf</text>
+  <text class="value end" x="1040" y="460">failed at 310 ms</text>
+  <rect class="shape m-stone" x="240" y="478" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240.00" y="478" width="620.00" height="40" rx="6"/>
+</g>
+</svg>
+</section>
+
+<section data-say="A handle turns each failure into no answer, so the result is nineteen point eight from the mill. With a limit on each call, the slow mill becomes no answer. The result is then twenty-one point five from the market, at about two hundred seventeen milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="With a handle on each call: 19.80 from the mill at 312 to 316 ms. With a handle and a 200 ms limit on each call: 21.50 from the market at 214 to 217 ms.">
+  <text class="title" x="640" y="130">A handle on each call: allOf cannot fail</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">handle, no limit</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">corner: no answer</text>
+  <text class="value mid" x="360.0" y="378">19.80 from the mill</text>
+  <text class="value mid" x="360.0" y="420">312–316 ms</text>
+</g>
+<g class="part" data-now="2 3">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">handle + 200 ms limit</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">mill: no answer</text>
+  <text class="value mid" x="920.0" y="378">21.50 from the market</text>
+  <text class="value mid" x="920.0" y="420">214–217 ms</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Give each call a handler and its own limit, and then combine the answers." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Give each call a handler and its own limit, then combine.">
+<text class="big" x="640" y="316">Give each call a handler</text>
+<text class="big" x="640" y="396">and its own limit.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

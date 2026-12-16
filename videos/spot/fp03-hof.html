@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>fp03-hof: pass in the work, and not its result</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="Pass in the work, and not its result." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Pass in the work, and not its result.">
+<text class="big" x="640" y="316">Pass in the work,</text>
+<text class="big" x="640" y="396">and not its result.</text>
+</svg>
+</section>
+
+<section data-say="With the page as a plain argument, the fetch runs before the loop, and it stops at the first timeout. With a lambda, retry calls the fetch itself, as many times as it wants.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="retryValue(3, site.fetch(...)) stopped at site timeout on call 1. retry(3) { site.fetch(...) } got the page after 3 calls.">
+  <text class="title" x="640" y="130">A plain argument runs before the loop</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="150" y="230" width="420" height="240" rx="12"/>
+  <text class="name mid" x="360.0" y="290">A plain argument</text>
+  <rect class="hl" x="332.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="346">fetch runs first</text>
+  <text class="value mid" x="360.0" y="388">stopped at call 1</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="230" width="420" height="240" rx="12"/>
+  <text class="name mid" x="920.0" y="290">A lambda</text>
+  <rect class="hl" x="892.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="346">retry calls the fetch</text>
+  <text class="value mid" x="920.0" y="388">page after 3 calls</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The recipe site has a timeout on its first call. Retry calls it again, and the second call also times out. The third call gives the pancake page, so retry made three calls.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="retry(3) { site.fetch("pancakes") }: call 1 timeout, call 2 timeout, call 3 page:pancakes.">
+  <text class="title" x="640" y="130">retry called the site 3 times</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="110" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="260.0" y="360">Call 1</text>
+  <rect class="hl" x="232.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="260.0" y="416">site timeout</text>
+</g>
+<g class="part">
+  <line class="line" x1="422" y1="375" x2="464" y2="375"/>
+  <polygon class="head" points="478,375 460,366 460,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="490" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Call 2</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">site timeout</text>
+</g>
+<g class="part">
+  <line class="line" x1="802" y1="375" x2="844" y2="375"/>
+  <polygon class="head" points="858,375 840,366 840,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="870" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="1020.0" y="360">Call 3</text>
+  <rect class="hl" x="992.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1020.0" y="416">page:pancakes</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Timed is a second higher-order function, and it prints the time of any work. Around retry, it printed one point six two milliseconds. Four runs gave one point five four to one point six three milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="timed around retry printed 1.62 ms on the test Mac, and 1.54 to 1.63 ms in four runs.">
+  <text class="title" x="640" y="130">timed around retry printed 1.62 ms</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="170" y="200" width="300" height="140" rx="12"/>
+  <text class="name mid" x="320.0" y="260">timed { }</text>
+  <rect class="hl" x="292.0" y="272" width="56" height="6" rx="3"/>
+  <text class="value mid" x="320.0" y="316">prints the time</text>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-sky" x="810" y="200" width="300" height="140" rx="12"/>
+  <text class="name mid" x="960.0" y="260">retry(3) { }</text>
+  <rect class="hl" x="932.0" y="272" width="56" height="6" rx="3"/>
+  <text class="value mid" x="960.0" y="316">calls the site</text>
+</g>
+<g class="part" data-now="2 3">
+  <rect class="shape m-butter" x="440" y="370" width="400" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="430">1.62 ms</text>
+  <rect class="hl" x="612.0" y="442" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="486">four runs: 1.54–1.63 ms</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Java uses a supplier, and its get method has no throws clause. So work with a checked exception does not compile. Use a callable for such work.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Supplier<T>.get() has no throws, so work that throws IOException does not compile. Callable<T> can throw.">
+  <text class="title" x="640" y="130">A Supplier cannot throw a checked exception</text>
+<g class="part" data-now="1 2">
+  <rect class="shape m-peach" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Supplier&lt;T&gt;</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">get()</text>
+  <text class="value mid" x="360.0" y="378">no throws clause</text>
+  <text class="value mid" x="360.0" y="420">IOException: no compile</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Callable&lt;T&gt;</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">call()</text>
+  <text class="value mid" x="920.0" y="378">throws Exception</text>
+  <text class="value mid" x="920.0" y="420">IOException: fine</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The demo retries work that takes an egg, and then fails one time. The second attempt takes one more egg, so one egg cost two.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="retry on work that takes an egg and fails once took 2 eggs for 1 egg.">
+  <text class="title" x="640" y="130">Retry only work that is safe to do again</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="150" y="230" width="420" height="240" rx="12"/>
+  <text class="name mid" x="360.0" y="290">Attempt 1</text>
+  <rect class="hl" x="332.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="346">takes an egg</text>
+  <text class="value mid" x="360.0" y="388">then fails</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="230" width="420" height="240" rx="12"/>
+  <text class="name mid" x="920.0" y="290">Attempt 2</text>
+  <rect class="hl" x="892.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="346">takes an egg</text>
+  <text class="value mid" x="920.0" y="388">2 eggs for 1</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Pass the work in as a function, and retry only work that is safe to do again." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Pass in the work, and retry only safe work.">
+<text class="big" x="640" y="316">Pass in the work,</text>
+<text class="big" x="640" y="396">retry only safe work.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

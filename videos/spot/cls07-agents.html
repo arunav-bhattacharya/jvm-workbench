@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cls07-agents: an agent works on the class, not on the object</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A Java agent works on the class, and not on the object." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="An agent works on the class, not on the object.">
+<text class="big" x="640" y="316">An agent works on the class,</text>
+<text class="big" x="640" y="396">not on the object.</text>
+</svg>
+</section>
+
+<section data-say="The virtual machine calls premain first, when eight hundred seventy-five classes are already in memory. The transformer then gets the bytes of AgentTarget, before main starts. Then main starts, and the program runs. The record Ticket loads only at its first use, and the agent sees it then.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="StartupAgentDemo with -javaagent: premain runs with 875 classes already loaded; the agent sees AgentTarget (1,376 bytes), then main starts, then Ticket (1,667 bytes) at its first use.">
+  <text class="title" x="640" y="130">premain runs first, then the agent sees each class</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="90.0" y="290" width="230" height="160" rx="12"/>
+  <text class="name mid" x="205.0" y="350">premain</text>
+  <rect class="hl" x="177.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="205.0" y="406">875 loaded</text>
+</g>
+<g class="part">
+  <line class="line" x1="328.0" y1="370.0" x2="356.0" y2="370.0"/>
+  <polygon class="head" points="370.0,370.0 352.0,361.0 352.0,379.0"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-lilac" x="380.0" y="290" width="230" height="160" rx="12"/>
+  <text class="name mid" x="495.0" y="350">AgentTarget</text>
+  <rect class="hl" x="467.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="495.0" y="406">1,376 bytes</text>
+</g>
+<g class="part">
+  <line class="line" x1="618.0" y1="370.0" x2="646.0" y2="370.0"/>
+  <polygon class="head" points="660.0,370.0 642.0,361.0 642.0,379.0"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="670.0" y="290" width="230" height="160" rx="12"/>
+  <text class="name mid" x="785.0" y="350">main</text>
+  <rect class="hl" x="757.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="785.0" y="406">starts</text>
+</g>
+<g class="part">
+  <line class="line" x1="908.0" y1="370.0" x2="936.0" y2="370.0"/>
+  <polygon class="head" points="950.0,370.0 932.0,361.0 932.0,379.0"/>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-lilac" x="960.0" y="290" width="230" height="160" rx="12"/>
+  <text class="name mid" x="1075.0" y="350">Ticket</text>
+  <rect class="hl" x="1047.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1075.0" y="406">1,667 bytes</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Watcher one comes after SeatMap loaded, so it sees nothing. Watcher two can retransform, and retransform classes gives it SeatMap again.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="LateTransformerDemo: watcher 1 sees nothing; watcher 2, added with true, sees SeatMap after retransformClasses.">
+  <text class="title" x="640" y="130">A new transformer sees only classes that load later</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Watcher 1</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">added late</text>
+  <text class="value mid" x="360.0" y="378">sees nothing</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Watcher 2</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">can retransform</text>
+  <text class="value mid" x="920.0" y="378">sees SeatMap again</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Before, the object clock points to its class, and now returns tick. After the change, the same object runs a timed body: five thousand seven hundred fifty nanoseconds in one run. StageClock is final, so no subclass is possible, and the agent needs none.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="LiveRetransformDemo: before, StageClock.now returns tick; after retransformClasses, the same object runs a timed now, 5750 ns in one run, with no restart.">
+  <text class="title" x="640" y="130">The same object gets a timed now()</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Before</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">clock → StageClock</text>
+  <text class="value mid" x="360.0" y="378">now(): return tick</text>
+</g>
+<g class="part" data-now="2 3">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">After</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">same object, same class</text>
+  <text class="value mid" x="920.0" y="378">now() took 5750 ns</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A loaded class can get new method bodies. A new field or a new method is refused, because each object has a fixed place for each field.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="ShapeRulesDemo: a new body is accepted; a new field and a new method are refused.">
+  <text class="title" x="640" y="130">Only the bodies of methods can change</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Can change</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">method bodies</text>
+  <text class="value mid" x="360.0" y="378">static values stay</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Refused</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">a new field</text>
+  <text class="value mid" x="920.0" y="378">a new method</text>
+</g>
+</svg>
+</section>
+
+<section data-say="An agent that loads late prints four lines of warning, and the flag Enable Dynamic Agent Loading hides them. On Java twenty-five, Byte Buddy adds four more lines about Unsafe, and the flag does not hide them.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="JDK 25: a dynamic agent prints four warning lines, hidden by -XX:+EnableDynamicAgentLoading. Four more lines about sun.misc.Unsafe stay.">
+  <text class="title" x="640" y="130">The flag hides only the agent warning</text>
+<g class="part" data-now="1">
+  <rect class="shape m-butter" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Late agent</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">4 warning lines</text>
+  <text class="value mid" x="360.0" y="378">the flag hides them</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">sun.misc.Unsafe</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">4 more lines</text>
+  <text class="value mid" x="920.0" y="378">the flag does not</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Start each production agent at launch, and change only method bodies later." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Start agents at launch, change only bodies later.">
+<text class="big" x="640" y="316">Start agents at launch,</text>
+<text class="big" x="640" y="396">change only bodies later.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

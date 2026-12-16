@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>exec04-cancel: cancel(true) asks a task to stop, and it cannot force it</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="Cancel true asks a task to stop, and it cannot force the task." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="cancel(true) asks a task to stop. It cannot force it.">
+<text class="big" x="640" y="316">cancel(true) asks a task to stop.</text>
+<text class="big" x="640" y="396">It cannot force it.</text>
+</svg>
+</section>
+
+<section data-say="Main waits two hundred milliseconds for the bank, and it gives up at two hundred eighteen. Nothing tells the task, and the bank charges the card at six hundred thirty-three milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="TimeoutDemo: main waits in get from 11 to 218 ms and gives up. The task asks the bank from 11 to 633 ms, and the bank charges the card.">
+  <text class="title" x="640" y="130">A time limit ends the wait, not the task</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="270">main: get(200 ms)</text>
+  <text class="value end" x="1040" y="270">gives up at 218 ms</text>
+  <rect class="shape m-stone" x="240" y="288" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="252.57" y="288" width="236.57" height="40" rx="6"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="400">Task: bank call</text>
+  <text class="value end" x="1040" y="400">charged at 633 ms</text>
+  <rect class="shape m-stone" x="240" y="418" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="252.57" y="418" width="710.86" height="40" rx="6"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Cancel true only sets the interrupt flag of the thread. The sleeper waits in sleep, so the interrupt wakes it. The checker reads the flag before each of its four hundred slices. The ignorer does the same slices, and it never reads the flag.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="cancel(true) sets the interrupt flag. Three tasks: the sleeper sleeps 5 s, the checker reads the flag before each of 400 slices, the ignorer never reads it.">
+  <text class="title" x="640" y="130">cancel(true) only sets the interrupt flag</text>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="440" y="170" width="400" height="140" rx="12"/>
+  <text class="name mid" x="640.0" y="230">cancel(true)</text>
+  <rect class="hl" x="612.0" y="242" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="286">sets the interrupt flag</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="110" y="340" width="300" height="150" rx="12"/>
+  <text class="name mid" x="260.0" y="400">Sleeper</text>
+  <rect class="hl" x="232.0" y="412" width="56" height="6" rx="3"/>
+  <text class="value mid" x="260.0" y="456">sleeps 5 s</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="490" y="340" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="400">Checker</text>
+  <rect class="hl" x="612.0" y="412" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="456">reads the flag</text>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-sky" x="870" y="340" width="300" height="150" rx="12"/>
+  <text class="name mid" x="1020.0" y="400">Ignorer</text>
+  <rect class="hl" x="992.0" y="412" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1020.0" y="456">never reads it</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The sleeper stopped zero milliseconds after the cancel. The checker saw the flag after fifty-eight slices, and stopped one millisecond after. The ignorer computed six hundred twenty-one to six hundred thirty-seven milliseconds more, to the end of its slices.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Time from cancel(true) to the end of each task: sleeper 0 ms, checker 1 ms after 58 slices, ignorer 621 ms.">
+  <text class="title" x="640" y="130">The ignorer ran 621 ms after the cancel</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="240">Sleeper</text>
+  <text class="value end" x="1040" y="240">0 ms</text>
+  <rect class="shape m-stone" x="240" y="258" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="258" width="6.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="345">Checker</text>
+  <text class="value end" x="1040" y="345">1 ms, after 58 slices</text>
+  <rect class="shape m-stone" x="240" y="363" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="363" width="6.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="450">Ignorer</text>
+  <text class="value end" x="1040" y="450">621 ms</text>
+  <rect class="shape m-stone" x="240" y="468" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="468" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Right after the cancel, all three futures said cancelled and done. The ignorer still computed for six hundred twenty-one milliseconds, and close waited for it.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="After cancel(true), the three futures said isCancelled=true and isDone=true, while the ignorer computed for 621 ms more.">
+  <text class="title" x="640" y="130">The Future says cancelled while the task runs</text>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">The three futures</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">isCancelled = true</text>
+  <text class="value mid" x="360.0" y="378">isDone = true</text>
+  <text class="value mid" x="360.0" y="420">at once</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">The ignorer</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">still computes</text>
+  <text class="value mid" x="920.0" y="378">621 ms more</text>
+  <text class="value mid" x="920.0" y="420">close() waits for it</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The fix reads the flag before each slice, where the data is complete. With this check, a test copy of the ignorer stopped one millisecond after the cancel.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="A loop that reads Thread.currentThread().isInterrupted() before each slice. With it, the ignorer stopped 1 ms after the cancel.">
+  <text class="title" x="640" y="130">A loop that computes must read the flag</text>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="200" y="190" width="880" height="52" rx="8"/>
+  <text class="code" x="230.0" y="224" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">for (int s = 0; s &lt; 400; s++) {</text>
+  <rect class="hl" x="230.0" y="232" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="200" y="250" width="880" height="52" rx="8"/>
+  <text class="code" x="256.6" y="284" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">if (Thread.currentThread().isInterrupted()) return;</text>
+  <rect class="hl" x="256.6" y="292" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="200" y="310" width="880" height="52" rx="8"/>
+  <text class="code" x="256.6" y="344" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">x = slice(x);</text>
+  <rect class="hl" x="256.6" y="352" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="200" y="370" width="880" height="52" rx="8"/>
+  <text class="code" x="230.0" y="404" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">}</text>
+  <rect class="hl" x="230.0" y="412" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="440" y="440" width="400" height="90" rx="12"/>
+  <text class="name mid" x="640.0" y="493.0">Stopped 1 ms after</text>
+  <rect class="hl" x="612.0" y="505.0" width="56" height="6" rx="3"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Cancel only asks, so write each long task to read the flag." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="cancel(true) only asks. Write each task to listen.">
+<text class="big" x="640" y="316">cancel(true) only asks.</text>
+<text class="big" x="640" y="396">Write each task to listen.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>jmm01-stop-loop: the old value lives in a register</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="The old value of the stop flag lives in a register, and not in a cache." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="The old value lives in a register.">
+<text class="big" x="640" y="316">The old value lives</text>
+<text class="big" x="640" y="396">in a register.</text>
+</svg>
+</section>
+
+<section data-say="With the C two compiler on, the worker still ran three seconds after the write. With only the interpreter, it stopped after two hundred twenty-nine to two hundred forty-six million passes. With only the C one compiler, it also stopped in three runs of three.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="StopFlagDemo: with C2 the worker still runs 3 s later; with -Xint it stops after 229 to 246 million passes; with C1 only it stops in 3 runs of 3.">
+  <text class="title" x="640" y="130">The loop hangs only with C2</text>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="140" y="280" width="300" height="220" rx="12"/>
+  <text class="name mid" x="290.0" y="340">Interpreter</text>
+  <rect class="hl" x="262.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="290.0" y="396">-Xint</text>
+  <text class="value mid" x="290.0" y="438">stops after</text>
+  <text class="value mid" x="290.0" y="480">229–246 M passes</text>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="490" y="280" width="300" height="220" rx="12"/>
+  <text class="name mid" x="640.0" y="340">C2 on</text>
+  <rect class="hl" x="612.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="396">default</text>
+  <text class="value mid" x="640.0" y="438">still running</text>
+  <text class="value mid" x="640.0" y="480">3 s later</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="840" y="280" width="300" height="220" rx="12"/>
+  <text class="name mid" x="990.0" y="340">C1 only</text>
+  <rect class="hl" x="962.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="990.0" y="396">TieredStopAtLevel=1</text>
+  <text class="value mid" x="990.0" y="438">stops</text>
+  <text class="value mid" x="990.0" y="480">3 runs of 3</text>
+</g>
+</svg>
+</section>
+
+<section data-say="You wrote a loop that reads stop in each pass. C two sees no write to stop in the loop, so it reads stop one time, before the loop.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="What you wrote: while (!stop) spins++. What the compiled code can do: if (!stop) while (true) spins++.">
+  <text class="title" x="640" y="130">C2 reads the flag one time, before the loop</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="150" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="360.0" y="310">What you wrote</text>
+  <rect class="hl" x="332.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="366">while (!stop)</text>
+  <text class="value mid" x="360.0" y="408">spins++</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="710" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="920.0" y="310">What C2 can do</text>
+  <rect class="hl" x="892.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="366">if (!stop)</text>
+  <text class="value mid" x="920.0" y="408">while (true) spins++</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Three seconds after the write, the caches hold true. With a volatile flag, the write reached the loop in seven hundred nine to twenty-nine thousand three hundred seventy-five nanoseconds. Only the register of the worker still holds false.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="3 s after the write: the caches hold true; no store buffer keeps the old value (a volatile write arrived in 709 to 29,375 ns); the register holds false.">
+  <text class="title" x="640" y="130">Only the register still holds false</text>
+<g class="part" data-now="1">
+  <rect class="shape m-butter" x="140" y="280" width="300" height="220" rx="12"/>
+  <text class="name mid" x="290.0" y="340">Cache</text>
+  <rect class="hl" x="262.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="290.0" y="396">the photocopy</text>
+  <text class="value mid" x="290.0" y="438">stop = true</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-butter" x="490" y="280" width="300" height="220" rx="12"/>
+  <text class="name mid" x="640.0" y="340">Store buffer</text>
+  <rect class="hl" x="612.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="396">no old value</text>
+  <text class="value mid" x="640.0" y="438">arrives in 709–29,375 ns</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-peach" x="840" y="280" width="300" height="220" rx="12"/>
+  <text class="name mid" x="990.0" y="340">Register</text>
+  <rect class="hl" x="962.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="990.0" y="396">the notepad</text>
+  <text class="value mid" x="990.0" y="438">stop = false</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Two threads each wrote one field and read the other, five hundred twenty-four thousand two hundred eighty-eight times. Plain fields gave both zeros in nine thousand eight hundred thirty-seven to one hundred eight thousand five hundred seventy-six trials. Volatile fields gave zero such trials. With only the interpreter, plain fields also gave zero, so the test cannot tell which layer swapped the lines.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="ReorderDemo, 524,288 trials per run: both read 0 in 9,837 to 108,576 trials with plain fields, 0 with volatile fields, 0 with plain fields and -Xint.">
+  <text class="title" x="640" y="130">Both threads read 0 only with plain fields</text>
+<g class="part" data-now="1 2">
+  <rect class="shape m-peach" x="140" y="280" width="300" height="220" rx="12"/>
+  <text class="name mid" x="290.0" y="340">Plain fields</text>
+  <rect class="hl" x="262.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="290.0" y="396">both read 0 in</text>
+  <text class="value mid" x="290.0" y="438">9,837–108,576</text>
+  <text class="value mid" x="290.0" y="480">of 524,288</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="490" y="280" width="300" height="220" rx="12"/>
+  <text class="name mid" x="640.0" y="340">volatile fields</text>
+  <rect class="hl" x="612.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="396">both read 0 in</text>
+  <text class="value mid" x="640.0" y="438">0 trials</text>
+  <text class="value mid" x="640.0" y="480">of 524,288</text>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-stone" x="840" y="280" width="300" height="220" rx="12"/>
+  <text class="name mid" x="990.0" y="340">Plain, -Xint</text>
+  <rect class="hl" x="962.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="990.0" y="396">both read 0 in</text>
+  <text class="value mid" x="990.0" y="438">0 trials</text>
+  <text class="value mid" x="990.0" y="480">layer unknown</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A flag that one thread writes and another thread reads must be volatile." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A shared flag must be volatile.">
+<text class="big" x="640" y="316">A shared flag</text>
+<text class="big" x="640" y="396">must be volatile.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>
