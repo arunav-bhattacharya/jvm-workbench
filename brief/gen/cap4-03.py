@@ -532,5 +532,8 @@ L = {
   {"title": "Quarkus: Writing your own extension", "url": "https://quarkus.io/guides/writing-extensions"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cap403_stage.py)
+from cap403_stage import STAGE
+L["stage"] = STAGE
 if __name__ == "__main__":
     save(L, 6)

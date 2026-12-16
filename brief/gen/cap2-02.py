@@ -714,6 +714,9 @@ assertThat(cancelled).containsExactlyInAnyOrder("northline", "eastgate", "fjord"
   {"title": "Mono (Reactor Core API)", "url": "https://projectreactor.io/docs/core/release/api/reactor/core/publisher/Mono.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cap202_stage.py)
+from cap202_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/cap2-02.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

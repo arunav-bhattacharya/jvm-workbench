@@ -38,7 +38,10 @@ def same_as(path, snippet):
     return snippet
 
 
+# the stage: the lesson in steps, at the top of the page (brief/gen/cap302_stage.py)
+from cap302_stage import STAGE
 def write(record):
+    record["stage"] = STAGE
     out = ROOT / f"content/lessons/{record['id']}.json"
     out.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
     print(out)

@@ -693,6 +693,9 @@ protected void channelRead0(ChannelHandlerContext ctx, String line) {
   {"title": "CompletableFuture (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CompletableFuture.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cap201_stage.py)
+from cap201_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/cap2-01.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

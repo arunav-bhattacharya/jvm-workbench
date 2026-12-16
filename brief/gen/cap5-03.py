@@ -540,5 +540,8 @@ private val gpsUnit: Lazy<GpsUnit> = lazy { GpsUnitFactory.create() }"""},
   {"title": "Lazy properties (Kotlin docs)", "url": "https://kotlinlang.org/docs/delegated-properties.html#lazy-properties"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cap503_stage.py)
+from cap503_stage import STAGE
+L["stage"] = STAGE
 if __name__ == "__main__":
     save(L, 6)

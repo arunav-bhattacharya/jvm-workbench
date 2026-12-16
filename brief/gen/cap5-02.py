@@ -582,5 +582,8 @@ logger.error(
   {"title": "KSP overview (Kotlin docs)", "url": "https://kotlinlang.org/docs/ksp-overview.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cap502_stage.py)
+from cap502_stage import STAGE
+L["stage"] = STAGE
 if __name__ == "__main__":
     save(L, 6)

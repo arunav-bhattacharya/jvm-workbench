@@ -565,5 +565,8 @@ val driver = DriverFactory.create(Route())
   {"title": "javax.annotation.processing.Filer (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Filer.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cap501_stage.py)
+from cap501_stage import STAGE
+L["stage"] = STAGE
 if __name__ == "__main__":
     save(L, 6)

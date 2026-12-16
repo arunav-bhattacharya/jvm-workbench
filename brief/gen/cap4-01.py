@@ -645,5 +645,8 @@ class PriceList(private val plan: SeatingPlan, private val feePercent: Int) {
   {"title": "Spring Boot 2.6 release notes: circular references", "url": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-2.6-Release-Notes"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cap401_stage.py)
+from cap401_stage import STAGE
+L["stage"] = STAGE
 if __name__ == "__main__":
     save(L, 6)

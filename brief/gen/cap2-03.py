@@ -564,6 +564,9 @@ return reply;""", "alt_lang": "java"},
   {"title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cap203_stage.py)
+from cap203_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/cap2-03.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
