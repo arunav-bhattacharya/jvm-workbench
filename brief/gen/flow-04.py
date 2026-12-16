@@ -597,6 +597,9 @@ L = {
   {"title": "Flux.java in reactor-core 3.8 (onBackpressureBuffer, onBackpressureLatest)", "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Flux.java"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/flow04_stage.py)
+from flow04_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/flow-04.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

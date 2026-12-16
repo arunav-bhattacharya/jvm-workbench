@@ -583,6 +583,9 @@ L = {
   {"title": "Retry.java in reactor-core 3.8: the default jitter of 0.5 in Retry.backoff", "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/util/retry/Retry.java"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/flow06_stage.py)
+from flow06_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/flow-06.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

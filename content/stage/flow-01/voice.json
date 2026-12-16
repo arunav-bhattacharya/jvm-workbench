@@ -1,0 +1,681 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 29.58,
+   "sha": "db7e43f1cd",
+   "take": "1125164:1797392238",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.29,
+     "s": [
+      [
+       0.5,
+       3.29
+      ],
+      [
+       4.54,
+       2.25
+      ]
+     ]
+    },
+    {
+     "t": 7.54,
+     "d": 5.81,
+     "s": [
+      [
+       7.54,
+       2.14
+      ],
+      [
+       10.23,
+       3.12
+      ]
+     ]
+    },
+    {
+     "t": 14.09,
+     "d": 4.85,
+     "s": [
+      [
+       14.09,
+       2.2
+      ],
+      [
+       16.85,
+       2.1
+      ]
+     ]
+    },
+    {
+     "t": 19.69,
+     "d": 6.34,
+     "s": [
+      [
+       19.69,
+       4.24
+      ],
+      [
+       24.48,
+       1.55
+      ]
+     ]
+    },
+    {
+     "t": 26.79,
+     "d": 1.49,
+     "s": [
+      [
+       26.79,
+       1.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Harry has a job interview soon, and no good shoes.",
+     "So he sits down in your small shoe shop."
+    ],
+    [
+     "Fiona brings the first pair from the store.",
+     "You expect that she puts the box down, and gets the next pair."
+    ],
+    [
+     "But your shop has no place for a box.",
+     "She stands at his chair until he is done."
+    ],
+    [
+     "In the code, Fiona is the block of the flow, and Harry is the code in collect.",
+     "The way to his chair is emit."
+    ],
+    [
+     "So who told Fiona to start?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 34.32,
+   "sha": "68bc879f83",
+   "take": "1347884:1797392689",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.45,
+     "s": [
+      [
+       0.5,
+       1.48
+      ],
+      [
+       2.73,
+       3.22
+      ]
+     ]
+    },
+    {
+     "t": 6.7,
+     "d": 8.22,
+     "s": [
+      [
+       6.7,
+       2.9
+      ],
+      [
+       10.16,
+       4.77
+      ]
+     ]
+    },
+    {
+     "t": 15.67,
+     "d": 8.08,
+     "s": [
+      [
+       15.67,
+       4.99
+      ],
+      [
+       21.21,
+       2.55
+      ]
+     ]
+    },
+    {
+     "t": 24.51,
+     "d": 4.43,
+     "s": [
+      [
+       24.51,
+       1.86
+      ],
+      [
+       26.92,
+       2.01
+      ]
+     ]
+    },
+    {
+     "t": 29.68,
+     "d": 3.34,
+     "s": [
+      [
+       29.68,
+       1.43
+      ],
+      [
+       31.67,
+       1.35
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your list did not.",
+     "You wrote it this morning, and no shoe came out of the store."
+    ],
+    [
+     "Then Harry sat down, and Fiona walked.",
+     "In the code, the list is the flow, and to sit down is collect."
+    ],
+    [
+     "The next customer sits down, and Fiona starts at the top of the list again.",
+     "Three customers are three full runs."
+    ],
+    [
+     "We call that a cold flow.",
+     "It is a function that waits for a call."
+    ],
+    [
+     "Harry looks at his watch.",
+     "Where is his second pair?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.59,
+   "sha": "38165c61b7",
+   "take": "1190444:1797392341",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.24,
+     "s": [
+      [
+       0.5,
+       2.02
+      ],
+      [
+       3.27,
+       3.47
+      ]
+     ]
+    },
+    {
+     "t": 7.49,
+     "d": 5.94,
+     "s": [
+      [
+       7.49,
+       1.29
+      ],
+      [
+       9.32,
+       4.11
+      ]
+     ]
+    },
+    {
+     "t": 14.18,
+     "d": 6.06,
+     "s": [
+      [
+       14.18,
+       1.98
+      ],
+      [
+       16.71,
+       3.52
+      ]
+     ]
+    },
+    {
+     "t": 20.98,
+     "d": 4.66,
+     "s": [
+      [
+       20.98,
+       1.46
+      ],
+      [
+       22.99,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 26.39,
+     "d": 3.89,
+     "s": [
+      [
+       26.39,
+       2.28
+      ],
+      [
+       29.22,
+       1.07
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is in the store, on the shelf.",
+     "But Fiona is not there, so you go and look for her."
+    ],
+    [
+     "You find her at the chair.",
+     "Harry ties a shoe, Fiona waits for Harry, and you wait for Fiona."
+    ],
+    [
+     "In the code, this is one call stack.",
+     "You called Fiona, and she called Harry, so Harry is on top."
+    ],
+    [
+     "All of it is on one thread.",
+     "Nobody goes ahead, because nobody else is there."
+    ],
+    [
+     "And Harry is a slow man with shoes.",
+     "What does that cost him?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.54,
+   "sha": "071d8b43ce",
+   "take": "1159726:1797392393",
+   "match": 0.956,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.67,
+     "s": [
+      [
+       0.5,
+       1.3
+      ],
+      [
+       2.35,
+       4.82
+      ]
+     ]
+    },
+    {
+     "t": 7.92,
+     "d": 7.06,
+     "s": [
+      [
+       7.92,
+       3.06
+      ],
+      [
+       11.54,
+       3.45
+      ]
+     ]
+    },
+    {
+     "t": 15.74,
+     "d": 7.71,
+     "s": [
+      [
+       15.74,
+       2.34
+      ],
+      [
+       18.63,
+       4.81
+      ]
+     ]
+    },
+    {
+     "t": 24.19,
+     "d": 4.05,
+     "s": [
+      [
+       24.19,
+       1.68
+      ],
+      [
+       26.62,
+       1.62
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You take a test clock.",
+     "Fiona needs one hundred milliseconds for a pair, and Harry needs three hundred to try it."
+    ],
+    [
+     "So the second pair comes only at five hundred milliseconds.",
+     "Fiona cannot get it while Harry walks up and down in the first one."
+    ],
+    [
+     "Three pairs take twelve hundred milliseconds.",
+     "In the code, this is backpressure: the producer waits, so no value waits in memory."
+    ],
+    [
+     "Harry does not have much time.",
+     "So you call Toby for help."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.43,
+   "sha": "1ea5c1ef80",
+   "take": "1086764:1797392435",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.1,
+     "s": [
+      [
+       0.5,
+       1.78
+      ],
+      [
+       2.83,
+       3.77
+      ]
+     ]
+    },
+    {
+     "t": 7.35,
+     "d": 5.13,
+     "s": [
+      [
+       7.35,
+       1.69
+      ],
+      [
+       9.79,
+       2.69
+      ]
+     ]
+    },
+    {
+     "t": 13.23,
+     "d": 5.19,
+     "s": [
+      [
+       13.23,
+       1.91
+      ],
+      [
+       15.69,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 19.17,
+     "d": 4.12,
+     "s": [
+      [
+       19.17,
+       2.63
+      ],
+      [
+       22.35,
+       0.94
+      ]
+     ]
+    },
+    {
+     "t": 24.04,
+     "d": 4.09,
+     "s": [
+      [
+       24.04,
+       1.93
+      ],
+      [
+       26.71,
+       1.42
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Toby stands between the two.",
+     "He takes each pair from Fiona, polishes it, and carries it to Harry."
+    ],
+    [
+     "You think that Fiona is free now.",
+     "But Toby waits at the chair, and Fiona waits for Toby."
+    ],
+    [
+     "In the code, Toby is map.",
+     "He is the collector for Fiona, and the producer for Harry."
+    ],
+    [
+     "A pair in a wrong size goes back, and Harry never sees it.",
+     "That is filter."
+    ],
+    [
+     "The shoes shine, and the clock goes on.",
+     "Then Harry stands up."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.16,
+   "sha": "a2cacacc45",
+   "take": "1205804:1797392477",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.79,
+     "s": [
+      [
+       0.5,
+       1.3
+      ],
+      [
+       2.55,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 6.04,
+     "d": 4.4,
+     "s": [
+      [
+       6.04,
+       4.4
+      ]
+     ]
+    },
+    {
+     "t": 11.19,
+     "d": 5.75,
+     "s": [
+      [
+       11.19,
+       3.38
+      ],
+      [
+       15.12,
+       1.82
+      ]
+     ]
+    },
+    {
+     "t": 17.69,
+     "d": 6.6,
+     "s": [
+      [
+       17.69,
+       2.31
+      ],
+      [
+       20.55,
+       3.74
+      ]
+     ]
+    },
+    {
+     "t": 25.04,
+     "d": 4.82,
+     "s": [
+      [
+       25.04,
+       2.33
+      ],
+      [
+       27.92,
+       1.94
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The second pair fits.",
+     "Harry wants no more shoes, so he says stop."
+    ],
+    [
+     "The word goes back the same way: from Harry to Toby, and from Toby to Fiona."
+    ],
+    [
+     "Fiona turns off the lamp of the store, and she brings nothing more.",
+     "Two pairs never leave the shelf."
+    ],
+    [
+     "In the code, the word is an exception.",
+     "It goes back through emit, and the lamp is the finally block."
+    ],
+    [
+     "So one walk to a chair explains your shop.",
+     "Does a large shop work in the same way?"
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 31.4,
+   "sha": "fb2c218b5f",
+   "take": "1213486:1797392529",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.46,
+     "s": [
+      [
+       0.5,
+       2.43
+      ],
+      [
+       3.48,
+       2.48
+      ]
+     ]
+    },
+    {
+     "t": 6.71,
+     "d": 7.9,
+     "s": [
+      [
+       6.71,
+       3.17
+      ],
+      [
+       10.43,
+       4.18
+      ]
+     ]
+    },
+    {
+     "t": 15.36,
+     "d": 5.58,
+     "s": [
+      [
+       15.36,
+       0.99
+      ],
+      [
+       17.11,
+       3.84
+      ]
+     ]
+    },
+    {
+     "t": 21.69,
+     "d": 2.54,
+     "s": [
+      [
+       21.69,
+       2.54
+      ]
+     ]
+    },
+    {
+     "t": 24.99,
+     "d": 5.11,
+     "s": [
+      [
+       24.99,
+       2.3
+      ],
+      [
+       28.24,
+       1.86
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Harry runs to his interview in good shoes.",
+     "You visit the largest shoe shop of the town."
+    ],
+    [
+     "A customer sits down, and one pair comes at a time.",
+     "In the code, the library has the same two functions: collect and emit."
+    ],
+    [
+     "One thing is new.",
+     "A man looks at each pair before it goes to the chair: the safe collector."
+    ],
+    [
+     "You get him when you build a flow with the flow builder."
+    ],
+    [
+     "And in your code, who sits in the chair?",
+     "Each emit waits for that person."
+    ]
+   ]
+  }
+ ]
+}

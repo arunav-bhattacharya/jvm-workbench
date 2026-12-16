@@ -1,0 +1,497 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.63,
+   "sha": "0aac1ab26d",
+   "take": "1267244:1797389998",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.78,
+     "s": [
+      [
+       0.5,
+       1.88
+      ],
+      [
+       2.93,
+       4.35
+      ]
+     ]
+    },
+    {
+     "t": 8.03,
+     "d": 5.07,
+     "s": [
+      [
+       8.03,
+       3.1
+      ],
+      [
+       11.68,
+       1.42
+      ]
+     ]
+    },
+    {
+     "t": 13.85,
+     "d": 5.43,
+     "s": [
+      [
+       13.85,
+       2.56
+      ],
+      [
+       16.96,
+       2.32
+      ]
+     ]
+    },
+    {
+     "t": 20.02,
+     "d": 4.94,
+     "s": [
+      [
+       20.02,
+       1.48
+      ],
+      [
+       22.26,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 25.71,
+     "d": 5.62,
+     "s": [
+      [
+       25.71,
+       2.93
+      ],
+      [
+       29.39,
+       1.94
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is a warm day in your zoo.",
+     "Owen's tigers and Bella's school class use the same narrow path."
+    ],
+    [
+     "So each one turns on a lamp, and looks at the other lamp.",
+     "If it is dark, they go."
+    ],
+    [
+     "But the lamps are old, and the light comes late.",
+     "Owen gets a new lamp, and they still meet."
+    ],
+    [
+     "Then Bella gets one too.",
+     "Now the second one who looks always sees a light."
+    ],
+    [
+     "In the code, a new lamp is a volatile field.",
+     "So you buy more electric signs."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 35.77,
+   "sha": "31fb55ce3e",
+   "take": "1382444:1797390017",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.46,
+     "s": [
+      [
+       0.5,
+       2.9
+      ],
+      [
+       3.95,
+       3.01
+      ]
+     ]
+    },
+    {
+     "t": 7.71,
+     "d": 5.19,
+     "s": [
+      [
+       7.71,
+       1.53
+      ],
+      [
+       9.99,
+       2.91
+      ]
+     ]
+    },
+    {
+     "t": 13.65,
+     "d": 8.73,
+     "s": [
+      [
+       13.65,
+       3.57
+      ],
+      [
+       17.77,
+       4.6
+      ]
+     ]
+    },
+    {
+     "t": 23.12,
+     "d": 6.95,
+     "s": [
+      [
+       23.12,
+       2.18
+      ],
+      [
+       25.85,
+       4.22
+      ]
+     ]
+    },
+    {
+     "t": 30.83,
+     "d": 3.65,
+     "s": [
+      [
+       30.83,
+       1.84
+      ],
+      [
+       33.21,
+       1.26
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The next sign is a display with the number of visitors.",
+     "The four gates use it, and each one adds its own."
+    ],
+    [
+     "Owen reads forty-one.",
+     "Before he writes, Bella also reads forty-one."
+    ],
+    [
+     "Owen writes forty-two, and then Bella writes forty-two.",
+     "Two visitors came in, and the display is new and bright, and wrong."
+    ],
+    [
+     "So you put a counter with one button there.",
+     "One press reads, adds and writes: that is an atomic integer."
+    ],
+    [
+     "Now you trust your signs again.",
+     "And then the train leaves."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 34.17,
+   "sha": "b9b43876f3",
+   "take": "1355564:1797390041",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.34,
+     "s": [
+      [
+       0.5,
+       3.8
+      ],
+      [
+       4.85,
+       1.99
+      ]
+     ]
+    },
+    {
+     "t": 7.59,
+     "d": 4.75,
+     "s": [
+      [
+       7.59,
+       1.89
+      ],
+      [
+       10.03,
+       2.31
+      ]
+     ]
+    },
+    {
+     "t": 13.09,
+     "d": 6.44,
+     "s": [
+      [
+       13.09,
+       3.3
+      ],
+      [
+       16.95,
+       2.58
+      ]
+     ]
+    },
+    {
+     "t": 20.28,
+     "d": 5.14,
+     "s": [
+      [
+       20.28,
+       1.78
+      ],
+      [
+       22.81,
+       2.61
+      ]
+     ]
+    },
+    {
+     "t": 26.17,
+     "d": 6.7,
+     "s": [
+      [
+       26.17,
+       2.64
+      ],
+      [
+       29.36,
+       3.51
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The train has one free seat, and an electric sign says so.",
+     "Owen and Bella sell the tickets."
+    ],
+    [
+     "Owen looks at the sign: one seat.",
+     "Bella looks too: one seat."
+    ],
+    [
+     "Each one sells a ticket, and then the sign changes to full.",
+     "Two children run to one seat, and one cries."
+    ],
+    [
+     "The sign was correct each time.",
+     "But a check and a sale are two steps."
+    ],
+    [
+     "So only the person with the key looks and sells.",
+     "In the code, that is a lock, and your other signs worry you."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.82,
+   "sha": "3abe6d6210",
+   "take": "1113644:1797390066",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.15,
+     "s": [
+      [
+       0.5,
+       5.15
+      ]
+     ]
+    },
+    {
+     "t": 6.4,
+     "d": 6.68,
+     "s": [
+      [
+       6.4,
+       4.48
+      ],
+      [
+       11.43,
+       1.64
+      ]
+     ]
+    },
+    {
+     "t": 13.82,
+     "d": 3.71,
+     "s": [
+      [
+       13.82,
+       1.61
+      ],
+      [
+       15.98,
+       1.55
+      ]
+     ]
+    },
+    {
+     "t": 18.28,
+     "d": 4.08,
+     "s": [
+      [
+       18.28,
+       2.37
+      ],
+      [
+       21.2,
+       1.16
+      ]
+     ]
+    },
+    {
+     "t": 23.11,
+     "d": 5.41,
+     "s": [
+      [
+       23.11,
+       3.25
+      ],
+      [
+       26.91,
+       1.61
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You walk through the zoo with a list, and you ask about each sign: who writes it, and from what?"
+    ],
+    [
+     "One person turns on the lamp that says closed, and does not need its old state.",
+     "An electric lamp is sufficient."
+    ],
+    [
+     "Many gates add to one number.",
+     "That needs the button."
+    ],
+    [
+     "The seats and the word full belong together.",
+     "That needs the key."
+    ],
+    [
+     "Nobody changes the plan of the day: you hang up a new one.",
+     "At least, that is the rule."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.98,
+   "sha": "a2a0291e92",
+   "take": "1332524:1797390096",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.11,
+     "s": [
+      [
+       0.5,
+       2.88
+      ],
+      [
+       3.93,
+       2.68
+      ]
+     ]
+    },
+    {
+     "t": 7.36,
+     "d": 6.63,
+     "s": [
+      [
+       7.36,
+       1.94
+      ],
+      [
+       9.85,
+       4.14
+      ]
+     ]
+    },
+    {
+     "t": 14.74,
+     "d": 5.15,
+     "s": [
+      [
+       14.74,
+       5.15
+      ]
+     ]
+    },
+    {
+     "t": 20.64,
+     "d": 6.79,
+     "s": [
+      [
+       20.64,
+       3.16
+      ],
+      [
+       24.35,
+       3.08
+      ]
+     ]
+    },
+    {
+     "t": 28.18,
+     "d": 4.49,
+     "s": [
+      [
+       28.18,
+       4.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "An electric arrow shows the visitors the plan of the day.",
+     "It shows plan A, on paper."
+    ],
+    [
+     "Owen changes one line of that paper.",
+     "The arrow does not change, so the visitors see nothing, and they wait."
+    ],
+    [
+     "In the code, the arrow is a volatile reference, and the paper is the object behind it."
+    ],
+    [
+     "So Owen writes a new plan, and then turns the arrow.",
+     "The tigers cross alone, and each child has a seat."
+    ],
+    [
+     "In your code, which volatile field has a plus plus, or a list that changes?"
+    ]
+   ]
+  }
+ ]
+}

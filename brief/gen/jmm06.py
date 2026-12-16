@@ -498,6 +498,9 @@ L = {
   {"title": "Using JDK 9 Memory Order Modes, Doug Lea", "url": J9MM}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/jmm06_stage.py)
+from jmm06_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/jmm-06.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

@@ -771,6 +771,9 @@ L = {
   {"title": "java.util.concurrent.Flow (Java SE 25 API)", "url": DOC_JDK}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/flow01_stage.py)
+from flow01_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/flow-01.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

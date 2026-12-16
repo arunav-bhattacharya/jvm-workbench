@@ -1,0 +1,593 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.22,
+   "sha": "c59a7a637a",
+   "take": "1332524:1797389526",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.63,
+     "s": [
+      [
+       0.5,
+       2.35
+      ],
+      [
+       3.4,
+       3.73
+      ]
+     ]
+    },
+    {
+     "t": 7.88,
+     "d": 5.44,
+     "s": [
+      [
+       7.88,
+       2.45
+      ],
+      [
+       10.88,
+       2.44
+      ]
+     ]
+    },
+    {
+     "t": 14.07,
+     "d": 7.35,
+     "s": [
+      [
+       14.07,
+       2.68
+      ],
+      [
+       17.3,
+       4.12
+      ]
+     ]
+    },
+    {
+     "t": 22.17,
+     "d": 6.67,
+     "s": [
+      [
+       22.17,
+       3.46
+      ],
+      [
+       26.18,
+       2.66
+      ]
+     ]
+    },
+    {
+     "t": 29.59,
+     "d": 2.33,
+     "s": [
+      [
+       29.59,
+       2.33
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is Friday evening in your chocolate factory.",
+     "Gina packs box after box, until the board says stop."
+    ],
+    [
+     "The store is full, so you write stop.",
+     "And three seconds later, Gina still packs."
+    ],
+    [
+     "No alarm rings, and the boxes grow to the ceiling.",
+     "In the code, the board is the shared memory, and Gina is a worker thread."
+    ],
+    [
+     "So you paint a red frame: at this board, look before each box.",
+     "That is volatile, and now she stops."
+    ],
+    [
+     "But why did your best packer not look before?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.05,
+   "sha": "72ac0ece94",
+   "take": "1259564:1797389536",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.01,
+     "s": [
+      [
+       0.5,
+       2.44
+      ],
+      [
+       3.69,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 7.26,
+     "d": 6.63,
+     "s": [
+      [
+       7.26,
+       4.25
+      ],
+      [
+       12.06,
+       1.83
+      ]
+     ]
+    },
+    {
+     "t": 14.64,
+     "d": 5.33,
+     "s": [
+      [
+       14.64,
+       1.37
+      ],
+      [
+       16.76,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 20.71,
+     "d": 6.4,
+     "s": [
+      [
+       20.71,
+       3.83
+      ],
+      [
+       25.09,
+       2.02
+      ]
+     ]
+    },
+    {
+     "t": 27.86,
+     "d": 3.89,
+     "s": [
+      [
+       27.86,
+       1.3
+      ],
+      [
+       29.91,
+       1.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "To learn that, you remove the frame.",
+     "Then Hank, who started today, does the same job."
+    ],
+    [
+     "He reads his job card line by line: look, pack, look again.",
+     "You write stop, and he stops."
+    ],
+    [
+     "Gina is an expert.",
+     "Nothing in her own work changes the board, so she looks one time."
+    ],
+    [
+     "In the code, Hank is the interpreter, and Gina is the C two compiler.",
+     "If she is alone, her way is correct."
+    ],
+    [
+     "But she is not alone.",
+     "So where does she read that old word?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 34.01,
+   "sha": "e7213ce5c8",
+   "take": "1332524:1797389575",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.7,
+     "s": [
+      [
+       0.5,
+       2.99
+      ],
+      [
+       4.04,
+       3.16
+      ]
+     ]
+    },
+    {
+     "t": 7.95,
+     "d": 6.42,
+     "s": [
+      [
+       7.95,
+       0.83
+      ],
+      [
+       9.53,
+       4.84
+      ]
+     ]
+    },
+    {
+     "t": 15.12,
+     "d": 6.58,
+     "s": [
+      [
+       15.12,
+       1.95
+      ],
+      [
+       17.62,
+       4.08
+      ]
+     ]
+    },
+    {
+     "t": 22.45,
+     "d": 6.31,
+     "s": [
+      [
+       22.45,
+       4.06
+      ],
+      [
+       27.06,
+       1.7
+      ]
+     ]
+    },
+    {
+     "t": 29.51,
+     "d": 3.2,
+     "s": [
+      [
+       29.51,
+       3.2
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "First, you blame her photocopy of the board.",
+     "Each packer has one, and perhaps hers is old."
+    ],
+    [
+     "It is not.",
+     "When the board changes, the office replaces each copy, in less than a millisecond."
+    ],
+    [
+     "Then you see the notepad at her hand.",
+     "She wrote the word go on it one time, and she reads only that."
+    ],
+    [
+     "In the code, a photocopy is a cache, and the notepad is a register.",
+     "No rule updates a notepad."
+    ],
+    [
+     "But another thing on each table worries you: the out tray."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.86,
+   "sha": "6d94dd140b",
+   "take": "1309484:1797389611",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.58,
+     "s": [
+      [
+       0.5,
+       2.22
+      ],
+      [
+       3.47,
+       3.61
+      ]
+     ]
+    },
+    {
+     "t": 7.83,
+     "d": 7.34,
+     "s": [
+      [
+       7.83,
+       3.09
+      ],
+      [
+       11.66,
+       3.51
+      ]
+     ]
+    },
+    {
+     "t": 15.92,
+     "d": 5.71,
+     "s": [
+      [
+       15.92,
+       2.19
+      ],
+      [
+       18.66,
+       2.97
+      ]
+     ]
+    },
+    {
+     "t": 22.38,
+     "d": 5.21,
+     "s": [
+      [
+       22.38,
+       2.2
+      ],
+      [
+       25.14,
+       2.45
+      ]
+     ]
+    },
+    {
+     "t": 28.34,
+     "d": 4.22,
+     "s": [
+      [
+       28.34,
+       2.02
+      ],
+      [
+       31.11,
+       1.45
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One person must stay here at lunch.",
+     "So each one writes a note for the board, and then looks for the other note."
+    ],
+    [
+     "The second person who looks must see the first note.",
+     "So an empty factory is not possible, in any order."
+    ],
+    [
+     "Then one day, the factory is empty.",
+     "Each note was still in a tray when the other person looked."
+    ],
+    [
+     "In the code, the tray is a store buffer.",
+     "With volatile fields, this never occurred."
+    ],
+    [
+     "So you want more red paint.",
+     "But Hank knows a cheaper way."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.4,
+   "sha": "ae7ad66044",
+   "take": "1178924:1797389645",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.46,
+     "s": [
+      [
+       0.5,
+       4.72
+      ],
+      [
+       5.77,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 8.71,
+     "d": 4.85,
+     "s": [
+      [
+       8.71,
+       2.83
+      ],
+      [
+       12.29,
+       1.26
+      ]
+     ]
+    },
+    {
+     "t": 14.31,
+     "d": 6.47,
+     "s": [
+      [
+       14.31,
+       3.75
+      ],
+      [
+       18.81,
+       1.97
+      ]
+     ]
+    },
+    {
+     "t": 21.53,
+     "d": 6.22,
+     "s": [
+      [
+       21.53,
+       1.6
+      ],
+      [
+       23.88,
+       3.88
+      ]
+     ]
+    },
+    {
+     "t": 28.5,
+     "d": 1.6,
+     "s": [
+      [
+       28.5,
+       1.6
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Hank says that Gina only needs water: one sip after each box.",
+     "You try it, and you write stop."
+    ],
+    [
+     "After the sip, she looks at the board, and she stops.",
+     "So you buy no paint."
+    ],
+    [
+     "In the code, the water is a call in the loop, such as a log line.",
+     "But no rule says that she must look."
+    ],
+    [
+     "It works for two years.",
+     "Then somebody takes the bottle away, and the boxes grow to the ceiling again."
+    ],
+    [
+     "So you need a rule, and not luck."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 33.48,
+   "sha": "6a18b74f9c",
+   "take": "1282604:1797389677",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.83,
+     "s": [
+      [
+       0.5,
+       3.47
+      ],
+      [
+       4.52,
+       1.81
+      ]
+     ]
+    },
+    {
+     "t": 7.08,
+     "d": 5.12,
+     "s": [
+      [
+       7.08,
+       2.05
+      ],
+      [
+       9.88,
+       2.32
+      ]
+     ]
+    },
+    {
+     "t": 12.96,
+     "d": 8.55,
+     "s": [
+      [
+       12.96,
+       2.43
+      ],
+      [
+       15.94,
+       5.57
+      ]
+     ]
+    },
+    {
+     "t": 22.25,
+     "d": 5.63,
+     "s": [
+      [
+       22.25,
+       3.17
+      ],
+      [
+       25.98,
+       1.91
+      ]
+     ]
+    },
+    {
+     "t": 28.64,
+     "d": 3.54,
+     "s": [
+      [
+       28.64,
+       3.54
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Then you open a second factory, and its people have other habits.",
+     "Your luck ends at its door."
+    ],
+    [
+     "You cannot learn the habits of each person.",
+     "So you write one rule book for all."
+    ],
+    [
+     "In the code, that is the Java Memory Model.",
+     "It names each link between two threads: a volatile field, a lock, start and join."
+    ],
+    [
+     "It is Friday again, and you write stop in the red frame.",
+     "Gina looks, and she goes home."
+    ],
+    [
+     "In your code, which loop reads a plain flag, and what is its link?"
+    ]
+   ]
+  }
+ ]
+}

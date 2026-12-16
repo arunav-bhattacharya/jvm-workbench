@@ -1,0 +1,573 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.19,
+   "sha": "f69f1b7ce9",
+   "take": "1255724:1797392949",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.2,
+     "s": [
+      [
+       0.5,
+       2.08
+      ],
+      [
+       3.13,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 7.45,
+     "d": 6.04,
+     "s": [
+      [
+       7.45,
+       2.41
+      ],
+      [
+       10.41,
+       3.08
+      ]
+     ]
+    },
+    {
+     "t": 14.23,
+     "d": 7.08,
+     "s": [
+      [
+       14.23,
+       4.06
+      ],
+      [
+       18.85,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 22.06,
+     "d": 6.38,
+     "s": [
+      [
+       22.06,
+       3.07
+      ],
+      [
+       25.68,
+       2.76
+      ]
+     ]
+    },
+    {
+     "t": 29.19,
+     "d": 1.69,
+     "s": [
+      [
+       29.19,
+       1.69
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the fashion show of your town.",
+     "Sheila buys for a large store, and she sits in front of the curtain."
+    ],
+    [
+     "Rita sends out one dress at a time.",
+     "Sheila loves the first one, and she sends the second one back."
+    ],
+    [
+     "Rita puts the no in her bin, and sends the last dress.",
+     "It is the best one, and it never comes out."
+    ],
+    [
+     "In the code, the bin is a catch around emit.",
+     "The evening looks fine, and Sheila has one dress."
+    ],
+    [
+     "So who held the last dress?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.9,
+   "sha": "8057cd4573",
+   "take": "1155884:1797392979",
+   "match": 0.975,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.16,
+     "s": [
+      [
+       0.5,
+       1.03
+      ],
+      [
+       2.28,
+       4.38
+      ]
+     ]
+    },
+    {
+     "t": 7.41,
+     "d": 4.51,
+     "s": [
+      [
+       7.41,
+       1.41
+      ],
+      [
+       9.77,
+       2.16
+      ]
+     ]
+    },
+    {
+     "t": 12.67,
+     "d": 4.99,
+     "s": [
+      [
+       12.67,
+       2.17
+      ],
+      [
+       15.79,
+       1.87
+      ]
+     ]
+    },
+    {
+     "t": 18.41,
+     "d": 5.64,
+     "s": [
+      [
+       18.41,
+       2.62
+      ],
+      [
+       21.58,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 24.8,
+     "d": 5.8,
+     "s": [
+      [
+       24.8,
+       3.79
+      ],
+      [
+       29.14,
+       1.46
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Gordon did.",
+     "He is the guard at the curtain, and he asks three questions about each dress."
+    ],
+    [
+     "Is the show still on?",
+     "Did Sheila send an earlier dress back?"
+    ],
+    [
+     "And is this the team that started the show?",
+     "He never looks at the dress itself."
+    ],
+    [
+     "In the code, Gordon is the safe collector.",
+     "The flow builder puts him in front of your collector."
+    ],
+    [
+     "The last dress failed at the second question, because Rita hid a no.",
+     "And the third question?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.13,
+   "sha": "20bc79630d",
+   "take": "1328684:1797393035",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.05,
+     "s": [
+      [
+       0.5,
+       3.21
+      ],
+      [
+       4.26,
+       3.29
+      ]
+     ]
+    },
+    {
+     "t": 8.3,
+     "d": 5.77,
+     "s": [
+      [
+       8.3,
+       1.16
+      ],
+      [
+       10.21,
+       3.86
+      ]
+     ]
+    },
+    {
+     "t": 14.81,
+     "d": 5.56,
+     "s": [
+      [
+       14.81,
+       5.56
+      ]
+     ]
+    },
+    {
+     "t": 21.12,
+     "d": 5.59,
+     "s": [
+      [
+       21.12,
+       1.38
+      ],
+      [
+       23.05,
+       3.67
+      ]
+     ]
+    },
+    {
+     "t": 27.46,
+     "d": 4.37,
+     "s": [
+      [
+       27.46,
+       2.0
+      ],
+      [
+       30.01,
+       1.82
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "In the next show, Rita puts on a new name tag.",
+     "She is the same woman, and she stands in the same place."
+    ],
+    [
+     "Gordon stops her.",
+     "The show started with a different tag, so for him this is a different team."
+    ],
+    [
+     "In the code, he compares each element of the context: the dispatcher, and also the name."
+    ],
+    [
+     "He does this for Sheila.",
+     "She chose her hall, and nobody must carry her chair to a different one."
+    ],
+    [
+     "Rita does not like all these questions.",
+     "And then she finds the side door."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.07,
+   "sha": "6eb2875526",
+   "take": "1190444:1797393085",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.15,
+     "s": [
+      [
+       0.5,
+       2.15
+      ],
+      [
+       3.2,
+       3.45
+      ]
+     ]
+    },
+    {
+     "t": 7.4,
+     "d": 4.97,
+     "s": [
+      [
+       7.4,
+       4.97
+      ]
+     ]
+    },
+    {
+     "t": 13.13,
+     "d": 7.02,
+     "s": [
+      [
+       13.13,
+       2.32
+      ],
+      [
+       16.19,
+       3.96
+      ]
+     ]
+    },
+    {
+     "t": 20.9,
+     "d": 4.04,
+     "s": [
+      [
+       20.9,
+       2.33
+      ],
+      [
+       23.78,
+       1.16
+      ]
+     ]
+    },
+    {
+     "t": 25.69,
+     "d": 3.08,
+     "s": [
+      [
+       25.69,
+       3.08
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nobody asks a question at the side door.",
+     "The helpers of the house use it, because they never talk to Sheila."
+    ],
+    [
+     "In the code, such helpers are map, take and as flow: they have no checker."
+    ],
+    [
+     "Then the show stops after dress three.",
+     "But two more dresses come out, because nobody asks if the show is still on."
+    ],
+    [
+     "So you put one question back at this door.",
+     "That is cancellable."
+    ],
+    [
+     "But what if Sheila stays, and wants no more dresses?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.78,
+   "sha": "d241fe4c7f",
+   "take": "1182764:1797393138",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.68,
+     "s": [
+      [
+       0.5,
+       2.91
+      ],
+      [
+       4.16,
+       2.02
+      ]
+     ]
+    },
+    {
+     "t": 6.93,
+     "d": 5.61,
+     "s": [
+      [
+       6.93,
+       1.79
+      ],
+      [
+       9.27,
+       3.27
+      ]
+     ]
+    },
+    {
+     "t": 13.29,
+     "d": 7.41,
+     "s": [
+      [
+       13.29,
+       5.16
+      ],
+      [
+       19.01,
+       1.7
+      ]
+     ]
+    },
+    {
+     "t": 21.45,
+     "d": 5.25,
+     "s": [
+      [
+       21.45,
+       1.17
+      ],
+      [
+       23.37,
+       3.33
+      ]
+     ]
+    },
+    {
+     "t": 27.45,
+     "d": 2.03,
+     "s": [
+      [
+       27.45,
+       2.03
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She wants two dresses, and she has two.",
+     "So she writes a note: no more."
+    ],
+    [
+     "The note goes back the same way.",
+     "Gordon lets it through, and Rita turns off the lamp at the rack."
+    ],
+    [
+     "In the code, take throws the note as an exception, and it goes through the open emit.",
+     "The lamp is the finally block."
+    ],
+    [
+     "Her name is on the note.",
+     "So Sheila takes it back at the end, and the evening has no error."
+    ],
+    [
+     "That works only when nobody hides a note."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.71,
+   "sha": "90d8431972",
+   "take": "1324844:1797393198",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.87,
+     "s": [
+      [
+       0.5,
+       1.78
+      ],
+      [
+       2.83,
+       4.54
+      ]
+     ]
+    },
+    {
+     "t": 8.12,
+     "d": 5.86,
+     "s": [
+      [
+       8.12,
+       5.86
+      ]
+     ]
+    },
+    {
+     "t": 14.73,
+     "d": 5.99,
+     "s": [
+      [
+       14.73,
+       1.78
+      ],
+      [
+       17.05,
+       3.66
+      ]
+     ]
+    },
+    {
+     "t": 21.47,
+     "d": 5.1,
+     "s": [
+      [
+       21.47,
+       5.1
+      ]
+     ]
+    },
+    {
+     "t": 27.32,
+     "d": 4.09,
+     "s": [
+      [
+       27.32,
+       4.09
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "And Rita still has her bin.",
+     "Sheila wants one dress, her note goes into the bin, and Sheila goes home."
+    ],
+    [
+     "Rita carries one thousand dresses to the curtain that night, and Gordon sends almost all of them back."
+    ],
+    [
+     "So you take the bin away.",
+     "Rita lets each note go through, and one dress is one walk."
+    ],
+    [
+     "In the next show, Sheila keeps a no on her own chair, and the best dress comes out."
+    ],
+    [
+     "In your code, where is an emit inside a try block with a catch?"
+    ]
+   ]
+  }
+ ]
+}

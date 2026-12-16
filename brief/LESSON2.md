@@ -378,6 +378,91 @@ Use an object from real life, from the `analogy` of the lesson. `site/stage/libr
 | `TheatreStage` | a test that runs in the test scope (`open`; `crown`: the result is there) |
 | `FogMachine` | a coroutine that never ends, such as a poll loop (`on`) |
 | `Bicycle` | the job that the code must end, such as one request (`wheel: False`: the front wheel is missing; `flag`: ready) |
+| `PackDesk` | a thread with its own copy of a value (`pad`: a note, 5 characters at most; `boxes`: 0 to 9; `tray`, `water`, `person`) |
+| `Nurse` | a thread that reads or writes shared data (`note`: 4 characters at most; `sleep`) |
+| `DrugCabinet` | shared data behind one lock (`open`; `sheets`: 0 to 3; `lamp`: a volatile flag on its top) |
+| `SickBed` | the user who needs the correct value (`bad`: with fever; `empty`) |
+| `SignalLamp` | a volatile flag that one thread writes (`on`, `fresh`) |
+| `Tiger` | work that must not run together with other work (`keeper`) |
+| `ZooTrain` | a counter with a last place (`people`: 0 to 5) |
+| `Plane` | the code that uses a shared object (`fly`) |
+| `PassBox` | the reference through which an object goes to a different thread (`folder`: `none` or `in`; `seal`: the reference is volatile) |
+| `FlightFolder` | an object with its fields (`pages`: 0 to 4; `none`; `glue`: the fields are final) |
+| `CaveDoor` | a lazy value (`open`, `light`, `sign`: the volatile field, `stone`: the holder class, `blocked`: the first load failed) |
+| `Parcel` | data behind a flag (`label`: 5 characters at most; `tone`: `plain`, `mint`, `sand`, `violet`; `empty`) |
+| `Taxi`, `TaxiRow` | platform threads (`n`: 1 to 3, `rider`, `wait`) |
+| `RideCard` | a virtual thread that keeps its place in the code, or a scoped value (`name`: 6 characters at most; `done`: 0 to 3; `n`: 1 to 3) |
+| `DoctorHouse` | a slow service, or a pool of platform threads for long work |
+| `SalonChair` | a task that stops to wait (`state`: `plain`, `soak`, `braid`, `done`; `empty`, `cape`) |
+| `Lake` | a database with a limit (`boats`: 0 to 8; `crash`) |
+| `VestRack` | a `Semaphore` with its permits (`vests`: 0 to 8; `extra`: 0 to 3 permits that no thread took before) |
+| `Pet` | a virtual thread that needs its carrier (`pet`: `dog` or `cat`; `hurt`; `tag`: it holds the monitor) |
+| `VetTable` | the code inside a lock (`pet`: `cat`, `dog` or `none`; `hurt`, `tag`) |
+| `Vet` | the one carrier of all virtual threads (the options of `Person`; `tag`: the monitor holds the carrier) |
+| `Mountain` | a long subtask on its way (`climber`: `top` or `low`; `storm`, `flag`) |
+| `Helicopter` | the job that starts only when each check is good (`fly`) |
+| `SnowSeat` | the request that waits for its answer (`warm`: the answer is there) |
+| `Kiln` | a resource with ten places, such as a connection pool (`cups`: 0 to 10; `count`: 3 characters at most; `hot`) |
+| `TokenBoard` | a `Semaphore` with ten permits (`tokens`: 0 to 10) |
+| `CupTable` | one request, from its start to its result (`cup`: `clay`, `paint`, `broken`, `done`, `none`) |
+| `CupShelf` | the line in front of a semaphore (`cups`: 0 to 12) |
+| `ShoeStore` | the shelf of a shoe shop: the values that a producer can still give (`boxes`: 0 to 9, `dark`) |
+| `ShoeSeat` | a customer on a stool: the collector of a flow (`shoes`: a colour, `box`, the options of a person with raw colours) |
+| `DressRack` | a rack with dresses: the values that a producer can still give (`dresses`: 0 to 4) |
+| `CurtainDoor` | a door with a red curtain and a guard: the checker before the collector (`guard`, `open`) |
+| `ShowSeat` | a guest on a golden chair: a collector that likes or refuses a value (`card`: `yes`, `no`, `end`; `gone`) |
+| `WallHatch` | a hatch with a shelf in a wall: the channel between two coroutines (`items`: 0 to 6, `sign`, `shut`, `paper`) |
+| `NoteReader` | a person at a high desk with a paper: a slow producer, or a slow reader (`papers`: 0 to 4) |
+| `SushiBelt` | a belt with plates: the channel of a buffer with its places (`plates`: 0 to 10, `places`: 10 or 1, `sign`) |
+| `BarGuest` | a guest on a stool with a small table: the collector behind a buffer (`phone`, `plate`, `half`, `wipe`) |
+| `LiftRow` | four car lifts: the lanes of `flatMapMerge` (`cars`: 0 to 4, `bad`: the car that fails) |
+| `CarQueue` | cars in a line: the values of an outer flow, or tasks that come in (`cars`: 0 to 3) |
+| `CallDesk` | a desk with a telephone and a person: the operators between the upstream and the collector (`talk`, `ring`, `person: false`) |
+| `TowTruck` | a tow truck: the remote service that the code calls (`load`: 0 to 5 boxes, `crane: false`, `mat`) |
+| `FuelPump` | two petrol pumps: the place of a story |
+| `Train` | an engine and one coach: the place of a story |
+| `Volcano` | a volcano with a sensor on its side: the library that calls a listener (`smoke`: 0 to 3, `signal`, `toy`: a model for a test) |
+| `Village` | three small houses and a church: the user of the result (`lit`) |
+| `AppleMachine` | a machine that picks apples, with its driver: a fast producer, the publisher (`apples`: 0 to 3 that are ready) |
+| `AppleHeap` | apples in a heap or in a crate: the queue between producer and consumer (`size`: 0 to 4; or `crate`, `apples`, `lost`, `sign`) |
+| `AppleTree` | an apple tree: the place of a story |
+| `ApplePacker` | a person who packs apples: a slow consumer, the subscriber (`apples`: 0 to 6, `card`: the number that it requests) |
+| `TailorTable` | a person with a sewing machine: the source of a Reactor chain, which does the work (`work`) |
+| `SuitStand` | a suit on a stand: the value that a chain gives (`suits`: 0 to 2, `gold`) |
+| `ClothShelf` | rolls of cloth: the data that the source needs (`rolls`: 0 to 5) |
+| `OrderPaper` | an order form on a stand: a `Mono` or a `Flux` before somebody subscribes (`lines`: 0 to 4, `signed`, `gold`, `copy`) |
+| `PhotoPile` | photographs on a table: the items of a stream before the work (`photos`: 0 to 5) |
+| `PrintRow` | four print machines: the inner publishers of `flatMap` (`busy`: 0 to 4, `dark`) |
+| `PhotoAlbum` | an album with three places: an output where the order counts (`pages`, `tickets`, `cover`) |
+| `GoodsShelf` | a stand with one kind of goods: one source of a combined stream (`goods`: `honey`, `tea` or `card`; `items`: 0 to 4, `sign`, `broken`) |
+| `GiftTable` | a person with a gift basket: the operator that combines the sources (`honey`, `tea`, `card`, `ribbon`, `empty`) |
+| `PrintPress` | a newspaper press: the work of a stream that can stop with an error (`roll`, `run`, `stop`) |
+| `PaperStore` | the store of a paper mill: a service on a different computer that can fail or stay silent (`rolls`: 0 to 3, `shut`, `sign`) |
+| `DeskRow` | three front desks with a person each: the threads of the `parallel` scheduler (`phone`: they all wait at a telephone) |
+| `PhoneRoom` | a back room with four telephones: the `boundedElastic` scheduler, for calls that block (`calls`: 0 to 4, `light`: virtual threads) |
+| `FishTable` | a person with a table of ice and fish: a subscriber with room for some items only (`fish`: 0 to 4, `over`, `sad`) |
+| `FishBoxes` | boxes of fish: a source that waits for requests (`cold`), or a buffer in memory (`boxes`: 0 to 12, `smell`) |
+| `StudioDesk` | a radio host at a desk with a microphone: a hot publisher or a sink (`air`, `noise`, `record`, `sad`) |
+| `RadioSet` | a radio on a small table: a subscriber of a hot publisher (`on`, `noise`, `mat`) |
+| `CableBoard` | a board with four cables: the operators of a chain, and the `checkpoint` that names one (`tags`, `bad`) |
+| `BoxHall` | the floor of a warehouse with boxes: the heap with its objects (`boxes`: 0 to 16, `gaps`, `small`, `full`) |
+| `BigBox` | one open box with a label: one object with its header, its fields and its gap (`label`, `goods`, `gap`, `tag`) |
+| `PlanRoom` | a cabinet with paper plans: metaspace, with the description of each class (`plans`: 0 to 8) |
+| `VineRow` | a row of vines: the code that makes new objects (`grapes`: 0 to 6) |
+| `PickerTeam` | three people who pick grapes: threads that allocate, each with its own buffer (`baskets`, `fill`: 0 to 3) |
+| `GrapeTub` | a large tub for all the grapes: eden, which all threads share (`level`: 0 to 4) |
+| `GrapeScale` | a person with a scale: the counter of allocated bytes of one thread (`value`, `grapes`) |
+| `GrapeCrate` | a crate of grapes, loose or each in a gift box: primitive values, or boxed objects (`wrapped`, `full`) |
+| `Pier` | a pier with a harbour master: a GC root, where all the paths start (`person`) |
+| `SailBoat` | a small boat at its place: one object that a reference holds, and the native memory that it owns (`gone`, `lamp`, `card`, `mat`) |
+| `BoatRing` | three boats that are tied to each other in a ring: objects that no root can reach (`gone`) |
+| `SeedTray` | a tray with young plants: eden or a survivor space, with live and dead objects (`live`, `dead`: 0 to 12) |
+| `GreenHouse` | a glass house with large plants: the old generation (`plants`: 0 to 6, `flags`: the marked cards, 0 to 3) |
+| `FloorPlots` | a floor of squares: the regions of G1 (`list`: `y`, `o`, `t` or `.` for each square, `rows`: 3 or 4) |
+| `Shopper` | a person with a cart and a note: a thread with a reference to an object (`sticker`: `good` or `old`, `milk`, `sad`) |
+| `ShopDoor` | the door of a shop: the pause of a collection, when all threads wait (`closed`) |
+| `ShopShelf` | a supermarket shelf: an object, and the address where it is now (`goods`, `sign`) |
+| `ShelfCrew` | two people who move a shelf: a collector that moves objects (`load`, `shirt`) |
 | `Block` | a plain block: the last choice |
 
 If the analogy needs an object that is not there, add it to `site/stage/things-jvm.js` in the same way as `Tally`:

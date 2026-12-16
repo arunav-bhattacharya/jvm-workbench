@@ -687,6 +687,9 @@ L = {
   {"title": "Reactive Streams for the JVM: specification (rule 2.13)", "url": "https://github.com/reactive-streams/reactive-streams-jvm/blob/master/README.md"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/rx02_stage.py)
+from rx02_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/rx-02.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

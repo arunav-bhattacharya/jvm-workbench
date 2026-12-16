@@ -469,6 +469,9 @@ L = {
   {"title": "operators/Share.kt at the tag 1.11.0: shareIn and stateIn (kotlinx.coroutines source)", "url": SRC + "operators/Share.kt"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/flow07_stage.py)
+from flow07_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/flow-07.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

@@ -1,0 +1,593 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 34.69,
+   "sha": "5d2e2f0910",
+   "take": "1336364:1797394008",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.48,
+     "s": [
+      [
+       0.5,
+       2.55
+      ],
+      [
+       3.6,
+       4.39
+      ]
+     ]
+    },
+    {
+     "t": 8.73,
+     "d": 5.87,
+     "s": [
+      [
+       8.73,
+       1.37
+      ],
+      [
+       10.85,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 15.36,
+     "d": 5.77,
+     "s": [
+      [
+       15.36,
+       3.53
+      ],
+      [
+       19.64,
+       1.49
+      ]
+     ]
+    },
+    {
+     "t": 21.88,
+     "d": 4.97,
+     "s": [
+      [
+       21.88,
+       2.18
+      ],
+      [
+       24.61,
+       2.24
+      ]
+     ]
+    },
+    {
+     "t": 27.59,
+     "d": 5.79,
+     "s": [
+      [
+       27.59,
+       3.24
+      ],
+      [
+       31.38,
+       2.0
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is a winter night at a mountain rescue base.",
+     "Gus, a hiker, sits in the snow, and Elsa wants to send the helicopter."
+    ],
+    [
+     "It needs two checks.",
+     "Anton climbs to the landing place, and Nell asks for the weather."
+    ],
+    [
+     "Nell is fast, and she has bad news: a storm, no flight.",
+     "But Anton still climbs."
+    ],
+    [
+     "Elsa can wait for him, and Gus gets cold.",
+     "Or she plans again, and forgets Anton."
+    ],
+    [
+     "In the code, the checks are two tasks of an executor.",
+     "One fails, and who stops the other?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 34.71,
+   "sha": "7d6d3ea832",
+   "take": "1355564:1797394038",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.69,
+     "s": [
+      [
+       0.5,
+       0.95
+      ],
+      [
+       2.4,
+       3.79
+      ]
+     ]
+    },
+    {
+     "t": 6.94,
+     "d": 6.5,
+     "s": [
+      [
+       6.94,
+       3.04
+      ],
+      [
+       10.52,
+       2.91
+      ]
+     ]
+    },
+    {
+     "t": 14.18,
+     "d": 6.83,
+     "s": [
+      [
+       14.18,
+       2.26
+      ],
+      [
+       16.99,
+       4.03
+      ]
+     ]
+    },
+    {
+     "t": 21.77,
+     "d": 5.98,
+     "s": [
+      [
+       21.77,
+       2.58
+      ],
+      [
+       24.9,
+       2.85
+      ]
+     ]
+    },
+    {
+     "t": 28.5,
+     "d": 4.91,
+     "s": [
+      [
+       28.5,
+       2.62
+      ],
+      [
+       31.87,
+       1.54
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nobody did.",
+     "So Elsa hangs up a board with two names, and she makes a rule."
+    ],
+    [
+     "The first bad news calls everyone home by radio.",
+     "And the base stays open until each name is back."
+    ],
+    [
+     "In the code, the board is a scope.",
+     "Fork sends a person, join waits, and close ends when all are back."
+    ],
+    [
+     "The radio is an interrupt, a request.",
+     "A task hears it when it waits, or when it looks."
+    ],
+    [
+     "Anton waits under a rock, so he hears it.",
+     "But the board has two traps."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.6,
+   "sha": "fd5ba3e59e",
+   "take": "1328684:1797394100",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.65,
+     "s": [
+      [
+       0.5,
+       4.57
+      ],
+      [
+       5.62,
+       2.53
+      ]
+     ]
+    },
+    {
+     "t": 8.9,
+     "d": 2.84,
+     "s": [
+      [
+       8.9,
+       2.84
+      ]
+     ]
+    },
+    {
+     "t": 12.49,
+     "d": 3.76,
+     "s": [
+      [
+       12.49,
+       3.76
+      ]
+     ]
+    },
+    {
+     "t": 17.0,
+     "d": 7.53,
+     "s": [
+      [
+       17.0,
+       3.67
+      ],
+      [
+       21.22,
+       3.31
+      ]
+     ]
+    },
+    {
+     "t": 25.27,
+     "d": 6.03,
+     "s": [
+      [
+       25.27,
+       3.15
+      ],
+      [
+       28.98,
+       2.32
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "First, Elsa calls Anton, and she crosses out his name at once.",
+     "The board is clear, so she locks the door."
+    ],
+    [
+     "But Anton is still on the path with his ropes."
+    ],
+    [
+     "So she crosses out a name only when the person is at the door."
+    ],
+    [
+     "Second, each person who comes back has bad news too.",
+     "Only the first one is the cause, so she keeps that one."
+    ],
+    [
+     "In the code, compare and set keeps the first failure.",
+     "Must each team build its own board?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.23,
+   "sha": "3525377b21",
+   "take": "1221166:1797394149",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.96,
+     "s": [
+      [
+       0.5,
+       0.61
+      ],
+      [
+       1.86,
+       3.6
+      ]
+     ]
+    },
+    {
+     "t": 6.21,
+     "d": 5.44,
+     "s": [
+      [
+       6.21,
+       1.06
+      ],
+      [
+       8.02,
+       3.62
+      ]
+     ]
+    },
+    {
+     "t": 12.4,
+     "d": 4.35,
+     "s": [
+      [
+       12.4,
+       1.62
+      ],
+      [
+       14.57,
+       2.18
+      ]
+     ]
+    },
+    {
+     "t": 17.49,
+     "d": 7.4,
+     "s": [
+      [
+       17.49,
+       5.09
+      ],
+      [
+       23.33,
+       1.56
+      ]
+     ]
+    },
+    {
+     "t": 25.64,
+     "d": 5.28,
+     "s": [
+      [
+       25.64,
+       2.76
+      ],
+      [
+       28.96,
+       1.97
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "No.",
+     "The rescue service prints such a board, with the same rules."
+    ],
+    [
+     "It is strict, too.",
+     "If Elsa asks for an answer before all are back, it says no."
+    ],
+    [
+     "But it is a test edition.",
+     "The next ones have other words on them."
+    ],
+    [
+     "In the code, this is the structured task scope of the J D K, a preview.",
+     "So keep it in one place."
+    ],
+    [
+     "Anton is at the door now, and his name is off the board.",
+     "Gus is still out there, so where is he?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 35.35,
+   "sha": "47f7c644ec",
+   "take": "1413164:1797394190",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.48,
+     "s": [
+      [
+       0.5,
+       1.91
+      ],
+      [
+       2.96,
+       5.02
+      ]
+     ]
+    },
+    {
+     "t": 8.73,
+     "d": 7.26,
+     "s": [
+      [
+       8.73,
+       3.13
+      ],
+      [
+       12.41,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 16.74,
+     "d": 5.36,
+     "s": [
+      [
+       16.74,
+       3.02
+      ],
+      [
+       20.31,
+       1.79
+      ]
+     ]
+    },
+    {
+     "t": 22.85,
+     "d": 8.09,
+     "s": [
+      [
+       22.85,
+       5.44
+      ],
+      [
+       28.83,
+       2.1
+      ]
+     ]
+    },
+    {
+     "t": 31.69,
+     "d": 2.37,
+     "s": [
+      [
+       31.69,
+       2.37
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Two people can find out.",
+     "Anton follows the footprints in the snow, and Nell asks the telephone company."
+    ],
+    [
+     "This time, Elsa does not need the two answers.",
+     "The first good one is enough, and then the other person comes home."
+    ],
+    [
+     "Nell has it first: Gus is at the old bridge.",
+     "The radio calls Anton back."
+    ],
+    [
+     "In the code, a joiner is the rule of the scope: all, or the first success.",
+     "A time limit is one more argument."
+    ],
+    [
+     "And how does each person know whom they look for?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.19,
+   "sha": "a109bd3478",
+   "take": "1205804:1797394230",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.46,
+     "s": [
+      [
+       0.5,
+       2.37
+      ],
+      [
+       3.42,
+       2.54
+      ]
+     ]
+    },
+    {
+     "t": 6.71,
+     "d": 6.18,
+     "s": [
+      [
+       6.71,
+       1.92
+      ],
+      [
+       9.18,
+       3.71
+      ]
+     ]
+    },
+    {
+     "t": 13.64,
+     "d": 6.22,
+     "s": [
+      [
+       13.64,
+       2.3
+      ],
+      [
+       16.49,
+       3.37
+      ]
+     ]
+    },
+    {
+     "t": 20.61,
+     "d": 5.64,
+     "s": [
+      [
+       20.61,
+       1.79
+      ],
+      [
+       22.96,
+       3.3
+      ]
+     ]
+    },
+    {
+     "t": 27.0,
+     "d": 2.89,
+     "s": [
+      [
+       27.0,
+       2.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One night, the name on the wall was Ann.",
+     "It was old, and a team went to the wrong valley."
+    ],
+    [
+     "Now each mission has a card.",
+     "Its team reads it, nobody can change it, and it ends with the mission."
+    ],
+    [
+     "In the code, the card is a scoped value.",
+     "The forks of a scope read it, and other threads do not."
+    ],
+    [
+     "In the morning, the storm is over.",
+     "The helicopter flies, and Gus gets a blanket and hot tea."
+    ],
+    [
+     "In your code, who waits for each task that you start?"
+    ]
+   ]
+  }
+ ]
+}

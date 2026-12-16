@@ -604,6 +604,9 @@ L = {
   {"title": "Reactor reference: testing (source, 3.8.x)", "url": TESTING}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/rx08_stage.py)
+from rx08_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/rx-08.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

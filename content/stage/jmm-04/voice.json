@@ -1,0 +1,573 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.66,
+   "sha": "b9a5b09c07",
+   "take": "1221166:1797390575",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.75,
+     "s": [
+      [
+       0.5,
+       1.77
+      ],
+      [
+       2.82,
+       4.43
+      ]
+     ]
+    },
+    {
+     "t": 8.0,
+     "d": 5.5,
+     "s": [
+      [
+       8.0,
+       3.1
+      ],
+      [
+       11.65,
+       1.85
+      ]
+     ]
+    },
+    {
+     "t": 14.25,
+     "d": 4.87,
+     "s": [
+      [
+       14.25,
+       1.32
+      ],
+      [
+       16.12,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 19.87,
+     "d": 5.81,
+     "s": [
+      [
+       19.87,
+       5.81
+      ]
+     ]
+    },
+    {
+     "t": 26.43,
+     "d": 3.92,
+     "s": [
+      [
+       26.43,
+       1.88
+      ],
+      [
+       29.07,
+       1.29
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is early on your airfield.",
+     "Cora writes a folder of four pages for the red plane, and one page is the fuel."
+    ],
+    [
+     "She puts it into the hatch, and Glen, the pilot, takes it.",
+     "You expect four full pages."
+    ],
+    [
+     "But the fuel page is empty.",
+     "Cora wrote it, and the folder came through before the ink."
+    ],
+    [
+     "In the code, the folder is an object, the pages are its fields, and the hatch is a plain field."
+    ],
+    [
+     "Glen sees it just before he starts.",
+     "So you test the hatch."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.5,
+   "sha": "11020dbccd",
+   "take": "1205804:1797390603",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.97,
+     "s": [
+      [
+       0.5,
+       2.28
+      ],
+      [
+       3.33,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 7.22,
+     "d": 5.75,
+     "s": [
+      [
+       7.22,
+       2.62
+      ],
+      [
+       10.58,
+       2.39
+      ]
+     ]
+    },
+    {
+     "t": 13.72,
+     "d": 3.88,
+     "s": [
+      [
+       13.72,
+       3.88
+      ]
+     ]
+    },
+    {
+     "t": 18.35,
+     "d": 6.41,
+     "s": [
+      [
+       18.35,
+       2.28
+      ],
+      [
+       21.18,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 25.52,
+     "d": 4.68,
+     "s": [
+      [
+       25.52,
+       1.51
+      ],
+      [
+       27.78,
+       2.42
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You stand next to the hatch for a full day.",
+     "Folder after folder comes through, and each one is complete."
+    ],
+    [
+     "So you almost believe that Glen made a mistake.",
+     "Then a faster clerk comes for one morning."
+    ],
+    [
+     "Now page after page is empty, in the same office, with the same hatch."
+    ],
+    [
+     "In the code, each clerk is a compiler.",
+     "They change how frequently the fault shows, and not if it exists."
+    ],
+    [
+     "The hatch itself is wrong.",
+     "So you change the hatch, and not the clerk."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.82,
+   "sha": "018b8eb1be",
+   "take": "1225004:1797390633",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.12,
+     "s": [
+      [
+       0.5,
+       2.48
+      ],
+      [
+       3.53,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 7.37,
+     "d": 6.4,
+     "s": [
+      [
+       7.37,
+       3.5
+      ],
+      [
+       11.42,
+       2.35
+      ]
+     ]
+    },
+    {
+     "t": 14.52,
+     "d": 5.96,
+     "s": [
+      [
+       14.52,
+       5.96
+      ]
+     ]
+    },
+    {
+     "t": 21.23,
+     "d": 5.99,
+     "s": [
+      [
+       21.23,
+       2.55
+      ],
+      [
+       24.32,
+       2.9
+      ]
+     ]
+    },
+    {
+     "t": 27.97,
+     "d": 1.55,
+     "s": [
+      [
+       27.97,
+       1.55
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You put a red seal and a lamp on the hatch.",
+     "Cora closes the seal only after the last page."
+    ],
+    [
+     "Who opens the seal finds each page that was there when she closed it.",
+     "In the code, the seal is volatile."
+    ],
+    [
+     "Java has three more safe ways: a static initializer, a final field, and a lock or a concurrent collection."
+    ],
+    [
+     "But the seal covers only the pages that were there.",
+     "If Cora adds a line later, Glen does not see it."
+    ],
+    [
+     "Can the folder protect itself?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.84,
+   "sha": "a28fd71461",
+   "take": "1163564:1797390662",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.28,
+     "s": [
+      [
+       0.5,
+       2.6
+      ],
+      [
+       3.65,
+       2.13
+      ]
+     ]
+    },
+    {
+     "t": 6.53,
+     "d": 5.12,
+     "s": [
+      [
+       6.53,
+       2.42
+      ],
+      [
+       9.49,
+       2.16
+      ]
+     ]
+    },
+    {
+     "t": 12.4,
+     "d": 6.13,
+     "s": [
+      [
+       12.4,
+       2.9
+      ],
+      [
+       15.85,
+       2.68
+      ]
+     ]
+    },
+    {
+     "t": 19.28,
+     "d": 5.83,
+     "s": [
+      [
+       19.28,
+       3.58
+      ],
+      [
+       23.61,
+       1.5
+      ]
+     ]
+    },
+    {
+     "t": 25.86,
+     "d": 3.68,
+     "s": [
+      [
+       25.86,
+       1.44
+      ],
+      [
+       28.05,
+       1.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A printer can glue the four pages into the cover.",
+     "Nobody can take one out or change it."
+    ],
+    [
+     "You send it through the old hatch, with no seal.",
+     "Glen opens it, and each page is there."
+    ],
+    [
+     "In the code, a glued page is a final field.",
+     "A Java record and a Kotlin val give you one."
+    ],
+    [
+     "One trap: the route page only points to a map on the wall.",
+     "So you glue in a copy."
+    ],
+    [
+     "Glue is cheaper than a seal.",
+     "So you remove the seal."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.47,
+   "sha": "69575a593d",
+   "take": "1240364:1797390693",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.26,
+     "s": [
+      [
+       0.5,
+       3.56
+      ],
+      [
+       4.61,
+       2.15
+      ]
+     ]
+    },
+    {
+     "t": 7.51,
+     "d": 6.4,
+     "s": [
+      [
+       7.51,
+       2.69
+      ],
+      [
+       10.76,
+       3.15
+      ]
+     ]
+    },
+    {
+     "t": 14.66,
+     "d": 4.61,
+     "s": [
+      [
+       14.66,
+       2.08
+      ],
+      [
+       17.29,
+       1.97
+      ]
+     ]
+    },
+    {
+     "t": 20.02,
+     "d": 5.28,
+     "s": [
+      [
+       20.02,
+       2.25
+      ],
+      [
+       22.81,
+       2.48
+      ]
+     ]
+    },
+    {
+     "t": 26.04,
+     "d": 3.13,
+     "s": [
+      [
+       26.04,
+       3.13
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The next morning, Cora puts a glued folder into the hatch.",
+     "Glen stands there, and he still waits."
+    ],
+    [
+     "The folder is perfect, and it is of no use.",
+     "The hatch has no lamp, so nothing tells him that it came."
+    ],
+    [
+     "You answered only one of two questions.",
+     "Is it complete, and does it arrive?"
+    ],
+    [
+     "So the seal comes back, and the glue stays.",
+     "Glen gets the folder, and each page is in it."
+    ],
+    [
+     "Now only Cora can break it, and on a busy day, she does."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.87,
+   "sha": "7d4e8a3bd7",
+   "take": "1259564:1797390725",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.58,
+     "s": [
+      [
+       0.5,
+       4.58
+      ]
+     ]
+    },
+    {
+     "t": 5.83,
+     "d": 5.65,
+     "s": [
+      [
+       5.83,
+       1.91
+      ],
+      [
+       8.29,
+       3.19
+      ]
+     ]
+    },
+    {
+     "t": 12.23,
+     "d": 4.89,
+     "s": [
+      [
+       12.23,
+       4.89
+      ]
+     ]
+    },
+    {
+     "t": 17.87,
+     "d": 7.11,
+     "s": [
+      [
+       17.87,
+       3.59
+      ],
+      [
+       22.01,
+       2.97
+      ]
+     ]
+    },
+    {
+     "t": 25.74,
+     "d": 3.83,
+     "s": [
+      [
+       25.74,
+       3.83
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Glen is in a hurry, so Cora gives him the folder at once, and she still writes."
+    ],
+    [
+     "He opens it, and it is empty.",
+     "No glue and no seal can help: the work was not done."
+    ],
+    [
+     "In the code, a constructor gave out this, because it started a thread before its last line."
+    ],
+    [
+     "So a new rule: first end the folder, and then give it away.",
+     "Glen reads four pages, and the red plane takes off."
+    ],
+    [
+     "In your code, which constructor starts a thread, or registers a listener?"
+    ]
+   ]
+  }
+ ]
+}

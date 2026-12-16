@@ -1,0 +1,578 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.0,
+   "sha": "d8113724a6",
+   "take": "1255724:1797391135",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.77,
+     "s": [
+      [
+       0.5,
+       1.26
+      ],
+      [
+       2.31,
+       3.96
+      ]
+     ]
+    },
+    {
+     "t": 7.02,
+     "d": 6.32,
+     "s": [
+      [
+       7.02,
+       3.64
+      ],
+      [
+       11.21,
+       2.14
+      ]
+     ]
+    },
+    {
+     "t": 14.1,
+     "d": 4.98,
+     "s": [
+      [
+       14.1,
+       1.71
+      ],
+      [
+       16.35,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 19.83,
+     "d": 4.42,
+     "s": [
+      [
+       19.83,
+       4.42
+      ]
+     ]
+    },
+    {
+     "t": 25.0,
+     "d": 4.7,
+     "s": [
+      [
+       25.0,
+       1.94
+      ],
+      [
+       27.7,
+       2.0
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You run a show cave.",
+     "The lamps cost much, so it opens only for the first visitor of the day."
+    ],
+    [
+     "One key hangs on a board, so only one guide opens.",
+     "Ruby takes it, and she opens the door."
+    ],
+    [
+     "Then she walks in to find the switch.",
+     "Ivan sees an open door, so he needs no key."
+    ],
+    [
+     "In the code, the open door is the reference, and the lamps are the writes of the constructor."
+    ],
+    [
+     "A child cries in the dark.",
+     "So you tell each guide to look twice."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.52,
+   "sha": "e5b19047a4",
+   "take": "1201964:1797391175",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.99,
+     "s": [
+      [
+       0.5,
+       3.89
+      ],
+      [
+       4.94,
+       2.55
+      ]
+     ]
+    },
+    {
+     "t": 8.24,
+     "d": 5.97,
+     "s": [
+      [
+       8.24,
+       2.0
+      ],
+      [
+       10.79,
+       3.42
+      ]
+     ]
+    },
+    {
+     "t": 14.96,
+     "d": 6.23,
+     "s": [
+      [
+       14.96,
+       1.39
+      ],
+      [
+       16.9,
+       4.29
+      ]
+     ]
+    },
+    {
+     "t": 21.94,
+     "d": 5.0,
+     "s": [
+      [
+       21.94,
+       1.75
+      ],
+      [
+       24.24,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 27.7,
+     "d": 1.52,
+     "s": [
+      [
+       27.7,
+       1.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The second look helps one guide: the guide who waited for the key.",
+     "He sees that the cave is open, and he stops."
+    ],
+    [
+     "But Ivan never touches the key.",
+     "He looks two times at an open door, and the cave is still dark."
+    ],
+    [
+     "So Ruby gets a sign.",
+     "First she turns on the lamps, and then, as her last act, she hangs it up."
+    ],
+    [
+     "Who sees the sign finds the light.",
+     "In the code, the sign is a volatile field."
+    ],
+    [
+     "But do you need a sign at all?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.59,
+   "sha": "90a38501a5",
+   "take": "1332524:1797391219",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.39,
+     "s": [
+      [
+       0.5,
+       5.39
+      ]
+     ]
+    },
+    {
+     "t": 6.64,
+     "d": 6.17,
+     "s": [
+      [
+       6.64,
+       0.94
+      ],
+      [
+       8.33,
+       4.49
+      ]
+     ]
+    },
+    {
+     "t": 13.56,
+     "d": 7.81,
+     "s": [
+      [
+       13.56,
+       3.85
+      ],
+      [
+       18.16,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 22.12,
+     "d": 8.18,
+     "s": [
+      [
+       22.12,
+       2.65
+      ],
+      [
+       25.32,
+       4.98
+      ]
+     ]
+    },
+    {
+     "t": 31.05,
+     "d": 1.25,
+     "s": [
+      [
+       31.05,
+       1.25
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You can remove the sign, and make a simple rule: each guide takes the key for each visit."
+    ],
+    [
+     "It is safe.",
+     "Ruby returns the key only when the lamps are on, so nobody walks into the dark."
+    ],
+    [
+     "On a quiet day, with one guide, it costs almost nothing.",
+     "Then comes a holiday, and eight guides stand in line."
+    ],
+    [
+     "In the code, this is a synchronized getter.",
+     "Start with it, and change it only when many threads call it all the time."
+    ],
+    [
+     "Can a door open itself?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.23,
+   "sha": "67170b9ff3",
+   "take": "1255724:1797391260",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.08,
+     "s": [
+      [
+       0.5,
+       2.38
+      ],
+      [
+       3.43,
+       2.15
+      ]
+     ]
+    },
+    {
+     "t": 6.33,
+     "d": 5.06,
+     "s": [
+      [
+       6.33,
+       5.06
+      ]
+     ]
+    },
+    {
+     "t": 12.15,
+     "d": 4.85,
+     "s": [
+      [
+       12.15,
+       2.35
+      ],
+      [
+       15.05,
+       1.94
+      ]
+     ]
+    },
+    {
+     "t": 17.75,
+     "d": 8.58,
+     "s": [
+      [
+       17.75,
+       2.41
+      ],
+      [
+       20.7,
+       5.63
+      ]
+     ]
+    },
+    {
+     "t": 27.08,
+     "d": 2.85,
+     "s": [
+      [
+       27.08,
+       2.85
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On the other side, you build a stone door.",
+     "It has no key and no sign."
+    ],
+    [
+     "When the first visitor stands in front of it, the stone rolls away, and the lamps are already on."
+    ],
+    [
+     "All who come at the same moment wait for the stone.",
+     "The guides have nothing to remember."
+    ],
+    [
+     "In the code, this is a holder class.",
+     "The JVM initializes a class one time, at its first use, behind its own lock."
+    ],
+    [
+     "Then, one night, a storm takes the power away."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.55,
+   "sha": "ad8e3559f5",
+   "take": "1244204:1797391301",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.43,
+     "s": [
+      [
+       0.5,
+       1.94
+      ],
+      [
+       2.99,
+       3.94
+      ]
+     ]
+    },
+    {
+     "t": 7.68,
+     "d": 6.12,
+     "s": [
+      [
+       7.68,
+       1.94
+      ],
+      [
+       10.17,
+       3.63
+      ]
+     ]
+    },
+    {
+     "t": 14.55,
+     "d": 4.68,
+     "s": [
+      [
+       14.55,
+       1.74
+      ],
+      [
+       16.85,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 19.98,
+     "d": 6.27,
+     "s": [
+      [
+       19.98,
+       1.99
+      ],
+      [
+       22.52,
+       3.74
+      ]
+     ]
+    },
+    {
+     "t": 27.0,
+     "d": 4.24,
+     "s": [
+      [
+       27.0,
+       2.62
+      ],
+      [
+       30.17,
+       1.07
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "In the morning, there is still no power.",
+     "Ruby tries the old door: no lamps, so she hangs up no sign."
+    ],
+    [
+     "Ivan stands in front of the stone.",
+     "It starts to roll, it stops halfway, and rocks fall down."
+    ],
+    [
+     "At noon, the power is back.",
+     "Ruby tries again, and the lamps go on."
+    ],
+    [
+     "But the stone has only one attempt.",
+     "In the code, a holder class that failed once fails in each later call."
+    ],
+    [
+     "So the stone is only for a cave that cannot fail.",
+     "You call a door shop."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.8,
+   "sha": "80fe9718fb",
+   "take": "1217324:1797391340",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.03,
+     "s": [
+      [
+       0.5,
+       4.42
+      ],
+      [
+       5.47,
+       2.06
+      ]
+     ]
+    },
+    {
+     "t": 8.28,
+     "d": 6.23,
+     "s": [
+      [
+       8.28,
+       1.7
+      ],
+      [
+       10.52,
+       3.98
+      ]
+     ]
+    },
+    {
+     "t": 15.25,
+     "d": 4.14,
+     "s": [
+      [
+       15.25,
+       4.14
+      ]
+     ]
+    },
+    {
+     "t": 20.14,
+     "d": 5.29,
+     "s": [
+      [
+       20.14,
+       2.16
+      ],
+      [
+       23.05,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 26.18,
+     "d": 4.32,
+     "s": [
+      [
+       26.18,
+       2.47
+      ],
+      [
+       29.6,
+       0.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The shop sells a door with a key, a second look and a sign inside.",
+     "In Kotlin, that is by lazy."
+    ],
+    [
+     "It has two other modes.",
+     "With publication, each guide can do the work, and the first result wins."
+    ],
+    [
+     "None has no key and no sign, so it is for a guide who works alone."
+    ],
+    [
+     "The next morning, Ivan looks for the sign.",
+     "Then his visitors walk into a bright cave."
+    ],
+    [
+     "Which lazy field in your code has a double check?",
+     "Is it volatile?"
+    ]
+   ]
+  }
+ ]
+}

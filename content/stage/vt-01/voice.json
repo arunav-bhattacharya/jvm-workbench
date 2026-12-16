@@ -1,0 +1,573 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.14,
+   "sha": "f47a52bac1",
+   "take": "1194284:1797392140",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.85,
+     "s": [
+      [
+       0.5,
+       3.5
+      ],
+      [
+       4.55,
+       2.81
+      ]
+     ]
+    },
+    {
+     "t": 8.1,
+     "d": 3.88,
+     "s": [
+      [
+       8.1,
+       1.79
+      ],
+      [
+       10.45,
+       1.53
+      ]
+     ]
+    },
+    {
+     "t": 12.73,
+     "d": 6.55,
+     "s": [
+      [
+       12.73,
+       2.24
+      ],
+      [
+       15.52,
+       3.76
+      ]
+     ]
+    },
+    {
+     "t": 20.03,
+     "d": 6.8,
+     "s": [
+      [
+       20.03,
+       2.85
+      ],
+      [
+       23.43,
+       3.4
+      ]
+     ]
+    },
+    {
+     "t": 27.58,
+     "d": 1.26,
+     "s": [
+      [
+       27.58,
+       1.26
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is a rainy Monday, and your two hundred taxis are all busy.",
+     "Arthur stands at his door, and he must go to the doctor."
+    ],
+    [
+     "He calls June again and again.",
+     "She has no taxi for him."
+    ],
+    [
+     "So you drive through the town, and you look.",
+     "Almost each taxi stands in front of a house, with its engine off."
+    ],
+    [
+     "Each driver waits for his own passenger, to take him home.",
+     "In the code, a taxi is a thread, and a trip is a request."
+    ],
+    [
+     "How many taxis do you need?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.01,
+   "sha": "05bd1aa553",
+   "take": "1190444:1797392173",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.53,
+     "s": [
+      [
+       0.5,
+       1.6
+      ],
+      [
+       2.65,
+       4.38
+      ]
+     ]
+    },
+    {
+     "t": 7.78,
+     "d": 4.97,
+     "s": [
+      [
+       7.78,
+       2.31
+      ],
+      [
+       10.64,
+       2.11
+      ]
+     ]
+    },
+    {
+     "t": 13.5,
+     "d": 6.17,
+     "s": [
+      [
+       13.5,
+       1.61
+      ],
+      [
+       15.66,
+       4.01
+      ]
+     ]
+    },
+    {
+     "t": 20.42,
+     "d": 5.89,
+     "s": [
+      [
+       20.42,
+       3.82
+      ],
+      [
+       24.79,
+       1.53
+      ]
+     ]
+    },
+    {
+     "t": 27.07,
+     "d": 2.64,
+     "s": [
+      [
+       27.07,
+       2.64
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "June has an easy rule.",
+     "Count the trips that start in an hour, and multiply by the time of one trip."
+    ],
+    [
+     "The result is the number of taxis on the road.",
+     "In the code, this is Little's law."
+    ],
+    [
+     "Then the doctor gets slow.",
+     "Each visit takes longer, so each taxi waits longer in front of the door."
+    ],
+    [
+     "You have the same taxis and the same drivers, and they make far fewer trips.",
+     "More people stand in the rain."
+    ],
+    [
+     "So you do what each owner does: you buy more taxis."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.89,
+   "sha": "edc226a1b8",
+   "take": "1190444:1797392207",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.99,
+     "s": [
+      [
+       0.5,
+       2.22
+      ],
+      [
+       3.47,
+       3.02
+      ]
+     ]
+    },
+    {
+     "t": 7.24,
+     "d": 6.66,
+     "s": [
+      [
+       7.24,
+       2.25
+      ],
+      [
+       10.25,
+       3.65
+      ]
+     ]
+    },
+    {
+     "t": 14.65,
+     "d": 5.08,
+     "s": [
+      [
+       14.65,
+       5.08
+      ]
+     ]
+    },
+    {
+     "t": 20.48,
+     "d": 5.66,
+     "s": [
+      [
+       20.48,
+       1.82
+      ],
+      [
+       22.84,
+       3.3
+      ]
+     ]
+    },
+    {
+     "t": 26.89,
+     "d": 1.69,
+     "s": [
+      [
+       26.89,
+       1.69
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The new taxis help, for some days.",
+     "But each one needs a driver and a place in the garage."
+    ],
+    [
+     "And it needs all of this when it only waits.",
+     "Then the garage is full, and the next taxi stays outside."
+    ],
+    [
+     "In the code, a platform thread is one thread of the operating system, with its own stack."
+    ],
+    [
+     "Arthur is still in the rain.",
+     "You bought more taxis to stand still, and that costs much."
+    ],
+    [
+     "Can a taxi drive away from the door?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.51,
+   "sha": "e2f936c7f3",
+   "take": "1332524:1797392243",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.97,
+     "s": [
+      [
+       0.5,
+       0.84
+      ],
+      [
+       2.09,
+       4.38
+      ]
+     ]
+    },
+    {
+     "t": 7.22,
+     "d": 6.58,
+     "s": [
+      [
+       7.22,
+       2.47
+      ],
+      [
+       10.24,
+       3.56
+      ]
+     ]
+    },
+    {
+     "t": 14.55,
+     "d": 6.14,
+     "s": [
+      [
+       14.55,
+       1.91
+      ],
+      [
+       17.02,
+       3.67
+      ]
+     ]
+    },
+    {
+     "t": 21.44,
+     "d": 6.5,
+     "s": [
+      [
+       21.44,
+       2.6
+      ],
+      [
+       24.59,
+       3.34
+      ]
+     ]
+    },
+    {
+     "t": 28.69,
+     "d": 3.52,
+     "s": [
+      [
+       28.69,
+       3.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It can.",
+     "The driver leaves Arthur at the door, with a paper note for the next driver."
+    ],
+    [
+     "Now a few taxis do the work of many.",
+     "You are proud, until Arthur stands at a wrong door."
+    ],
+    [
+     "The driver shows you his note.",
+     "It says where this part starts, and not who ordered the trip."
+    ],
+    [
+     "In the code, this is an async chain.",
+     "No thread waits, and the stack trace loses the caller."
+    ],
+    [
+     "Can a trip stay in one piece, with no taxi that waits?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.94,
+   "sha": "07a8dfc39e",
+   "take": "1152044:1797392274",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.68,
+     "s": [
+      [
+       0.5,
+       1.34
+      ],
+      [
+       2.59,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 6.93,
+     "d": 7.12,
+     "s": [
+      [
+       6.93,
+       3.73
+      ],
+      [
+       11.21,
+       2.84
+      ]
+     ]
+    },
+    {
+     "t": 14.8,
+     "d": 5.92,
+     "s": [
+      [
+       14.8,
+       3.27
+      ],
+      [
+       18.81,
+       1.91
+      ]
+     ]
+    },
+    {
+     "t": 21.47,
+     "d": 5.13,
+     "s": [
+      [
+       21.47,
+       2.42
+      ],
+      [
+       24.44,
+       2.15
+      ]
+     ]
+    },
+    {
+     "t": 27.34,
+     "d": 1.29,
+     "s": [
+      [
+       27.34,
+       1.29
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "June has the idea.",
+     "Each passenger gets a ride card, with the full trip on it."
+    ],
+    [
+     "At the doctor's door, Arthur keeps the card, and the taxi drives away.",
+     "When he comes out, the next free taxi reads the card."
+    ],
+    [
+     "The trip stays in one piece, and a card costs almost nothing.",
+     "So you print one for each passenger."
+    ],
+    [
+     "In the code, the card is a virtual thread.",
+     "Your blocking code stays as it is."
+    ],
+    [
+     "Is the trip now faster?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.1,
+   "sha": "6d8cf5b08f",
+   "take": "1171244:1797392306",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.41,
+     "s": [
+      [
+       0.5,
+       2.02
+      ],
+      [
+       3.07,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 6.66,
+     "d": 7.17,
+     "s": [
+      [
+       6.66,
+       4.91
+      ],
+      [
+       12.12,
+       1.71
+      ]
+     ]
+    },
+    {
+     "t": 14.58,
+     "d": 6.68,
+     "s": [
+      [
+       14.58,
+       2.69
+      ],
+      [
+       17.82,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 22.01,
+     "d": 3.49,
+     "s": [
+      [
+       22.01,
+       3.49
+      ]
+     ]
+    },
+    {
+     "t": 26.25,
+     "d": 2.54,
+     "s": [
+      [
+       26.25,
+       2.54
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The next Monday, it rains again.",
+     "Arthur calls, and a taxi is there at once."
+    ],
+    [
+     "But the streets are as long as before, and the doctor is as slow as before.",
+     "One trip takes the same time."
+    ],
+    [
+     "And now all your passengers come to the doctor together.",
+     "His waiting room has few chairs, so he needs a limit of his own."
+    ],
+    [
+     "In the code, virtual threads give scale, and no speed."
+    ],
+    [
+     "Look at your own pools: which threads only wait?"
+    ]
+   ]
+  }
+ ]
+}

@@ -534,6 +534,9 @@ L = {
   {"title": "Queues.java in reactor-core 3.8: SMALL_BUFFER_SIZE, the default concurrency of flatMap", "url": RSRC + "util/concurrent/Queues.java"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/flow05_stage.py)
+from flow05_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/flow-05.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

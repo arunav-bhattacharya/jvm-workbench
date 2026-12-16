@@ -1,0 +1,603 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.6,
+   "sha": "8fff5b44de",
+   "take": "1355564:1797393523",
+   "match": 0.971,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.14,
+     "s": [
+      [
+       0.5,
+       3.17
+      ],
+      [
+       4.22,
+       3.43
+      ]
+     ]
+    },
+    {
+     "t": 8.39,
+     "d": 5.22,
+     "s": [
+      [
+       8.39,
+       3.18
+      ],
+      [
+       12.13,
+       1.49
+      ]
+     ]
+    },
+    {
+     "t": 14.36,
+     "d": 6.7,
+     "s": [
+      [
+       14.36,
+       3.96
+      ],
+      [
+       18.87,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 21.81,
+     "d": 5.9,
+     "s": [
+      [
+       21.81,
+       3.17
+      ],
+      [
+       25.53,
+       2.18
+      ]
+     ]
+    },
+    {
+     "t": 28.46,
+     "d": 3.84,
+     "s": [
+      [
+       28.46,
+       2.35
+      ],
+      [
+       31.35,
+       0.95
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is winter, and the line in your pharmacy is long.",
+     "Colin reads the notes of the doctors, and nobody writes worse."
+    ],
+    [
+     "Brenda gives out the bottles, and she writes each one in the medicine book.",
+     "Only she may write there."
+    ],
+    [
+     "Yesterday, Colin stood next to her, and he waited after each bottle.",
+     "Today he works in the back room."
+    ],
+    [
+     "He reads three notes before Brenda writes the first line.",
+     "In the code, flow on did this."
+    ],
+    [
+     "But each emit was a walk to Brenda.",
+     "Who walks now?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.32,
+   "sha": "0792034286",
+   "take": "1198124:1797393579",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.22,
+     "s": [
+      [
+       0.5,
+       0.98
+      ],
+      [
+       2.23,
+       3.49
+      ]
+     ]
+    },
+    {
+     "t": 6.47,
+     "d": 5.63,
+     "s": [
+      [
+       6.47,
+       3.38
+      ],
+      [
+       10.4,
+       1.7
+      ]
+     ]
+    },
+    {
+     "t": 12.85,
+     "d": 5.97,
+     "s": [
+      [
+       12.85,
+       3.85
+      ],
+      [
+       17.25,
+       1.57
+      ]
+     ]
+    },
+    {
+     "t": 19.56,
+     "d": 6.78,
+     "s": [
+      [
+       19.56,
+       3.17
+      ],
+      [
+       23.28,
+       3.06
+      ]
+     ]
+    },
+    {
+     "t": 27.09,
+     "d": 3.93,
+     "s": [
+      [
+       27.09,
+       2.48
+      ],
+      [
+       30.12,
+       0.9
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nobody walks.",
+     "A hatch is in the wall, with a shelf of sixty-four places."
+    ],
+    [
+     "Colin puts a bottle on the shelf, and he goes back to his notes.",
+     "Brenda takes it from her side."
+    ],
+    [
+     "In the code, Colin has a coroutine of his own, and the shelf is a channel.",
+     "Emit is now a send."
+    ],
+    [
+     "Then the telephone of Brenda rings, and she stands still.",
+     "Colin fills the shelf, and then he waits too."
+    ],
+    [
+     "So the wall saves time, and it protects the book.",
+     "You want more of it."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.7,
+   "sha": "2a6c38ce63",
+   "take": "1274924:1797393640",
+   "match": 0.954,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.71,
+     "s": [
+      [
+       0.5,
+       3.25
+      ],
+      [
+       4.3,
+       0.92
+      ]
+     ]
+    },
+    {
+     "t": 5.96,
+     "d": 5.5,
+     "s": [
+      [
+       5.96,
+       5.5
+      ]
+     ]
+    },
+    {
+     "t": 12.21,
+     "d": 4.55,
+     "s": [
+      [
+       12.21,
+       1.37
+      ],
+      [
+       14.33,
+       2.43
+      ]
+     ]
+    },
+    {
+     "t": 17.51,
+     "d": 7.06,
+     "s": [
+      [
+       17.51,
+       5.04
+      ],
+      [
+       23.1,
+       1.47
+      ]
+     ]
+    },
+    {
+     "t": 25.31,
+     "d": 6.08,
+     "s": [
+      [
+       25.31,
+       3.6
+      ],
+      [
+       29.46,
+       1.94
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You move the wall to the end of the line, to help Brenda more.",
+     "It looks safe."
+    ],
+    [
+     "Now all the work is behind it: the notes, the scales, and also the book."
+    ],
+    [
+     "Colin writes in it.",
+     "That is the one thing that must not occur here."
+    ],
+    [
+     "In the code, flow on moves each step above it, up to the flow on before it.",
+     "It moves nothing below it."
+    ],
+    [
+     "So the wall goes directly below the scales, and the book comes back.",
+     "Does each order give a new wall?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 34.03,
+   "sha": "3eef0a41cd",
+   "take": "1317164:1797393698",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.37,
+     "s": [
+      [
+       0.5,
+       2.98
+      ],
+      [
+       4.03,
+       2.84
+      ]
+     ]
+    },
+    {
+     "t": 7.62,
+     "d": 6.13,
+     "s": [
+      [
+       7.62,
+       4.52
+      ],
+      [
+       12.68,
+       1.07
+      ]
+     ]
+    },
+    {
+     "t": 14.5,
+     "d": 7.25,
+     "s": [
+      [
+       14.5,
+       3.66
+      ],
+      [
+       18.71,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 22.5,
+     "d": 6.9,
+     "s": [
+      [
+       22.5,
+       4.0
+      ],
+      [
+       27.25,
+       2.15
+      ]
+     ]
+    },
+    {
+     "t": 30.16,
+     "d": 2.58,
+     "s": [
+      [
+       30.16,
+       2.58
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On Monday, Brenda and Colin work in one room.",
+     "You order a wall, and the builder makes none."
+    ],
+    [
+     "In the code, the dispatcher is the same, so flow on builds no channel.",
+     "Nobody goes ahead."
+    ],
+    [
+     "On Tuesday, you order two walls, one directly after the other.",
+     "You get one wall, and the first order selects the room."
+    ],
+    [
+     "With the scales between the two orders, you get two walls and two shelves.",
+     "Then one hundred and thirty bottles go ahead."
+    ],
+    [
+     "And on Wednesday, one reader is too few."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.96,
+   "sha": "5d2cad839d",
+   "take": "1121324:1797393757",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.21,
+     "s": [
+      [
+       0.5,
+       1.47
+      ],
+      [
+       2.52,
+       4.19
+      ]
+     ]
+    },
+    {
+     "t": 7.46,
+     "d": 4.36,
+     "s": [
+      [
+       7.46,
+       1.57
+      ],
+      [
+       9.79,
+       2.04
+      ]
+     ]
+    },
+    {
+     "t": 12.57,
+     "d": 5.4,
+     "s": [
+      [
+       12.57,
+       3.38
+      ],
+      [
+       16.5,
+       1.47
+      ]
+     ]
+    },
+    {
+     "t": 18.72,
+     "d": 4.98,
+     "s": [
+      [
+       18.72,
+       1.76
+      ],
+      [
+       21.03,
+       2.67
+      ]
+     ]
+    },
+    {
+     "t": 24.45,
+     "d": 4.21,
+     "s": [
+      [
+       24.45,
+       1.92
+      ],
+      [
+       27.12,
+       1.54
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So Derek comes to help.",
+     "He and Colin call their bottles to Brenda through the hatch, at the same time."
+    ],
+    [
+     "She has one hand for the book.",
+     "So the shop stops at the first call."
+    ],
+    [
+     "Now each reader puts his bottles on the shelf, and nobody calls.",
+     "Brenda takes one at a time."
+    ],
+    [
+     "In the code, this is channel flow.",
+     "Each reader is a launch, and each bottle is a send."
+    ],
+    [
+     "The shelf closes when the two are done.",
+     "But who tells a reader to start?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.16,
+   "sha": "06f92a2204",
+   "take": "1290284:1797393829",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.08,
+     "s": [
+      [
+       0.5,
+       1.67
+      ],
+      [
+       2.92,
+       2.66
+      ]
+     ]
+    },
+    {
+     "t": 6.33,
+     "d": 6.56,
+     "s": [
+      [
+       6.33,
+       3.63
+      ],
+      [
+       10.51,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 13.64,
+     "d": 6.02,
+     "s": [
+      [
+       13.64,
+       2.61
+      ],
+      [
+       16.8,
+       2.85
+      ]
+     ]
+    },
+    {
+     "t": 20.4,
+     "d": 4.46,
+     "s": [
+      [
+       20.4,
+       2.31
+      ],
+      [
+       23.26,
+       1.6
+      ]
+     ]
+    },
+    {
+     "t": 25.61,
+     "d": 5.25,
+     "s": [
+      [
+       25.61,
+       2.06
+      ],
+      [
+       28.22,
+       2.64
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One morning, nobody does.",
+     "Colin starts on his own, and the counter is empty."
+    ],
+    [
+     "In the code, this is produce in: a channel in your scope.",
+     "It is hot, so it needs no receiver."
+    ],
+    [
+     "Brenda takes one bottle that day, and she goes home.",
+     "You want to lock the door, but Colin waits for a free place."
+    ],
+    [
+     "So tell him to stop: that is cancel.",
+     "Or take each bottle to the end."
+    ],
+    [
+     "The line is gone, and the book is correct.",
+     "In your code, what is above each flow on?"
+    ]
+   ]
+  }
+ ]
+}
