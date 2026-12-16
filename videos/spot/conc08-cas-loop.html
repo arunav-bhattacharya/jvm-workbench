@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>conc08-cas-loop: compare-and-set writes only if the value did not change</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="Compare and set writes only if the value did not change after your read." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Compare-and-set writes only if nothing changed.">
+<text class="big" x="640" y="316">Compare-and-set writes</text>
+<text class="big" x="640" y="396">only if nothing changed.</text>
+</svg>
+</section>
+
+<section data-say="Two threads read the maximum of five hundred at the same time. Thread one swaps five hundred for nine hundred, and the call returns true. Thread two expects five hundred, finds nine hundred, and writes nothing.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Both threads read 500. Thread 1: compareAndSet 500 to 900 returns true. Thread 2: compareAndSet 500 to 700 returns false.">
+  <text class="title" x="640" y="130">The second CAS finds 900 and writes nothing</text>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="130.0" y="300" width="280" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="360">Both read</text>
+  <rect class="hl" x="242.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="416">max = 500</text>
+</g>
+<g class="part">
+  <line class="line" x1="422.0" y1="375" x2="474.0" y2="375"/>
+  <polygon class="head" points="488.0,375 470.0,366 470.0,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="500.0" y="300" width="280" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Thread 1</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">500 → 900: true</text>
+</g>
+<g class="part">
+  <line class="line" x1="792.0" y1="375" x2="844.0" y2="375"/>
+  <polygon class="head" points="858.0,375 840.0,366 840.0,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="870.0" y="300" width="280" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="360">Thread 2</text>
+  <rect class="hl" x="982.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="416">500 → 700: false</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Of two hundred thousand rounds with a volatile field, fifty-two thousand to one hundred fourteen thousand ended with seven hundred. With the compare and set loop, zero rounds ended with seven hundred.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="volatile field: 52,246 to 113,759 of 200,000 rounds ended with 700. CAS loop: 0.">
+  <text class="title" x="640" y="130">With the loop, no round loses the larger payment</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">volatile field</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">52,246–113,759 rounds</text>
+  <text class="value mid" x="360.0" y="378">of 200,000</text>
+  <text class="value mid" x="360.0" y="420">ended with 700</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">CAS loop</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">0 rounds</text>
+  <text class="value mid" x="920.0" y="378">of 200,000</text>
+  <text class="value mid" x="920.0" y="420">ended with 700</text>
+</g>
+</svg>
+</section>
+
+<section data-say="One thread failed zero times, because no other thread changed the value. Eight threads failed about seventeen point three million times for eight million increments. Three runs gave fifteen point seven to seventeen point three million failures, and the counter stayed exact.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Failed compareAndSet calls for 1,000,000 increments on each thread: 1 thread 0, 2 threads 1,011,868, 4 threads 2,271,726, 8 threads 17,266,932.">
+  <text class="title" x="640" y="130">A failed CAS tries again, and does not wait</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="200">1 thread</text>
+  <text class="value end" x="1040" y="200">0 failed</text>
+  <rect class="shape m-stone" x="240" y="218" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="218" width="0.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="290">2 threads</text>
+  <text class="value end" x="1040" y="290">1,011,868 failed</text>
+  <rect class="shape m-stone" x="240" y="308" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="308" width="46.88" height="40" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="380">4 threads</text>
+  <text class="value end" x="1040" y="380">2,271,726 failed</text>
+  <rect class="shape m-stone" x="240" y="398" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="398" width="105.25" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2 3">
+  <text class="name" x="240" y="470">8 threads</text>
+  <text class="value end" x="1040" y="470">17,266,932 failed</text>
+  <rect class="shape m-stone" x="240" y="488" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="488" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Four threads made one million deposits with update and get. The function ran one million seven hundred seventy-two thousand to two million one hundred sixty thousand times in six runs. So keep the function pure: a text message in it would go out too many times.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="1,000,000 deposits with updateAndGet. The function ran 1,772,314 to 2,159,690 times in six runs.">
+  <text class="title" x="640" y="130">updateAndGet can call your function again</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="262">Deposits</text>
+  <text class="value end" x="1040" y="262">1,000,000</text>
+  <rect class="shape m-stone" x="240" y="280" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="280" width="370.42" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2 3">
+  <text class="name" x="240" y="402">Function calls</text>
+  <text class="value end" x="1040" y="402">1,772,314–2,159,690</text>
+  <rect class="shape m-stone" x="240" y="420" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="420" width="656.51" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Read, decide, and write only if the value is still the same." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Read, decide, then write only if nothing changed.">
+<text class="big" x="640" y="316">Read, decide, then write</text>
+<text class="big" x="640" y="396">only if nothing changed.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

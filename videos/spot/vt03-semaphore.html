@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>vt03-semaphore: limit the database call, not the whole order</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="Limit the database call, and leave the rest of the order free." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Limit the database call, not the whole order.">
+<text class="big" x="640" y="316">Limit the database call,</text>
+<text class="big" x="640" y="396">not the whole order.</text>
+</svg>
+</section>
+
+<section data-say="Five thousand orders, each on its own virtual thread, went to a fake database that accepts twenty saves. In three runs, three thousand eight hundred forty-eight to four thousand six hundred seventy-six saves were inside at one time.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="NoLimitDemo: the database accepts 20 saves, and 3,848 to 4,676 saves were inside at one time.">
+  <text class="title" x="640" y="130">With no limit, thousands of saves get in at once</text>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="282">Inside at one time</text>
+  <text class="value end" x="1040" y="282">3,848–4,676</text>
+  <rect class="shape m-stone" x="240" y="300" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="300" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="402">The database accepts</text>
+  <text class="value end" x="1040" y="402">20</text>
+  <rect class="shape m-stone" x="240" y="420" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240" y="420" width="8.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="A pool of twenty virtual threads holds a thread for the full order, about seventy milliseconds. The stock check takes sixty of them, and it needs no limit. Only the save of ten milliseconds needs the limit of twenty.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="A pool thread is held for 70 ms: a stock check of 60 ms that needs no limit, and a save of 10 ms that needs the limit.">
+  <text class="title" x="640" y="130">A pool limits each line of the order</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="470" y="170" width="340" height="140" rx="12"/>
+  <text class="name mid" x="640.0" y="230">Pool thread</text>
+  <rect class="hl" x="612.0" y="242" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="286">held for 70 ms</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="190" y="370" width="340" height="150" rx="12"/>
+  <text class="name mid" x="360.0" y="430">Stock check</text>
+  <rect class="hl" x="332.0" y="442" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="486">60 ms, needs no limit</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-lilac" x="750" y="370" width="340" height="150" rx="12"/>
+  <text class="name mid" x="920.0" y="430">Save</text>
+  <rect class="hl" x="892.0" y="442" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="486">10 ms, needs the limit</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The shared semaphore has twenty permits, and acquire takes one on the line before the try. Only the save holds the permit, so all stock checks run at the same time. Release in the finally block always gives the permit back.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One shared Semaphore(20): acquire() before the try, only the save holds the permit, release() in finally.">
+  <text class="title" x="640" y="130">One shared Semaphore(20) limits only the save</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="140" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="360">acquire()</text>
+  <rect class="hl" x="242.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="416">before the try</text>
+</g>
+<g class="part">
+  <line class="line" x1="414" y1="375" x2="482" y2="375"/>
+  <polygon class="head" points="496,375 478,366 478,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-lilac" x="510" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Save</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">holds the permit</text>
+</g>
+<g class="part">
+  <line class="line" x1="784" y1="375" x2="852" y2="375"/>
+  <polygon class="head" points="866,375 848,366 848,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="880" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="360">release()</text>
+  <rect class="hl" x="982.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="416">in finally</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A pool of twenty virtual threads ran one thousand orders in four thousand thirty-eight to four thousand seventy-nine milliseconds. One virtual thread for each order, with the semaphore around the save, took seven hundred twenty to seven hundred forty-seven. The database limit is the same, and the time is about one fifth.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="1,000 orders: a pool of 20 virtual threads took 4,038 to 4,079 ms, and Semaphore(20) around the save took 720 to 747 ms.">
+  <text class="title" x="640" y="130">Same limit of 20, about one fifth of the time</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="292">Pool of 20 virtual threads</text>
+  <text class="value end" x="1040" y="292">4,038–4,079 ms</text>
+  <rect class="shape m-stone" x="240" y="310" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="310" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2 3">
+  <text class="name" x="240" y="412">Semaphore(20) around the save</text>
+  <text class="value end" x="1040" y="412">720–747 ms</text>
+  <rect class="shape m-stone" x="240" y="430" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="430" width="146.51" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Try acquire with a wait of two hundred milliseconds at most served eighty to eighty-two of one thousand requests. The other nine hundred eighteen to nine hundred twenty got a fast refusal.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="ShedLoadDemo: tryAcquire with 200 ms served 80 to 82 of 1,000 requests and refused 918 to 920, in 288 to 363 ms.">
+  <text class="title" x="640" y="130">tryAcquire(200 ms) refuses work early</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Served</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">80–82 of 1,000</text>
+  <text class="value mid" x="360.0" y="378">got a permit in 200 ms</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Refused</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">918–920 of 1,000</text>
+  <text class="value mid" x="920.0" y="378">a fast answer: busy</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Never pool virtual threads, and put one shared semaphore around the call that needs the limit." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Never pool virtual threads. Put one semaphore at the database.">
+<text class="big" x="640" y="316">Never pool virtual threads.</text>
+<text class="big" x="640" y="396">Put the semaphore at the call.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

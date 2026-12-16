@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>conc12-classic: one poison pill for each cook closes the kitchen</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="Put one poison pill on the rail for each cook." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="One poison pill for each cook.">
+<text class="big" x="640" y="316">One poison pill</text>
+<text class="big" x="640" y="396">for each cook.</text>
+</svg>
+</section>
+
+<section data-say="Two waiters put one thousand orders each on the rail. The rail is a blocking queue with room for four tickets. Three cooks take the tickets, and wait in take while the rail is empty.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Two waiters with 1,000 orders each, a rail with room for 4, three cooks.">
+  <text class="title" x="640" y="130">Two waiters fill the rail, and three cooks empty it</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="130" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="280.0" y="360">Two waiters</text>
+  <rect class="hl" x="252.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="280.0" y="416">1,000 orders each</text>
+</g>
+<g class="part">
+  <line class="line" x1="442" y1="375" x2="494" y2="375"/>
+  <polygon class="head" points="508,375 490,366 490,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="520" y="300" width="240" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Rail</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">room for 4</text>
+</g>
+<g class="part">
+  <line class="line" x1="772" y1="375" x2="824" y2="375"/>
+  <polygon class="head" points="838,375 820,366 820,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="850" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="1000.0" y="360">Three cooks</text>
+  <rect class="hl" x="972.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1000.0" y="416">wait in take()</text>
+</g>
+</svg>
+</section>
+
+<section data-say="With one pill, cook one takes it and stops after nine hundred seventy-five orders. The other two cooks wait in take with no end, because no put comes.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One pill: cook-1 gets the pill. Cook-0 and cook-2 stay WAITING in take.">
+  <text class="title" x="640" y="130">One pill stops one cook, and two cooks wait</text>
+<g class="part" data-now="2" data-pair>
+  <rect class="shape m-mint" x="140" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="290.0" y="360">Cook 0</text>
+  <rect class="hl" x="262.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="290.0" y="416">WAITING in take</text>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="490" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Cook 1</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">got the pill</text>
+</g>
+<g class="part" data-now="2" data-pair>
+  <rect class="shape m-mint" x="840" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="990.0" y="360">Cook 2</text>
+  <rect class="hl" x="962.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="990.0" y="416">WAITING in take</text>
+</g>
+</svg>
+</section>
+
+<section data-say="With one pill for each cook, cook zero stopped after one thousand sixty-five orders. Cook one stopped after three hundred fifty-seven. Cook two stopped after five hundred seventy-eight, so all two thousand orders were cooked.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One pill each: cook-0 1,065 orders, cook-1 357, cook-2 578. 2,000 of 2,000 cooked, no cook waits.">
+  <text class="title" x="640" y="130">Each cook stopped at its own pill</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="232">Cook 0</text>
+  <text class="value end" x="1040" y="232">1,065 orders</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="250" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="352">Cook 1</text>
+  <text class="value end" x="1040" y="352">357 orders</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="370" width="268.17" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="472">Cook 2</text>
+  <text class="value end" x="1040" y="472">578 orders</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="490" width="434.18" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Pills put before the waiters ended stopped each cook after zero orders. The two waiters then waited in put with no end. Join each waiter first, then put the pills, and all two thousand orders get cooked.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Early pills: 0 of 2,000 orders cooked, 2 waiters WAITING in put. Pills after join: 2,000 of 2,000.">
+  <text class="title" x="640" y="130">Put the pills after the last waiter ended</text>
+<g class="part" data-now="1 2">
+  <rect class="shape m-stone" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Pills put early</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">0 of 2,000 cooked</text>
+  <text class="value mid" x="360.0" y="378">each cook: 0 orders</text>
+  <text class="value mid" x="360.0" y="420">waiters WAITING in put</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Pills after join()</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">2,000 of 2,000 cooked</text>
+  <text class="value mid" x="920.0" y="378">no cook waits</text>
+  <text class="value mid" x="920.0" y="420">no waiter waits</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Join the producers, then put one pill for each consumer." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Join the waiters, then one pill per cook.">
+<text class="big" x="640" y="316">Join the waiters,</text>
+<text class="big" x="640" y="396">then one pill per cook.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

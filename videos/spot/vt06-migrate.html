@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>vt06-migrate: a plain swap to virtual threads removes the limit of the pool</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="The old pool of ten threads also kept the database at ten callers, and a plain swap removes that limit." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="The pool of 10 had a second job. A plain swap removes it.">
+<text class="big" x="640" y="316">The pool of 10 had a second job.</text>
+<text class="big" x="640" y="396">A plain swap removes it.</text>
+</svg>
+</section>
+
+<section data-say="Each quote reads the customer level from a database with ten connections, in five milliseconds. Then it asks the exchange-rate service, and that call takes one hundred milliseconds. A request with no free connection waits thirty milliseconds at most, and then it fails.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="QuoteService: a database call of 5 ms on one of 10 connections, with a wait of 30 ms at most, and a rate call of 100 ms.">
+  <text class="title" x="640" y="130">Each quote makes two calls</text>
+<g class="part" data-now="1 3">
+  <rect class="shape m-lilac" x="110" y="290" width="320" height="170" rx="12"/>
+  <text class="name mid" x="270.0" y="350">Database</text>
+  <rect class="hl" x="242.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="406">5 ms, 10 connections</text>
+  <text class="value mid" x="270.0" y="448">waits 30 ms at most</text>
+</g>
+<g class="part">
+  <line class="line" x1="488" y1="375" x2="456" y2="375"/>
+  <polygon class="head" points="442,375 460,366 460,384"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-peach" x="500" y="290" width="280" height="170" rx="12"/>
+  <text class="name mid" x="640.0" y="350">Quote</text>
+  <rect class="hl" x="612.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="406">one request</text>
+  <text class="value mid" x="640.0" y="448">two calls</text>
+</g>
+<g class="part">
+  <line class="line" x1="792" y1="375" x2="824" y2="375"/>
+  <polygon class="head" points="838,375 820,366 820,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="850" y="290" width="320" height="170" rx="12"/>
+  <text class="name mid" x="1010.0" y="350">Rate service</text>
+  <rect class="hl" x="982.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="406">100 ms</text>
+  <text class="value mid" x="1010.0" y="448">needs no limit</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The pool of ten took three thousand four hundred fourteen to three thousand four hundred thirty-seven milliseconds, with no failure. With virtual threads, the burst of three hundred ended after one hundred forty-six milliseconds in one run. But two hundred thirty-eight to two hundred fifty of the three hundred requests failed, in nine runs.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="300 requests: A, a fixed pool of 10, took 3,414 to 3,437 ms with 300 ok. B, virtual threads, took 146 ms in one run, and 238 to 250 failed.">
+  <text class="title" x="640" y="130">The swap is fast, and most requests fail</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">A: pool of 10</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">3,414–3,437 ms</text>
+  <text class="value mid" x="360.0" y="378">300 of 300 ok</text>
+</g>
+<g class="part" data-now="2 3">
+  <rect class="shape m-peach" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">B: virtual threads</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">146 ms in one run</text>
+  <text class="value mid" x="920.0" y="378">238–250 of 300 failed</text>
+</g>
+</svg>
+</section>
+
+<section data-say="With one virtual thread for each request, all three hundred asked for a connection in the same millisecond. The pool of ten connections served about fifty of them in thirty milliseconds. The others failed with no connection after thirty milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="300 requests ask for a connection in the same millisecond, the pool of 10 connections serves about 50 in 30 ms, and the others fail.">
+  <text class="title" x="640" y="130">All 300 ask for a connection at once</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="140" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="360">300 requests</text>
+  <rect class="hl" x="242.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="416">same millisecond</text>
+</g>
+<g class="part">
+  <line class="line" x1="414" y1="375" x2="482" y2="375"/>
+  <polygon class="head" points="496,375 478,366 478,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-lilac" x="510" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Connection pool</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">serves about 50</text>
+</g>
+<g class="part">
+  <line class="line" x1="784" y1="375" x2="852" y2="375"/>
+  <polygon class="head" points="866,375 848,366 848,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-stone" x="880" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="360">The others</text>
+  <rect class="hl" x="982.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="416">fail after 30 ms</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A burst of forty requests lost no request in three runs. A burst of one hundred lost forty-nine or fifty. A burst of three hundred lost most of them.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Failed requests in version B: burst of 40, 0; of 60, 10; of 100, 49 to 50; of 300, 238 to 250.">
+  <text class="title" x="640" y="130">A small test hides the problem</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="192">Burst of 40</text>
+  <text class="value end" x="1040" y="192">0 failed</text>
+  <rect class="shape m-stone" x="240" y="210" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="210" width="6.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="282">Burst of 60</text>
+  <text class="value end" x="1040" y="282">10 failed</text>
+  <rect class="shape m-stone" x="240" y="300" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="300" width="32.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="372">Burst of 100</text>
+  <text class="value end" x="1040" y="372">49–50 failed</text>
+  <rect class="shape m-stone" x="240" y="390" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="390" width="160.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="462">Burst of 300</text>
+  <text class="value end" x="1040" y="462">238–250 failed</text>
+  <rect class="shape m-stone" x="240" y="480" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="480" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="A shared semaphore of ten permits around the database call took three hundred nine to three hundred thirteen milliseconds. No request failed, and the rate calls ran with no limit. The pool of ten took eleven times as long.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="300 requests: C, virtual threads with Semaphore(10) around the database call, took 309 to 313 ms with no failure. A, the pool of 10, took 3,414 to 3,437 ms.">
+  <text class="title" x="640" y="130">Semaphore(10) at the database: 11 times faster</text>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="292">A: pool of 10</text>
+  <text class="value end" x="1040" y="292">3,414–3,437 ms</text>
+  <rect class="shape m-stone" x="240" y="310" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="310" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="1 2">
+  <text class="name" x="240" y="412">C: Semaphore(10) at the database</text>
+  <text class="value end" x="1040" y="412">309–313 ms</text>
+  <rect class="shape m-stone" x="240" y="430" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="430" width="72.85" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="At six hundred requests a second, the line at the semaphore grew by about one hundred each half second. The throughput stayed at three hundred seventy-five to four hundred twenty-six requests a second.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="MeasureDemo at 600 requests a second: the line at the semaphore grows by about 100 each half second, and the throughput stays at 375 to 426 a second.">
+  <text class="title" x="640" y="130">Above the limit, the line grows</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Line at the semaphore</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">about +100 each 0.5 s</text>
+  <text class="value mid" x="360.0" y="378">420 after 2 s, one run</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Throughput</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">375–426 a second</text>
+  <text class="value mid" x="920.0" y="378">flat</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Put the limit back with one shared semaphore, and give it one permit for each connection." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Put the limit back: one permit for each connection.">
+<text class="big" x="640" y="316">Put the limit back:</text>
+<text class="big" x="640" y="396">one permit for each connection.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

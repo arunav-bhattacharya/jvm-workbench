@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>vt05-structured: a scope stops the work that nobody needs</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A failed checkout should stop the work that nobody needs." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A failed checkout stops the work that nobody needs.">
+<text class="big" x="640" y="316">A failed checkout stops</text>
+<text class="big" x="640" y="396">the work nobody needs.</text>
+</svg>
+</section>
+
+<section data-say="A checkout asks the stock service and the bank at the same time. The stock service fails after one hundred milliseconds with the message sold out. The bank needs two seconds, and after the failure its answer has no use.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="A checkout asks two services: the stock service fails after 100 ms, and the bank needs 2 s.">
+  <text class="title" x="640" y="130">One checkout, two calls at the same time</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="490" y="180" width="300" height="130" rx="12"/>
+  <text class="name mid" x="640.0" y="240">Checkout</text>
+  <rect class="hl" x="612.0" y="252" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="296">asks two services</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="190" y="370" width="340" height="150" rx="12"/>
+  <text class="name mid" x="360.0" y="430">Stock service</text>
+  <rect class="hl" x="332.0" y="442" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="486">fails after 100 ms</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="750" y="370" width="340" height="150" rx="12"/>
+  <text class="name mid" x="920.0" y="430">Bank</text>
+  <rect class="hl" x="892.0" y="442" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="486">needs 2 s</text>
+</g>
+</svg>
+</section>
+
+<section data-say="With an executor for each checkout, the checkout failed only after two thousand twenty-five to two thousand thirty milliseconds. With one shared executor, the checkout failed after one hundred three to one hundred eleven milliseconds. But its bank call ran on until two thousand four to two thousand nine milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="LeakDemo in three runs: A, an executor per checkout, fails at 2,025 to 2,030 ms. B, one shared executor, fails at 103 to 111 ms, and its bank call runs to 2,004 to 2,009 ms.">
+  <text class="title" x="640" y="130">An executor waits for the bank, or leaves it</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="232">A: executor per checkout</text>
+  <text class="value end" x="1040" y="232">fails at 2,025–2,030 ms</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="250" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="352">B: shared executor</text>
+  <text class="value end" x="1040" y="352">fails at 103–111 ms</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="370" width="43.74" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="472">B: its bank call</text>
+  <text class="value end" x="1040" y="472">runs to 2,004–2,009 ms</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="490" width="791.72" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Fork starts each subtask on a new virtual thread, and the scope owns it. Join waits for all subtasks, and the first failure cancels the others. Close waits until each thread of the scope has ended.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="A scope: fork starts a subtask on a new virtual thread, join waits or throws the first failure, close waits for each thread.">
+  <text class="title" x="640" y="130">A scope owns its subtasks</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="140" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="360">fork</text>
+  <rect class="hl" x="242.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="416">a new virtual thread</text>
+</g>
+<g class="part">
+  <line class="line" x1="414" y1="375" x2="482" y2="375"/>
+  <polygon class="head" points="496,375 478,366 478,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="510" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">join</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">waits, or throws</text>
+</g>
+<g class="part">
+  <line class="line" x1="784" y1="375" x2="852" y2="375"/>
+  <polygon class="head" points="866,375 848,366 848,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="880" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="360">close</text>
+  <rect class="hl" x="982.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="416">waits for each thread</text>
+</g>
+</svg>
+</section>
+
+<section data-say="In a structured task scope on Java twenty-five, the bank was interrupted after one hundred twelve milliseconds in one run. The checkout failed after one hundred sixteen to one hundred twenty-one milliseconds, with no subtask still running. An executor for each checkout needed more than two seconds for the same failure.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="ScopeDemo on JDK 25: the bank was interrupted at 112 ms in one run, and the checkout failed after 116 to 121 ms. The executor per checkout took 2,025 to 2,030 ms.">
+  <text class="title" x="640" y="130">In a scope, the failed checkout ends fast</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="232">StructuredTaskScope: bank</text>
+  <text class="value end" x="1040" y="232">interrupted at 112 ms</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="250" width="44.14" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="352">StructuredTaskScope: checkout</text>
+  <text class="value end" x="1040" y="352">fails at 116–121 ms</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="370" width="47.68" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="472">Executor per checkout</text>
+  <text class="value end" x="1040" y="472">fails at 2,025–2,030 ms</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="490" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Java twenty-five has five ready joiners, and the default one returned after two thousand seven to two thousand twelve milliseconds. With a timeout of five hundred milliseconds, join threw after five hundred two to five hundred seven. The first-success joiner returned the fast result after one hundred three to one hundred six milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Subtasks of 2,000 ms and 100 ms: the default joiner returned after 2,007 to 2,012 ms, a timeout of 500 ms threw after 502 to 507 ms, the first-success joiner returned after 103 to 106 ms.">
+  <text class="title" x="640" y="130">A joiner decides when join() returns</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="232">Default joiner</text>
+  <text class="value end" x="1040" y="232">2,007–2,012 ms</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="250" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="352">Default, timeout 500 ms</text>
+  <text class="value end" x="1040" y="352">502–507 ms</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="370" width="201.59" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="472">First success</text>
+  <text class="value end" x="1040" y="472">103–106 ms</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="490" width="42.15" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="On Java twenty-five, the scope is a preview, so it needs the enable preview flag. Java twenty-eight makes the scope final, with no flag.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="StructuredTaskScope: preview in JDK 25, joiners change in JDK 26, join() throws ExecutionException in JDK 27, final in JDK 28.">
+  <text class="title" x="640" y="130">A preview in JDK 25, final in JDK 28</text>
+<g class="part" data-now="1">
+  <rect class="shape m-butter" x="100" y="300" width="210" height="150" rx="12"/>
+  <text class="name mid" x="205.0" y="360">JDK 25</text>
+  <rect class="hl" x="177.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="205.0" y="416">preview, a flag</text>
+</g>
+<g class="part">
+  <line class="line" x1="322" y1="375" x2="364" y2="375"/>
+  <polygon class="head" points="378,375 360,366 360,384"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="390" y="300" width="210" height="150" rx="12"/>
+  <text class="name mid" x="495.0" y="360">JDK 26</text>
+  <rect class="hl" x="467.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="495.0" y="416">joiners change</text>
+</g>
+<g class="part">
+  <line class="line" x1="612" y1="375" x2="654" y2="375"/>
+  <polygon class="head" points="668,375 650,366 650,384"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="680" y="300" width="210" height="150" rx="12"/>
+  <text class="name mid" x="785.0" y="360">JDK 27</text>
+  <rect class="hl" x="757.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="785.0" y="416">checked exception</text>
+</g>
+<g class="part">
+  <line class="line" x1="902" y1="375" x2="944" y2="375"/>
+  <polygon class="head" points="958,375 940,366 940,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="970" y="300" width="210" height="150" rx="12"/>
+  <text class="name mid" x="1075.0" y="360">JDK 28</text>
+  <rect class="hl" x="1047.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1075.0" y="416">final, no flag</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A subtask cannot live longer than the block of code that started it." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A subtask cannot outlive the block that started it.">
+<text class="big" x="640" y="316">A subtask cannot outlive</text>
+<text class="big" x="640" y="396">the block that started it.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>
