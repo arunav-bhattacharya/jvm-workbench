@@ -466,4 +466,8 @@ L = {
   {"title": "The Java Language Specification, 17.5: final field semantics", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.5"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/fp08_stage.py)
+from fp08_stage import STAGE
+L["stage"] = STAGE
 save(L, 7.0)

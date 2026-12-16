@@ -461,4 +461,8 @@ L = {
   {"title": "Standard.kt in the standard library of Kotlin 2.4.21", "url": "https://github.com/JetBrains/kotlin/blob/v2.4.21/libraries/stdlib/src/kotlin/util/Standard.kt"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/fp06_stage.py)
+from fp06_stage import STAGE
+L["stage"] = STAGE
 save(L, 7.0)

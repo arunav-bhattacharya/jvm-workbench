@@ -375,4 +375,8 @@ L = {
   {"title": "Lambda Expressions (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/fp02_stage.py)
+from fp02_stage import STAGE
+L["stage"] = STAGE
 save(L, 4.9)

@@ -490,4 +490,8 @@ L = {
   {"title": "Issue 1814 of kotlinx.coroutines: a runCatching for coroutines", "url": "https://github.com/Kotlin/kotlinx.coroutines/issues/1814"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/fp07_stage.py)
+from fp07_stage import STAGE
+L["stage"] = STAGE
 save(L, 7.0)
