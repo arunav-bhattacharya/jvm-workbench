@@ -1,0 +1,562 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 28.72,
+   "sha": "215587e183",
+   "take": "1109804:1797449167",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.71,
+     "s": [
+      [
+       0.5,
+       3.28
+      ],
+      [
+       4.33,
+       1.88
+      ]
+     ]
+    },
+    {
+     "t": 6.96,
+     "d": 5.59,
+     "s": [
+      [
+       6.96,
+       3.35
+      ],
+      [
+       11.06,
+       1.49
+      ]
+     ]
+    },
+    {
+     "t": 13.3,
+     "d": 6.85,
+     "s": [
+      [
+       13.3,
+       2.43
+      ],
+      [
+       16.88,
+       3.27
+      ]
+     ]
+    },
+    {
+     "t": 20.9,
+     "d": 6.52,
+     "s": [
+      [
+       20.9,
+       3.61
+      ],
+      [
+       25.06,
+       2.37
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A storm took the roofs of a village, and it can rain tonight.",
+     "Ellen's truck stands at your sawmill."
+    ],
+    [
+     "Bruce takes a plank, carries it through the office, and puts it on the truck.",
+     "Then he goes back for the next one."
+    ],
+    [
+     "Why does each plank come through the office?",
+     "So he opens the slide, from the pile directly to the truck."
+    ],
+    [
+     "In the code, the office is your program, and the slide is transfer to.",
+     "If you must cut a plank, it needs your hands again."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.02,
+   "sha": "47ecddea5c",
+   "take": "1225004:1797449178",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.97,
+     "s": [
+      [
+       0.5,
+       4.97
+      ]
+     ]
+    },
+    {
+     "t": 6.22,
+     "d": 5.97,
+     "s": [
+      [
+       6.22,
+       0.78
+      ],
+      [
+       7.75,
+       4.44
+      ]
+     ]
+    },
+    {
+     "t": 12.94,
+     "d": 5.35,
+     "s": [
+      [
+       12.94,
+       2.75
+      ],
+      [
+       16.23,
+       2.05
+      ]
+     ]
+    },
+    {
+     "t": 19.03,
+     "d": 7.62,
+     "s": [
+      [
+       19.03,
+       4.53
+      ],
+      [
+       24.11,
+       2.55
+      ]
+     ]
+    },
+    {
+     "t": 27.41,
+     "d": 3.31,
+     "s": [
+      [
+       27.41,
+       1.5
+      ],
+      [
+       29.66,
+       1.06
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Bruce pulls the rope one time, goes for coffee, and thinks: all of them are on the truck."
+    ],
+    [
+     "They are not.",
+     "The truck is full, the bar is down, and most of the planks are still at home."
+    ],
+    [
+     "He pulls and pulls, and nothing comes.",
+     "That is not an error, only a full truck."
+    ],
+    [
+     "In the code, the system call behind it is send file, and it returns how much it moved.",
+     "At zero, wait until the socket is ready."
+    ],
+    [
+     "So Ellen must call him.",
+     "But what does she say?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 27.33,
+   "sha": "1d8c116313",
+   "take": "1025324:1797449187",
+   "match": 0.946,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.78,
+     "s": [
+      [
+       0.5,
+       1.63
+      ],
+      [
+       2.88,
+       3.4
+      ]
+     ]
+    },
+    {
+     "t": 7.03,
+     "d": 4.82,
+     "s": [
+      [
+       7.03,
+       1.91
+      ],
+      [
+       9.49,
+       2.36
+      ]
+     ]
+    },
+    {
+     "t": 12.61,
+     "d": 7.12,
+     "s": [
+      [
+       12.61,
+       3.83
+      ],
+      [
+       16.99,
+       2.74
+      ]
+     ]
+    },
+    {
+     "t": 20.47,
+     "d": 5.55,
+     "s": [
+      [
+       20.47,
+       2.84
+      ],
+      [
+       24.07,
+       1.96
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Ellen can say: the truck is ready.",
+     "Then no plank is on it, and Bruce still has to pull the rope."
+    ],
+    [
+     "Or he gives her the whole list in the morning.",
+     "She loads, and she calls only when all is done."
+    ],
+    [
+     "In the code, the first call is readiness, as in E poll and K queue.",
+     "The second one is completion, as in I O U ring."
+    ],
+    [
+     "With a list, one talk is enough for many planks.",
+     "Then a salesman shows Bruce a new motor."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.69,
+   "sha": "ab21f1abde",
+   "take": "1201964:1797449258",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.29,
+     "s": [
+      [
+       0.5,
+       2.41
+      ],
+      [
+       3.46,
+       2.33
+      ]
+     ]
+    },
+    {
+     "t": 6.54,
+     "d": 7.36,
+     "s": [
+      [
+       6.54,
+       2.9
+      ],
+      [
+       9.99,
+       3.91
+      ]
+     ]
+    },
+    {
+     "t": 14.65,
+     "d": 4.4,
+     "s": [
+      [
+       14.65,
+       0.85
+      ],
+      [
+       16.45,
+       2.61
+      ]
+     ]
+    },
+    {
+     "t": 19.8,
+     "d": 3.92,
+     "s": [
+      [
+       19.8,
+       1.76
+      ],
+      [
+       22.11,
+       1.61
+      ]
+     ]
+    },
+    {
+     "t": 24.48,
+     "d": 6.91,
+     "s": [
+      [
+       24.48,
+       2.54
+      ],
+      [
+       27.77,
+       3.62
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Two screws, and the blue motor is in.",
+     "The slide, the planks and the truck are the same."
+    ],
+    [
+     "In the code, this is the transport of Netty.",
+     "You change one factory and one channel class, and your handlers stay."
+    ],
+    [
+     "Is it faster?",
+     "Bruce measures it one time, and he is very happy."
+    ],
+    [
+     "Ellen measures it three times.",
+     "Sometimes the old one wins."
+    ],
+    [
+     "So measure more than one round, with your own planks.",
+     "But the roofs do not come faster, because the wait is in a different place."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.95,
+   "sha": "fc43477c1e",
+   "take": "1171244:1797460189",
+   "match": 0.955,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.97,
+     "s": [
+      [
+       0.5,
+       1.36
+      ],
+      [
+       2.81,
+       3.65
+      ]
+     ]
+    },
+    {
+     "t": 7.22,
+     "d": 6.17,
+     "s": [
+      [
+       7.22,
+       1.67
+      ],
+      [
+       9.43,
+       3.95
+      ]
+     ]
+    },
+    {
+     "t": 14.14,
+     "d": 2.61,
+     "s": [
+      [
+       14.14,
+       2.61
+      ]
+     ]
+    },
+    {
+     "t": 17.49,
+     "d": 7.93,
+     "s": [
+      [
+       17.49,
+       3.45
+      ],
+      [
+       21.49,
+       3.93
+      ]
+     ]
+    },
+    {
+     "t": 26.18,
+     "d": 3.48,
+     "s": [
+      [
+       26.18,
+       1.8
+      ],
+      [
+       28.52,
+       1.13
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Is it the people who wait?",
+     "In the village, two thousand people want to know when their planks come."
+    ],
+    [
+     "They do not stand at your gate.",
+     "They go home and sleep, and Bruce has one list with all the names."
+    ],
+    [
+     "When a plank comes, he rings at that one house."
+    ],
+    [
+     "In the code, the people are virtual threads, parked in a read.",
+     "Bruce is the poller of the J D K: one thread that waits for all sockets."
+    ],
+    [
+     "So the wait costs almost nothing.",
+     "Where is the true line?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 34.29,
+   "sha": "38d8e10de1",
+   "take": "1405484:1797460206",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.85,
+     "s": [
+      [
+       0.5,
+       3.19
+      ],
+      [
+       4.24,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 8.1,
+     "d": 4.3,
+     "s": [
+      [
+       8.1,
+       4.3
+      ]
+     ]
+    },
+    {
+     "t": 13.15,
+     "d": 6.85,
+     "s": [
+      [
+       13.15,
+       2.18
+      ],
+      [
+       15.88,
+       4.12
+      ]
+     ]
+    },
+    {
+     "t": 20.75,
+     "d": 6.9,
+     "s": [
+      [
+       20.75,
+       2.96
+      ],
+      [
+       24.26,
+       3.39
+      ]
+     ]
+    },
+    {
+     "t": 28.4,
+     "d": 4.58,
+     "s": [
+      [
+       28.4,
+       2.66
+      ],
+      [
+       31.61,
+       1.38
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Bruce walks to the end of the hall, and there it is.",
+     "Four saws, and twenty trucks at the same moment."
+    ],
+    [
+     "All of them shout, all the saws get hot, and one starts to smoke."
+    ],
+    [
+     "So he hangs four keys at the gate.",
+     "A truck with no key waits outside, and it costs nothing."
+    ],
+    [
+     "In the code, look for the place where your service waits.",
+     "First choose the model for that wait, then add a limit."
+    ],
+    [
+     "The last roof is on, and now it rains.",
+     "Where does your service wait?"
+    ]
+   ]
+  }
+ ]
+}

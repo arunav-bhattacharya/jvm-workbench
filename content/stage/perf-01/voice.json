@@ -1,0 +1,694 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.8,
+   "sha": "80a0308d56",
+   "take": "1140524:1797452347",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.97,
+     "s": [
+      [
+       0.5,
+       2.19
+      ],
+      [
+       3.24,
+       3.24
+      ]
+     ]
+    },
+    {
+     "t": 7.22,
+     "d": 5.42,
+     "s": [
+      [
+       7.22,
+       2.09
+      ],
+      [
+       9.86,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 13.39,
+     "d": 4.05,
+     "s": [
+      [
+       13.39,
+       1.21
+      ],
+      [
+       15.35,
+       2.09
+      ]
+     ]
+    },
+    {
+     "t": 18.2,
+     "d": 5.0,
+     "s": [
+      [
+       18.2,
+       3.06
+      ],
+      [
+       21.8,
+       1.39
+      ]
+     ]
+    },
+    {
+     "t": 23.94,
+     "d": 5.56,
+     "s": [
+      [
+       23.94,
+       3.43
+      ],
+      [
+       28.12,
+       1.38
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the first morning of your new cook.",
+     "Connie reads the recipe card, one line at a time, for each pizza."
+    ],
+    [
+     "Cliff sits on his scooter and waits.",
+     "A late pizza costs the guest nothing, and you a lot."
+    ],
+    [
+     "You say: be quick.",
+     "It does not help, because she must read."
+    ],
+    [
+     "At night, the same pizza is ready before Cliff has his helmet on.",
+     "Nobody changed the recipe."
+    ],
+    [
+     "In the code, she is the JVM, and the card is the interpreter.",
+     "So what did she do in between?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 28.77,
+   "sha": "a66b446ef6",
+   "take": "1063724:1797452452",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.15,
+     "s": [
+      [
+       0.5,
+       1.46
+      ],
+      [
+       2.51,
+       2.15
+      ]
+     ]
+    },
+    {
+     "t": 5.4,
+     "d": 3.44,
+     "s": [
+      [
+       5.4,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 9.6,
+     "d": 6.4,
+     "s": [
+      [
+       9.6,
+       3.07
+      ],
+      [
+       13.21,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 16.75,
+     "d": 6.65,
+     "s": [
+      [
+       16.75,
+       3.49
+      ],
+      [
+       20.79,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 24.15,
+     "d": 3.33,
+     "s": [
+      [
+       24.15,
+       1.52
+      ],
+      [
+       26.42,
+       1.05
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She made a mark for each order.",
+     "One pizza in a week gets no note."
+    ],
+    [
+     "After many marks, she writes a short note, and puts it on the wall."
+    ],
+    [
+     "She still counts, and she writes down what the guests change.",
+     "After many more orders, she knows the pizza by heart."
+    ],
+    [
+     "In the code, the note is C one, with a profile.",
+     "By heart is C two, and it uses the profile."
+    ],
+    [
+     "You want to know where she is tonight.",
+     "So you read the log."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.37,
+   "sha": "b63d940a12",
+   "take": "1071404:1797452367",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.49,
+     "s": [
+      [
+       0.5,
+       2.03
+      ],
+      [
+       3.08,
+       2.91
+      ]
+     ]
+    },
+    {
+     "t": 6.74,
+     "d": 5.59,
+     "s": [
+      [
+       6.74,
+       1.99
+      ],
+      [
+       9.28,
+       3.05
+      ]
+     ]
+    },
+    {
+     "t": 13.08,
+     "d": 4.33,
+     "s": [
+      [
+       13.08,
+       2.23
+      ],
+      [
+       15.86,
+       1.56
+      ]
+     ]
+    },
+    {
+     "t": 18.16,
+     "d": 5.13,
+     "s": [
+      [
+       18.16,
+       1.68
+      ],
+      [
+       20.6,
+       2.69
+      ]
+     ]
+    },
+    {
+     "t": 24.04,
+     "d": 4.03,
+     "s": [
+      [
+       24.04,
+       2.0
+      ],
+      [
+       26.59,
+       1.48
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The log has one line for each note.",
+     "It has the time, a number, and the name of the pizza."
+    ],
+    [
+     "One digit in it is important.",
+     "A three is a note on the wall, and a four is by heart."
+    ],
+    [
+     "In the code, you get this with one flag.",
+     "The digit is the tier."
+    ],
+    [
+     "Another night has other times.",
+     "So do not compare two logs line by line."
+    ],
+    [
+     "One sign is strange: a percent.",
+     "It comes from the night with the school."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.03,
+   "sha": "c88e253a7f",
+   "take": "1244204:1797452379",
+   "match": 0.976,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.74,
+     "s": [
+      [
+       0.5,
+       2.56
+      ],
+      [
+       3.61,
+       2.63
+      ]
+     ]
+    },
+    {
+     "t": 6.99,
+     "d": 5.71,
+     "s": [
+      [
+       6.99,
+       1.72
+      ],
+      [
+       9.65,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 13.44,
+     "d": 3.8,
+     "s": [
+      [
+       13.44,
+       3.8
+      ]
+     ]
+    },
+    {
+     "t": 18.0,
+     "d": 7.24,
+     "s": [
+      [
+       18.0,
+       2.62
+      ],
+      [
+       21.16,
+       4.07
+      ]
+     ]
+    },
+    {
+     "t": 25.98,
+     "d": 3.75,
+     "s": [
+      [
+       25.98,
+       1.01
+      ],
+      [
+       27.94,
+       1.79
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The school ordered fifty pizzas, in one order.",
+     "It is only one mark, so there is no note yet."
+    ],
+    [
+     "Must she read the card all night?",
+     "Connie counts the pizzas too, and not only the orders."
+    ],
+    [
+     "Between two pizzas, she puts the card down, and goes on from the note."
+    ],
+    [
+     "In the code, this is O S R.",
+     "New machine code has a door at the top of the loop, and your call goes in there."
+    ],
+    [
+     "She is quick now.",
+     "Then one guest asks a question."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.88,
+   "sha": "98f31c58c9",
+   "take": "1194284:1797452389",
+   "match": 0.961,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.63,
+     "s": [
+      [
+       0.5,
+       2.22
+      ],
+      [
+       3.47,
+       3.65
+      ]
+     ]
+    },
+    {
+     "t": 7.88,
+     "d": 5.31,
+     "s": [
+      [
+       7.88,
+       2.51
+      ],
+      [
+       10.94,
+       2.25
+      ]
+     ]
+    },
+    {
+     "t": 13.94,
+     "d": 4.44,
+     "s": [
+      [
+       13.94,
+       1.25
+      ],
+      [
+       15.74,
+       2.64
+      ]
+     ]
+    },
+    {
+     "t": 19.13,
+     "d": 5.19,
+     "s": [
+      [
+       19.13,
+       2.48
+      ],
+      [
+       22.17,
+       2.16
+      ]
+     ]
+    },
+    {
+     "t": 25.07,
+     "d": 4.51,
+     "s": [
+      [
+       25.07,
+       2.55
+      ],
+      [
+       28.38,
+       1.2
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "For weeks, each guest wanted cheese.",
+     "So Connie does not ask any more, she only throws the cheese on."
+    ],
+    [
+     "Now a guest says: no cheese, please.",
+     "She stops, and takes the card again."
+    ],
+    [
+     "He gets the right pizza.",
+     "It only took longer, and the old note goes away."
+    ],
+    [
+     "In the code, that is a deoptimization.",
+     "You lose milliseconds, and no result."
+    ],
+    [
+     "Soon she has a new note, with the question in it.",
+     "But the wall gets full."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.77,
+   "sha": "47d558c580",
+   "take": "1198124:1797452400",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.22,
+     "s": [
+      [
+       0.5,
+       1.8
+      ],
+      [
+       2.85,
+       1.88
+      ]
+     ]
+    },
+    {
+     "t": 5.47,
+     "d": 4.6,
+     "s": [
+      [
+       5.47,
+       2.83
+      ],
+      [
+       8.86,
+       1.21
+      ]
+     ]
+    },
+    {
+     "t": 10.82,
+     "d": 8.04,
+     "s": [
+      [
+       10.82,
+       3.06
+      ],
+      [
+       14.43,
+       4.43
+      ]
+     ]
+    },
+    {
+     "t": 19.61,
+     "d": 5.4,
+     "s": [
+      [
+       19.61,
+       2.07
+      ],
+      [
+       22.23,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 25.76,
+     "d": 3.71,
+     "s": [
+      [
+       25.76,
+       3.71
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You plan to buy a larger wall.",
+     "Wait, and count first."
+    ],
+    [
+     "Connie takes down the notes for pizzas that nobody orders now.",
+     "The others stay."
+    ],
+    [
+     "In the code, the wall is the code cache.",
+     "It is memory outside the heap, and cold code makes room for new code."
+    ],
+    [
+     "So ask your program how much it uses.",
+     "If the wall is half empty, a larger one does not help."
+    ],
+    [
+     "And on Saturday you open a second shop, with an empty wall."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 31.64,
+   "sha": "c279fa391d",
+   "take": "1221166:1797452411",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.53,
+     "s": [
+      [
+       0.5,
+       3.24
+      ],
+      [
+       4.29,
+       1.75
+      ]
+     ]
+    },
+    {
+     "t": 6.78,
+     "d": 5.1,
+     "s": [
+      [
+       6.78,
+       5.1
+      ]
+     ]
+    },
+    {
+     "t": 12.64,
+     "d": 4.41,
+     "s": [
+      [
+       12.64,
+       2.31
+      ],
+      [
+       15.49,
+       1.55
+      ]
+     ]
+    },
+    {
+     "t": 17.8,
+     "d": 6.7,
+     "s": [
+      [
+       17.8,
+       4.3
+      ],
+      [
+       22.65,
+       1.85
+      ]
+     ]
+    },
+    {
+     "t": 25.25,
+     "d": 5.09,
+     "s": [
+      [
+       25.25,
+       2.34
+      ],
+      [
+       28.14,
+       2.2
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The new cook takes the card, and reads the first line.",
+     "It is the first morning again."
+    ],
+    [
+     "So let him make practice pizzas before the door opens, the same kinds that your guests order."
+    ],
+    [
+     "And Connie sends a copy of her notes.",
+     "He does not have to count first."
+    ],
+    [
+     "In the code, an A O T cache keeps the profiles of an earlier run.",
+     "It does not keep the machine code."
+    ],
+    [
+     "Cliff leaves on time with the first order.",
+     "Who are the first users after your next release?"
+    ]
+   ]
+  }
+ ]
+}

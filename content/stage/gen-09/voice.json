@@ -1,0 +1,578 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 34.16,
+   "sha": "15c94d8556",
+   "take": "1382444:1797448224",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.51,
+     "s": [
+      [
+       0.5,
+       3.49
+      ],
+      [
+       4.54,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 8.76,
+     "d": 4.67,
+     "s": [
+      [
+       8.76,
+       1.4
+      ],
+      [
+       10.91,
+       2.52
+      ]
+     ]
+    },
+    {
+     "t": 14.18,
+     "d": 3.87,
+     "s": [
+      [
+       14.18,
+       3.87
+      ]
+     ]
+    },
+    {
+     "t": 18.8,
+     "d": 8.79,
+     "s": [
+      [
+       18.8,
+       3.6
+      ],
+      [
+       22.95,
+       4.65
+      ]
+     ]
+    },
+    {
+     "t": 28.34,
+     "d": 4.51,
+     "s": [
+      [
+       28.34,
+       2.12
+      ],
+      [
+       31.01,
+       1.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A customer wants her apples, and her train leaves soon.",
+     "Norbert runs to the office, to the cabinet with the drawers."
+    ],
+    [
+     "Harriet writes the cards.",
+     "She likes one short word: shelf."
+    ],
+    [
+     "A full label says more: a shelf of apples, and perhaps it is empty."
+    ],
+    [
+     "In the code, the short word is a Kotlin class object.",
+     "The full label is a type object, and only code that says type of can write it."
+    ],
+    [
+     "A thing in your hand has no label.",
+     "Can it tell you at least its short word?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.56,
+   "sha": "a6531272ab",
+   "take": "1082924:1797448234",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.52,
+     "s": [
+      [
+       0.5,
+       0.89
+      ],
+      [
+       2.14,
+       3.89
+      ]
+     ]
+    },
+    {
+     "t": 6.77,
+     "d": 5.51,
+     "s": [
+      [
+       6.77,
+       2.62
+      ],
+      [
+       10.34,
+       1.94
+      ]
+     ]
+    },
+    {
+     "t": 13.03,
+     "d": 2.95,
+     "s": [
+      [
+       13.03,
+       2.95
+      ]
+     ]
+    },
+    {
+     "t": 16.73,
+     "d": 6.47,
+     "s": [
+      [
+       16.73,
+       3.93
+      ],
+      [
+       21.22,
+       1.98
+      ]
+     ]
+    },
+    {
+     "t": 23.95,
+     "d": 5.31,
+     "s": [
+      [
+       23.95,
+       1.67
+      ],
+      [
+       26.57,
+       2.68
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It can.",
+     "Norbert holds it up and asks: what are you, and it says: apple."
+    ],
+    [
+     "But before he asks, what can Harriet write down?",
+     "Only this: some kind of fruit."
+    ],
+    [
+     "When she copies a word from the list, she knows it exactly."
+    ],
+    [
+     "In the code, a class that you ask from a value has an out in its type.",
+     "A class that you write by its name is exact."
+    ],
+    [
+     "And if Norbert's hand is empty?",
+     "Nothing answers, because null has no class."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.12,
+   "sha": "bdfed64237",
+   "take": "1317164:1797448246",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.49,
+     "s": [
+      [
+       0.5,
+       2.42
+      ],
+      [
+       3.87,
+       2.11
+      ]
+     ]
+    },
+    {
+     "t": 6.74,
+     "d": 5.47,
+     "s": [
+      [
+       6.74,
+       2.42
+      ],
+      [
+       9.71,
+       2.5
+      ]
+     ]
+    },
+    {
+     "t": 12.96,
+     "d": 3.08,
+     "s": [
+      [
+       12.96,
+       3.08
+      ]
+     ]
+    },
+    {
+     "t": 16.79,
+     "d": 8.13,
+     "s": [
+      [
+       16.79,
+       5.28
+      ],
+      [
+       22.62,
+       2.3
+      ]
+     ]
+    },
+    {
+     "t": 25.67,
+     "d": 6.15,
+     "s": [
+      [
+       25.67,
+       2.66
+      ],
+      [
+       28.88,
+       2.93
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "What is a card with one word good for?",
+     "Norbert holds it next to a thing."
+    ],
+    [
+     "An apple fits, and a lemon does not.",
+     "The card does not guess, it looks."
+    ],
+    [
+     "The Java shop has the same card on its own paper."
+    ],
+    [
+     "In the code, the class object is in the program, so its cast is a real check.",
+     "A cast to a bare T checks nothing."
+    ],
+    [
+     "Only one word has two cards: the whole number.",
+     "One is for the small number, and one for the object."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 34.15,
+   "sha": "e636a67c88",
+   "take": "1282604:1797448257",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.87,
+     "s": [
+      [
+       0.5,
+       1.76
+      ],
+      [
+       2.81,
+       2.56
+      ]
+     ]
+    },
+    {
+     "t": 6.12,
+     "d": 6.0,
+     "s": [
+      [
+       6.12,
+       1.68
+      ],
+      [
+       8.55,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 12.87,
+     "d": 5.2,
+     "s": [
+      [
+       12.87,
+       1.54
+      ],
+      [
+       15.16,
+       2.91
+      ]
+     ]
+    },
+    {
+     "t": 18.81,
+     "d": 7.53,
+     "s": [
+      [
+       18.81,
+       3.4
+      ],
+      [
+       22.76,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 27.1,
+     "d": 5.75,
+     "s": [
+      [
+       27.1,
+       2.07
+      ],
+      [
+       29.72,
+       3.13
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Norbert wants to know more.",
+     "What parts does the scale have, and who makes it?"
+    ],
+    [
+     "The cabinet is silent.",
+     "Harriet points to a thick book, and the book is not in the house."
+    ],
+    [
+     "Nobody told him before.",
+     "He learned it now, with his hand in the empty place."
+    ],
+    [
+     "In the code, the book is the library Kotlin reflect.",
+     "Your code compiles without it, and the call fails when it runs."
+    ],
+    [
+     "For names and checks, you do not need it.",
+     "For the apples, the cabinet is enough, or so he thinks."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 27.97,
+   "sha": "31da7cb13c",
+   "take": "1117484:1797448267",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.39,
+     "s": [
+      [
+       0.5,
+       3.01
+      ],
+      [
+       4.06,
+       1.83
+      ]
+     ]
+    },
+    {
+     "t": 6.64,
+     "d": 6.68,
+     "s": [
+      [
+       6.64,
+       2.03
+      ],
+      [
+       9.23,
+       4.1
+      ]
+     ]
+    },
+    {
+     "t": 14.08,
+     "d": 2.56,
+     "s": [
+      [
+       14.08,
+       2.56
+      ]
+     ]
+    },
+    {
+     "t": 17.38,
+     "d": 7.46,
+     "s": [
+      [
+       17.38,
+       4.06
+      ],
+      [
+       21.99,
+       2.85
+      ]
+     ]
+    },
+    {
+     "t": 25.59,
+     "d": 1.08,
+     "s": [
+      [
+       25.59,
+       1.08
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He pulls the drawer with the word shelf, and runs.",
+     "At the shelf are lemons!"
+    ],
+    [
+     "The shop has two shelves since Monday.",
+     "Harriet wrote shelf one more time, and the new card took the place of the old one."
+    ],
+    [
+     "Now she writes the full label on each drawer."
+    ],
+    [
+     "In the code, the key is the type object, and it has the type argument in it.",
+     "Ask with exactly the same type, or you get null."
+    ],
+    [
+     "Norbert runs again."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.88,
+   "sha": "25c9436110",
+   "take": "1236524:1797448278",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.86,
+     "s": [
+      [
+       0.5,
+       3.86
+      ]
+     ]
+    },
+    {
+     "t": 5.11,
+     "d": 4.85,
+     "s": [
+      [
+       5.11,
+       1.02
+      ],
+      [
+       6.88,
+       3.08
+      ]
+     ]
+    },
+    {
+     "t": 10.71,
+     "d": 4.16,
+     "s": [
+      [
+       10.71,
+       4.16
+      ]
+     ]
+    },
+    {
+     "t": 15.62,
+     "d": 7.19,
+     "s": [
+      [
+       15.62,
+       3.26
+      ],
+      [
+       19.43,
+       3.38
+      ]
+     ]
+    },
+    {
+     "t": 23.56,
+     "d": 6.01,
+     "s": [
+      [
+       23.56,
+       3.21
+      ],
+      [
+       27.32,
+       2.25
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The Java shop has a cabinet too, but nobody there can write a full label."
+    ],
+    [
+     "They found a trick.",
+     "A thing loses its label, but a lid keeps its print."
+    ],
+    [
+     "So they make an empty box, only for its lid, and read the words from there."
+    ],
+    [
+     "In the code, two braces make a subclass with no name.",
+     "Its declaration keeps the type argument, and the token reads it."
+    ],
+    [
+     "The train whistles, and the customer sits in it with her apples.",
+     "Which map of yours has a key with one word?"
+    ]
+   ]
+  }
+ ]
+}

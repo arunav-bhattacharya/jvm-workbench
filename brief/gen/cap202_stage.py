@@ -152,7 +152,7 @@ STAGE = {
                 {"say": "Opal says never mind on each line, and the inns close their books at once.",
                  "mark": ["opal"], "move": [["o1", "kill", 600], ["o2", "kill", 600], ["o3", "kill", 600]], "notes": [["right", "scope.future: 3 of 3 calls stop", "mint"]]},
                 {"say": "In the code, Norman has a future, and Opal is the coroutine behind it. With `scope.future`, his cancel goes down to each call.",
-                 "voice": "In the code, Norman has a future, and Opal is the coroutine behind it. With scope dot future, his cancel goes down to each call.",
+                 "voice": "In the code, Norman has a future, and Opal is the coroutine behind it. With future on the scope, his cancel goes down to each call.",
                  "mark": ["opal"]},
                 {"say": "The next guests are in the office already.",
                  "mark": ["nor"]},

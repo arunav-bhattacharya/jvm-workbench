@@ -1,0 +1,598 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.87,
+   "sha": "09c13ff8e7",
+   "take": "1259564:1797444213",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.98,
+     "s": [
+      [
+       0.5,
+       2.72
+      ],
+      [
+       3.97,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 7.23,
+     "d": 4.88,
+     "s": [
+      [
+       7.23,
+       2.42
+      ],
+      [
+       10.39,
+       1.71
+      ]
+     ]
+    },
+    {
+     "t": 12.85,
+     "d": 6.83,
+     "s": [
+      [
+       12.85,
+       4.47
+      ],
+      [
+       17.88,
+       1.81
+      ]
+     ]
+    },
+    {
+     "t": 20.43,
+     "d": 7.06,
+     "s": [
+      [
+       20.43,
+       4.36
+      ],
+      [
+       25.34,
+       2.15
+      ]
+     ]
+    },
+    {
+     "t": 28.24,
+     "d": 3.33,
+     "s": [
+      [
+       28.24,
+       1.51
+      ],
+      [
+       30.5,
+       1.07
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "In your puppet theatre, the dragon cries in the sun.",
+     "Then the moon comes up, and the children laugh."
+    ],
+    [
+     "You read the script again, and it is correct.",
+     "But nobody works from the script."
+    ],
+    [
+     "Gwen works from a book of codes, one short code for each small step.",
+     "A helper wrote it from the script."
+    ],
+    [
+     "In your code, the script is the source, and the book is the bytecode.",
+     "One line became seven instructions."
+    ],
+    [
+     "The next show is at five.",
+     "So you open the book."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.86,
+   "sha": "ce610909fe",
+   "take": "1217324:1797444281",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.15,
+     "s": [
+      [
+       0.5,
+       2.39
+      ],
+      [
+       3.44,
+       4.21
+      ]
+     ]
+    },
+    {
+     "t": 8.4,
+     "d": 4.77,
+     "s": [
+      [
+       8.4,
+       2.97
+      ],
+      [
+       12.12,
+       1.05
+      ]
+     ]
+    },
+    {
+     "t": 13.92,
+     "d": 4.95,
+     "s": [
+      [
+       13.92,
+       2.21
+      ],
+      [
+       16.68,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 19.62,
+     "d": 5.23,
+     "s": [
+      [
+       19.62,
+       5.23
+      ]
+     ]
+    },
+    {
+     "t": 25.6,
+     "d": 3.96,
+     "s": [
+      [
+       25.6,
+       1.97
+      ],
+      [
+       28.31,
+       1.25
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "First you check the length of the sunset.",
+     "Each code tells Gwen one thing, and she does it with a pile of cards."
+    ],
+    [
+     "She takes a number from a hook, and puts it on the pile.",
+     "Then a second one."
+    ],
+    [
+     "The next code says: multiply.",
+     "She takes two cards, and puts one back."
+    ],
+    [
+     "In the code, the pile is the operand stack, and the hooks are the local variable slots."
+    ],
+    [
+     "The sunset is correct to the second.",
+     "So who calls the moon?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.97,
+   "sha": "5166332c27",
+   "take": "1190444:1797444343",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.82,
+     "s": [
+      [
+       0.5,
+       1.76
+      ],
+      [
+       2.81,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 6.07,
+     "d": 6.15,
+     "s": [
+      [
+       6.07,
+       1.91
+      ],
+      [
+       8.53,
+       3.69
+      ]
+     ]
+    },
+    {
+     "t": 12.97,
+     "d": 4.45,
+     "s": [
+      [
+       12.97,
+       4.45
+      ]
+     ]
+    },
+    {
+     "t": 18.17,
+     "d": 5.31,
+     "s": [
+      [
+       18.17,
+       2.47
+      ],
+      [
+       21.19,
+       2.3
+      ]
+     ]
+    },
+    {
+     "t": 24.23,
+     "d": 5.43,
+     "s": [
+      [
+       24.23,
+       3.17
+      ],
+      [
+       27.95,
+       1.71
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You find the place in the book.",
+     "It says: call number fifteen."
+    ],
+    [
+     "Gwen turns to the list at the back.",
+     "That entry has no name too, it only points to more entries."
+    ],
+    [
+     "She follows them with her finger, and at the end there are three short texts."
+    ],
+    [
+     "In the code, the list is the constant pool.",
+     "It holds each name and each text one time."
+    ],
+    [
+     "The first text says moon, and the second says rise.",
+     "The third one looks like a bad joke."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.23,
+   "sha": "8361a6e635",
+   "take": "1079084:1797444378",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.08,
+     "s": [
+      [
+       0.5,
+       1.94
+      ],
+      [
+       2.99,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 6.33,
+     "d": 5.12,
+     "s": [
+      [
+       6.33,
+       1.18
+      ],
+      [
+       8.06,
+       3.39
+      ]
+     ]
+    },
+    {
+     "t": 12.2,
+     "d": 6.22,
+     "s": [
+      [
+       12.2,
+       2.29
+      ],
+      [
+       15.05,
+       3.37
+      ]
+     ]
+    },
+    {
+     "t": 19.17,
+     "d": 4.56,
+     "s": [
+      [
+       19.17,
+       1.21
+      ],
+      [
+       21.13,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 24.48,
+     "d": 4.45,
+     "s": [
+      [
+       24.48,
+       1.84
+      ],
+      [
+       27.07,
+       1.86
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It has a few letters and two brackets.",
+     "Sid thinks that it is a spelling mistake."
+    ],
+    [
+     "Read it from the left.",
+     "The brackets hold what the moon needs, and then comes what it gives back."
+    ],
+    [
+     "In the code, this is a descriptor.",
+     "J is a long, because L already starts the name of a class."
+    ],
+    [
+     "It has no names.",
+     "You know that the moon needs a number, but not which one."
+    ],
+    [
+     "The number must come from somewhere.",
+     "But the box of the moon is empty."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.05,
+   "sha": "eb33653230",
+   "take": "1236524:1797444440",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.11,
+     "s": [
+      [
+       0.5,
+       2.06
+      ],
+      [
+       3.11,
+       3.5
+      ]
+     ]
+    },
+    {
+     "t": 7.36,
+     "d": 4.31,
+     "s": [
+      [
+       7.36,
+       2.53
+      ],
+      [
+       10.44,
+       1.23
+      ]
+     ]
+    },
+    {
+     "t": 12.42,
+     "d": 6.8,
+     "s": [
+      [
+       12.42,
+       4.07
+      ],
+      [
+       17.03,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 19.97,
+     "d": 3.71,
+     "s": [
+      [
+       19.97,
+       3.71
+      ]
+     ]
+    },
+    {
+     "t": 24.42,
+     "d": 5.32,
+     "s": [
+      [
+       24.42,
+       1.66
+      ],
+      [
+       26.84,
+       2.91
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The helper who wrote the book likes order.",
+     "He made a second box, and wrote a label: companion."
+    ],
+    [
+     "The number lies in there, and not with the moon.",
+     "Nobody told you that."
+    ],
+    [
+     "In the code, your Kotlin class with a companion object becomes two classes.",
+     "Java finds the getter in the second one."
+    ],
+    [
+     "So look at what the compiler wrote, before you call a Kotlin class from Java."
+    ],
+    [
+     "The number is the hour of the moon.",
+     "But it is the usual hour, and tonight has a special one."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 34.96,
+   "sha": "622c624d6d",
+   "take": "1355564:1797444507",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.41,
+     "s": [
+      [
+       0.5,
+       2.91
+      ],
+      [
+       3.96,
+       1.95
+      ]
+     ]
+    },
+    {
+     "t": 6.66,
+     "d": 6.57,
+     "s": [
+      [
+       6.66,
+       2.05
+      ],
+      [
+       9.46,
+       3.77
+      ]
+     ]
+    },
+    {
+     "t": 13.98,
+     "d": 6.67,
+     "s": [
+      [
+       13.98,
+       4.28
+      ],
+      [
+       18.81,
+       1.84
+      ]
+     ]
+    },
+    {
+     "t": 21.4,
+     "d": 7.22,
+     "s": [
+      [
+       21.4,
+       2.01
+      ],
+      [
+       23.95,
+       4.67
+      ]
+     ]
+    },
+    {
+     "t": 29.37,
+     "d": 4.29,
+     "s": [
+      [
+       29.37,
+       2.12
+      ],
+      [
+       32.44,
+       1.22
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The book calls a second page, with a small number on it.",
+     "The number says what is missing."
+    ],
+    [
+     "The script did not give the hour.",
+     "So the page took the usual one, and the moon came too early."
+    ],
+    [
+     "In the code, each default argument has one bit in that mask.",
+     "Nobody sees it in the source."
+    ],
+    [
+     "You write the hour into the script.",
+     "At five, the dragon cries in the dark, the moon comes up, and nobody laughs."
+    ],
+    [
+     "Which line of your code surprised you?",
+     "Did you read its bytecode?"
+    ]
+   ]
+  }
+ ]
+}

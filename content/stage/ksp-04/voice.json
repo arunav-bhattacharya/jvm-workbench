@@ -1,0 +1,467 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.48,
+   "sha": "871887e79b",
+   "take": "1294124:1797449590",
+   "match": 0.965,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.87,
+     "s": [
+      [
+       0.5,
+       4.05
+      ],
+      [
+       5.1,
+       3.28
+      ]
+     ]
+    },
+    {
+     "t": 9.12,
+     "d": 5.59,
+     "s": [
+      [
+       9.12,
+       3.36
+      ],
+      [
+       13.03,
+       1.68
+      ]
+     ]
+    },
+    {
+     "t": 15.47,
+     "d": 4.72,
+     "s": [
+      [
+       15.47,
+       2.94
+      ],
+      [
+       18.95,
+       1.24
+      ]
+     ]
+    },
+    {
+     "t": 20.94,
+     "d": 7.73,
+     "s": [
+      [
+       20.94,
+       2.47
+      ],
+      [
+       23.95,
+       4.71
+      ]
+     ]
+    },
+    {
+     "t": 29.41,
+     "d": 1.76,
+     "s": [
+      [
+       29.41,
+       1.76
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Ken cannot sleep, so at night he drinks only mint tea.",
+     "In your tea house, Agnes writes the label for each tin."
+    ],
+    [
+     "She has one sentence with a hole, and she writes the name into it.",
+     "For simple names it works."
+    ],
+    [
+     "Then come names with a mark, and names in a name.",
+     "Their labels are wrong."
+    ],
+    [
+     "In the code, this is a text template.",
+     "K S P says nothing, and the compiler finds the error later, in the new file."
+    ],
+    [
+     "Who knows all the rules for names?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.37,
+   "sha": "9ed4b32226",
+   "take": "1248044:1797449601",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.54,
+     "s": [
+      [
+       0.5,
+       1.91
+      ],
+      [
+       3.16,
+       4.88
+      ]
+     ]
+    },
+    {
+     "t": 8.79,
+     "d": 4.54,
+     "s": [
+      [
+       8.79,
+       4.54
+      ]
+     ]
+    },
+    {
+     "t": 14.08,
+     "d": 8.49,
+     "s": [
+      [
+       14.08,
+       3.45
+      ],
+      [
+       18.08,
+       4.49
+      ]
+     ]
+    },
+    {
+     "t": 23.31,
+     "d": 2.76,
+     "s": [
+      [
+       23.31,
+       2.76
+      ]
+     ]
+    },
+    {
+     "t": 26.82,
+     "d": 3.25,
+     "s": [
+      [
+       26.82,
+       3.25
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A label machine knows them.",
+     "So Agnes writes no text now: she tells it what must be on the label."
+    ],
+    [
+     "The machine prints a clean label for each tea, also for the difficult ones."
+    ],
+    [
+     "In the code, the machine is the library Kotlin Poet.",
+     "What she tells it are specs: one for each class, function and property."
+    ],
+    [
+     "It writes the imports too, and nobody asked for them."
+    ],
+    [
+     "But how does it know what is a name, and what is only a text?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.12,
+   "sha": "7c62ad891f",
+   "take": "1213486:1797460582",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.73,
+     "s": [
+      [
+       0.5,
+       5.73
+      ]
+     ]
+    },
+    {
+     "t": 6.98,
+     "d": 6.04,
+     "s": [
+      [
+       6.98,
+       3.11
+      ],
+      [
+       10.64,
+       2.39
+      ]
+     ]
+    },
+    {
+     "t": 13.77,
+     "d": 6.45,
+     "s": [
+      [
+       13.77,
+       6.45
+      ]
+     ]
+    },
+    {
+     "t": 20.98,
+     "d": 4.91,
+     "s": [
+      [
+       20.98,
+       4.91
+      ]
+     ]
+    },
+    {
+     "t": 26.63,
+     "d": 2.19,
+     "s": [
+      [
+       26.63,
+       2.19
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Her order has holes of different shapes: one for a type, one for a name, and one for a text."
+    ],
+    [
+     "One day she put a price into the hole for plain text.",
+     "The machine took the dollar sign for an order."
+    ],
+    [
+     "In the code, these holes are placeholders: T is for a type, N for a name, S for a text."
+    ],
+    [
+     "With the correct hole, the machine adds the quotes, the marks and the imports itself."
+    ],
+    [
+     "And who tells the machine what is in a tin?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.54,
+   "sha": "38639b86d1",
+   "take": "1267244:1797449623",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.1,
+     "s": [
+      [
+       0.5,
+       2.68
+      ],
+      [
+       3.73,
+       2.86
+      ]
+     ]
+    },
+    {
+     "t": 7.35,
+     "d": 5.89,
+     "s": [
+      [
+       7.35,
+       3.73
+      ],
+      [
+       11.63,
+       1.61
+      ]
+     ]
+    },
+    {
+     "t": 13.99,
+     "d": 6.74,
+     "s": [
+      [
+       13.99,
+       3.54
+      ],
+      [
+       18.08,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 21.48,
+     "d": 5.68,
+     "s": [
+      [
+       21.48,
+       1.89
+      ],
+      [
+       23.92,
+       3.24
+      ]
+     ]
+    },
+    {
+     "t": 27.91,
+     "d": 3.33,
+     "s": [
+      [
+       27.91,
+       1.75
+      ],
+      [
+       30.21,
+       1.03
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Each tin comes with papers in a different language.",
+     "Three short sentences translate them for the machine."
+    ],
+    [
+     "In the code, two functions change a class and a type into names.",
+     "The third one writes the file."
+    ],
+    [
+     "Agnes also writes on each label from which box the tea came.",
+     "If this box changes, she prints one new label."
+    ],
+    [
+     "In the code, name the source file.",
+     "If you forget it, the first build is good, and a later one is not."
+    ],
+    [
+     "Now each label is beautiful.",
+     "Is it also true?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.64,
+   "sha": "563e9b92ff",
+   "take": "1271084:1797449635",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.61,
+     "s": [
+      [
+       0.5,
+       3.17
+      ],
+      [
+       4.22,
+       2.9
+      ]
+     ]
+    },
+    {
+     "t": 7.86,
+     "d": 5.04,
+     "s": [
+      [
+       7.86,
+       1.14
+      ],
+      [
+       9.76,
+       3.15
+      ]
+     ]
+    },
+    {
+     "t": 13.65,
+     "d": 6.67,
+     "s": [
+      [
+       13.65,
+       4.63
+      ],
+      [
+       18.83,
+       1.48
+      ]
+     ]
+    },
+    {
+     "t": 21.07,
+     "d": 5.34,
+     "s": [
+      [
+       21.07,
+       3.28
+      ],
+      [
+       24.89,
+       1.52
+      ]
+     ]
+    },
+    {
+     "t": 27.16,
+     "d": 4.18,
+     "s": [
+      [
+       27.16,
+       4.18
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Ken takes a tin with a clean label: mint.",
+     "He drinks one cup, and he is awake until the morning."
+    ],
+    [
+     "It was black tea.",
+     "The machine knows each letter, and it never drinks tea."
+    ],
+    [
+     "In the code, Kotlin Poet writes a clean function that cannot work, and says nothing.",
+     "Only the compiler finds it."
+    ],
+    [
+     "So Agnes drinks one sip from each tin before she sells it.",
+     "Tonight, Ken sleeps."
+    ],
+    [
+     "Which text with a dollar sign in it writes code in your project, and who tastes it?"
+    ]
+   ]
+  }
+ ]
+}

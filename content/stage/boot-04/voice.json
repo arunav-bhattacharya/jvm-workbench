@@ -1,0 +1,573 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.46,
+   "sha": "6256241068",
+   "take": "1232684:1797439535",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.86,
+     "s": [
+      [
+       0.5,
+       2.57
+      ],
+      [
+       3.62,
+       1.74
+      ]
+     ]
+    },
+    {
+     "t": 6.11,
+     "d": 6.05,
+     "s": [
+      [
+       6.11,
+       3.43
+      ],
+      [
+       10.09,
+       2.07
+      ]
+     ]
+    },
+    {
+     "t": 12.91,
+     "d": 3.69,
+     "s": [
+      [
+       12.91,
+       3.69
+      ]
+     ]
+    },
+    {
+     "t": 17.35,
+     "d": 6.88,
+     "s": [
+      [
+       17.35,
+       2.75
+      ],
+      [
+       20.65,
+       3.58
+      ]
+     ]
+    },
+    {
+     "t": 24.98,
+     "d": 5.18,
+     "s": [
+      [
+       24.98,
+       3.24
+      ],
+      [
+       28.77,
+       1.39
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is seven, and your coffee bar opens.",
+     "Barney must be at work at eight."
+    ],
+    [
+     "But the machine is cold, and Rosie reads each step from a card.",
+     "The first coffee takes much too long."
+    ],
+    [
+     "At eleven, the machine is hot, and her hands know each step."
+    ],
+    [
+     "In the code, the card is the interpreter.",
+     "The jit compiler makes fast code later, for the methods with many calls."
+    ],
+    [
+     "Then you close the bar, and the next morning it is cold again.",
+     "Barney is late each day."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 29.21,
+   "sha": "59fb341edb",
+   "take": "1121324:1797439547",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.88,
+     "s": [
+      [
+       0.5,
+       2.63
+      ],
+      [
+       3.68,
+       3.7
+      ]
+     ]
+    },
+    {
+     "t": 8.13,
+     "d": 3.58,
+     "s": [
+      [
+       8.13,
+       3.58
+      ]
+     ]
+    },
+    {
+     "t": 12.46,
+     "d": 7.71,
+     "s": [
+      [
+       12.46,
+       4.95
+      ],
+      [
+       17.96,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 20.92,
+     "d": 5.45,
+     "s": [
+      [
+       20.92,
+       2.55
+      ],
+      [
+       24.22,
+       2.15
+      ]
+     ]
+    },
+    {
+     "t": 27.12,
+     "d": 0.79,
+     "s": [
+      [
+       27.12,
+       0.79
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your grandfather left you a magic camera.",
+     "You can step into its photos, and all is as it was at the click."
+    ],
+    [
+     "So at eleven, with the machine hot, you press the button."
+    ],
+    [
+     "In the code, the click is a checkpoint: the JVM writes its memory into a folder.",
+     "The step into the photo is a restore."
+    ],
+    [
+     "These times come from the project that makes the tool.",
+     "Then you look at your own first photo."
+    ],
+    [
+     "It is black."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.44,
+   "sha": "305a21d376",
+   "take": "1125164:1797439560",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.6,
+     "s": [
+      [
+       0.5,
+       1.9
+      ],
+      [
+       2.95,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 6.85,
+     "d": 4.13,
+     "s": [
+      [
+       6.85,
+       4.13
+      ]
+     ]
+    },
+    {
+     "t": 11.73,
+     "d": 6.49,
+     "s": [
+      [
+       11.73,
+       3.21
+      ],
+      [
+       15.49,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 18.97,
+     "d": 6.43,
+     "s": [
+      [
+       18.97,
+       2.35
+      ],
+      [
+       21.87,
+       3.53
+      ]
+     ]
+    },
+    {
+     "t": 26.15,
+     "d": 1.99,
+     "s": [
+      [
+       26.15,
+       1.99
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Rosie had the telephone in her hand.",
+     "The milk shop was on the line, and it cannot be in your photo."
+    ],
+    [
+     "So before the click, she takes no new order, and then she ends the call."
+    ],
+    [
+     "After the step into the photo, the order turns around.",
+     "She calls the milk shop first, and then she takes orders."
+    ],
+    [
+     "In the code, a call is an open connection.",
+     "Your resource has one method before the click, and one after it."
+    ],
+    [
+     "She writes this rule on a piece of paper."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.4,
+   "sha": "6abdcd251c",
+   "take": "1267244:1797439573",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.03,
+     "s": [
+      [
+       0.5,
+       3.14
+      ],
+      [
+       4.19,
+       2.35
+      ]
+     ]
+    },
+    {
+     "t": 7.28,
+     "d": 4.56,
+     "s": [
+      [
+       7.28,
+       2.65
+      ],
+      [
+       10.48,
+       1.36
+      ]
+     ]
+    },
+    {
+     "t": 12.59,
+     "d": 8.01,
+     "s": [
+      [
+       12.59,
+       4.54
+      ],
+      [
+       17.68,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 21.35,
+     "d": 5.67,
+     "s": [
+      [
+       21.35,
+       2.37
+      ],
+      [
+       24.27,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 27.77,
+     "d": 3.33,
+     "s": [
+      [
+       27.77,
+       1.38
+      ],
+      [
+       29.7,
+       1.4
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The paper lies on the counter, and nobody holds it.",
+     "In the evening, the cleaner throws it away."
+    ],
+    [
+     "The next click comes, and nobody ends the call.",
+     "The photo is black again."
+    ],
+    [
+     "In the code, the paper is your hook, and the cleaner is the garbage collector.",
+     "The list holds the hook with a weak reference only."
+    ],
+    [
+     "So Rosie puts the paper into her apron.",
+     "The apron is a field of your own object."
+    ],
+    [
+     "Now the photo is good.",
+     "You make ten bars from it."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.83,
+   "sha": "b396921b56",
+   "take": "1263404:1797439586",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.72,
+     "s": [
+      [
+       0.5,
+       3.13
+      ],
+      [
+       4.18,
+       4.05
+      ]
+     ]
+    },
+    {
+     "t": 8.97,
+     "d": 3.5,
+     "s": [
+      [
+       8.97,
+       3.5
+      ]
+     ]
+    },
+    {
+     "t": 13.23,
+     "d": 6.87,
+     "s": [
+      [
+       13.23,
+       4.95
+      ],
+      [
+       18.72,
+       1.37
+      ]
+     ]
+    },
+    {
+     "t": 20.84,
+     "d": 4.54,
+     "s": [
+      [
+       20.84,
+       4.54
+      ]
+     ]
+    },
+    {
+     "t": 26.13,
+     "d": 4.4,
+     "s": [
+      [
+       26.13,
+       0.74
+      ],
+      [
+       27.83,
+       2.71
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The next morning, ten bars open at once, each one warm.",
+     "And in each bar, Rosie thinks that the next ticket is forty-two."
+    ],
+    [
+     "Barney goes to pay, and a stranger has the same number."
+    ],
+    [
+     "In the code, the copies have the same id, and even the same random numbers.",
+     "All of it was in the memory."
+    ],
+    [
+     "So each bar writes its own name in front of the number, at once after the step into the photo."
+    ],
+    [
+     "It works.",
+     "But is a magic camera the right tool for each shop?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 33.02,
+   "sha": "c2e8b5020d",
+   "take": "1294124:1797439606",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.62,
+     "s": [
+      [
+       0.5,
+       1.34
+      ],
+      [
+       2.59,
+       3.53
+      ]
+     ]
+    },
+    {
+     "t": 6.87,
+     "d": 5.93,
+     "s": [
+      [
+       6.87,
+       2.34
+      ],
+      [
+       9.76,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 13.55,
+     "d": 7.63,
+     "s": [
+      [
+       13.55,
+       4.42
+      ],
+      [
+       18.52,
+       2.67
+      ]
+     ]
+    },
+    {
+     "t": 21.93,
+     "d": 6.24,
+     "s": [
+      [
+       21.93,
+       2.45
+      ],
+      [
+       24.93,
+       3.24
+      ]
+     ]
+    },
+    {
+     "t": 28.92,
+     "d": 2.8,
+     "s": [
+      [
+       28.92,
+       2.8
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The camera costs work.",
+     "And each photo shows all, also the key of your safe."
+    ],
+    [
+     "Many shops only need a good evening.",
+     "They put the things ready, and the next start is much quicker."
+    ],
+    [
+     "In the code, that is the A O T cache, and it changes no code.",
+     "Try it first, and stop when it is enough."
+    ],
+    [
+     "But this bar must be warm at seven.",
+     "Barney gets his coffee, and at eight he sits at his desk."
+    ],
+    [
+     "How often does your service start, and who waits for it?"
+    ]
+   ]
+  }
+ ]
+}

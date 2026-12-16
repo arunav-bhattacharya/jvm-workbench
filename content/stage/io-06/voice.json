@@ -1,0 +1,474 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.71,
+   "sha": "0be74fc01d",
+   "take": "1297964:1797449008",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.98,
+     "s": [
+      [
+       0.5,
+       2.57
+      ],
+      [
+       3.62,
+       0.86
+      ]
+     ]
+    },
+    {
+     "t": 5.23,
+     "d": 7.02,
+     "s": [
+      [
+       5.23,
+       3.75
+      ],
+      [
+       9.53,
+       2.72
+      ]
+     ]
+    },
+    {
+     "t": 12.99,
+     "d": 6.57,
+     "s": [
+      [
+       12.99,
+       2.59
+      ],
+      [
+       16.14,
+       3.43
+      ]
+     ]
+    },
+    {
+     "t": 20.31,
+     "d": 8.21,
+     "s": [
+      [
+       20.31,
+       3.54
+      ],
+      [
+       24.4,
+       4.12
+      ]
+     ]
+    },
+    {
+     "t": 29.27,
+     "d": 2.14,
+     "s": [
+      [
+       29.27,
+       2.14
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Rex has a bad tooth, and a train at noon.",
+     "Who treats him?"
+    ],
+    [
+     "Vernon has the one chair at the front, only for a quick look.",
+     "The long work goes to the rooms at the back."
+    ],
+    [
+     "Heidi decides, and opens no mouth.",
+     "She reads the card: quick, or no word at all."
+    ],
+    [
+     "In the code, the card is the return type of your endpoint.",
+     "A Uni stays on the I O thread, and a plain value goes to a worker."
+    ],
+    [
+     "What if the card is too short for the truth?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.04,
+   "sha": "d3048697ad",
+   "take": "1221166:1797449019",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.26,
+     "s": [
+      [
+       0.5,
+       2.01
+      ],
+      [
+       3.06,
+       3.7
+      ]
+     ]
+    },
+    {
+     "t": 7.51,
+     "d": 4.76,
+     "s": [
+      [
+       7.51,
+       1.96
+      ],
+      [
+       10.02,
+       2.25
+      ]
+     ]
+    },
+    {
+     "t": 13.02,
+     "d": 6.39,
+     "s": [
+      [
+       13.02,
+       3.85
+      ],
+      [
+       17.42,
+       1.98
+      ]
+     ]
+    },
+    {
+     "t": 20.15,
+     "d": 4.22,
+     "s": [
+      [
+       20.15,
+       4.22
+      ]
+     ]
+    },
+    {
+     "t": 25.12,
+     "d": 5.61,
+     "s": [
+      [
+       25.12,
+       1.73
+      ],
+      [
+       27.6,
+       3.13
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "For that, Heidi has a red stamp.",
+     "The card can say quick, but with the stamp, the patient goes to the back."
+    ],
+    [
+     "She looks for a stamp first.",
+     "With no stamp, she reads the word."
+    ],
+    [
+     "In the code, the stamp is an annotation, for example blocking.",
+     "It wins over the return type."
+    ],
+    [
+     "The other way is also possible: a plain value with a stamp for the front."
+    ],
+    [
+     "So a wrong card has a cure.",
+     "But today Heidi wants to be nice, and Rex is in a hurry."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.07,
+   "sha": "1dd832644f",
+   "take": "1159726:1797449030",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.39,
+     "s": [
+      [
+       0.5,
+       1.68
+      ],
+      [
+       2.93,
+       2.96
+      ]
+     ]
+    },
+    {
+     "t": 6.64,
+     "d": 6.21,
+     "s": [
+      [
+       6.64,
+       1.05
+      ],
+      [
+       8.43,
+       4.41
+      ]
+     ]
+    },
+    {
+     "t": 13.6,
+     "d": 7.6,
+     "s": [
+      [
+       13.6,
+       3.72
+      ],
+      [
+       17.87,
+       3.33
+      ]
+     ]
+    },
+    {
+     "t": 21.95,
+     "d": 6.83,
+     "s": [
+      [
+       21.95,
+       2.72
+      ],
+      [
+       25.21,
+       3.56
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She writes quick on his card.",
+     "So Rex sits down at the front, and Vernon takes the drill."
+    ],
+    [
+     "It takes long.",
+     "The waiting room fills, and a man who only lost his glove cannot ask for it."
+    ],
+    [
+     "In the code, the method returns a Uni, but its body blocks.",
+     "The type changes the label, and it does not move the work."
+    ],
+    [
+     "Heidi takes the red stamp, and four rooms open.",
+     "The same work, with a true card, and the chair at the front is free."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.33,
+   "sha": "cec7c5cd3c",
+   "take": "1175084:1797449040",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.11,
+     "s": [
+      [
+       0.5,
+       1.68
+      ],
+      [
+       3.13,
+       2.48
+      ]
+     ]
+    },
+    {
+     "t": 6.36,
+     "d": 4.25,
+     "s": [
+      [
+       6.36,
+       4.25
+      ]
+     ]
+    },
+    {
+     "t": 11.36,
+     "d": 5.92,
+     "s": [
+      [
+       11.36,
+       3.8
+      ],
+      [
+       15.91,
+       1.38
+      ]
+     ]
+    },
+    {
+     "t": 18.03,
+     "d": 7.08,
+     "s": [
+      [
+       18.03,
+       4.52
+      ],
+      [
+       23.3,
+       1.81
+      ]
+     ]
+    },
+    {
+     "t": 25.86,
+     "d": 4.17,
+     "s": [
+      [
+       25.86,
+       1.32
+      ],
+      [
+       27.93,
+       2.1
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Who finds the next wrong card?",
+     "Heidi puts her head through the door from time to time."
+    ],
+    [
+     "If she hears the drill for too long, she writes it down, with the name of the patient."
+    ],
+    [
+     "But a shorter drill can start after one look and stop before the next one.",
+     "Then her page is clean."
+    ],
+    [
+     "In the code, the blocked-thread checker of Quarkus looks only every two seconds.",
+     "So a clean log proves nothing."
+    ],
+    [
+     "Test the cards themselves.",
+     "And what can you do when all the rooms are full?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.24,
+   "sha": "971d160359",
+   "take": "1278764:1797449052",
+   "match": 0.984,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.3,
+     "s": [
+      [
+       0.5,
+       2.22
+      ],
+      [
+       3.27,
+       2.53
+      ]
+     ]
+    },
+    {
+     "t": 6.55,
+     "d": 4.45,
+     "s": [
+      [
+       6.55,
+       4.45
+      ]
+     ]
+    },
+    {
+     "t": 11.75,
+     "d": 6.68,
+     "s": [
+      [
+       11.75,
+       3.23
+      ],
+      [
+       15.74,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 19.18,
+     "d": 6.02,
+     "s": [
+      [
+       19.18,
+       3.0
+      ],
+      [
+       22.94,
+       2.27
+      ]
+     ]
+    },
+    {
+     "t": 25.96,
+     "d": 5.99,
+     "s": [
+      [
+       25.96,
+       2.8
+      ],
+      [
+       29.31,
+       2.64
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On some days, two hundred people come.",
+     "With a fixed number of rooms, they sit and wait."
+    ],
+    [
+     "So guest dentists come, one for each patient, and nobody waits any more."
+    ],
+    [
+     "In the code, this is the annotation run on virtual thread.",
+     "But then all of them run to the one x-ray machine."
+    ],
+    [
+     "The rooms were also a limit, and now the limit is gone.",
+     "So count the x-ray keys: a semaphore."
+    ],
+    [
+     "It is noon, and Rex smiles on his train.",
+     "Which card in your code says quick, and is not?"
+    ]
+   ]
+  }
+ ]
+}

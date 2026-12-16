@@ -98,7 +98,7 @@ STAGE = {
             "beats": [
                 {"say": "The new form is for a fire in the forest. Which desks must learn it?",
                  "mark": ["form"], "set": {"form": {"main": ["fire", "seen", "hill"]}}},
-                {"say": "Two desks have a line for each kind of form. They call at once: we have no line for a fire!",
+                {"say": "Two desks have a line for each kind of form. They all call together: we have no line for a fire!",
                  "mark": ["map"], "move": [["fm", "req", 900]], "notes": [["left", "no else: a compile error", "mint"]]},
                 {"say": "The food desk has a box for all other things. The form goes into it, and nobody reads it.",
                  "mark": ["food"], "move": [["ff", "kill", 900]], "notes": [["right", "else: a lost parcel is other", "danger"]]},
@@ -116,7 +116,7 @@ STAGE = {
             "show": ["kit", "form", "map", "food", "warn"],
             "beats": [
                 {"say": "Kit writes two numbers for a box of food: 2500 and 40.",
-                 "voice": "Kit writes two numbers for a box of food: two thousand five hundred and forty.",
+                 "voice": "Kit writes two numbers for a box of food: two thousand five hundred forty.",
                  "mark": ["kit"], "move": [["kf", "req", 2500]]},
                 {"say": "On the old form, he can mix them. Then a small box is as long as a bus.",
                  "mark": ["food"], "notes": [["left", "40 grams, and 25 metres long", "danger"]]},
@@ -141,7 +141,7 @@ STAGE = {
                  "mark": ["food"], "move": [["ym", "mine", 2500], ["yf", "mine", 2500]]},
                 {"say": "If it is bad, she writes the reason on it, and she takes the next note. She never guesses.",
                  "mark": ["tray"], "set": {"tray": {"letters": 3}}, "move": [["yt", "kill", 1700]], "notes": [["left", "1 accepted, 5 rejected", "mint"]]},
-                {"say": "In the code, she is one function at the edge. It returns an event or a reason, and it does not throw.",
+                {"say": "In the code, Yvonne is one function at the edge. It returns an event or a reason, and it does not throw.",
                  "mark": ["yv"]},
                 {"say": "Then a note comes from the park next door.",
                  "mark": ["kit"]},

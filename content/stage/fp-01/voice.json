@@ -1,0 +1,479 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.55,
+   "sha": "80efe86626",
+   "take": "1217324:1797446696",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.72,
+     "s": [
+      [
+       0.5,
+       3.15
+      ],
+      [
+       4.2,
+       2.02
+      ]
+     ]
+    },
+    {
+     "t": 6.97,
+     "d": 5.86,
+     "s": [
+      [
+       6.97,
+       1.91
+      ],
+      [
+       9.43,
+       3.4
+      ]
+     ]
+    },
+    {
+     "t": 13.58,
+     "d": 3.61,
+     "s": [
+      [
+       13.58,
+       1.44
+      ],
+      [
+       15.96,
+       1.23
+      ]
+     ]
+    },
+    {
+     "t": 17.94,
+     "d": 5.97,
+     "s": [
+      [
+       17.94,
+       0.91
+      ],
+      [
+       19.6,
+       4.31
+      ]
+     ]
+    },
+    {
+     "t": 24.66,
+     "d": 6.59,
+     "s": [
+      [
+       24.66,
+       4.15
+      ],
+      [
+       29.36,
+       1.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tomorrow your ice cream parlour opens for the season.",
+     "You ask Randy how much flour to buy for the cones."
+    ],
+    [
+     "He says a thousand grams.",
+     "The next morning, you ask again, and he says two thousand."
+    ],
+    [
+     "Nobody changed the card.",
+     "So what did he look at?"
+    ],
+    [
+     "At the calendar.",
+     "The old bag is good until March, so for him it is empty now."
+    ],
+    [
+     "In the code, the card is the argument, and the date is a hidden input.",
+     "And he does one more thing in secret."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 28.79,
+   "sha": "21f99a3625",
+   "take": "1090604:1797459579",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.53,
+     "s": [
+      [
+       0.5,
+       2.07
+      ],
+      [
+       3.12,
+       2.91
+      ]
+     ]
+    },
+    {
+     "t": 6.78,
+     "d": 5.74,
+     "s": [
+      [
+       6.78,
+       1.29
+      ],
+      [
+       8.82,
+       3.7
+      ]
+     ]
+    },
+    {
+     "t": 13.27,
+     "d": 4.78,
+     "s": [
+      [
+       13.27,
+       2.5
+      ],
+      [
+       16.32,
+       1.73
+      ]
+     ]
+    },
+    {
+     "t": 18.8,
+     "d": 6.77,
+     "s": [
+      [
+       18.8,
+       2.34
+      ],
+      [
+       21.69,
+       3.88
+      ]
+     ]
+    },
+    {
+     "t": 26.32,
+     "d": 1.17,
+     "s": [
+      [
+       26.32,
+       1.17
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He writes a line on the shopping list.",
+     "You ask three times, and the list has three lines."
+    ],
+    [
+     "Then you ask Sylvia.",
+     "She wants the bag and the date on the card, and she does not look up."
+    ],
+    [
+     "Her answer is the same on each day of the year.",
+     "The list stays as it is."
+    ],
+    [
+     "In the code, she is a pure function.",
+     "Randy is an impure one, and no compiler tells you who is who."
+    ],
+    [
+     "What do you get for this?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.35,
+   "sha": "cee14cbcda",
+   "take": "1155884:1797446715",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.02,
+     "s": [
+      [
+       0.5,
+       0.83
+      ],
+      [
+       2.08,
+       4.44
+      ]
+     ]
+    },
+    {
+     "t": 7.27,
+     "d": 5.96,
+     "s": [
+      [
+       7.27,
+       3.2
+      ],
+      [
+       11.02,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 13.98,
+     "d": 7.45,
+     "s": [
+      [
+       13.98,
+       3.18
+      ],
+      [
+       17.72,
+       3.71
+      ]
+     ]
+    },
+    {
+     "t": 22.18,
+     "d": 6.87,
+     "s": [
+      [
+       22.18,
+       3.45
+      ],
+      [
+       26.38,
+       2.67
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Less work.",
+     "You can keep her answer on paper, or ask her two times, and nothing is different."
+    ],
+    [
+     "Now ask somebody for an egg, and one egg is gone.",
+     "Ask again, and two are gone."
+    ],
+    [
+     "In the code, you can replace a pure call with its value.",
+     "You can keep it, repeat it, or call it from many threads."
+    ],
+    [
+     "With an impure one, first count how many times it runs.",
+     "But how does she write down an answer with no mistake?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.56,
+   "sha": "f224f86a87",
+   "take": "1282604:1797446726",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.79,
+     "s": [
+      [
+       0.5,
+       1.41
+      ],
+      [
+       2.46,
+       4.83
+      ]
+     ]
+    },
+    {
+     "t": 8.04,
+     "d": 6.51,
+     "s": [
+      [
+       8.04,
+       3.42
+      ],
+      [
+       12.01,
+       2.54
+      ]
+     ]
+    },
+    {
+     "t": 15.3,
+     "d": 8.22,
+     "s": [
+      [
+       15.3,
+       3.93
+      ],
+      [
+       19.98,
+       3.54
+      ]
+     ]
+    },
+    {
+     "t": 24.27,
+     "d": 2.86,
+     "s": [
+      [
+       24.27,
+       2.86
+      ]
+     ]
+    },
+    {
+     "t": 27.87,
+     "d": 3.38,
+     "s": [
+      [
+       27.87,
+       3.38
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She has a wall chart.",
+     "One star is an easy recipe, two is medium, and all others are hard."
+    ],
+    [
+     "She goes down the chart, and writes one word into one box.",
+     "Randy writes, crosses out, and writes again."
+    ],
+    [
+     "In the code, if, when and try give a value in Kotlin.",
+     "So take one val, and not a var that each branch fills."
+    ],
+    [
+     "Forget a line of the chart, and the compiler stops you."
+    ],
+    [
+     "But who looks at the calendar now, if Sylvia never looks up?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.92,
+   "sha": "e6bcbd45ec",
+   "take": "1159726:1797446738",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.22,
+     "s": [
+      [
+       0.5,
+       0.67
+      ],
+      [
+       1.92,
+       2.8
+      ]
+     ]
+    },
+    {
+     "t": 5.47,
+     "d": 5.32,
+     "s": [
+      [
+       5.47,
+       2.46
+      ],
+      [
+       8.48,
+       2.32
+      ]
+     ]
+    },
+    {
+     "t": 11.54,
+     "d": 7.64,
+     "s": [
+      [
+       11.54,
+       3.66
+      ],
+      [
+       15.75,
+       3.43
+      ]
+     ]
+    },
+    {
+     "t": 19.93,
+     "d": 5.14,
+     "s": [
+      [
+       19.93,
+       1.24
+      ],
+      [
+       21.92,
+       3.15
+      ]
+     ]
+    },
+    {
+     "t": 25.82,
+     "d": 4.8,
+     "s": [
+      [
+       25.82,
+       2.4
+      ],
+      [
+       28.77,
+       1.85
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You do.",
+     "You write the date and the old bag on her card."
+    ],
+    [
+     "She gives you a number, and you write it on the list.",
+     "One line, and the right one."
+    ],
+    [
+     "In the code, Sylvia is the core, with most of the tests.",
+     "You are the shell: read, call, write."
+    ],
+    [
+     "The season opens.",
+     "The children stand in a line, and each of them gets a cone."
+    ],
+    [
+     "In your code, take one short function.",
+     "What does it read that is not on the card?"
+    ]
+   ]
+  }
+ ]
+}

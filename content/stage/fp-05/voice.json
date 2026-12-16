@@ -1,0 +1,482 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.53,
+   "sha": "b3e0dbafd0",
+   "take": "1171244:1797447220",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.58,
+     "s": [
+      [
+       0.5,
+       3.86
+      ],
+      [
+       4.91,
+       3.17
+      ]
+     ]
+    },
+    {
+     "t": 8.83,
+     "d": 5.53,
+     "s": [
+      [
+       8.83,
+       1.55
+      ],
+      [
+       10.94,
+       3.43
+      ]
+     ]
+    },
+    {
+     "t": 15.11,
+     "d": 6.01,
+     "s": [
+      [
+       15.11,
+       2.7
+      ],
+      [
+       18.36,
+       2.77
+      ]
+     ]
+    },
+    {
+     "t": 21.87,
+     "d": 5.62,
+     "s": [
+      [
+       21.87,
+       2.66
+      ],
+      [
+       25.08,
+       2.41
+      ]
+     ]
+    },
+    {
+     "t": 28.25,
+     "d": 0.98,
+     "s": [
+      [
+       28.25,
+       0.98
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Isaac lost his violin in a train, and he plays tonight.",
+     "He stands in your lost property office, and looks at the clock."
+    ],
+    [
+     "Melvin wants to do it well.",
+     "He takes all things from the shelf and writes a note for each one."
+    ],
+    [
+     "Then he puts all brown things on a second shelf.",
+     "Only then he looks at the first one, the violin."
+    ],
+    [
+     "In the code, this is a chain on a list.",
+     "Each step does its work for all elements."
+    ],
+    [
+     "How does Joyce do it?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.48,
+   "sha": "24248794e5",
+   "take": "1186604:1797447229",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.75,
+     "s": [
+      [
+       0.5,
+       1.79
+      ],
+      [
+       2.84,
+       3.41
+      ]
+     ]
+    },
+    {
+     "t": 7.0,
+     "d": 4.58,
+     "s": [
+      [
+       7.0,
+       2.23
+      ],
+      [
+       9.78,
+       1.8
+      ]
+     ]
+    },
+    {
+     "t": 12.33,
+     "d": 7.39,
+     "s": [
+      [
+       12.33,
+       3.1
+      ],
+      [
+       15.97,
+       3.74
+      ]
+     ]
+    },
+    {
+     "t": 20.46,
+     "d": 5.93,
+     "s": [
+      [
+       20.46,
+       2.55
+      ],
+      [
+       23.96,
+       2.43
+      ]
+     ]
+    },
+    {
+     "t": 27.14,
+     "d": 2.03,
+     "s": [
+      [
+       27.14,
+       2.03
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She takes one thing from the shelf.",
+     "It is not brown, so she puts it back, and takes the next one."
+    ],
+    [
+     "The violin is brown, so she stops.",
+     "The other things stay where they are."
+    ],
+    [
+     "In the code, the function as sequence makes a plan.",
+     "Nothing runs until somebody asks for a result, such as the first one."
+    ],
+    [
+     "One question spoils it: which thing is the smallest?",
+     "For that, she must hold each one in her hand."
+    ],
+    [
+     "And what if the things are not on the shelf yet?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.71,
+   "sha": "d724e8877d",
+   "take": "1282604:1797447239",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.66,
+     "s": [
+      [
+       0.5,
+       3.92
+      ],
+      [
+       4.97,
+       1.19
+      ]
+     ]
+    },
+    {
+     "t": 6.91,
+     "d": 5.22,
+     "s": [
+      [
+       6.91,
+       2.1
+      ],
+      [
+       9.56,
+       2.56
+      ]
+     ]
+    },
+    {
+     "t": 12.88,
+     "d": 3.9,
+     "s": [
+      [
+       12.88,
+       3.9
+      ]
+     ]
+    },
+    {
+     "t": 17.53,
+     "d": 6.61,
+     "s": [
+      [
+       17.53,
+       2.56
+      ],
+      [
+       20.64,
+       3.5
+      ]
+     ]
+    },
+    {
+     "t": 24.89,
+     "d": 6.52,
+     "s": [
+      [
+       24.89,
+       1.66
+      ],
+      [
+       27.29,
+       4.12
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Each train brings a box, and somebody must drive to the platform for it.",
+     "That is slow."
+    ],
+    [
+     "So Joyce orders one box.",
+     "Only when it is empty, she orders the next one."
+    ],
+    [
+     "The violin is in the second box, so nobody drives for the third."
+    ],
+    [
+     "In the code, a sequence block makes the elements.",
+     "At each yield it stops, and it goes on when you ask again."
+    ],
+    [
+     "It needs no second thread.",
+     "But a block with no end stops only if you stop, and then your boss calls."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 28.95,
+   "sha": "48229524d0",
+   "take": "1125164:1797447255",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.85,
+     "s": [
+      [
+       0.5,
+       1.72
+      ],
+      [
+       2.77,
+       2.57
+      ]
+     ]
+    },
+    {
+     "t": 6.1,
+     "d": 5.35,
+     "s": [
+      [
+       6.1,
+       1.98
+      ],
+      [
+       8.63,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 12.19,
+     "d": 6.51,
+     "s": [
+      [
+       12.19,
+       3.85
+      ],
+      [
+       16.59,
+       2.11
+      ]
+     ]
+    },
+    {
+     "t": 19.46,
+     "d": 5.22,
+     "s": [
+      [
+       19.46,
+       2.24
+      ],
+      [
+       22.25,
+       2.42
+      ]
+     ]
+    },
+    {
+     "t": 25.42,
+     "d": 2.23,
+     "s": [
+      [
+       25.42,
+       2.23
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He wants the weight of all things.",
+     "Joyce weighs one after the other, and tells him."
+    ],
+    [
+     "Then he asks how many there are.",
+     "She did not write it down, so she weighs all of them again."
+    ],
+    [
+     "In the code, a sequence is a plan, and not a tray with results.",
+     "Each question runs the plan from the start."
+    ],
+    [
+     "A Java stream permits only one question.",
+     "If you need the result two times, put it in a list."
+    ],
+    [
+     "For the weight of all, is she the right person at all?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.01,
+   "sha": "4dc5c9258a",
+   "take": "1098284:1797447264",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.7,
+     "s": [
+      [
+       0.5,
+       0.61
+      ],
+      [
+       1.86,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 5.95,
+     "d": 4.16,
+     "s": [
+      [
+       5.95,
+       4.16
+      ]
+     ]
+    },
+    {
+     "t": 10.86,
+     "d": 6.33,
+     "s": [
+      [
+       10.86,
+       1.72
+      ],
+      [
+       13.13,
+       4.06
+      ]
+     ]
+    },
+    {
+     "t": 17.94,
+     "d": 5.8,
+     "s": [
+      [
+       17.94,
+       2.38
+      ],
+      [
+       21.07,
+       2.67
+      ]
+     ]
+    },
+    {
+     "t": 24.49,
+     "d": 3.22,
+     "s": [
+      [
+       24.49,
+       3.22
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "No.",
+     "Nobody can stop early here, because each thing counts."
+    ],
+    [
+     "So you roll the full shelf onto one large scale, and you read one number."
+    ],
+    [
+     "In the code, this is sum of.",
+     "A list chain makes two new lists for the same answer, and a sequence makes objects."
+    ],
+    [
+     "Isaac has his violin, and his train is late.",
+     "So he plays on the platform, and nobody looks at the clock."
+    ],
+    [
+     "In your code, which chain on a list needs only the first hit?"
+    ]
+   ]
+  }
+ ]
+}

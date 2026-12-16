@@ -1,0 +1,573 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.7,
+   "sha": "040e7e5824",
+   "take": "1175084:1797443249",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.61,
+     "s": [
+      [
+       0.5,
+       2.18
+      ],
+      [
+       3.23,
+       3.88
+      ]
+     ]
+    },
+    {
+     "t": 7.86,
+     "d": 6.37,
+     "s": [
+      [
+       7.86,
+       2.46
+      ],
+      [
+       10.88,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 14.98,
+     "d": 4.98,
+     "s": [
+      [
+       14.98,
+       1.83
+      ],
+      [
+       17.36,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 20.71,
+     "d": 5.44,
+     "s": [
+      [
+       20.71,
+       2.2
+      ],
+      [
+       23.46,
+       2.69
+      ]
+     ]
+    },
+    {
+     "t": 26.9,
+     "d": 2.51,
+     "s": [
+      [
+       26.9,
+       2.51
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tomorrow your school goes to the sea.",
+     "Janice, the teacher, has a plan, and three things can be wrong."
+    ],
+    [
+     "If no driver comes, you see it at the gate.",
+     "If two people wait for each other, all stand there until noon."
+    ],
+    [
+     "The third one is the worst.",
+     "Two roads are on the map, and nobody said which one."
+    ],
+    [
+     "The bus takes one, and nobody sees an error.",
+     "In the code, the second route replaced the first one."
+    ],
+    [
+     "So Janice looks for all three this evening."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.97,
+   "sha": "70fed566da",
+   "take": "1217324:1797443263",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.58,
+     "s": [
+      [
+       0.5,
+       2.91
+      ],
+      [
+       3.96,
+       1.12
+      ]
+     ]
+    },
+    {
+     "t": 5.83,
+     "d": 6.16,
+     "s": [
+      [
+       5.83,
+       2.01
+      ],
+      [
+       8.59,
+       3.4
+      ]
+     ]
+    },
+    {
+     "t": 12.74,
+     "d": 5.79,
+     "s": [
+      [
+       12.74,
+       5.79
+      ]
+     ]
+    },
+    {
+     "t": 19.28,
+     "d": 5.44,
+     "s": [
+      [
+       19.28,
+       5.44
+      ]
+     ]
+    },
+    {
+     "t": 25.47,
+     "d": 4.2,
+     "s": [
+      [
+       25.47,
+       1.51
+      ],
+      [
+       27.92,
+       1.75
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She calls the bus company, and they say: we have no driver.",
+     "Is that enough for you?"
+    ],
+    [
+     "You also want to know who asks for him.",
+     "So she writes each name on a card before the next call."
+    ],
+    [
+     "Now she can read the full way: the trip needs the class, then the bus, and then a driver."
+    ],
+    [
+     "In the code, the card is the path of the walk, and the message goes to the line that asks."
+    ],
+    [
+     "They find Oswald.",
+     "But he has a question too."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.22,
+   "sha": "c05546577f",
+   "take": "1255724:1797443277",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.36,
+     "s": [
+      [
+       0.5,
+       2.92
+      ],
+      [
+       3.97,
+       2.89
+      ]
+     ]
+    },
+    {
+     "t": 7.61,
+     "d": 4.62,
+     "s": [
+      [
+       7.61,
+       4.62
+      ]
+     ]
+    },
+    {
+     "t": 12.98,
+     "d": 7.33,
+     "s": [
+      [
+       12.98,
+       4.03
+      ],
+      [
+       17.76,
+       2.54
+      ]
+     ]
+    },
+    {
+     "t": 21.05,
+     "d": 6.26,
+     "s": [
+      [
+       21.05,
+       3.18
+      ],
+      [
+       24.78,
+       2.53
+      ]
+     ]
+    },
+    {
+     "t": 28.06,
+     "d": 1.86,
+     "s": [
+      [
+       28.06,
+       1.86
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He says: I come when the bus picks me up.",
+     "And the company says: the bus comes when he drives it."
+    ],
+    [
+     "A tired Janice calls the two of them until midnight, and nobody is nearer to the sea."
+    ],
+    [
+     "But the bus is on her card already, and that call is still open.",
+     "So it is a circle, and she stops."
+    ],
+    [
+     "In the code, look first in the list of what is ready.",
+     "Two people who need one map are not a circle."
+    ],
+    [
+     "The map itself comes from a shop."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.12,
+   "sha": "a77704dd81",
+   "take": "1201964:1797443291",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.56,
+     "s": [
+      [
+       0.5,
+       3.17
+      ],
+      [
+       4.42,
+       1.64
+      ]
+     ]
+    },
+    {
+     "t": 6.81,
+     "d": 4.15,
+     "s": [
+      [
+       6.81,
+       4.15
+      ]
+     ]
+    },
+    {
+     "t": 11.71,
+     "d": 6.9,
+     "s": [
+      [
+       11.71,
+       3.44
+      ],
+      [
+       15.69,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 19.36,
+     "d": 6.4,
+     "s": [
+      [
+       19.36,
+       4.38
+      ],
+      [
+       24.29,
+       1.47
+      ]
+     ]
+    },
+    {
+     "t": 26.51,
+     "d": 2.31,
+     "s": [
+      [
+       26.51,
+       2.31
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Each thing of the school has a label: how you get it.",
+     "But the map is from a shop."
+    ],
+    [
+     "So Janice puts it into an envelope, and she writes the label on the envelope."
+    ],
+    [
+     "When the bus asks for a road, the envelope answers.",
+     "For the plan, it is one more name on the list."
+    ],
+    [
+     "In the code, the envelope is a module, and a function in it has the word provides.",
+     "The walk does not change."
+    ],
+    [
+     "And in that envelope are two roads."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.11,
+   "sha": "eb8454a081",
+   "take": "1248044:1797443305",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.98,
+     "s": [
+      [
+       0.5,
+       4.42
+      ],
+      [
+       5.47,
+       2.01
+      ]
+     ]
+    },
+    {
+     "t": 8.23,
+     "d": 6.54,
+     "s": [
+      [
+       8.23,
+       1.59
+      ],
+      [
+       10.37,
+       4.39
+      ]
+     ]
+    },
+    {
+     "t": 15.52,
+     "d": 4.17,
+     "s": [
+      [
+       15.52,
+       1.37
+      ],
+      [
+       17.44,
+       2.25
+      ]
+     ]
+    },
+    {
+     "t": 20.44,
+     "d": 6.96,
+     "s": [
+      [
+       20.44,
+       2.49
+      ],
+      [
+       23.47,
+       3.93
+      ]
+     ]
+    },
+    {
+     "t": 28.15,
+     "d": 2.65,
+     "s": [
+      [
+       28.15,
+       0.84
+      ],
+      [
+       29.75,
+       1.06
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One is the highway, and one is the small road along the hills.",
+     "Both are only a road in the plan."
+    ],
+    [
+     "Now the plan does not choose one.",
+     "It says: this road comes two times, so give each one a name."
+    ],
+    [
+     "The bus takes the highway.",
+     "The parents, who come later, take the back roads."
+    ],
+    [
+     "In the code, the name is a part of the question.",
+     "If you write it with an error, nobody provides it, and the build says so."
+    ],
+    [
+     "It is late.",
+     "How many calls are left?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 33.5,
+   "sha": "b887cfe94d",
+   "take": "1321004:1797443366",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.08,
+     "s": [
+      [
+       0.5,
+       2.26
+      ],
+      [
+       3.31,
+       3.27
+      ]
+     ]
+    },
+    {
+     "t": 7.33,
+     "d": 6.64,
+     "s": [
+      [
+       7.33,
+       3.63
+      ],
+      [
+       11.51,
+       2.46
+      ]
+     ]
+    },
+    {
+     "t": 14.72,
+     "d": 6.11,
+     "s": [
+      [
+       14.72,
+       3.69
+      ],
+      [
+       18.96,
+       1.87
+      ]
+     ]
+    },
+    {
+     "t": 21.58,
+     "d": 6.39,
+     "s": [
+      [
+       21.58,
+       3.79
+      ],
+      [
+       25.92,
+       2.05
+      ]
+     ]
+    },
+    {
+     "t": 28.72,
+     "d": 3.48,
+     "s": [
+      [
+       28.72,
+       3.48
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A bad evening stops at the first problem.",
+     "You repair it, start again, and find the next one."
+    ],
+    [
+     "Janice writes each problem down, and then she makes the next call.",
+     "At ten, she has a list with three lines."
+    ],
+    [
+     "In the code, the error goes to the log, and the walk goes on.",
+     "An exception stops all the rest."
+    ],
+    [
+     "In the morning, Oswald opens the door, and the bus takes the highway.",
+     "The first child shouts: the sea!"
+    ],
+    [
+     "In your code, which two things of one type have no name?"
+    ]
+   ]
+  }
+ ]
+}

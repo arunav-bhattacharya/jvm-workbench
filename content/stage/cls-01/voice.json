@@ -1,0 +1,568 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 28.75,
+   "sha": "adb1708f3e",
+   "take": "1129004:1797443776",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.16,
+     "s": [
+      [
+       0.5,
+       2.16
+      ],
+      [
+       3.21,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 7.41,
+     "d": 6.41,
+     "s": [
+      [
+       7.41,
+       2.13
+      ],
+      [
+       10.08,
+       3.73
+      ]
+     ]
+    },
+    {
+     "t": 14.56,
+     "d": 2.93,
+     "s": [
+      [
+       14.56,
+       2.93
+      ]
+     ]
+    },
+    {
+     "t": 18.24,
+     "d": 4.11,
+     "s": [
+      [
+       18.24,
+       4.11
+      ]
+     ]
+    },
+    {
+     "t": 23.1,
+     "d": 4.35,
+     "s": [
+      [
+       23.1,
+       4.35
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the first night in your opera house.",
+     "The curtain opens soon, and Basil, the king, has no crown."
+    ],
+    [
+     "He asks Judith at the props table.",
+     "She does not open her own box, she asks the house store first."
+    ],
+    [
+     "Only when the store says no, she opens her box."
+    ],
+    [
+     "A false crown in her box cannot win, when the store has the real one."
+    ],
+    [
+     "In the code, Judith is the app loader, and the store is the loaders above it."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.96,
+   "sha": "4874d0c3a4",
+   "take": "1190444:1797443789",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.31,
+     "s": [
+      [
+       0.5,
+       1.19
+      ],
+      [
+       2.44,
+       3.37
+      ]
+     ]
+    },
+    {
+     "t": 6.56,
+     "d": 6.15,
+     "s": [
+      [
+       6.56,
+       3.66
+      ],
+      [
+       10.77,
+       1.94
+      ]
+     ]
+    },
+    {
+     "t": 13.46,
+     "d": 6.43,
+     "s": [
+      [
+       13.46,
+       2.35
+      ],
+      [
+       16.36,
+       3.54
+      ]
+     ]
+    },
+    {
+     "t": 20.64,
+     "d": 4.04,
+     "s": [
+      [
+       20.64,
+       4.04
+      ]
+     ]
+    },
+    {
+     "t": 25.43,
+     "d": 4.23,
+     "s": [
+      [
+       25.43,
+       1.53
+      ],
+      [
+       27.71,
+       1.95
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She brings the crown.",
+     "That is the first step, and the code calls it loading."
+    ],
+    [
+     "Then she checks it, and gives it a place on the table, with a label.",
+     "The code calls that linking."
+    ],
+    [
+     "But the stones are still in a small bag.",
+     "Judith sets them in only when somebody wears the crown for the first time."
+    ],
+    [
+     "That last step is initialization, and only this step runs your own code."
+    ],
+    [
+     "Basil reaches for the crown.",
+     "So Judith takes out the setup card."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.07,
+   "sha": "517391555c",
+   "take": "1201964:1797443802",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.38,
+     "s": [
+      [
+       0.5,
+       4.38
+      ]
+     ]
+    },
+    {
+     "t": 5.63,
+     "d": 5.7,
+     "s": [
+      [
+       5.63,
+       3.4
+      ],
+      [
+       9.57,
+       1.75
+      ]
+     ]
+    },
+    {
+     "t": 12.08,
+     "d": 5.15,
+     "s": [
+      [
+       12.08,
+       2.37
+      ],
+      [
+       15.2,
+       2.02
+      ]
+     ]
+    },
+    {
+     "t": 17.97,
+     "d": 7.15,
+     "s": [
+      [
+       17.97,
+       3.5
+      ],
+      [
+       22.02,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 25.87,
+     "d": 4.9,
+     "s": [
+      [
+       25.87,
+       2.61
+      ],
+      [
+       29.23,
+       1.54
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The card has three lines, and Judith follows them from the top to the bottom."
+    ],
+    [
+     "The second line says: bend the crown to the size of the king.",
+     "The third line gives the size."
+    ],
+    [
+     "At the second line, the size is still zero.",
+     "So the crown sits on Basil like a thimble."
+    ],
+    [
+     "In the code, the card is the static initializer.",
+     "No line throws an exception, and the number is wrong."
+    ],
+    [
+     "She moves one line up, and the crown fits.",
+     "Then she drops the glue."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.0,
+   "sha": "f822ddede7",
+   "take": "1228844:1797443818",
+   "match": 0.972,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.79,
+     "s": [
+      [
+       0.5,
+       2.46
+      ],
+      [
+       3.51,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 7.04,
+     "d": 5.03,
+     "s": [
+      [
+       7.04,
+       1.95
+      ],
+      [
+       9.74,
+       2.33
+      ]
+     ]
+    },
+    {
+     "t": 12.82,
+     "d": 5.8,
+     "s": [
+      [
+       12.82,
+       2.53
+      ],
+      [
+       15.9,
+       2.72
+      ]
+     ]
+    },
+    {
+     "t": 19.37,
+     "d": 3.75,
+     "s": [
+      [
+       19.37,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 23.87,
+     "d": 6.83,
+     "s": [
+      [
+       23.87,
+       3.83
+      ],
+      [
+       28.25,
+       2.46
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "With no glue, the setup stops in the middle.",
+     "The crown breaks, and Judith hangs a red tag on it."
+    ],
+    [
+     "An hour later, the glue is there.",
+     "But nobody touches a thing with a red tag."
+    ],
+    [
+     "In the code, the first error has the cause.",
+     "A later use says only that the class is broken."
+    ],
+    [
+     "So search the log for the first error, not for the most frequent one."
+    ],
+    [
+     "And keep the card short: no glue, no file, no setting.",
+     "Tomorrow a new crown comes, and a helper too."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.05,
+   "sha": "722092f33b",
+   "take": "1259564:1797443840",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.32,
+     "s": [
+      [
+       0.5,
+       1.7
+      ],
+      [
+       2.75,
+       4.07
+      ]
+     ]
+    },
+    {
+     "t": 7.57,
+     "d": 6.4,
+     "s": [
+      [
+       7.57,
+       2.56
+      ],
+      [
+       10.68,
+       3.28
+      ]
+     ]
+    },
+    {
+     "t": 14.71,
+     "d": 4.59,
+     "s": [
+      [
+       14.71,
+       4.59
+      ]
+     ]
+    },
+    {
+     "t": 20.05,
+     "d": 3.76,
+     "s": [
+      [
+       20.05,
+       3.76
+      ]
+     ]
+    },
+    {
+     "t": 24.56,
+     "d": 6.18,
+     "s": [
+      [
+       24.56,
+       2.67
+      ],
+      [
+       27.98,
+       2.76
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The helper sews the robe.",
+     "He needs the size of the crown, and Judith needs the size of the robe."
+    ],
+    [
+     "Each one holds one thing, and waits for the other.",
+     "Ask them, and both say: I am at work."
+    ],
+    [
+     "In the code, each thread runs one static initializer and waits for the second class."
+    ],
+    [
+     "Only a thread dump shows it: the class initialization monitor."
+    ],
+    [
+     "You break the circle with one fixed number on the wall.",
+     "Then a guest opera arrives, with a box."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 29.83,
+   "sha": "40b7c91f4a",
+   "take": "1121324:1797443964",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.45,
+     "s": [
+      [
+       0.5,
+       2.18
+      ],
+      [
+       3.23,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 6.7,
+     "d": 5.36,
+     "s": [
+      [
+       6.7,
+       1.86
+      ],
+      [
+       9.11,
+       2.95
+      ]
+     ]
+    },
+    {
+     "t": 12.81,
+     "d": 5.61,
+     "s": [
+      [
+       12.81,
+       3.01
+      ],
+      [
+       16.36,
+       2.05
+      ]
+     ]
+    },
+    {
+     "t": 19.17,
+     "d": 4.44,
+     "s": [
+      [
+       19.17,
+       1.1
+      ],
+      [
+       21.01,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 24.36,
+     "d": 4.17,
+     "s": [
+      [
+       24.36,
+       4.17
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The guests bring a crown of their own.",
+     "It comes from the same drawing, with the same name."
+    ],
+    [
+     "The list of your house refuses it.",
+     "It is not your crown, because a different person made it."
+    ],
+    [
+     "In the code, a class is its name and its loader.",
+     "Each one has its own static fields."
+    ],
+    [
+     "The curtain opens.",
+     "Basil sings, and the right crown sits on his head."
+    ],
+    [
+     "In your code, which static line reads a file, or needs a second class?"
+    ]
+   ]
+  }
+ ]
+}

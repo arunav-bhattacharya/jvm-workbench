@@ -1,0 +1,487 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.5,
+   "sha": "256b6fc741",
+   "take": "1167404:1797456256",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.29,
+     "s": [
+      [
+       0.5,
+       2.06
+      ],
+      [
+       3.11,
+       3.68
+      ]
+     ]
+    },
+    {
+     "t": 7.54,
+     "d": 5.0,
+     "s": [
+      [
+       7.54,
+       3.37
+      ],
+      [
+       11.45,
+       1.08
+      ]
+     ]
+    },
+    {
+     "t": 13.29,
+     "d": 4.59,
+     "s": [
+      [
+       13.29,
+       2.76
+      ],
+      [
+       16.6,
+       1.28
+      ]
+     ]
+    },
+    {
+     "t": 18.63,
+     "d": 4.6,
+     "s": [
+      [
+       18.63,
+       1.64
+      ],
+      [
+       20.82,
+       2.41
+      ]
+     ]
+    },
+    {
+     "t": 23.98,
+     "d": 6.23,
+     "s": [
+      [
+       23.98,
+       2.84
+      ],
+      [
+       27.56,
+       2.64
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Lionel's club starts at six.",
+     "He puts a box on the desk, and asks how long he can keep it."
+    ],
+    [
+     "Rhoda goes down her sheet: board, cards, dice.",
+     "No line fits."
+    ],
+    [
+     "Yesterday, a helper put a new kind on the shelf.",
+     "Nobody told Rhoda."
+    ],
+    [
+     "So you put a lock on the shelf.",
+     "Only the kinds on your list have a place."
+    ],
+    [
+     "In the code, the shelf is a type that is sealed.",
+     "But your friend from the next town has games too."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.01,
+   "sha": "6d94b21021",
+   "take": "1263404:1797446043",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.1,
+     "s": [
+      [
+       0.5,
+       2.46
+      ],
+      [
+       3.51,
+       3.09
+      ]
+     ]
+    },
+    {
+     "t": 7.35,
+     "d": 5.7,
+     "s": [
+      [
+       7.35,
+       2.34
+      ],
+      [
+       10.24,
+       2.81
+      ]
+     ]
+    },
+    {
+     "t": 13.8,
+     "d": 4.87,
+     "s": [
+      [
+       13.8,
+       2.65
+      ],
+      [
+       17.0,
+       1.67
+      ]
+     ]
+    },
+    {
+     "t": 19.42,
+     "d": 6.29,
+     "s": [
+      [
+       19.42,
+       2.06
+      ],
+      [
+       22.04,
+       3.68
+      ]
+     ]
+    },
+    {
+     "t": 26.46,
+     "d": 4.24,
+     "s": [
+      [
+       26.46,
+       2.33
+      ],
+      [
+       29.34,
+       1.36
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "His games come in boxes that you never saw.",
+     "If you lock them out, Lionel has nothing for tonight."
+    ],
+    [
+     "So one place of the shelf gets a green frame.",
+     "What your friend sends goes there, whatever it is."
+    ],
+    [
+     "And the sheet gets one line for the green place.",
+     "It is complete again."
+    ],
+    [
+     "In the code, you say it for each branch.",
+     "It is final, or sealed again, or open with the word non-sealed."
+    ],
+    [
+     "Behind the parcels stands a white box.",
+     "It has no name at all."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.82,
+   "sha": "4d45476b31",
+   "take": "1186604:1797446057",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.23,
+     "s": [
+      [
+       0.5,
+       2.35
+      ],
+      [
+       3.4,
+       2.33
+      ]
+     ]
+    },
+    {
+     "t": 6.48,
+     "d": 6.09,
+     "s": [
+      [
+       6.48,
+       1.51
+      ],
+      [
+       8.54,
+       4.03
+      ]
+     ]
+    },
+    {
+     "t": 13.33,
+     "d": 3.62,
+     "s": [
+      [
+       13.33,
+       1.6
+      ],
+      [
+       15.68,
+       1.27
+      ]
+     ]
+    },
+    {
+     "t": 17.7,
+     "d": 7.18,
+     "s": [
+      [
+       17.7,
+       2.46
+      ],
+      [
+       20.71,
+       4.17
+      ]
+     ]
+    },
+    {
+     "t": 25.63,
+     "d": 2.89,
+     "s": [
+      [
+       25.63,
+       2.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Rhoda has a line for each place of the shelf.",
+     "And still the sheet says that something is missing."
+    ],
+    [
+     "It is the white box.",
+     "Somebody made a game that is only a game, and not one of your kinds."
+    ],
+    [
+     "You can give it a line of its own.",
+     "But what does the line say?"
+    ],
+    [
+     "It is better that nobody can make such a box.",
+     "In the code, the parent is then abstract, or an interface."
+    ],
+    [
+     "Lionel looks at the clock, and a van stops at the door."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.44,
+   "sha": "6aca040214",
+   "take": "1144364:1797446070",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.97,
+     "s": [
+      [
+       0.5,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 5.22,
+     "d": 5.13,
+     "s": [
+      [
+       5.22,
+       1.34
+      ],
+      [
+       7.31,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 11.1,
+     "d": 8.01,
+     "s": [
+      [
+       11.1,
+       5.04
+      ],
+      [
+       16.68,
+       2.43
+      ]
+     ]
+    },
+    {
+     "t": 19.86,
+     "d": 5.17,
+     "s": [
+      [
+       19.86,
+       2.26
+      ],
+      [
+       22.68,
+       2.35
+      ]
+     ]
+    },
+    {
+     "t": 25.78,
+     "d": 2.36,
+     "s": [
+      [
+       25.78,
+       2.36
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your friend wants a place on your list, and he wants to keep the games at his house."
+    ],
+    [
+     "Rhoda says no.",
+     "When he adds one at night, her sheet is old in the morning."
+    ],
+    [
+     "In the code, the list and its kinds live in one package, or in one module.",
+     "The compiler must see all of them at one time."
+    ],
+    [
+     "So his games stay behind the green frame.",
+     "Yours are small, and they stand in one room."
+    ],
+    [
+     "Then a child gives back a game with a crack in it."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.43,
+   "sha": "66e17df0df",
+   "take": "1236524:1797446083",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.5,
+     "s": [
+      [
+       0.5,
+       4.51
+      ],
+      [
+       5.56,
+       2.44
+      ]
+     ]
+    },
+    {
+     "t": 8.75,
+     "d": 6.29,
+     "s": [
+      [
+       8.75,
+       1.72
+      ],
+      [
+       11.22,
+       3.82
+      ]
+     ]
+    },
+    {
+     "t": 15.8,
+     "d": 5.82,
+     "s": [
+      [
+       15.8,
+       3.53
+      ],
+      [
+       19.88,
+       1.74
+      ]
+     ]
+    },
+    {
+     "t": 22.37,
+     "d": 3.75,
+     "s": [
+      [
+       22.37,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 26.87,
+     "d": 3.27,
+     "s": [
+      [
+       26.87,
+       3.27
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One old sheet has a grey line at the end: all the rest, zero days.",
+     "And nobody looks at the broken game again."
+    ],
+    [
+     "So you cut the grey line off.",
+     "Now the place for repair is new, and the sheet shows an empty line."
+    ],
+    [
+     "In the code, the compiler stops at each switch with a missing case.",
+     "That is your list of work."
+    ],
+    [
+     "Lionel gets the right card, and he is at the club before six."
+    ],
+    [
+     "Where does a default of yours answer for something that you do not know?"
+    ]
+   ]
+  }
+ ]
+}

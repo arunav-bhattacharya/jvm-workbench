@@ -1,0 +1,487 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.67,
+   "sha": "b7cd6eff43",
+   "take": "1248044:1797451653",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.76,
+     "s": [
+      [
+       0.5,
+       1.69
+      ],
+      [
+       2.74,
+       3.52
+      ]
+     ]
+    },
+    {
+     "t": 7.01,
+     "d": 7.12,
+     "s": [
+      [
+       7.01,
+       3.88
+      ],
+      [
+       11.44,
+       2.69
+      ]
+     ]
+    },
+    {
+     "t": 14.88,
+     "d": 4.88,
+     "s": [
+      [
+       14.88,
+       2.12
+      ],
+      [
+       17.55,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 20.51,
+     "d": 6.22,
+     "s": [
+      [
+       20.51,
+       2.29
+      ],
+      [
+       23.35,
+       3.38
+      ]
+     ]
+    },
+    {
+     "t": 27.48,
+     "d": 2.9,
+     "s": [
+      [
+       27.48,
+       1.4
+      ],
+      [
+       29.42,
+       0.95
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is market day in your old town.",
+     "Each cart goes through the gates, and each gate has one rule."
+    ],
+    [
+     "One gate takes a toll for the distance, one for a heavy cart.",
+     "One has the sign: eight at most."
+    ],
+    [
+     "Seth reads the sign, and he pays eleven.",
+     "The gate for heavy carts comes after the limit."
+    ],
+    [
+     "In the code, each gate is a decorator.",
+     "It asks the object in it, and then it adds its own small job."
+    ],
+    [
+     "So put the limit outside.",
+     "And what does Hetty see?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.01,
+   "sha": "8e3ef5b1d6",
+   "take": "1340204:1797451665",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.82,
+     "s": [
+      [
+       0.5,
+       3.23
+      ],
+      [
+       4.28,
+       2.03
+      ]
+     ]
+    },
+    {
+     "t": 7.07,
+     "d": 5.33,
+     "s": [
+      [
+       7.07,
+       2.67
+      ],
+      [
+       10.29,
+       2.11
+      ]
+     ]
+    },
+    {
+     "t": 13.15,
+     "d": 4.06,
+     "s": [
+      [
+       13.15,
+       4.06
+      ]
+     ]
+    },
+    {
+     "t": 17.96,
+     "d": 5.76,
+     "s": [
+      [
+       17.96,
+       2.42
+      ],
+      [
+       20.94,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 24.47,
+     "d": 7.25,
+     "s": [
+      [
+       24.47,
+       5.16
+      ],
+      [
+       30.37,
+       1.34
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Hetty stands at a gate and writes each knock into a book.",
+     "The door of the town hall is slow today."
+    ],
+    [
+     "The guard knocks two times, and nobody opens.",
+     "At the third knock, the door opens."
+    ],
+    [
+     "Hetty stood behind the guard, so her book has three lines for one cart."
+    ],
+    [
+     "In front of the guard, she writes only one.",
+     "Both books are correct, and they answer two questions."
+    ],
+    [
+     "In the code, an inner decorator sees each attempt, and an outer one sees the call.",
+     "Then the guard retires."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.57,
+   "sha": "8328f13981",
+   "take": "1297964:1797451677",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.05,
+     "s": [
+      [
+       0.5,
+       1.84
+      ],
+      [
+       2.89,
+       2.66
+      ]
+     ]
+    },
+    {
+     "t": 6.3,
+     "d": 6.29,
+     "s": [
+      [
+       6.3,
+       2.72
+      ],
+      [
+       9.77,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 13.35,
+     "d": 5.61,
+     "s": [
+      [
+       13.35,
+       2.77
+      ],
+      [
+       16.67,
+       2.28
+      ]
+     ]
+    },
+    {
+     "t": 19.7,
+     "d": 7.37,
+     "s": [
+      [
+       19.7,
+       4.96
+      ],
+      [
+       25.21,
+       1.86
+      ]
+     ]
+    },
+    {
+     "t": 27.82,
+     "d": 4.45,
+     "s": [
+      [
+       27.82,
+       2.26
+      ],
+      [
+       30.63,
+       1.64
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Hetty's book now counts the carts.",
+     "The new guard has all the habits of the old one."
+    ],
+    [
+     "The old guard called each cart of a group.",
+     "So the new one counts the group, and then each cart."
+    ],
+    [
+     "The next guard does not learn the habits.",
+     "He asks the old one, and he counts alone."
+    ],
+    [
+     "In the code, the first one is a subclass, and the second one uses by of Kotlin.",
+     "The inner object never calls you."
+    ],
+    [
+     "But the town hall has many doors.",
+     "Does each door need a guard?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.0,
+   "sha": "ee74763ea2",
+   "take": "1075244:1797451687",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.32,
+     "s": [
+      [
+       0.5,
+       0.59
+      ],
+      [
+       1.84,
+       3.98
+      ]
+     ]
+    },
+    {
+     "t": 6.57,
+     "d": 5.83,
+     "s": [
+      [
+       6.57,
+       1.9
+      ],
+      [
+       9.02,
+       3.39
+      ]
+     ]
+    },
+    {
+     "t": 13.16,
+     "d": 5.95,
+     "s": [
+      [
+       13.16,
+       2.19
+      ],
+      [
+       15.9,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 19.86,
+     "d": 4.6,
+     "s": [
+      [
+       19.86,
+       4.6
+      ]
+     ]
+    },
+    {
+     "t": 25.21,
+     "d": 2.49,
+     "s": [
+      [
+       25.21,
+       2.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "No.",
+     "You put one porter in front of the town hall, and all questions go to him."
+    ],
+    [
+     "The mayor's line is busy two times.",
+     "The porter knocks again, and Seth asks only one time."
+    ],
+    [
+     "In the code, the porter is a proxy.",
+     "The JVM makes his class, and you write one handler."
+    ],
+    [
+     "If the mayor says no, give Seth the words of the mayor, and not the envelope around them."
+    ],
+    [
+     "Then Edmund, the mayor, needs a paper from the next room."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.37,
+   "sha": "54f5461514",
+   "take": "1217324:1797461472",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.1,
+     "s": [
+      [
+       0.5,
+       1.77
+      ],
+      [
+       2.82,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 6.35,
+     "d": 3.65,
+     "s": [
+      [
+       6.35,
+       3.65
+      ]
+     ]
+    },
+    {
+     "t": 10.76,
+     "d": 5.92,
+     "s": [
+      [
+       10.76,
+       2.43
+      ],
+      [
+       13.74,
+       2.94
+      ]
+     ]
+    },
+    {
+     "t": 17.43,
+     "d": 4.65,
+     "s": [
+      [
+       17.43,
+       4.65
+      ]
+     ]
+    },
+    {
+     "t": 22.83,
+     "d": 6.24,
+     "s": [
+      [
+       22.83,
+       3.72
+      ],
+      [
+       27.1,
+       1.97
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He walks through the door between the rooms.",
+     "The porter sits outside, so he writes nothing."
+    ],
+    [
+     "Three things occurred in the house, and the porter's book has one line."
+    ],
+    [
+     "In the code, this is a call through this.",
+     "It goes around the proxy, and around each rule in it."
+    ],
+    [
+     "So the two rooms become two houses, or Seth asks for each paper himself."
+    ],
+    [
+     "At the last gate, Seth pays eight, as the sign says.",
+     "Which of your calls never pass the door?"
+    ]
+   ]
+  }
+ ]
+}

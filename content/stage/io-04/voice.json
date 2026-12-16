@@ -1,0 +1,689 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.77,
+   "sha": "f3d3c344f6",
+   "take": "1259564:1797448796",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.09,
+     "s": [
+      [
+       0.5,
+       2.61
+      ],
+      [
+       3.66,
+       1.92
+      ]
+     ]
+    },
+    {
+     "t": 6.34,
+     "d": 8.13,
+     "s": [
+      [
+       6.34,
+       5.13
+      ],
+      [
+       12.02,
+       2.45
+      ]
+     ]
+    },
+    {
+     "t": 15.21,
+     "d": 5.02,
+     "s": [
+      [
+       15.21,
+       2.88
+      ],
+      [
+       18.64,
+       1.59
+      ]
+     ]
+    },
+    {
+     "t": 20.98,
+     "d": 6.6,
+     "s": [
+      [
+       20.98,
+       4.57
+      ],
+      [
+       26.11,
+       1.48
+      ]
+     ]
+    },
+    {
+     "t": 28.34,
+     "d": 2.13,
+     "s": [
+      [
+       28.34,
+       2.13
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Irma moves to a flat on the fifth floor.",
+     "Tonight, she wants to sleep in her own bed."
+    ],
+    [
+     "The boxes come in many trips, and one trip can end in the middle of a room.",
+     "Hector cannot see where the kitchen stops."
+    ],
+    [
+     "So the first box of each room has a card with a number.",
+     "Hector waits for all of them."
+    ],
+    [
+     "In the code, the card is the length field, and Hector is a frame decoder.",
+     "It also has a maximum."
+    ],
+    [
+     "Then a helper counts in his own way."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.38,
+   "sha": "5db5adeff9",
+   "take": "1286444:1797448807",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.99,
+     "s": [
+      [
+       0.5,
+       2.97
+      ],
+      [
+       4.02,
+       1.47
+      ]
+     ]
+    },
+    {
+     "t": 6.24,
+     "d": 6.31,
+     "s": [
+      [
+       6.24,
+       4.8
+      ],
+      [
+       11.59,
+       0.96
+      ]
+     ]
+    },
+    {
+     "t": 13.3,
+     "d": 4.9,
+     "s": [
+      [
+       13.3,
+       1.94
+      ],
+      [
+       15.79,
+       2.41
+      ]
+     ]
+    },
+    {
+     "t": 18.95,
+     "d": 6.96,
+     "s": [
+      [
+       18.95,
+       4.37
+      ],
+      [
+       23.87,
+       2.04
+      ]
+     ]
+    },
+    {
+     "t": 26.66,
+     "d": 5.43,
+     "s": [
+      [
+       26.66,
+       2.25
+      ],
+      [
+       29.65,
+       2.43
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The kitchen has seven boxes, and it goes up.",
+     "The bedroom has nine."
+    ],
+    [
+     "But the helper always looks at the same corner, and the old card is still there.",
+     "He reads seven."
+    ],
+    [
+     "So he takes seven boxes of the bedroom.",
+     "Two stay in the street, and nobody complains."
+    ],
+    [
+     "In the code, read the length at the reader index, and not at index zero.",
+     "The buffer can still hold used bytes."
+    ],
+    [
+     "It worked when each room came in one trip.",
+     "So test a decoder with cuts in each place."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.68,
+   "sha": "e59403e332",
+   "take": "1355564:1797448819",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.67,
+     "s": [
+      [
+       0.5,
+       1.37
+      ],
+      [
+       2.82,
+       4.34
+      ]
+     ]
+    },
+    {
+     "t": 7.92,
+     "d": 6.84,
+     "s": [
+      [
+       7.92,
+       4.18
+      ],
+      [
+       12.65,
+       2.1
+      ]
+     ]
+    },
+    {
+     "t": 15.5,
+     "d": 6.29,
+     "s": [
+      [
+       15.5,
+       2.41
+      ],
+      [
+       18.46,
+       3.32
+      ]
+     ]
+    },
+    {
+     "t": 22.54,
+     "d": 7.21,
+     "s": [
+      [
+       22.54,
+       2.63
+      ],
+      [
+       25.72,
+       4.03
+      ]
+     ]
+    },
+    {
+     "t": 30.5,
+     "d": 1.89,
+     "s": [
+      [
+       30.5,
+       1.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The boxes are safe.",
+     "But the crates are not yours: you borrow them, and the stack gets smaller."
+    ],
+    [
+     "So each crate has a tag with a number: how many people still need it.",
+     "With a second person, it is two."
+    ],
+    [
+     "Each one who is finished takes one away.",
+     "At zero, the crate goes back to the stack at once."
+    ],
+    [
+     "In the code, the crate is a byte buf.",
+     "Netty uses its memory again, so it does not wait for the garbage collector."
+    ],
+    [
+     "But who takes the last one away?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 27.33,
+   "sha": "16079ddb86",
+   "take": "1052204:1797460054",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.55,
+     "s": [
+      [
+       0.5,
+       1.04
+      ],
+      [
+       2.29,
+       2.76
+      ]
+     ]
+    },
+    {
+     "t": 5.8,
+     "d": 4.25,
+     "s": [
+      [
+       5.8,
+       4.25
+      ]
+     ]
+    },
+    {
+     "t": 10.79,
+     "d": 6.62,
+     "s": [
+      [
+       10.79,
+       4.97
+      ],
+      [
+       16.31,
+       1.1
+      ]
+     ]
+    },
+    {
+     "t": 18.17,
+     "d": 5.15,
+     "s": [
+      [
+       18.17,
+       2.18
+      ],
+      [
+       20.89,
+       2.42
+      ]
+     ]
+    },
+    {
+     "t": 24.07,
+     "d": 1.96,
+     "s": [
+      [
+       24.07,
+       1.96
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The rule is short.",
+     "If you give the crate to the next person, you are finished with it."
+    ],
+    [
+     "If you take the last cup out, you are the last one, and you carry the crate back."
+    ],
+    [
+     "A careful man did the two things: he gave the crate to Hector, and he also took it away.",
+     "Hector's hands were empty."
+    ],
+    [
+     "In the code, that mistake is loud.",
+     "The other one is silent: nobody gives it back."
+    ],
+    [
+     "And this morning, the stack is too small."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.85,
+   "sha": "e475a03e23",
+   "take": "1198124:1797448839",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.69,
+     "s": [
+      [
+       0.5,
+       0.88
+      ],
+      [
+       2.33,
+       1.86
+      ]
+     ]
+    },
+    {
+     "t": 4.94,
+     "d": 4.75,
+     "s": [
+      [
+       4.94,
+       4.75
+      ]
+     ]
+    },
+    {
+     "t": 10.44,
+     "d": 6.57,
+     "s": [
+      [
+       10.44,
+       2.97
+      ],
+      [
+       13.96,
+       3.05
+      ]
+     ]
+    },
+    {
+     "t": 17.75,
+     "d": 8.45,
+     "s": [
+      [
+       17.75,
+       2.51
+      ],
+      [
+       20.81,
+       5.39
+      ]
+     ]
+    },
+    {
+     "t": 26.95,
+     "d": 3.6,
+     "s": [
+      [
+       26.95,
+       1.09
+      ],
+      [
+       28.99,
+       1.55
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Where are they?",
+     "All people say: not with me."
+    ],
+    [
+     "So Hector glues a paper under each crate, and each user writes a name on it."
+    ],
+    [
+     "In the evening, the waste truck finds a crate in the street.",
+     "The last name on the paper is the person you look for."
+    ],
+    [
+     "In the code, this is leak detection.",
+     "At the level paranoid, Netty follows each buffer, and it reports one that the garbage collector finds."
+    ],
+    [
+     "The crates come back.",
+     "Now the lift is too slow."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.34,
+   "sha": "a256d56b0a",
+   "take": "1263404:1797448851",
+   "match": 0.976,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.61,
+     "s": [
+      [
+       0.5,
+       2.31
+      ],
+      [
+       3.36,
+       2.74
+      ]
+     ]
+    },
+    {
+     "t": 6.86,
+     "d": 4.53,
+     "s": [
+      [
+       6.86,
+       1.32
+      ],
+      [
+       8.73,
+       2.66
+      ]
+     ]
+    },
+    {
+     "t": 12.14,
+     "d": 6.95,
+     "s": [
+      [
+       12.14,
+       2.82
+      ],
+      [
+       15.51,
+       3.58
+      ]
+     ]
+    },
+    {
+     "t": 19.84,
+     "d": 6.0,
+     "s": [
+      [
+       19.84,
+       1.04
+      ],
+      [
+       21.63,
+       4.21
+      ]
+     ]
+    },
+    {
+     "t": 26.59,
+     "d": 4.45,
+     "s": [
+      [
+       26.59,
+       1.68
+      ],
+      [
+       29.02,
+       2.02
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The lift takes one box at a time.",
+     "The truck brings ten, and the others wait in the hall."
+    ],
+    [
+     "The hall never says no.",
+     "Soon, the neighbours climb over your boxes."
+    ],
+    [
+     "In the code, the hall is the outbound buffer.",
+     "A write never waits, and Netty only tells you: not writable."
+    ],
+    [
+     "You must act.",
+     "Hector makes a line on the floor, and when the boxes pass it, the truck stops."
+    ],
+    [
+     "Below the line, it comes again.",
+     "Then one box is left: the bed."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 33.96,
+   "sha": "500ed7c873",
+   "take": "1317164:1797448862",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.22,
+     "s": [
+      [
+       0.5,
+       2.4
+      ],
+      [
+       3.45,
+       1.27
+      ]
+     ]
+    },
+    {
+     "t": 5.47,
+     "d": 6.9,
+     "s": [
+      [
+       5.47,
+       2.27
+      ],
+      [
+       8.28,
+       4.09
+      ]
+     ]
+    },
+    {
+     "t": 13.12,
+     "d": 6.35,
+     "s": [
+      [
+       13.12,
+       2.83
+      ],
+      [
+       16.5,
+       2.97
+      ]
+     ]
+    },
+    {
+     "t": 20.22,
+     "d": 5.06,
+     "s": [
+      [
+       20.22,
+       3.15
+      ],
+      [
+       24.13,
+       1.15
+      ]
+     ]
+    },
+    {
+     "t": 26.03,
+     "d": 6.62,
+     "s": [
+      [
+       26.03,
+       3.12
+      ],
+      [
+       29.7,
+       2.96
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A tired man calls: last box!",
+     "And he locks the house."
+    ],
+    [
+     "He gave the order, and he did not look.",
+     "The bed is still in the hall, and Irma stands in an empty room."
+    ],
+    [
+     "In the code, a flush only starts the write.",
+     "Close in a listener, which runs when all the bytes are sent."
+    ],
+    [
+     "So wait until somebody upstairs calls: it is here.",
+     "Then lock the door."
+    ],
+    [
+     "The light goes out, and Irma sleeps in her own bed.",
+     "In your code, what comes directly before each close?"
+    ]
+   ]
+  }
+ ]
+}

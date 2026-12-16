@@ -1,0 +1,482 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.01,
+   "sha": "33dbe12179",
+   "take": "1209644:1797449478",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.69,
+     "s": [
+      [
+       0.5,
+       3.55
+      ],
+      [
+       4.6,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 8.94,
+     "d": 5.67,
+     "s": [
+      [
+       8.94,
+       1.51
+      ],
+      [
+       11.0,
+       3.61
+      ]
+     ]
+    },
+    {
+     "t": 15.36,
+     "d": 4.08,
+     "s": [
+      [
+       15.36,
+       1.72
+      ],
+      [
+       17.62,
+       1.81
+      ]
+     ]
+    },
+    {
+     "t": 20.19,
+     "d": 6.78,
+     "s": [
+      [
+       20.19,
+       2.62
+      ],
+      [
+       23.35,
+       3.62
+      ]
+     ]
+    },
+    {
+     "t": 27.72,
+     "d": 1.99,
+     "s": [
+      [
+       27.72,
+       1.99
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Larry has a truck full of crates, and the snow comes this evening.",
+     "The bar at your border stays down until Dean reads his papers."
+    ],
+    [
+     "Dean does not open a crate.",
+     "He reads: the truck, then each crate, then each thing in it."
+    ],
+    [
+     "The papers give names and types.",
+     "They do not say what a thing does."
+    ],
+    [
+     "In the code, K S P gives you a tree.",
+     "A file holds classes, and a class holds properties and functions."
+    ],
+    [
+     "Then Dean finds a word that he does not know."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 29.87,
+   "sha": "c384c21a68",
+   "take": "1178924:1797461231",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.72,
+     "s": [
+      [
+       0.5,
+       1.81
+      ],
+      [
+       3.06,
+       3.16
+      ]
+     ]
+    },
+    {
+     "t": 6.97,
+     "d": 4.36,
+     "s": [
+      [
+       6.97,
+       4.36
+      ]
+     ]
+    },
+    {
+     "t": 12.08,
+     "d": 7.32,
+     "s": [
+      [
+       12.08,
+       3.73
+      ],
+      [
+       16.36,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 20.15,
+     "d": 5.52,
+     "s": [
+      [
+       20.15,
+       5.52
+      ]
+     ]
+    },
+    {
+     "t": 26.42,
+     "d": 2.15,
+     "s": [
+      [
+       26.42,
+       2.15
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One crate says: liters.",
+     "Dean does not guess, he looks into his thick word book."
+    ],
+    [
+     "That takes time, so he does it only when he must, and one time for each word."
+    ],
+    [
+     "Some words have a small mark behind them: this crate can be empty.",
+     "His colleague writes the word, and forgets the mark."
+    ],
+    [
+     "In the code, the text of a type has three parts: the name, the arguments, and the mark for null."
+    ],
+    [
+     "And what is the red sticker on the crate?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.14,
+   "sha": "fcfda1f443",
+   "take": "1248044:1797449501",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.65,
+     "s": [
+      [
+       0.5,
+       2.3
+      ],
+      [
+       3.35,
+       2.8
+      ]
+     ]
+    },
+    {
+     "t": 6.9,
+     "d": 5.62,
+     "s": [
+      [
+       6.9,
+       1.3
+      ],
+      [
+       8.96,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 13.28,
+     "d": 5.69,
+     "s": [
+      [
+       13.28,
+       1.69
+      ],
+      [
+       15.51,
+       3.45
+      ]
+     ]
+    },
+    {
+     "t": 19.72,
+     "d": 8.05,
+     "s": [
+      [
+       19.72,
+       3.58
+      ],
+      [
+       23.84,
+       3.92
+      ]
+     ]
+    },
+    {
+     "t": 28.51,
+     "d": 2.32,
+     "s": [
+      [
+       28.51,
+       2.32
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It tells people how to carry the crate.",
+     "It has three lines, and Larry wrote two of them."
+    ],
+    [
+     "The third one is printed.",
+     "So Dean writes: nobody chose this, it is the standard."
+    ],
+    [
+     "He does not count the lines.",
+     "On the next sticker they have a different order, so he looks for the word."
+    ],
+    [
+     "In the code, find each value of an annotation by its name.",
+     "A class in it comes as a type, and not as a Java class."
+    ],
+    [
+     "Then a truck comes from the next country."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.24,
+   "sha": "bf5b4bd369",
+   "take": "1255724:1797449512",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.8,
+     "s": [
+      [
+       0.5,
+       2.12
+      ],
+      [
+       3.17,
+       3.12
+      ]
+     ]
+    },
+    {
+     "t": 7.05,
+     "d": 5.31,
+     "s": [
+      [
+       7.05,
+       1.4
+      ],
+      [
+       9.0,
+       3.36
+      ]
+     ]
+    },
+    {
+     "t": 13.11,
+     "d": 6.21,
+     "s": [
+      [
+       13.11,
+       3.77
+      ],
+      [
+       17.43,
+       1.89
+      ]
+     ]
+    },
+    {
+     "t": 20.07,
+     "d": 7.83,
+     "s": [
+      [
+       20.07,
+       4.59
+      ],
+      [
+       25.21,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 28.65,
+     "d": 3.29,
+     "s": [
+      [
+       28.65,
+       1.79
+      ],
+      [
+       30.99,
+       0.95
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Its papers are correct, and different.",
+     "In that country, nobody writes the mark for an empty crate."
+    ],
+    [
+     "So Dean cannot know it.",
+     "He writes his own mark behind the word: we do not know."
+    ],
+    [
+     "And where his papers have a first page, these have none.",
+     "He takes the first one that he finds."
+    ],
+    [
+     "In the code, K S P reads the Java files of your module too.",
+     "The calls are the same, and the answers have these differences."
+    ],
+    [
+     "Now the line of trucks is long.",
+     "Dean needs help."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.96,
+   "sha": "c63989324c",
+   "take": "1190444:1797449556",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.67,
+     "s": [
+      [
+       0.5,
+       1.72
+      ],
+      [
+       2.97,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 6.92,
+     "d": 4.33,
+     "s": [
+      [
+       6.92,
+       1.7
+      ],
+      [
+       9.18,
+       2.08
+      ]
+     ]
+    },
+    {
+     "t": 12.0,
+     "d": 6.34,
+     "s": [
+      [
+       12.0,
+       3.85
+      ],
+      [
+       16.4,
+       1.94
+      ]
+     ]
+    },
+    {
+     "t": 19.09,
+     "d": 6.6,
+     "s": [
+      [
+       19.09,
+       2.58
+      ],
+      [
+       22.22,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 26.45,
+     "d": 3.21,
+     "s": [
+      [
+       26.45,
+       3.21
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A young officer comes.",
+     "His list says what to do for a truck and for a crate."
+    ],
+    [
+     "He reads the truck, and stops.",
+     "Nobody told him to go on to the crates."
+    ],
+    [
+     "In the code, this is a visitor, with one function for each type of node.",
+     "You send it down to the children yourself."
+    ],
+    [
+     "For one class, plain functions are enough.",
+     "The bar goes up, and Larry is over the mountain before the snow."
+    ],
+    [
+     "Where in your code do you print a type with its name only?"
+    ]
+   ]
+  }
+ ]
+}

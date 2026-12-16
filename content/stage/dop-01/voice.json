@@ -1,0 +1,583 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.47,
+   "sha": "fd8fdc7c02",
+   "take": "1186604:1797445822",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.76,
+     "s": [
+      [
+       0.5,
+       1.96
+      ],
+      [
+       3.01,
+       3.25
+      ]
+     ]
+    },
+    {
+     "t": 7.01,
+     "d": 4.15,
+     "s": [
+      [
+       7.01,
+       1.99
+      ],
+      [
+       9.55,
+       1.61
+      ]
+     ]
+    },
+    {
+     "t": 11.91,
+     "d": 5.38,
+     "s": [
+      [
+       11.91,
+       2.06
+      ],
+      [
+       14.52,
+       2.76
+      ]
+     ]
+    },
+    {
+     "t": 18.04,
+     "d": 5.9,
+     "s": [
+      [
+       18.04,
+       2.86
+      ],
+      [
+       21.44,
+       2.49
+      ]
+     ]
+    },
+    {
+     "t": 24.69,
+     "d": 4.48,
+     "s": [
+      [
+       24.69,
+       1.89
+      ],
+      [
+       27.33,
+       1.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Sonny wants a book for his sister.",
+     "The bus comes back in three weeks only, so the form must be right."
+    ],
+    [
+     "Penny gives him a book from the wrong shelf.",
+     "Her two forms look the same."
+    ],
+    [
+     "She keeps copies of the form by hand.",
+     "When the box for the shelf came, she forgot it there."
+    ],
+    [
+     "In the code, a record lists its data one time.",
+     "The compiler writes all the rest from this list."
+    ],
+    [
+     "So one form is the only form.",
+     "But who reads what Sonny writes on it?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.07,
+   "sha": "1ddcc120e2",
+   "take": "1144364:1797445835",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.19,
+     "s": [
+      [
+       0.5,
+       2.1
+      ],
+      [
+       3.35,
+       3.34
+      ]
+     ]
+    },
+    {
+     "t": 7.44,
+     "d": 4.74,
+     "s": [
+      [
+       7.44,
+       2.18
+      ],
+      [
+       10.17,
+       2.0
+      ]
+     ]
+    },
+    {
+     "t": 12.92,
+     "d": 5.79,
+     "s": [
+      [
+       12.92,
+       2.67
+      ],
+      [
+       16.14,
+       2.57
+      ]
+     ]
+    },
+    {
+     "t": 19.46,
+     "d": 5.24,
+     "s": [
+      [
+       19.46,
+       2.68
+      ],
+      [
+       22.7,
+       2.01
+      ]
+     ]
+    },
+    {
+     "t": 25.45,
+     "d": 3.31,
+     "s": [
+      [
+       25.45,
+       3.31
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "First, Penny sits inside the bus.",
+     "So the children go around her, and put their forms on the pile."
+    ],
+    [
+     "Now her chair is at the only door.",
+     "Each form goes through her hands."
+    ],
+    [
+     "Sonny writes shelf zero, and gets the form back.",
+     "He writes small letters, and she makes them large."
+    ],
+    [
+     "In the code, she is the compact constructor.",
+     "Each way to make a record goes through it."
+    ],
+    [
+     "Then rain falls on a box in the yard, with a form in it."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.9,
+   "sha": "bfc0e909df",
+   "take": "1159726:1797445848",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.24,
+     "s": [
+      [
+       0.5,
+       2.22
+      ],
+      [
+       3.27,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 6.49,
+     "d": 5.03,
+     "s": [
+      [
+       6.49,
+       2.12
+      ],
+      [
+       9.16,
+       2.36
+      ]
+     ]
+    },
+    {
+     "t": 12.27,
+     "d": 5.3,
+     "s": [
+      [
+       12.27,
+       3.75
+      ],
+      [
+       16.56,
+       1.01
+      ]
+     ]
+    },
+    {
+     "t": 18.32,
+     "d": 5.08,
+     "s": [
+      [
+       18.32,
+       2.51
+      ],
+      [
+       21.38,
+       2.03
+      ]
+     ]
+    },
+    {
+     "t": 24.15,
+     "d": 5.45,
+     "s": [
+      [
+       24.15,
+       1.21
+      ],
+      [
+       26.31,
+       3.29
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Sonny asks for the pages one to five.",
+     "In the rain, the two numbers change places."
+    ],
+    [
+     "With the old paper, nobody looks again.",
+     "It was good one time, so it goes on the pile."
+    ],
+    [
+     "The new form has to go to Penny, also when it comes out of a box.",
+     "She gives it back."
+    ],
+    [
+     "In the code, the box is a list of bytes.",
+     "Only a record runs its constructor there."
+    ],
+    [
+     "Sonny writes it again.",
+     "Then he fastens a page with titles behind the form, and keeps the pen."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.71,
+   "sha": "36d4cf955f",
+   "take": "1282604:1797445862",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.24,
+     "s": [
+      [
+       0.5,
+       3.12
+      ],
+      [
+       4.37,
+       2.37
+      ]
+     ]
+    },
+    {
+     "t": 7.49,
+     "d": 4.16,
+     "s": [
+      [
+       7.49,
+       4.16
+      ]
+     ]
+    },
+    {
+     "t": 12.4,
+     "d": 6.16,
+     "s": [
+      [
+       12.4,
+       3.65
+      ],
+      [
+       16.6,
+       1.96
+      ]
+     ]
+    },
+    {
+     "t": 19.31,
+     "d": 7.38,
+     "s": [
+      [
+       19.31,
+       3.95
+      ],
+      [
+       23.81,
+       2.88
+      ]
+     ]
+    },
+    {
+     "t": 27.44,
+     "d": 3.97,
+     "s": [
+      [
+       27.44,
+       3.97
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The sleeve holds the form, but the page hangs behind it.",
+     "So Sonny adds one more title."
+    ],
+    [
+     "Now the cart stands in the bus, and the list says that it does not."
+    ],
+    [
+     "In the code, the record keeps a promise for its fields only.",
+     "The list belongs to somebody else."
+    ],
+    [
+     "So Penny copies the page, and puts her copy into the sleeve.",
+     "Sonny can write on his own one as long as he likes."
+    ],
+    [
+     "And then a mother reads her phone number in the diary of the bus."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.55,
+   "sha": "1e33a2d9e7",
+   "take": "1225004:1797445875",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.22,
+     "s": [
+      [
+       0.5,
+       4.22
+      ],
+      [
+       5.27,
+       1.44
+      ]
+     ]
+    },
+    {
+     "t": 7.47,
+     "d": 6.18,
+     "s": [
+      [
+       7.47,
+       2.49
+      ],
+      [
+       10.51,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 14.4,
+     "d": 5.25,
+     "s": [
+      [
+       14.4,
+       2.9
+      ],
+      [
+       17.85,
+       1.8
+      ]
+     ]
+    },
+    {
+     "t": 20.4,
+     "d": 7.37,
+     "s": [
+      [
+       20.4,
+       2.86
+      ],
+      [
+       23.81,
+       3.96
+      ]
+     ]
+    },
+    {
+     "t": 28.52,
+     "d": 2.73,
+     "s": [
+      [
+       28.52,
+       2.73
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Penny had a rule: who asks for the number sees only the last part.",
+     "That works at the desk."
+    ],
+    [
+     "But the diary does not ask at the desk.",
+     "It copies from the sheet, and the full number is in it."
+    ],
+    [
+     "In the code, the text of a record reads the field.",
+     "It never calls your accessor."
+    ],
+    [
+     "So she puts the black tape on the text for the diary.",
+     "The form itself stays true, and two equal forms stay equal."
+    ],
+    [
+     "Sonny has one more wish: his sister reads slowly."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 28.07,
+   "sha": "a86af3b7e9",
+   "take": "1075244:1797445887",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.21,
+     "s": [
+      [
+       0.5,
+       1.55
+      ],
+      [
+       2.6,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 6.46,
+     "d": 5.17,
+     "s": [
+      [
+       6.46,
+       1.22
+      ],
+      [
+       8.24,
+       3.39
+      ]
+     ]
+    },
+    {
+     "t": 12.38,
+     "d": 5.57,
+     "s": [
+      [
+       12.38,
+       2.38
+      ],
+      [
+       15.31,
+       2.63
+      ]
+     ]
+    },
+    {
+     "t": 18.7,
+     "d": 3.99,
+     "s": [
+      [
+       18.7,
+       3.99
+      ]
+     ]
+    },
+    {
+     "t": 23.43,
+     "d": 3.34,
+     "s": [
+      [
+       23.43,
+       3.34
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He wants two weeks more.",
+     "Do not scratch on the old form, because the bus has it too."
+    ],
+    [
+     "Penny takes a new one.",
+     "All boxes are the same, and only the days are different."
+    ],
+    [
+     "In the code, such a method is a wither.",
+     "It calls the constructor, so the checks run again."
+    ],
+    [
+     "The bus starts its motor, and Sonny runs home with the book under his jacket."
+    ],
+    [
+     "Which class of yours is only a form, with a hundred lines around it?"
+    ]
+   ]
+  }
+ ]
+}

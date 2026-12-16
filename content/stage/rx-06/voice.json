@@ -1,0 +1,598 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.66,
+   "sha": "a08edafea8",
+   "take": "1297964:1797453726",
+   "match": 0.953,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.1,
+     "s": [
+      [
+       0.5,
+       3.48
+      ],
+      [
+       4.53,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 8.35,
+     "d": 6.84,
+     "s": [
+      [
+       8.35,
+       3.1
+      ],
+      [
+       11.99,
+       3.2
+      ]
+     ]
+    },
+    {
+     "t": 15.94,
+     "d": 6.44,
+     "s": [
+      [
+       15.94,
+       3.36
+      ],
+      [
+       19.86,
+       2.52
+      ]
+     ]
+    },
+    {
+     "t": 23.13,
+     "d": 3.98,
+     "s": [
+      [
+       23.13,
+       3.98
+      ]
+     ]
+    },
+    {
+     "t": 27.86,
+     "d": 3.51,
+     "s": [
+      [
+       27.86,
+       1.48
+      ],
+      [
+       30.29,
+       1.08
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Zack has a school football team, and tomorrow is the final.",
+     "It is in a city far away, and they have no beds."
+    ],
+    [
+     "He runs into your travel agency, and Cathy takes the order.",
+     "She finds, she counts and she writes, all alone."
+    ],
+    [
+     "In the code, Cathy is the thread that calls subscribe.",
+     "With no scheduler, each step runs on it."
+    ],
+    [
+     "But when a timer rings, a person at a front desk does the next steps."
+    ],
+    [
+     "So who does the work?",
+     "Can Cathy decide it?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.48,
+   "sha": "012f62c284",
+   "take": "1263404:1797453738",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.1,
+     "s": [
+      [
+       0.5,
+       1.96
+      ],
+      [
+       3.01,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 7.35,
+     "d": 6.02,
+     "s": [
+      [
+       7.35,
+       3.23
+      ],
+      [
+       11.14,
+       2.23
+      ]
+     ]
+    },
+    {
+     "t": 14.12,
+     "d": 6.42,
+     "s": [
+      [
+       14.12,
+       2.15
+      ],
+      [
+       16.82,
+       3.72
+      ]
+     ]
+    },
+    {
+     "t": 21.29,
+     "d": 5.33,
+     "s": [
+      [
+       21.29,
+       3.31
+      ],
+      [
+       25.35,
+       1.27
+      ]
+     ]
+    },
+    {
+     "t": 27.37,
+     "d": 3.81,
+     "s": [
+      [
+       27.37,
+       1.33
+      ],
+      [
+       29.46,
+       1.72
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She can, with two lines on the form.",
+     "Publish on says: from here on, a different team does the work."
+    ],
+    [
+     "Cathy finds the hotels, and the front desks count the price.",
+     "The steps before that line do not change."
+    ],
+    [
+     "Subscribe on says who starts the work.",
+     "It can stand on the last line of the form, and it still moves the start."
+    ],
+    [
+     "If a form has two of them, the one nearest to the start wins.",
+     "So write only one."
+    ],
+    [
+     "Now the old hotels.",
+     "They answer only by telephone."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.86,
+   "sha": "8f042c20c5",
+   "take": "1274924:1797453749",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.58,
+     "s": [
+      [
+       0.5,
+       2.71
+      ],
+      [
+       3.76,
+       3.32
+      ]
+     ]
+    },
+    {
+     "t": 7.83,
+     "d": 6.26,
+     "s": [
+      [
+       7.83,
+       2.93
+      ],
+      [
+       11.31,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 14.85,
+     "d": 5.98,
+     "s": [
+      [
+       14.85,
+       4.17
+      ],
+      [
+       19.57,
+       1.26
+      ]
+     ]
+    },
+    {
+     "t": 21.58,
+     "d": 6.02,
+     "s": [
+      [
+       21.58,
+       2.5
+      ],
+      [
+       24.63,
+       2.97
+      ]
+     ]
+    },
+    {
+     "t": 28.35,
+     "d": 3.22,
+     "s": [
+      [
+       28.35,
+       3.22
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Cathy gives the calls to the front desks.",
+     "Everybody there holds a telephone, and nobody calculates."
+    ],
+    [
+     "Then the timer rings, and no hand is free.",
+     "It told them that the last cheap beds go now."
+    ],
+    [
+     "In the code, the front desks are parallel: one thread for each core.",
+     "They are for work that thinks."
+    ],
+    [
+     "The back room is bounded elastic.",
+     "It has many threads, and they are for work that waits."
+    ],
+    [
+     "So all the calls go to the back room, with one large form."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 35.42,
+   "sha": "7b08343e46",
+   "take": "1332524:1797453761",
+   "match": 0.959,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.69,
+     "s": [
+      [
+       0.5,
+       1.88
+      ],
+      [
+       2.93,
+       4.26
+      ]
+     ]
+    },
+    {
+     "t": 7.94,
+     "d": 5.61,
+     "s": [
+      [
+       7.94,
+       3.14
+      ],
+      [
+       11.63,
+       1.92
+      ]
+     ]
+    },
+    {
+     "t": 14.3,
+     "d": 7.91,
+     "s": [
+      [
+       14.3,
+       5.5
+      ],
+      [
+       20.34,
+       1.86
+      ]
+     ]
+    },
+    {
+     "t": 22.95,
+     "d": 5.81,
+     "s": [
+      [
+       22.95,
+       2.98
+      ],
+      [
+       26.68,
+       2.08
+      ]
+     ]
+    },
+    {
+     "t": 29.51,
+     "d": 4.61,
+     "s": [
+      [
+       29.51,
+       2.76
+      ],
+      [
+       32.82,
+       1.3
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One helper takes the form.",
+     "He calls the first hotel, waits, calls the second one, and waits again."
+    ],
+    [
+     "The other helpers drink tea, and Zack looks at the clock.",
+     "It is as slow as before."
+    ],
+    [
+     "In the code, one subscribe on at the outer flux moves everything to one thread.",
+     "Flat map gives no threads."
+    ],
+    [
+     "So Cathy writes a small form for each hotel.",
+     "Now each call has its own helper."
+    ],
+    [
+     "And if a hotel has few lines, set a limit.",
+     "What do the beds cost?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.57,
+   "sha": "6b2f55bc12",
+   "take": "1251884:1797453773",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.32,
+     "s": [
+      [
+       0.5,
+       2.34
+      ],
+      [
+       3.59,
+       2.22
+      ]
+     ]
+    },
+    {
+     "t": 6.57,
+     "d": 7.08,
+     "s": [
+      [
+       6.57,
+       2.96
+      ],
+      [
+       10.08,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 14.4,
+     "d": 6.11,
+     "s": [
+      [
+       14.4,
+       1.71
+      ],
+      [
+       16.66,
+       3.85
+      ]
+     ]
+    },
+    {
+     "t": 21.27,
+     "d": 4.02,
+     "s": [
+      [
+       21.27,
+       4.02
+      ]
+     ]
+    },
+    {
+     "t": 26.04,
+     "d": 5.24,
+     "s": [
+      [
+       26.04,
+       1.37
+      ],
+      [
+       28.36,
+       2.92
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A front desk has the number of beds.",
+     "Now the clerk wants to wait for the price."
+    ],
+    [
+     "In the code, that is block in a step of the chain.",
+     "On a front desk, Reactor refuses it with an exception."
+    ],
+    [
+     "Flat map is the polite way.",
+     "The clerk puts the paper down, and he takes it again when the price arrives."
+    ],
+    [
+     "The check does not see each wait: a sleep or an old driver goes through."
+    ],
+    [
+     "Zack has his price.",
+     "Then the phone rings: all the school teams need beds."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.68,
+   "sha": "25a0ae0320",
+   "take": "1225004:1797453784",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.35,
+     "s": [
+      [
+       0.5,
+       4.53
+      ],
+      [
+       5.58,
+       2.27
+      ]
+     ]
+    },
+    {
+     "t": 8.6,
+     "d": 4.39,
+     "s": [
+      [
+       8.6,
+       1.64
+      ],
+      [
+       10.99,
+       2.01
+      ]
+     ]
+    },
+    {
+     "t": 13.75,
+     "d": 4.92,
+     "s": [
+      [
+       13.75,
+       2.5
+      ],
+      [
+       16.79,
+       1.87
+      ]
+     ]
+    },
+    {
+     "t": 19.41,
+     "d": 5.94,
+     "s": [
+      [
+       19.41,
+       2.25
+      ],
+      [
+       22.21,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 26.1,
+     "d": 5.29,
+     "s": [
+      [
+       26.1,
+       2.16
+      ],
+      [
+       28.81,
+       2.58
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So Cathy wants more helpers, and she gets a new kind that costs almost nothing.",
+     "In the code, they are virtual threads."
+    ],
+    [
+     "One property switches them on.",
+     "But the evening is as slow as before."
+    ],
+    [
+     "The door of the back room still has the old limit.",
+     "She must make that one larger too."
+    ],
+    [
+     "The hotels decide how large it is.",
+     "If they have twenty lines, more helpers only wait."
+    ],
+    [
+     "The team sleeps, and in the morning it plays.",
+     "In your code, which thread waits on the line?"
+    ]
+   ]
+  }
+ ]
+}

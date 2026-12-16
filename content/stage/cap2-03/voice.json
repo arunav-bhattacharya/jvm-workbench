@@ -1,0 +1,679 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.12,
+   "sha": "7ddcb00282",
+   "take": "1294124:1797455837",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.52,
+     "s": [
+      [
+       0.5,
+       2.49
+      ],
+      [
+       3.54,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 7.77,
+     "d": 6.2,
+     "s": [
+      [
+       7.77,
+       2.08
+      ],
+      [
+       10.4,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 14.72,
+     "d": 5.85,
+     "s": [
+      [
+       14.72,
+       1.96
+      ],
+      [
+       17.23,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 21.32,
+     "d": 6.93,
+     "s": [
+      [
+       21.32,
+       4.8
+      ],
+      [
+       26.68,
+       1.58
+      ]
+     ]
+    },
+    {
+     "t": 29.0,
+     "d": 2.81,
+     "s": [
+      [
+       29.0,
+       2.81
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "All the town wants a model train for the holidays.",
+     "Quinn wants one for his son, and Zara calls the factory."
+    ],
+    [
+     "The first factory has ten lines.",
+     "If all the customers call together, it stops answering."
+    ],
+    [
+     "So ten tokens hang on the wall.",
+     "For a call, you take one, and after the call, you hang it up again."
+    ],
+    [
+     "In the code, the tokens are a semaphore, and each factory is a courier with its own.",
+     "The wait holds no thread."
+    ],
+    [
+     "Sometimes the line is bad, and Zara calls again."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.79,
+   "sha": "6e997aef10",
+   "take": "1282604:1797441034",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.0,
+     "s": [
+      [
+       0.5,
+       2.03
+      ],
+      [
+       3.08,
+       3.41
+      ]
+     ]
+    },
+    {
+     "t": 7.25,
+     "d": 6.3,
+     "s": [
+      [
+       7.25,
+       2.03
+      ],
+      [
+       9.83,
+       3.72
+      ]
+     ]
+    },
+    {
+     "t": 14.3,
+     "d": 7.24,
+     "s": [
+      [
+       14.3,
+       1.98
+      ],
+      [
+       16.83,
+       4.71
+      ]
+     ]
+    },
+    {
+     "t": 22.29,
+     "d": 6.29,
+     "s": [
+      [
+       22.29,
+       2.83
+      ],
+      [
+       25.67,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 29.33,
+     "d": 3.15,
+     "s": [
+      [
+       29.33,
+       1.52
+      ],
+      [
+       31.4,
+       1.08
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The first factory only tells a price.",
+     "Zara can ask it two times, and nothing changes."
+    ],
+    [
+     "The third factory is different.",
+     "Each call puts a train on a truck, and two calls bring two trains."
+    ],
+    [
+     "So she repeats only the safe question.",
+     "In the code, the safe call is idempotent, and the courier itself says that."
+    ],
+    [
+     "And not all the shops call again in the same second.",
+     "Each one waits a different time, and that is jitter."
+    ],
+    [
+     "But some calls do not fail.",
+     "They are only slow."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.16,
+   "sha": "114208b7a0",
+   "take": "1209644:1797441063",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.3,
+     "s": [
+      [
+       0.5,
+       2.27
+      ],
+      [
+       3.52,
+       5.28
+      ]
+     ]
+    },
+    {
+     "t": 9.55,
+     "d": 5.21,
+     "s": [
+      [
+       9.55,
+       1.33
+      ],
+      [
+       11.43,
+       3.33
+      ]
+     ]
+    },
+    {
+     "t": 15.51,
+     "d": 4.7,
+     "s": [
+      [
+       15.51,
+       1.49
+      ],
+      [
+       17.55,
+       2.66
+      ]
+     ]
+    },
+    {
+     "t": 20.96,
+     "d": 6.51,
+     "s": [
+      [
+       20.96,
+       2.13
+      ],
+      [
+       23.64,
+       3.83
+      ]
+     ]
+    },
+    {
+     "t": 28.22,
+     "d": 1.64,
+     "s": [
+      [
+       28.22,
+       1.64
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Most calls need forty ms.",
+     "But in one call of twenty, the man walks to the far store, and Quinn waits and waits."
+    ],
+    [
+     "Zara looks at the clock.",
+     "After eighty ms, she calls the same factory on another line."
+    ],
+    [
+     "Another man answers at once.",
+     "She takes the first answer, and she ends the other call."
+    ],
+    [
+     "In the code, the second call is a hedge.",
+     "It costs ten more calls for two hundred, so use it only when a repeat is safe."
+    ],
+    [
+     "Then the street is full of people."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.43,
+   "sha": "29db4b1394",
+   "take": "1240364:1797441112",
+   "match": 0.982,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.01,
+     "s": [
+      [
+       0.5,
+       3.88
+      ],
+      [
+       4.93,
+       1.58
+      ]
+     ]
+    },
+    {
+     "t": 7.26,
+     "d": 6.61,
+     "s": [
+      [
+       7.26,
+       3.45
+      ],
+      [
+       11.26,
+       2.61
+      ]
+     ]
+    },
+    {
+     "t": 14.62,
+     "d": 5.84,
+     "s": [
+      [
+       14.62,
+       2.65
+      ],
+      [
+       17.82,
+       2.64
+      ]
+     ]
+    },
+    {
+     "t": 21.21,
+     "d": 6.65,
+     "s": [
+      [
+       21.21,
+       2.18
+      ],
+      [
+       23.94,
+       3.91
+      ]
+     ]
+    },
+    {
+     "t": 28.6,
+     "d": 1.52,
+     "s": [
+      [
+       28.6,
+       1.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On Saturday, five hundred people want a train at the same time.",
+     "You let all of them in."
+    ],
+    [
+     "In the time that they can wait, the factory answers only fifty.",
+     "The four hundred fifty others stand there for nothing."
+    ],
+    [
+     "So you hang a number over the door: fifty.",
+     "Who does not fit goes to a different shop immediately."
+    ],
+    [
+     "In the code, the door is a second semaphore.",
+     "With try acquire, it never waits, and the customer hears busy."
+    ],
+    [
+     "Is a wide door not more friendly?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.98,
+   "sha": "ad10c71438",
+   "take": "1278764:1797441149",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.45,
+     "s": [
+      [
+       0.5,
+       4.45
+      ]
+     ]
+    },
+    {
+     "t": 5.7,
+     "d": 7.6,
+     "s": [
+      [
+       5.7,
+       3.64
+      ],
+      [
+       9.89,
+       3.42
+      ]
+     ]
+    },
+    {
+     "t": 14.06,
+     "d": 6.63,
+     "s": [
+      [
+       14.06,
+       3.31
+      ],
+      [
+       17.92,
+       2.77
+      ]
+     ]
+    },
+    {
+     "t": 21.44,
+     "d": 6.82,
+     "s": [
+      [
+       21.44,
+       2.56
+      ],
+      [
+       24.55,
+       3.72
+      ]
+     ]
+    },
+    {
+     "t": 29.01,
+     "d": 2.66,
+     "s": [
+      [
+       29.01,
+       2.66
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You test it: four hundred people come each second, and the factory can do two hundred."
+    ],
+    [
+     "With an open door, Zara serves the oldest customer first.",
+     "He waited so long that he leaves before the answer comes."
+    ],
+    [
+     "So the factory works, and each train is too late.",
+     "It is the same for the next one, and the next one."
+    ],
+    [
+     "With a door of twenty, the line is short.",
+     "In the code, that is ten calls at once, and a short queue."
+    ],
+    [
+     "The holidays are near, and the shop closes."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 33.2,
+   "sha": "0be297baca",
+   "take": "1294124:1797441262",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.58,
+     "s": [
+      [
+       0.5,
+       2.14
+      ],
+      [
+       3.19,
+       2.89
+      ]
+     ]
+    },
+    {
+     "t": 6.83,
+     "d": 5.52,
+     "s": [
+      [
+       6.83,
+       1.29
+      ],
+      [
+       8.87,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 13.1,
+     "d": 6.73,
+     "s": [
+      [
+       13.1,
+       2.71
+      ],
+      [
+       16.37,
+       3.47
+      ]
+     ]
+    },
+    {
+     "t": 20.59,
+     "d": 8.12,
+     "s": [
+      [
+       20.59,
+       2.83
+      ],
+      [
+       23.97,
+       4.74
+      ]
+     ]
+    },
+    {
+     "t": 29.46,
+     "d": 2.44,
+     "s": [
+      [
+       29.46,
+       2.44
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Three people are still in the shop.",
+     "If you turn the light off now, nobody gets an answer."
+    ],
+    [
+     "So you lock the door.",
+     "Then the open calls can end, and two answers come."
+    ],
+    [
+     "One call hangs, and you cannot wait all night.",
+     "You end it, and you wait until Zara has put the telephone down."
+    ],
+    [
+     "In the code, that is a graceful shutdown.",
+     "Use cancel and join, because a cancel alone comes back before the work ends."
+    ],
+    [
+     "A friend looks at all this, and he has an idea."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 31.12,
+   "sha": "40b8dd701d",
+   "take": "1221166:1797441277",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.96,
+     "s": [
+      [
+       0.5,
+       4.38
+      ],
+      [
+       5.43,
+       1.03
+      ]
+     ]
+    },
+    {
+     "t": 7.21,
+     "d": 5.53,
+     "s": [
+      [
+       7.21,
+       2.44
+      ],
+      [
+       10.21,
+       2.53
+      ]
+     ]
+    },
+    {
+     "t": 13.49,
+     "d": 6.52,
+     "s": [
+      [
+       13.49,
+       2.19
+      ],
+      [
+       16.43,
+       3.58
+      ]
+     ]
+    },
+    {
+     "t": 20.76,
+     "d": 5.17,
+     "s": [
+      [
+       20.76,
+       3.19
+      ],
+      [
+       24.5,
+       1.43
+      ]
+     ]
+    },
+    {
+     "t": 26.68,
+     "d": 3.14,
+     "s": [
+      [
+       26.68,
+       3.14
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He says: take one clerk for each customer, and let him wait on the telephone.",
+     "That is simpler."
+    ],
+    [
+     "In the code, each clerk is a virtual thread.",
+     "He costs almost nothing, so you can have thousands."
+    ],
+    [
+     "But the factory still has ten lines.",
+     "So the tokens stay on the wall, and the number stays over the door."
+    ],
+    [
+     "On the holiday, a small train drives under Quinn's tree.",
+     "His son does not go to bed."
+    ],
+    [
+     "In your code, where is the limit for each service that you call?"
+    ]
+   ]
+  }
+ ]
+}

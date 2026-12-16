@@ -1,0 +1,588 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.47,
+   "sha": "266621b8cb",
+   "take": "1171244:1797446205",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.76,
+     "s": [
+      [
+       0.5,
+       4.01
+      ],
+      [
+       5.06,
+       2.2
+      ]
+     ]
+    },
+    {
+     "t": 8.01,
+     "d": 5.43,
+     "s": [
+      [
+       8.01,
+       1.67
+      ],
+      [
+       10.23,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 14.19,
+     "d": 5.92,
+     "s": [
+      [
+       14.19,
+       3.23
+      ],
+      [
+       17.97,
+       2.14
+      ]
+     ]
+    },
+    {
+     "t": 20.86,
+     "d": 4.6,
+     "s": [
+      [
+       20.86,
+       4.6
+      ]
+     ]
+    },
+    {
+     "t": 26.2,
+     "d": 3.97,
+     "s": [
+      [
+       26.2,
+       1.48
+      ],
+      [
+       28.43,
+       1.74
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tomorrow is the birthday of Ron's daughter, and her tree has no house yet.",
+     "He needs a saw, now."
+    ],
+    [
+     "Gilda knows the rules by heart.",
+     "She asks three questions, and then she has no answer."
+    ],
+    [
+     "So you print a sheet, with one line for each kind.",
+     "The printer stops when a line is missing."
+    ],
+    [
+     "In the code, the sheet is a switch over a sealed type, and the printer is the compiler."
+    ],
+    [
+     "Ron gets his saw.",
+     "The next tool comes in a box."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 29.39,
+   "sha": "96540f78c6",
+   "take": "1125164:1797446219",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.67,
+     "s": [
+      [
+       0.5,
+       1.91
+      ],
+      [
+       2.96,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 5.92,
+     "d": 5.26,
+     "s": [
+      [
+       5.92,
+       1.56
+      ],
+      [
+       8.03,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 11.93,
+     "d": 6.12,
+     "s": [
+      [
+       11.93,
+       2.42
+      ],
+      [
+       14.9,
+       3.15
+      ]
+     ]
+    },
+    {
+     "t": 18.8,
+     "d": 3.39,
+     "s": [
+      [
+       18.8,
+       3.39
+      ]
+     ]
+    },
+    {
+     "t": 22.94,
+     "d": 5.15,
+     "s": [
+      [
+       22.94,
+       1.48
+      ],
+      [
+       25.17,
+       2.92
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The drill comes in a red box.",
+     "Gilda takes it out, and looks for the number."
+    ],
+    [
+     "Now a line of the sheet does it.",
+     "Open the box, it says: first the size, then the weight."
+    ],
+    [
+     "In the code, this is a record pattern.",
+     "The parts of the record get names, and you call no accessor."
+    ],
+    [
+     "But she can read the labels in the wrong order, and no printer sees it."
+    ],
+    [
+     "A floor is in the tree.",
+     "Now Ron wants a long saw, and it is new too."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.1,
+   "sha": "29877293cd",
+   "take": "1225004:1797446234",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.85,
+     "s": [
+      [
+       0.5,
+       2.36
+      ],
+      [
+       3.41,
+       2.94
+      ]
+     ]
+    },
+    {
+     "t": 7.1,
+     "d": 5.03,
+     "s": [
+      [
+       7.1,
+       2.04
+      ],
+      [
+       9.69,
+       2.44
+      ]
+     ]
+    },
+    {
+     "t": 12.88,
+     "d": 5.68,
+     "s": [
+      [
+       12.88,
+       1.89
+      ],
+      [
+       15.31,
+       3.25
+      ]
+     ]
+    },
+    {
+     "t": 19.31,
+     "d": 5.84,
+     "s": [
+      [
+       19.31,
+       3.2
+      ],
+      [
+       23.06,
+       2.08
+      ]
+     ]
+    },
+    {
+     "t": 25.89,
+     "d": 4.9,
+     "s": [
+      [
+       25.89,
+       1.88
+      ],
+      [
+       28.32,
+       2.47
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A long saw stays out for many days.",
+     "A new one does not, because all people want it."
+    ],
+    [
+     "This one is long and new.",
+     "Two lines fit, and the sheet does not tell you."
+    ],
+    [
+     "Gilda takes the first line that fits.",
+     "Change the two lines, and Ron must come back much earlier."
+    ],
+    [
+     "In the code, each condition after the word when is a guard.",
+     "The compiler does not compare two guards."
+    ],
+    [
+     "So you test the thing that fits both.",
+     "And then the printer stops, with a red lamp."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.72,
+   "sha": "94e6c97aa4",
+   "take": "1167404:1797446247",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.48,
+     "s": [
+      [
+       0.5,
+       3.94
+      ],
+      [
+       4.99,
+       1.0
+      ]
+     ]
+    },
+    {
+     "t": 6.73,
+     "d": 5.18,
+     "s": [
+      [
+       6.73,
+       2.65
+      ],
+      [
+       9.94,
+       1.98
+      ]
+     ]
+    },
+    {
+     "t": 12.66,
+     "d": 2.47,
+     "s": [
+      [
+       12.66,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 15.88,
+     "d": 6.95,
+     "s": [
+      [
+       15.88,
+       2.61
+      ],
+      [
+       19.04,
+       3.79
+      ]
+     ]
+    },
+    {
+     "t": 23.58,
+     "d": 4.84,
+     "s": [
+      [
+       23.58,
+       1.7
+      ],
+      [
+       25.83,
+       2.59
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A helper moved one line to the top: each saw, three weeks.",
+     "It looks tidy."
+    ],
+    [
+     "Now no saw ever comes to the lines below.",
+     "The printer sees that, and prints nothing."
+    ],
+    [
+     "With no general line at all, it stops too."
+    ],
+    [
+     "In the code, the Java compiler checks both.",
+     "The one of Kotlin does not see the first mistake, so there you need a test."
+    ],
+    [
+     "The line goes to the end of its group.",
+     "Ron comes to the desk, and has nothing in his hands."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 34.41,
+   "sha": "e753fc67bf",
+   "take": "1324844:1797446263",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.83,
+     "s": [
+      [
+       0.5,
+       2.95
+      ],
+      [
+       4.0,
+       2.33
+      ]
+     ]
+    },
+    {
+     "t": 7.08,
+     "d": 6.78,
+     "s": [
+      [
+       7.08,
+       2.47
+      ],
+      [
+       10.11,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 14.61,
+     "d": 6.42,
+     "s": [
+      [
+       14.61,
+       3.17
+      ],
+      [
+       18.34,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 21.78,
+     "d": 4.88,
+     "s": [
+      [
+       21.78,
+       1.37
+      ],
+      [
+       24.1,
+       2.57
+      ]
+     ]
+    },
+    {
+     "t": 27.42,
+     "d": 5.69,
+     "s": [
+      [
+       27.42,
+       2.04
+      ],
+      [
+       30.0,
+       3.1
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He lost the ticket, and he cannot say what he wants.",
+     "Gilda looks at an empty bench."
+    ],
+    [
+     "The last line says: all other things.",
+     "Nothing is not a thing, so the sheet falls from the wall."
+    ],
+    [
+     "In the code, the default of Java takes no null.",
+     "Write a line for it, or refuse it at the door."
+    ],
+    [
+     "Gilda likes the door.",
+     "Then you hear at once who came with nothing."
+    ],
+    [
+     "Ron finds the ticket in his shoe.",
+     "It says ladder, and that is a word of this morning."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 27.92,
+   "sha": "b143638d0c",
+   "take": "1059884:1797446275",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.19,
+     "s": [
+      [
+       0.5,
+       1.94
+      ],
+      [
+       2.99,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 6.44,
+     "d": 5.5,
+     "s": [
+      [
+       6.44,
+       1.65
+      ],
+      [
+       8.84,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 12.68,
+     "d": 6.11,
+     "s": [
+      [
+       12.68,
+       2.61
+      ],
+      [
+       16.05,
+       2.74
+      ]
+     ]
+    },
+    {
+     "t": 19.54,
+     "d": 3.55,
+     "s": [
+      [
+       19.54,
+       3.55
+      ]
+     ]
+    },
+    {
+     "t": 23.84,
+     "d": 2.78,
+     "s": [
+      [
+       23.84,
+       2.78
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The company sent a ladder this morning.",
+     "The sheet is from yesterday, and it was complete then."
+    ],
+    [
+     "Gilda does not guess.",
+     "She says loudly that this kind is new, and you are glad."
+    ],
+    [
+     "In the code, the compiler checked the old list.",
+     "So build again when the other team sends a new jar."
+    ],
+    [
+     "The ladder goes out, and at night the house stands in the tree."
+    ],
+    [
+     "Which switch of yours has its general case at the top?"
+    ]
+   ]
+  }
+ ]
+}

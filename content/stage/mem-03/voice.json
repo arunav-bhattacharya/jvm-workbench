@@ -1,0 +1,487 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.01,
+   "sha": "41ef433d15",
+   "take": "1263404:1797450865",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.02,
+     "s": [
+      [
+       0.5,
+       1.65
+      ],
+      [
+       2.7,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 6.27,
+     "d": 5.59,
+     "s": [
+      [
+       6.27,
+       2.52
+      ],
+      [
+       9.34,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 12.61,
+     "d": 4.81,
+     "s": [
+      [
+       12.61,
+       2.33
+      ],
+      [
+       15.49,
+       1.93
+      ]
+     ]
+    },
+    {
+     "t": 18.17,
+     "d": 4.69,
+     "s": [
+      [
+       18.17,
+       2.96
+      ],
+      [
+       21.67,
+       1.18
+      ]
+     ]
+    },
+    {
+     "t": 23.61,
+     "d": 7.1,
+     "s": [
+      [
+       23.61,
+       5.48
+      ],
+      [
+       29.64,
+       1.07
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A storm comes to your marina.",
+     "The night crew takes away each boat that nothing holds."
+    ],
+    [
+     "Neil is afraid for the old boat of his grandfather.",
+     "Maggie, the harbour master, tells him about the crew."
+    ],
+    [
+     "They start at the pier, and they follow each rope.",
+     "A boat that they find stays."
+    ],
+    [
+     "Those three boats are tied, but only to each other.",
+     "The crew takes them all."
+    ],
+    [
+     "In the code, the pier is a root, a rope is a reference, and the crew is the garbage collector.",
+     "Is Neil's rope good?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.29,
+   "sha": "be1e609b05",
+   "take": "1282604:1797450877",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.22,
+     "s": [
+      [
+       0.5,
+       1.62
+      ],
+      [
+       2.67,
+       4.06
+      ]
+     ]
+    },
+    {
+     "t": 7.47,
+     "d": 4.76,
+     "s": [
+      [
+       7.47,
+       4.76
+      ]
+     ]
+    },
+    {
+     "t": 12.98,
+     "d": 5.05,
+     "s": [
+      [
+       12.98,
+       2.19
+      ],
+      [
+       15.73,
+       2.3
+      ]
+     ]
+    },
+    {
+     "t": 18.78,
+     "d": 7.69,
+     "s": [
+      [
+       18.78,
+       2.22
+      ],
+      [
+       21.55,
+       4.92
+      ]
+     ]
+    },
+    {
+     "t": 27.22,
+     "d": 4.77,
+     "s": [
+      [
+       27.22,
+       2.47
+      ],
+      [
+       30.44,
+       1.55
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Neil has a steel rope.",
+     "In the code, that is a usual reference, and the collector never cuts it."
+    ],
+    [
+     "A rubber rope is a soft reference: it holds until the marina needs the place."
+    ],
+    [
+     "A thread of wool is a weak reference.",
+     "You know the boat, but the next crew takes it."
+    ],
+    [
+     "And the last one is only a bell.",
+     "It never shows you the boat, and it rings when the boat is gone."
+    ],
+    [
+     "Rubber sounds good for the boats of the guests.",
+     "So Maggie buys a lot of it."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.96,
+   "sha": "9da369c1e1",
+   "take": "1136684:1797460154",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.11,
+     "s": [
+      [
+       0.5,
+       2.36
+      ],
+      [
+       3.41,
+       3.2
+      ]
+     ]
+    },
+    {
+     "t": 7.36,
+     "d": 5.92,
+     "s": [
+      [
+       7.36,
+       1.65
+      ],
+      [
+       9.56,
+       3.72
+      ]
+     ]
+    },
+    {
+     "t": 14.03,
+     "d": 6.67,
+     "s": [
+      [
+       14.03,
+       3.05
+      ],
+      [
+       17.63,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 21.45,
+     "d": 4.76,
+     "s": [
+      [
+       21.45,
+       2.53
+      ],
+      [
+       24.53,
+       1.68
+      ]
+     ]
+    },
+    {
+     "t": 26.96,
+     "d": 1.71,
+     "s": [
+      [
+       26.96,
+       1.71
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now the old boats of all the guests stay.",
+     "The marina is full, and the crew finds nothing to take."
+    ],
+    [
+     "Then a ferry needs one place.",
+     "All the rubber ropes break in the same minute, and every guest boat is gone."
+    ],
+    [
+     "In the code, that is a cache of soft references.",
+     "It keeps the heap full, and it is empty when you need it most."
+    ],
+    [
+     "So Maggie writes a list with a fixed number of places.",
+     "The oldest guest leaves first."
+    ],
+    [
+     "But who reads the names on the boats?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.11,
+   "sha": "369f1a690e",
+   "take": "1190444:1797450898",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.22,
+     "s": [
+      [
+       0.5,
+       2.92
+      ],
+      [
+       3.97,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 7.47,
+     "d": 5.6,
+     "s": [
+      [
+       7.47,
+       2.67
+      ],
+      [
+       10.7,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 13.82,
+     "d": 6.03,
+     "s": [
+      [
+       13.82,
+       2.58
+      ],
+      [
+       16.95,
+       2.9
+      ]
+     ]
+    },
+    {
+     "t": 20.6,
+     "d": 3.13,
+     "s": [
+      [
+       20.6,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 24.48,
+     "d": 4.33,
+     "s": [
+      [
+       24.48,
+       4.33
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "For each guest boat, Maggie has a name card.",
+     "She ties it with wool, so it does not hold the boat."
+    ],
+    [
+     "In the code, this is a weak hash map.",
+     "When the boat is gone, its card goes too."
+    ],
+    [
+     "But one card has a steel rope to its boat.",
+     "The pier holds the card, and the card holds the boat."
+    ],
+    [
+     "The boat stays for ever, and nobody knows why."
+    ],
+    [
+     "So ask for each rope: must I hold this boat, or do I only want to know it?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.59,
+   "sha": "629f5cccac",
+   "take": "1201964:1797450909",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.75,
+     "s": [
+      [
+       0.5,
+       2.22
+      ],
+      [
+       3.27,
+       1.98
+      ]
+     ]
+    },
+    {
+     "t": 6.0,
+     "d": 6.97,
+     "s": [
+      [
+       6.0,
+       2.46
+      ],
+      [
+       9.21,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 13.72,
+     "d": 5.84,
+     "s": [
+      [
+       13.72,
+       2.46
+      ],
+      [
+       16.73,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 20.31,
+     "d": 4.03,
+     "s": [
+      [
+       20.31,
+       4.03
+      ]
+     ]
+    },
+    {
+     "t": 25.09,
+     "d": 6.2,
+     "s": [
+      [
+       25.09,
+       2.26
+      ],
+      [
+       27.89,
+       3.39
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "At the empty place, the lamp still burns.",
+     "The crew does not see lamps."
+    ],
+    [
+     "In the code, the lamp is native memory.",
+     "So the owner must switch it off before he leaves: that is close."
+    ],
+    [
+     "A night guard looks for lamps that people forget.",
+     "That is a cleaner, and it is only the net."
+    ],
+    [
+     "And his note must not be tied to the boat, or that boat never leaves."
+    ],
+    [
+     "The storm passes, and Neil's boat is there.",
+     "In your program, which rope holds an object that nobody needs?"
+    ]
+   ]
+  }
+ ]
+}

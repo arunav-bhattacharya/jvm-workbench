@@ -1,0 +1,479 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.4,
+   "sha": "95e07eb501",
+   "take": "1190444:1797447625",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.09,
+     "s": [
+      [
+       0.5,
+       2.39
+      ],
+      [
+       3.44,
+       2.16
+      ]
+     ]
+    },
+    {
+     "t": 6.34,
+     "d": 4.35,
+     "s": [
+      [
+       6.34,
+       4.35
+      ]
+     ]
+    },
+    {
+     "t": 11.44,
+     "d": 5.99,
+     "s": [
+      [
+       11.44,
+       3.5
+      ],
+      [
+       15.49,
+       1.94
+      ]
+     ]
+    },
+    {
+     "t": 18.18,
+     "d": 8.08,
+     "s": [
+      [
+       18.18,
+       3.38
+      ],
+      [
+       22.11,
+       4.15
+      ]
+     ]
+    },
+    {
+     "t": 27.01,
+     "d": 3.09,
+     "s": [
+      [
+       27.01,
+       1.65
+      ],
+      [
+       29.21,
+       0.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Today, the heaviest fruit wins a cake.",
+     "Rupert promised the cake to his daughter."
+    ],
+    [
+     "But the door has no sign, so people bring an apple, a hammer, a letter."
+    ],
+    [
+     "Tanya stands behind it, and she has one rule for all of it.",
+     "How heavy is a letter from your mother?"
+    ],
+    [
+     "In the code, this is a type parameter with no bound.",
+     "The body knows only what each value can do: a text form and a hash code."
+    ],
+    [
+     "So she cannot even start.",
+     "She needs a sign."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 29.13,
+   "sha": "c18fa78dea",
+   "take": "1148204:1797447635",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.82,
+     "s": [
+      [
+       0.5,
+       1.01
+      ],
+      [
+       2.26,
+       4.07
+      ]
+     ]
+    },
+    {
+     "t": 7.07,
+     "d": 5.89,
+     "s": [
+      [
+       7.07,
+       1.26
+      ],
+      [
+       8.88,
+       4.09
+      ]
+     ]
+    },
+    {
+     "t": 13.72,
+     "d": 6.43,
+     "s": [
+      [
+       13.72,
+       2.66
+      ],
+      [
+       16.93,
+       3.22
+      ]
+     ]
+    },
+    {
+     "t": 20.89,
+     "d": 6.94,
+     "s": [
+      [
+       20.89,
+       2.41
+      ],
+      [
+       23.86,
+       3.97
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Fruit only.",
+     "The man with the hammer goes home, and that is the first thing that the sign does."
+    ],
+    [
+     "The second thing is better.",
+     "Behind the door, each thing is a fruit, so Tanya can put it on the scales."
+    ],
+    [
+     "Then a grey stone comes, with a name and a weight.",
+     "It never says that it is a fruit, so it stays outside."
+    ],
+    [
+     "In the code, T has an upper bound.",
+     "And the winner comes back with its own type: an apple, and not only a fruit."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.12,
+   "sha": "9f5b40e03e",
+   "take": "1259564:1797447646",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.61,
+     "s": [
+      [
+       0.5,
+       3.3
+      ],
+      [
+       4.35,
+       1.77
+      ]
+     ]
+    },
+    {
+     "t": 6.86,
+     "d": 5.54,
+     "s": [
+      [
+       6.86,
+       1.35
+      ],
+      [
+       8.76,
+       3.64
+      ]
+     ]
+    },
+    {
+     "t": 13.15,
+     "d": 6.67,
+     "s": [
+      [
+       13.15,
+       3.25
+      ],
+      [
+       16.96,
+       2.87
+      ]
+     ]
+    },
+    {
+     "t": 20.58,
+     "d": 5.09,
+     "s": [
+      [
+       20.58,
+       1.37
+      ],
+      [
+       22.5,
+       3.17
+      ]
+     ]
+    },
+    {
+     "t": 26.42,
+     "d": 4.4,
+     "s": [
+      [
+       26.42,
+       4.4
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Two apples are left, and somebody calls: take the better one!",
+     "Better by weight, or by name?"
+    ],
+    [
+     "An apple does not say.",
+     "A number does, and a date does: they bring their own order with them."
+    ],
+    [
+     "In the code, that sign is the bound comparable of T.",
+     "It says: one T can be compared with a second T."
+    ],
+    [
+     "The other way is a judge.",
+     "Tanya says before the contest: today, weight counts."
+    ],
+    [
+     "In the code, the judge is a comparator, and then the apple needs no order of its own."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.51,
+   "sha": "3af40833dc",
+   "take": "1251884:1797447657",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.03,
+     "s": [
+      [
+       0.5,
+       2.28
+      ],
+      [
+       3.33,
+       3.2
+      ]
+     ]
+    },
+    {
+     "t": 7.28,
+     "d": 6.12,
+     "s": [
+      [
+       7.28,
+       1.83
+      ],
+      [
+       9.66,
+       3.74
+      ]
+     ]
+    },
+    {
+     "t": 14.15,
+     "d": 5.57,
+     "s": [
+      [
+       14.15,
+       2.3
+      ],
+      [
+       17.0,
+       2.72
+      ]
+     ]
+    },
+    {
+     "t": 20.47,
+     "d": 7.0,
+     "s": [
+      [
+       20.47,
+       2.96
+      ],
+      [
+       23.98,
+       3.49
+      ]
+     ]
+    },
+    {
+     "t": 28.22,
+     "d": 2.99,
+     "s": [
+      [
+       28.22,
+       2.99
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tanya also makes the name list for the wall.",
+     "She must sort the names, and know how long they are."
+    ],
+    [
+     "So the door gets two signs.",
+     "One says: it has a length, and the other one says: it has an order."
+    ],
+    [
+     "A number has an order, but no length.",
+     "It passes one sign, and stays outside."
+    ],
+    [
+     "In the code, this is a where clause with two bounds.",
+     "Java writes them with an and sign, and the class comes first."
+    ],
+    [
+     "Each sign sends people home, so ask only for your needs."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 35.34,
+   "sha": "b6a96bbb3e",
+   "take": "1378604:1797447669",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.44,
+     "s": [
+      [
+       0.5,
+       1.55
+      ],
+      [
+       2.8,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 6.69,
+     "d": 6.57,
+     "s": [
+      [
+       6.69,
+       3.0
+      ],
+      [
+       10.44,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 14.01,
+     "d": 7.33,
+     "s": [
+      [
+       14.01,
+       2.68
+      ],
+      [
+       17.24,
+       4.1
+      ]
+     ]
+    },
+    {
+     "t": 22.1,
+     "d": 5.28,
+     "s": [
+      [
+       22.1,
+       1.96
+      ],
+      [
+       24.6,
+       2.77
+      ]
+     ]
+    },
+    {
+     "t": 28.13,
+     "d": 5.92,
+     "s": [
+      [
+       28.13,
+       2.68
+      ],
+      [
+       31.36,
+       2.68
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One plate is empty.",
+     "Did this person not come, or is it empty on purpose?"
+    ],
+    [
+     "Tanya cannot see the difference, and the cake waits.",
+     "So she writes on the sign: full plates only."
+    ],
+    [
+     "In the code, this is the bound Any.",
+     "It keeps null out, so a null from get has one meaning: no entry."
+    ],
+    [
+     "Java has no such sign.",
+     "There you check each value when the program runs."
+    ],
+    [
+     "Rupert's apple wins, and he carries the cake home.",
+     "Which function in your code has a door with no sign?"
+    ]
+   ]
+  }
+ ]
+}

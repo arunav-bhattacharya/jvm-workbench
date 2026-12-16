@@ -1,0 +1,671 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.56,
+   "sha": "9940d87090",
+   "take": "1186604:1797445365",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.47,
+     "s": [
+      [
+       0.5,
+       3.83
+      ],
+      [
+       5.08,
+       1.89
+      ]
+     ]
+    },
+    {
+     "t": 7.72,
+     "d": 5.16,
+     "s": [
+      [
+       7.72,
+       1.59
+      ],
+      [
+       9.86,
+       3.02
+      ]
+     ]
+    },
+    {
+     "t": 13.63,
+     "d": 6.18,
+     "s": [
+      [
+       13.63,
+       2.34
+      ],
+      [
+       16.52,
+       3.3
+      ]
+     ]
+    },
+    {
+     "t": 20.56,
+     "d": 5.0,
+     "s": [
+      [
+       20.56,
+       2.74
+      ],
+      [
+       23.85,
+       1.71
+      ]
+     ]
+    },
+    {
+     "t": 26.31,
+     "d": 3.95,
+     "s": [
+      [
+       26.31,
+       1.93
+      ],
+      [
+       28.79,
+       1.47
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "In three days, Murray's daughter marries, and his choir sings.",
+     "But nobody can open the new song book."
+    ],
+    [
+     "He brings it to your print shop.",
+     "Esther does not open it, she only looks at the stamp on its cover."
+    ],
+    [
+     "In the code, the book is a class file.",
+     "Its first bytes are always the same, and then comes the version."
+    ],
+    [
+     "Take forty-four away, and you have the Java version.",
+     "This book is for a newer choir."
+    ],
+    [
+     "Esther can print an older edition.",
+     "First she needs the right song."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.04,
+   "sha": "68f3442b7f",
+   "take": "1221166:1797445379",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.15,
+     "s": [
+      [
+       0.5,
+       2.57
+      ],
+      [
+       3.62,
+       3.03
+      ]
+     ]
+    },
+    {
+     "t": 7.4,
+     "d": 4.35,
+     "s": [
+      [
+       7.4,
+       0.96
+      ],
+      [
+       9.32,
+       2.43
+      ]
+     ]
+    },
+    {
+     "t": 12.5,
+     "d": 5.77,
+     "s": [
+      [
+       12.5,
+       1.18
+      ],
+      [
+       14.43,
+       3.84
+      ]
+     ]
+    },
+    {
+     "t": 19.02,
+     "d": 7.56,
+     "s": [
+      [
+       19.02,
+       3.0
+      ],
+      [
+       22.57,
+       4.01
+      ]
+     ]
+    },
+    {
+     "t": 27.33,
+     "d": 3.41,
+     "s": [
+      [
+       27.33,
+       3.41
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The songs in the list have no space between them.",
+     "The first letter of each one tells how long it is."
+    ],
+    [
+     "Murray counts.",
+     "But one song is long, and it takes two numbers."
+    ],
+    [
+     "He does not know that.",
+     "So half the choir sings the wedding song, and half sings about a storm."
+    ],
+    [
+     "In the code, the list is the constant pool.",
+     "A Long and a Double take two numbers, so each later entry moves."
+    ],
+    [
+     "The error comes at the last song, far from the place of the mistake."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.65,
+   "sha": "18b696c863",
+   "take": "1159726:1797445392",
+   "match": 0.94,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.62,
+     "s": [
+      [
+       0.5,
+       2.51
+      ],
+      [
+       3.56,
+       1.57
+      ]
+     ]
+    },
+    {
+     "t": 5.87,
+     "d": 6.21,
+     "s": [
+      [
+       5.87,
+       1.38
+      ],
+      [
+       8.01,
+       4.08
+      ]
+     ]
+    },
+    {
+     "t": 12.84,
+     "d": 7.33,
+     "s": [
+      [
+       12.84,
+       4.85
+      ],
+      [
+       18.24,
+       1.92
+      ]
+     ]
+    },
+    {
+     "t": 20.91,
+     "d": 3.21,
+     "s": [
+      [
+       20.91,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 24.88,
+     "d": 4.47,
+     "s": [
+      [
+       24.88,
+       2.37
+      ],
+      [
+       27.99,
+       1.36
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Esther says: never count by hand.",
+     "She puts the book into her machine."
+    ],
+    [
+     "It gives back cards.",
+     "One card for each song, and in each song one card for each note."
+    ],
+    [
+     "In the code, this is the class file A P I, and it comes with the J D K.",
+     "A model is a list of elements."
+    ],
+    [
+     "You ask a card what it is, and not at which number it lies."
+    ],
+    [
+     "The wedding song is not in the book at all.",
+     "So she must make it."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.94,
+   "sha": "507a7136b8",
+   "take": "1117484:1797445404",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.99,
+     "s": [
+      [
+       0.5,
+       3.17
+      ],
+      [
+       4.22,
+       2.27
+      ]
+     ]
+    },
+    {
+     "t": 7.24,
+     "d": 3.8,
+     "s": [
+      [
+       7.24,
+       1.22
+      ],
+      [
+       9.41,
+       1.62
+      ]
+     ]
+    },
+    {
+     "t": 11.79,
+     "d": 7.09,
+     "s": [
+      [
+       11.79,
+       3.9
+      ],
+      [
+       16.23,
+       2.64
+      ]
+     ]
+    },
+    {
+     "t": 19.62,
+     "d": 3.04,
+     "s": [
+      [
+       19.62,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 23.41,
+     "d": 5.23,
+     "s": [
+      [
+       23.41,
+       1.05
+      ],
+      [
+       25.41,
+       3.23
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Murray sings, and Esther sets one note after the other.",
+     "The machine does the list of songs itself."
+    ],
+    [
+     "Out comes a page.",
+     "But a page does not sing."
+    ],
+    [
+     "In the code, build gives you bytes, and not a class.",
+     "You must still load them, and then call the method."
+    ],
+    [
+     "Esther sends the page to the choir, and they sing it."
+    ],
+    [
+     "It sounds good.",
+     "So Murray writes a second verse himself, and it is late at night."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 28.92,
+   "sha": "6d79825bda",
+   "take": "1113644:1797445417",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.71,
+     "s": [
+      [
+       0.5,
+       1.47
+      ],
+      [
+       2.52,
+       2.69
+      ]
+     ]
+    },
+    {
+     "t": 5.96,
+     "d": 6.1,
+     "s": [
+      [
+       5.96,
+       2.16
+      ],
+      [
+       8.67,
+       3.39
+      ]
+     ]
+    },
+    {
+     "t": 12.81,
+     "d": 5.07,
+     "s": [
+      [
+       12.81,
+       2.96
+      ],
+      [
+       16.51,
+       1.36
+      ]
+     ]
+    },
+    {
+     "t": 18.62,
+     "d": 3.1,
+     "s": [
+      [
+       18.62,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 22.47,
+     "d": 5.15,
+     "s": [
+      [
+       22.47,
+       1.78
+      ],
+      [
+       24.81,
+       2.82
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Esther reads a proof of it.",
+     "In one line, he wrote a word where a note must be."
+    ],
+    [
+     "In the code, that is verify.",
+     "It finds the error before the JVM refuses your class."
+    ],
+    [
+     "He repairs it, and now each note is a real note.",
+     "But he lost one line."
+    ],
+    [
+     "The choir sings it, and the bride walks in much too early."
+    ],
+    [
+     "A proof does not hear the song.",
+     "And one day before the wedding, the bride wants it slower."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.84,
+   "sha": "96d6226849",
+   "take": "1163564:1797445430",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.05,
+     "s": [
+      [
+       0.5,
+       1.85
+      ],
+      [
+       2.9,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 6.3,
+     "d": 7.32,
+     "s": [
+      [
+       6.3,
+       4.57
+      ],
+      [
+       11.42,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 14.38,
+     "d": 5.41,
+     "s": [
+      [
+       14.38,
+       2.22
+      ],
+      [
+       17.14,
+       2.64
+      ]
+     ]
+    },
+    {
+     "t": 20.54,
+     "d": 5.68,
+     "s": [
+      [
+       20.54,
+       3.33
+      ],
+      [
+       24.61,
+       1.6
+      ]
+     ]
+    },
+    {
+     "t": 26.97,
+     "d": 2.57,
+     "s": [
+      [
+       26.97,
+       2.57
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Esther does not write it again.",
+     "She lets the machine copy it, card by card."
+    ],
+    [
+     "Her first try has one line only: when you see this note, make it longer.",
+     "The page comes out with that one note on it."
+    ],
+    [
+     "In the code, that is a transform.",
+     "An element that you do not pass on is gone."
+    ],
+    [
+     "So the first rule is: pass on all that you do not know.",
+     "Then comes the one change."
+    ],
+    [
+     "Now the song is slower, and all the rest is there."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 29.97,
+   "sha": "95dee6325f",
+   "take": "1132844:1797445443",
+   "match": 0.897,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.68,
+     "s": [
+      [
+       0.5,
+       1.83
+      ],
+      [
+       2.88,
+       4.3
+      ]
+     ]
+    },
+    {
+     "t": 7.93,
+     "d": 7.75,
+     "s": [
+      [
+       7.93,
+       3.04
+      ],
+      [
+       11.52,
+       4.16
+      ]
+     ]
+    },
+    {
+     "t": 16.43,
+     "d": 5.87,
+     "s": [
+      [
+       16.43,
+       1.39
+      ],
+      [
+       18.37,
+       3.93
+      ]
+     ]
+    },
+    {
+     "t": 23.05,
+     "d": 5.62,
+     "s": [
+      [
+       23.05,
+       3.0
+      ],
+      [
+       27.0,
+       1.67
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One thing is left: the stamp.",
+     "Esther's new machine stamps its own edition, and she must ask for the old one."
+    ],
+    [
+     "In the code, the A P I needs a new J D K.",
+     "For a tool on an older one, take A S M or Byte Buddy."
+    ],
+    [
+     "The choir opens the book.",
+     "They sing, the bride is on time, and Murray cannot see his notes any more."
+    ],
+    [
+     "When a class file in your project is wrong, who reads it?",
+     "And who tests what it computes?"
+    ]
+   ]
+  }
+ ]
+}

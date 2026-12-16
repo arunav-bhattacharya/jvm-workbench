@@ -1,0 +1,583 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.22,
+   "sha": "bcd9dbfc19",
+   "take": "1248044:1797443518",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.52,
+     "s": [
+      [
+       0.5,
+       2.34
+      ],
+      [
+       3.39,
+       3.63
+      ]
+     ]
+    },
+    {
+     "t": 7.77,
+     "d": 4.9,
+     "s": [
+      [
+       7.77,
+       1.77
+      ],
+      [
+       10.09,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 13.42,
+     "d": 7.59,
+     "s": [
+      [
+       13.42,
+       3.6
+      ],
+      [
+       17.57,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 21.76,
+     "d": 5.72,
+     "s": [
+      [
+       21.76,
+       2.88
+      ],
+      [
+       25.19,
+       2.29
+      ]
+     ]
+    },
+    {
+     "t": 28.23,
+     "d": 1.69,
+     "s": [
+      [
+       28.23,
+       1.69
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Two teams stand at the start of your treasure hunt.",
+     "Adele wrote a plan last evening, and Cyril has a pile of notes."
+    ],
+    [
+     "At seven, the door opens.",
+     "Adele's team reads three lines and runs."
+    ],
+    [
+     "Cyril reads note after note, and finds out who needs whom.",
+     "He starts too, but later, and he does it again each time."
+    ],
+    [
+     "In the code, the plan is a generated component.",
+     "After the start, the two are equally fast."
+    ],
+    [
+     "But one thing also makes Adele slow."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.2,
+   "sha": "b289e85805",
+   "take": "1109804:1797443534",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.54,
+     "s": [
+      [
+       0.5,
+       2.31
+      ],
+      [
+       3.36,
+       3.68
+      ]
+     ]
+    },
+    {
+     "t": 7.79,
+     "d": 4.88,
+     "s": [
+      [
+       7.79,
+       1.88
+      ],
+      [
+       10.42,
+       2.24
+      ]
+     ]
+    },
+    {
+     "t": 13.42,
+     "d": 4.34,
+     "s": [
+      [
+       13.42,
+       1.77
+      ],
+      [
+       15.74,
+       2.02
+      ]
+     ]
+    },
+    {
+     "t": 18.51,
+     "d": 5.75,
+     "s": [
+      [
+       18.51,
+       1.78
+      ],
+      [
+       20.84,
+       3.42
+      ]
+     ]
+    },
+    {
+     "t": 25.01,
+     "d": 3.89,
+     "s": [
+      [
+       25.01,
+       2.51
+      ],
+      [
+       28.07,
+       0.83
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A guide with a radio sleeps in his tent.",
+     "He gets up slowly, and the old plan waits for him at each start."
+    ],
+    [
+     "Most days, nobody asks him.",
+     "So the new plan has only a bell at his tent."
+    ],
+    [
+     "The first team that rings must wait.",
+     "The second team gets its answer at once."
+    ],
+    [
+     "In the code, that is lazy.",
+     "It does not remove the cost, but moves it, and a mistake also comes later."
+    ],
+    [
+     "Adele says that her plan has no tricks in it.",
+     "Is that true?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.69,
+   "sha": "bcd3d8e10e",
+   "take": "1305644:1797443548",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.08,
+     "s": [
+      [
+       0.5,
+       4.08
+      ]
+     ]
+    },
+    {
+     "t": 5.33,
+     "d": 6.65,
+     "s": [
+      [
+       5.33,
+       1.98
+      ],
+      [
+       7.86,
+       4.12
+      ]
+     ]
+    },
+    {
+     "t": 12.73,
+     "d": 6.29,
+     "s": [
+      [
+       12.73,
+       3.53
+      ],
+      [
+       16.81,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 19.77,
+     "d": 8.36,
+     "s": [
+      [
+       19.77,
+       1.55
+      ],
+      [
+       21.87,
+       6.26
+      ]
+     ]
+    },
+    {
+     "t": 28.88,
+     "d": 2.51,
+     "s": [
+      [
+       28.88,
+       2.51
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You open each card, and you look for six words that a plan must not have."
+    ],
+    [
+     "In her cards is not one of them.",
+     "In Cyril's notes you find three, so your check can also say no."
+    ],
+    [
+     "Then a tree falls on the path, and you change one card.",
+     "Only the cards that look at it are new."
+    ],
+    [
+     "The plan itself is always new.",
+     "In the code, that is the price of this design, and K S P writes it after each edit."
+    ],
+    [
+     "Next, the children ask for torches."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 34.03,
+   "sha": "a2e4c01403",
+   "take": "1355564:1797443563",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.88,
+     "s": [
+      [
+       0.5,
+       2.31
+      ],
+      [
+       3.56,
+       1.82
+      ]
+     ]
+    },
+    {
+     "t": 6.13,
+     "d": 6.98,
+     "s": [
+      [
+       6.13,
+       3.94
+      ],
+      [
+       10.62,
+       2.49
+      ]
+     ]
+    },
+    {
+     "t": 13.86,
+     "d": 7.51,
+     "s": [
+      [
+       13.86,
+       4.12
+      ],
+      [
+       18.53,
+       2.84
+      ]
+     ]
+    },
+    {
+     "t": 22.12,
+     "d": 7.38,
+     "s": [
+      [
+       22.12,
+       2.56
+      ],
+      [
+       25.43,
+       4.07
+      ]
+     ]
+    },
+    {
+     "t": 30.25,
+     "d": 2.48,
+     "s": [
+      [
+       30.25,
+       2.48
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Three children say: a torch.",
+     "But each means something different."
+    ],
+    [
+     "One wants it now, one wants it later, when it is dark.",
+     "One wants a new torch at each cave."
+    ],
+    [
+     "What they want is the type, and when they want it is the form.",
+     "To see if a torch is there, the type is sufficient."
+    ],
+    [
+     "In the code, the last form is a provider.",
+     "But if the box says one for all, each call gives the same torch."
+    ],
+    [
+     "Then the tree is gone, and you take your change back."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.43,
+   "sha": "8bcf0a8351",
+   "take": "1251884:1797443576",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.96,
+     "s": [
+      [
+       0.5,
+       2.79
+      ],
+      [
+       3.84,
+       2.62
+      ]
+     ]
+    },
+    {
+     "t": 7.21,
+     "d": 7.18,
+     "s": [
+      [
+       7.21,
+       5.0
+      ],
+      [
+       12.96,
+       1.43
+      ]
+     ]
+    },
+    {
+     "t": 15.14,
+     "d": 6.05,
+     "s": [
+      [
+       15.14,
+       2.96
+      ],
+      [
+       18.65,
+       2.54
+      ]
+     ]
+    },
+    {
+     "t": 21.94,
+     "d": 6.12,
+     "s": [
+      [
+       21.94,
+       2.4
+      ],
+      [
+       24.89,
+       3.17
+      ]
+     ]
+    },
+    {
+     "t": 28.81,
+     "d": 2.32,
+     "s": [
+      [
+       28.81,
+       2.32
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A helper gives you the old cards from the shelf.",
+     "They are correct, and nobody writes anything."
+    ],
+    [
+     "But his small book, with who looks at which card, was not on the shelf.",
+     "So it is gone."
+    ],
+    [
+     "At the next change, he must write all the cards again.",
+     "You think that your change is the reason, and it is not."
+    ],
+    [
+     "In the code, that is the build cache.",
+     "The result is correct, and it costs you one full run."
+    ],
+    [
+     "And do other people play this game too?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.54,
+   "sha": "762e1dec06",
+   "take": "1271084:1797443632",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.36,
+     "s": [
+      [
+       0.5,
+       2.72
+      ],
+      [
+       3.77,
+       2.09
+      ]
+     ]
+    },
+    {
+     "t": 6.61,
+     "d": 5.92,
+     "s": [
+      [
+       6.61,
+       1.64
+      ],
+      [
+       8.8,
+       3.73
+      ]
+     ]
+    },
+    {
+     "t": 13.28,
+     "d": 5.62,
+     "s": [
+      [
+       13.28,
+       2.73
+      ],
+      [
+       16.56,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 19.65,
+     "d": 5.95,
+     "s": [
+      [
+       19.65,
+       2.09
+      ],
+      [
+       22.29,
+       3.31
+      ]
+     ]
+    },
+    {
+     "t": 26.35,
+     "d": 3.9,
+     "s": [
+      [
+       26.35,
+       3.9
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "They do, and they have bigger boxes than yours.",
+     "For a real hunt, take one of them."
+    ],
+    [
+     "You know now what to ask.",
+     "When do they check the plan, and does the error name your line?"
+    ],
+    [
+     "In the code, Dagger is the nearest one.",
+     "It has a component and a provider too."
+    ],
+    [
+     "Adele's team is at the chest first.",
+     "Cyril comes a little later, and all of them eat the chocolate."
+    ],
+    [
+     "In your program, what starts each time, and nobody asks for it?"
+    ]
+   ]
+  }
+ ]
+}

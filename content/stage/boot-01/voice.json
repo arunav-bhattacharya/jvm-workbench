@@ -1,0 +1,568 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 28.35,
+   "sha": "ed2e9e6b96",
+   "take": "1048364:1797438496",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.52,
+     "s": [
+      [
+       0.5,
+       2.96
+      ],
+      [
+       4.01,
+       3.01
+      ]
+     ]
+    },
+    {
+     "t": 7.77,
+     "d": 5.28,
+     "s": [
+      [
+       7.77,
+       1.39
+      ],
+      [
+       9.91,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 13.8,
+     "d": 4.94,
+     "s": [
+      [
+       13.8,
+       2.41
+      ],
+      [
+       16.76,
+       1.98
+      ]
+     ]
+    },
+    {
+     "t": 19.49,
+     "d": 3.43,
+     "s": [
+      [
+       19.49,
+       3.43
+      ]
+     ]
+    },
+    {
+     "t": 23.67,
+     "d": 3.38,
+     "s": [
+      [
+       23.67,
+       1.44
+      ],
+      [
+       25.66,
+       1.39
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is seven in the morning, and your corner shop is dark.",
+     "Jake wants a cup of tea, and his bus leaves soon."
+    ],
+    [
+     "Peggy puts on the lights.",
+     "Then she opens box after box, and fills the shelves."
+    ],
+    [
+     "In the evening, all goes back into the boxes.",
+     "The next morning, she starts from zero."
+    ],
+    [
+     "In the code, the shop is a JVM, and each box is a class."
+    ],
+    [
+     "Jake looks at his watch.",
+     "Must she open so many?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 29.68,
+   "sha": "e10182667a",
+   "take": "1132844:1797438538",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.85,
+     "s": [
+      [
+       0.5,
+       0.9
+      ],
+      [
+       2.15,
+       3.19
+      ]
+     ]
+    },
+    {
+     "t": 6.1,
+     "d": 5.13,
+     "s": [
+      [
+       6.1,
+       3.09
+      ],
+      [
+       9.74,
+       1.49
+      ]
+     ]
+    },
+    {
+     "t": 11.98,
+     "d": 6.86,
+     "s": [
+      [
+       11.98,
+       3.21
+      ],
+      [
+       15.74,
+       3.09
+      ]
+     ]
+    },
+    {
+     "t": 19.58,
+     "d": 2.18,
+     "s": [
+      [
+       19.58,
+       2.18
+      ]
+     ]
+    },
+    {
+     "t": 22.51,
+     "d": 5.87,
+     "s": [
+      [
+       22.51,
+       2.91
+      ],
+      [
+       25.97,
+       2.41
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You watch her.",
+     "When she only reads the name on a box, nothing happens."
+    ],
+    [
+     "A price from her own list does not even need the box.",
+     "She copied it long ago."
+    ],
+    [
+     "But when she uses the thing in a box, she must set it up first.",
+     "In the code, that work is the static code of the class."
+    ],
+    [
+     "It runs one time, at the first real use."
+    ],
+    [
+     "And one box has a very large coffee machine.",
+     "She sets it up each morning, before she opens the door."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.35,
+   "sha": "44a00b55c2",
+   "take": "1167404:1797438581",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.71,
+     "s": [
+      [
+       0.5,
+       3.3
+      ],
+      [
+       4.35,
+       1.86
+      ]
+     ]
+    },
+    {
+     "t": 6.96,
+     "d": 7.3,
+     "s": [
+      [
+       6.96,
+       3.57
+      ],
+      [
+       11.07,
+       3.19
+      ]
+     ]
+    },
+    {
+     "t": 15.01,
+     "d": 6.4,
+     "s": [
+      [
+       15.01,
+       2.95
+      ],
+      [
+       18.51,
+       2.9
+      ]
+     ]
+    },
+    {
+     "t": 22.16,
+     "d": 1.92,
+     "s": [
+      [
+       22.16,
+       1.92
+      ]
+     ]
+    },
+    {
+     "t": 24.83,
+     "d": 4.22,
+     "s": [
+      [
+       24.83,
+       1.89
+      ],
+      [
+       27.27,
+       1.78
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The machine needs its water, its pipes and its heat.",
+     "Nobody asked for coffee this morning."
+    ],
+    [
+     "In the code, it is an HTTP client in a static field.",
+     "Each start makes it, also when no request needs it."
+    ],
+    [
+     "So Peggy puts it into a closed box of its own.",
+     "She opens this box only when a customer asks for coffee."
+    ],
+    [
+     "That box is the holder class."
+    ],
+    [
+     "The shop opens much sooner now.",
+     "And Jake still misses his bus."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 27.78,
+   "sha": "5502482531",
+   "take": "1009964:1797438617",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.73,
+     "s": [
+      [
+       0.5,
+       1.9
+      ],
+      [
+       2.95,
+       2.28
+      ]
+     ]
+    },
+    {
+     "t": 5.98,
+     "d": 5.37,
+     "s": [
+      [
+       5.98,
+       1.54
+      ],
+      [
+       8.07,
+       3.27
+      ]
+     ]
+    },
+    {
+     "t": 12.1,
+     "d": 5.28,
+     "s": [
+      [
+       12.1,
+       3.12
+      ],
+      [
+       15.76,
+       1.62
+      ]
+     ]
+    },
+    {
+     "t": 18.13,
+     "d": 5.34,
+     "s": [
+      [
+       18.13,
+       1.21
+      ],
+      [
+       19.89,
+       3.58
+      ]
+     ]
+    },
+    {
+     "t": 24.22,
+     "d": 2.26,
+     "s": [
+      [
+       24.22,
+       2.26
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Peggy does not understand it.",
+     "Her notebook says that the shop was open in time."
+    ],
+    [
+     "So you take the time at three points.",
+     "They are the lights, the sign, and the cup in Jake's hand."
+    ],
+    [
+     "In the code, the sign is the line that says started.",
+     "The cup is the first correct answer."
+    ],
+    [
+     "Jake cannot drink a sign.",
+     "Only the third time counts, and one morning proves nothing, so you measure fifteen."
+    ],
+    [
+     "But what does Peggy do between the sign and the cup?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.77,
+   "sha": "e8e2c4b5f8",
+   "take": "1194284:1797438659",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.04,
+     "s": [
+      [
+       0.5,
+       1.74
+      ],
+      [
+       2.99,
+       5.55
+      ]
+     ]
+    },
+    {
+     "t": 9.29,
+     "d": 3.99,
+     "s": [
+      [
+       9.29,
+       3.99
+      ]
+     ]
+    },
+    {
+     "t": 14.02,
+     "d": 4.34,
+     "s": [
+      [
+       14.02,
+       4.34
+      ]
+     ]
+    },
+    {
+     "t": 19.11,
+     "d": 5.76,
+     "s": [
+      [
+       19.11,
+       3.54
+      ],
+      [
+       23.2,
+       1.66
+      ]
+     ]
+    },
+    {
+     "t": 25.62,
+     "d": 3.85,
+     "s": [
+      [
+       25.62,
+       2.09
+      ],
+      [
+       28.26,
+       1.21
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She looks for the tea.",
+     "Then for the pot, then for a cup, and each one is in a box that is still closed."
+    ],
+    [
+     "The second customer gets tea at once, because all of it stands on the counter."
+    ],
+    [
+     "In the code, the first request loads its own classes, and a user pays for it."
+    ],
+    [
+     "So Peggy makes one cup for herself, before she turns the sign.",
+     "That is a practice request."
+    ],
+    [
+     "Now Jake gets his tea in time.",
+     "Only the rent is left."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 33.55,
+   "sha": "93a324f4f0",
+   "take": "1386284:1797438704",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.74,
+     "s": [
+      [
+       0.5,
+       4.74
+      ]
+     ]
+    },
+    {
+     "t": 5.99,
+     "d": 9.05,
+     "s": [
+      [
+       5.99,
+       2.75
+      ],
+      [
+       9.29,
+       5.75
+      ]
+     ]
+    },
+    {
+     "t": 15.79,
+     "d": 6.26,
+     "s": [
+      [
+       15.79,
+       2.92
+      ],
+      [
+       19.26,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 22.8,
+     "d": 4.24,
+     "s": [
+      [
+       22.8,
+       4.24
+      ]
+     ]
+    },
+    {
+     "t": 27.79,
+     "d": 4.46,
+     "s": [
+      [
+       27.79,
+       4.46
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your contract gives you a large space, and Peggy uses one corner of it."
+    ],
+    [
+     "In the code, the contract is the committed memory.",
+     "The corner is the memory that the process uses now, and its name is R S S."
+    ],
+    [
+     "The goods on the shelves are a small part of that corner.",
+     "The counter and the lights need space too."
+    ],
+    [
+     "The next morning, Jake drinks his tea at the bus stop, and the bus comes."
+    ],
+    [
+     "And in your service, which box opens at each start, although nobody asks for it?"
+    ]
+   ]
+  }
+ ]
+}

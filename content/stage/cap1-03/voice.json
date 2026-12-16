@@ -1,0 +1,544 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 34.1,
+   "sha": "ed2092f849",
+   "take": "1321004:1797440224",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.79,
+     "s": [
+      [
+       0.5,
+       3.88
+      ],
+      [
+       4.93,
+       1.35
+      ]
+     ]
+    },
+    {
+     "t": 7.04,
+     "d": 4.66,
+     "s": [
+      [
+       7.04,
+       2.13
+      ],
+      [
+       9.91,
+       1.78
+      ]
+     ]
+    },
+    {
+     "t": 12.44,
+     "d": 6.15,
+     "s": [
+      [
+       12.44,
+       3.37
+      ],
+      [
+       16.36,
+       2.24
+      ]
+     ]
+    },
+    {
+     "t": 19.35,
+     "d": 6.42,
+     "s": [
+      [
+       19.35,
+       2.8
+      ],
+      [
+       22.7,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 26.52,
+     "d": 6.28,
+     "s": [
+      [
+       26.52,
+       1.68
+      ],
+      [
+       29.15,
+       3.65
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Lars needs a test and his pills, because his ship leaves today.",
+     "Eunice gives him a slip."
+    ],
+    [
+     "In the old days, she had few slips.",
+     "Now she has one for each person."
+    ],
+    [
+     "And all of them walk into the laboratory at one time.",
+     "On a slow day, nobody can move."
+    ],
+    [
+     "In the code, a slip is a virtual thread.",
+     "The old pool was also a limit, and nobody wrote that down."
+    ],
+    [
+     "So where must the limit be?",
+     "On what is rare: the chairs, the pharmacy, and the time."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.89,
+   "sha": "69c4f3861f",
+   "take": "1336364:1797440339",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.75,
+     "s": [
+      [
+       0.5,
+       2.04
+      ],
+      [
+       3.09,
+       4.17
+      ]
+     ]
+    },
+    {
+     "t": 8.0,
+     "d": 2.84,
+     "s": [
+      [
+       8.0,
+       2.84
+      ]
+     ]
+    },
+    {
+     "t": 11.59,
+     "d": 6.0,
+     "s": [
+      [
+       11.59,
+       4.32
+      ],
+      [
+       16.47,
+       1.12
+      ]
+     ]
+    },
+    {
+     "t": 18.34,
+     "d": 7.9,
+     "s": [
+      [
+       18.34,
+       4.17
+      ],
+      [
+       23.06,
+       3.18
+      ]
+     ]
+    },
+    {
+     "t": 26.99,
+     "d": 5.6,
+     "s": [
+      [
+       26.99,
+       2.88
+      ],
+      [
+       30.41,
+       2.18
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The laboratory has twenty chairs.",
+     "You have a test only when you sit, and when you stand up, the next one sits down."
+    ],
+    [
+     "On a normal day, some chairs stay free."
+    ],
+    [
+     "On the slow day, all are taken, and not one person more gets in.",
+     "The nurse breathes."
+    ],
+    [
+     "In the code, the chairs are one semaphore that all requests share.",
+     "Such a limit around one slow service is a bulkhead."
+    ],
+    [
+     "If each patient brings his own chair, the limit is gone.",
+     "And Lars stands, and he looks at the clock."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.96,
+   "sha": "6674238fe4",
+   "take": "1248044:1797454064",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.15,
+     "s": [
+      [
+       0.5,
+       2.78
+      ],
+      [
+       3.83,
+       3.82
+      ]
+     ]
+    },
+    {
+     "t": 8.4,
+     "d": 7.59,
+     "s": [
+      [
+       8.4,
+       2.52
+      ],
+      [
+       11.67,
+       4.32
+      ]
+     ]
+    },
+    {
+     "t": 16.74,
+     "d": 5.53,
+     "s": [
+      [
+       16.74,
+       2.19
+      ],
+      [
+       19.48,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 23.02,
+     "d": 6.64,
+     "s": [
+      [
+       23.02,
+       3.46
+      ],
+      [
+       27.02,
+       2.63
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Eunice writes one end time on his card.",
+     "It counts for all that he does here, so two waits never add up."
+    ],
+    [
+     "The bell rings, and there is no result.",
+     "Now a rule decides: a small trip may go, a long one must come again."
+    ],
+    [
+     "But the people who gave up stay on their chairs.",
+     "They block them for hours, and the next ones stand."
+    ],
+    [
+     "In the code, a time limit ends the wait and not the call.",
+     "Interrupt the call, and its permit comes back."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.71,
+   "sha": "429589f658",
+   "take": "1305644:1797440266",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.9,
+     "s": [
+      [
+       0.5,
+       5.1
+      ],
+      [
+       6.15,
+       2.24
+      ]
+     ]
+    },
+    {
+     "t": 9.15,
+     "d": 7.24,
+     "s": [
+      [
+       9.15,
+       3.33
+      ],
+      [
+       13.23,
+       3.15
+      ]
+     ]
+    },
+    {
+     "t": 17.13,
+     "d": 7.14,
+     "s": [
+      [
+       17.13,
+       2.59
+      ],
+      [
+       20.87,
+       3.4
+      ]
+     ]
+    },
+    {
+     "t": 25.02,
+     "d": 7.39,
+     "s": [
+      [
+       25.02,
+       5.47
+      ],
+      [
+       31.04,
+       1.38
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Lars needs two answers: one from the laboratory, and one from the pharmacy.",
+     "He asks for the two at the same time."
+    ],
+    [
+     "The pharmacy says no at once: these pills are not for him.",
+     "But he sits in front of the laboratory, and hears nothing."
+    ],
+    [
+     "Why not listen to whoever speaks first?",
+     "Then one no ends it, and he gets up from his chair."
+    ],
+    [
+     "In the code, take the results as they finish, and interrupt the rest at the first no.",
+     "This is fail fast."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 28.37,
+   "sha": "5a0bdb286c",
+   "take": "1121324:1797440278",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.31,
+     "s": [
+      [
+       0.5,
+       3.88
+      ],
+      [
+       4.93,
+       2.88
+      ]
+     ]
+    },
+    {
+     "t": 8.56,
+     "d": 2.83,
+     "s": [
+      [
+       8.56,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 12.14,
+     "d": 6.97,
+     "s": [
+      [
+       12.14,
+       2.8
+      ],
+      [
+       15.69,
+       3.42
+      ]
+     ]
+    },
+    {
+     "t": 19.85,
+     "d": 7.21,
+     "s": [
+      [
+       19.85,
+       3.13
+      ],
+      [
+       23.53,
+       3.53
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Other pills are right for him, and they are behind one door with one key.",
+     "Each helper takes the key, and then writes in the book."
+    ],
+    [
+     "The others stand in a line and look at the pen."
+    ],
+    [
+     "So all of them write first, at the same time.",
+     "Then each one takes the key, reaches in, and hangs it back."
+    ],
+    [
+     "In the code, keep each wait out of the account lock.",
+     "This is true for each kind of lock, and also for virtual threads."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.41,
+   "sha": "aa30251d43",
+   "take": "1225004:1797440291",
+   "match": 0.982,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.45,
+     "s": [
+      [
+       0.5,
+       2.05
+      ],
+      [
+       3.1,
+       3.85
+      ]
+     ]
+    },
+    {
+     "t": 7.7,
+     "d": 3.41,
+     "s": [
+      [
+       7.7,
+       3.41
+      ]
+     ]
+    },
+    {
+     "t": 11.86,
+     "d": 5.94,
+     "s": [
+      [
+       11.86,
+       3.55
+      ],
+      [
+       16.16,
+       1.64
+      ]
+     ]
+    },
+    {
+     "t": 18.55,
+     "d": 5.74,
+     "s": [
+      [
+       18.55,
+       2.38
+      ],
+      [
+       21.48,
+       2.81
+      ]
+     ]
+    },
+    {
+     "t": 25.04,
+     "d": 6.07,
+     "s": [
+      [
+       25.04,
+       2.76
+      ],
+      [
+       28.35,
+       2.76
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Then nothing moves any more.",
+     "Eunice has a list of all people with a slip: ten thousand names."
+    ],
+    [
+     "She asks one question for each name: what do you wait for?"
+    ],
+    [
+     "Almost all wait for a chair, and twenty wait for the laboratory.",
+     "So the laboratory is slow."
+    ],
+    [
+     "In the code, write a thread dump to a file.",
+     "Group the stacks by the first line of your own code."
+    ],
+    [
+     "One telephone call later, Lars runs to his ship.",
+     "In your code, which limit did nobody write down?"
+    ]
+   ]
+  }
+ ]
+}

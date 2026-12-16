@@ -1,0 +1,583 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.19,
+   "sha": "998d1efa6c",
+   "take": "1274924:1797451024",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.31,
+     "s": [
+      [
+       0.5,
+       3.38
+      ],
+      [
+       4.63,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 7.56,
+     "d": 4.99,
+     "s": [
+      [
+       7.56,
+       2.09
+      ],
+      [
+       10.2,
+       2.35
+      ]
+     ]
+    },
+    {
+     "t": 13.3,
+     "d": 6.66,
+     "s": [
+      [
+       13.3,
+       2.93
+      ],
+      [
+       16.98,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 20.71,
+     "d": 7.52,
+     "s": [
+      [
+       20.71,
+       3.71
+      ],
+      [
+       24.97,
+       3.26
+      ]
+     ]
+    },
+    {
+     "t": 28.98,
+     "d": 1.9,
+     "s": [
+      [
+       28.98,
+       1.9
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Abby needs milk for her baby, and the last bus goes soon.",
+     "But this shop moves its shelves all day."
+    ],
+    [
+     "Other shops close the door while they move.",
+     "Here, the crew works, and Abby walks."
+    ],
+    [
+     "Her note has a red sticker: the address is old.",
+     "So she asks the crew, and writes down the new one."
+    ],
+    [
+     "In the code, Abby is a thread, and her note is a reference.",
+     "The look at the sticker is the load barrier of zee gee see."
+    ],
+    [
+     "But Bill, the manager, does not believe it."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.99,
+   "sha": "304f7bfab6",
+   "take": "1228844:1797451035",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.28,
+     "s": [
+      [
+       0.5,
+       3.75
+      ],
+      [
+       4.8,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 8.53,
+     "d": 4.23,
+     "s": [
+      [
+       8.53,
+       4.23
+      ]
+     ]
+    },
+    {
+     "t": 13.51,
+     "d": 4.67,
+     "s": [
+      [
+       13.51,
+       4.67
+      ]
+     ]
+    },
+    {
+     "t": 18.93,
+     "d": 6.28,
+     "s": [
+      [
+       18.93,
+       2.47
+      ],
+      [
+       21.95,
+       3.26
+      ]
+     ]
+    },
+    {
+     "t": 25.96,
+     "d": 4.73,
+     "s": [
+      [
+       25.96,
+       2.79
+      ],
+      [
+       29.29,
+       1.4
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Bill opens the book of the crew, and he reads the last line.",
+     "He calls: the shop was closed for all that time!"
+    ],
+    [
+     "Abby laughs, because she walked through the shop in that time, and nobody stopped her."
+    ],
+    [
+     "The crew closes the door only for a blink, to go from one step of the work to the next."
+    ],
+    [
+     "In the code, the closed door is a pause.",
+     "The other lines say concurrent: your threads run."
+    ],
+    [
+     "Bill is happy, and he looks at the free corners.",
+     "All that room costs money!"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.44,
+   "sha": "03225e46aa",
+   "take": "1213486:1797451115",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.26,
+     "s": [
+      [
+       0.5,
+       2.47
+      ],
+      [
+       3.52,
+       2.24
+      ]
+     ]
+    },
+    {
+     "t": 6.51,
+     "d": 7.32,
+     "s": [
+      [
+       6.51,
+       3.06
+      ],
+      [
+       10.32,
+       3.51
+      ]
+     ]
+    },
+    {
+     "t": 14.58,
+     "d": 5.49,
+     "s": [
+      [
+       14.58,
+       2.42
+      ],
+      [
+       17.55,
+       2.52
+      ]
+     ]
+    },
+    {
+     "t": 20.82,
+     "d": 4.18,
+     "s": [
+      [
+       20.82,
+       1.64
+      ],
+      [
+       23.02,
+       1.99
+      ]
+     ]
+    },
+    {
+     "t": 25.75,
+     "d": 5.39,
+     "s": [
+      [
+       25.75,
+       3.62
+      ],
+      [
+       29.92,
+       1.22
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So Bill fills each corner with goods.",
+     "It looks clever, for one hour."
+    ],
+    [
+     "New goods come while the crew still moves the old shelves.",
+     "Now they have no place, and Abby must stand and wait."
+    ],
+    [
+     "In the code, this is an allocation stall.",
+     "The door is open, but the thread stops."
+    ],
+    [
+     "Bill takes his boxes away.",
+     "The crew has room, and Abby walks."
+    ],
+    [
+     "The stickers also cost a little: each note is larger.",
+     "Is this the best crew?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.05,
+   "sha": "40daca50ec",
+   "take": "1244204:1797451057",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.25,
+     "s": [
+      [
+       0.5,
+       2.63
+      ],
+      [
+       3.88,
+       1.87
+      ]
+     ]
+    },
+    {
+     "t": 6.5,
+     "d": 4.1,
+     "s": [
+      [
+       6.5,
+       4.1
+      ]
+     ]
+    },
+    {
+     "t": 11.35,
+     "d": 6.35,
+     "s": [
+      [
+       11.35,
+       2.88
+      ],
+      [
+       14.78,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 18.45,
+     "d": 7.19,
+     "s": [
+      [
+       18.45,
+       2.64
+      ],
+      [
+       21.65,
+       3.99
+      ]
+     ]
+    },
+    {
+     "t": 26.39,
+     "d": 3.36,
+     "s": [
+      [
+       26.39,
+       1.75
+      ],
+      [
+       28.69,
+       1.06
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Bill has a friend with a list of the best crews.",
+     "But that list is from another shop."
+    ],
+    [
+     "So he tries five crews here, with the same customers and the same goods."
+    ],
+    [
+     "Three of them close the door again and again.",
+     "With the crew that we know, the door is almost always open."
+    ],
+    [
+     "But the same crew also serves the fewest customers.",
+     "In the code, that is throughput: the work done in one second."
+    ],
+    [
+     "So no crew wins everything.",
+     "How does Bill choose?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.07,
+   "sha": "f4344466d2",
+   "take": "1132844:1797451067",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.33,
+     "s": [
+      [
+       0.5,
+       3.4
+      ],
+      [
+       4.85,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 8.58,
+     "d": 4.87,
+     "s": [
+      [
+       8.58,
+       3.17
+      ],
+      [
+       12.3,
+       1.15
+      ]
+     ]
+    },
+    {
+     "t": 14.2,
+     "d": 6.54,
+     "s": [
+      [
+       14.2,
+       3.0
+      ],
+      [
+       17.96,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 21.49,
+     "d": 4.7,
+     "s": [
+      [
+       21.49,
+       2.82
+      ],
+      [
+       25.06,
+       1.12
+      ]
+     ]
+    },
+    {
+     "t": 26.94,
+     "d": 2.83,
+     "s": [
+      [
+       26.94,
+       2.83
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Bill asks one question: what can I not lose?",
+     "For Abby, it is the bus, so the door must stay open."
+    ],
+    [
+     "A shop that works at night, with no customer, can close its door.",
+     "Nobody waits there."
+    ],
+    [
+     "For his small shop in the village, he never named a crew.",
+     "So one slow worker came, and no one told him."
+    ],
+    [
+     "In the code, the JVM chooses when you do not.",
+     "So write the flag."
+    ],
+    [
+     "One question is open: how many goods come in at all?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.6,
+   "sha": "d0b00d1468",
+   "take": "1171244:1797451078",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.3,
+     "s": [
+      [
+       0.5,
+       2.36
+      ],
+      [
+       3.41,
+       3.39
+      ]
+     ]
+    },
+    {
+     "t": 7.55,
+     "d": 5.29,
+     "s": [
+      [
+       7.55,
+       1.99
+      ],
+      [
+       10.1,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 13.6,
+     "d": 4.4,
+     "s": [
+      [
+       13.6,
+       4.4
+      ]
+     ]
+    },
+    {
+     "t": 18.75,
+     "d": 4.65,
+     "s": [
+      [
+       18.75,
+       1.86
+      ],
+      [
+       21.16,
+       2.23
+      ]
+     ]
+    },
+    {
+     "t": 24.14,
+     "d": 5.16,
+     "s": [
+      [
+       24.14,
+       1.98
+      ],
+      [
+       26.67,
+       2.63
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "For a test, Bill sends the crew home.",
+     "Nobody takes a box away, so he sees each box that came in."
+    ],
+    [
+     "In the code, this is the Epsilon collector.",
+     "It never frees memory, so the heap is a budget."
+    ],
+    [
+     "One simple sum with a map was very expensive, and nobody saw it before."
+    ],
+    [
+     "But do this only in a test.",
+     "A shop with no crew is full at noon."
+    ],
+    [
+     "Abby is on the bus, with the milk.",
+     "Which crew works in your program, and did you choose it?"
+    ]
+   ]
+  }
+ ]
+}

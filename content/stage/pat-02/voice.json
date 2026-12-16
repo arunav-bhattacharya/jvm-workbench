@@ -1,0 +1,477 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 28.66,
+   "sha": "f0a007530f",
+   "take": "1109804:1797451405",
+   "match": 0.964,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.47,
+     "s": [
+      [
+       0.5,
+       1.93
+      ],
+      [
+       2.98,
+       2.99
+      ]
+     ]
+    },
+    {
+     "t": 6.72,
+     "d": 4.67,
+     "s": [
+      [
+       6.72,
+       1.63
+      ],
+      [
+       8.89,
+       2.49
+      ]
+     ]
+    },
+    {
+     "t": 12.13,
+     "d": 3.64,
+     "s": [
+      [
+       12.13,
+       3.64
+      ]
+     ]
+    },
+    {
+     "t": 16.53,
+     "d": 5.16,
+     "s": [
+      [
+       16.53,
+       5.16
+      ]
+     ]
+    },
+    {
+     "t": 22.44,
+     "d": 4.93,
+     "s": [
+      [
+       22.44,
+       2.43
+      ],
+      [
+       25.62,
+       1.74
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A thief walks along the river at night.",
+     "Toni lives on a boat there, so she comes to your shop."
+    ],
+    [
+     "She knows no names of locks.",
+     "She says: a lock for my boat door, please."
+    ],
+    [
+     "Cedric turns to the wall, and he picks one that is good against water."
+    ],
+    [
+     "In the code, Cedric is a factory: a method that makes an object, and that can choose its class."
+    ],
+    [
+     "In the J D K, list of gave two classes.",
+     "But who tells Cedric what to pick?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.1,
+   "sha": "ab0425e22d",
+   "take": "1251884:1797451416",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.02,
+     "s": [
+      [
+       0.5,
+       0.78
+      ],
+      [
+       2.03,
+       4.5
+      ]
+     ]
+    },
+    {
+     "t": 7.27,
+     "d": 3.43,
+     "s": [
+      [
+       7.27,
+       3.43
+      ]
+     ]
+    },
+    {
+     "t": 11.45,
+     "d": 7.12,
+     "s": [
+      [
+       11.45,
+       3.66
+      ],
+      [
+       15.66,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 19.33,
+     "d": 5.78,
+     "s": [
+      [
+       19.33,
+       2.51
+      ],
+      [
+       22.38,
+       2.72
+      ]
+     ]
+    },
+    {
+     "t": 25.86,
+     "d": 4.94,
+     "s": [
+      [
+       25.86,
+       2.67
+      ],
+      [
+       29.08,
+       1.72
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You do.",
+     "In the morning, you tell him which lock to give, and Toni asks as before."
+    ],
+    [
+     "For a test of the shop, you say: take the one of paper."
+    ],
+    [
+     "The old book has a full new locksmith for each kind of lock.",
+     "That works, and it costs a class each time."
+    ],
+    [
+     "In the code, one function is sufficient.",
+     "You pass in the constructor, and the shop calls it."
+    ],
+    [
+     "The paper lock stays on the wall after the test.",
+     "That is a bad place for it."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.79,
+   "sha": "8e6db1c575",
+   "take": "1140524:1797451426",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.84,
+     "s": [
+      [
+       0.5,
+       4.84
+      ]
+     ]
+    },
+    {
+     "t": 6.09,
+     "d": 6.03,
+     "s": [
+      [
+       6.09,
+       2.97
+      ],
+      [
+       9.61,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 12.87,
+     "d": 4.48,
+     "s": [
+      [
+       12.87,
+       1.52
+      ],
+      [
+       15.14,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 18.1,
+     "d": 6.09,
+     "s": [
+      [
+       18.1,
+       3.14
+      ],
+      [
+       21.79,
+       2.4
+      ]
+     ]
+    },
+    {
+     "t": 24.94,
+     "d": 4.54,
+     "s": [
+      [
+       24.94,
+       1.31
+      ],
+      [
+       26.8,
+       2.68
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your helper writes a rule for the wall: for each order that we do not know, take the last one."
+    ],
+    [
+     "Then comes a new kind of order, for a boat gate.",
+     "Nobody knows it, so Toni gets the paper lock."
+    ],
+    [
+     "No alarm, no message.",
+     "At night, the gate of her boat is open."
+    ],
+    [
+     "In the code, the rule is the default of a switch.",
+     "Without it, the build stops at the new case."
+    ],
+    [
+     "So you remove the rule.",
+     "And what does Cedric do with an order that makes no sense?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.7,
+   "sha": "7654289ed4",
+   "take": "1209644:1797451437",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.55,
+     "s": [
+      [
+       0.5,
+       3.03
+      ],
+      [
+       4.08,
+       1.97
+      ]
+     ]
+    },
+    {
+     "t": 6.8,
+     "d": 3.98,
+     "s": [
+      [
+       6.8,
+       3.98
+      ]
+     ]
+    },
+    {
+     "t": 11.53,
+     "d": 5.14,
+     "s": [
+      [
+       11.53,
+       5.14
+      ]
+     ]
+    },
+    {
+     "t": 17.42,
+     "d": 5.86,
+     "s": [
+      [
+       17.42,
+       2.58
+      ],
+      [
+       20.55,
+       2.74
+      ]
+     ]
+    },
+    {
+     "t": 24.04,
+     "d": 5.36,
+     "s": [
+      [
+       24.04,
+       2.35
+      ],
+      [
+       27.14,
+       2.26
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Toni wants the lock on her boat by a fixed hour.",
+     "She writes: Friday, twenty-three."
+    ],
+    [
+     "Before, Cedric shouted at such a form, and the work of the full shop stopped."
+    ],
+    [
+     "Now he gives one of three answers: yes, no such day, or not at this hour."
+    ],
+    [
+     "In the code, the answer is a sealed result.",
+     "The compiler makes sure that the caller looks at each type."
+    ],
+    [
+     "She writes a better hour, and the lock comes.",
+     "But the key in the bag is from a different maker."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.57,
+   "sha": "36887c9621",
+   "take": "1194284:1797451448",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.36,
+     "s": [
+      [
+       0.5,
+       4.38
+      ],
+      [
+       5.43,
+       1.44
+      ]
+     ]
+    },
+    {
+     "t": 7.61,
+     "d": 5.53,
+     "s": [
+      [
+       7.61,
+       2.4
+      ],
+      [
+       10.76,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 13.89,
+     "d": 4.67,
+     "s": [
+      [
+       13.89,
+       4.67
+      ]
+     ]
+    },
+    {
+     "t": 19.31,
+     "d": 4.57,
+     "s": [
+      [
+       19.31,
+       1.79
+      ],
+      [
+       21.66,
+       2.23
+      ]
+     ]
+    },
+    {
+     "t": 24.63,
+     "d": 5.64,
+     "s": [
+      [
+       24.63,
+       2.5
+      ],
+      [
+       27.68,
+       2.59
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Cedric has two makers, and he picked the lock from one and the key from the other.",
+     "It does not turn."
+    ],
+    [
+     "So he chooses only one time: the maker.",
+     "Then lock and key come out of one box."
+    ],
+    [
+     "In the code, this is an abstract factory: one interface that makes each object of a set."
+    ],
+    [
+     "A new maker costs one line.",
+     "A third thing in the box changes each maker."
+    ],
+    [
+     "The thief comes back, and the boat is closed.",
+     "In your code, which default gives a lock of paper?"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,492 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.65,
+   "sha": "0777f3a75c",
+   "take": "1367084:1797448060",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.67,
+     "s": [
+      [
+       0.5,
+       2.12
+      ],
+      [
+       3.17,
+       4.0
+      ]
+     ]
+    },
+    {
+     "t": 7.92,
+     "d": 6.71,
+     "s": [
+      [
+       7.92,
+       3.96
+      ],
+      [
+       12.43,
+       2.2
+      ]
+     ]
+    },
+    {
+     "t": 15.37,
+     "d": 4.59,
+     "s": [
+      [
+       15.37,
+       4.59
+      ]
+     ]
+    },
+    {
+     "t": 20.71,
+     "d": 3.63,
+     "s": [
+      [
+       20.71,
+       3.63
+      ]
+     ]
+    },
+    {
+     "t": 25.09,
+     "d": 6.26,
+     "s": [
+      [
+       25.09,
+       2.76
+      ],
+      [
+       28.4,
+       2.94
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "At night, a pipe broke in your cellar.",
+     "In the morning, the labels are on the floor, and Oswald sighs."
+    ],
+    [
+     "Upstairs, Celia waits for apples for a birthday pie.",
+     "What can he still do with this crate?"
+    ],
+    [
+     "He can take one thing out and look at it, he can count, and he can empty the crate."
+    ],
+    [
+     "But he must not put anything in, because it can be the wrong kind."
+    ],
+    [
+     "In the code, the lost label is a star.",
+     "It says: one type, and I do not know which."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.99,
+   "sha": "a93dd3b26a",
+   "take": "1336364:1797448072",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.57,
+     "s": [
+      [
+       0.5,
+       2.02
+      ],
+      [
+       3.47,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 6.82,
+     "d": 4.77,
+     "s": [
+      [
+       6.82,
+       2.82
+      ],
+      [
+       10.19,
+       1.4
+      ]
+     ]
+    },
+    {
+     "t": 12.34,
+     "d": 6.36,
+     "s": [
+      [
+       12.34,
+       2.16
+      ],
+      [
+       15.05,
+       3.65
+      ]
+     ]
+    },
+    {
+     "t": 19.45,
+     "d": 6.28,
+     "s": [
+      [
+       19.45,
+       3.6
+      ],
+      [
+       23.6,
+       2.14
+      ]
+     ]
+    },
+    {
+     "t": 26.49,
+     "d": 6.2,
+     "s": [
+      [
+       26.49,
+       3.92
+      ],
+      [
+       30.96,
+       1.72
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Does Oswald know nothing at all?",
+     "He can look at what kind of thing lost the label."
+    ],
+    [
+     "A fruit machine with no label still gives fruit.",
+     "It cannot give a shoe."
+    ],
+    [
+     "A bin with no label is worse.",
+     "It may be for apples or for glass, so you can drop nothing into it."
+    ],
+    [
+     "In the code, the declaration decides what the star allows.",
+     "With a bound, a read gives you the bound."
+    ],
+    [
+     "For a write, the type is Nothing, and no value has that type.",
+     "Oswald finds this too strict."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 34.28,
+   "sha": "4a5beaa86b",
+   "take": "1359404:1797448084",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.09,
+     "s": [
+      [
+       0.5,
+       2.67
+      ],
+      [
+       3.72,
+       4.88
+      ]
+     ]
+    },
+    {
+     "t": 9.34,
+     "d": 4.85,
+     "s": [
+      [
+       9.34,
+       0.7
+      ],
+      [
+       10.79,
+       3.41
+      ]
+     ]
+    },
+    {
+     "t": 14.95,
+     "d": 6.66,
+     "s": [
+      [
+       14.95,
+       4.27
+      ],
+      [
+       19.77,
+       1.84
+      ]
+     ]
+    },
+    {
+     "t": 22.35,
+     "d": 7.96,
+     "s": [
+      [
+       22.35,
+       5.14
+      ],
+      [
+       28.05,
+       2.26
+      ]
+     ]
+    },
+    {
+     "t": 31.06,
+     "d": 1.92,
+     "s": [
+      [
+       31.06,
+       1.92
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He says: no label, so it is for anything.",
+     "And he wants to write that on the crate, as on the drawer with the odd things."
+    ],
+    [
+     "Stop!",
+     "The drawer is made for anything: a hammer, a paper, a stone."
+    ],
+    [
+     "The crate was made for one thing, and Celia still counts on it.",
+     "You only do not know which."
+    ],
+    [
+     "In the code, a mutable list of Any takes each value, and it refuses a list of names.",
+     "A star takes that list, and no value."
+    ],
+    [
+     "So Oswald puts his pen away."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.32,
+   "sha": "1cad6f6f2d",
+   "take": "1221166:1797448095",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.56,
+     "s": [
+      [
+       0.5,
+       2.06
+      ],
+      [
+       3.11,
+       2.96
+      ]
+     ]
+    },
+    {
+     "t": 6.81,
+     "d": 4.5,
+     "s": [
+      [
+       6.81,
+       2.92
+      ],
+      [
+       10.28,
+       1.03
+      ]
+     ]
+    },
+    {
+     "t": 12.06,
+     "d": 4.3,
+     "s": [
+      [
+       12.06,
+       2.68
+      ],
+      [
+       15.29,
+       1.07
+      ]
+     ]
+    },
+    {
+     "t": 17.12,
+     "d": 6.84,
+     "s": [
+      [
+       17.12,
+       2.54
+      ],
+      [
+       20.21,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 24.71,
+     "d": 5.31,
+     "s": [
+      [
+       24.71,
+       3.46
+      ],
+      [
+       28.92,
+       1.1
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Behind the stairs is an old box.",
+     "It never had a label, and the guard does not look up."
+    ],
+    [
+     "Somebody empties it into a good crate, with a hammer in it.",
+     "Nobody hears it."
+    ],
+    [
+     "Celia reaches into the crate for her second apple.",
+     "It is very hard."
+    ],
+    [
+     "In the code, this is a raw type from Java.",
+     "It says: do not check, and a star says: I do not know."
+    ],
+    [
+     "So when a raw list comes to you, give it a star at the door.",
+     "Then the guard wakes up."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.34,
+   "sha": "18f56d3980",
+   "take": "1313324:1797448106",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.35,
+     "s": [
+      [
+       0.5,
+       2.01
+      ],
+      [
+       3.26,
+       2.58
+      ]
+     ]
+    },
+    {
+     "t": 6.6,
+     "d": 4.12,
+     "s": [
+      [
+       6.6,
+       4.12
+      ]
+     ]
+    },
+    {
+     "t": 11.47,
+     "d": 6.54,
+     "s": [
+      [
+       11.47,
+       2.88
+      ],
+      [
+       14.9,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 18.75,
+     "d": 7.2,
+     "s": [
+      [
+       18.75,
+       3.42
+      ],
+      [
+       22.73,
+       3.23
+      ]
+     ]
+    },
+    {
+     "t": 26.7,
+     "d": 5.34,
+     "s": [
+      [
+       26.7,
+       2.74
+      ],
+      [
+       30.0,
+       2.04
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Celia still needs apples.",
+     "May she trust a crate after one look at the top?"
+    ],
+    [
+     "Not in this cellar, because one apple on top says nothing about the rest."
+    ],
+    [
+     "So Oswald takes out each thing, one by one.",
+     "Apple, good, hammer, away, apple, good."
+    ],
+    [
+     "In the code, check the list with a star, and then check each element.",
+     "A cast of the full list only warns, and fails later."
+    ],
+    [
+     "The pie is warm, and there is no metal in it.",
+     "Which list in your code lost its label?"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,588 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.8,
+   "sha": "74b671ac30",
+   "take": "1194284:1797445602",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.44,
+     "s": [
+      [
+       0.5,
+       3.63
+      ],
+      [
+       4.68,
+       2.26
+      ]
+     ]
+    },
+    {
+     "t": 7.69,
+     "d": 5.9,
+     "s": [
+      [
+       7.69,
+       1.47
+      ],
+      [
+       9.72,
+       3.88
+      ]
+     ]
+    },
+    {
+     "t": 14.34,
+     "d": 6.14,
+     "s": [
+      [
+       14.34,
+       3.85
+      ],
+      [
+       18.74,
+       1.74
+      ]
+     ]
+    },
+    {
+     "t": 21.23,
+     "d": 3.92,
+     "s": [
+      [
+       21.23,
+       2.31
+      ],
+      [
+       24.1,
+       1.05
+      ]
+     ]
+    },
+    {
+     "t": 25.9,
+     "d": 3.6,
+     "s": [
+      [
+       25.9,
+       1.9
+      ],
+      [
+       28.35,
+       1.15
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "In your ice show, Bonnie falls each evening in the same number.",
+     "If she falls tonight, the tour ends."
+    ],
+    [
+     "The show works from one book.",
+     "Trevor gets each page just before a skater uses it, and he can change it."
+    ],
+    [
+     "In the code, Trevor is a Java agent, and a page is a class.",
+     "He starts before your main method."
+    ],
+    [
+     "Some pages were in use before he came.",
+     "He did not see them."
+    ],
+    [
+     "And Bonnie's page is one of them.",
+     "She is on the ice now."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.43,
+   "sha": "35b8c0cf2d",
+   "take": "1159726:1797445615",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.62,
+     "s": [
+      [
+       0.5,
+       2.58
+      ],
+      [
+       3.83,
+       2.29
+      ]
+     ]
+    },
+    {
+     "t": 6.87,
+     "d": 6.53,
+     "s": [
+      [
+       6.87,
+       3.64
+      ],
+      [
+       11.07,
+       2.33
+      ]
+     ]
+    },
+    {
+     "t": 14.15,
+     "d": 6.38,
+     "s": [
+      [
+       14.15,
+       4.52
+      ],
+      [
+       19.22,
+       1.31
+      ]
+     ]
+    },
+    {
+     "t": 21.28,
+     "d": 4.53,
+     "s": [
+      [
+       21.28,
+       1.33
+      ],
+      [
+       23.16,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 26.56,
+     "d": 2.57,
+     "s": [
+      [
+       26.56,
+       2.57
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Trevor wants to know how long her number takes.",
+     "So he puts a new text over the old one."
+    ],
+    [
+     "Bonnie is in the middle of it, and she ends it in the old way.",
+     "The next time, she skates the new text."
+    ],
+    [
+     "In the code, the object points to its class, and the class has a new body now.",
+     "Nobody starts again."
+    ],
+    [
+     "The first time comes back.",
+     "It is one number, and it does not explain the fall."
+    ],
+    [
+     "He needs more, so he writes a full new page."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.27,
+   "sha": "4f8346b844",
+   "take": "1167404:1797445628",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.32,
+     "s": [
+      [
+       0.5,
+       2.34
+      ],
+      [
+       3.39,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 7.57,
+     "d": 5.77,
+     "s": [
+      [
+       7.57,
+       2.71
+      ],
+      [
+       10.84,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 14.09,
+     "d": 6.46,
+     "s": [
+      [
+       14.09,
+       3.2
+      ],
+      [
+       18.05,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 21.31,
+     "d": 2.64,
+     "s": [
+      [
+       21.31,
+       2.64
+      ]
+     ]
+    },
+    {
+     "t": 24.7,
+     "d": 4.27,
+     "s": [
+      [
+       24.7,
+       2.05
+      ],
+      [
+       27.5,
+       1.47
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The page has a place for each turn of Bonnie.",
+     "Trevor pushes it in, and the book does not close any more."
+    ],
+    [
+     "Each skater knows her place by the number of the page.",
+     "One page more, and all stand on the wrong spot."
+    ],
+    [
+     "In the code, each object has a fixed place for each field.",
+     "So a loaded class accepts new bodies only."
+    ],
+    [
+     "He takes the page out, and the show goes on."
+    ],
+    [
+     "His own notes go into his own notebook.",
+     "But he hears a voice behind him."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.07,
+   "sha": "9e176e1445",
+   "take": "1248044:1797445642",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.58,
+     "s": [
+      [
+       0.5,
+       1.77
+      ],
+      [
+       2.82,
+       3.26
+      ]
+     ]
+    },
+    {
+     "t": 6.83,
+     "d": 4.76,
+     "s": [
+      [
+       6.83,
+       1.7
+      ],
+      [
+       9.09,
+       2.5
+      ]
+     ]
+    },
+    {
+     "t": 12.34,
+     "d": 7.09,
+     "s": [
+      [
+       12.34,
+       2.85
+      ],
+      [
+       15.74,
+       3.69
+      ]
+     ]
+    },
+    {
+     "t": 20.18,
+     "d": 4.91,
+     "s": [
+      [
+       20.18,
+       4.91
+      ]
+     ]
+    },
+    {
+     "t": 25.84,
+     "d": 4.92,
+     "s": [
+      [
+       25.84,
+       0.98
+      ],
+      [
+       27.77,
+       2.99
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the manager of the hall.",
+     "Trevor was late tonight, and he came in through the back door."
+    ],
+    [
+     "Today she only warns him.",
+     "One day, she says, this door is closed."
+    ],
+    [
+     "In the code, a late agent is a dynamic load.",
+     "A future J D K refuses it, and nobody knows the version yet."
+    ],
+    [
+     "So for your production system, let the agent come through the front door, with the flag at the start."
+    ],
+    [
+     "He promises it.",
+     "Then he has one good idea, and it needs only two lines."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.83,
+   "sha": "3a0aa34e03",
+   "take": "1255724:1797445656",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.41,
+     "s": [
+      [
+       0.5,
+       3.72
+      ],
+      [
+       4.77,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 8.66,
+     "d": 5.38,
+     "s": [
+      [
+       8.66,
+       2.48
+      ],
+      [
+       11.7,
+       2.35
+      ]
+     ]
+    },
+    {
+     "t": 14.79,
+     "d": 6.69,
+     "s": [
+      [
+       14.79,
+       2.48
+      ],
+      [
+       17.83,
+       3.65
+      ]
+     ]
+    },
+    {
+     "t": 22.23,
+     "d": 3.66,
+     "s": [
+      [
+       22.23,
+       3.66
+      ]
+     ]
+    },
+    {
+     "t": 26.64,
+     "d": 4.89,
+     "s": [
+      [
+       26.64,
+       1.19
+      ],
+      [
+       28.58,
+       2.95
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Over the first word of each turn he writes: count one.",
+     "Over the last word he writes: look at the clock."
+    ],
+    [
+     "Nobody stands next to Bonnie and counts.",
+     "The count is in her own text now."
+    ],
+    [
+     "In the code, that is advice from Byte Buddy.",
+     "It copies your lines into the method, and does not call you."
+    ],
+    [
+     "So the lines can use only things that Bonnie can reach from the ice."
+    ],
+    [
+     "The music starts.",
+     "The guard at the ice counts too, with his fingers."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.11,
+   "sha": "33475400d5",
+   "take": "1209644:1797445669",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.37,
+     "s": [
+      [
+       0.5,
+       1.79
+      ],
+      [
+       2.84,
+       3.03
+      ]
+     ]
+    },
+    {
+     "t": 6.62,
+     "d": 5.65,
+     "s": [
+      [
+       6.62,
+       1.43
+      ],
+      [
+       8.79,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 13.02,
+     "d": 7.03,
+     "s": [
+      [
+       13.02,
+       3.69
+      ],
+      [
+       17.26,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 20.8,
+     "d": 4.97,
+     "s": [
+      [
+       20.8,
+       1.67
+      ],
+      [
+       23.01,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 26.52,
+     "d": 4.3,
+     "s": [
+      [
+       26.52,
+       4.3
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The guard sees Bonnie go in.",
+     "He counts one, because he stands at the door."
+    ],
+    [
+     "The book counts four.",
+     "She does three turns more inside, and the last one is in no plan."
+    ],
+    [
+     "In the code, a proxy that forwards does not see a call on this.",
+     "An agent sees each call, but it is slow at first."
+    ],
+    [
+     "Bonnie leaves the last turn out.",
+     "She jumps, she lands, and the hall stands up."
+    ],
+    [
+     "What do you want to measure in your own service, with no restart and no new field?"
+    ]
+   ]
+  }
+ ]
+}

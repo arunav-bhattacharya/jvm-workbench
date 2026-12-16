@@ -814,7 +814,7 @@
       ]
      },
      {
-      "say": "The first factory has ten lines. If all the customers call at once, it stops answering.",
+      "say": "The first factory has ten lines. If all the customers call together, it stops answering.",
       "mark": [
        "fac"
       ],

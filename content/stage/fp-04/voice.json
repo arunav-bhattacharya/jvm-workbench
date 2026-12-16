@@ -1,0 +1,386 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.24,
+   "sha": "680c1864d1",
+   "take": "1186604:1797447116",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.2,
+     "s": [
+      [
+       0.5,
+       3.82
+      ],
+      [
+       4.87,
+       1.83
+      ]
+     ]
+    },
+    {
+     "t": 7.45,
+     "d": 2.8,
+     "s": [
+      [
+       7.45,
+       2.8
+      ]
+     ]
+    },
+    {
+     "t": 10.99,
+     "d": 6.64,
+     "s": [
+      [
+       10.99,
+       1.74
+      ],
+      [
+       13.48,
+       4.16
+      ]
+     ]
+    },
+    {
+     "t": 18.39,
+     "d": 5.33,
+     "s": [
+      [
+       18.39,
+       1.89
+      ],
+      [
+       20.83,
+       2.89
+      ]
+     ]
+    },
+    {
+     "t": 24.47,
+     "d": 5.48,
+     "s": [
+      [
+       24.47,
+       2.83
+      ],
+      [
+       28.05,
+       1.9
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is evening in your gold camp, and all stones lie on one tray.",
+     "The largest gold one gets a prize."
+    ],
+    [
+     "Pearl walks along the tray, and does four jobs at once."
+    ],
+    [
+     "One of them is the largest stone.",
+     "But she takes the first stone as her start, and that one is grey."
+    ],
+    [
+     "Russ found the large gold one.",
+     "He takes his hat off, and that is never good."
+    ],
+    [
+     "In the code, each line of the loop can change each result.",
+     "So give each job its own walk."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 28.39,
+   "sha": "d1f2b4cabc",
+   "take": "1125164:1797447125",
+   "match": 0.981,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.04,
+     "s": [
+      [
+       0.5,
+       3.44
+      ],
+      [
+       4.49,
+       1.06
+      ]
+     ]
+    },
+    {
+     "t": 6.29,
+     "d": 5.97,
+     "s": [
+      [
+       6.29,
+       2.7
+      ],
+      [
+       9.55,
+       2.72
+      ]
+     ]
+    },
+    {
+     "t": 13.02,
+     "d": 2.85,
+     "s": [
+      [
+       13.02,
+       2.85
+      ]
+     ]
+    },
+    {
+     "t": 16.62,
+     "d": 8.53,
+     "s": [
+      [
+       16.62,
+       3.64
+      ],
+      [
+       20.8,
+       4.34
+      ]
+     ]
+    },
+    {
+     "t": 25.89,
+     "d": 1.2,
+     "s": [
+      [
+       25.89,
+       1.2
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On her first walk, she takes only the gold to a second tray.",
+     "That is a filter."
+    ],
+    [
+     "On the next walk, she reads the weight of each one.",
+     "That is a map: each stone becomes a number."
+    ],
+    [
+     "The first tray is still the same, so she can walk again."
+    ],
+    [
+     "In the code, some walks stop early, when the answer is clear.",
+     "With an empty tray, max by or null gives null and no exception."
+    ],
+    [
+     "Now for the weight of it all."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.38,
+   "sha": "c55f009bee",
+   "take": "1198124:1797447135",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.0,
+     "s": [
+      [
+       0.5,
+       3.47
+      ],
+      [
+       4.72,
+       1.79
+      ]
+     ]
+    },
+    {
+     "t": 7.25,
+     "d": 4.81,
+     "s": [
+      [
+       7.25,
+       2.63
+      ],
+      [
+       10.43,
+       1.64
+      ]
+     ]
+    },
+    {
+     "t": 12.82,
+     "d": 2.64,
+     "s": [
+      [
+       12.82,
+       2.64
+      ]
+     ]
+    },
+    {
+     "t": 16.21,
+     "d": 6.98,
+     "s": [
+      [
+       16.21,
+       4.14
+      ],
+      [
+       20.9,
+       2.29
+      ]
+     ]
+    },
+    {
+     "t": 23.94,
+     "d": 6.14,
+     "s": [
+      [
+       23.94,
+       4.16
+      ],
+      [
+       28.85,
+       1.23
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On her scale stands a jar from yesterday, with two hundred grams.",
+     "So she does not start at zero."
+    ],
+    [
+     "She puts one stone in, and takes the next one.",
+     "A grey stone adds nothing."
+    ],
+    [
+     "At the end of the tray, the number on the scale is the answer."
+    ],
+    [
+     "In the code, this is fold: a start value, and one step for each element.",
+     "Its brother reduce has no start value."
+    ],
+    [
+     "On a day with no stones, reduce throws an exception, and fold says two hundred.",
+     "But whose stones are they?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.51,
+   "sha": "136d1a0c3e",
+   "take": "1263404:1797447145",
+   "match": 0.965,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.44,
+     "s": [
+      [
+       0.5,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 4.69,
+     "d": 5.86,
+     "s": [
+      [
+       4.69,
+       1.06
+      ],
+      [
+       6.51,
+       4.05
+      ]
+     ]
+    },
+    {
+     "t": 11.3,
+     "d": 7.32,
+     "s": [
+      [
+       11.3,
+       3.48
+      ],
+      [
+       15.33,
+       3.28
+      ]
+     ]
+    },
+    {
+     "t": 19.37,
+     "d": 5.64,
+     "s": [
+      [
+       19.37,
+       2.37
+      ],
+      [
+       22.29,
+       2.71
+      ]
+     ]
+    },
+    {
+     "t": 25.75,
+     "d": 5.45,
+     "s": [
+      [
+       25.75,
+       2.86
+      ],
+      [
+       29.56,
+       1.64
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Pearl has a drawer for each person, with place for one stone."
+    ],
+    [
+     "Russ had two.",
+     "The second goes in, the first falls out, and nobody hears it on the grass."
+    ],
+    [
+     "In the code, associate by keeps one element for each key.",
+     "Group by keeps a list, and all stones stay."
+    ],
+    [
+     "So the large gold stone is in the drawer of Russ.",
+     "He gets the prize, and his hat is on again."
+    ],
+    [
+     "In your code, which loop has more than one job?",
+     "Look at its start values first."
+    ]
+   ]
+  }
+ ]
+}

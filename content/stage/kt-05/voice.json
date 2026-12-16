@@ -1,0 +1,568 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 35.62,
+   "sha": "bd384b0c51",
+   "take": "1474604:1797450543",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.03,
+     "s": [
+      [
+       0.5,
+       4.87
+      ],
+      [
+       6.12,
+       1.41
+      ]
+     ]
+    },
+    {
+     "t": 8.28,
+     "d": 7.39,
+     "s": [
+      [
+       8.28,
+       2.79
+      ],
+      [
+       11.61,
+       4.06
+      ]
+     ]
+    },
+    {
+     "t": 16.42,
+     "d": 4.95,
+     "s": [
+      [
+       16.42,
+       1.53
+      ],
+      [
+       18.5,
+       2.87
+      ]
+     ]
+    },
+    {
+     "t": 22.12,
+     "d": 7.41,
+     "s": [
+      [
+       22.12,
+       4.37
+      ],
+      [
+       27.04,
+       2.49
+      ]
+     ]
+    },
+    {
+     "t": 30.28,
+     "d": 4.04,
+     "s": [
+      [
+       30.28,
+       4.04
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "At sunrise, the guests on your balloon field want to fly before the wind comes.",
+     "But is gas in the bottle?"
+    ],
+    [
+     "Lester looks, and closes the cap.",
+     "Wanda, the pilot, gets a closed bottle, and opens it again."
+    ],
+    [
+     "So Lester gets a stamp.",
+     "Wanda reads it on the outside, and goes on."
+    ],
+    [
+     "In the code, Wanda is the compiler, and it does not read the body of your function.",
+     "The stamp is a contract: not null."
+    ],
+    [
+     "Can a stamp also promise what you do, and how many times?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.48,
+   "sha": "5611a8f088",
+   "take": "1240364:1797450555",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.78,
+     "s": [
+      [
+       0.5,
+       0.88
+      ],
+      [
+       2.13,
+       5.14
+      ]
+     ]
+    },
+    {
+     "t": 8.03,
+     "d": 5.64,
+     "s": [
+      [
+       8.03,
+       3.36
+      ],
+      [
+       11.94,
+       1.73
+      ]
+     ]
+    },
+    {
+     "t": 14.42,
+     "d": 7.11,
+     "s": [
+      [
+       14.42,
+       2.93
+      ],
+      [
+       17.9,
+       3.63
+      ]
+     ]
+    },
+    {
+     "t": 22.28,
+     "d": 4.47,
+     "s": [
+      [
+       22.28,
+       4.47
+      ]
+     ]
+    },
+    {
+     "t": 27.5,
+     "d": 2.68,
+     "s": [
+      [
+       27.5,
+       2.68
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It can.",
+     "Wanda must light the fire, and the order card says: one time, now, in this place."
+    ],
+    [
+     "Zero times, and the balloon stays on the grass.",
+     "Two times, and the guests smell it."
+    ],
+    [
+     "In the code, you give a value to a val in a block.",
+     "The compiler permits it only if the block runs exactly one time."
+    ],
+    [
+     "The contract calls in place says so, and then the val has its value after the block."
+    ],
+    [
+     "All of this is good, as long as Lester is awake."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.42,
+   "sha": "1dec58aeb0",
+   "take": "1255724:1797450566",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.1,
+     "s": [
+      [
+       0.5,
+       2.02
+      ],
+      [
+       3.07,
+       2.53
+      ]
+     ]
+    },
+    {
+     "t": 6.35,
+     "d": 5.62,
+     "s": [
+      [
+       6.35,
+       2.6
+      ],
+      [
+       9.5,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 12.72,
+     "d": 7.36,
+     "s": [
+      [
+       12.72,
+       3.33
+      ],
+      [
+       16.8,
+       3.28
+      ]
+     ]
+    },
+    {
+     "t": 20.83,
+     "d": 7.02,
+     "s": [
+      [
+       20.83,
+       2.79
+      ],
+      [
+       24.17,
+       3.68
+      ]
+     ]
+    },
+    {
+     "t": 28.6,
+     "d": 2.52,
+     "s": [
+      [
+       28.6,
+       2.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One morning, he had no coffee.",
+     "He stamps all the bottles, and he looks at none."
+    ],
+    [
+     "Wanda reads the stamp, and takes the bottle.",
+     "Over the trees, the fire goes out."
+    ],
+    [
+     "She comes down in a field of cabbages, and she is not hurt.",
+     "But the mistake was on your field, and not there."
+    ],
+    [
+     "In the code, nobody compares the contract with the body.",
+     "The compiler writes a cast, and the cast fails in a different place."
+    ],
+    [
+     "From then on, you want each check in a book."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.2,
+   "sha": "15cfc1b617",
+   "take": "1209644:1797450577",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.07,
+     "s": [
+      [
+       0.5,
+       4.73
+      ],
+      [
+       5.78,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 9.32,
+     "d": 4.65,
+     "s": [
+      [
+       9.32,
+       2.37
+      ],
+      [
+       12.24,
+       1.72
+      ]
+     ]
+    },
+    {
+     "t": 14.71,
+     "d": 6.93,
+     "s": [
+      [
+       14.71,
+       2.41
+      ],
+      [
+       17.67,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 22.4,
+     "d": 3.71,
+     "s": [
+      [
+       22.4,
+       3.71
+      ]
+     ]
+    },
+    {
+     "t": 26.86,
+     "d": 2.05,
+     "s": [
+      [
+       26.86,
+       2.04
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "At first, Lester gives the book to Wanda, and Wanda gives it to the next one.",
+     "Each one carries it, also with no line to write."
+    ],
+    [
+     "So the book gets one place for the shift.",
+     "Who needs it takes it from there."
+    ],
+    [
+     "In the code, this is a context parameter.",
+     "You write it in front of the function, and the compiler passes it at each call."
+    ],
+    [
+     "Without a book, the work does not start: the build stops."
+    ],
+    [
+     "And what if two books lie on the field?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.86,
+   "sha": "a015c6c0a6",
+   "take": "1201964:1797450588",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.58,
+     "s": [
+      [
+       0.5,
+       1.96
+      ],
+      [
+       3.01,
+       2.07
+      ]
+     ]
+    },
+    {
+     "t": 5.83,
+     "d": 4.8,
+     "s": [
+      [
+       5.83,
+       3.32
+      ],
+      [
+       9.71,
+       0.93
+      ]
+     ]
+    },
+    {
+     "t": 11.39,
+     "d": 7.5,
+     "s": [
+      [
+       11.39,
+       4.13
+      ],
+      [
+       16.07,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 19.63,
+     "d": 6.38,
+     "s": [
+      [
+       19.63,
+       3.73
+      ],
+      [
+       23.91,
+       2.1
+      ]
+     ]
+    },
+    {
+     "t": 26.77,
+     "d": 2.79,
+     "s": [
+      [
+       26.77,
+       2.79
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Then Lester takes the nearest one.",
+     "He writes in the book on his own table."
+    ],
+    [
+     "But with two books on the same table, he stops and asks you.",
+     "He is right."
+    ],
+    [
+     "In the code, the compiler looks for a type, and never for a name.",
+     "Two of one type at one level are an error."
+    ],
+    [
+     "So do not use a plain string there, because any text fits.",
+     "Make a small class, such as shift."
+    ],
+    [
+     "The shift is also the thing that gets lost on the way."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 29.52,
+   "sha": "41f4c7dcf2",
+   "take": "1129004:1797450598",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.27,
+     "s": [
+      [
+       0.5,
+       2.37
+      ],
+      [
+       3.42,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 7.52,
+     "d": 6.75,
+     "s": [
+      [
+       7.52,
+       4.73
+      ],
+      [
+       12.8,
+       1.47
+      ]
+     ]
+    },
+    {
+     "t": 15.01,
+     "d": 2.56,
+     "s": [
+      [
+       15.01,
+       2.56
+      ]
+     ]
+    },
+    {
+     "t": 18.32,
+     "d": 5.66,
+     "s": [
+      [
+       18.32,
+       1.62
+      ],
+      [
+       20.49,
+       3.49
+      ]
+     ]
+    },
+    {
+     "t": 24.73,
+     "d": 3.49,
+     "s": [
+      [
+       24.73,
+       3.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You open a second field behind the trees.",
+     "The name of the shift is on a board at the gate, and nobody sees it there."
+    ],
+    [
+     "In the code, the board is a thread local, and the second field is a new thread.",
+     "The value is null there."
+    ],
+    [
+     "So the shift goes with the logbook now, to each field."
+    ],
+    [
+     "Then the sun comes up again.",
+     "The stamp is true, and Wanda and the guests fly over the cabbages."
+    ],
+    [
+     "In your code, which function checks a value, and tells nobody?"
+    ]
+   ]
+  }
+ ]
+}

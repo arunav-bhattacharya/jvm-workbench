@@ -1,0 +1,573 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.93,
+   "sha": "f94ff388db",
+   "take": "1259564:1797439002",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.21,
+     "s": [
+      [
+       0.5,
+       2.78
+      ],
+      [
+       3.83,
+       1.88
+      ]
+     ]
+    },
+    {
+     "t": 6.46,
+     "d": 5.01,
+     "s": [
+      [
+       6.46,
+       1.04
+      ],
+      [
+       8.25,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 12.22,
+     "d": 7.45,
+     "s": [
+      [
+       12.22,
+       3.31
+      ],
+      [
+       16.07,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 20.42,
+     "d": 5.85,
+     "s": [
+      [
+       20.42,
+       3.39
+      ],
+      [
+       24.36,
+       1.91
+      ]
+     ]
+    },
+    {
+     "t": 27.01,
+     "d": 3.62,
+     "s": [
+      [
+       27.01,
+       2.29
+      ],
+      [
+       29.85,
+       0.78
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is night, and the bell rings in your fire station.",
+     "A kitchen burns at the end of the town."
+    ],
+    [
+     "One thing is ready.",
+     "The engine came from the factory with each hose in its place."
+    ],
+    [
+     "In the code, that is the archive of the J D K.",
+     "The JVM does not look for these classes, and does not parse them."
+    ],
+    [
+     "But Ross must still start the motor, at each alarm.",
+     "That is your static code."
+    ],
+    [
+     "And the coats of the crew lie in a box.",
+     "Who hangs them up?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.91,
+   "sha": "510246b3ab",
+   "take": "1232684:1797439041",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.88,
+     "s": [
+      [
+       0.5,
+       0.89
+      ],
+      [
+       2.14,
+       4.24
+      ]
+     ]
+    },
+    {
+     "t": 7.13,
+     "d": 2.56,
+     "s": [
+      [
+       7.13,
+       2.56
+      ]
+     ]
+    },
+    {
+     "t": 10.44,
+     "d": 8.1,
+     "s": [
+      [
+       10.44,
+       4.74
+      ],
+      [
+       15.73,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 19.29,
+     "d": 5.75,
+     "s": [
+      [
+       19.29,
+       3.22
+      ],
+      [
+       23.06,
+       1.98
+      ]
+     ]
+    },
+    {
+     "t": 25.79,
+     "d": 5.83,
+     "s": [
+      [
+       25.79,
+       1.24
+      ],
+      [
+       27.98,
+       3.63
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Ivy does.",
+     "She calls the crew to a drill, and she hangs up each coat that somebody used."
+    ],
+    [
+     "At the next alarm, nobody looks into a box."
+    ],
+    [
+     "In the code, the drill is a training run, and the hooks are a second archive.",
+     "It is for your own classes, and its name is app C D S."
+    ],
+    [
+     "You changed no code for this.",
+     "You only ran the program one more time."
+    ],
+    [
+     "The crew leaves sooner.",
+     "But in the engine, each one still asks: what do I do first?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.99,
+   "sha": "f6aef30aa3",
+   "take": "1374764:1797439080",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.29,
+     "s": [
+      [
+       0.5,
+       5.29
+      ]
+     ]
+    },
+    {
+     "t": 6.54,
+     "d": 5.94,
+     "s": [
+      [
+       6.54,
+       3.28
+      ],
+      [
+       10.37,
+       2.11
+      ]
+     ]
+    },
+    {
+     "t": 13.23,
+     "d": 7.15,
+     "s": [
+      [
+       13.23,
+       3.27
+      ],
+      [
+       17.04,
+       3.34
+      ]
+     ]
+    },
+    {
+     "t": 21.13,
+     "d": 4.47,
+     "s": [
+      [
+       21.13,
+       4.47
+      ]
+     ]
+    },
+    {
+     "t": 26.35,
+     "d": 6.34,
+     "s": [
+      [
+       26.35,
+       1.63
+      ],
+      [
+       28.73,
+       3.96
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So Ivy takes notes in the drill: who goes where, and who hands what to whom."
+    ],
+    [
+     "When the crew is in bed, she makes one plan from her notes.",
+     "At the next alarm, it hangs on the wall."
+    ],
+    [
+     "In the code, the plan is the A O T cache.",
+     "It keeps classes that are already linked, and the lambdas too."
+    ],
+    [
+     "The drill, the notes, the alarm: that is training, assembly and production."
+    ],
+    [
+     "The engine arrives early.",
+     "And then the crew stands in front of the fire, and no water comes."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.22,
+   "sha": "eaef0bfc9e",
+   "take": "1221166:1797439107",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.04,
+     "s": [
+      [
+       0.5,
+       3.01
+      ],
+      [
+       4.06,
+       1.48
+      ]
+     ]
+    },
+    {
+     "t": 6.29,
+     "d": 7.19,
+     "s": [
+      [
+       6.29,
+       2.12
+      ],
+      [
+       8.96,
+       4.52
+      ]
+     ]
+    },
+    {
+     "t": 14.23,
+     "d": 5.84,
+     "s": [
+      [
+       14.23,
+       5.84
+      ]
+     ]
+    },
+    {
+     "t": 20.81,
+     "d": 4.2,
+     "s": [
+      [
+       20.81,
+       4.2
+      ]
+     ]
+    },
+    {
+     "t": 25.76,
+     "d": 4.16,
+     "s": [
+      [
+       25.76,
+       1.79
+      ],
+      [
+       28.3,
+       1.62
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "In the drill, they sat down in the engine, and got out again.",
+     "Nobody opened the water."
+    ],
+    [
+     "The plan knows only what the drill did.",
+     "In the code, this is a training with a start and a stop, and no request."
+    ],
+    [
+     "So the next drill has real hoses and real water, in an old house outside the town."
+    ],
+    [
+     "In your service, use a test system for it, and not the real database."
+    ],
+    [
+     "Now the plan has all of it.",
+     "Then the town closes a bridge."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.36,
+   "sha": "e8b973e67b",
+   "take": "1317164:1797439134",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.14,
+     "s": [
+      [
+       0.5,
+       1.89
+      ],
+      [
+       2.94,
+       2.71
+      ]
+     ]
+    },
+    {
+     "t": 6.39,
+     "d": 5.57,
+     "s": [
+      [
+       6.39,
+       1.75
+      ],
+      [
+       8.69,
+       3.26
+      ]
+     ]
+    },
+    {
+     "t": 12.71,
+     "d": 4.22,
+     "s": [
+      [
+       12.71,
+       4.22
+      ]
+     ]
+    },
+    {
+     "t": 17.68,
+     "d": 7.72,
+     "s": [
+      [
+       17.68,
+       2.5
+      ],
+      [
+       20.73,
+       4.67
+      ]
+     ]
+    },
+    {
+     "t": 26.15,
+     "d": 5.9,
+     "s": [
+      [
+       26.15,
+       3.27
+      ],
+      [
+       29.97,
+       2.08
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The town prints a new street plan.",
+     "It has the same size and the same date on its cover."
+    ],
+    [
+     "Ivy looks at the cover only.",
+     "She sees no difference, and the old plan stays on the wall."
+    ],
+    [
+     "So Ross drives to the closed bridge, with the lamp on, very fast."
+    ],
+    [
+     "In the code, the street plan is your jar.",
+     "The JVM compares its size and its time, and then it runs your old code."
+    ],
+    [
+     "With a different cover, the JVM refuses the cache.",
+     "That is slow, but it is correct."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.02,
+   "sha": "45947618b9",
+   "take": "1186604:1797439162",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.92,
+     "s": [
+      [
+       0.5,
+       2.66
+      ],
+      [
+       3.91,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 7.17,
+     "d": 8.4,
+     "s": [
+      [
+       7.17,
+       2.41
+      ],
+      [
+       10.14,
+       5.43
+      ]
+     ]
+    },
+    {
+     "t": 16.32,
+     "d": 4.48,
+     "s": [
+      [
+       16.32,
+       4.48
+      ]
+     ]
+    },
+    {
+     "t": 21.55,
+     "d": 4.89,
+     "s": [
+      [
+       21.55,
+       1.25
+      ],
+      [
+       23.56,
+       2.89
+      ]
+     ]
+    },
+    {
+     "t": 27.19,
+     "d": 2.52,
+     "s": [
+      [
+       27.19,
+       2.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "From now on, each new street plan gets a new drill.",
+     "Then the next town wants to copy your plan."
+    ],
+    [
+     "Their engine is different, and no line fits.",
+     "In the code, a cache needs the same J D K, the same collector and the same class path."
+    ],
+    [
+     "So Ivy starts the engine one time with each new plan, before it goes on the wall."
+    ],
+    [
+     "The bell rings again.",
+     "This time, the water comes before the fire reaches the roof."
+    ],
+    [
+     "Which start in your build proves that your cache fits?"
+    ]
+   ]
+  }
+ ]
+}

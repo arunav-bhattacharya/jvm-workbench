@@ -1,0 +1,474 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.71,
+   "sha": "9628a5936d",
+   "take": "1205804:1797447873",
+   "match": 0.972,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.83,
+     "s": [
+      [
+       0.5,
+       4.09
+      ],
+      [
+       5.14,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 8.08,
+     "d": 6.88,
+     "s": [
+      [
+       8.08,
+       1.8
+      ],
+      [
+       10.43,
+       4.53
+      ]
+     ]
+    },
+    {
+     "t": 15.71,
+     "d": 6.78,
+     "s": [
+      [
+       15.71,
+       2.73
+      ],
+      [
+       19.38,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 23.23,
+     "d": 6.17,
+     "s": [
+      [
+       23.23,
+       4.26
+      ],
+      [
+       28.04,
+       1.37
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Dudley cooks apple sauce for a school, and it must be sweet at noon.",
+     "Hope throws the old apples away."
+    ],
+    [
+     "She asks for a box for apples.",
+     "The yard has only a box for all fruit, and that is better: it takes her apples too."
+    ],
+    [
+     "So may each box take the place of each box?",
+     "A boy tries it, and drops a lemon into the sauce pot."
+    ],
+    [
+     "In the code, a bin of fruit passes as a bin of apples, and not the other way.",
+     "You write in before T."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 34.09,
+   "sha": "353f219a26",
+   "take": "1317164:1797447885",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.98,
+     "s": [
+      [
+       0.5,
+       2.92
+      ],
+      [
+       4.17,
+       2.31
+      ]
+     ]
+    },
+    {
+     "t": 7.23,
+     "d": 6.04,
+     "s": [
+      [
+       7.23,
+       1.85
+      ],
+      [
+       10.04,
+       3.24
+      ]
+     ]
+    },
+    {
+     "t": 14.03,
+     "d": 6.93,
+     "s": [
+      [
+       14.03,
+       2.04
+      ],
+      [
+       16.61,
+       4.35
+      ]
+     ]
+    },
+    {
+     "t": 21.71,
+     "d": 7.97,
+     "s": [
+      [
+       21.71,
+       2.53
+      ],
+      [
+       24.79,
+       4.89
+      ]
+     ]
+    },
+    {
+     "t": 30.43,
+     "d": 2.35,
+     "s": [
+      [
+       30.43,
+       2.35
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Dudley empties the pot, and starts again.",
+     "Now he wants the light apples first."
+    ],
+    [
+     "Must he buy scales for apples?",
+     "The old ones say fruit, and they take two apples in."
+    ],
+    [
+     "After lunch, they weigh lemons.",
+     "The scales do not change, because they only take, and they never give a fruit back."
+    ],
+    [
+     "In the code, this is a comparator of fruit.",
+     "It is a Java interface, with no in on it, so you write the in at the use."
+    ],
+    [
+     "What if a thing takes and gives?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.27,
+   "sha": "2f914c79dd",
+   "take": "1274924:1797447896",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.29,
+     "s": [
+      [
+       0.5,
+       1.07
+      ],
+      [
+       2.32,
+       3.47
+      ]
+     ]
+    },
+    {
+     "t": 6.54,
+     "d": 5.17,
+     "s": [
+      [
+       6.54,
+       2.09
+      ],
+      [
+       9.18,
+       2.53
+      ]
+     ]
+    },
+    {
+     "t": 12.46,
+     "d": 4.56,
+     "s": [
+      [
+       12.46,
+       1.44
+      ],
+      [
+       14.46,
+       2.57
+      ]
+     ]
+    },
+    {
+     "t": 17.78,
+     "d": 8.02,
+     "s": [
+      [
+       17.78,
+       4.65
+      ],
+      [
+       22.98,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 26.55,
+     "d": 4.42,
+     "s": [
+      [
+       26.55,
+       4.42
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Hope does the two.",
+     "You give her an apple, and she gives you a card with the price."
+    ],
+    [
+     "You looked for somebody who does apples.",
+     "She does each fruit, so she is right."
+    ],
+    [
+     "You wanted any paper back.",
+     "She gives a price card, and that is also right."
+    ],
+    [
+     "In the code, a function type has in on its parameter, and out on its result.",
+     "A function of fruit passes as a function of apples."
+    ],
+    [
+     "Somebody who does only apples is wrong for fruit: you will bring him a lemon."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.15,
+   "sha": "ec0534908a",
+   "take": "1248044:1797447907",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.17,
+     "s": [
+      [
+       0.5,
+       2.03
+      ],
+      [
+       3.08,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 7.42,
+     "d": 6.36,
+     "s": [
+      [
+       7.42,
+       2.3
+      ],
+      [
+       10.47,
+       3.31
+      ]
+     ]
+    },
+    {
+     "t": 14.53,
+     "d": 6.34,
+     "s": [
+      [
+       14.53,
+       0.95
+      ],
+      [
+       16.23,
+       4.64
+      ]
+     ]
+    },
+    {
+     "t": 21.62,
+     "d": 7.02,
+     "s": [
+      [
+       21.62,
+       3.56
+      ],
+      [
+       25.74,
+       2.91
+      ]
+     ]
+    },
+    {
+     "t": 29.4,
+     "d": 1.46,
+     "s": [
+      [
+       29.4,
+       1.46
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The pot needs one more apple.",
+     "Dudley looks at the box, and cuts a small door at the bottom."
+    ],
+    [
+     "Hope told him that this is her apple box.",
+     "So he puts his hand in, and pulls out half a lemon."
+    ],
+    [
+     "Nobody lied.",
+     "It is an apple box for the hand that puts in, and not for the hand that takes out."
+    ],
+    [
+     "In the code, in is a promise: open top, no door.",
+     "The compiler stops each member that gives a T out."
+    ],
+    [
+     "So where may he take from?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.15,
+   "sha": "1028b6bad6",
+   "take": "1232684:1797447918",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.66,
+     "s": [
+      [
+       0.5,
+       0.8
+      ],
+      [
+       2.05,
+       4.11
+      ]
+     ]
+    },
+    {
+     "t": 6.91,
+     "d": 7.11,
+     "s": [
+      [
+       6.91,
+       4.16
+      ],
+      [
+       11.62,
+       2.4
+      ]
+     ]
+    },
+    {
+     "t": 14.77,
+     "d": 6.29,
+     "s": [
+      [
+       14.77,
+       3.48
+      ],
+      [
+       18.81,
+       2.26
+      ]
+     ]
+    },
+    {
+     "t": 21.81,
+     "d": 2.36,
+     "s": [
+      [
+       21.81,
+       2.36
+      ]
+     ]
+    },
+    {
+     "t": 24.93,
+     "d": 5.93,
+     "s": [
+      [
+       24.93,
+       3.53
+      ],
+      [
+       29.01,
+       1.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "From the crate.",
+     "It gives, and the box takes: look at the hand, and you know the rule."
+    ],
+    [
+     "A thing that gives may be more exact: apples, where you wanted fruit.",
+     "A thing that takes may be wider."
+    ],
+    [
+     "In the code, a producer gets extends, and a consumer gets super.",
+     "In Kotlin, the same two words are out and in."
+    ],
+    [
+     "And if it gives and takes, use the plain T."
+    ],
+    [
+     "At noon, the sauce is sweet, and a small boy asks for more.",
+     "Which parameter of yours only takes?"
+    ]
+   ]
+  }
+ ]
+}

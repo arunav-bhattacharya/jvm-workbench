@@ -1,0 +1,573 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.75,
+   "sha": "0cb5a6b077",
+   "take": "1217324:1797453527",
+   "match": 0.966,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.16,
+     "s": [
+      [
+       0.5,
+       4.42
+      ],
+      [
+       5.47,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 8.41,
+     "d": 4.64,
+     "s": [
+      [
+       8.41,
+       4.64
+      ]
+     ]
+    },
+    {
+     "t": 13.8,
+     "d": 3.3,
+     "s": [
+      [
+       13.8,
+       3.3
+      ]
+     ]
+    },
+    {
+     "t": 17.85,
+     "d": 6.48,
+     "s": [
+      [
+       17.85,
+       2.91
+      ],
+      [
+       21.31,
+       3.02
+      ]
+     ]
+    },
+    {
+     "t": 25.07,
+     "d": 4.38,
+     "s": [
+      [
+       25.07,
+       1.11
+      ],
+      [
+       26.93,
+       2.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Roger forgot the birthday of his wife, and the ferry to her leaves soon.",
+     "He runs into your gift shop at the harbour."
+    ],
+    [
+     "Sandy has two shelves, honey and tea, and she can take each thing when it comes: merge."
+    ],
+    [
+     "Or she takes all the honey first, and then the tea: concat."
+    ],
+    [
+     "Or each basket gets one jar and one box: zip.",
+     "And the window shows the newest of each: combine latest."
+    ],
+    [
+     "Two questions help.",
+     "When does she go to a shelf, and when does a thing come out?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.66,
+   "sha": "829e79d2ab",
+   "take": "1194284:1797453538",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.37,
+     "s": [
+      [
+       0.5,
+       3.64
+      ],
+      [
+       4.69,
+       1.18
+      ]
+     ]
+    },
+    {
+     "t": 6.62,
+     "d": 6.75,
+     "s": [
+      [
+       6.62,
+       3.15
+      ],
+      [
+       10.32,
+       3.05
+      ]
+     ]
+    },
+    {
+     "t": 14.12,
+     "d": 5.86,
+     "s": [
+      [
+       14.12,
+       2.3
+      ],
+      [
+       17.17,
+       2.81
+      ]
+     ]
+    },
+    {
+     "t": 20.73,
+     "d": 4.14,
+     "s": [
+      [
+       20.73,
+       4.14
+      ]
+     ]
+    },
+    {
+     "t": 25.62,
+     "d": 5.74,
+     "s": [
+      [
+       25.62,
+       2.8
+      ],
+      [
+       29.17,
+       2.19
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "For Roger, she selects concat: first the honey, and then the tea.",
+     "It looks tidy."
+    ],
+    [
+     "But the bees work all day, and new jars come and come.",
+     "She never gets to the tea, and the ferry blows its horn."
+    ],
+    [
+     "In the code, the first source has no end.",
+     "So concat never subscribes to the second one."
+    ],
+    [
+     "With merge, she looks at the two shelves at the same time, and the tea comes too."
+    ],
+    [
+     "So use concat only when the first source ends.",
+     "But Roger needs one thing from each shelf."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.15,
+   "sha": "72a4e26ffd",
+   "take": "1194284:1797453549",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.42,
+     "s": [
+      [
+       0.5,
+       1.91
+      ],
+      [
+       2.96,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 7.67,
+     "d": 3.31,
+     "s": [
+      [
+       7.67,
+       3.31
+      ]
+     ]
+    },
+    {
+     "t": 11.73,
+     "d": 4.64,
+     "s": [
+      [
+       11.73,
+       2.39
+      ],
+      [
+       14.67,
+       1.7
+      ]
+     ]
+    },
+    {
+     "t": 17.12,
+     "d": 7.62,
+     "s": [
+      [
+       17.12,
+       2.88
+      ],
+      [
+       20.55,
+       4.2
+      ]
+     ]
+    },
+    {
+     "t": 25.49,
+     "d": 4.35,
+     "s": [
+      [
+       25.49,
+       1.16
+      ],
+      [
+       27.6,
+       2.25
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He wants honey, tea and a card.",
+     "Sandy calls the three stores one after the other, and he looks at the clock."
+    ],
+    [
+     "Each call waits for the call before it, and the three times add up."
+    ],
+    [
+     "So she starts the three calls at the same time.",
+     "The basket is ready with the slowest one."
+    ],
+    [
+     "In the code, this is mono zip.",
+     "It starts all the calls at once, and it gives one result with all the values."
+    ],
+    [
+     "Roger smiles.",
+     "Then one store says: we have no cards."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 34.09,
+   "sha": "3e975dceac",
+   "take": "1305644:1797453561",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.42,
+     "s": [
+      [
+       0.5,
+       3.07
+      ],
+      [
+       4.12,
+       2.8
+      ]
+     ]
+    },
+    {
+     "t": 7.67,
+     "d": 5.41,
+     "s": [
+      [
+       7.67,
+       2.31
+      ],
+      [
+       10.53,
+       2.55
+      ]
+     ]
+    },
+    {
+     "t": 13.83,
+     "d": 6.33,
+     "s": [
+      [
+       13.83,
+       3.53
+      ],
+      [
+       17.91,
+       2.25
+      ]
+     ]
+    },
+    {
+     "t": 20.91,
+     "d": 7.24,
+     "s": [
+      [
+       20.91,
+       2.51
+      ],
+      [
+       23.97,
+       4.19
+      ]
+     ]
+    },
+    {
+     "t": 28.91,
+     "d": 3.88,
+     "s": [
+      [
+       28.91,
+       2.36
+      ],
+      [
+       31.81,
+       0.97
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "That is no failure, only an empty answer.",
+     "And the full basket is gone, with no word."
+    ],
+    [
+     "Roger stands in front of an empty table.",
+     "He asks what went wrong, and nobody can tell him."
+    ],
+    [
+     "In the code, one empty source makes the zip complete empty.",
+     "It also cancels the other calls."
+    ],
+    [
+     "So decide what empty means before you zip.",
+     "No card can be a plain white card, or it can be an error with a name."
+    ],
+    [
+     "With a white card, the basket is back.",
+     "What does it cost?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.4,
+   "sha": "be54975045",
+   "take": "1309484:1797453572",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.57,
+     "s": [
+      [
+       0.5,
+       4.57
+      ]
+     ]
+    },
+    {
+     "t": 5.82,
+     "d": 6.16,
+     "s": [
+      [
+       5.82,
+       3.28
+      ],
+      [
+       9.65,
+       2.33
+      ]
+     ]
+    },
+    {
+     "t": 12.73,
+     "d": 7.08,
+     "s": [
+      [
+       12.73,
+       4.11
+      ],
+      [
+       17.59,
+       2.22
+      ]
+     ]
+    },
+    {
+     "t": 20.56,
+     "d": 4.59,
+     "s": [
+      [
+       20.56,
+       4.59
+      ]
+     ]
+    },
+    {
+     "t": 25.91,
+     "d": 6.19,
+     "s": [
+      [
+       25.91,
+       4.4
+      ],
+      [
+       31.05,
+       1.04
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A board shows it: the weight of the basket times the price for one kilogram."
+    ],
+    [
+     "Roger takes more honey, and you change the price of the day.",
+     "The board must follow each change."
+    ],
+    [
+     "With zip, it waits for a pair: the second weight with the second price.",
+     "So Roger reads an old number."
+    ],
+    [
+     "With combine latest, each new value goes out with the newest value of the other side."
+    ],
+    [
+     "It shows nothing until each side has one value, so give it a first price.",
+     "Then a jar falls."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.79,
+   "sha": "8df40f374a",
+   "take": "1205804:1797453583",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.19,
+     "s": [
+      [
+       0.5,
+       1.7
+      ],
+      [
+       2.75,
+       3.94
+      ]
+     ]
+    },
+    {
+     "t": 7.44,
+     "d": 4.18,
+     "s": [
+      [
+       7.44,
+       4.18
+      ]
+     ]
+    },
+    {
+     "t": 12.37,
+     "d": 6.24,
+     "s": [
+      [
+       12.37,
+       3.49
+      ],
+      [
+       16.41,
+       2.2
+      ]
+     ]
+    },
+    {
+     "t": 19.36,
+     "d": 3.28,
+     "s": [
+      [
+       19.36,
+       3.28
+      ]
+     ]
+    },
+    {
+     "t": 23.39,
+     "d": 6.1,
+     "s": [
+      [
+       23.39,
+       3.55
+      ],
+      [
+       27.49,
+       2.0
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Honey runs over the floor.",
+     "In the code, the first error ends the zip and cancels the other calls."
+    ],
+    [
+     "For one gift, that is correct: a basket with no honey is no basket."
+    ],
+    [
+     "But a hotel wants many baskets, and the good ones still have a use.",
+     "For that, use the form with delay error."
+    ],
+    [
+     "Then each source completes first, and the error comes at the end."
+    ],
+    [
+     "Sandy takes a new jar, and Roger is on the ferry with his basket.",
+     "In your code, which source can be empty?"
+    ]
+   ]
+  }
+ ]
+}

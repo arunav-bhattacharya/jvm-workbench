@@ -1266,7 +1266,7 @@
      },
      {
       "say": "In the code, Norman has a future, and Opal is the coroutine behind it. With `scope.future`, his cancel goes down to each call.",
-      "voice": "In the code, Norman has a future, and Opal is the coroutine behind it. With scope dot future, his cancel goes down to each call.",
+      "voice": "In the code, Norman has a future, and Opal is the coroutine behind it. With future on the scope, his cancel goes down to each call.",
       "mark": [
        "opal"
       ]

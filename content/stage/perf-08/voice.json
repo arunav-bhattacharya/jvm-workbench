@@ -1,0 +1,689 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.43,
+   "sha": "2f8654c7b5",
+   "take": "1117484:1797453134",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.49,
+     "s": [
+      [
+       0.5,
+       4.49
+      ],
+      [
+       5.54,
+       1.46
+      ]
+     ]
+    },
+    {
+     "t": 7.74,
+     "d": 5.99,
+     "s": [
+      [
+       7.74,
+       2.89
+      ],
+      [
+       11.38,
+       2.35
+      ]
+     ]
+    },
+    {
+     "t": 14.48,
+     "d": 4.92,
+     "s": [
+      [
+       14.48,
+       2.18
+      ],
+      [
+       17.21,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 20.15,
+     "d": 5.3,
+     "s": [
+      [
+       20.15,
+       2.46
+      ],
+      [
+       23.16,
+       2.29
+      ]
+     ]
+    },
+    {
+     "t": 26.2,
+     "d": 2.93,
+     "s": [
+      [
+       26.2,
+       1.87
+      ],
+      [
+       28.62,
+       0.51
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "No pancake comes out this morning, and the room is full of hungry children.",
+     "All people stand still."
+    ],
+    [
+     "You want to send them home, and open again in an hour.",
+     "Then the same thing comes back tomorrow."
+    ],
+    [
+     "So first, you take a photo through the door.",
+     "It shows each person at one moment."
+    ],
+    [
+     "In the code, the photo is a thread dump.",
+     "The service stops only for the blink of an eye."
+    ],
+    [
+     "On the photo, two cooks look busy.",
+     "Are they?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.84,
+   "sha": "08d1ec81a8",
+   "take": "1359404:1797453146",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.39,
+     "s": [
+      [
+       0.5,
+       3.14
+      ],
+      [
+       4.19,
+       3.71
+      ]
+     ]
+    },
+    {
+     "t": 8.64,
+     "d": 5.6,
+     "s": [
+      [
+       8.64,
+       2.27
+      ],
+      [
+       11.66,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 15.0,
+     "d": 4.68,
+     "s": [
+      [
+       15.0,
+       2.52
+      ],
+      [
+       18.07,
+       1.61
+      ]
+     ]
+    },
+    {
+     "t": 20.43,
+     "d": 7.17,
+     "s": [
+      [
+       20.43,
+       2.98
+      ],
+      [
+       23.96,
+       3.65
+      ]
+     ]
+    },
+    {
+     "t": 28.35,
+     "d": 4.19,
+     "s": [
+      [
+       28.35,
+       2.79
+      ],
+      [
+       31.7,
+       0.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "At the stove, a boy stirs a pot that nobody ordered.",
+     "Hal stands with the order book, and looks awake too."
+    ],
+    [
+     "A photo cannot show who moves.",
+     "So you take a second one, and compare."
+    ],
+    [
+     "The boy's spoon is in a new place.",
+     "Hal did not move a finger."
+    ],
+    [
+     "In the code, both threads say that they can run.",
+     "The first burns a processor, and the second waits for the network."
+    ],
+    [
+     "The boy is a waste, but he stops nobody.",
+     "Who does?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.68,
+   "sha": "a320da24dc",
+   "take": "1155884:1797453157",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.92,
+     "s": [
+      [
+       0.5,
+       3.86
+      ],
+      [
+       4.91,
+       1.51
+      ]
+     ]
+    },
+    {
+     "t": 7.17,
+     "d": 3.94,
+     "s": [
+      [
+       7.17,
+       1.68
+      ],
+      [
+       9.4,
+       1.71
+      ]
+     ]
+    },
+    {
+     "t": 11.86,
+     "d": 5.97,
+     "s": [
+      [
+       11.86,
+       2.92
+      ],
+      [
+       15.32,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 18.58,
+     "d": 4.53,
+     "s": [
+      [
+       18.58,
+       0.45
+      ],
+      [
+       19.78,
+       3.33
+      ]
+     ]
+    },
+    {
+     "t": 23.86,
+     "d": 5.52,
+     "s": [
+      [
+       23.86,
+       1.35
+      ],
+      [
+       25.96,
+       3.42
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Four waiters stand in a line, and they are the first that you see.",
+     "You nearly shout at them."
+    ],
+    [
+     "But ask them what they want.",
+     "All four want the same book."
+    ],
+    [
+     "In the code, the book is a lock with an address.",
+     "Search the dump for the one thread that has it."
+    ],
+    [
+     "It is Hal.",
+     "He took the book, and then he asked the van for milk."
+    ],
+    [
+     "The van does not answer.",
+     "So one man waits for the milk, and the full house waits for him."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.75,
+   "sha": "36f95a4426",
+   "take": "1140524:1797453167",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.1,
+     "s": [
+      [
+       0.5,
+       2.28
+      ],
+      [
+       3.33,
+       2.27
+      ]
+     ]
+    },
+    {
+     "t": 6.35,
+     "d": 5.96,
+     "s": [
+      [
+       6.35,
+       2.08
+      ],
+      [
+       9.18,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 13.06,
+     "d": 5.98,
+     "s": [
+      [
+       13.06,
+       3.17
+      ],
+      [
+       16.78,
+       2.26
+      ]
+     ]
+    },
+    {
+     "t": 19.79,
+     "d": 5.65,
+     "s": [
+      [
+       19.79,
+       2.62
+      ],
+      [
+       22.96,
+       2.48
+      ]
+     ]
+    },
+    {
+     "t": 26.19,
+     "d": 4.26,
+     "s": [
+      [
+       26.19,
+       1.21
+      ],
+      [
+       28.15,
+       2.3
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Hal puts the book back on its table.",
+     "He asks for the milk with empty hands."
+    ],
+    [
+     "The van is as slow as before.",
+     "But now only Hal waits for it, and the waiters write."
+    ],
+    [
+     "In the code, the slow call goes out of the lock.",
+     "Only the short step with the result stays in."
+    ],
+    [
+     "And he does not wait for the van until the evening.",
+     "After two seconds, he takes the milk of yesterday."
+    ],
+    [
+     "The first plates come out.",
+     "Then two boys at the table start to shout."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.56,
+   "sha": "6a8d7ad408",
+   "take": "1240364:1797453179",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.35,
+     "s": [
+      [
+       0.5,
+       2.63
+      ],
+      [
+       3.68,
+       3.17
+      ]
+     ]
+    },
+    {
+     "t": 7.6,
+     "d": 5.06,
+     "s": [
+      [
+       7.6,
+       2.64
+      ],
+      [
+       10.79,
+       1.87
+      ]
+     ]
+    },
+    {
+     "t": 13.41,
+     "d": 5.78,
+     "s": [
+      [
+       13.41,
+       2.01
+      ],
+      [
+       15.96,
+       3.22
+      ]
+     ]
+    },
+    {
+     "t": 19.94,
+     "d": 6.85,
+     "s": [
+      [
+       19.94,
+       3.78
+      ],
+      [
+       24.47,
+       2.32
+      ]
+     ]
+    },
+    {
+     "t": 27.53,
+     "d": 2.72,
+     "s": [
+      [
+       27.53,
+       2.72
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The first boy has the syrup, and wants the fork.",
+     "The second one has the fork, and wants the syrup."
+    ],
+    [
+     "No photo helps here, and no patience.",
+     "They can sit there until they are old."
+    ],
+    [
+     "In the code, this is a deadlock.",
+     "The JVM finds the circle for you, at the end of the dump."
+    ],
+    [
+     "Nellie makes a rule: first the syrup, then the fork, for each child.",
+     "Then the second boy waits with empty hands."
+    ],
+    [
+     "How do you know who is stuck, and who only rests?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.67,
+   "sha": "220d859cee",
+   "take": "1217324:1797453190",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.13,
+     "s": [
+      [
+       0.5,
+       4.13
+      ]
+     ]
+    },
+    {
+     "t": 5.38,
+     "d": 6.87,
+     "s": [
+      [
+       5.38,
+       2.78
+      ],
+      [
+       8.71,
+       3.54
+      ]
+     ]
+    },
+    {
+     "t": 13.0,
+     "d": 5.77,
+     "s": [
+      [
+       13.0,
+       2.65
+      ],
+      [
+       16.21,
+       2.57
+      ]
+     ]
+    },
+    {
+     "t": 19.52,
+     "d": 5.72,
+     "s": [
+      [
+       19.52,
+       2.44
+      ],
+      [
+       22.51,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 25.99,
+     "d": 3.38,
+     "s": [
+      [
+       25.99,
+       3.38
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You take three photos, some seconds apart, and put them side by side."
+    ],
+    [
+     "Same place and no work: stuck.",
+     "New work each time: hot, as the boy with the pot."
+    ],
+    [
+     "A girl sits next to the door, with nothing to do.",
+     "Do not wake her, she waits for the next order."
+    ],
+    [
+     "In the code, look for a line of your own.",
+     "No code of yours means no work of yours."
+    ],
+    [
+     "Only the garden is left, and it is not on any photo."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 26.74,
+   "sha": "af209b046a",
+   "take": "1036844:1797453199",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.5,
+     "s": [
+      [
+       0.5,
+       3.31
+      ],
+      [
+       4.36,
+       1.63
+      ]
+     ]
+    },
+    {
+     "t": 6.75,
+     "d": 3.55,
+     "s": [
+      [
+       6.75,
+       3.55
+      ]
+     ]
+    },
+    {
+     "t": 11.05,
+     "d": 6.05,
+     "s": [
+      [
+       11.05,
+       2.26
+      ],
+      [
+       13.86,
+       3.24
+      ]
+     ]
+    },
+    {
+     "t": 17.85,
+     "d": 4.4,
+     "s": [
+      [
+       17.85,
+       2.48
+      ],
+      [
+       20.88,
+       1.37
+      ]
+     ]
+    },
+    {
+     "t": 23.0,
+     "d": 2.44,
+     "s": [
+      [
+       23.0,
+       2.44
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Through the back door you see the garden, and it is full.",
+     "You cannot read so many faces."
+    ],
+    [
+     "So you only count them: how many stand at which door?"
+    ],
+    [
+     "In the code, these are virtual threads.",
+     "The usual dump does not show them, and a second command does."
+    ],
+    [
+     "Hal opens that door, and the plates go out.",
+     "Nobody went home today."
+    ],
+    [
+     "Do you take the photo before the restart, or after it?"
+    ]
+   ]
+  }
+ ]
+}

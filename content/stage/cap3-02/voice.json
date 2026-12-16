@@ -1,0 +1,664 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.07,
+   "sha": "ec6e38ae38",
+   "take": "1282604:1797441870",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.63,
+     "s": [
+      [
+       0.5,
+       1.75
+      ],
+      [
+       2.8,
+       3.33
+      ]
+     ]
+    },
+    {
+     "t": 6.88,
+     "d": 6.42,
+     "s": [
+      [
+       6.88,
+       2.79
+      ],
+      [
+       10.22,
+       3.08
+      ]
+     ]
+    },
+    {
+     "t": 14.05,
+     "d": 6.89,
+     "s": [
+      [
+       14.05,
+       3.15
+      ],
+      [
+       17.95,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 21.7,
+     "d": 7.22,
+     "s": [
+      [
+       21.7,
+       5.19
+      ],
+      [
+       27.43,
+       1.48
+      ]
+     ]
+    },
+    {
+     "t": 29.66,
+     "d": 2.1,
+     "s": [
+      [
+       29.66,
+       2.1
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A storm comes over the mountain.",
+     "Flo has sheep on the hill, and Bernard speaks from your watch tower."
+    ],
+    [
+     "The people wrote on a list what they want to hear.",
+     "Some wrote storm, and Flo wrote bad weather."
+    ],
+    [
+     "Bernard looks only for the exact word storm.",
+     "So Flo hears nothing, and nothing tells him."
+    ],
+    [
+     "Now he reads the list for storm, then for bad weather, and then for all news.",
+     "In the code, he is the bus."
+    ],
+    [
+     "And who can stand on a list with a narrow word?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.96,
+   "sha": "c8cdf367f5",
+   "take": "1198124:1797441736",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.72,
+     "s": [
+      [
+       0.5,
+       2.51
+      ],
+      [
+       3.56,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 6.97,
+     "d": 6.55,
+     "s": [
+      [
+       6.97,
+       2.31
+      ],
+      [
+       9.83,
+       3.69
+      ]
+     ]
+    },
+    {
+     "t": 14.27,
+     "d": 5.77,
+     "s": [
+      [
+       14.27,
+       2.78
+      ],
+      [
+       17.8,
+       2.24
+      ]
+     ]
+    },
+    {
+     "t": 20.79,
+     "d": 6.87,
+     "s": [
+      [
+       20.79,
+       2.14
+      ],
+      [
+       23.48,
+       4.18
+      ]
+     ]
+    },
+    {
+     "t": 28.41,
+     "d": 2.25,
+     "s": [
+      [
+       28.41,
+       2.25
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One helper in the village can work with any news.",
+     "Can he write his name under the word storm?"
+    ],
+    [
+     "Yes, because a storm is news too.",
+     "The other way is bad: a man for snow cannot help with a fire."
+    ],
+    [
+     "The old clerk refused him, because the words were different.",
+     "So you write one small word on the list."
+    ],
+    [
+     "In the code, the word is in.",
+     "The type goes only into the handler, so the compiler knows that it is safe."
+    ],
+    [
+     "By the evening, the list is very long."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.09,
+   "sha": "ee800820f0",
+   "take": "1163564:1797441749",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.75,
+     "s": [
+      [
+       0.5,
+       2.49
+      ],
+      [
+       3.74,
+       2.52
+      ]
+     ]
+    },
+    {
+     "t": 7.0,
+     "d": 4.9,
+     "s": [
+      [
+       7.0,
+       4.9
+      ]
+     ]
+    },
+    {
+     "t": 12.65,
+     "d": 6.0,
+     "s": [
+      [
+       12.65,
+       2.38
+      ],
+      [
+       15.58,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 19.4,
+     "d": 5.97,
+     "s": [
+      [
+       19.4,
+       2.49
+      ],
+      [
+       22.44,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 26.12,
+     "d": 2.67,
+     "s": [
+      [
+       26.12,
+       2.67
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Each walker in the valley signs the list.",
+     "Then he goes home, and his name stays."
+    ],
+    [
+     "So Bernard calls a thousand dead numbers before he gets to Flo, and the storm is near."
+    ],
+    [
+     "Now each walker gets a ticket with his line on it.",
+     "At the bus stop he gives it back, and his name goes."
+    ],
+    [
+     "In the code, subscribe returns that ticket.",
+     "The object that signs on keeps it, and closes it."
+    ],
+    [
+     "Bernard starts to call, and one telephone is dead."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 28.57,
+   "sha": "bb9610c9e4",
+   "take": "1148204:1797441763",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.65,
+     "s": [
+      [
+       0.5,
+       2.35
+      ],
+      [
+       3.4,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 6.9,
+     "d": 4.72,
+     "s": [
+      [
+       6.9,
+       1.69
+      ],
+      [
+       9.14,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 12.37,
+     "d": 3.7,
+     "s": [
+      [
+       12.37,
+       3.7
+      ]
+     ]
+    },
+    {
+     "t": 16.81,
+     "d": 6.87,
+     "s": [
+      [
+       16.81,
+       3.08
+      ],
+      [
+       20.44,
+       3.24
+      ]
+     ]
+    },
+    {
+     "t": 24.43,
+     "d": 2.84,
+     "s": [
+      [
+       24.43,
+       2.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The first man on the list does not answer.",
+     "The old Bernard throws down the telephone and goes home."
+    ],
+    [
+     "Flo is the next on the list.",
+     "She sits in the sun, and nobody told her."
+    ],
+    [
+     "The new Bernard writes the problem into a book, and he calls the next name."
+    ],
+    [
+     "In the code, put the try in the loop, around one handler.",
+     "And write each error down, or you see only silence."
+    ],
+    [
+     "The next man wants to leave the list, in the middle of the call."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.78,
+   "sha": "b65c3d313c",
+   "take": "1129004:1797441775",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.09,
+     "s": [
+      [
+       0.5,
+       1.69
+      ],
+      [
+       2.74,
+       3.85
+      ]
+     ]
+    },
+    {
+     "t": 7.34,
+     "d": 5.35,
+     "s": [
+      [
+       7.34,
+       1.97
+      ],
+      [
+       9.86,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 13.44,
+     "d": 4.22,
+     "s": [
+      [
+       13.44,
+       4.22
+      ]
+     ]
+    },
+    {
+     "t": 18.41,
+     "d": 7.02,
+     "s": [
+      [
+       18.41,
+       2.92
+      ],
+      [
+       21.88,
+       3.55
+      ]
+     ]
+    },
+    {
+     "t": 26.18,
+     "d": 2.3,
+     "s": [
+      [
+       26.18,
+       2.3
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He says: take my name off.",
+     "Bernard wipes it off, and now he does not know where he was."
+    ],
+    [
+     "So each change makes a new sheet.",
+     "The call goes on with the old one, down to the last name."
+    ],
+    [
+     "The man can still get this one call, because he was on the old sheet."
+    ],
+    [
+     "In the code, this is a copy on write array list.",
+     "People read it thousands of times, and change it a few times."
+    ],
+    [
+     "Then the same news comes to the tower two times."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.33,
+   "sha": "340a0c53ca",
+   "take": "1198124:1797441797",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.86,
+     "s": [
+      [
+       0.5,
+       2.43
+      ],
+      [
+       3.48,
+       1.88
+      ]
+     ]
+    },
+    {
+     "t": 6.11,
+     "d": 6.11,
+     "s": [
+      [
+       6.11,
+       2.22
+      ],
+      [
+       8.88,
+       3.34
+      ]
+     ]
+    },
+    {
+     "t": 12.97,
+     "d": 6.65,
+     "s": [
+      [
+       12.97,
+       1.73
+      ],
+      [
+       15.25,
+       4.37
+      ]
+     ]
+    },
+    {
+     "t": 20.37,
+     "d": 5.33,
+     "s": [
+      [
+       20.37,
+       3.31
+      ],
+      [
+       24.22,
+       1.47
+      ]
+     ]
+    },
+    {
+     "t": 26.45,
+     "d": 2.59,
+     "s": [
+      [
+       26.45,
+       2.59
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Two walkers bring the same news about the storm.",
+     "Nobody wants two calls for it."
+    ],
+    [
+     "So a guard sits at the door of the tower.",
+     "He knows the news already, and he sends the second walker away."
+    ],
+    [
+     "Another man counts the walkers.",
+     "If he sits outside, he counts two, and if he sits inside, he counts one."
+    ],
+    [
+     "In the code, these people are the links of a chain around the delivery.",
+     "The first link is the outer one."
+    ],
+    [
+     "The calls go out, but today they need so much time."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 31.66,
+   "sha": "09b734ab31",
+   "take": "1248044:1797441890",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.15,
+     "s": [
+      [
+       0.5,
+       3.48
+      ],
+      [
+       4.53,
+       2.12
+      ]
+     ]
+    },
+    {
+     "t": 7.4,
+     "d": 6.17,
+     "s": [
+      [
+       7.4,
+       2.21
+      ],
+      [
+       10.15,
+       3.41
+      ]
+     ]
+    },
+    {
+     "t": 14.32,
+     "d": 6.47,
+     "s": [
+      [
+       14.32,
+       3.49
+      ],
+      [
+       18.35,
+       2.43
+      ]
+     ]
+    },
+    {
+     "t": 21.53,
+     "d": 5.48,
+     "s": [
+      [
+       21.53,
+       1.73
+      ],
+      [
+       23.81,
+       3.2
+      ]
+     ]
+    },
+    {
+     "t": 27.76,
+     "d": 2.6,
+     "s": [
+      [
+       27.76,
+       2.6
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One clock at the door tells the time for all calls together.",
+     "It does not say who is slow."
+    ],
+    [
+     "So you put a clock at each telephone.",
+     "One call is short, and one man tells a long story."
+    ],
+    [
+     "In the code, the clock is a wrapper around one handler.",
+     "Work for each event goes into the chain."
+    ],
+    [
+     "Flo got her call in time.",
+     "Her sheep are in the barn, and the rain comes down on the roof."
+    ],
+    [
+     "In your code, who hears nothing, with no error?"
+    ]
+   ]
+  }
+ ]
+}

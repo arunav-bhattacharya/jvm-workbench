@@ -1,0 +1,555 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.71,
+   "sha": "3ebbb5b49c",
+   "take": "1271084:1797440083",
+   "match": 0.976,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.64,
+     "s": [
+      [
+       0.5,
+       3.19
+      ],
+      [
+       4.24,
+       1.9
+      ]
+     ]
+    },
+    {
+     "t": 6.89,
+     "d": 6.92,
+     "s": [
+      [
+       6.89,
+       3.93
+      ],
+      [
+       11.36,
+       2.44
+      ]
+     ]
+    },
+    {
+     "t": 14.55,
+     "d": 6.1,
+     "s": [
+      [
+       14.55,
+       2.57
+      ],
+      [
+       17.67,
+       2.99
+      ]
+     ]
+    },
+    {
+     "t": 21.41,
+     "d": 6.76,
+     "s": [
+      [
+       21.41,
+       3.67
+      ],
+      [
+       25.63,
+       2.54
+      ]
+     ]
+    },
+    {
+     "t": 28.91,
+     "d": 2.5,
+     "s": [
+      [
+       28.91,
+       2.5
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is payday at noon, and Willa waits for her money.",
+     "Her son has no winter shoes."
+    ],
+    [
+     "You planned the hall on paper: so many people, so long for each one.",
+     "That gives eight counters and eighty chairs."
+    ],
+    [
+     "But each payment takes a little longer than you think.",
+     "The chairs fill up, and Fritz sends people away."
+    ],
+    [
+     "In the code, the counters are threads, and the chairs are the queue.",
+     "The law is right, and your number was a guess."
+    ],
+    [
+     "With eleven counters, nobody stands."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.67,
+   "sha": "aa0f8a0b20",
+   "take": "1332524:1797439987",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.34,
+     "s": [
+      [
+       0.5,
+       3.02
+      ],
+      [
+       4.47,
+       4.37
+      ]
+     ]
+    },
+    {
+     "t": 9.59,
+     "d": 6.19,
+     "s": [
+      [
+       9.59,
+       2.0
+      ],
+      [
+       12.34,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 16.53,
+     "d": 5.03,
+     "s": [
+      [
+       16.53,
+       2.42
+      ],
+      [
+       19.5,
+       2.06
+      ]
+     ]
+    },
+    {
+     "t": 22.31,
+     "d": 7.79,
+     "s": [
+      [
+       22.31,
+       4.45
+      ],
+      [
+       27.31,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 30.85,
+     "d": 1.52,
+     "s": [
+      [
+       30.85,
+       1.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "What does Fritz do when the last chair is taken?",
+     "Chairs for all sounds kind, but then people wait until the night."
+    ],
+    [
+     "He can also help at a counter himself.",
+     "Then nobody stands at the door, and the next people see no one."
+    ],
+    [
+     "So he says it at once: come back later.",
+     "And he makes a mark on the board."
+    ],
+    [
+     "In the code, Fritz is the rejection handler: he counts, then he throws.",
+     "Each counter has a name, so that you find it later."
+    ],
+    [
+     "You will need those names."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.06,
+   "sha": "7c385cdd96",
+   "take": "1225004:1797440000",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.14,
+     "s": [
+      [
+       0.5,
+       1.49
+      ],
+      [
+       2.94,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 6.39,
+     "d": 5.95,
+     "s": [
+      [
+       6.39,
+       1.95
+      ],
+      [
+       8.89,
+       3.45
+      ]
+     ]
+    },
+    {
+     "t": 13.09,
+     "d": 5.89,
+     "s": [
+      [
+       13.09,
+       3.45
+      ],
+      [
+       17.09,
+       1.89
+      ]
+     ]
+    },
+    {
+     "t": 19.73,
+     "d": 5.17,
+     "s": [
+      [
+       19.73,
+       2.41
+      ],
+      [
+       22.69,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 25.65,
+     "d": 6.11,
+     "s": [
+      [
+       25.65,
+       4.0
+      ],
+      [
+       30.4,
+       1.36
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "How much money is in the hall?",
+     "You walk from counter to counter, and you add."
+    ],
+    [
+     "You count the first drawer.",
+     "Behind your back, the last clerk hands some money to the first one."
+    ],
+    [
+     "You counted each drawer well, and still your sum is too small.",
+     "The hall never held that amount."
+    ],
+    [
+     "So you call: hands up, all of you!",
+     "For one moment, no coin moves, and you count."
+    ],
+    [
+     "In the code, take all the account locks, in the order of the ids.",
+     "Then copy the balances."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.06,
+   "sha": "b16b9ac779",
+   "take": "1152044:1797440013",
+   "match": 0.971,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.52,
+     "s": [
+      [
+       0.5,
+       2.92
+      ],
+      [
+       3.97,
+       2.05
+      ]
+     ]
+    },
+    {
+     "t": 6.77,
+     "d": 4.37,
+     "s": [
+      [
+       6.77,
+       4.37
+      ]
+     ]
+    },
+    {
+     "t": 11.89,
+     "d": 3.7,
+     "s": [
+      [
+       11.89,
+       3.7
+      ]
+     ]
+    },
+    {
+     "t": 16.35,
+     "d": 7.26,
+     "s": [
+      [
+       16.35,
+       3.52
+      ],
+      [
+       20.41,
+       3.19
+      ]
+     ]
+    },
+    {
+     "t": 24.36,
+     "d": 3.4,
+     "s": [
+      [
+       24.36,
+       3.4
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "But now each person in the hall asks for the sum.",
+     "Must all hands go up each time?"
+    ],
+    [
+     "No, you count from time to time, and you hang one sheet on the wall."
+    ],
+    [
+     "They see the old sheet or the new one, and never a half of each."
+    ],
+    [
+     "In the code, the sheet is an object that no code can change.",
+     "One write to a volatile field shows it to all threads."
+    ],
+    [
+     "Without the word volatile, a thread can look at an old wall for ever."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.28,
+   "sha": "6da15b1acc",
+   "take": "1324844:1797440027",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.14,
+     "s": [
+      [
+       0.5,
+       4.01
+      ],
+      [
+       5.06,
+       2.58
+      ]
+     ]
+    },
+    {
+     "t": 8.39,
+     "d": 6.54,
+     "s": [
+      [
+       8.39,
+       3.82
+      ],
+      [
+       12.76,
+       2.17
+      ]
+     ]
+    },
+    {
+     "t": 15.68,
+     "d": 6.0,
+     "s": [
+      [
+       15.68,
+       6.0
+      ]
+     ]
+    },
+    {
+     "t": 22.43,
+     "d": 8.55,
+     "s": [
+      [
+       22.43,
+       5.72
+      ],
+      [
+       28.69,
+       2.28
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Closing time comes, and Willa still sits on her chair with her slip.",
+     "Last month, Fritz just turned off the light."
+    ],
+    [
+     "Today he locks the door first, so that nobody new comes in.",
+     "The counters work on until the bell."
+    ],
+    [
+     "After the bell, each person who still waits gets the slip back, and a word: tomorrow."
+    ],
+    [
+     "In the code, call shutdown, wait for the grace time, and only then shutdown now.",
+     "Give back the tasks that did not start."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.08,
+   "sha": "60253b5072",
+   "take": "1205804:1797440040",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.71,
+     "s": [
+      [
+       0.5,
+       3.71
+      ]
+     ]
+    },
+    {
+     "t": 4.96,
+     "d": 5.74,
+     "s": [
+      [
+       4.96,
+       1.82
+      ],
+      [
+       7.34,
+       3.37
+      ]
+     ]
+    },
+    {
+     "t": 11.45,
+     "d": 3.72,
+     "s": [
+      [
+       11.45,
+       3.72
+      ]
+     ]
+    },
+    {
+     "t": 15.92,
+     "d": 6.57,
+     "s": [
+      [
+       15.92,
+       3.01
+      ],
+      [
+       19.48,
+       3.01
+      ]
+     ]
+    },
+    {
+     "t": 23.24,
+     "d": 5.54,
+     "s": [
+      [
+       23.24,
+       2.46
+      ],
+      [
+       26.25,
+       2.53
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One day, only two counters are open, and the hall stands still."
+    ],
+    [
+     "Each clerk waits for a paper.",
+     "The boys with the papers sit on the chairs, and wait for a counter."
+    ],
+    [
+     "You look at the name on a counter, and at the line where the clerk stopped."
+    ],
+    [
+     "In the code, a thread dump shows the same three things.",
+     "A task must not wait for a task of its own pool."
+    ],
+    [
+     "Willa has her money, and the shoes are brown.",
+     "Which pool of yours has a number that nobody measured?"
+    ]
+   ]
+  }
+ ]
+}

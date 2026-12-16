@@ -1,0 +1,608 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.7,
+   "sha": "aa69b83eee",
+   "take": "1236524:1797446419",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.3,
+     "s": [
+      [
+       0.5,
+       3.27
+      ],
+      [
+       4.32,
+       1.48
+      ]
+     ]
+    },
+    {
+     "t": 6.55,
+     "d": 5.9,
+     "s": [
+      [
+       6.55,
+       1.28
+      ],
+      [
+       8.38,
+       4.07
+      ]
+     ]
+    },
+    {
+     "t": 13.2,
+     "d": 5.4,
+     "s": [
+      [
+       13.2,
+       2.23
+      ],
+      [
+       16.18,
+       2.42
+      ]
+     ]
+    },
+    {
+     "t": 19.35,
+     "d": 7.33,
+     "s": [
+      [
+       19.35,
+       4.57
+      ],
+      [
+       24.47,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 27.43,
+     "d": 3.97,
+     "s": [
+      [
+       27.43,
+       2.07
+      ],
+      [
+       30.25,
+       1.15
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The parade starts at eight, and Nigel walks in the first row.",
+     "He still has no coat."
+    ],
+    [
+     "The store sent a form.",
+     "The word ready has a tick, and the box for the number of the coat is empty."
+    ],
+    [
+     "One form has a box for everything.",
+     "So it can say ready and lost at the same time."
+    ],
+    [
+     "You tear it up, and print three small cards: ready, not here, wait.",
+     "Each card has only its own boxes."
+    ],
+    [
+     "In the code, each card is a record.",
+     "But who writes the cards?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.87,
+   "sha": "50fd1765f8",
+   "take": "1159726:1797446434",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.5,
+     "s": [
+      [
+       0.5,
+       3.31
+      ],
+      [
+       4.36,
+       1.63
+      ]
+     ]
+    },
+    {
+     "t": 6.75,
+     "d": 7.06,
+     "s": [
+      [
+       6.75,
+       3.74
+      ],
+      [
+       11.04,
+       2.77
+      ]
+     ]
+    },
+    {
+     "t": 14.55,
+     "d": 4.47,
+     "s": [
+      [
+       14.55,
+       2.41
+      ],
+      [
+       17.52,
+       1.5
+      ]
+     ]
+    },
+    {
+     "t": 19.77,
+     "d": 4.62,
+     "s": [
+      [
+       19.77,
+       2.29
+      ],
+      [
+       22.6,
+       1.78
+      ]
+     ]
+    },
+    {
+     "t": 25.14,
+     "d": 4.43,
+     "s": [
+      [
+       25.14,
+       1.9
+      ],
+      [
+       27.79,
+       1.77
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Yesterday, each helper read the letters again, in front of the rail.",
+     "Each one found a different mistake."
+    ],
+    [
+     "Now all letters fall into one box, and only Mavis opens it.",
+     "She writes a card, or she sends it back with a reason."
+    ],
+    [
+     "She is not angry when a letter is wrong.",
+     "That happens each day."
+    ],
+    [
+     "In the code, this is the edge of your program.",
+     "After it, nobody checks again."
+    ],
+    [
+     "The card for Nigel's coat is good.",
+     "But can he take the hat for free?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.4,
+   "sha": "8a4cb0f4ee",
+   "take": "1167404:1797446447",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.28,
+     "s": [
+      [
+       0.5,
+       3.44
+      ],
+      [
+       4.49,
+       2.29
+      ]
+     ]
+    },
+    {
+     "t": 7.53,
+     "d": 5.26,
+     "s": [
+      [
+       7.53,
+       2.8
+      ],
+      [
+       10.88,
+       1.91
+      ]
+     ]
+    },
+    {
+     "t": 13.54,
+     "d": 4.62,
+     "s": [
+      [
+       13.54,
+       2.73
+      ],
+      [
+       16.82,
+       1.34
+      ]
+     ]
+    },
+    {
+     "t": 18.91,
+     "d": 6.52,
+     "s": [
+      [
+       18.91,
+       1.96
+      ],
+      [
+       21.42,
+       4.01
+      ]
+     ]
+    },
+    {
+     "t": 26.18,
+     "d": 3.92,
+     "s": [
+      [
+       26.18,
+       1.1
+      ],
+      [
+       28.03,
+       2.07
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Before, each costume had its own rules on a paper in the pocket.",
+     "To change one, you went to each pocket."
+    ],
+    [
+     "Now there is one book, and one page for each rule.",
+     "Mavis reads the page for hats."
+    ],
+    [
+     "A new rule for the carnival is only a new page.",
+     "No costume changes."
+    ],
+    [
+     "A new kind of costume costs more.",
+     "In the code, you must then visit each switch, and the compiler shows you where."
+    ],
+    [
+     "The hat is free.",
+     "Nigel points to a coat, and there are two of them."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.7,
+   "sha": "6f4496feb6",
+   "take": "1155884:1797456362",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.09,
+     "s": [
+      [
+       0.5,
+       4.44
+      ],
+      [
+       5.49,
+       1.1
+      ]
+     ]
+    },
+    {
+     "t": 7.34,
+     "d": 4.83,
+     "s": [
+      [
+       7.34,
+       1.4
+      ],
+      [
+       9.49,
+       2.68
+      ]
+     ]
+    },
+    {
+     "t": 12.92,
+     "d": 4.78,
+     "s": [
+      [
+       12.92,
+       1.45
+      ],
+      [
+       15.12,
+       2.58
+      ]
+     ]
+    },
+    {
+     "t": 18.45,
+     "d": 6.52,
+     "s": [
+      [
+       18.45,
+       2.25
+      ],
+      [
+       21.25,
+       3.73
+      ]
+     ]
+    },
+    {
+     "t": 25.73,
+     "d": 4.67,
+     "s": [
+      [
+       25.73,
+       2.03
+      ],
+      [
+       28.31,
+       2.09
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Two red coats hang there: same size, same buttons, same price.",
+     "Are they the same?"
+    ],
+    [
+     "For Nigel, yes.",
+     "He takes any of them, because he looks at the data."
+    ],
+    [
+     "For the rail, no.",
+     "It knows two hooks, and a coat on each."
+    ],
+    [
+     "In the code, that is identity.",
+     "A list of records holds only the way to each object, and not the object."
+    ],
+    [
+     "So never ask for the coat on the left hook.",
+     "Tomorrow, somebody hangs them the other way around."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.31,
+   "sha": "5c47686436",
+   "take": "1328684:1797446479",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.55,
+     "s": [
+      [
+       0.5,
+       2.45
+      ],
+      [
+       3.5,
+       3.54
+      ]
+     ]
+    },
+    {
+     "t": 7.8,
+     "d": 7.96,
+     "s": [
+      [
+       7.8,
+       2.93
+      ],
+      [
+       11.27,
+       4.48
+      ]
+     ]
+    },
+    {
+     "t": 16.51,
+     "d": 3.79,
+     "s": [
+      [
+       16.51,
+       1.97
+      ],
+      [
+       19.02,
+       1.27
+      ]
+     ]
+    },
+    {
+     "t": 21.04,
+     "d": 4.95,
+     "s": [
+      [
+       21.04,
+       1.47
+      ],
+      [
+       23.06,
+       2.93
+      ]
+     ]
+    },
+    {
+     "t": 26.74,
+     "d": 5.27,
+     "s": [
+      [
+       26.74,
+       2.31
+      ],
+      [
+       29.61,
+       2.41
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On the wall hangs a plan for a new rail.",
+     "It needs no hooks, and the coats lie flat in one box."
+    ],
+    [
+     "In the code, that is Project Valhalla.",
+     "An object has no identity there, so the JVM can store only its data."
+    ],
+    [
+     "Nigel cannot wear a plan.",
+     "The carnival is tonight."
+    ],
+    [
+     "But you can get ready for it.",
+     "Who never asks for the hook changes only one word later."
+    ],
+    [
+     "Mavis writes the ticket, and her pen stops.",
+     "Is this the number of the coat, or his phone?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.76,
+   "sha": "9c8d23c444",
+   "take": "1217324:1797457208",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.54,
+     "s": [
+      [
+       0.5,
+       2.72
+      ],
+      [
+       3.97,
+       2.07
+      ]
+     ]
+    },
+    {
+     "t": 6.79,
+     "d": 7.34,
+     "s": [
+      [
+       6.79,
+       3.18
+      ],
+      [
+       10.51,
+       3.61
+      ]
+     ]
+    },
+    {
+     "t": 14.88,
+     "d": 5.62,
+     "s": [
+      [
+       14.88,
+       3.69
+      ],
+      [
+       19.12,
+       1.38
+      ]
+     ]
+    },
+    {
+     "t": 21.24,
+     "d": 6.14,
+     "s": [
+      [
+       21.24,
+       2.12
+      ],
+      [
+       23.92,
+       3.46
+      ]
+     ]
+    },
+    {
+     "t": 28.13,
+     "d": 2.33,
+     "s": [
+      [
+       28.13,
+       2.33
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Two numbers stand on the ticket, and they look the same.",
+     "So Mavis puts a colour on each kind."
+    ],
+    [
+     "In the code, that is a value class of Kotlin.",
+     "The compiler sees the colour, and takes it off when the program runs."
+    ],
+    [
+     "In a list, the label comes back, with a small box around it.",
+     "That is the price."
+    ],
+    [
+     "Nigel puts on his warm coat.",
+     "At eight, he walks in the first row, and the children shout."
+    ],
+    [
+     "Which form of yours has boxes that fight each other?"
+    ]
+   ]
+  }
+ ]
+}

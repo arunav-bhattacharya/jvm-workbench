@@ -1,0 +1,396 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.15,
+   "sha": "78116e6894",
+   "take": "1228844:1797451585",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.51,
+     "s": [
+      [
+       0.5,
+       3.2
+      ],
+      [
+       4.45,
+       2.56
+      ]
+     ]
+    },
+    {
+     "t": 7.76,
+     "d": 6.07,
+     "s": [
+      [
+       7.76,
+       1.34
+      ],
+      [
+       9.86,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 14.58,
+     "d": 6.14,
+     "s": [
+      [
+       14.58,
+       3.18
+      ],
+      [
+       18.31,
+       2.42
+      ]
+     ]
+    },
+    {
+     "t": 21.47,
+     "d": 6.58,
+     "s": [
+      [
+       21.47,
+       2.3
+      ],
+      [
+       24.33,
+       3.73
+      ]
+     ]
+    },
+    {
+     "t": 28.8,
+     "d": 2.05,
+     "s": [
+      [
+       28.8,
+       2.05
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It rains into Harvey's tent, and he wants to go to the town.",
+     "But the taxi office does not speak his language."
+    ],
+    [
+     "Ingrid speaks both.",
+     "Harvey asks her, she asks the office, and she brings the answer back."
+    ],
+    [
+     "Then the office is closed, and she only holds out the telephone.",
+     "Harvey hears words that he does not know."
+    ],
+    [
+     "In the code, Ingrid is an adapter.",
+     "She must translate the error too, and Kotlin does not warn you."
+    ],
+    [
+     "But does each small word need a person?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.84,
+   "sha": "bf0e6c453e",
+   "take": "1271084:1797451596",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.01,
+     "s": [
+      [
+       0.5,
+       1.07
+      ],
+      [
+       2.32,
+       4.19
+      ]
+     ]
+    },
+    {
+     "t": 7.26,
+     "d": 6.18,
+     "s": [
+      [
+       7.26,
+       3.86
+      ],
+      [
+       11.67,
+       1.77
+      ]
+     ]
+    },
+    {
+     "t": 14.2,
+     "d": 6.1,
+     "s": [
+      [
+       14.2,
+       2.22
+      ],
+      [
+       16.96,
+       3.34
+      ]
+     ]
+    },
+    {
+     "t": 21.05,
+     "d": 5.34,
+     "s": [
+      [
+       21.05,
+       2.93
+      ],
+      [
+       24.53,
+       1.86
+      ]
+     ]
+    },
+    {
+     "t": 27.14,
+     "d": 5.4,
+     "s": [
+      [
+       27.14,
+       1.8
+      ],
+      [
+       29.49,
+       3.05
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It does not.",
+     "The shop in the town sends a list of food, and the weights are in pounds."
+    ],
+    [
+     "So Ingrid writes a card: this many pounds are this many grams.",
+     "Harvey reads the card alone."
+    ],
+    [
+     "In the code, the card is one function.",
+     "For data, you need no interface and no class."
+    ],
+    [
+     "One day, the list has a unit that is not on the card.",
+     "She does not guess: she stops."
+    ],
+    [
+     "The next day, it still rains.",
+     "Harvey wants to leave early, with food, and with a taxi."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.48,
+   "sha": "a0128a24b9",
+   "take": "1251884:1797451607",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.33,
+     "s": [
+      [
+       0.5,
+       3.1
+      ],
+      [
+       4.15,
+       1.68
+      ]
+     ]
+    },
+    {
+     "t": 6.58,
+     "d": 6.87,
+     "s": [
+      [
+       6.58,
+       3.28
+      ],
+      [
+       10.4,
+       3.05
+      ]
+     ]
+    },
+    {
+     "t": 14.2,
+     "d": 6.02,
+     "s": [
+      [
+       14.2,
+       2.0
+      ],
+      [
+       16.75,
+       3.46
+      ]
+     ]
+    },
+    {
+     "t": 20.97,
+     "d": 6.17,
+     "s": [
+      [
+       20.97,
+       2.59
+      ],
+      [
+       24.1,
+       3.03
+      ]
+     ]
+    },
+    {
+     "t": 27.88,
+     "d": 4.3,
+     "s": [
+      [
+       27.88,
+       1.89
+      ],
+      [
+       30.72,
+       1.46
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He must ask the kitchen, Ingrid and the night guard.",
+     "Each guest forgets a different one."
+    ],
+    [
+     "So you build a reception, and he asks one time.",
+     "You hold a lunch box, you book the taxi, you wake him."
+    ],
+    [
+     "One morning, no taxi can come.",
+     "The lunch box stays there with his name, and no other guest gets it."
+    ],
+    [
+     "In the code, the reception is a facade.",
+     "It has the order of the steps, and it gives the box back."
+    ],
+    [
+     "And why does no taxi come?",
+     "The old company closed."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.97,
+   "sha": "24d4ac9171",
+   "take": "1382444:1797451620",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.15,
+     "s": [
+      [
+       0.5,
+       2.25
+      ],
+      [
+       3.3,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 7.4,
+     "d": 6.37,
+     "s": [
+      [
+       7.4,
+       6.37
+      ]
+     ]
+    },
+    {
+     "t": 14.52,
+     "d": 6.49,
+     "s": [
+      [
+       14.52,
+       3.07
+      ],
+      [
+       18.14,
+       2.87
+      ]
+     ]
+    },
+    {
+     "t": 21.76,
+     "d": 6.89,
+     "s": [
+      [
+       21.76,
+       2.44
+      ],
+      [
+       24.75,
+       3.9
+      ]
+     ]
+    },
+    {
+     "t": 29.4,
+     "d": 3.27,
+     "s": [
+      [
+       29.4,
+       3.27
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The new company speaks a third language.",
+     "You do not teach it to Harvey, and you do not learn it."
+    ],
+    [
+     "You hire a second interpreter, who gives the same three answers: yes, no, or try again later."
+    ],
+    [
+     "In the code, your reception knows only a port.",
+     "Each outside program has its own adapter behind it."
+    ],
+    [
+     "The next wet morning, Harvey asks one time.",
+     "He gets his box, the taxi comes, and he never hears a foreign word."
+    ],
+    [
+     "Search your own code: which words of another program do you find there?"
+    ]
+   ]
+  }
+ ]
+}

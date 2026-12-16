@@ -1,0 +1,563 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 34.3,
+   "sha": "34408ce1ee",
+   "take": "1340204:1797451734",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.49,
+     "s": [
+      [
+       0.5,
+       2.9
+      ],
+      [
+       3.95,
+       3.05
+      ]
+     ]
+    },
+    {
+     "t": 7.74,
+     "d": 5.13,
+     "s": [
+      [
+       7.74,
+       1.6
+      ],
+      [
+       9.9,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 13.62,
+     "d": 5.49,
+     "s": [
+      [
+       13.62,
+       1.92
+      ],
+      [
+       16.1,
+       3.01
+      ]
+     ]
+    },
+    {
+     "t": 19.86,
+     "d": 7.72,
+     "s": [
+      [
+       19.86,
+       2.8
+      ],
+      [
+       23.21,
+       4.37
+      ]
+     ]
+    },
+    {
+     "t": 28.33,
+     "d": 4.67,
+     "s": [
+      [
+       28.33,
+       2.84
+      ],
+      [
+       31.72,
+       1.28
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Joel wants a picnic hamper for his wedding day.",
+     "In it are bread, jam, and a small box with tea."
+    ],
+    [
+     "He asks for the price.",
+     "Gemma does not know it, so she asks the hamper."
+    ],
+    [
+     "The hamper asks each thing in it.",
+     "The small box does the same, and the answers come back."
+    ],
+    [
+     "In the code, this is a composite.",
+     "One item and one box have the same type, so one function prices the tree."
+    ],
+    [
+     "Joel pays ten, and the hamper waits for him.",
+     "He will come on Saturday."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 29.23,
+   "sha": "24ee28ce98",
+   "take": "1136684:1797451745",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.21,
+     "s": [
+      [
+       0.5,
+       3.72
+      ],
+      [
+       4.77,
+       2.93
+      ]
+     ]
+    },
+    {
+     "t": 8.46,
+     "d": 3.64,
+     "s": [
+      [
+       8.46,
+       3.64
+      ]
+     ]
+    },
+    {
+     "t": 12.85,
+     "d": 4.23,
+     "s": [
+      [
+       12.85,
+       4.23
+      ]
+     ]
+    },
+    {
+     "t": 17.83,
+     "d": 5.67,
+     "s": [
+      [
+       17.83,
+       3.08
+      ],
+      [
+       21.47,
+       2.04
+      ]
+     ]
+    },
+    {
+     "t": 24.25,
+     "d": 3.67,
+     "s": [
+      [
+       24.25,
+       1.72
+      ],
+      [
+       26.52,
+       1.41
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On Friday, a helper writes champagne on Gemma's list.",
+     "The hamper is not closed, so a bottle goes in."
+    ],
+    [
+     "Now the sold hamper costs thirty more, and nobody touched the order."
+    ],
+    [
+     "So Gemma copies the list when she packs, and then she puts tape on the lid."
+    ],
+    [
+     "In the code, the tape is a copy in the constructor.",
+     "After that, no change can come in."
+    ],
+    [
+     "Joel must know that it is ready.",
+     "Who tells him, and how?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.22,
+   "sha": "b64eeba536",
+   "take": "1251884:1797451756",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.23,
+     "s": [
+      [
+       0.5,
+       4.05
+      ],
+      [
+       5.1,
+       2.62
+      ]
+     ]
+    },
+    {
+     "t": 8.48,
+     "d": 6.21,
+     "s": [
+      [
+       8.48,
+       2.48
+      ],
+      [
+       11.51,
+       3.18
+      ]
+     ]
+    },
+    {
+     "t": 15.43,
+     "d": 5.23,
+     "s": [
+      [
+       15.43,
+       1.39
+      ],
+      [
+       17.37,
+       3.29
+      ]
+     ]
+    },
+    {
+     "t": 21.41,
+     "d": 5.36,
+     "s": [
+      [
+       21.41,
+       5.36
+      ]
+     ]
+    },
+    {
+     "t": 27.53,
+     "d": 2.39,
+     "s": [
+      [
+       27.53,
+       2.39
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Gemma has two messages: it is ready, and it is sold out.",
+     "Each goes by telephone or by letter."
+    ],
+    [
+     "With one helper for each pair, she needs four.",
+     "A third way, such as a postcard, costs two more."
+    ],
+    [
+     "So she divides the work.",
+     "One person finds the words, and one person brings them."
+    ],
+    [
+     "In the code, this is a bridge: two things change for different reasons, with an interface between them."
+    ],
+    [
+     "The letters go out, and each one needs a number."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 34.71,
+   "sha": "6b57659172",
+   "take": "1397804:1797451768",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.3,
+     "s": [
+      [
+       0.5,
+       2.18
+      ],
+      [
+       3.23,
+       4.57
+      ]
+     ]
+    },
+    {
+     "t": 8.55,
+     "d": 7.92,
+     "s": [
+      [
+       8.55,
+       3.21
+      ],
+      [
+       12.31,
+       4.16
+      ]
+     ]
+    },
+    {
+     "t": 17.22,
+     "d": 6.93,
+     "s": [
+      [
+       17.22,
+       3.08
+      ],
+      [
+       21.25,
+       2.9
+      ]
+     ]
+    },
+    {
+     "t": 24.9,
+     "d": 4.94,
+     "s": [
+      [
+       24.9,
+       4.94
+      ]
+     ]
+    },
+    {
+     "t": 30.59,
+     "d": 2.82,
+     "s": [
+      [
+       30.59,
+       2.82
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Gemma has a drawer with number tags.",
+     "The small numbers are ready, and she uses the same tag again and again."
+    ],
+    [
+     "For a large number, she writes a new tag each time.",
+     "Two tags with one hundred twenty-eight look equal, and they are two tags."
+    ],
+    [
+     "In the code, equals equals asks: is it the same tag?",
+     "The method equals asks: is it the same number?"
+    ],
+    [
+     "The shared tag is a flyweight: one object that never changes, with many users."
+    ],
+    [
+     "On a busy day, two helpers open the drawer together."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.02,
+   "sha": "b2caca8e1b",
+   "take": "1132844:1797451779",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.07,
+     "s": [
+      [
+       0.5,
+       4.07
+      ]
+     ]
+    },
+    {
+     "t": 5.32,
+     "d": 4.54,
+     "s": [
+      [
+       5.32,
+       4.54
+      ]
+     ]
+    },
+    {
+     "t": 10.61,
+     "d": 5.78,
+     "s": [
+      [
+       10.61,
+       3.01
+      ],
+      [
+       14.17,
+       2.22
+      ]
+     ]
+    },
+    {
+     "t": 17.14,
+     "d": 7.43,
+     "s": [
+      [
+       17.14,
+       4.94
+      ],
+      [
+       22.62,
+       1.94
+      ]
+     ]
+    },
+    {
+     "t": 25.31,
+     "d": 2.41,
+     "s": [
+      [
+       25.31,
+       2.41
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Both look for the tag of a new product, and the place is empty for both."
+    ],
+    [
+     "So each one writes a tag, and the shop has two tags for one product."
+    ],
+    [
+     "The new rule: the drawer lets one hand in.",
+     "The second helper finds the tag of the first one."
+    ],
+    [
+     "In the code, the helpers are threads, and the rule is compute if absent.",
+     "A short test can miss this error."
+    ],
+    [
+     "It works so well that you want to share the hamper too."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.53,
+   "sha": "9ade7bc3e2",
+   "take": "1267244:1797451790",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.45,
+     "s": [
+      [
+       0.5,
+       3.61
+      ],
+      [
+       4.66,
+       2.29
+      ]
+     ]
+    },
+    {
+     "t": 7.7,
+     "d": 5.38,
+     "s": [
+      [
+       7.7,
+       3.2
+      ],
+      [
+       11.45,
+       1.63
+      ]
+     ]
+    },
+    {
+     "t": 13.82,
+     "d": 5.85,
+     "s": [
+      [
+       13.82,
+       3.74
+      ],
+      [
+       18.11,
+       1.56
+      ]
+     ]
+    },
+    {
+     "t": 20.43,
+     "d": 5.58,
+     "s": [
+      [
+       20.43,
+       2.28
+      ],
+      [
+       23.26,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 26.76,
+     "d": 3.47,
+     "s": [
+      [
+       26.76,
+       3.47
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One hamper stands in the window, and all orders point to it.",
+     "Gemma writes the name of the customer on it."
+    ],
+    [
+     "Then the next customer comes, and she writes a new name.",
+     "Joel's name is gone."
+    ],
+    [
+     "In the code, the shared object keeps only what is the same for all.",
+     "The name belongs to the order."
+    ],
+    [
+     "On Saturday, Joel gets his hamper.",
+     "The price is correct, and no bottle is in it."
+    ],
+    [
+     "In your code, which shared object has the name of one user in it?"
+    ]
+   ]
+  }
+ ]
+}

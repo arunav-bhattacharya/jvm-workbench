@@ -1,0 +1,568 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.33,
+   "sha": "b5b7ee22c7",
+   "take": "1286444:1797449749",
+   "match": 0.982,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.29,
+     "s": [
+      [
+       0.5,
+       1.46
+      ],
+      [
+       2.51,
+       4.28
+      ]
+     ]
+    },
+    {
+     "t": 7.54,
+     "d": 5.95,
+     "s": [
+      [
+       7.54,
+       1.74
+      ],
+      [
+       9.83,
+       3.66
+      ]
+     ]
+    },
+    {
+     "t": 14.25,
+     "d": 6.31,
+     "s": [
+      [
+       14.25,
+       3.06
+      ],
+      [
+       17.86,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 21.31,
+     "d": 7.2,
+     "s": [
+      [
+       21.31,
+       1.97
+      ],
+      [
+       23.83,
+       4.68
+      ]
+     ]
+    },
+    {
+     "t": 29.26,
+     "d": 1.77,
+     "s": [
+      [
+       29.26,
+       1.77
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tomorrow is the horse show.",
+     "Each horse needs a passport from Megan, and a name plate from Elmer."
+    ],
+    [
+     "They walk through your stable together.",
+     "Megan writes the passport of Luna, and Elmer does not see it."
+    ],
+    [
+     "He looks only at papers that were there when the walk started.",
+     "On the second walk, he finds it and makes the plate."
+    ],
+    [
+     "In the code, a walk is a round.",
+     "What one processor writes, all processors can read in the next round."
+    ],
+    [
+     "So how many walks do they need?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.73,
+   "sha": "ffdcf28448",
+   "take": "1263404:1797449761",
+   "match": 0.976,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.97,
+     "s": [
+      [
+       0.5,
+       1.46
+      ],
+      [
+       2.71,
+       2.76
+      ]
+     ]
+    },
+    {
+     "t": 6.22,
+     "d": 5.31,
+     "s": [
+      [
+       6.22,
+       2.74
+      ],
+      [
+       9.5,
+       2.02
+      ]
+     ]
+    },
+    {
+     "t": 12.27,
+     "d": 4.96,
+     "s": [
+      [
+       12.27,
+       4.96
+      ]
+     ]
+    },
+    {
+     "t": 17.99,
+     "d": 6.38,
+     "s": [
+      [
+       17.99,
+       3.65
+      ],
+      [
+       22.38,
+       1.98
+      ]
+     ]
+    },
+    {
+     "t": 25.11,
+     "d": 5.32,
+     "s": [
+      [
+       25.11,
+       2.52
+      ],
+      [
+       28.19,
+       2.24
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nobody knows it before.",
+     "After each walk with a new paper, they walk again."
+    ],
+    [
+     "Then comes a walk where nobody writes a thing.",
+     "They stop, and you get your tea."
+    ],
+    [
+     "In the code, K S P stops after a round with no new file, and calls finish."
+    ],
+    [
+     "Megan is the same person on each walk, so she counts them in her head.",
+     "But each walk has a new list."
+    ],
+    [
+     "Keep names in fields, and not the resolver.",
+     "And now, the small one at the second door."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.18,
+   "sha": "5b90c46330",
+   "take": "1178924:1797449771",
+   "match": 0.966,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.65,
+     "s": [
+      [
+       0.5,
+       2.63
+      ],
+      [
+       3.88,
+       2.27
+      ]
+     ]
+    },
+    {
+     "t": 6.9,
+     "d": 4.65,
+     "s": [
+      [
+       6.9,
+       1.29
+      ],
+      [
+       8.74,
+       2.8
+      ]
+     ]
+    },
+    {
+     "t": 12.29,
+     "d": 3.78,
+     "s": [
+      [
+       12.29,
+       3.78
+      ]
+     ]
+    },
+    {
+     "t": 16.83,
+     "d": 7.43,
+     "s": [
+      [
+       16.83,
+       2.54
+      ],
+      [
+       19.91,
+       4.35
+      ]
+     ]
+    },
+    {
+     "t": 25.01,
+     "d": 4.87,
+     "s": [
+      [
+       25.01,
+       2.71
+      ],
+      [
+       28.27,
+       1.61
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The passport of a foal needs the number of its mother.",
+     "But Luna has no passport yet."
+    ],
+    [
+     "Megan does not guess a number.",
+     "She writes the foal on her waiting list, and goes on."
+    ],
+    [
+     "On the next walk, Luna has her passport, and the foal gets one too."
+    ],
+    [
+     "In the code, ask if the class is valid.",
+     "If not, return it, and K S P gives it to you again in the next round."
+    ],
+    [
+     "Each link in such a chain costs one more round.",
+     "And who else reads that list?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.77,
+   "sha": "88654f73e0",
+   "take": "1190444:1797449782",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.67,
+     "s": [
+      [
+       0.5,
+       0.95
+      ],
+      [
+       2.2,
+       4.98
+      ]
+     ]
+    },
+    {
+     "t": 7.92,
+     "d": 5.76,
+     "s": [
+      [
+       7.92,
+       2.44
+      ],
+      [
+       10.92,
+       2.77
+      ]
+     ]
+    },
+    {
+     "t": 14.44,
+     "d": 3.38,
+     "s": [
+      [
+       14.44,
+       3.38
+      ]
+     ]
+    },
+    {
+     "t": 18.56,
+     "d": 7.31,
+     "s": [
+      [
+       18.56,
+       3.97
+      ],
+      [
+       23.09,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 26.63,
+     "d": 2.85,
+     "s": [
+      [
+       26.63,
+       2.85
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Everybody does.",
+     "One list hangs on the wall, so on the next walk the foal comes back to Elmer too."
+    ],
+    [
+     "He made its plate on the first walk.",
+     "Elmer is a careful man, so he makes a second one."
+    ],
+    [
+     "Two plates do not fit on one door, and everything stops."
+    ],
+    [
+     "In the code, a class that one processor returns comes back to all of them.",
+     "Remember the names, and write each file one time."
+    ],
+    [
+     "It is late now, and one name is still on the list."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.18,
+   "sha": "a0fb32674f",
+   "take": "1190444:1797449793",
+   "match": 0.949,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.05,
+     "s": [
+      [
+       0.5,
+       4.05
+      ]
+     ]
+    },
+    {
+     "t": 5.3,
+     "d": 7.01,
+     "s": [
+      [
+       5.3,
+       1.4
+      ],
+      [
+       7.45,
+       4.86
+      ]
+     ]
+    },
+    {
+     "t": 13.06,
+     "d": 7.44,
+     "s": [
+      [
+       13.06,
+       3.72
+      ],
+      [
+       17.33,
+       3.17
+      ]
+     ]
+    },
+    {
+     "t": 21.25,
+     "d": 5.08,
+     "s": [
+      [
+       21.25,
+       2.74
+      ],
+      [
+       24.54,
+       1.79
+      ]
+     ]
+    },
+    {
+     "t": 27.08,
+     "d": 1.8,
+     "s": [
+      [
+       27.08,
+       1.8
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Rex waits for a paper from a different stable, and nobody writes that paper."
+    ],
+    [
+     "The last walk ends.",
+     "Megan and Elmer take their coats, the light goes out, and you think that all is good."
+    ],
+    [
+     "In the code, K S P does not report the classes that still wait.",
+     "The documentation says that it does."
+    ],
+    [
+     "So Megan reads her list to you before she locks the door.",
+     "One name, and the reason."
+    ],
+    [
+     "Then, at home, she has an idea."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 29.24,
+   "sha": "dc4f0d310e",
+   "take": "1178924:1797449804",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.22,
+     "s": [
+      [
+       0.5,
+       2.3
+      ],
+      [
+       3.35,
+       2.37
+      ]
+     ]
+    },
+    {
+     "t": 6.47,
+     "d": 3.51,
+     "s": [
+      [
+       6.47,
+       3.51
+      ]
+     ]
+    },
+    {
+     "t": 10.72,
+     "d": 4.38,
+     "s": [
+      [
+       10.72,
+       4.38
+      ]
+     ]
+    },
+    {
+     "t": 15.85,
+     "d": 5.16,
+     "s": [
+      [
+       15.85,
+       2.64
+      ],
+      [
+       19.04,
+       1.96
+      ]
+     ]
+    },
+    {
+     "t": 21.75,
+     "d": 6.19,
+     "s": [
+      [
+       21.75,
+       2.82
+      ],
+      [
+       25.13,
+       2.81
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She writes one more passport at her kitchen table.",
+     "It is good, and the horse has no plate."
+    ],
+    [
+     "Elmer was in bed, and no walk comes after the last one."
+    ],
+    [
+     "In the code, the compiler compiles a file from finish, and no processor reads it."
+    ],
+    [
+     "And after an error, K S P does not call it.",
+     "Repair the first error, and build again."
+    ],
+    [
+     "Luna and her foal walk into the show, each with a plate.",
+     "In your build, who reads the file that a processor writes last?"
+    ]
+   ]
+  }
+ ]
+}

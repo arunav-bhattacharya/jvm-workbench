@@ -67,7 +67,7 @@ STAGE = {
                 {"say": "So you put a lock on the shelf. Only the kinds on your list have a place.",
                  "mark": ["wall"], "set": {"wall": {"lock": True}, "sheet": {"rows": 3, "gap": 0}}, "move": [["bs", "kill", 1700]],
                  "notes": [["left", "Donate: not allowed to extend Request", "danger"]]},
-                {"say": "In the code, the shelf is a sealed type. But your friend from the next town has games too.",
+                {"say": "In the code, the shelf is a type that is sealed. But your friend from the next town has games too.",
                  "mark": ["wall"]},
             ],
         },

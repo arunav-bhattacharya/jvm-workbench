@@ -1,0 +1,568 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.05,
+   "sha": "10206fd422",
+   "take": "1217324:1797444669",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.99,
+     "s": [
+      [
+       0.5,
+       2.6
+      ],
+      [
+       3.65,
+       3.84
+      ]
+     ]
+    },
+    {
+     "t": 8.24,
+     "d": 6.81,
+     "s": [
+      [
+       8.24,
+       2.83
+      ],
+      [
+       11.81,
+       3.23
+      ]
+     ]
+    },
+    {
+     "t": 15.79,
+     "d": 4.76,
+     "s": [
+      [
+       15.79,
+       4.76
+      ]
+     ]
+    },
+    {
+     "t": 21.3,
+     "d": 3.13,
+     "s": [
+      [
+       21.3,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 25.18,
+     "d": 4.57,
+     "s": [
+      [
+       25.18,
+       4.57
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the last rehearsal of your school musical.",
+     "The smallest singer begins her only song, and she stands in the dark."
+    ],
+    [
+     "Most lines in Shirley's cue book are complete.",
+     "But this line says only: ask the director."
+    ],
+    [
+     "So she runs to Roland, he decides, and she writes his answer in ink on the page."
+    ],
+    [
+     "The second time, she reads the ink, and the light is there at once."
+    ],
+    [
+     "In the code, that line is an invoke dynamic, and Roland is its bootstrap method."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 29.11,
+   "sha": "06f66a0ffd",
+   "take": "1113644:1797444692",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 1.99,
+     "s": [
+      [
+       0.5,
+       1.99
+      ]
+     ]
+    },
+    {
+     "t": 3.24,
+     "d": 6.03,
+     "s": [
+      [
+       3.24,
+       3.19
+      ],
+      [
+       6.98,
+       2.29
+      ]
+     ]
+    },
+    {
+     "t": 10.02,
+     "d": 5.03,
+     "s": [
+      [
+       10.02,
+       2.51
+      ],
+      [
+       13.08,
+       1.98
+      ]
+     ]
+    },
+    {
+     "t": 15.81,
+     "d": 5.75,
+     "s": [
+      [
+       15.81,
+       3.6
+      ],
+      [
+       19.95,
+       1.6
+      ]
+     ]
+    },
+    {
+     "t": 22.31,
+     "d": 5.5,
+     "s": [
+      [
+       22.31,
+       2.9
+      ],
+      [
+       25.96,
+       1.85
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "But where does Roland get his answer from?"
+    ],
+    [
+     "The steps for this light are on a card at the end of the book.",
+     "The line only tells him which card."
+    ],
+    [
+     "He takes the card, and builds a small switch from it.",
+     "The switch is on no list of the school."
+    ],
+    [
+     "In the code, the card is a private method with the body of your lambda.",
+     "The switch is a hidden class."
+    ],
+    [
+     "Roland must leave before the show, so the ink is good.",
+     "But then comes the song with the thunder."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.64,
+   "sha": "168e20a270",
+   "take": "1282604:1797444714",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.47,
+     "s": [
+      [
+       0.5,
+       3.25
+      ],
+      [
+       4.5,
+       2.48
+      ]
+     ]
+    },
+    {
+     "t": 7.72,
+     "d": 3.79,
+     "s": [
+      [
+       7.72,
+       2.22
+      ],
+      [
+       10.49,
+       1.02
+      ]
+     ]
+    },
+    {
+     "t": 12.27,
+     "d": 7.43,
+     "s": [
+      [
+       12.27,
+       3.78
+      ],
+      [
+       16.6,
+       3.09
+      ]
+     ]
+    },
+    {
+     "t": 20.44,
+     "d": 6.31,
+     "s": [
+      [
+       20.44,
+       3.98
+      ],
+      [
+       24.97,
+       1.78
+      ]
+     ]
+    },
+    {
+     "t": 27.51,
+     "d": 4.83,
+     "s": [
+      [
+       27.51,
+       2.94
+      ],
+      [
+       31.0,
+       1.34
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "In this song, the delay is different each time.",
+     "So Shirley writes a new slip for each light."
+    ],
+    [
+     "After one song, the desk is full.",
+     "She does not find her pen."
+    ],
+    [
+     "In the code, the slip is an object with the captured value.",
+     "A lambda that captures nothing needs only one, for ever."
+    ],
+    [
+     "One slip holds the full costume box, because it reads a field.",
+     "That is a captured this."
+    ],
+    [
+     "A slip is cheap, and she throws the old ones away.",
+     "The next light needs a text."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.57,
+   "sha": "db9fd79425",
+   "take": "1267244:1797444738",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.99,
+     "s": [
+      [
+       0.5,
+       3.53
+      ],
+      [
+       4.58,
+       1.91
+      ]
+     ]
+    },
+    {
+     "t": 7.24,
+     "d": 6.97,
+     "s": [
+      [
+       7.24,
+       2.88
+      ],
+      [
+       10.66,
+       3.55
+      ]
+     ]
+    },
+    {
+     "t": 14.96,
+     "d": 5.97,
+     "s": [
+      [
+       14.96,
+       4.08
+      ],
+      [
+       19.59,
+       1.35
+      ]
+     ]
+    },
+    {
+     "t": 21.68,
+     "d": 6.27,
+     "s": [
+      [
+       21.68,
+       3.18
+      ],
+      [
+       25.41,
+       2.55
+      ]
+     ]
+    },
+    {
+     "t": 28.71,
+     "d": 1.56,
+     "s": [
+      [
+       28.71,
+       1.56
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On the wall, the audience reads each song and its time.",
+     "The text has two gaps."
+    ],
+    [
+     "Roland chooses how to fill them, one time.",
+     "A new director can find a faster way, and the book stays the same."
+    ],
+    [
+     "In the code, the text with gaps is the recipe of a string with plus.",
+     "Do not build it by hand."
+    ],
+    [
+     "But not the long list of thanks, one name in each turn.",
+     "There, she copies the full list again each time."
+    ],
+    [
+     "After the thanks comes the cast."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.32,
+   "sha": "0239066d51",
+   "take": "1205804:1797444760",
+   "match": 0.965,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.46,
+     "s": [
+      [
+       0.5,
+       2.16
+      ],
+      [
+       3.21,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 6.71,
+     "d": 3.14,
+     "s": [
+      [
+       6.71,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 10.6,
+     "d": 3.07,
+     "s": [
+      [
+       10.6,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 14.42,
+     "d": 7.4,
+     "s": [
+      [
+       14.42,
+       3.55
+      ],
+      [
+       18.52,
+       3.3
+      ]
+     ]
+    },
+    {
+     "t": 22.57,
+     "d": 6.45,
+     "s": [
+      [
+       22.57,
+       1.54
+      ],
+      [
+       24.86,
+       4.16
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The programme needs one line for each person.",
+     "Your page says: here are the fields, ask Roland."
+    ],
+    [
+     "The guest band brings its own page, and each line is complete."
+    ],
+    [
+     "Both look the same, but a different person wrote the words."
+    ],
+    [
+     "In the code, a Java record asks the J D K that runs it.",
+     "A Kotlin data class has the full method in its own file."
+    ],
+    [
+     "Now all the ink is there.",
+     "Then, at six, one new line comes in, and Roland sits in the train."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.82,
+   "sha": "37dec98e9d",
+   "take": "1190444:1797444782",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.67,
+     "s": [
+      [
+       0.5,
+       1.97
+      ],
+      [
+       3.02,
+       3.15
+      ]
+     ]
+    },
+    {
+     "t": 6.92,
+     "d": 3.2,
+     "s": [
+      [
+       6.92,
+       3.2
+      ]
+     ]
+    },
+    {
+     "t": 10.87,
+     "d": 6.88,
+     "s": [
+      [
+       10.87,
+       4.4
+      ],
+      [
+       15.82,
+       1.93
+      ]
+     ]
+    },
+    {
+     "t": 18.51,
+     "d": 6.56,
+     "s": [
+      [
+       18.51,
+       1.19
+      ],
+      [
+       20.45,
+       4.62
+      ]
+     ]
+    },
+    {
+     "t": 25.82,
+     "d": 3.7,
+     "s": [
+      [
+       25.82,
+       3.7
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She thinks about what he always asks.",
+     "It is never magic, only the same six questions."
+    ],
+    [
+     "So she answers them herself, and writes the ink."
+    ],
+    [
+     "In the code, the bootstrap method is a normal static method, and you can call it.",
+     "Do it only when a framework needs it."
+    ],
+    [
+     "The show begins.",
+     "The smallest singer stands in the light from her first word, and her father cries."
+    ],
+    [
+     "Which line of your code asks at its first run, and who waits for it?"
+    ]
+   ]
+  }
+ ]
+}

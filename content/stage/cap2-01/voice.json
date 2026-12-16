@@ -1,0 +1,664 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 29.89,
+   "sha": "b85ae4728f",
+   "take": "1102124:1797440486",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.86,
+     "s": [
+      [
+       0.5,
+       1.98
+      ],
+      [
+       3.03,
+       3.33
+      ]
+     ]
+    },
+    {
+     "t": 7.11,
+     "d": 5.93,
+     "s": [
+      [
+       7.11,
+       2.69
+      ],
+      [
+       10.35,
+       2.69
+      ]
+     ]
+    },
+    {
+     "t": 13.79,
+     "d": 5.94,
+     "s": [
+      [
+       13.79,
+       2.26
+      ],
+      [
+       16.6,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 20.48,
+     "d": 5.9,
+     "s": [
+      [
+       20.48,
+       3.25
+      ],
+      [
+       24.28,
+       2.11
+      ]
+     ]
+    },
+    {
+     "t": 27.13,
+     "d": 1.46,
+     "s": [
+      [
+       27.13,
+       1.46
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You have a money exchange at an airport.",
+     "Mimi's plane leaves soon, and she must change her money first."
+    ],
+    [
+     "Wally, the clerk, does not know the price.",
+     "Only the bank knows it, and the bank needs time."
+    ],
+    [
+     "So he writes a number on each slip.",
+     "The bank answers slip eight first, and then slip seven."
+    ],
+    [
+     "The number is on the answer too, so nobody gets the wrong money.",
+     "In the code, it is the request id."
+    ],
+    [
+     "And how do the slips come in?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.78,
+   "sha": "5be3b6b509",
+   "take": "1171244:1797440500",
+   "match": 0.972,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.44,
+     "s": [
+      [
+       0.5,
+       2.64
+      ],
+      [
+       3.69,
+       2.25
+      ]
+     ]
+    },
+    {
+     "t": 6.69,
+     "d": 6.1,
+     "s": [
+      [
+       6.69,
+       1.41
+      ],
+      [
+       8.65,
+       4.14
+      ]
+     ]
+    },
+    {
+     "t": 13.54,
+     "d": 5.65,
+     "s": [
+      [
+       13.54,
+       2.06
+      ],
+      [
+       16.15,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 19.94,
+     "d": 6.35,
+     "s": [
+      [
+       19.94,
+       2.36
+      ],
+      [
+       22.85,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 27.04,
+     "d": 2.44,
+     "s": [
+      [
+       27.04,
+       2.44
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The travellers write on one long paper strip.",
+     "It comes through a hatch, piece by piece."
+    ],
+    [
+     "So a knife is in the hatch.",
+     "It waits for the end of a line, cuts, and gives Wally one full slip."
+    ],
+    [
+     "A joker sends a strip with no end.",
+     "After sixty-four letters, the hatch stops him, and he must go."
+    ],
+    [
+     "In the code, the hatch is the frame decoder.",
+     "It is the first handler, and its limit is sixty-four bytes."
+    ],
+    [
+     "Now Wally has the slips, and he calls the bank."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.41,
+   "sha": "5e11016690",
+   "take": "1228844:1797440514",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.23,
+     "s": [
+      [
+       0.5,
+       5.23
+      ]
+     ]
+    },
+    {
+     "t": 6.48,
+     "d": 5.82,
+     "s": [
+      [
+       6.48,
+       3.47
+      ],
+      [
+       10.5,
+       1.8
+      ]
+     ]
+    },
+    {
+     "t": 13.05,
+     "d": 6.6,
+     "s": [
+      [
+       13.05,
+       3.73
+      ],
+      [
+       17.33,
+       2.31
+      ]
+     ]
+    },
+    {
+     "t": 20.4,
+     "d": 5.66,
+     "s": [
+      [
+       20.4,
+       2.13
+      ],
+      [
+       23.08,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 26.8,
+     "d": 2.31,
+     "s": [
+      [
+       26.8,
+       2.31
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On his first day, Wally calls the bank, and he keeps the telephone at his ear until the price comes."
+    ],
+    [
+     "Ten travellers stand there, and the bank has only one question.",
+     "Mimi looks at the clock."
+    ],
+    [
+     "So he asks, puts the telephone down, and takes the next slip.",
+     "All ten questions are at the bank together."
+    ],
+    [
+     "In the code, Wally is the event loop.",
+     "He must never call join, and he must never wait."
+    ],
+    [
+     "And who takes the telephone when the bank calls back?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 28.65,
+   "sha": "3a8bac63b6",
+   "take": "1071404:1797440526",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.05,
+     "s": [
+      [
+       0.5,
+       2.01
+      ],
+      [
+       3.06,
+       3.49
+      ]
+     ]
+    },
+    {
+     "t": 7.3,
+     "d": 5.54,
+     "s": [
+      [
+       7.3,
+       3.39
+      ],
+      [
+       11.24,
+       1.6
+      ]
+     ]
+    },
+    {
+     "t": 13.59,
+     "d": 3.59,
+     "s": [
+      [
+       13.59,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 17.93,
+     "d": 6.44,
+     "s": [
+      [
+       17.93,
+       3.58
+      ],
+      [
+       22.06,
+       2.31
+      ]
+     ]
+    },
+    {
+     "t": 25.12,
+     "d": 2.23,
+     "s": [
+      [
+       25.12,
+       2.23
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On the board are the open slips.",
+     "When a price comes, somebody must wipe its number off."
+    ],
+    [
+     "If the man from the bank does that, two people write at the same time.",
+     "Some numbers stay on the board."
+    ],
+    [
+     "No run printed an error, but the board gets full of dead slips."
+    ],
+    [
+     "So the bank only leaves a message, and Wally wipes the number off.",
+     "In the code, the callback runs on the loop."
+    ],
+    [
+     "Then a group comes in with a thousand wishes."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.6,
+   "sha": "c60eafbcb2",
+   "take": "1232684:1797455559",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.91,
+     "s": [
+      [
+       0.5,
+       4.02
+      ],
+      [
+       5.07,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 8.16,
+     "d": 6.44,
+     "s": [
+      [
+       8.16,
+       1.08
+      ],
+      [
+       9.8,
+       4.8
+      ]
+     ]
+    },
+    {
+     "t": 15.35,
+     "d": 4.61,
+     "s": [
+      [
+       15.35,
+       2.12
+      ],
+      [
+       18.03,
+       1.93
+      ]
+     ]
+    },
+    {
+     "t": 20.71,
+     "d": 6.27,
+     "s": [
+      [
+       20.71,
+       2.39
+      ],
+      [
+       23.65,
+       3.33
+      ]
+     ]
+    },
+    {
+     "t": 27.73,
+     "d": 2.57,
+     "s": [
+      [
+       27.73,
+       2.57
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Their leader puts in slip after slip, and he does not take one answer.",
+     "Wally's counter disappears under paper."
+    ],
+    [
+     "So you make a rule.",
+     "At sixteen open slips, or when the answers pile up, Wally closes the hatch."
+    ],
+    [
+     "The leader must hold his paper himself.",
+     "He can send more when he takes his answers."
+    ],
+    [
+     "In the code, auto-read is that hatch.",
+     "When it is off, the loop reads nothing, and the client waits."
+    ],
+    [
+     "But one long strip was inside the hatch already."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 34.01,
+   "sha": "73ae6ab0f4",
+   "take": "1382444:1797440555",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.64,
+     "s": [
+      [
+       0.5,
+       4.91
+      ],
+      [
+       5.96,
+       2.18
+      ]
+     ]
+    },
+    {
+     "t": 8.89,
+     "d": 6.25,
+     "s": [
+      [
+       8.89,
+       2.49
+      ],
+      [
+       11.93,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 15.89,
+     "d": 6.14,
+     "s": [
+      [
+       15.89,
+       2.69
+      ],
+      [
+       19.13,
+       2.9
+      ]
+     ]
+    },
+    {
+     "t": 22.78,
+     "d": 6.01,
+     "s": [
+      [
+       22.78,
+       2.28
+      ],
+      [
+       25.61,
+       3.18
+      ]
+     ]
+    },
+    {
+     "t": 29.54,
+     "d": 3.17,
+     "s": [
+      [
+       29.54,
+       3.17
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The knife cuts that strip into thousands of slips, and they fall on Wally's counter.",
+     "The closed hatch does not help."
+    ],
+    [
+     "So you put a tray between the hatch and Wally.",
+     "The slips wait there, and he gets one when he is ready."
+    ],
+    [
+     "In the code, the tray is a flow control handler.",
+     "It stands after the decoders and before your handler."
+    ],
+    [
+     "With it, the limit of sixteen is true.",
+     "Wally has his counter back, and Mimi gets her money."
+    ],
+    [
+     "It is evening now, and the exchange must close."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 30.68,
+   "sha": "d5c922a1fc",
+   "take": "1248044:1797440568",
+   "match": 0.966,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.18,
+     "s": [
+      [
+       0.5,
+       3.18
+      ]
+     ]
+    },
+    {
+     "t": 4.43,
+     "d": 5.42,
+     "s": [
+      [
+       4.43,
+       2.67
+      ],
+      [
+       7.65,
+       2.2
+      ]
+     ]
+    },
+    {
+     "t": 10.6,
+     "d": 4.34,
+     "s": [
+      [
+       10.6,
+       4.34
+      ]
+     ]
+    },
+    {
+     "t": 15.69,
+     "d": 6.94,
+     "s": [
+      [
+       15.69,
+       3.81
+      ],
+      [
+       20.05,
+       2.58
+      ]
+     ]
+    },
+    {
+     "t": 23.37,
+     "d": 6.01,
+     "s": [
+      [
+       23.37,
+       2.94
+      ],
+      [
+       26.86,
+       2.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "First you lock the door, so nobody new comes in."
+    ],
+    [
+     "Then you send each traveller home with a goodbye.",
+     "Only after that, Wally goes home."
+    ],
+    [
+     "If he goes first, a traveller can stand there and wait for a clerk who is not there."
+    ],
+    [
+     "In the code, Wally is a loop thread, and the travellers are open connections.",
+     "If one of them leaves early, cancel her open slips."
+    ],
+    [
+     "Mimi's plane is in the air, and she has her money.",
+     "In your code, where does a loop wait for an answer?"
+    ]
+   ]
+  }
+ ]
+}

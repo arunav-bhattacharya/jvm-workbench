@@ -1,0 +1,472 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.65,
+   "sha": "bc38dacc62",
+   "take": "1225004:1797460689",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.97,
+     "s": [
+      [
+       0.5,
+       2.53
+      ],
+      [
+       3.58,
+       2.89
+      ]
+     ]
+    },
+    {
+     "t": 7.22,
+     "d": 7.13,
+     "s": [
+      [
+       7.22,
+       3.27
+      ],
+      [
+       11.04,
+       3.31
+      ]
+     ]
+    },
+    {
+     "t": 15.1,
+     "d": 5.3,
+     "s": [
+      [
+       15.1,
+       0.94
+      ],
+      [
+       16.79,
+       3.61
+      ]
+     ]
+    },
+    {
+     "t": 21.15,
+     "d": 6.55,
+     "s": [
+      [
+       21.15,
+       3.17
+      ],
+      [
+       24.87,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 28.46,
+     "d": 1.89,
+     "s": [
+      [
+       28.46,
+       1.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Paula lives on the top floor with a small baby.",
+     "Today, Clark checks all smoke alarms in your house."
+    ],
+    [
+     "Behind one door, there is no flat at all, only a wall.",
+     "Clark throws his ladder down, shouts, and runs home."
+    ],
+    [
+     "You heard the shout.",
+     "You do not know the floor or the door, and nobody saw the alarm of Paula."
+    ],
+    [
+     "In the code, this is an exception in a processor.",
+     "It also stops all other processors of the build."
+    ],
+    [
+     "What must he give you, in place of a shout?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.6,
+   "sha": "4fbd83bb3f",
+   "take": "1190444:1797449682",
+   "match": 0.953,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.26,
+     "s": [
+      [
+       0.5,
+       2.68
+      ],
+      [
+       3.73,
+       3.03
+      ]
+     ]
+    },
+    {
+     "t": 7.51,
+     "d": 4.98,
+     "s": [
+      [
+       7.51,
+       4.98
+      ]
+     ]
+    },
+    {
+     "t": 13.24,
+     "d": 6.66,
+     "s": [
+      [
+       13.24,
+       3.41
+      ],
+      [
+       17.2,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 20.65,
+     "d": 5.5,
+     "s": [
+      [
+       20.65,
+       2.58
+      ],
+      [
+       23.78,
+       2.36
+      ]
+     ]
+    },
+    {
+     "t": 26.89,
+     "d": 2.41,
+     "s": [
+      [
+       26.89,
+       2.41
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He comes back, and writes: something is wrong.",
+     "That is true, and you still look behind each door."
+    ],
+    [
+     "So each line gets three parts: what is wrong, where it is, and what you must do."
+    ],
+    [
+     "In the code, give the symbol to the error function of the logger.",
+     "K S P then writes the file and the line."
+    ],
+    [
+     "Write it for a person who never saw your processor.",
+     "No word from the inside of K S P helps her."
+    ],
+    [
+     "One line is ready, and Clark takes his coat."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.33,
+   "sha": "0f0ca08cf2",
+   "take": "1155884:1797449692",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.42,
+     "s": [
+      [
+       0.5,
+       3.1
+      ],
+      [
+       4.35,
+       2.57
+      ]
+     ]
+    },
+    {
+     "t": 7.67,
+     "d": 5.43,
+     "s": [
+      [
+       7.67,
+       2.22
+      ],
+      [
+       10.45,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 13.85,
+     "d": 2.68,
+     "s": [
+      [
+       13.85,
+       2.68
+      ]
+     ]
+    },
+    {
+     "t": 17.28,
+     "d": 7.48,
+     "s": [
+      [
+       17.28,
+       4.38
+      ],
+      [
+       22.21,
+       2.55
+      ]
+     ]
+    },
+    {
+     "t": 25.51,
+     "d": 3.52,
+     "s": [
+      [
+       25.51,
+       2.08
+      ],
+      [
+       28.14,
+       0.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "If he goes now, you repair one door, and call him again.",
+     "Then he finds the next one, and goes home again."
+    ],
+    [
+     "So he writes the line, and walks on.",
+     "He checks each door, also after a bad one."
+    ],
+    [
+     "In the evening, you have one paper with all problems."
+    ],
+    [
+     "In the code, the difference is one word: continue, and not return.",
+     "The error marks the build, and the loop goes on."
+    ],
+    [
+     "But the third floor has a yellow mark.",
+     "Is that an error?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.78,
+   "sha": "95d5991e69",
+   "take": "1228844:1797449703",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.33,
+     "s": [
+      [
+       0.5,
+       0.56
+      ],
+      [
+       1.81,
+       4.02
+      ]
+     ]
+    },
+    {
+     "t": 6.58,
+     "d": 5.74,
+     "s": [
+      [
+       6.58,
+       1.62
+      ],
+      [
+       8.76,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 13.07,
+     "d": 8.0,
+     "s": [
+      [
+       13.07,
+       4.18
+      ],
+      [
+       17.8,
+       3.27
+      ]
+     ]
+    },
+    {
+     "t": 21.82,
+     "d": 5.32,
+     "s": [
+      [
+       21.82,
+       2.25
+      ],
+      [
+       24.62,
+       2.53
+      ]
+     ]
+    },
+    {
+     "t": 27.9,
+     "d": 2.58,
+     "s": [
+      [
+       27.9,
+       2.58
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "No.",
+     "That alarm works, but it is so quiet that you must know about it."
+    ],
+    [
+     "So Clark has two colours.",
+     "Red is for a thing that does not work, and yellow for a surprise."
+    ],
+    [
+     "In the code, an error stops the build, and a warning does not.",
+     "A default value that the builder cannot see is a warning."
+    ],
+    [
+     "One function of the logger is a trap.",
+     "It prints a red line, and the build is green."
+    ],
+    [
+     "And then Clark stands at a door with no key."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.13,
+   "sha": "67e30c8604",
+   "take": "1217324:1797449714",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.61,
+     "s": [
+      [
+       0.5,
+       1.88
+      ],
+      [
+       2.93,
+       3.19
+      ]
+     ]
+    },
+    {
+     "t": 6.86,
+     "d": 7.62,
+     "s": [
+      [
+       6.86,
+       2.73
+      ],
+      [
+       10.14,
+       4.34
+      ]
+     ]
+    },
+    {
+     "t": 15.23,
+     "d": 3.6,
+     "s": [
+      [
+       15.23,
+       3.6
+      ]
+     ]
+    },
+    {
+     "t": 19.58,
+     "d": 5.34,
+     "s": [
+      [
+       19.58,
+       5.34
+      ]
+     ]
+    },
+    {
+     "t": 25.66,
+     "d": 3.16,
+     "s": [
+      [
+       25.66,
+       3.16
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Paula comes home with the key at noon.",
+     "Clark writes no error: he puts the door on a small list."
+    ],
+    [
+     "In the code, ask if all types exist.",
+     "If not, give the symbol back, and K S P brings it in the next round."
+    ],
+    [
+     "If nobody ever writes this type, the compiler says which one it is."
+    ],
+    [
+     "At noon, the last alarm is loud, the baby is awake, and Paula is happy with one of them."
+    ],
+    [
+     "Which line of your processor can throw, with no file and no name?"
+    ]
+   ]
+  }
+ ]
+}

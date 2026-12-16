@@ -1,0 +1,669 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.88,
+   "sha": "f7d9ec1925",
+   "take": "1201964:1797448580",
+   "match": 0.955,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.99,
+     "s": [
+      [
+       0.5,
+       2.31
+      ],
+      [
+       3.36,
+       4.13
+      ]
+     ]
+    },
+    {
+     "t": 8.24,
+     "d": 6.12,
+     "s": [
+      [
+       8.24,
+       2.23
+      ],
+      [
+       11.01,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 15.11,
+     "d": 5.26,
+     "s": [
+      [
+       15.11,
+       1.04
+      ],
+      [
+       16.9,
+       3.47
+      ]
+     ]
+    },
+    {
+     "t": 21.12,
+     "d": 5.62,
+     "s": [
+      [
+       21.12,
+       2.38
+      ],
+      [
+       24.05,
+       2.69
+      ]
+     ]
+    },
+    {
+     "t": 27.49,
+     "d": 2.09,
+     "s": [
+      [
+       27.49,
+       2.09
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "This morning, the school children get pancakes.",
+     "Winnie carries the eggs from the hen house to Bert's truck, on one tray."
+    ],
+    [
+     "A red flag marks the next empty place.",
+     "Before Bert takes eggs, she moves the flag back to the first egg."
+    ],
+    [
+     "Bert takes two.",
+     "She pushes the other three to the front, or new eggs land on top of them."
+    ],
+    [
+     "In the code, the tray is a byte buffer.",
+     "The first move is flip, and the second one is compact."
+    ],
+    [
+     "But why did Bert take only two?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.56,
+   "sha": "82ac0df29b",
+   "take": "1182764:1797448591",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.75,
+     "s": [
+      [
+       0.5,
+       2.14
+      ],
+      [
+       3.19,
+       4.05
+      ]
+     ]
+    },
+    {
+     "t": 8.0,
+     "d": 5.28,
+     "s": [
+      [
+       8.0,
+       1.62
+      ],
+      [
+       10.17,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 14.03,
+     "d": 7.32,
+     "s": [
+      [
+       14.03,
+       3.02
+      ],
+      [
+       17.6,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 22.09,
+     "d": 4.05,
+     "s": [
+      [
+       22.09,
+       4.05
+      ]
+     ]
+    },
+    {
+     "t": 26.89,
+     "d": 2.37,
+     "s": [
+      [
+       26.89,
+       2.37
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Because his truck has room for two.",
+     "He never says no: he takes the eggs that fit, and he gives you the number."
+    ],
+    [
+     "The hen house is the same.",
+     "Winnie finds one egg, or a full nest, or nothing."
+    ],
+    [
+     "In the code, the truck is the send buffer of the kernel.",
+     "A write that does not wait can send a part, or zero bytes."
+    ],
+    [
+     "So keep the rest on the tray, and look for the end of each message yourself."
+    ],
+    [
+     "And what does Winnie do when nothing is there?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.51,
+   "sha": "fa2df0fef6",
+   "take": "1178924:1797448602",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.55,
+     "s": [
+      [
+       0.5,
+       1.65
+      ],
+      [
+       2.7,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 6.8,
+     "d": 5.17,
+     "s": [
+      [
+       6.8,
+       1.61
+      ],
+      [
+       8.96,
+       3.02
+      ]
+     ]
+    },
+    {
+     "t": 12.73,
+     "d": 5.96,
+     "s": [
+      [
+       12.73,
+       1.72
+      ],
+      [
+       15.2,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 19.43,
+     "d": 6.84,
+     "s": [
+      [
+       19.43,
+       4.07
+      ],
+      [
+       24.05,
+       2.22
+      ]
+     ]
+    },
+    {
+     "t": 27.02,
+     "d": 3.19,
+     "s": [
+      [
+       27.02,
+       1.24
+      ],
+      [
+       29.01,
+       1.2
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She does not stand and wait.",
+     "Each hen house gets a lamp, and the lamp goes on when eggs are ready."
+    ],
+    [
+     "Each light goes on a list.",
+     "Winnie reads the list, and she walks to the houses on it."
+    ],
+    [
+     "But nobody crosses a line out.",
+     "So she goes back to the same empty house, again and again."
+    ],
+    [
+     "In the code, the lamps are a selector, and the list has the selected keys.",
+     "You remove each key that you handle."
+    ],
+    [
+     "Now she has time.",
+     "She uses it badly."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.76,
+   "sha": "8bf83ed7e4",
+   "take": "1267244:1797448613",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.56,
+     "s": [
+      [
+       0.5,
+       2.26
+      ],
+      [
+       3.71,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 7.81,
+     "d": 5.84,
+     "s": [
+      [
+       7.81,
+       1.56
+      ],
+      [
+       10.13,
+       3.53
+      ]
+     ]
+    },
+    {
+     "t": 14.4,
+     "d": 7.33,
+     "s": [
+      [
+       14.4,
+       3.73
+      ],
+      [
+       18.68,
+       3.05
+      ]
+     ]
+    },
+    {
+     "t": 22.48,
+     "d": 6.06,
+     "s": [
+      [
+       22.48,
+       3.16
+      ],
+      [
+       26.19,
+       2.35
+      ]
+     ]
+    },
+    {
+     "t": 29.29,
+     "d": 2.17,
+     "s": [
+      [
+       29.29,
+       2.17
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She asks Bert: do you have room?",
+     "He says yes, because the truck is empty, so she asks again."
+    ],
+    [
+     "No egg is on the tray.",
+     "But Winnie runs the full morning, and she is red in the face."
+    ],
+    [
+     "In the code, this is the write interest on an idle socket.",
+     "The socket is almost always ready, so the loop never sleeps."
+    ],
+    [
+     "So ask for room only when eggs wait on the tray.",
+     "If not, look at the lamps, and rest."
+    ],
+    [
+     "And this morning, eggs do wait."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 27.95,
+   "sha": "5c763cd36d",
+   "take": "1102124:1797448623",
+   "match": 0.973,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.73,
+     "s": [
+      [
+       0.5,
+       1.64
+      ],
+      [
+       2.69,
+       3.54
+      ]
+     ]
+    },
+    {
+     "t": 6.98,
+     "d": 5.8,
+     "s": [
+      [
+       6.98,
+       4.06
+      ],
+      [
+       11.59,
+       1.2
+      ]
+     ]
+    },
+    {
+     "t": 13.53,
+     "d": 3.51,
+     "s": [
+      [
+       13.53,
+       3.51
+      ]
+     ]
+    },
+    {
+     "t": 17.79,
+     "d": 5.81,
+     "s": [
+      [
+       17.79,
+       5.81
+      ]
+     ]
+    },
+    {
+     "t": 24.35,
+     "d": 2.3,
+     "s": [
+      [
+       24.35,
+       2.3
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now all the hens are busy.",
+     "Winnie fills the tray, Bert takes some eggs, and some stay."
+    ],
+    [
+     "One day, a tired helper turned the flag back to zero after each visit.",
+     "The tray looked clean."
+    ],
+    [
+     "The eggs that Bert did not take were gone, and nobody heard them fall."
+    ],
+    [
+     "In the code, call compact after each write, and ask for the write interest only while bytes wait."
+    ],
+    [
+     "But the tray fills faster than the truck."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.82,
+   "sha": "36755bebb3",
+   "take": "1286444:1797448635",
+   "match": 0.972,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.1,
+     "s": [
+      [
+       0.5,
+       2.69
+      ],
+      [
+       3.74,
+       2.86
+      ]
+     ]
+    },
+    {
+     "t": 7.35,
+     "d": 6.66,
+     "s": [
+      [
+       7.35,
+       2.24
+      ],
+      [
+       10.14,
+       3.87
+      ]
+     ]
+    },
+    {
+     "t": 14.76,
+     "d": 7.41,
+     "s": [
+      [
+       14.76,
+       3.2
+      ],
+      [
+       18.51,
+       3.66
+      ]
+     ]
+    },
+    {
+     "t": 22.92,
+     "d": 5.63,
+     "s": [
+      [
+       22.92,
+       1.28
+      ],
+      [
+       24.95,
+       3.6
+      ]
+     ]
+    },
+    {
+     "t": 29.3,
+     "d": 2.22,
+     "s": [
+      [
+       29.3,
+       2.22
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Sixteen eggs lie on sixteen places.",
+     "The lamps are on, but she has no hand free."
+    ],
+    [
+     "So she does not look at the lamps now.",
+     "The eggs stay in the nests, where they are safe, and the nests fill."
+    ],
+    [
+     "In the code, take the read interest away when the buffer is full.",
+     "The bytes then wait in the kernel, and at last the sender waits."
+    ],
+    [
+     "This is backpressure.",
+     "A slow truck makes a slow farm, and your memory stays small."
+    ],
+    [
+     "Then the last hen house closes its door."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 30.43,
+   "sha": "ee2b6f3e85",
+   "take": "1155884:1797448645",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.67,
+     "s": [
+      [
+       0.5,
+       1.74
+      ],
+      [
+       2.79,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 5.92,
+     "d": 5.14,
+     "s": [
+      [
+       5.92,
+       0.65
+      ],
+      [
+       7.32,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 11.81,
+     "d": 6.6,
+     "s": [
+      [
+       11.81,
+       3.41
+      ],
+      [
+       15.77,
+       2.64
+      ]
+     ]
+    },
+    {
+     "t": 19.16,
+     "d": 3.0,
+     "s": [
+      [
+       19.16,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 22.91,
+     "d": 6.22,
+     "s": [
+      [
+       22.91,
+       3.38
+      ],
+      [
+       26.84,
+       2.29
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "No more eggs come today.",
+     "Bert hears that, and he starts the engine."
+    ],
+    [
+     "Stop!",
+     "The tray is still full, and those are the eggs for the last table of children."
+    ],
+    [
+     "In the code, a read gives minus one at the end of the stream.",
+     "The other side sends no more, but it still reads."
+    ],
+    [
+     "So write until the buffer is empty, and only then close."
+    ],
+    [
+     "Each child gets a pancake, and one boy gets two.",
+     "When your stream ends, is your buffer empty?"
+    ]
+   ]
+  }
+ ]
+}

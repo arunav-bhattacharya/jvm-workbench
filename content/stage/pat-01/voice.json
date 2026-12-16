@@ -1,0 +1,482 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.88,
+   "sha": "1fe919634f",
+   "take": "1397804:1797451327",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.87,
+     "s": [
+      [
+       0.5,
+       2.67
+      ],
+      [
+       3.72,
+       3.66
+      ]
+     ]
+    },
+    {
+     "t": 8.12,
+     "d": 3.16,
+     "s": [
+      [
+       8.12,
+       3.16
+      ]
+     ]
+    },
+    {
+     "t": 12.03,
+     "d": 7.27,
+     "s": [
+      [
+       12.03,
+       1.18
+      ],
+      [
+       13.76,
+       5.54
+      ]
+     ]
+    },
+    {
+     "t": 20.05,
+     "d": 7.36,
+     "s": [
+      [
+       20.05,
+       1.96
+      ],
+      [
+       22.56,
+       4.85
+      ]
+     ]
+    },
+    {
+     "t": 28.16,
+     "d": 4.42,
+     "s": [
+      [
+       28.16,
+       1.74
+      ],
+      [
+       30.66,
+       1.93
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the opening day of your pie shop.",
+     "Florence asks two clerks for a price, and she hears two."
+    ],
+    [
+     "So you say to Alfie: one price list for all."
+    ],
+    [
+     "He knows what you mean.",
+     "In the code, such a short name is a pattern: a problem that comes back, and its solution."
+    ],
+    [
+     "The J D K uses them too.",
+     "It shares one object for one hundred twenty-seven, and for one hundred twenty-eight it makes two."
+    ],
+    [
+     "The name of this one is singleton.",
+     "But who writes the list, and when?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.94,
+   "sha": "63d8ef4acf",
+   "take": "1267244:1797451338",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.94,
+     "s": [
+      [
+       0.5,
+       2.59
+      ],
+      [
+       3.64,
+       2.8
+      ]
+     ]
+    },
+    {
+     "t": 7.19,
+     "d": 5.6,
+     "s": [
+      [
+       7.19,
+       1.89
+      ],
+      [
+       9.63,
+       3.16
+      ]
+     ]
+    },
+    {
+     "t": 13.54,
+     "d": 3.11,
+     "s": [
+      [
+       13.54,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 17.4,
+     "d": 5.34,
+     "s": [
+      [
+       17.4,
+       3.2
+      ],
+      [
+       21.15,
+       1.59
+      ]
+     ]
+    },
+    {
+     "t": 23.49,
+     "d": 6.14,
+     "s": [
+      [
+       23.49,
+       4.39
+      ],
+      [
+       28.44,
+       1.2
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The list takes time, so nobody writes it too early.",
+     "Your rule: if the wall is empty, write the list."
+    ],
+    [
+     "Then eight customers come together.",
+     "Eight clerks look at the wall, and for each of them it is empty."
+    ],
+    [
+     "So each one writes a list, and now the shop has eight."
+    ],
+    [
+     "In the code, the clerks are threads, and the empty wall is null.",
+     "They look, and they write later."
+    ],
+    [
+     "On a quiet day, the rule works, so a short test finds nothing.",
+     "The wall needs a door."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.24,
+   "sha": "c7b8f59b4c",
+   "take": "1182764:1797451349",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.71,
+     "s": [
+      [
+       0.5,
+       2.03
+      ],
+      [
+       3.08,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 6.96,
+     "d": 2.49,
+     "s": [
+      [
+       6.96,
+       2.49
+      ]
+     ]
+    },
+    {
+     "t": 10.2,
+     "d": 7.31,
+     "s": [
+      [
+       10.2,
+       2.36
+      ],
+      [
+       13.11,
+       4.4
+      ]
+     ]
+    },
+    {
+     "t": 18.26,
+     "d": 6.63,
+     "s": [
+      [
+       18.26,
+       1.56
+      ],
+      [
+       20.38,
+       4.52
+      ]
+     ]
+    },
+    {
+     "t": 25.64,
+     "d": 3.29,
+     "s": [
+      [
+       25.64,
+       3.29
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So you build a room with one door.",
+     "One clerk goes in and writes the list, and the others wait."
+    ],
+    [
+     "Then the door opens, and all read the same list."
+    ],
+    [
+     "In the code, the room is a class.",
+     "The JVM initializes a class one time, and it keeps the door for you."
+    ],
+    [
+     "The short form is an enum.",
+     "A holder, a room in the room, also waits until a clerk wants the list."
+    ],
+    [
+     "But your vans drive out, and each van needs its own list."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.01,
+   "sha": "40e1abe528",
+   "take": "1282604:1797461210",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.53,
+     "s": [
+      [
+       0.5,
+       2.39
+      ],
+      [
+       3.44,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 6.78,
+     "d": 6.74,
+     "s": [
+      [
+       6.78,
+       2.38
+      ],
+      [
+       9.71,
+       3.81
+      ]
+     ]
+    },
+    {
+     "t": 14.27,
+     "d": 6.01,
+     "s": [
+      [
+       14.27,
+       3.63
+      ],
+      [
+       18.45,
+       1.83
+      ]
+     ]
+    },
+    {
+     "t": 21.03,
+     "d": 5.8,
+     "s": [
+      [
+       21.03,
+       3.05
+      ],
+      [
+       24.63,
+       2.2
+      ]
+     ]
+    },
+    {
+     "t": 27.59,
+     "d": 3.12,
+     "s": [
+      [
+       27.59,
+       3.12
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Each van has its own prices for the districts.",
+     "One room for the full shop cannot help here."
+    ],
+    [
+     "So each van has a box with a lock.",
+     "If the list is in the box, the clerk reads it and takes no key."
+    ],
+    [
+     "If the box is empty, he takes the key, and then he looks again.",
+     "Perhaps a different clerk was faster."
+    ],
+    [
+     "In the code, this is double-checked locking with volatile.",
+     "In Kotlin, you write by lazy."
+    ],
+    [
+     "Then the evening comes, and Alfie wants to test a sale."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.41,
+   "sha": "1d73095546",
+   "take": "1205804:1797451370",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.86,
+     "s": [
+      [
+       0.5,
+       2.34
+      ],
+      [
+       3.39,
+       1.97
+      ]
+     ]
+    },
+    {
+     "t": 6.11,
+     "d": 6.35,
+     "s": [
+      [
+       6.11,
+       2.86
+      ],
+      [
+       9.52,
+       2.93
+      ]
+     ]
+    },
+    {
+     "t": 13.2,
+     "d": 4.98,
+     "s": [
+      [
+       13.2,
+       2.89
+      ],
+      [
+       16.64,
+       1.54
+      ]
+     ]
+    },
+    {
+     "t": 18.93,
+     "d": 3.18,
+     "s": [
+      [
+       18.93,
+       3.18
+      ]
+     ]
+    },
+    {
+     "t": 22.86,
+     "d": 7.25,
+     "s": [
+      [
+       22.86,
+       3.26
+      ],
+      [
+       26.67,
+       3.44
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He writes a price of one cent on the list.",
+     "Nobody puts the old price back."
+    ],
+    [
+     "The next test expects nine hundred, and it gets two.",
+     "The test did not change, and the list did."
+    ],
+    [
+     "So in the morning, you give the one list to each clerk.",
+     "Nobody goes to look for it."
+    ],
+    [
+     "In the code, main makes the object, and each constructor gets it."
+    ],
+    [
+     "Florence comes back, and each clerk says the same price.",
+     "In your code, who takes a value from a wall that all can change?"
+    ]
+   ]
+  }
+ ]
+}

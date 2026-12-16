@@ -81,7 +81,7 @@ STAGE = {
                  "voice": "It holds sixty-four papers. One night the sensor was alone, and now it sends two hundred old signals at once.",
                  "mark": ["volcano"], "set": {"volcano": {"signal": True}, "hatch": {"items": 6}}, "move": [["vh", "req", 3300], ["vh", "req", 4100], ["vh", "req", 4900]]},
                 {"say": "One goes to Erica, 64 go on the shelf, and 135 fall on the floor.",
-                 "voice": "One goes to Erica, sixty-four go on the shelf, and a hundred and thirty-five fall on the floor.",
+                 "voice": "One goes to Erica, sixty-four go on the shelf, and one hundred thirty-five fall on the floor.",
                  "mark": ["hatch"], "move": [["he", "req", 300], ["vh", "kill", 3300], ["vh", "kill", 4100]], "notes": [["left", "65 of 200 came through", "danger"]]},
                 {"say": "So you tell the sensor to wait for a free place. No paper falls, but the sensor stands still and feels nothing.",
                  "mark": ["volcano"], "set": {"volcano": {"signal": False}}, "move": [["vh", "ping", 800, "back"]]},

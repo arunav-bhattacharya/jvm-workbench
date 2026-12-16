@@ -1,0 +1,593 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.16,
+   "sha": "afa1d7206b",
+   "take": "1263404:1797452957",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.42,
+     "s": [
+      [
+       0.5,
+       3.65
+      ],
+      [
+       4.7,
+       2.22
+      ]
+     ]
+    },
+    {
+     "t": 7.67,
+     "d": 4.96,
+     "s": [
+      [
+       7.67,
+       1.58
+      ],
+      [
+       9.8,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 13.38,
+     "d": 5.87,
+     "s": [
+      [
+       13.38,
+       2.75
+      ],
+      [
+       16.68,
+       2.57
+      ]
+     ]
+    },
+    {
+     "t": 20.0,
+     "d": 6.8,
+     "s": [
+      [
+       20.0,
+       2.81
+      ],
+      [
+       23.36,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 27.55,
+     "d": 3.31,
+     "s": [
+      [
+       27.55,
+       2.15
+      ],
+      [
+       30.25,
+       0.61
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tomorrow is the feast, and each box must be full tonight.",
+     "It is noon, and no box is ready."
+    ],
+    [
+     "Jasper works all the time.",
+     "Ask him what takes so long, and he says: all of it."
+    ],
+    [
+     "So Vicky looks through the door, again and again.",
+     "Each time she makes one mark for what he does."
+    ],
+    [
+     "In the code, that is a sampling profiler.",
+     "One look is a stack, and equal stacks get one count."
+    ],
+    [
+     "At one o'clock, she has her first answer.",
+     "It is wrong."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.74,
+   "sha": "35a0cee6ad",
+   "take": "1286444:1797452968",
+   "match": 0.982,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.37,
+     "s": [
+      [
+       0.5,
+       3.56
+      ],
+      [
+       4.81,
+       2.07
+      ]
+     ]
+    },
+    {
+     "t": 7.62,
+     "d": 5.24,
+     "s": [
+      [
+       7.62,
+       2.4
+      ],
+      [
+       10.78,
+       2.09
+      ]
+     ]
+    },
+    {
+     "t": 13.62,
+     "d": 6.75,
+     "s": [
+      [
+       13.62,
+       2.79
+      ],
+      [
+       16.96,
+       3.42
+      ]
+     ]
+    },
+    {
+     "t": 21.12,
+     "d": 5.93,
+     "s": [
+      [
+       21.12,
+       2.68
+      ],
+      [
+       24.55,
+       2.5
+      ]
+     ]
+    },
+    {
+     "t": 27.8,
+     "d": 4.63,
+     "s": [
+      [
+       27.8,
+       2.15
+      ],
+      [
+       30.5,
+       1.94
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The kitchen has an old rule: never disturb a cook with a spoon.",
+     "So Vicky waits until he puts it down."
+    ],
+    [
+     "In each note, he puts a spoon down.",
+     "So she blames the spoon."
+    ],
+    [
+     "In the code, this is safepoint bias.",
+     "The sample says where the thread stopped, and not where it was."
+    ],
+    [
+     "She breaks the rule, and looks at any moment.",
+     "Now he stirs, he wraps, and he reads."
+    ],
+    [
+     "Both lists agree on the larger job.",
+     "And now she has a pile of notes."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.5,
+   "sha": "9b51d82988",
+   "take": "1167404:1797452979",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.61,
+     "s": [
+      [
+       0.5,
+       4.49
+      ],
+      [
+       5.54,
+       2.57
+      ]
+     ]
+    },
+    {
+     "t": 8.86,
+     "d": 4.36,
+     "s": [
+      [
+       8.86,
+       2.27
+      ],
+      [
+       11.67,
+       1.54
+      ]
+     ]
+    },
+    {
+     "t": 13.97,
+     "d": 1.41,
+     "s": [
+      [
+       13.97,
+       1.41
+      ]
+     ]
+    },
+    {
+     "t": 16.12,
+     "d": 6.41,
+     "s": [
+      [
+       16.12,
+       2.4
+      ],
+      [
+       19.08,
+       3.45
+      ]
+     ]
+    },
+    {
+     "t": 23.28,
+     "d": 5.92,
+     "s": [
+      [
+       23.28,
+       3.29
+      ],
+      [
+       27.32,
+       1.88
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She cuts the notes into strips, and puts equal ones side by side.",
+     "A strip lies on the job that asked for it."
+    ],
+    [
+     "Do not read it from the left, as a day.",
+     "The order is the alphabet."
+    ],
+    [
+     "Look for the wide ones."
+    ],
+    [
+     "In the code, this is a flame graph.",
+     "Go down from a wide box to the first box with your own code."
+    ],
+    [
+     "The strip says: he reads the recipe again for each sweet.",
+     "But why did he stand still at two?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.58,
+   "sha": "bae5961c93",
+   "take": "1190444:1797461601",
+   "match": 0.966,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.92,
+     "s": [
+      [
+       0.5,
+       2.33
+      ],
+      [
+       3.38,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 7.17,
+     "d": 5.18,
+     "s": [
+      [
+       7.17,
+       2.59
+      ],
+      [
+       10.31,
+       2.04
+      ]
+     ]
+    },
+    {
+     "t": 13.1,
+     "d": 4.07,
+     "s": [
+      [
+       13.1,
+       4.07
+      ]
+     ]
+    },
+    {
+     "t": 17.92,
+     "d": 7.24,
+     "s": [
+      [
+       17.92,
+       4.8
+      ],
+      [
+       23.27,
+       1.89
+      ]
+     ]
+    },
+    {
+     "t": 25.91,
+     "d": 4.37,
+     "s": [
+      [
+       25.91,
+       2.16
+      ],
+      [
+       28.82,
+       1.46
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Vicky made marks for cooks who work.",
+     "Jasper waited for the sugar cart, so he got no mark."
+    ],
+    [
+     "The children do not care who worked.",
+     "They only see an empty box."
+    ],
+    [
+     "So she makes a second list, with a mark for each look, also for a man who waits."
+    ],
+    [
+     "In the code, the first is a C P U profile, and the second is a wall profile.",
+     "A user feels the second one."
+    ],
+    [
+     "She calls the cart for an earlier hour.",
+     "Then she falls over the waste bin."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.28,
+   "sha": "09240c4be7",
+   "take": "1125164:1797453000",
+   "match": 0.987,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.46,
+     "s": [
+      [
+       0.5,
+       4.02
+      ],
+      [
+       5.07,
+       0.89
+      ]
+     ]
+    },
+    {
+     "t": 6.71,
+     "d": 2.98,
+     "s": [
+      [
+       6.71,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 10.44,
+     "d": 6.13,
+     "s": [
+      [
+       10.44,
+       2.45
+      ],
+      [
+       13.44,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 17.32,
+     "d": 5.9,
+     "s": [
+      [
+       17.32,
+       1.53
+      ],
+      [
+       19.4,
+       3.81
+      ]
+     ]
+    },
+    {
+     "t": 23.97,
+     "d": 4.02,
+     "s": [
+      [
+       23.97,
+       1.65
+      ],
+      [
+       26.16,
+       1.82
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The bin is full again, and somebody must empty it each hour.",
+     "What is in it?"
+    ],
+    [
+     "She looks at each paper, and writes down who threw it away."
+    ],
+    [
+     "In the code, this is an allocation profile.",
+     "A sample is a new object, and the width is bytes."
+    ],
+    [
+     "It is the same job again.",
+     "Jasper prints the recipe for each sweet, reads it, and throws it away."
+    ],
+    [
+     "The strips and the bin agree.",
+     "Is there more, under the floor?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.95,
+   "sha": "d4069be94d",
+   "take": "1324844:1797453012",
+   "match": 0.976,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.58,
+     "s": [
+      [
+       0.5,
+       1.63
+      ],
+      [
+       2.68,
+       3.4
+      ]
+     ]
+    },
+    {
+     "t": 6.83,
+     "d": 8.5,
+     "s": [
+      [
+       6.83,
+       3.27
+      ],
+      [
+       10.65,
+       4.69
+      ]
+     ]
+    },
+    {
+     "t": 16.08,
+     "d": 5.53,
+     "s": [
+      [
+       16.08,
+       1.74
+      ],
+      [
+       18.37,
+       3.24
+      ]
+     ]
+    },
+    {
+     "t": 22.36,
+     "d": 5.18,
+     "s": [
+      [
+       22.36,
+       2.56
+      ],
+      [
+       25.48,
+       2.07
+      ]
+     ]
+    },
+    {
+     "t": 28.29,
+     "d": 3.36,
+     "s": [
+      [
+       28.29,
+       3.36
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A friend brings a camera.",
+     "It sees the cooks, and also the pipes under the kitchen."
+    ],
+    [
+     "In the code, that is async-profiler.",
+     "It also shows the code of the JVM and of the operating system."
+    ],
+    [
+     "But the first answer was good enough.",
+     "Jasper reads the recipe one time, and puts it on the wall."
+    ],
+    [
+     "At ten at night, the last box is full.",
+     "Vicky closes it with a red string."
+    ],
+    [
+     "What is the widest box of your own service, and did you look?"
+    ]
+   ]
+  }
+ ]
+}

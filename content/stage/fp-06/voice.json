@@ -1,0 +1,462 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 29.61,
+   "sha": "cbf6dc3c0e",
+   "take": "1121324:1797447294",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.77,
+     "s": [
+      [
+       0.5,
+       2.71
+      ],
+      [
+       3.76,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 7.02,
+     "d": 3.8,
+     "s": [
+      [
+       7.02,
+       2.42
+      ],
+      [
+       9.98,
+       0.83
+      ]
+     ]
+    },
+    {
+     "t": 11.56,
+     "d": 5.53,
+     "s": [
+      [
+       11.56,
+       3.37
+      ],
+      [
+       15.48,
+       1.61
+      ]
+     ]
+    },
+    {
+     "t": 17.85,
+     "d": 7.47,
+     "s": [
+      [
+       17.85,
+       2.49
+      ],
+      [
+       20.89,
+       4.43
+      ]
+     ]
+    },
+    {
+     "t": 26.07,
+     "d": 2.24,
+     "s": [
+      [
+       26.07,
+       2.24
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Sharon brings the clock of her grandfather to your shop.",
+     "It stopped, and she wants it back on Sunday."
+    ],
+    [
+     "Leonard repairs it and brings you the clock.",
+     "It works."
+    ],
+    [
+     "Judy looks into the same clock, and brings you a paper with its age.",
+     "The clock stays on her table."
+    ],
+    [
+     "In the code, these are the scope functions.",
+     "Each one runs a block with one value, and only some of them give the value back."
+    ],
+    [
+     "Then Sharon comes, and you give her the paper."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 29.74,
+   "sha": "4a2c84f2f8",
+   "take": "1132844:1797447303",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.21,
+     "s": [
+      [
+       0.5,
+       1.05
+      ],
+      [
+       2.5,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 6.46,
+     "d": 6.46,
+     "s": [
+      [
+       6.46,
+       1.79
+      ],
+      [
+       9.2,
+       3.72
+      ]
+     ]
+    },
+    {
+     "t": 13.67,
+     "d": 4.2,
+     "s": [
+      [
+       13.67,
+       4.2
+      ]
+     ]
+    },
+    {
+     "t": 18.62,
+     "d": 4.58,
+     "s": [
+      [
+       18.62,
+       4.58
+      ]
+     ]
+    },
+    {
+     "t": 23.95,
+     "d": 4.49,
+     "s": [
+      [
+       23.95,
+       4.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She is not happy.",
+     "So each order now has a card with two questions."
+    ],
+    [
+     "First: what must come back?",
+     "For the clock you go to Leonard, and for an answer to Judy."
+    ],
+    [
+     "Second: does he work on the clock, or does he give it to a third person?"
+    ],
+    [
+     "In the code, the block has the value with the name this, or with the name it."
+    ],
+    [
+     "And often the best card is an empty one: make a plain call, with a good name."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.19,
+   "sha": "4ef9eb73d6",
+   "take": "1201964:1797447313",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.81,
+     "s": [
+      [
+       0.5,
+       3.05
+      ],
+      [
+       4.1,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 7.06,
+     "d": 6.33,
+     "s": [
+      [
+       7.06,
+       2.71
+      ],
+      [
+       10.32,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 14.14,
+     "d": 8.08,
+     "s": [
+      [
+       14.14,
+       3.18
+      ],
+      [
+       17.87,
+       4.35
+      ]
+     ]
+    },
+    {
+     "t": 22.97,
+     "d": 3.21,
+     "s": [
+      [
+       22.97,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 26.92,
+     "d": 1.96,
+     "s": [
+      [
+       26.92,
+       1.96
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The form for Sharon has one line for the number in the clock.",
+     "You write in ink, so only one time."
+    ],
+    [
+     "Leonard opens the clock and writes the number down.",
+     "He opens each clock one time, and everybody in town knows it."
+    ],
+    [
+     "In the code, the line is a val, and you set it in the block.",
+     "The compiler permits it, because the library promises: exactly one time."
+    ],
+    [
+     "A new helper with no such promise does not get the ink."
+    ],
+    [
+     "Still, good people make mistakes."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.3,
+   "sha": "967cd81ea3",
+   "take": "1132844:1797447323",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.32,
+     "s": [
+      [
+       0.5,
+       3.17
+      ],
+      [
+       4.22,
+       1.6
+      ]
+     ]
+    },
+    {
+     "t": 6.57,
+     "d": 6.64,
+     "s": [
+      [
+       6.57,
+       3.88
+      ],
+      [
+       11.2,
+       2.0
+      ]
+     ]
+    },
+    {
+     "t": 13.95,
+     "d": 3.05,
+     "s": [
+      [
+       13.95,
+       3.05
+      ]
+     ]
+    },
+    {
+     "t": 17.75,
+     "d": 3.75,
+     "s": [
+      [
+       17.75,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 22.25,
+     "d": 5.75,
+     "s": [
+      [
+       22.25,
+       3.24
+      ],
+      [
+       26.24,
+       1.76
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your card says: if the clock is there, put it on the list.",
+     "If not, buy a new one."
+    ],
+    [
+     "Judy wants to list it, but it is on the list already.",
+     "So she comes back with empty hands."
+    ],
+    [
+     "You see empty hands, and you buy a second clock."
+    ],
+    [
+     "In the code, the right side runs when the left side gives null."
+    ],
+    [
+     "So for an if and an else, write if and else.",
+     "But how do you look at an empty hook?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.4,
+   "sha": "690ac6ed05",
+   "take": "1244204:1797447334",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 2.92,
+     "s": [
+      [
+       0.5,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 4.17,
+     "d": 5.3,
+     "s": [
+      [
+       4.17,
+       5.3
+      ]
+     ]
+    },
+    {
+     "t": 10.22,
+     "d": 7.64,
+     "s": [
+      [
+       10.22,
+       4.27
+      ],
+      [
+       15.04,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 18.61,
+     "d": 5.69,
+     "s": [
+      [
+       18.61,
+       2.49
+      ],
+      [
+       21.65,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 25.05,
+     "d": 5.06,
+     "s": [
+      [
+       25.05,
+       2.49
+      ],
+      [
+       28.08,
+       2.02
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You look at the hook: a key, or no key."
+    ],
+    [
+     "If it is empty, you take the spare key, or you stop and say which key is missing."
+    ],
+    [
+     "In the code, one small operator gives a default or leaves the function.",
+     "Require not null stops with your words."
+    ],
+    [
+     "On Sunday, the clock stands in the room of Sharon.",
+     "It strikes three, and she keeps the paper too."
+    ],
+    [
+     "In your code, look at one scope function.",
+     "What comes back, and who uses it?"
+    ]
+   ]
+  }
+ ]
+}

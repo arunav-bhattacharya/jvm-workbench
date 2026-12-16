@@ -1209,7 +1209,7 @@
       ]
      },
      {
-      "say": "In the code, the hatch is auto-read. When it is off, the loop reads nothing, and the client waits.",
+      "say": "In the code, auto-read is that hatch. When it is off, the loop reads nothing, and the client waits.",
       "mark": [
        "hatch"
       ],

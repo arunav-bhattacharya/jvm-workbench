@@ -1,0 +1,542 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.33,
+   "sha": "337c41fefe",
+   "take": "1347884:1797439751",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.26,
+     "s": [
+      [
+       0.5,
+       2.79
+      ],
+      [
+       3.84,
+       2.93
+      ]
+     ]
+    },
+    {
+     "t": 7.51,
+     "d": 6.31,
+     "s": [
+      [
+       7.51,
+       3.4
+      ],
+      [
+       11.46,
+       2.36
+      ]
+     ]
+    },
+    {
+     "t": 14.57,
+     "d": 5.96,
+     "s": [
+      [
+       14.57,
+       2.27
+      ],
+      [
+       17.39,
+       3.15
+      ]
+     ]
+    },
+    {
+     "t": 21.28,
+     "d": 9.74,
+     "s": [
+      [
+       21.28,
+       3.47
+      ],
+      [
+       25.3,
+       5.73
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The savings of the town are in these boxes.",
+     "If tonight's count is wrong, the bank stays closed."
+    ],
+    [
+     "Reggie and Gladys move money between the boxes, all day.",
+     "In the evening, the boxes hold too much."
+    ],
+    [
+     "Two people read the same number in one box.",
+     "Each one writes a new number, and one of the two is lost."
+    ],
+    [
+     "In the code, a box is an account, and a clerk is a thread.",
+     "Write three rules: the sum stays, no box goes below zero, and nobody sees half a move."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 28.88,
+   "sha": "9ef6e3b750",
+   "take": "1144364:1797439768",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.3,
+     "s": [
+      [
+       0.5,
+       1.42
+      ],
+      [
+       2.47,
+       4.33
+      ]
+     ]
+    },
+    {
+     "t": 7.55,
+     "d": 6.66,
+     "s": [
+      [
+       7.55,
+       3.75
+      ],
+      [
+       11.85,
+       2.37
+      ]
+     ]
+    },
+    {
+     "t": 14.96,
+     "d": 4.63,
+     "s": [
+      [
+       14.96,
+       1.74
+      ],
+      [
+       17.25,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 20.34,
+     "d": 7.23,
+     "s": [
+      [
+       20.34,
+       3.51
+      ],
+      [
+       24.4,
+       3.17
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "First, look at the orders.",
+     "The office writes each one on the same slate, wipes it, and writes the next one."
+    ],
+    [
+     "Reggie looks up from the box, and the slate already has a different order on it.",
+     "Once he reads half of one, and half of the next."
+    ],
+    [
+     "So you throw the slate away.",
+     "Each order gets its own paper, in ink."
+    ],
+    [
+     "In the code, a transfer is a record, so no thread can change it.",
+     "A bad amount is refused before the paper leaves the office."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.08,
+   "sha": "b45c994131",
+   "take": "1232684:1797439785",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.74,
+     "s": [
+      [
+       0.5,
+       1.39
+      ],
+      [
+       2.64,
+       3.6
+      ]
+     ]
+    },
+    {
+     "t": 6.99,
+     "d": 6.1,
+     "s": [
+      [
+       6.99,
+       3.24
+      ],
+      [
+       10.78,
+       2.32
+      ]
+     ]
+    },
+    {
+     "t": 13.84,
+     "d": 3.26,
+     "s": [
+      [
+       13.84,
+       3.26
+      ]
+     ]
+    },
+    {
+     "t": 17.86,
+     "d": 7.15,
+     "s": [
+      [
+       17.86,
+       2.18
+      ],
+      [
+       21.19,
+       3.82
+      ]
+     ]
+    },
+    {
+     "t": 25.76,
+     "d": 4.02,
+     "s": [
+      [
+       25.76,
+       4.02
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now for the boxes.",
+     "A key hangs at each one, and you need the two keys to move money."
+    ],
+    [
+     "Reggie takes the key of box three and wants seven.",
+     "Gladys has seven, and she wants three."
+    ],
+    [
+     "They look at each other, the clock ticks, and no money moves."
+    ],
+    [
+     "What if all take the lower number first?",
+     "Then they reach for the same key, and one of them waits with empty hands."
+    ],
+    [
+     "In the code, each account has its own lock, and the id gives the order."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.88,
+   "sha": "f0cb2e1665",
+   "take": "1186604:1797439801",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.89,
+     "s": [
+      [
+       0.5,
+       4.0
+      ],
+      [
+       5.05,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 8.14,
+     "d": 4.88,
+     "s": [
+      [
+       8.14,
+       0.65
+      ],
+      [
+       9.75,
+       3.28
+      ]
+     ]
+    },
+    {
+     "t": 13.77,
+     "d": 5.27,
+     "s": [
+      [
+       13.77,
+       2.85
+      ],
+      [
+       17.37,
+       1.68
+      ]
+     ]
+    },
+    {
+     "t": 19.8,
+     "d": 7.55,
+     "s": [
+      [
+       19.8,
+       3.66
+      ],
+      [
+       24.01,
+       3.34
+      ]
+     ]
+    },
+    {
+     "t": 28.09,
+     "d": 2.48,
+     "s": [
+      [
+       28.09,
+       2.48
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now five moves can go on at one time, and you expect a short day.",
+     "You hold the watch, and it says the opposite."
+    ],
+    [
+     "Why?",
+     "Perhaps it takes longer to fetch two keys than to move one coin."
+    ],
+    [
+     "When each clerk counts a full box, it changes.",
+     "Then the many keys win."
+    ],
+    [
+     "In the code, more locks give speed only when the work in them is long.",
+     "The two designs are correct, so measure before you choose."
+    ],
+    [
+     "You keep the keys, because a real bank works slowly."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 27.45,
+   "sha": "7a1770a18d",
+   "take": "1036844:1797439815",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.29,
+     "s": [
+      [
+       0.5,
+       3.32
+      ],
+      [
+       4.57,
+       2.23
+      ]
+     ]
+    },
+    {
+     "t": 7.54,
+     "d": 4.65,
+     "s": [
+      [
+       7.54,
+       2.52
+      ],
+      [
+       10.62,
+       1.58
+      ]
+     ]
+    },
+    {
+     "t": 12.94,
+     "d": 3.07,
+     "s": [
+      [
+       12.94,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 16.77,
+     "d": 6.12,
+     "s": [
+      [
+       16.77,
+       2.89
+      ],
+      [
+       20.21,
+       2.68
+      ]
+     ]
+    },
+    {
+     "t": 23.64,
+     "d": 2.52,
+     "s": [
+      [
+       23.64,
+       2.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Reggie looks through the small window of a box: enough money.",
+     "Then he walks to the hook for the key."
+    ],
+    [
+     "In these few steps, Gladys takes the money out.",
+     "He pays from an empty box."
+    ],
+    [
+     "In the evening, other money fills the hole, and the count looks right."
+    ],
+    [
+     "In the code, put the check under the same locks as the debit.",
+     "Check each rule where it can break, not only at the end."
+    ],
+    [
+     "But how do you find such a hole before the customers do?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.27,
+   "sha": "bf166f7b1f",
+   "take": "1248044:1797439831",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.7,
+     "s": [
+      [
+       0.5,
+       2.29
+      ],
+      [
+       3.34,
+       2.86
+      ]
+     ]
+    },
+    {
+     "t": 6.95,
+     "d": 3.45,
+     "s": [
+      [
+       6.95,
+       3.45
+      ]
+     ]
+    },
+    {
+     "t": 11.15,
+     "d": 2.56,
+     "s": [
+      [
+       11.15,
+       2.56
+      ]
+     ]
+    },
+    {
+     "t": 14.46,
+     "d": 9.04,
+     "s": [
+      [
+       14.46,
+       2.31
+      ],
+      [
+       17.32,
+       6.17
+      ]
+     ]
+    },
+    {
+     "t": 24.25,
+     "d": 6.72,
+     "s": [
+      [
+       24.25,
+       3.73
+      ],
+      [
+       28.52,
+       2.44
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You try it with play money, the night before.",
+     "If one clerk starts early, she is done first."
+    ],
+    [
+     "So all of them stand at a line, and nobody moves until the bell."
+    ],
+    [
+     "Now they run into each other, and the faults show."
+    ],
+    [
+     "In the code, the bell is a latch.",
+     "After the last join, check the sum and each balance, and remember: a pass proves nothing."
+    ],
+    [
+     "With keys in order, the count is right, and the bank opens in the morning.",
+     "Which check of yours stands before its lock?"
+    ]
+   ]
+  }
+ ]
+}

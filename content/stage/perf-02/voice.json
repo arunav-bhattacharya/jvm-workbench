@@ -1,0 +1,492 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.0,
+   "sha": "5d7e7e92d5",
+   "take": "1090604:1797452489",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.29,
+     "s": [
+      [
+       0.5,
+       1.26
+      ],
+      [
+       2.51,
+       3.28
+      ]
+     ]
+    },
+    {
+     "t": 6.54,
+     "d": 5.21,
+     "s": [
+      [
+       6.54,
+       2.72
+      ],
+      [
+       10.01,
+       1.74
+      ]
+     ]
+    },
+    {
+     "t": 12.5,
+     "d": 5.73,
+     "s": [
+      [
+       12.5,
+       1.78
+      ],
+      [
+       14.83,
+       3.4
+      ]
+     ]
+    },
+    {
+     "t": 18.98,
+     "d": 4.69,
+     "s": [
+      [
+       18.98,
+       2.91
+      ],
+      [
+       22.64,
+       1.03
+      ]
+     ]
+    },
+    {
+     "t": 24.42,
+     "d": 4.28,
+     "s": [
+      [
+       24.42,
+       4.28
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Kenny orders fish.",
+     "His boat is the last one tonight, and it leaves soon."
+    ],
+    [
+     "Hattie's card says: make the batter of page twelve.",
+     "So she runs to the book each time."
+    ],
+    [
+     "She tries to copy the page.",
+     "It is too long, because half of it says what to do in a fire."
+    ],
+    [
+     "So she puts the text for the fire on a page of its own.",
+     "Now the batter fits."
+    ],
+    [
+     "In the code, the fire is the text of your exception, and the copy has the name inlining."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.33,
+   "sha": "33fbedd7ca",
+   "take": "1198124:1797452500",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.99,
+     "s": [
+      [
+       0.5,
+       2.58
+      ],
+      [
+       3.63,
+       1.85
+      ]
+     ]
+    },
+    {
+     "t": 6.24,
+     "d": 7.11,
+     "s": [
+      [
+       6.24,
+       3.63
+      ],
+      [
+       10.42,
+       2.93
+      ]
+     ]
+    },
+    {
+     "t": 14.1,
+     "d": 6.82,
+     "s": [
+      [
+       14.1,
+       2.75
+      ],
+      [
+       17.4,
+       3.52
+      ]
+     ]
+    },
+    {
+     "t": 21.67,
+     "d": 4.39,
+     "s": [
+      [
+       21.67,
+       2.05
+      ],
+      [
+       24.26,
+       1.79
+      ]
+     ]
+    },
+    {
+     "t": 26.8,
+     "d": 3.23,
+     "s": [
+      [
+       26.8,
+       1.28
+      ],
+      [
+       28.63,
+       1.4
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The page says: put the batter in a bowl.",
+     "The card says: take it out again."
+    ],
+    [
+     "Now both lines are under each other, and Hattie laughs.",
+     "She puts it directly on the fish, with no bowl."
+    ],
+    [
+     "In the code, the bowl is an object for two numbers.",
+     "C two saw that it never leaves the method, so it did not make it."
+    ],
+    [
+     "The call itself costs little.",
+     "The real gain is what she can leave out."
+    ],
+    [
+     "The fish is in the oil.",
+     "Which sauce does Kenny want?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.13,
+   "sha": "b77ffa52a4",
+   "take": "1317164:1797452511",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.51,
+     "s": [
+      [
+       0.5,
+       2.42
+      ],
+      [
+       3.67,
+       4.34
+      ]
+     ]
+    },
+    {
+     "t": 8.76,
+     "d": 4.14,
+     "s": [
+      [
+       8.76,
+       1.84
+      ],
+      [
+       11.15,
+       1.74
+      ]
+     ]
+    },
+    {
+     "t": 13.64,
+     "d": 2.62,
+     "s": [
+      [
+       13.64,
+       2.62
+      ]
+     ]
+    },
+    {
+     "t": 17.01,
+     "d": 8.45,
+     "s": [
+      [
+       17.01,
+       2.64
+      ],
+      [
+       20.2,
+       5.26
+      ]
+     ]
+    },
+    {
+     "t": 26.21,
+     "d": 5.61,
+     "s": [
+      [
+       26.21,
+       2.57
+      ],
+      [
+       29.34,
+       2.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nearly all guests take the red sauce.",
+     "So the bottle stands next to her hand, and she only looks: red?"
+    ],
+    [
+     "A second one finds its place too.",
+     "Two looks, and still no walk."
+    ],
+    [
+     "With a third one, she gives up, and walks to the shelf."
+    ],
+    [
+     "In the code, the sauces are the types at one call.",
+     "The word final does not help, because C two must still ask which class comes."
+    ],
+    [
+     "This counts in a loop with millions of laps.",
+     "Kenny takes red, but he does not want chips."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.92,
+   "sha": "d88f8c4f18",
+   "take": "1221166:1797452523",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.37,
+     "s": [
+      [
+       0.5,
+       1.57
+      ],
+      [
+       2.82,
+       3.05
+      ]
+     ]
+    },
+    {
+     "t": 6.62,
+     "d": 6.45,
+     "s": [
+      [
+       6.62,
+       1.27
+      ],
+      [
+       8.64,
+       4.42
+      ]
+     ]
+    },
+    {
+     "t": 13.82,
+     "d": 4.62,
+     "s": [
+      [
+       13.82,
+       1.29
+      ],
+      [
+       15.85,
+       2.58
+      ]
+     ]
+    },
+    {
+     "t": 19.19,
+     "d": 6.25,
+     "s": [
+      [
+       19.19,
+       2.36
+      ],
+      [
+       22.3,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 26.19,
+     "d": 5.43,
+     "s": [
+      [
+       26.19,
+       3.05
+      ],
+      [
+       29.79,
+       1.83
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nobody ever asked for rice.",
+     "So her card says only: put the chips next to the fish."
+    ],
+    [
+     "She does not guess.",
+     "She puts the card away, takes the book, and goes on from the exact line where she was."
+    ],
+    [
+     "Kenny gets his rice.",
+     "She lost two steps, and not the order."
+    ],
+    [
+     "In the code, that is a deoptimization.",
+     "Then the compiler makes a new card, and the rice is on it."
+    ],
+    [
+     "But when the same card goes away each hour, look at it.",
+     "Outside, the boat gives a signal."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.06,
+   "sha": "1debc187b0",
+   "take": "1167404:1797452533",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.44,
+     "s": [
+      [
+       0.5,
+       3.15
+      ],
+      [
+       4.2,
+       1.74
+      ]
+     ]
+    },
+    {
+     "t": 6.69,
+     "d": 5.58,
+     "s": [
+      [
+       6.69,
+       2.43
+      ],
+      [
+       9.66,
+       2.61
+      ]
+     ]
+    },
+    {
+     "t": 13.02,
+     "d": 7.46,
+     "s": [
+      [
+       13.02,
+       2.24
+      ],
+      [
+       15.81,
+       4.66
+      ]
+     ]
+    },
+    {
+     "t": 21.23,
+     "d": 2.87,
+     "s": [
+      [
+       21.23,
+       2.87
+      ]
+     ]
+    },
+    {
+     "t": 24.85,
+     "d": 3.91,
+     "s": [
+      [
+       24.85,
+       3.91
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Kenny says: some chips too, please, for the trip.",
+     "A new cook takes a knife now."
+    ],
+    [
+     "Hattie pulls the lever of the press, one time.",
+     "Somebody built this machine for one job only."
+    ],
+    [
+     "In the code, that is an intrinsic.",
+     "The JVM does not compile this method, it puts ready machine code in its place."
+    ],
+    [
+     "The boat leaves, and Kenny eats his fish in the wind."
+    ],
+    [
+     "Which hot method of yours has a long text for a case that nearly never comes?"
+    ]
+   ]
+  }
+ ]
+}

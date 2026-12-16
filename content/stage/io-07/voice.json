@@ -1,0 +1,497 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.83,
+   "sha": "130169fe13",
+   "take": "1198124:1797449087",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.84,
+     "s": [
+      [
+       0.5,
+       3.01
+      ],
+      [
+       4.06,
+       2.28
+      ]
+     ]
+    },
+    {
+     "t": 7.09,
+     "d": 6.04,
+     "s": [
+      [
+       7.09,
+       1.96
+      ],
+      [
+       9.6,
+       3.53
+      ]
+     ]
+    },
+    {
+     "t": 13.88,
+     "d": 4.37,
+     "s": [
+      [
+       13.88,
+       2.6
+      ],
+      [
+       17.03,
+       1.23
+      ]
+     ]
+    },
+    {
+     "t": 19.01,
+     "d": 6.5,
+     "s": [
+      [
+       19.01,
+       3.36
+      ],
+      [
+       22.92,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 26.26,
+     "d": 4.28,
+     "s": [
+      [
+       26.26,
+       2.28
+      ],
+      [
+       29.09,
+       1.45
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Ursula wakes up in a cold cabin: her heater is off.",
+     "She presses a button, and a light goes on."
+    ],
+    [
+     "All who can help come from one crew.",
+     "Clive always stands at the gangway, and lets new guests in."
+    ],
+    [
+     "Faye and five others always watch the walls.",
+     "They carry no blankets."
+    ],
+    [
+     "In the code, Clive is the acceptor, and Faye is a selector.",
+     "Their threads come from the same pool as your handlers."
+    ],
+    [
+     "So count them before you make the crew small.",
+     "Who takes the light of Ursula?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.3,
+   "sha": "12aefa35c0",
+   "take": "1244204:1797449098",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.39,
+     "s": [
+      [
+       0.5,
+       1.88
+      ],
+      [
+       2.93,
+       2.97
+      ]
+     ]
+    },
+    {
+     "t": 6.64,
+     "d": 5.62,
+     "s": [
+      [
+       6.64,
+       1.91
+      ],
+      [
+       9.11,
+       3.15
+      ]
+     ]
+    },
+    {
+     "t": 13.01,
+     "d": 5.69,
+     "s": [
+      [
+       13.01,
+       2.57
+      ],
+      [
+       16.53,
+       2.18
+      ]
+     ]
+    },
+    {
+     "t": 19.45,
+     "d": 8.29,
+     "s": [
+      [
+       19.45,
+       3.29
+      ],
+      [
+       23.29,
+       4.45
+      ]
+     ]
+    },
+    {
+     "t": 28.49,
+     "d": 2.51,
+     "s": [
+      [
+       28.49,
+       2.51
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A crew member says: mine.",
+     "From then on, nobody else looks at this cabin."
+    ],
+    [
+     "He can come back later with the blanket.",
+     "Ursula gets it, and he ends the call with one press."
+    ],
+    [
+     "But what if he says mine, and then goes to bed?",
+     "Her light stays on, and nobody comes."
+    ],
+    [
+     "In the code, mine is true, and the press is the callback.",
+     "If you say false and nobody else wants it, the client gets a clear no."
+    ],
+    [
+     "And who says mine: Faye, or the crew?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 28.74,
+   "sha": "cfd0ad0967",
+   "take": "1071404:1797449108",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.39,
+     "s": [
+      [
+       0.5,
+       1.4
+      ],
+      [
+       2.45,
+       4.44
+      ]
+     ]
+    },
+    {
+     "t": 7.64,
+     "d": 5.61,
+     "s": [
+      [
+       7.64,
+       3.14
+      ],
+      [
+       11.52,
+       1.72
+      ]
+     ]
+    },
+    {
+     "t": 13.99,
+     "d": 4.3,
+     "s": [
+      [
+       13.99,
+       4.3
+      ]
+     ]
+    },
+    {
+     "t": 19.04,
+     "d": 6.07,
+     "s": [
+      [
+       19.04,
+       3.35
+      ],
+      [
+       22.94,
+       2.17
+      ]
+     ]
+    },
+    {
+     "t": 25.86,
+     "d": 1.58,
+     "s": [
+      [
+       25.86,
+       1.58
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Each job has a word on it.",
+     "If it says quick, for example the time of breakfast, Faye does it at the wall."
+    ],
+    [
+     "If it says long, somebody from the crew takes her place at the wall.",
+     "Then Faye goes with the blanket."
+    ],
+    [
+     "And if nobody is free to watch, she stays, and the job goes to the crew room."
+    ],
+    [
+     "In the code, the word comes from the superclass of your handler.",
+     "Jetty reads it, and it never tests it."
+    ],
+    [
+     "So what if the word is wrong?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.88,
+   "sha": "60aa851ed1",
+   "take": "1217324:1797449119",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.02,
+     "s": [
+      [
+       0.5,
+       1.56
+      ],
+      [
+       2.61,
+       2.91
+      ]
+     ]
+    },
+    {
+     "t": 6.27,
+     "d": 4.9,
+     "s": [
+      [
+       6.27,
+       3.14
+      ],
+      [
+       9.96,
+       1.2
+      ]
+     ]
+    },
+    {
+     "t": 11.92,
+     "d": 5.58,
+     "s": [
+      [
+       11.92,
+       2.45
+      ],
+      [
+       14.92,
+       2.58
+      ]
+     ]
+    },
+    {
+     "t": 18.25,
+     "d": 6.26,
+     "s": [
+      [
+       18.25,
+       3.22
+      ],
+      [
+       22.01,
+       2.5
+      ]
+     ]
+    },
+    {
+     "t": 25.26,
+     "d": 5.32,
+     "s": [
+      [
+       25.26,
+       3.23
+      ],
+      [
+       29.24,
+       1.34
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Four heaters are cold tonight.",
+     "To make it fast, somebody writes quick on all four."
+    ],
+    [
+     "So Faye goes herself, from one cabin to the next one.",
+     "The wall has nobody."
+    ],
+    [
+     "Then a man wants to know only when breakfast starts.",
+     "His light is on, and he waits for four heaters."
+    ],
+    [
+     "In the code, the selector thread ran a handler that waits.",
+     "Four crew members sat next door with no job."
+    ],
+    [
+     "Write the true word, and the small question gets its answer at once.",
+     "But is the crew large enough?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 34.94,
+   "sha": "0a57e1affa",
+   "take": "1347884:1797449131",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.7,
+     "s": [
+      [
+       0.5,
+       3.69
+      ],
+      [
+       4.74,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 7.95,
+     "d": 6.78,
+     "s": [
+      [
+       7.95,
+       2.42
+      ],
+      [
+       11.12,
+       3.62
+      ]
+     ]
+    },
+    {
+     "t": 15.49,
+     "d": 5.24,
+     "s": [
+      [
+       15.49,
+       2.78
+      ],
+      [
+       18.82,
+       1.91
+      ]
+     ]
+    },
+    {
+     "t": 21.48,
+     "d": 5.97,
+     "s": [
+      [
+       21.48,
+       4.01
+      ],
+      [
+       26.04,
+       1.41
+      ]
+     ]
+    },
+    {
+     "t": 28.2,
+     "d": 5.44,
+     "s": [
+      [
+       28.2,
+       2.06
+      ],
+      [
+       30.81,
+       2.83
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Then the power fails on one floor, and forty heaters stop.",
+     "Ten of the crew are free, so thirty guests wait."
+    ],
+    [
+     "But this ship is also a school.",
+     "Now each long job gets a helper, and Faye stays at the wall."
+    ],
+    [
+     "In the code, the helpers are virtual threads.",
+     "The quick jobs stay where they are."
+    ],
+    [
+     "One warning: forty helpers run to one store room for fuses.",
+     "Put a limit at its door."
+    ],
+    [
+     "Ursula is warm, and her light is off.",
+     "In your code, which handler says quick, and waits?"
+    ]
+   ]
+  }
+ ]
+}
