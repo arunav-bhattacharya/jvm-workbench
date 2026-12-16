@@ -5,92 +5,9 @@
  "steps": [
   {
    "file": "1.mp3",
-   "dur": 27.49,
-   "sha": "1eefb5e541",
-   "take": "1029164:1797365598",
-   "match": 1.0,
-   "beats": [
-    {
-     "t": 0.5,
-     "d": 6.16,
-     "s": [
-      [
-       0.5,
-       3.55
-      ],
-      [
-       4.8,
-       1.85
-      ]
-     ]
-    },
-    {
-     "t": 7.41,
-     "d": 4.75,
-     "s": [
-      [
-       7.41,
-       2.11
-      ],
-      [
-       10.07,
-       2.09
-      ]
-     ]
-    },
-    {
-     "t": 12.9,
-     "d": 6.43,
-     "s": [
-      [
-       12.9,
-       1.38
-      ],
-      [
-       15.04,
-       4.3
-      ]
-     ]
-    },
-    {
-     "t": 20.08,
-     "d": 6.11,
-     "s": [
-      [
-       20.08,
-       4.0
-      ],
-      [
-       24.64,
-       1.56
-      ]
-     ]
-    }
-   ],
-   "text": [
-    [
-     "Two cooks have a permanent job, and the rail has room for two.",
-     "Then seven orders arrive together."
-    ],
-    [
-     "Orders one and two start the two cooks.",
-     "Orders three and four wait on the rail."
-    ],
-    [
-     "Now the rail is full.",
-     "So the kitchen phones for two temporary cooks, for orders five and six."
-    ],
-    [
-     "Order seven finds no cook and no room, so the pool rejects it.",
-     "And order three still waits."
-    ]
-   ]
-  },
-  {
-   "file": "2.mp3",
-   "dur": 28.28,
-   "sha": "4106c79703",
-   "take": "1105964:1797365621",
+   "dur": 33.41,
+   "sha": "b2cba98c36",
+   "take": "1232684:1797380684",
    "match": 1.0,
    "beats": [
     {
@@ -99,65 +16,175 @@
      "s": [
       [
        0.5,
-       2.17
+       2.73
       ],
       [
-       3.22,
-       3.03
+       3.78,
+       2.47
       ]
      ]
     },
     {
      "t": 7.0,
-     "d": 6.91,
+     "d": 6.09,
      "s": [
       [
        7.0,
-       4.49
+       1.34
       ],
       [
-       12.04,
-       1.87
+       8.9,
+       4.2
       ]
      ]
     },
     {
-     "t": 14.65,
-     "d": 6.3,
+     "t": 13.85,
+     "d": 3.7,
      "s": [
       [
-       14.65,
-       3.51
-      ],
-      [
-       18.71,
-       2.25
+       13.85,
+       3.7
       ]
      ]
     },
     {
-     "t": 21.71,
-     "d": 5.27,
+     "t": 18.29,
+     "d": 6.36,
      "s": [
       [
-       21.71,
-       2.36
+       18.29,
+       1.08
       ],
       [
-       24.62,
-       2.35
+       20.12,
+       4.53
+      ]
+     ]
+    },
+    {
+     "t": 25.4,
+     "d": 6.71,
+     "s": [
+      [
+       25.4,
+       4.02
+      ],
+      [
+       29.98,
+       2.14
       ]
      ]
     }
    ],
    "text": [
     [
-     "You expect the oldest order first.",
-     "A real kitchen works that way, and this pool does not."
+     "Your food truck stands at a concert.",
+     "In the break, seven orders arrive together."
     ],
     [
-     "The kitchen hired cook three for order five, so cook three makes it first.",
-     "Order five never touched the rail."
+     "Dan and Clara always work here.",
+     "In the code, they are the core threads, and the rail is the queue."
+    ],
+    [
+     "Orders one and two go to them, and orders three and four go on the rail."
+    ],
+    [
+     "Now the rail is full.",
+     "So Olga phones two temporary cooks, Eric and Noah, for orders five and six."
+    ],
+    [
+     "Order seven finds no cook and no room, so that guest leaves.",
+     "And the guest of order three still waits."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.61,
+   "sha": "6488b3a403",
+   "take": "1305644:1797380708",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.46,
+     "s": [
+      [
+       0.5,
+       4.31
+      ],
+      [
+       5.36,
+       0.6
+      ]
+     ]
+    },
+    {
+     "t": 6.71,
+     "d": 6.2,
+     "s": [
+      [
+       6.71,
+       3.8
+      ],
+      [
+       11.07,
+       1.85
+      ]
+     ]
+    },
+    {
+     "t": 13.66,
+     "d": 6.17,
+     "s": [
+      [
+       13.66,
+       3.43
+      ],
+      [
+       17.64,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 20.58,
+     "d": 5.91,
+     "s": [
+      [
+       20.58,
+       2.48
+      ],
+      [
+       23.61,
+       2.88
+      ]
+     ]
+    },
+    {
+     "t": 27.24,
+     "d": 5.07,
+     "s": [
+      [
+       27.24,
+       3.76
+      ],
+      [
+       31.54,
+       0.76
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The guest of order three is angry: two people came later, and they eat first.",
+     "Why?"
+    ],
+    [
+     "Olga phoned Eric for order five, so he makes it first.",
+     "That order never touched the rail."
     ],
     [
      "Orders one, two, five and six end after about half a second.",
@@ -166,349 +193,389 @@
     [
      "So order three came third and ended fifth.",
      "If the sequence matters, use a pool of one thread."
+    ],
+    [
+     "Dan has an idea: a longer rail, and nobody leaves hungry.",
+     "Is he right?"
     ]
    ]
   },
   {
    "file": "3.mp3",
-   "dur": 27.25,
-   "sha": "2ed3826e9f",
-   "take": "1009964:1797366937",
-   "match": 1.0,
+   "dur": 31.95,
+   "sha": "985e707169",
+   "take": "1305644:1797380734",
+   "match": 0.983,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.79,
+     "d": 6.94,
      "s": [
       [
        0.5,
-       2.08
+       2.21
       ],
       [
-       3.13,
-       3.16
+       3.26,
+       4.18
       ]
      ]
     },
     {
-     "t": 7.04,
-     "d": 4.66,
+     "t": 8.19,
+     "d": 5.74,
      "s": [
       [
-       7.04,
-       1.64
+       8.19,
+       1.66
       ],
       [
-       9.23,
-       2.47
+       10.39,
+       3.54
       ]
      ]
     },
     {
-     "t": 12.45,
-     "d": 5.69,
+     "t": 14.68,
+     "d": 6.1,
      "s": [
       [
-       12.45,
-       2.24
+       14.68,
+       2.13
       ],
       [
-       15.44,
-       2.7
+       17.36,
+       3.42
       ]
      ]
     },
     {
-     "t": 18.89,
-     "d": 4.76,
+     "t": 21.53,
+     "d": 4.45,
      "s": [
       [
-       18.89,
-       4.76
+       21.53,
+       4.45
       ]
      ]
     },
     {
-     "t": 24.41,
-     "d": 1.54,
+     "t": 26.73,
+     "d": 3.92,
      "s": [
       [
-       24.41,
-       1.54
+       26.73,
+       2.0
+      ],
+      [
+       29.28,
+       1.37
       ]
      ]
     }
    ],
    "text": [
     [
-     "Now give the rail no end.",
-     "New fixed thread pool does that: its queue has no limit."
+     "So you build a rail with no end.",
+     "In the code, that is new fixed thread pool: a queue with no limit."
     ],
     [
-     "The same seven orders arrive.",
-     "Two cooks start, and five orders go on the rail."
+     "The same seven orders come.",
+     "Dan and Clara cook two, and five hang on the rail."
     ],
     [
-     "The kitchen phones when the rail is full.",
-     "But this rail has no end, so nobody phones."
+     "Olga phones only when the rail is full.",
+     "This rail is never full, so Eric and Noah stay at home."
     ],
     [
-     "Two cooks needed about two seconds, and no error told you about the overload."
+     "The last guest waits for about two seconds, and no error tells you about the overload."
     ],
     [
-     "What if the rail has no room at all?"
+     "A line that only grows is no help.",
+     "What if you take the rail away?"
     ]
    ]
   },
   {
    "file": "4.mp3",
-   "dur": 26.26,
-   "sha": "ac42b83fc0",
-   "take": "990764:1797365661",
-   "match": 0.986,
+   "dur": 28.75,
+   "sha": "4a477baa1d",
+   "take": "1121324:1797380760",
+   "match": 0.987,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.21,
+     "d": 5.67,
      "s": [
       [
        0.5,
-       1.95
+       2.91
       ],
       [
-       3.0,
-       2.71
+       3.96,
+       2.21
       ]
      ]
     },
     {
-     "t": 6.46,
-     "d": 4.11,
+     "t": 6.92,
+     "d": 3.76,
      "s": [
       [
-       6.46,
-       1.78
-      ],
-      [
-       8.78,
-       1.79
+       6.92,
+       3.76
       ]
      ]
     },
     {
-     "t": 11.32,
-     "d": 6.46,
+     "t": 11.43,
+     "d": 7.3,
      "s": [
       [
-       11.32,
-       3.43
+       11.43,
+       3.25
       ],
       [
-       15.5,
-       2.28
+       15.44,
+       3.29
       ]
      ]
     },
     {
-     "t": 18.53,
-     "d": 6.42,
+     "t": 19.48,
+     "d": 3.78,
      "s": [
       [
-       18.53,
-       4.03
+       19.48,
+       3.78
+      ]
+     ]
+    },
+    {
+     "t": 24.01,
+     "d": 3.44,
+     "s": [
+      [
+       24.01,
+       1.99
       ],
       [
-       23.32,
-       1.64
+       26.55,
+       0.9
       ]
      ]
     }
    ],
    "text": [
     [
-     "This rail has no place for a ticket.",
-     "Each order must go directly from the waiter to a cook."
+     "Now Olga gives each order directly to a cook.",
+     "In the code, that is a synchronous queue."
     ],
     [
-     "Four orders get four cooks.",
-     "The pool rejects the other three."
+     "Four orders get four cooks, and three guests leave with no food."
     ],
     [
      "New cached thread pool has this queue and no real maximum.",
-     "So each order of a burst gets a new cook."
+     "So each order of a burst gets a new cook in one small truck."
     ],
     [
-     "So set two limits: one for the rail, and one for the cooks.",
-     "But who hears the rejection?"
+     "So you set two limits: one for the rail, and one for the cooks."
+    ],
+    [
+     "Then order seven has no place again.",
+     "Who tells the guest?"
     ]
    ]
   },
   {
    "file": "5.mp3",
-   "dur": 27.04,
-   "sha": "05c8a85513",
-   "take": "1029164:1797365678",
+   "dur": 32.07,
+   "sha": "d06490c506",
+   "take": "1259564:1797380784",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.54,
+     "d": 7.69,
      "s": [
       [
        0.5,
-       2.6
+       4.68
       ],
       [
-       3.65,
-       2.39
+       5.73,
+       2.47
       ]
      ]
     },
     {
-     "t": 6.79,
-     "d": 3.48,
+     "t": 8.94,
+     "d": 2.85,
      "s": [
       [
-       6.79,
-       3.48
+       8.94,
+       2.85
       ]
      ]
     },
     {
-     "t": 11.02,
-     "d": 4.35,
+     "t": 12.55,
+     "d": 5.66,
      "s": [
       [
-       11.02,
-       2.66
+       12.55,
+       3.67
       ],
       [
-       14.23,
-       1.13
+       16.76,
+       1.44
       ]
      ]
     },
     {
-     "t": 16.12,
-     "d": 4.78,
+     "t": 18.96,
+     "d": 6.33,
      "s": [
       [
-       16.12,
-       4.78
-      ]
-     ]
-    },
-    {
-     "t": 21.64,
-     "d": 4.09,
-     "s": [
-      [
-       21.64,
-       1.74
+       18.96,
+       3.21
       ],
       [
-       24.14,
-       1.6
+       22.72,
+       2.57
+      ]
+     ]
+    },
+    {
+     "t": 26.04,
+     "d": 4.73,
+     "s": [
+      [
+       26.04,
+       2.33
+      ],
+      [
+       28.92,
+       1.84
       ]
      ]
     }
    ],
    "text": [
     [
-     "The kitchen is full, and the waiter holds order seven.",
-     "With the abort policy, the waiter gets an error."
+     "The first rule is loud: Olga gets an error, and she tells the guest.",
+     "In the code, that is the abort policy."
     ],
     [
-     "With the caller runs policy, the waiter cooks order seven."
+     "With the caller runs policy, Olga cooks order seven."
     ],
     [
-     "A waiter at a stove brings no new order.",
+     "At the stove, she takes no new order, so the line slows down.",
      "That is back pressure."
     ],
     [
-     "The two discard policies drop an order into the bin, and nobody hears a word."
+     "The two discard policies drop an order into the bin.",
+     "The guest waits for food that never comes."
     ],
     [
-     "So choose a rule that tells somebody.",
-     "Next, the burst ends."
+     "So you choose a rule that tells somebody.",
+     "And then the music starts again."
     ]
    ]
   },
   {
    "file": "6.mp3",
-   "dur": 25.03,
-   "sha": "53b8d43dc9",
-   "take": "937004:1797366949",
+   "dur": 31.09,
+   "sha": "f826a0c1f3",
+   "take": "1201964:1797380808",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.45,
+     "d": 4.98,
      "s": [
       [
        0.5,
-       2.93
+       2.98
       ],
       [
-       3.98,
-       1.97
+       4.03,
+       1.45
       ]
      ]
     },
     {
-     "t": 6.7,
-     "d": 6.2,
+     "t": 6.23,
+     "d": 5.69,
      "s": [
       [
-       6.7,
-       0.63
+       6.23,
+       0.57
       ],
       [
-       8.08,
-       4.82
+       7.55,
+       4.37
       ]
      ]
     },
     {
-     "t": 13.65,
-     "d": 3.08,
+     "t": 12.67,
+     "d": 3.14,
      "s": [
       [
-       13.65,
-       3.08
+       12.67,
+       3.14
       ]
      ]
     },
     {
-     "t": 17.48,
-     "d": 6.25,
+     "t": 16.56,
+     "d": 6.13,
      "s": [
       [
-       17.48,
-       4.25
+       16.56,
+       4.0
       ],
       [
-       22.47,
-       1.25
+       21.3,
+       1.39
+      ]
+     ]
+    },
+    {
+     "t": 23.44,
+     "d": 6.35,
+     "s": [
+      [
+       23.44,
+       4.09
+      ],
+      [
+       28.08,
+       1.7
       ]
      ]
     }
    ],
    "text": [
     [
-     "The burst is over, and four cooks have no order.",
-     "Does the kitchen pay all four tonight?"
+     "The break is over, and four cooks have no order.",
+     "Do you pay all four tonight?"
     ],
     [
      "No.",
-     "A temporary cook goes home after some idle time: three hundred milliseconds in the demo."
+     "Eric and Noah go home after three hundred milliseconds with no order."
     ],
     [
-     "After that time, the pool was back at two cooks, and they stay."
+     "After that, only Dan and Clara are there, and they stay."
     ],
     [
      "For a pool that answers requests, make the core size equal to the maximum.",
      "Then you can predict the pool."
+    ],
+    [
+     "In the next break, order seven gets a clear no, and order three gets its food.",
+     "What does your pool do with order seven?"
     ]
    ]
   }

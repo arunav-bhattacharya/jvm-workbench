@@ -478,7 +478,7 @@
    "What occurs?",
    "What can go wrong?"
   ],
-  "alt": "An isometric kitchen. An order rail stands in the middle, with two waiters at the left and two cooks at the right. A bell stands behind the rail, and a long bench stands in front of it.",
+  "alt": "An isometric kitchen of a hotel. An order rail stands in the middle, with two waiters at the left and two cooks at the right. A bell stands behind the rail, and a long bench stands in front of it.",
   "legend": [
    [
     "an order",
@@ -597,11 +597,12 @@
      -9,
      0
     ],
-    "name": "Waiter 1",
+    "name": "Lena",
     "opts": {
      "face": "right",
      "skin": "light",
-     "hair": "#5a3a24"
+     "hair": "#5a3a24",
+     "bun": true
     }
    },
    "wb": {
@@ -614,12 +615,11 @@
      0,
      -9
     ],
-    "name": "Waiter 2",
+    "name": "Finn",
     "opts": {
      "face": "right",
      "skin": "deep",
-     "hair": "#1f1a17",
-     "bun": true
+     "hair": "#1f1a17"
     }
    },
    "ca": {
@@ -632,11 +632,11 @@
      0,
      9
     ],
-    "name": "Cook 1",
+    "name": "Hugo",
     "opts": {
      "face": "left",
-     "skin": "deep",
-     "hair": "#1f1a17"
+     "skin": "light",
+     "hair": "#5a3a24"
     }
    },
    "cb": {
@@ -649,11 +649,11 @@
      9,
      0
     ],
-    "name": "Cook 2",
+    "name": "Iris",
     "opts": {
      "face": "left",
-     "skin": "light",
-     "hair": "#5a3a24"
+     "skin": "deep",
+     "hair": "#1f1a17"
     }
    }
   },
@@ -678,7 +678,7 @@
   "steps": [
    {
     "part": 0,
-    "title": "The cook on the bench uses no CPU, and the cook who looks does",
+    "title": "Hugo looks at the empty rail all the time, and Iris sits down",
     "chips": [
      "`lock.wait()`",
      "The thread gives the lock back",
@@ -695,7 +695,20 @@
     ],
     "beats": [
      {
-      "say": "The rail is empty, and two cooks wait for an order.",
+      "say": "It is breakfast time in your hotel. The guests leave at nine, with or without an egg.",
+      "mark": [
+       "rail"
+      ],
+      "notes": [
+       [
+        "left",
+        "the rail is a shared queue",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "Lena and Finn bring the orders to a rail, and Hugo and Iris cook them. Each of them is a thread.",
       "mark": [
        "ca",
        "cb"
@@ -709,8 +722,8 @@
       ]
      },
      {
-      "say": "Cook 1 looks at the rail again and again. In 1 second, that costs 1,016 ms of CPU.",
-      "voice": "Cook one looks at the rail again and again. In one second, that costs one thousand sixteen milliseconds of CPU.",
+      "say": "The rail is empty. Hugo looks again and again: 1,016 ms of CPU in 1 second.",
+      "voice": "The rail is empty. Hugo looks again and again: about one second of CPU in each second.",
       "mark": [
        "ca"
       ],
@@ -749,8 +762,8 @@
       ]
      },
      {
-      "say": "Cook 2 finds the rail empty, puts the key back, and sits on the bench: 0 ms of CPU.",
-      "voice": "Cook two finds the rail empty, puts the key back, and sits on the bench: zero milliseconds of CPU.",
+      "say": "Iris sits on the bench until somebody rings the bell: 0 ms. In the code, that is `wait()`.",
+      "voice": "Iris sits on the bench until somebody rings the bell: zero milliseconds. In the code, that is wait.",
       "remove": [
        "cb"
       ],
@@ -767,18 +780,9 @@
       "notes": [
        [
         "br",
-        "on the bench: 0 ms of CPU",
+        "wait(): 0 ms of CPU",
         "mint"
-       ]
-      ]
-     },
-     {
-      "say": "That is `wait()`: it gives the lock back, it sleeps, and then it takes the lock again.",
-      "voice": "That is wait: it gives the lock back, it sleeps, and then it takes the lock again.",
-      "mark": [
-       "bench"
-      ],
-      "notes": [
+       ],
        [
         "bl",
         "the bench is the wait set",
@@ -787,8 +791,8 @@
       ]
      },
      {
-      "say": "A waiter adds an order and rings the bell, `notifyAll()`. What does the bell promise?",
-      "voice": "A waiter adds an order and rings the bell, notify all. What does the bell promise?",
+      "say": "Lena adds an order and rings the bell, `notifyAll()`. But what if two cooks sit there?",
+      "voice": "Lena adds an order and rings the bell, notify all. But what if two cooks sit there?",
       "mark": [
        "bell"
       ],
@@ -847,7 +851,7 @@
     },
     "beats": [
      {
-      "say": "Two cooks sit on the bench, and one order comes. The bell wakes the two cooks.",
+      "say": "Now Hugo also sits on the bench. One order comes, and the bell wakes the two cooks.",
       "mark": [
        "bell"
       ],
@@ -870,8 +874,7 @@
       ]
      },
      {
-      "say": "Cook 1 takes the order. Cook 2 comes next, and the rail is empty.",
-      "voice": "Cook one takes the order. Cook two comes next, and the rail is empty.",
+      "say": "Hugo takes the order. Iris comes next, and she puts her hand on an empty rail.",
       "add": [
        "ca",
        "cb",
@@ -909,28 +912,28 @@
       "notes": [
        [
         "right",
-        "cook 1 took order-1",
+        "Hugo took order-1",
         "mint"
        ]
       ]
      },
      {
-      "say": "The program throws an exception. The `if` of cook 2 looked one time only, before the wait.",
-      "voice": "The program throws an exception. The if statement of cook two looked one time only, before the wait.",
+      "say": "The program throws an exception. Iris looked only one time, with an `if`, before she sat down.",
+      "voice": "The program throws an exception. Iris looked only one time, with an if, before she sat down.",
       "mark": [
        "cb"
       ],
       "notes": [
        [
         "br",
-        "cook 2: NoSuchElementException",
+        "cook-2: NoSuchElementException",
         "danger"
        ]
       ]
      },
      {
-      "say": "With the word `while`, cook 2 looks again, finds no order, and sits down.",
-      "voice": "With the word while, cook two looks again, finds no order, and sits down.",
+      "say": "So now she looks again each time that she gets up. In the code, `while` takes the place of `if`.",
+      "voice": "So now she looks again each time that she gets up. In the code, the word while takes the place of if.",
       "remove": [
        "cb"
       ],
@@ -953,14 +956,14 @@
       ]
      },
      {
-      "say": "A thread can even wake with no bell. So a wake-up is a hint, and not a promise.",
+      "say": "The bell is a hint, and not a promise. But why was Hugo faster than Iris?",
       "mark": [
-       "bench"
+       "ca"
       ],
       "notes": [
        [
         "bl",
-        "no bell: a spurious wakeup",
+        "a wake-up is only a hint",
         "plain"
        ]
       ]
@@ -969,7 +972,7 @@
    },
    {
     "part": 2,
-    "title": "After the bell, the cook stands in line for the key: 511 ms",
+    "title": "After the bell, Iris stands in line for the key: 511 ms",
     "chips": [
      "`lock.notifyAll()`",
      "From `WAITING` to `BLOCKED`",
@@ -997,8 +1000,20 @@
     },
     "beats": [
      {
-      "say": "Waiter 2 rings the bell, and keeps the key.",
-      "voice": "Waiter two rings the bell, and keeps the key.",
+      "say": "Only the person with the key can touch the rail. In the code, that key is the lock.",
+      "mark": [
+       "rail"
+      ],
+      "notes": [
+       [
+        "left",
+        "one rail, one key: the lock",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "Finn rings the bell, and he keeps the key in his hand.",
       "mark": [
        "wb"
       ],
@@ -1017,14 +1032,14 @@
       "notes": [
        [
         "bl",
-        "waiter 2 has the key",
+        "Finn has the key",
         "plain"
        ]
       ]
      },
      {
-      "say": "The cook gets up, but cannot start. The cook stands in line for the key, and the state is now `BLOCKED`.",
-      "voice": "The cook gets up, but cannot start. The cook stands in line for the key, and the state is now blocked.",
+      "say": "Iris gets up, but she cannot start. She stands in line for 511 ms, and her state is `BLOCKED`.",
+      "voice": "Iris gets up, but she cannot start. She stands in line for about half a second, and her state is blocked.",
       "add": [
        "cb"
       ],
@@ -1042,28 +1057,13 @@
       "notes": [
        [
         "br",
-        "after the bell: BLOCKED",
-        "danger"
-       ]
-      ]
-     },
-     {
-      "say": "In our demo, the waiter kept the key, and the cook stood there for 511 ms.",
-      "voice": "In our demo, the waiter kept the key, and the cook stood there for five hundred eleven milliseconds.",
-      "mark": [
-       "wb",
-       "cb"
-      ],
-      "notes": [
-       [
-        "br",
         "BLOCKED for 511 ms",
         "danger"
        ]
       ]
      },
      {
-      "say": "So a monitor has two groups: the bench is the wait set, and the line is the entry set.",
+      "say": "So a lock has two groups. The bench is the wait set, and the line is the entry set.",
       "mark": [
        "bench",
        "cb"
@@ -1082,7 +1082,7 @@
       ]
      },
      {
-      "say": "A faster thread in the line can take the order first. That is why the loop looks again.",
+      "say": "Hugo was first in that line, and he took the order. And what if the bell rings too early?",
       "mark": [
        "ca"
       ],
@@ -1101,7 +1101,7 @@
       "notes": [
        [
         "right",
-        "cook 1 was faster",
+        "Hugo was faster",
         "danger"
        ]
       ]
@@ -1110,7 +1110,7 @@
    },
    {
     "part": 3,
-    "title": "The bell rings before the waiter sits down, and nobody hears it",
+    "title": "The bell rings before Finn sits down, and nobody hears it",
     "chips": [
      "`while (!dishReady)`",
      "Write the data, then notify",
@@ -1137,7 +1137,7 @@
     },
     "beats": [
      {
-      "say": "Now turn it around: a cook rings the bell when a dish is ready, and a waiter waits.",
+      "say": "Now Finn needs a dish for his guest, and Hugo rings when the dish is ready.",
       "mark": [
        "ca",
        "wb"
@@ -1150,13 +1150,13 @@
        ],
        [
         "bl",
-        "the waiter waits for the dish",
+        "Finn waits for the dish",
         "plain"
        ]
       ]
      },
      {
-      "say": "But the dish is ready early. The bell rings, and nobody sits on the bench.",
+      "say": "But Hugo is early: the bell rings, and nobody sits on the bench.",
       "mark": [
        "bell"
       ],
@@ -1174,8 +1174,8 @@
       ]
      },
      {
-      "say": "Then the waiter sits down to wait for the bell. After 2 seconds, the waiter still sits there.",
-      "voice": "Then the waiter sits down to wait for the bell. After two seconds, the waiter still sits there.",
+      "say": "Then Finn sits down and waits for the bell. After 2 seconds, he still sits there, and the egg is cold.",
+      "voice": "Then Finn sits down and waits for the bell. After two seconds, he still sits there, and the egg is cold.",
       "remove": [
        "wb"
       ],
@@ -1195,14 +1195,14 @@
       "notes": [
        [
         "bl",
-        "after 2,019 ms: WAITING",
+        "a lost wake-up: 2,019 ms, WAITING",
         "danger"
        ]
       ]
      },
      {
-      "say": "This is a lost wake-up. A bell has no memory, but a field has: first set `dishReady`, then ring.",
-      "voice": "This is a lost wake-up. A bell has no memory, but a field has: first set dish ready, then ring.",
+      "say": "A bell has no memory. So Hugo first leaves a note, the field `dishReady`, and then he rings.",
+      "voice": "A bell has no memory. So Hugo first leaves a note, the field dish ready, and then he rings.",
       "mark": [
        "ca"
       ],
@@ -1222,7 +1222,7 @@
       ]
      },
      {
-      "say": "Now the waiter reads the field first, and does not sit down at all.",
+      "say": "Finn reads the note first, and he does not sit down at all. But soon the rail is full.",
       "add": [
        "wb"
       ],
@@ -1246,7 +1246,7 @@
    },
    {
     "part": 4,
-    "title": "`notify()` wakes one thread, and it can be the wrong one",
+    "title": "`notify()` wakes one person, and it can be the wrong one",
     "chips": [
      "`notify()` or `notifyAll()`",
      "One bench for two conditions",
@@ -1263,27 +1263,21 @@
     ],
     "set": {
      "rail": {
-      "slots": 2,
-      "orders": []
+      "slots": 1,
+      "orders": [
+       "1"
+      ]
      }
     },
     "beats": [
      {
-      "say": "This rail has room for one order only. So the waiters must also wait.",
+      "say": "The rail has room for one order only. So Lena and Finn wait for room, and the cooks wait for an order.",
       "mark": [
        "rail"
       ],
-      "set": {
-       "rail": {
-        "slots": 1,
-        "orders": [
-         "1"
-        ]
-       }
-      },
       "move": [
        [
-        "w1",
+        "w2",
         "req",
         2600
        ]
@@ -1302,17 +1296,17 @@
       ]
      },
      {
-      "say": "All who wait share one bench, and `notify()` wakes only one of them. Nobody knows which one.",
-      "voice": "All who wait share one bench, and notify wakes only one of them. Nobody knows which one.",
+      "say": "All four share one bench. Hugo tries a small bell, `notify()`: it wakes only one person.",
+      "voice": "All four share one bench. Hugo tries a small bell, notify: it wakes only one person.",
       "remove": [
-       "wb",
+       "wa",
        "cb"
       ],
       "set": {
        "bench": {
         "sit": [
-         "waiter",
-         "cook"
+         "cook",
+         "waiter"
         ]
        }
       },
@@ -1328,8 +1322,7 @@
       ]
      },
      {
-      "say": "Cook 1 takes the order, and wakes cook 2: the wrong thread. Cook 2 finds nothing, and sits down.",
-      "voice": "Cook one takes the order, and wakes cook two: the wrong thread. Cook two finds nothing, and sits down.",
+      "say": "He takes an order, and his bell wakes Iris: the wrong person.",
       "set": {
        "rail": {
         "orders": []
@@ -1354,10 +1347,11 @@
       ]
      },
      {
-      "say": "At the end, all four sit there, and nobody rings the bell.",
+      "say": "After 5 orders, all four sit on the bench. The guests are hungry, and nobody rings.",
+      "voice": "After five orders, all four sit on the bench. The guests are hungry, and nobody rings.",
       "remove": [
        "ca",
-       "wa"
+       "wb"
       ],
       "set": {
        "bench": {
@@ -1381,8 +1375,8 @@
       ]
      },
      {
-      "say": "With `notifyAll()`, each thread looks for itself. That kitchen cooked 525,930 orders, and did not stop.",
-      "voice": "With notify all, each thread looks for itself. That kitchen cooked more than five hundred thousand orders, and did not stop.",
+      "say": "With the loud bell, each person looks again: 525,930 orders, and no stop. Can you build this rail?",
+      "voice": "With the loud bell, each person looks again: more than five hundred thousand orders, and no stop. Can you build this rail?",
       "add": [
        "wa",
        "wb",
@@ -1461,13 +1455,12 @@
        "1",
        "2",
        "3"
-      ],
-      "name": "Bounded buffer"
+      ]
      }
     },
     "beats": [
      {
-      "say": "This rail is a bounded buffer: a queue with a fixed number of places.",
+      "say": "In the code, your rail is a bounded buffer: a queue with a fixed number of places.",
       "mark": [
        "rail"
       ],
@@ -1485,7 +1478,7 @@
       ]
      },
      {
-      "say": "A waiter adds an item in three steps. The guard comes first: while the rail is full, wait.",
+      "say": "Finn follows three steps. The guard: while the rail is full, he waits on the bench.",
       "remove": [
        "wb"
       ],
@@ -1508,7 +1501,7 @@
       ]
      },
      {
-      "say": "Then comes the act: add the item. The signal is last: ring the bell for all.",
+      "say": "The act: he adds his order. The signal: he rings the loud bell for all.",
       "add": [
        "wb"
       ],
@@ -1539,7 +1532,7 @@
        [
         "w2",
         "req",
-        1400
+        1100
        ]
       ],
       "notes": [
@@ -1551,7 +1544,7 @@
       ]
      },
      {
-      "say": "A cook takes an item with the same three steps, and only the guard is different.",
+      "say": "Iris follows the same steps, and only her guard is different: while the rail is empty, she waits.",
       "mark": [
        "cb"
       ],
@@ -1582,14 +1575,15 @@
       ]
      },
      {
-      "say": "In real code, use `ArrayBlockingQueue`. Its source has the same loop, and now you can read it.",
-      "voice": "In real code, use array blocking queue. Its source has the same loop, and now you can read it.",
+      "say": "At nine, each guest has an egg. In your code, use `ArrayBlockingQueue`, and look for a `wait()` behind an `if`.",
+      "voice": "At nine, each guest has an egg. In your code, use array blocking queue, and look for a wait behind an if.",
       "mark": [
        "rail"
       ],
       "set": {
        "rail": {
-        "name": "ArrayBlockingQueue"
+        "name": "ArrayBlockingQueue",
+        "orders": []
        }
       },
       "notes": [

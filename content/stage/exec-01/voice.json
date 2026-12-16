@@ -5,583 +5,663 @@
  "steps": [
   {
    "file": "1.mp3",
-   "dur": 28.77,
-   "sha": "6d9032ac54",
-   "take": "1167404:1797364808",
+   "dur": 32.41,
+   "sha": "c12cade840",
+   "take": "1251884:1797380000",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.17,
+     "d": 5.5,
      "s": [
       [
        0.5,
-       2.59
+       1.9
       ],
       [
-       3.64,
-       2.03
+       3.15,
+       2.85
       ]
      ]
     },
     {
-     "t": 6.42,
-     "d": 6.74,
+     "t": 6.75,
+     "d": 6.58,
      "s": [
       [
-       6.42,
-       3.02
+       6.75,
+       3.49
       ],
       [
-       9.99,
-       3.17
+       10.79,
+       2.54
       ]
      ]
     },
     {
-     "t": 13.91,
-     "d": 7.75,
+     "t": 14.08,
+     "d": 5.02,
      "s": [
       [
-       13.91,
-       4.86
-      ],
-      [
-       19.32,
-       2.35
+       14.08,
+       5.02
       ]
      ]
     },
     {
-     "t": 22.42,
-     "d": 5.05,
+     "t": 19.85,
+     "d": 6.29,
      "s": [
       [
-       22.42,
-       1.49
+       19.85,
+       6.29
+      ]
+     ]
+    },
+    {
+     "t": 26.89,
+     "d": 4.22,
+     "s": [
+      [
+       26.89,
+       1.5
       ],
       [
-       24.66,
-       2.81
+       29.14,
+       1.97
       ]
      ]
     }
    ],
    "text": [
     [
-     "A manager hires a new cook for each order.",
-     "The cook makes one dish and leaves."
+     "Your restaurant opens tonight.",
+     "You want to go home at midnight with each order cooked."
     ],
     [
-     "In Java, each contract is a new thread.",
-     "Five thousand small tasks took about a quarter of a second."
+     "For each order, you hire a new cook with a new contract.",
+     "In the code, that cook is a new thread."
     ],
     [
-     "Now the manager hires four cooks one time, and a rail holds the orders.",
-     "The same work takes eleven milliseconds."
+     "Five thousand small orders take about a quarter of a second, and most of that time is paper."
+    ],
+    [
+     "So you hire Rosa, Paul and two more cooks one time, and a rail holds the orders: eleven milliseconds."
     ],
     [
      "That is a thread pool.",
-     "But a new cook for each order has a second cost."
+     "But is speed the only reason for it?"
     ]
    ]
   },
   {
    "file": "2.mp3",
-   "dur": 28.87,
-   "sha": "5d54691764",
-   "take": "1098284:1797364824",
-   "match": 1.0,
+   "dur": 33.16,
+   "sha": "698179b1e6",
+   "take": "1290284:1797380046",
+   "match": 0.989,
    "beats": [
     {
      "t": 0.5,
-     "d": 6.5,
+     "d": 7.43,
      "s": [
       [
        0.5,
-       3.24
+       2.79
       ],
       [
-       4.49,
+       3.84,
+       4.09
+      ]
+     ]
+    },
+    {
+     "t": 8.68,
+     "d": 6.91,
+     "s": [
+      [
+       8.68,
+       1.14
+      ],
+      [
+       10.77,
+       4.82
+      ]
+     ]
+    },
+    {
+     "t": 16.35,
+     "d": 6.32,
+     "s": [
+      [
+       16.35,
        2.51
+      ],
+      [
+       19.4,
+       3.26
       ]
      ]
     },
     {
-     "t": 7.75,
-     "d": 6.68,
+     "t": 23.42,
+     "d": 3.9,
      "s": [
       [
-       7.75,
-       1.22
-      ],
-      [
-       9.93,
-       4.51
+       23.42,
+       3.9
       ]
      ]
     },
     {
-     "t": 15.19,
-     "d": 6.24,
+     "t": 28.07,
+     "d": 3.79,
      "s": [
       [
-       15.19,
-       4.03
+       28.07,
+       1.67
       ],
       [
-       19.77,
-       1.66
-      ]
-     ]
-    },
-    {
-     "t": 22.18,
-     "d": 5.4,
-     "s": [
-      [
-       22.18,
-       3.11
-      ],
-      [
-       26.04,
-       1.53
+       30.28,
+       1.57
       ]
      ]
     }
    ],
    "text": [
     [
-     "On a busy evening, three thousand orders arrive together.",
-     "Now three thousand cooks stand in the kitchen."
+     "At eight, three thousand orders come together.",
+     "With a cook for each order, three thousand cooks stand in your kitchen."
     ],
     [
      "Who says stop?",
-     "Only the computer: at twenty thousand orders, it ended with an out of memory error."
+     "Only the computer: at twenty thousand orders, the test ended with an out of memory error."
     ],
     [
-     "A pool keeps four cooks, and almost three thousand orders wait on the rail.",
-     "A ticket needs no thread."
+     "On the rail, a ticket waits with no cook.",
+     "Four cooks work, and almost three thousand orders hang there."
     ],
     [
-     "But this rail has no end, so the line can grow.",
-     "Next, one order goes wrong."
+     "In the code, the rail is the queue of the pool, and a ticket is a task."
+    ],
+    [
+     "But this rail has no end.",
+     "And now one order goes wrong."
     ]
    ]
   },
   {
    "file": "3.mp3",
-   "dur": 27.86,
-   "sha": "dc146e9d96",
-   "take": "1002284:1797365921",
-   "match": 0.985,
+   "dur": 32.58,
+   "sha": "04ac3eab54",
+   "take": "1232684:1797380086",
+   "match": 0.969,
    "beats": [
     {
      "t": 0.5,
-     "d": 4.58,
+     "d": 4.43,
      "s": [
       [
        0.5,
-       3.02
+       2.84
       ],
       [
-       4.07,
-       1.02
+       3.89,
+       1.04
       ]
      ]
     },
     {
-     "t": 5.83,
-     "d": 5.37,
+     "t": 5.68,
+     "d": 7.03,
      "s": [
       [
-       5.83,
-       3.13
+       5.68,
+       4.13
       ],
       [
-       9.52,
-       1.69
+       10.36,
+       2.34
       ]
      ]
     },
     {
-     "t": 11.95,
-     "d": 5.26,
+     "t": 13.46,
+     "d": 5.69,
      "s": [
       [
-       11.95,
-       2.39
+       13.46,
+       2.13
       ],
       [
-       15.09,
-       2.12
+       16.14,
+       3.01
       ]
      ]
     },
     {
-     "t": 17.96,
-     "d": 5.85,
+     "t": 19.89,
+     "d": 7.3,
      "s": [
       [
-       17.96,
-       2.35
+       19.89,
+       2.95
       ],
       [
-       21.06,
-       2.75
+       23.59,
+       3.6
       ]
      ]
     },
     {
-     "t": 24.57,
-     "d": 2.0,
+     "t": 27.95,
+     "d": 3.34,
      "s": [
       [
-       24.57,
-       2.0
+       27.95,
+       1.45
+      ],
+      [
+       30.15,
+       1.13
       ]
      ]
     }
    ],
    "text": [
     [
-     "The waiter sends an order, and the cook finds no eggs.",
-     "Does the waiter know?"
+     "Marta sends an order, and a cook finds no eggs.",
+     "Does Marta know?"
     ],
     [
-     "The call execute is loud: the program prints the failure.",
-     "That cook leaves, and a new cook comes."
+     "With execute, the cook is loud: the program prints the failure.",
+     "That cook goes home, and a new cook comes."
     ],
     [
-     "With submit, nothing prints.",
-     "The pool puts the failure in a future."
+     "With submit, nobody hears a word.",
+     "The pool puts the failure in an envelope, the future."
     ],
     [
-     "The waiter learns the truth only with get.",
-     "So use submit when some code reads the result."
+     "Marta learns the truth only when she opens it with get.",
+     "So use submit only when some code opens the envelope."
     ],
     [
-     "Next, the manager closes the kitchen."
+     "It is almost midnight.",
+     "How do you close the kitchen?"
     ]
    ]
   },
   {
    "file": "4.mp3",
-   "dur": 25.36,
-   "sha": "ab55b62f93",
-   "take": "967724:1797365939",
-   "match": 1.0,
+   "dur": 31.07,
+   "sha": "e86aa41aaa",
+   "take": "1152044:1797380127",
+   "match": 0.981,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.45,
+     "d": 5.4,
      "s": [
       [
        0.5,
-       1.54
+       2.13
       ],
       [
-       2.59,
-       3.35
-      ]
-     ]
-    },
-    {
-     "t": 6.7,
-     "d": 3.29,
-     "s": [
-      [
-       6.7,
-       3.29
-      ]
-     ]
-    },
-    {
-     "t": 10.73,
-     "d": 7.07,
-     "s": [
-      [
-       10.73,
-       1.48
-      ],
-      [
-       12.76,
-       5.04
-      ]
-     ]
-    },
-    {
-     "t": 18.55,
-     "d": 5.51,
-     "s": [
-      [
-       18.55,
-       2.8
-      ],
-      [
-       22.11,
-       1.95
-      ]
-     ]
-    }
-   ],
-   "text": [
-    [
-     "Two cooks have six orders.",
-     "The manager calls shut down, and the rail takes no new order."
-    ],
-    [
-     "The waiter comes with order seven, and the pool rejects it."
-    ],
-    [
-     "But the cooks go on.",
-     "The call returned at fourteen milliseconds, and the last dish came after almost one second."
-    ],
-    [
-     "So the wait is a second call, with a time limit.",
-     "But what if the kitchen must stop now?"
-    ]
-   ]
-  },
-  {
-   "file": "5.mp3",
-   "dur": 26.14,
-   "sha": "335255b9ec",
-   "take": "998444:1797365956",
-   "match": 1.0,
-   "beats": [
-    {
-     "t": 0.5,
-     "d": 6.97,
-     "s": [
-      [
-       0.5,
-       2.42
-      ],
-      [
-       3.47,
-       3.99
-      ]
-     ]
-    },
-    {
-     "t": 8.22,
-     "d": 2.72,
-     "s": [
-      [
-       8.22,
+       3.18,
        2.72
       ]
      ]
     },
     {
-     "t": 11.69,
-     "d": 6.49,
+     "t": 6.65,
+     "d": 3.09,
      "s": [
       [
-       11.69,
-       4.28
-      ],
-      [
-       16.51,
-       1.67
+       6.65,
+       3.09
       ]
      ]
     },
     {
-     "t": 18.93,
-     "d": 5.91,
+     "t": 10.49,
+     "d": 7.81,
      "s": [
       [
-       18.93,
-       3.52
+       10.49,
+       1.39
       ],
       [
-       23.0,
-       1.84
+       12.83,
+       5.47
+      ]
+     ]
+    },
+    {
+     "t": 19.05,
+     "d": 5.63,
+     "s": [
+      [
+       19.05,
+       2.46
+      ],
+      [
+       22.06,
+       2.63
+      ]
+     ]
+    },
+    {
+     "t": 25.44,
+     "d": 4.33,
+     "s": [
+      [
+       25.44,
+       1.93
+      ],
+      [
+       28.52,
+       1.25
       ]
      ]
     }
    ],
    "text": [
     [
-     "The cooks start the same six orders again.",
-     "After one hundred milliseconds, the manager shouts: shut down now."
+     "Rosa and Paul still have six orders.",
+     "You call shut down, and the rail takes no new order."
     ],
     [
-     "The four tickets on the rail go back to the manager."
+     "Marta comes with order seven, and the pool rejects it."
     ],
     [
-     "Each cook waits for a pan, so each cook hears the shout and stops.",
+     "Can you turn the light off?",
+     "Shut down returned after fourteen milliseconds, and the last dish came after almost one second."
+    ],
+    [
+     "So first you wait at the door, with a limit.",
+     "In the code, that is await termination."
+    ],
+    [
+     "But what if the kitchen must stop now?",
+     "Then you need a louder call."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.59,
+   "sha": "38cc15d3eb",
+   "take": "1175084:1797380169",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 9.03,
+     "s": [
+      [
+       0.5,
+       2.83
+      ],
+      [
+       3.88,
+       5.65
+      ]
+     ]
+    },
+    {
+     "t": 10.28,
+     "d": 2.6,
+     "s": [
+      [
+       10.28,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 13.63,
+     "d": 5.88,
+     "s": [
+      [
+       13.63,
+       3.91
+      ],
+      [
+       18.09,
+       1.42
+      ]
+     ]
+    },
+    {
+     "t": 20.26,
+     "d": 6.25,
+     "s": [
+      [
+       20.26,
+       3.5
+      ],
+      [
+       24.31,
+       2.2
+      ]
+     ]
+    },
+    {
+     "t": 27.26,
+     "d": 2.03,
+     "s": [
+      [
+       27.26,
+       2.03
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On the second evening, the fire alarm rings.",
+     "Six orders are in the kitchen, and after one hundred milliseconds you shout: shut down now."
+    ],
+    [
+     "The four tickets on the rail come back to your hand."
+    ],
+    [
+     "Rosa and Paul wait for a pan, so they hear the shout and stop.",
      "The shout is an interrupt."
     ],
     [
      "But a cook who never waits and never looks up does not stop.",
-     "And what if nobody closes the pool?"
+     "A shout is only a request."
+    ],
+    [
+     "And what if you forget to close the kitchen?"
     ]
    ]
   },
   {
    "file": "6.mp3",
-   "dur": 29.74,
-   "sha": "ae10fdae2b",
-   "take": "1140524:1797365975",
-   "match": 1.0,
+   "dur": 31.76,
+   "sha": "42da3f3414",
+   "take": "1228844:1797380234",
+   "match": 0.981,
    "beats": [
     {
      "t": 0.5,
-     "d": 4.07,
+     "d": 4.4,
      "s": [
       [
        0.5,
-       2.37
+       2.47
       ],
       [
-       3.42,
-       1.15
+       3.52,
+       1.38
       ]
      ]
     },
     {
-     "t": 5.32,
-     "d": 6.02,
+     "t": 5.65,
+     "d": 6.31,
      "s": [
       [
-       5.32,
-       0.71
+       5.65,
+       0.64
       ],
       [
-       6.78,
-       4.56
+       7.05,
+       4.91
       ]
      ]
     },
     {
-     "t": 12.1,
-     "d": 5.7,
+     "t": 12.71,
+     "d": 5.83,
      "s": [
       [
-       12.1,
-       5.7
+       12.71,
+       5.83
       ]
      ]
     },
     {
-     "t": 18.55,
-     "d": 6.43,
+     "t": 19.29,
+     "d": 6.21,
      "s": [
       [
-       18.55,
-       2.48
+       19.29,
+       2.14
       ],
       [
-       21.78,
-       3.2
+       22.18,
+       3.32
       ]
      ]
     },
     {
-     "t": 25.73,
-     "d": 2.71,
+     "t": 26.26,
+     "d": 4.2,
      "s": [
       [
-       25.73,
-       2.71
+       26.26,
+       1.31
+      ],
+      [
+       28.31,
+       2.15
       ]
      ]
     }
    ],
    "text": [
     [
-     "The manager goes home after the last dish.",
+     "You go home, and you close nothing.",
      "Does the program end?"
     ],
     [
      "No.",
-     "Two cooks wait at an empty rail for a new order, so the program stays alive."
+     "Rosa and Paul wait at an empty rail for the next order, and the program stays alive."
     ],
     [
-     "With a time limit, make three calls: shut down, await termination, and then shut down now."
+     "So close each pool with three calls: shut down, a wait with a limit, and then shut down now."
     ],
     [
-     "With no time limit, close does the work.",
-     "But if one task never ends, close never returns."
+     "With no limit, close does the work.",
+     "But if one dish never ends, you never go home."
     ],
     [
-     "So how does a waiting cook learn that the day is over?"
+     "One question is left.",
+     "How does Rosa learn that the day is over?"
     ]
    ]
   },
   {
    "file": "7.mp3",
-   "dur": 26.45,
-   "sha": "55f132ddfc",
-   "take": "1056044:1797364908",
+   "dur": 31.19,
+   "sha": "599c9a262a",
+   "take": "1201964:1797380293",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 4.32,
+     "d": 4.92,
      "s": [
       [
        0.5,
-       4.32
+       4.92
       ]
      ]
     },
     {
-     "t": 5.57,
-     "d": 6.05,
+     "t": 6.17,
+     "d": 4.77,
      "s": [
       [
-       5.57,
-       3.69
+       6.17,
+       2.67
       ],
       [
-       9.8,
-       1.81
+       9.39,
+       1.55
       ]
      ]
     },
     {
-     "t": 12.37,
-     "d": 4.79,
+     "t": 11.7,
+     "d": 4.23,
      "s": [
       [
-       12.37,
-       4.79
+       11.7,
+       4.23
       ]
      ]
     },
     {
-     "t": 17.91,
-     "d": 7.24,
+     "t": 16.68,
+     "d": 6.96,
      "s": [
       [
-       17.91,
-       2.56
+       16.68,
+       2.63
       ],
       [
-       21.03,
-       4.13
+       19.86,
+       3.77
+      ]
+     ]
+    },
+    {
+     "t": 24.38,
+     "d": 5.51,
+     "s": [
+      [
+       24.38,
+       2.75
+      ],
+      [
+       27.69,
+       2.21
       ]
      ]
     }
    ],
    "text": [
     [
-     "Each cook runs one loop: take a ticket, make the dish, take the next ticket."
+     "Rosa and Paul each run one loop: take a ticket, cook, take the next ticket."
     ],
     [
-     "To close, the manager hangs one red ticket for each cook.",
+     "To close, you hang one red ticket for each cook.",
      "A cook who takes it goes home."
     ],
     [
-     "But the waiter saw an open rail, and a late order now hangs behind the red tickets."
+     "But Marta saw an open rail, and she hangs order seven behind the red tickets."
     ],
     [
-     "No cook takes it, and nobody gets an error.",
+     "No cook takes it, and no error comes.",
      "One lock fixes this: the check and the add are one step."
+    ],
+    [
+     "At midnight, the light is off, and no order is lost.",
+     "Which pool in your code does nobody close?"
     ]
    ]
   }

@@ -599,7 +599,7 @@
    "What occurs?",
    "What can go wrong?"
   ],
-  "alt": "An isometric bank. A vault with glass walls stands in the middle, with a balance book in it and one key on a hook next to its door. A person stands on each side, and each person has a link to the vault.",
+  "alt": "An isometric bank. A vault with glass walls stands in the middle, with a balance book in it and one key on a hook next to its door. Ruth stands on the left side and Carl on the right side. Each of them has a link to the vault.",
   "legend": [
    [
     "the key",
@@ -714,7 +714,7 @@
      -5,
      -4
     ],
-    "name": "Teller",
+    "name": "Ruth",
     "opts": {
      "role": "person",
      "shirt": "blue",
@@ -735,7 +735,7 @@
      4,
      5
     ],
-    "name": "Auditor",
+    "name": "Carl",
     "opts": {
      "role": "person",
      "shirt": "purple",
@@ -786,7 +786,7 @@
      4,
      -4
     ],
-    "name": "Listener",
+    "name": "Customer",
     "opts": {
      "role": "person",
      "shirt": "orange",
@@ -821,7 +821,7 @@
     }
    ],
    "tell": [
-    "two",
+    "one",
     "listener",
     {
      "variant": "dashed"
@@ -831,7 +831,7 @@
   "steps": [
    {
     "part": 0,
-    "title": "The auditor takes no key, and reads a wrong total",
+    "title": "Carl takes no key, and he reads a wrong total",
     "chips": [
      "`synchronized (lock)`",
      "One thread at a time",
@@ -849,7 +849,7 @@
     ],
     "beats": [
      {
-      "say": "A bank keeps its balance book in a vault, with one door and one key on a hook.",
+      "say": "Your small bank has two balances in a glass vault. The vault has one door and one key.",
       "mark": [
        "vault"
       ],
@@ -862,7 +862,8 @@
       ]
      },
      {
-      "say": "The teller takes the key, moves money between the two balances, and puts the key back.",
+      "say": "Ruth takes the key, moves 50 from one balance to the other, and puts the key back. She works correctly.",
+      "voice": "Ruth takes the key, moves fifty from one balance to the other, and puts the key back. She works correctly.",
       "mark": [
        "one"
       ],
@@ -886,7 +887,7 @@
        [
         "t1",
         "mine",
-        2900
+        4000
        ]
       ],
       "notes": [
@@ -898,8 +899,8 @@
       ]
      },
      {
-      "say": "The auditor adds the two balances, and each total must be 2,000. But the auditor takes no key.",
-      "voice": "The auditor adds the two balances, and each total must be two thousand. But the auditor takes no key.",
+      "say": "Carl, the auditor, must sign the total today: 2,000. He adds the two balances through the glass.",
+      "voice": "Carl, the auditor, must sign the total today: two thousand. He adds the two balances through the glass.",
       "mark": [
        "two"
       ],
@@ -912,13 +913,13 @@
        [
         "t2",
         "back",
-        0,
+        3600,
         "back"
        ],
        [
         "t2",
         "back",
-        4200,
+        4400,
         "back"
        ]
       ],
@@ -931,10 +932,10 @@
       ]
      },
      {
-      "say": "And the walls are glass. In one run, 37% of the totals were wrong.",
-      "voice": "And the walls are glass. In one run, thirty-seven percent of the totals were wrong.",
+      "say": "But 37% of his totals are wrong, because he looks in the middle of a transfer.",
+      "voice": "But thirty-seven percent of his totals are wrong, because he looks in the middle of a transfer.",
       "mark": [
-       "vault"
+       "two"
       ],
       "set": {
        "vault": {
@@ -968,7 +969,7 @@
       ]
      },
      {
-      "say": "When the auditor takes the key too, no total is wrong. So what does the key promise?",
+      "say": "When Carl takes the key too, no total is wrong. What does that key promise?",
       "mark": [
        "two"
       ],
@@ -1021,7 +1022,8 @@
     ],
     "beats": [
      {
-      "say": "The key is a lock that each Java object carries. Its name is a monitor.",
+      "say": "In the code, the vault is a `synchronized` block, and the key is the monitor of one object.",
+      "voice": "In the code, the vault is a synchronized block, and the key is the monitor of one object.",
       "mark": [
        "vault"
       ],
@@ -1034,7 +1036,7 @@
       ]
      },
      {
-      "say": "The first promise: while one thread has the key, no second thread comes in.",
+      "say": "The key makes two promises. The first: while Ruth has it, Carl stays outside.",
       "mark": [
        "one"
       ],
@@ -1063,7 +1065,7 @@
       ]
      },
      {
-      "say": "The second promise: the next thread that takes the key sees each change of the last holder.",
+      "say": "The second: the next person with the key sees each change of the last one.",
       "mark": [
        "two"
       ],
@@ -1076,13 +1078,13 @@
        [
         "t2",
         "mine",
-        1500,
+        1300,
         "back"
        ],
        [
         "t2",
         "back",
-        3000,
+        2600,
         "back"
        ]
       ],
@@ -1095,7 +1097,7 @@
       ]
      },
      {
-      "say": "A thread that only looks through the glass gets no promise. It can read an old value.",
+      "say": "With no key, Carl gets no promise. Through the glass, he can read an old number.",
       "mark": [
        "two"
       ],
@@ -1114,7 +1116,7 @@
        [
         "t2",
         "back",
-        3800,
+        2800,
         "back"
        ]
       ],
@@ -1127,7 +1129,7 @@
       ]
      },
      {
-      "say": "What if the code in the vault throws an exception? Java puts the key back on its hook.",
+      "say": "If the code in the vault throws an exception, Java puts the key back. But what if Ruth needs the key two times?",
       "mark": [
        "vault"
       ],
@@ -1135,7 +1137,7 @@
        [
         "t1",
         "mine",
-        3600
+        2600
        ]
       ],
       "notes": [
@@ -1150,7 +1152,7 @@
    },
    {
     "part": 2,
-    "title": "A thread that holds the key does not wait for the key",
+    "title": "Ruth holds the key, so she does not wait for it",
     "chips": [
      "`withdraw` calls `canCover`",
      "The JVM counts the entries",
@@ -1164,14 +1166,11 @@
     "set": {
      "vault": {
       "key": "out"
-     },
-     "two": {
-      "name": "Thread 2"
      }
     },
     "beats": [
      {
-      "say": "The teller has the key, and calls a second method. That method also asks for the key.",
+      "say": "Before Ruth pays out money, she checks the balance. The check needs the same key, and Ruth has it in her hand.",
       "mark": [
        "one"
       ],
@@ -1200,7 +1199,7 @@
       ]
      },
      {
-      "say": "Must the teller wait for a key that the teller has? That wait has no end.",
+      "say": "Does she wait for her own key? That wait has no end, because only Ruth can put the key back.",
       "mark": [
        "one"
       ],
@@ -1216,7 +1215,7 @@
       ]
      },
      {
-      "say": "So Java counts. Each entry adds one, each exit subtracts one, and at zero the key is free.",
+      "say": "So Java counts: each entry adds one, each exit subtracts one, and at zero the key is free.",
       "mark": [
        "vault"
       ],
@@ -1232,7 +1231,7 @@
       ]
      },
      {
-      "say": "Our demo went three levels deep with no wait. This lock is reentrant.",
+      "say": "One thread went three levels deep, with no wait. This lock is reentrant.",
       "mark": [
        "one"
       ],
@@ -1265,7 +1264,7 @@
       ]
      },
      {
-      "say": "But then the lock does not stop its own holder. Remember that for the last step.",
+      "say": "That is good for Ruth. But remember it: the key never stops its own holder.",
       "mark": [
        "one"
       ],
@@ -1284,7 +1283,7 @@
    },
    {
     "part": 3,
-    "title": "Each thread brings its own key, and the counts disappear",
+    "title": "Each teller brings a different key, and the counts disappear",
     "chips": [
      "`private final Object lock`",
      "One key for one piece of data",
@@ -1299,17 +1298,17 @@
      "vault": {
       "name": "The count"
      },
-     "one": {
-      "name": "Thread 1"
-     },
      "two": {
-      "name": "Thread 8"
+      "name": "Teller 8",
+      "shirt": "blue",
+      "glasses": false,
+      "hair": "#5a3a24"
      }
     },
     "beats": [
      {
-      "say": "Eight threads count refused card payments, and the total must be 800,000.",
-      "voice": "Eight threads count refused card payments, and the total must be eight hundred thousand.",
+      "say": "Now Ruth and seven more tellers count the refused cards. The total must be 800,000.",
+      "voice": "Now Ruth and seven more tellers count the refused cards. The total must be eight hundred thousand.",
       "mark": [
        "vault"
       ],
@@ -1344,8 +1343,8 @@
       ]
      },
      {
-      "say": "Each thread locks, but on its own `new Object()`. So each thread has a different key, and nobody waits.",
-      "voice": "Each thread locks, but on its own new object. So each thread has a different key, and nobody waits.",
+      "say": "To be safe, each teller brings a different key: a `new Object()`. So nobody waits for anybody.",
+      "voice": "To be safe, each teller brings a different key: a new object. So nobody waits for anybody.",
       "mark": [
        "one",
        "two"
@@ -1354,12 +1353,12 @@
        [
         "t1",
         "req",
-        3400
+        3000
        ],
        [
         "t2",
         "req",
-        3400
+        3000
        ]
       ],
       "notes": [
@@ -1376,8 +1375,8 @@
       ]
      },
      {
-      "say": "The total was 209,749. Each thread was careful, and most counts are gone.",
-      "voice": "The total was about two hundred ten thousand. Each thread was careful, and most counts are gone.",
+      "say": "They count 209,749. Each teller locked the door, and most counts are gone.",
+      "voice": "They count about two hundred ten thousand. Each teller locked the door, and most counts are gone.",
       "mark": [
        "vault"
       ],
@@ -1390,7 +1389,8 @@
       ]
      },
      {
-      "say": "A boxed number is the same trap: each new number is a new object.",
+      "say": "A lock on the `Integer` is the same trap: each new number is a new object.",
+      "voice": "A lock on the integer is the same trap: each new number is a new object.",
       "mark": [
        "vault"
       ],
@@ -1408,7 +1408,7 @@
       ]
      },
      {
-      "say": "One private final object counted them all. But what if two classes share one key by accident?",
+      "say": "With one private key for the count, all of them are there. But who else can take your key?",
       "mark": [
        "vault"
       ],
@@ -1457,7 +1457,7 @@
    },
    {
     "part": 4,
-    "title": "Two classes lock on one literal, and one waits 897 ms",
+    "title": "Ruth and Carl lock on one word, and Carl waits 897 ms",
     "chips": [
      "`synchronized (\"lock\")`",
      "One object for one literal",
@@ -1471,17 +1471,11 @@
     "set": {
      "vault": {
       "name": "\"lock\""
-     },
-     "one": {
-      "name": "TokenCache"
-     },
-     "two": {
-      "name": "Metrics"
      }
     },
     "beats": [
      {
-      "say": "Here two classes lock on a string literal, and by chance it is the same word.",
+      "say": "Ruth writes the word lock on her key. In a different office, Carl writes the same word on his key.",
       "mark": [
        "one",
        "two"
@@ -1500,7 +1494,7 @@
       ]
      },
      {
-      "say": "Java keeps one object for each literal. So there is one key, and the two classes share it.",
+      "say": "In the code, that word is a string literal. Java keeps one object for each literal, so they share one key.",
       "mark": [
        "vault"
       ],
@@ -1513,8 +1507,7 @@
       ]
      },
      {
-      "say": "The token cache takes the key for a slow load of 1 second.",
-      "voice": "The token cache takes the key for a slow load of one second.",
+      "say": "Ruth takes it for a slow job of one second.",
       "mark": [
        "one"
       ],
@@ -1534,41 +1527,29 @@
       "notes": [
        [
         "left",
-        "a slow load: 1 second",
+        "TokenCache: a load of 1 second",
         "plain"
        ]
       ]
      },
      {
-      "say": "The metrics class only wants to add one count. It waits 897 ms at the door.",
-      "voice": "The metrics class only wants to add one count. It waits eight hundred ninety-seven milliseconds at the door.",
+      "say": "Carl only wants to add one count, and he stands at the door for 897 ms.",
+      "voice": "Carl only wants to add one count, and he stands at the door for almost one second.",
       "mark": [
        "two"
       ],
       "notes": [
        [
         "right",
-        "BLOCKED for 897 ms",
+        "Metrics: BLOCKED for 897 ms",
         "danger"
        ]
       ]
      },
      {
-      "say": "So keep the key private to your class. But even a private key can stay away too long.",
+      "say": "So keep the key private to your class. But can Ruth keep even a private key for too long?",
       "mark": [
-       "vault"
-      ],
-      "set": {
-       "vault": {
-        "key": "in"
-       }
-      },
-      "move": [
-       [
-        "t1",
-        "mine",
-        0
-       ]
+       "one"
       ],
       "notes": [
        [
@@ -1601,15 +1582,16 @@
     ],
     "set": {
      "two": {
-      "name": "Other tellers",
+      "name": "Teller 8",
       "shirt": "blue",
-      "glasses": false
+      "glasses": false,
+      "hair": "#5a3a24"
      }
     },
     "beats": [
      {
-      "say": "Before each transfer, the teller asks a fraud check on a different computer. One answer takes 40 ms.",
-      "voice": "Before each transfer, the teller asks a fraud check on a different computer. One answer takes forty milliseconds.",
+      "say": "Yes. Before each transfer, Ruth phones the fraud check, and one answer takes 40 ms.",
+      "voice": "Yes. Before each transfer, Ruth phones the fraud check, and one answer takes forty milliseconds.",
       "mark": [
        "fraud"
       ],
@@ -1622,7 +1604,7 @@
        [
         "call",
         "slow",
-        3400,
+        3000,
         "back"
        ]
       ],
@@ -1635,7 +1617,7 @@
       ]
      },
      {
-      "say": "The teller asks with the key in hand, so all the others stand at the door.",
+      "say": "She phones with the key in her hand, so all other tellers stand at the door.",
       "mark": [
        "one"
       ],
@@ -1675,8 +1657,8 @@
       ]
      },
      {
-      "say": "Eight threads made 40 transfers in 1,842 ms.",
-      "voice": "Eight threads made forty transfers in one thousand eight hundred forty-two milliseconds.",
+      "say": "Eight tellers need 1,842 ms for 40 transfers.",
+      "voice": "Eight tellers need almost two seconds for forty transfers.",
       "mark": [
        "vault"
       ],
@@ -1689,8 +1671,8 @@
       ]
      },
      {
-      "say": "Now the teller asks first, and takes the key after the answer: 233 ms.",
-      "voice": "Now the teller asks first, and takes the key after the answer: two hundred thirty-three milliseconds.",
+      "say": "Now Ruth phones first, and takes the key after the answer. The same work needs 233 ms.",
+      "voice": "Now Ruth phones first, and takes the key after the answer. The same work needs less than a quarter of a second.",
       "mark": [
        "one"
       ],
@@ -1732,7 +1714,7 @@
       ]
      },
      {
-      "say": "Move out only the work that does not use the shared data. The rest stays in the vault.",
+      "say": "So hold the key only for the balances. But one more call is in the vault, and you do not know its code.",
       "mark": [
        "vault"
       ],
@@ -1753,7 +1735,7 @@
    },
    {
     "part": 6,
-    "title": "Copy the list, put the key back, and then call the listeners",
+    "title": "Copy the list, put the key back, and then call the customers",
     "chips": [
      "`List.copyOf(listeners)`",
      "Two steps in the lock, one out",
@@ -1765,21 +1747,15 @@
      "two",
      "listener"
     ],
-    "set": {
-     "two": {
-      "name": "The bank",
-      "shirt": "green"
-     }
-    },
     "beats": [
      {
-      "say": "The bank tells its listeners about each new balance. A listener is code that you did not write.",
+      "say": "Ruth tells a customer about each new balance. A customer is a listener: code that you did not write.",
       "mark": [
        "listener"
       ],
       "move": [
        [
-        "t2",
+        "t1",
         "req",
         0
        ],
@@ -1798,7 +1774,96 @@
       ]
      },
      {
-      "say": "The bank calls it with the key in hand. One listener started a helper that needs the same key.",
+      "say": "She calls with the key in hand. The customer sends a helper, and the helper waits for that key.",
+      "mark": [
+       "one"
+      ],
+      "set": {
+       "vault": {
+        "key": "out"
+       }
+      },
+      "move": [
+       [
+        "t1",
+        "mine",
+        0,
+        "back"
+       ],
+       [
+        "tell",
+        "msg",
+        1300
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "the helper waits for the key",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "A second customer changes the list during the calls: the key never stops its holder.",
+      "mark": [
+       "listener"
+      ],
+      "notes": [
+       [
+        "bl",
+        "ConcurrentModificationException",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So Ruth writes the balance, copies the list, puts the key back, and then calls.",
+      "mark": [
+       "one"
+      ],
+      "set": {
+       "vault": {
+        "key": "in"
+       }
+      },
+      "move": [
+       [
+        "t1",
+        "req",
+        0
+       ],
+       [
+        "t1",
+        "mine",
+        2200
+       ],
+       [
+        "tell",
+        "msg",
+        3600
+       ]
+      ],
+      "notes": [
+       [
+        "bl",
+        "1. write, 2. copy: in the lock",
+        "mint"
+       ],
+       [
+        "br",
+        "3. call: no key in hand",
+        "mint"
+       ],
+       [
+        "left",
+        "the helper can take the key",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "This evening, Carl takes the key, each total is correct, and he signs. Who reads without the key in your code?",
       "mark": [
        "two"
       ],
@@ -1815,86 +1880,16 @@
         "back"
        ],
        [
-        "tell",
-        "msg",
-        1300
+        "t2",
+        "back",
+        1400,
+        "back"
        ]
       ],
       "notes": [
        [
         "right",
-        "the helper waits for the key",
-        "danger"
-       ]
-      ]
-     },
-     {
-      "say": "The helper did not finish, and the test failed. A different listener came in and changed the list.",
-      "mark": [
-       "listener"
-      ],
-      "notes": [
-       [
-        "bl",
-        "ConcurrentModificationException",
-        "danger"
-       ]
-      ]
-     },
-     {
-      "say": "We saw the cause: the lock does not stop its own holder.",
-      "mark": [
-       "two"
-      ],
-      "notes": [
-       [
-        "br",
-        "the holder can come in again",
-        "danger"
-       ]
-      ]
-     },
-     {
-      "say": "So copy the list in the lock, put the key back, and only then call the listeners.",
-      "mark": [
-       "vault"
-      ],
-      "set": {
-       "vault": {
-        "key": "in"
-       }
-      },
-      "move": [
-       [
-        "t2",
-        "req",
-        0
-       ],
-       [
-        "t2",
-        "mine",
-        1600
-       ],
-       [
-        "tell",
-        "msg",
-        3300
-       ]
-      ],
-      "notes": [
-       [
-        "bl",
-        "1. write, 2. copy: in the lock",
-        "mint"
-       ],
-       [
-        "br",
-        "3. call: no key in hand",
-        "mint"
-       ],
-       [
-        "right",
-        "the helper can take the key",
+        "with the key: 0 wrong totals",
         "mint"
        ]
       ]

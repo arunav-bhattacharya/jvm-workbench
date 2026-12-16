@@ -437,7 +437,7 @@
    "What occurs?",
    "What can go wrong?"
   ],
-  "alt": "An isometric kitchen. A waiter stands behind a rail with room for two order tickets. Two permanent cooks stand at their stoves in front of the rail. Two temporary cooks with orange scarves stand further out, each with a link to the waiter.",
+  "alt": "An isometric kitchen of a food truck. Olga stands behind a rail with room for two order tickets. Dan and Clara stand at their stoves in front of the rail. Eric and Noah, with orange scarves, stand further out, each with a link to Olga.",
   "legend": [
    [
     "an order",
@@ -491,7 +491,7 @@
    }
   },
   "things": {
-   "waiter": {
+   "olga": {
     "kind": "Waiter",
     "at": [
      -7,
@@ -501,10 +501,12 @@
      -10,
      10
     ],
-    "name": "Waiter",
+    "name": "Olga",
     "tag": "over",
     "opts": {
-     "face": "right"
+     "face": "right",
+     "skin": "light",
+     "hair": "#a5632f"
     }
    },
    "hob": {
@@ -546,7 +548,7 @@
      1,
      -9
     ],
-    "name": "Cook 1",
+    "name": "Dan",
     "opts": {
      "skin": "light",
      "hair": "#5a3a24",
@@ -563,7 +565,7 @@
      9,
      -1
     ],
-    "name": "Cook 2",
+    "name": "Clara",
     "opts": {
      "skin": "deep",
      "hair": "#1f1a17",
@@ -581,7 +583,7 @@
      -10,
      2
     ],
-    "name": "Cook 3",
+    "name": "Eric",
     "opts": {
      "skin": "mid",
      "hair": "#2a211b",
@@ -599,7 +601,7 @@
      -2,
      10
     ],
-    "name": "Cook 4",
+    "name": "Noah",
     "opts": {
      "skin": "light",
      "hair": "#a5632f",
@@ -635,14 +637,14 @@
     }
    ],
    "w3": [
-    "waiter",
+    "olga",
     "c3",
     {
      "heads": "end"
     }
    ],
    "w4": [
-    "waiter",
+    "olga",
     "c4",
     {
      "heads": "end"
@@ -652,23 +654,37 @@
   "steps": [
    {
     "part": 0,
-    "title": "The rail fills before the kitchen phones for more cooks",
+    "title": "The rail fills before Eric and Noah get a call",
     "chips": [
      "Core 2, maximum 4, a queue of 2",
      "Cooks, rail, more cooks, rejection",
      "Order 7 gets no place"
     ],
     "show": [
-     "waiter",
+     "olga",
      "rail",
      "c1",
      "c2"
     ],
     "beats": [
      {
-      "say": "Two cooks have a permanent job, and the rail has room for two. Then seven orders arrive together.",
+      "say": "Your food truck stands at a concert. In the break, seven orders arrive together.",
       "mark": [
-       "rail"
+       "olga"
+      ],
+      "notes": [
+       [
+        "top",
+        "seven tasks arrive together",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "Dan and Clara always work here. In the code, they are the core threads, and the rail is the queue.",
+      "mark": [
+       "c1",
+       "c2"
       ],
       "notes": [
        [
@@ -689,8 +705,8 @@
       ]
      },
      {
-      "say": "Orders 1 and 2 start the two cooks. Orders 3 and 4 wait on the rail.",
-      "voice": "Orders one and two start the two cooks. Orders three and four wait on the rail.",
+      "say": "Orders 1 and 2 go to them, and orders 3 and 4 go on the rail.",
+      "voice": "Orders one and two go to them, and orders three and four go on the rail.",
       "set": {
        "c1": {
         "state": "work",
@@ -708,8 +724,7 @@
        }
       },
       "mark": [
-       "c1",
-       "c2"
+       "rail"
       ],
       "notes": [
        [
@@ -720,8 +735,8 @@
       ]
      },
      {
-      "say": "Now the rail is full. So the kitchen phones for two temporary cooks, for orders 5 and 6.",
-      "voice": "Now the rail is full. So the kitchen phones for two temporary cooks, for orders five and six.",
+      "say": "Now the rail is full. So Olga phones two temporary cooks, Eric and Noah, for orders 5 and 6.",
+      "voice": "Now the rail is full. So Olga phones two temporary cooks, Eric and Noah, for orders five and six.",
       "add": [
        "c3",
        "c4"
@@ -761,10 +776,10 @@
       ]
      },
      {
-      "say": "Order 7 finds no cook and no room, so the pool rejects it. And order 3 still waits.",
-      "voice": "Order seven finds no cook and no room, so the pool rejects it. And order three still waits.",
+      "say": "Order 7 finds no cook and no room, so that guest leaves. And the guest of order 3 still waits.",
+      "voice": "Order seven finds no cook and no room, so that guest leaves. And the guest of order three still waits.",
       "mark": [
-       "waiter"
+       "olga"
       ],
       "notes": [
        [
@@ -785,7 +800,7 @@
      "Code that needs the sequence"
     ],
     "show": [
-     "waiter",
+     "olga",
      "rail",
      "c1",
      "c2",
@@ -818,7 +833,8 @@
     },
     "beats": [
      {
-      "say": "You expect the oldest order first. A real kitchen works that way, and this pool does not.",
+      "say": "The guest of order 3 is angry: two people came later, and they eat first. Why?",
+      "voice": "The guest of order three is angry: two people came later, and they eat first. Why?",
       "mark": [
        "rail"
       ],
@@ -831,8 +847,8 @@
       ]
      },
      {
-      "say": "The kitchen hired cook 3 for order 5, so cook 3 makes it first. Order 5 never touched the rail.",
-      "voice": "The kitchen hired cook three for order five, so cook three makes it first. Order five never touched the rail.",
+      "say": "Olga phoned Eric for order 5, so he makes it first. That order never touched the rail.",
+      "voice": "Olga phoned Eric for order five, so he makes it first. That order never touched the rail.",
       "mark": [
        "c3"
       ],
@@ -845,13 +861,13 @@
        [
         "w3",
         "req",
-        4200
+        3400
        ]
       ],
       "notes": [
        [
         "left",
-        "order 5 goes to cook 3 directly",
+        "order 5 goes to Eric directly",
         "plain"
        ]
       ]
@@ -919,19 +935,32 @@
         "danger"
        ]
       ]
+     },
+     {
+      "say": "Dan has an idea: a longer rail, and nobody leaves hungry. Is he right?",
+      "mark": [
+       "rail"
+      ],
+      "notes": [
+       [
+        "left",
+        "a queue with more room?",
+        "plain"
+       ]
+      ]
      }
     ]
    },
    {
     "part": 2,
-    "title": "A rail with no end never phones for more cooks",
+    "title": "With a rail that has no end, nobody phones Eric and Noah",
     "chips": [
      "`newFixedThreadPool(n)`",
      "2 threads, and five tasks wait",
      "The queue hides an overload"
     ],
     "show": [
-     "waiter",
+     "olga",
      "rail",
      "c1",
      "c2"
@@ -943,8 +972,8 @@
     },
     "beats": [
      {
-      "say": "Now give the rail no end. `newFixedThreadPool` does that: its queue has no limit.",
-      "voice": "Now give the rail no end. New fixed thread pool does that: its queue has no limit.",
+      "say": "So you build a rail with no end. In the code, that is `newFixedThreadPool`: a queue with no limit.",
+      "voice": "So you build a rail with no end. In the code, that is new fixed thread pool: a queue with no limit.",
       "mark": [
        "rail"
       ],
@@ -967,7 +996,7 @@
       ]
      },
      {
-      "say": "The same seven orders arrive. Two cooks start, and five orders go on the rail.",
+      "say": "The same seven orders come. Dan and Clara cook two, and five hang on the rail.",
       "set": {
        "c1": {
         "state": "work",
@@ -999,9 +1028,9 @@
       ]
      },
      {
-      "say": "The kitchen phones when the rail is full. But this rail has no end, so nobody phones.",
+      "say": "Olga phones only when the rail is full. This rail is never full, so Eric and Noah stay at home.",
       "mark": [
-       "rail"
+       "olga"
       ],
       "notes": [
        [
@@ -1012,8 +1041,8 @@
       ]
      },
      {
-      "say": "Two cooks needed 2,036 ms, and no error told you about the overload.",
-      "voice": "Two cooks needed about two seconds, and no error told you about the overload.",
+      "say": "The last guest waits for 2,036 ms, and no error tells you about the overload.",
+      "voice": "The last guest waits for about two seconds, and no error tells you about the overload.",
       "set": {
        "c1": {
         "state": "work",
@@ -1028,8 +1057,7 @@
        }
       },
       "mark": [
-       "c1",
-       "c2"
+       "c1"
       ],
       "move": [
        [
@@ -1067,7 +1095,7 @@
       ]
      },
      {
-      "say": "What if the rail has no room at all?",
+      "say": "A line that only grows is no help. What if you take the rail away?",
       "mark": [
        "rail"
       ]
@@ -1088,7 +1116,7 @@
      "Give the queue a limit and choose the maximum, so the pool can tell you about an overload."
     ],
     "show": [
-     "waiter",
+     "olga",
      "rail",
      "c1",
      "c2",
@@ -1102,7 +1130,8 @@
     },
     "beats": [
      {
-      "say": "This rail has no place for a ticket. Each order must go directly from the waiter to a cook.",
+      "say": "Now Olga gives each order directly to a cook. In the code, that is a `SynchronousQueue`.",
+      "voice": "Now Olga gives each order directly to a cook. In the code, that is a synchronous queue.",
       "mark": [
        "rail"
       ],
@@ -1115,8 +1144,7 @@
       ]
      },
      {
-      "say": "Four orders get four cooks. The pool rejects orders 5, 6 and 7.",
-      "voice": "Four orders get four cooks. The pool rejects the other three.",
+      "say": "Four orders get four cooks, and three guests leave with no food.",
       "set": {
        "c1": {
         "state": "work",
@@ -1136,7 +1164,7 @@
        }
       },
       "mark": [
-       "waiter"
+       "olga"
       ],
       "move": [
        [
@@ -1159,8 +1187,8 @@
       ]
      },
      {
-      "say": "`newCachedThreadPool` has this queue and no real maximum. So each order of a burst gets a new cook.",
-      "voice": "New cached thread pool has this queue and no real maximum. So each order of a burst gets a new cook.",
+      "say": "`newCachedThreadPool` has this queue and no real maximum. So each order of a burst gets a new cook in one small truck.",
+      "voice": "New cached thread pool has this queue and no real maximum. So each order of a burst gets a new cook in one small truck.",
       "mark": [
        "c3",
        "c4"
@@ -1174,7 +1202,7 @@
       ]
      },
      {
-      "say": "So set two limits: one for the rail, and one for the cooks. But who hears the rejection?",
+      "say": "So you set two limits: one for the rail, and one for the cooks.",
       "set": {
        "rail": {
         "slots": 2
@@ -1195,19 +1223,33 @@
         "mint"
        ]
       ]
+     },
+     {
+      "say": "Then order 7 has no place again. Who tells the guest?",
+      "voice": "Then order seven has no place again. Who tells the guest?",
+      "mark": [
+       "olga"
+      ],
+      "notes": [
+       [
+        "left",
+        "order 7: what now?",
+        "plain"
+       ]
+      ]
      }
     ]
    },
    {
     "part": 4,
-    "title": "When the kitchen is full, a rule decides who pays",
+    "title": "When the truck is full, a rule decides who pays",
     "chips": [
      "`RejectedExecutionHandler`",
      "Throw, run on the caller, or drop",
      "A lost task, with no sign"
     ],
     "show": [
-     "waiter",
+     "olga",
      "rail",
      "c1",
      "c2",
@@ -1240,10 +1282,10 @@
     },
     "beats": [
      {
-      "say": "The kitchen is full, and the waiter holds order 7. With `AbortPolicy`, the waiter gets an error.",
-      "voice": "The kitchen is full, and the waiter holds order seven. With the abort policy, the waiter gets an error.",
+      "say": "The first rule is loud: Olga gets an error, and she tells the guest. In the code, that is `AbortPolicy`.",
+      "voice": "The first rule is loud: Olga gets an error, and she tells the guest. In the code, that is the abort policy.",
       "mark": [
-       "waiter"
+       "olga"
       ],
       "notes": [
        [
@@ -1254,8 +1296,8 @@
       ]
      },
      {
-      "say": "With `CallerRunsPolicy`, the waiter cooks order 7.",
-      "voice": "With the caller runs policy, the waiter cooks order seven.",
+      "say": "With `CallerRunsPolicy`, Olga cooks order 7.",
+      "voice": "With the caller runs policy, Olga cooks order seven.",
       "add": [
        "hob"
       ],
@@ -1266,7 +1308,7 @@
        }
       },
       "mark": [
-       "waiter"
+       "olga"
       ],
       "notes": [
        [
@@ -1277,10 +1319,10 @@
       ]
      },
      {
-      "say": "A waiter at a stove brings no new order. That is back-pressure.",
-      "voice": "A waiter at a stove brings no new order. That is back pressure.",
+      "say": "At the stove, she takes no new order, so the line slows down. That is back-pressure.",
+      "voice": "At the stove, she takes no new order, so the line slows down. That is back pressure.",
       "mark": [
-       "waiter"
+       "olga"
       ],
       "notes": [
        [
@@ -1291,7 +1333,7 @@
       ]
      },
      {
-      "say": "The two discard policies drop an order into the bin, and nobody hears a word.",
+      "say": "The two discard policies drop an order into the bin. The guest waits for food that never comes.",
       "remove": [
        "hob"
       ],
@@ -1315,12 +1357,12 @@
       ]
      },
      {
-      "say": "So choose a rule that tells somebody. Next, the burst ends.",
+      "say": "So you choose a rule that tells somebody. And then the music starts again.",
       "remove": [
        "bin"
       ],
       "mark": [
-       "waiter"
+       "olga"
       ],
       "notes": [
        [
@@ -1334,14 +1376,14 @@
    },
    {
     "part": 5,
-    "title": "After the burst, the temporary cooks go home",
+    "title": "After the break, the temporary cooks go home",
     "chips": [
      "The keep-alive time",
      "From 4 threads back to 2",
      "Two sizes are hard to predict"
     ],
     "show": [
-     "waiter",
+     "olga",
      "rail",
      "c1",
      "c2",
@@ -1350,7 +1392,7 @@
     ],
     "beats": [
      {
-      "say": "The burst is over, and four cooks have no order. Does the kitchen pay all four tonight?",
+      "say": "The break is over, and four cooks have no order. Do you pay all four tonight?",
       "mark": [
        "c3",
        "c4"
@@ -1364,8 +1406,8 @@
       ]
      },
      {
-      "say": "No. A temporary cook goes home after some idle time: 300 ms in the demo.",
-      "voice": "No. A temporary cook goes home after some idle time: three hundred milliseconds in the demo.",
+      "say": "No. Eric and Noah go home after 300 ms with no order.",
+      "voice": "No. Eric and Noah go home after three hundred milliseconds with no order.",
       "mark": [
        "c3",
        "c4"
@@ -1379,8 +1421,8 @@
       ]
      },
      {
-      "say": "At 639 ms, the pool was back at two cooks, and they stay.",
-      "voice": "After that time, the pool was back at two cooks, and they stay.",
+      "say": "At 639 ms, only Dan and Clara are there, and they stay.",
+      "voice": "After that, only Dan and Clara are there, and they stay.",
       "remove": [
        "c3",
        "c4"
@@ -1407,6 +1449,25 @@
        [
         "top",
         "core size = maximum, and a limited queue",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "In the next break, order 7 gets a clear no, and order 3 gets its food. What does your pool do with order 7?",
+      "voice": "In the next break, order seven gets a clear no, and order three gets its food. What does your pool do with order seven?",
+      "mark": [
+       "olga"
+      ],
+      "notes": [
+       [
+        "left",
+        "a limit for the queue",
+        "mint"
+       ],
+       [
+        "right",
+        "a rejection that you can count",
         "mint"
        ]
       ]

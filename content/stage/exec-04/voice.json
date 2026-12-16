@@ -5,567 +5,577 @@
  "steps": [
   {
    "file": "1.mp3",
-   "dur": 26.31,
-   "sha": "fac517d133",
-   "take": "1033004:1797366679",
+   "dur": 30.61,
+   "sha": "c562702a3a",
+   "take": "1152044:1797378434",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 4.4,
+     "d": 5.34,
      "s": [
       [
        0.5,
-       2.82
+       3.61
       ],
       [
-       3.87,
-       1.03
+       4.66,
+       1.19
       ]
      ]
     },
     {
-     "t": 5.65,
-     "d": 4.72,
+     "t": 6.59,
+     "d": 5.8,
      "s": [
       [
-       5.65,
-       1.64
+       6.59,
+       2.31
       ],
       [
-       7.84,
-       2.52
+       9.45,
+       2.94
       ]
      ]
     },
     {
-     "t": 11.11,
-     "d": 5.39,
+     "t": 13.14,
+     "d": 6.32,
      "s": [
       [
-       11.11,
-       2.74
+       13.14,
+       3.63
       ],
       [
-       14.4,
-       2.11
+       17.32,
+       2.14
       ]
      ]
     },
     {
-     "t": 17.26,
-     "d": 5.4,
+     "t": 20.21,
+     "d": 4.93,
      "s": [
       [
-       17.26,
-       2.7
-      ],
-      [
-       20.51,
-       2.15
+       20.21,
+       4.93
       ]
      ]
     },
     {
-     "t": 23.41,
-     "d": 1.6,
+     "t": 25.89,
+     "d": 3.42,
      "s": [
       [
-       23.41,
-       1.6
+       25.89,
+       1.23
+      ],
+      [
+       27.87,
+       1.44
       ]
      ]
     }
    ],
    "text": [
     [
-     "You order a burger, and you get ticket forty-two at once.",
-     "How long do you wait?"
+     "Sam orders a burger at your counter, and gets ticket forty-two.",
+     "His train leaves soon."
     ],
     [
-     "After five minutes, you leave.",
-     "Nobody tells the kitchen, so the cook makes the burger."
+     "After five minutes, he runs to his train.",
+     "Nobody tells Ravi, so he makes a burger that nobody eats."
     ],
     [
-     "Those five minutes are the time limit of get.",
-     "They end your wait, and nothing more."
+     "In the code, those five minutes are the time limit of get.",
+     "They end the wait, and not the work."
     ],
     [
-     "In one run, a shop gave up on a payment.",
-     "The bank charged the card after that."
+     "In one run, a shop gave up on a payment, and the bank charged the card after that."
     ],
     [
+     "You pay for that burger.",
      "So who tells the cook to stop?"
     ]
    ]
   },
   {
    "file": "2.mp3",
-   "dur": 28.65,
-   "sha": "a51a2a17c4",
-   "take": "1129004:1797366694",
+   "dur": 29.7,
+   "sha": "76611facff",
+   "take": "1175084:1797378488",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.35,
+     "d": 6.36,
      "s": [
       [
        0.5,
-       2.31
+       0.64
       ],
       [
-       3.36,
-       2.49
+       1.89,
+       4.97
       ]
      ]
     },
     {
-     "t": 6.6,
-     "d": 3.13,
+     "t": 7.61,
+     "d": 3.2,
      "s": [
       [
-       6.6,
-       3.13
+       7.61,
+       3.2
       ]
      ]
     },
     {
-     "t": 10.48,
-     "d": 6.01,
+     "t": 11.55,
+     "d": 5.46,
      "s": [
       [
-       10.48,
-       3.21
+       11.55,
+       2.99
       ],
       [
-       14.44,
-       2.05
+       15.29,
+       1.72
       ]
      ]
     },
     {
-     "t": 17.25,
-     "d": 7.61,
+     "t": 17.76,
+     "d": 6.31,
      "s": [
       [
-       17.25,
-       3.83
+       17.76,
+       2.38
       ],
       [
-       21.62,
-       3.23
+       20.7,
+       3.38
       ]
      ]
     },
     {
-     "t": 25.6,
-     "d": 1.75,
+     "t": 24.82,
+     "d": 3.57,
      "s": [
       [
-       25.6,
-       1.75
+       24.82,
+       1.76
+      ],
+      [
+       27.13,
+       1.26
       ]
      ]
     }
    ],
    "text": [
     [
-     "Three cooks work on order forty-two.",
-     "The manager puts a stop note on each station."
+     "You do.",
+     "The next time, three cooks work on order forty-two, and you put a stop note on each station."
     ],
     [
-     "The first cook waits for the oven, sees the note, and stops."
+     "Ida waits for the oven, sees the note, and stops."
     ],
     [
-     "The second cook looks up after each onion, and stops too.",
-     "But the third cook never looks up."
+     "Ravi looks up after each onion, and he stops too.",
+     "But Otto never looks up."
     ],
     [
-     "In Java, the note is an interrupt, and the call cancel sends it.",
+     "In the code, the call cancel sends the note.",
      "Two tasks stopped at once, and the third ran to its end."
     ],
     [
-     "What does the ticket say now?"
+     "You do not see Otto from the counter.",
+     "You see only the screen."
     ]
    ]
   },
   {
    "file": "3.mp3",
-   "dur": 28.33,
-   "sha": "f5f8a54d31",
-   "take": "1063724:1797366708",
-   "match": 1.0,
+   "dur": 27.73,
+   "sha": "f7c18f9e9d",
+   "take": "1029164:1797378579",
+   "match": 0.951,
    "beats": [
     {
      "t": 0.5,
-     "d": 4.28,
+     "d": 5.25,
      "s": [
       [
        0.5,
-       2.57
+       2.68
       ],
       [
-       3.62,
-       1.16
+       3.93,
+       1.82
       ]
      ]
     },
     {
-     "t": 5.53,
-     "d": 5.49,
+     "t": 6.5,
+     "d": 4.94,
      "s": [
       [
-       5.53,
-       2.82
+       6.5,
+       2.11
       ],
       [
-       8.9,
-       2.13
+       9.16,
+       2.28
       ]
      ]
     },
     {
-     "t": 11.77,
-     "d": 5.54,
+     "t": 12.19,
+     "d": 3.64,
      "s": [
       [
-       11.77,
-       2.7
+       12.19,
+       3.64
+      ]
+     ]
+    },
+    {
+     "t": 16.58,
+     "d": 5.47,
+     "s": [
+      [
+       16.58,
+       2.64
       ],
       [
-       15.03,
+       19.77,
        2.29
       ]
      ]
     },
     {
-     "t": 18.06,
-     "d": 6.21,
+     "t": 22.8,
+     "d": 3.63,
      "s": [
       [
-       18.06,
-       2.29
-      ],
-      [
-       20.91,
-       3.37
-      ]
-     ]
-    },
-    {
-     "t": 25.02,
-     "d": 2.0,
-     "s": [
-      [
-       25.02,
-       2.0
+       22.8,
+       3.63
       ]
      ]
     }
    ],
    "text": [
     [
-     "Read the screen: order forty-two is cancelled.",
-     "Is the kitchen quiet?"
+     "The screen says that order forty-two is cancelled.",
+     "So you think that the kitchen is quiet."
     ],
     [
-     "Look at the third cook: the knife still moves.",
+     "But the knife of Otto still moves.",
      "The screen does not look into the kitchen."
     ],
     [
-     "With cancel false, nobody even sends a note.",
+     "In the code, a cancelled future says only that no caller gets a result."
+    ],
+    [
+     "With cancel false, you do not even send a note.",
      "A task that runs goes on to its end."
     ],
     [
-     "A real kitchen knows if it made the burger.",
-     "A cancelled future says only that no caller gets a result."
-    ],
-    [
-     "And a cook can also lose the note."
+     "So you talk to Otto, and he promises to look for a note before each dish."
     ]
    ]
   },
   {
    "file": "4.mp3",
-   "dur": 30.79,
-   "sha": "82aa48e3e9",
-   "take": "1232684:1797369061",
+   "dur": 34.41,
+   "sha": "a8b8c26327",
+   "take": "1271084:1797378704",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 6.12,
+     "d": 4.73,
      "s": [
       [
        0.5,
-       4.42
+       1.37
       ],
       [
-       5.47,
-       1.15
+       2.82,
+       2.41
       ]
      ]
     },
     {
-     "t": 7.37,
-     "d": 6.28,
+     "t": 5.98,
+     "d": 5.65,
      "s": [
       [
-       7.37,
-       1.79
+       5.98,
+       1.77
       ],
       [
-       9.71,
-       3.94
+       8.3,
+       3.33
       ]
      ]
     },
     {
-     "t": 14.4,
-     "d": 4.6,
+     "t": 12.38,
+     "d": 7.4,
      "s": [
       [
-       14.4,
-       1.5
+       12.38,
+       2.94
       ],
       [
-       16.46,
-       2.54
+       15.88,
+       3.9
       ]
      ]
     },
     {
-     "t": 19.75,
-     "d": 6.94,
+     "t": 20.53,
+     "d": 7.38,
      "s": [
       [
-       19.75,
-       3.77
+       20.53,
+       3.4
       ],
       [
-       24.28,
-       2.42
+       24.68,
+       3.23
       ]
      ]
     },
     {
-     "t": 27.44,
-     "d": 2.05,
+     "t": 28.66,
+     "d": 4.45,
      "s": [
       [
-       27.44,
-       2.05
+       28.66,
+       1.7
+      ],
+      [
+       31.11,
+       2.01
       ]
      ]
     }
    ],
    "text": [
     [
-     "This cook looks for a note before each dish, and sleeps between two dishes.",
-     "That seems safe."
+     "Otto keeps his promise.",
+     "But between two dishes, he sleeps."
     ],
     [
-     "The note comes during the sleep.",
-     "The cook wakes, throws it into the bin, and starts the next dish."
+     "Your note comes during his sleep.",
+     "He wakes, throws it into the bin, and starts the next dish."
     ],
     [
-     "That is an empty catch.",
-     "Before sleep throws, it clears the flag."
+     "In the code, the bin is an empty catch.",
+     "Before sleep throws, it clears the flag, and the loop goes on."
     ],
     [
      "One statement in the catch repairs it: set the flag again.",
-     "Then the cook reads the note, and stops."
+     "Now Otto puts the note back, reads it, and stops."
     ],
     [
-     "Next, the customer looks at the screen."
+     "The kitchen listens to you.",
+     "But what does Sam know about his order?"
     ]
    ]
   },
   {
    "file": "5.mp3",
-   "dur": 30.17,
-   "sha": "f3b9e5ebfc",
-   "take": "1198124:1797366735",
+   "dur": 31.72,
+   "sha": "eb6ed21abd",
+   "take": "1244204:1797378761",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 4.17,
+     "d": 6.24,
      "s": [
       [
        0.5,
-       1.77
+       3.49
       ],
       [
-       2.82,
-       1.85
+       4.54,
+       2.2
       ]
      ]
     },
     {
-     "t": 5.42,
-     "d": 6.05,
+     "t": 7.49,
+     "d": 5.9,
      "s": [
       [
-       5.42,
-       2.74
+       7.49,
+       2.82
       ],
       [
-       8.91,
-       2.56
+       11.06,
+       2.33
       ]
      ]
     },
     {
-     "t": 12.22,
-     "d": 4.21,
+     "t": 14.14,
+     "d": 4.36,
      "s": [
       [
-       12.22,
-       4.21
+       14.14,
+       4.36
       ]
      ]
     },
     {
-     "t": 17.18,
-     "d": 4.55,
+     "t": 19.25,
+     "d": 3.9,
      "s": [
       [
-       17.18,
-       4.55
+       19.25,
+       3.9
       ]
      ]
     },
     {
-     "t": 22.47,
-     "d": 6.4,
+     "t": 23.9,
+     "d": 6.51,
      "s": [
       [
-       22.47,
-       3.68
+       23.9,
+       2.71
       ],
       [
-       26.9,
-       1.96
+       27.36,
+       3.05
       ]
      ]
     }
    ],
    "text": [
     [
-     "The customer does not want to wait.",
+     "Sam is back, and he does not want to stand at the counter.",
      "One look at the screen is enough."
     ],
     [
-     "In code, that look is the call state.",
+     "In the code, that look is the call state.",
      "But running can also mean that no cook started."
     ],
     [
-     "Success means that the burger is ready, and the call result now gives it to you."
+     "Success: the burger is ready, and the call result now gives it to Sam."
     ],
     [
-     "Failed means that there is no burger, and the call exception now tells you why."
+     "Failed: he gets no burger, and the call exception now tells him why."
     ],
     [
-     "A cancelled order has no result and no exception.",
-     "Next, one order goes to three cooks."
+     "Cancelled: he gets no burger and no reason.",
+     "But Sam has a train again, and he needs a burger fast."
     ]
    ]
   },
   {
    "file": "6.mp3",
-   "dur": 30.17,
-   "sha": "ce6cf42464",
-   "take": "1159726:1797367326",
+   "dur": 36.5,
+   "sha": "5682837a8d",
+   "take": "1447724:1797378875",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 6.02,
+     "d": 4.56,
      "s": [
       [
        0.5,
-       2.85
+       1.83
       ],
       [
-       3.9,
-       2.62
+       2.88,
+       2.19
       ]
      ]
     },
     {
-     "t": 7.27,
-     "d": 5.07,
+     "t": 5.81,
+     "d": 6.01,
      "s": [
       [
-       7.27,
-       1.42
+       5.81,
+       1.63
       ],
       [
-       9.44,
-       2.9
+       8.2,
+       3.63
       ]
      ]
     },
     {
-     "t": 13.09,
-     "d": 4.95,
+     "t": 12.58,
+     "d": 6.79,
      "s": [
       [
-       13.09,
-       2.09
+       12.58,
+       2.54
       ],
       [
-       15.73,
-       2.31
+       15.66,
+       3.71
       ]
      ]
     },
     {
-     "t": 18.79,
-     "d": 4.13,
+     "t": 20.12,
+     "d": 7.16,
      "s": [
       [
-       18.79,
-       4.13
+       20.12,
+       3.56
+      ],
+      [
+       24.23,
+       3.05
       ]
      ]
     },
     {
-     "t": 23.67,
-     "d": 5.2,
+     "t": 28.03,
+     "d": 7.17,
      "s": [
       [
-       23.67,
-       2.18
+       28.03,
+       3.45
       ],
       [
-       26.4,
-       2.47
+       32.03,
+       3.17
       ]
      ]
     }
    ],
    "text": [
     [
-     "You want a fast answer, so three cooks get the order.",
-     "The second cook ends first, with a burnt dish."
+     "So three cooks get his order.",
+     "Ravi ends first, with a burnt burger."
     ],
     [
      "A failure is no answer.",
-     "Then the third cook brings a good dish, and you take it."
+     "Then Ida brings a good burger, and Sam takes it."
     ],
     [
-     "That call is invoke any.",
-     "The first cook is late, and gets a stop note."
+     "In the code, that is invoke any.",
+     "Otto is late, gets a stop note, and this time he reads it."
     ],
     [
-     "Its partner, invoke all, waits for each cook, or for a time limit."
+     "Its partner, invoke all, waits for each cook.",
+     "Do not call the two from a task of the same pool."
     ],
     [
-     "Do not call them from a task of the same pool.",
-     "All the threads can wait for work that never starts."
+     "Sam eats on the train, and nobody cooks for an empty chair.",
+     "Which task in your code still works for nobody?"
     ]
    ]
   }

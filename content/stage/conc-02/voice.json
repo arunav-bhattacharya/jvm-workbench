@@ -5,582 +5,587 @@
  "steps": [
   {
    "file": "1.mp3",
-   "dur": 30.67,
-   "sha": "6ca62315d5",
-   "take": "1167404:1797364966",
+   "dur": 31.61,
+   "sha": "ae4ec64e0a",
+   "take": "1178924:1797377847",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 4.53,
+     "d": 5.96,
      "s": [
       [
        0.5,
-       4.53
+       2.4
+      ],
+      [
+       3.45,
+       3.01
       ]
      ]
     },
     {
-     "t": 5.78,
-     "d": 4.79,
+     "t": 7.21,
+     "d": 5.82,
      "s": [
       [
-       5.78,
-       1.93
+       7.21,
+       1.95
       ],
       [
-       8.26,
-       2.32
+       9.71,
+       3.31
       ]
      ]
     },
     {
-     "t": 11.32,
-     "d": 6.58,
+     "t": 13.78,
+     "d": 6.37,
      "s": [
       [
-       11.32,
-       3.59
+       13.78,
+       4.36
       ],
       [
-       15.46,
-       2.44
+       18.69,
+       1.45
       ]
      ]
     },
     {
-     "t": 18.65,
-     "d": 5.55,
+     "t": 20.89,
+     "d": 5.01,
      "s": [
       [
-       18.65,
-       2.69
+       20.89,
+       2.12
       ],
       [
-       21.89,
-       2.31
+       23.56,
+       2.35
       ]
      ]
     },
     {
-     "t": 24.95,
-     "d": 4.42,
+     "t": 26.66,
+     "d": 3.66,
      "s": [
       [
-       24.95,
-       1.4
+       26.66,
+       2.02
       ],
       [
-       27.1,
-       2.27
+       29.23,
+       1.09
       ]
      ]
     }
    ],
    "text": [
     [
-     "This clerk is the relay: it takes letters from the tray, and sends them."
+     "It is Friday evening in the mail room of your company.",
+     "You want to lock the door, but Vera is still inside."
     ],
     [
-     "Before start, the relay is new.",
-     "With letters in the tray, it is runnable."
+     "Vera sends each letter from the tray.",
+     "In the code, she is a thread, and at work she is runnable."
     ],
     [
-     "Now the tray is empty, so the relay sleeps for two hundred milliseconds.",
-     "This is timed waiting: the clock ends the wait."
+     "When the tray is empty, she sleeps for two hundred milliseconds: timed waiting.",
+     "The clock ends that wait."
     ],
     [
-     "In waiting, only a second thread ends the wait.",
-     "In blocked, the relay waits for a lock."
+     "At a locked door, her state is blocked.",
+     "Waiting means that only a second person can help."
     ],
     [
-     "The last state is terminated.",
-     "So how do we see these states from outside?"
+     "You put a note on her desk: stop.",
+     "Why is she still there?"
     ]
    ]
   },
   {
    "file": "2.mp3",
-   "dur": 30.65,
-   "sha": "236ea5d8a3",
-   "take": "1148204:1797367503",
-   "match": 0.976,
+   "dur": 32.75,
+   "sha": "6228d45327",
+   "take": "1274924:1797378345",
+   "match": 0.983,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.37,
+     "d": 5.13,
      "s": [
       [
        0.5,
-       2.46
+       2.35
       ],
       [
-       3.51,
-       2.36
+       3.4,
+       2.24
       ]
      ]
     },
     {
-     "t": 6.62,
-     "d": 5.11,
+     "t": 6.38,
+     "d": 5.07,
      "s": [
       [
-       6.62,
-       2.83
+       6.38,
+       2.3
       ],
       [
-       10.0,
-       1.73
+       9.24,
+       2.21
       ]
      ]
     },
     {
-     "t": 12.49,
-     "d": 5.98,
+     "t": 12.2,
+     "d": 7.38,
      "s": [
       [
-       12.49,
-       3.61
+       12.2,
+       3.92
       ],
       [
-       16.65,
-       1.82
+       16.67,
+       2.91
       ]
      ]
     },
     {
-     "t": 19.22,
-     "d": 4.14,
+     "t": 20.33,
+     "d": 5.41,
      "s": [
       [
-       19.22,
-       4.14
+       20.33,
+       1.72
+      ],
+      [
+       22.6,
+       3.14
       ]
      ]
     },
     {
-     "t": 24.1,
-     "d": 5.24,
+     "t": 26.49,
+     "d": 4.96,
      "s": [
       [
-       24.1,
-       2.75
+       26.49,
+       2.93
       ],
       [
-       27.6,
-       1.75
+       30.17,
+       1.28
       ]
      ]
     }
    ],
    "text": [
     [
-     "One day the mail room does not close.",
-     "The manager, main, asked the relay to stop."
+     "Five seconds later, Vera is still in the room.",
+     "You are main, and you want to go home."
     ],
     [
-     "A tool of the JDK takes a picture of all threads.",
-     "This picture is a thread dump."
+     "So you write a report about the room.",
+     "In the code, that is a thread dump."
     ],
     [
-     "The state is timed waiting, and the stack says where: in sleep.",
-     "The relay went to bed again."
+     "Vera is in timed waiting, and her stack says sleep.",
+     "She woke up for your note, and then she went to bed again."
     ],
     [
-     "Do not search for blocked only: a thread at the second type of lock shows waiting."
+     "Do not look for blocked only.",
+     "A thread at the second type of lock shows waiting."
     ],
     [
-     "A state is a hint, and the stack is the evidence.",
-     "So what did the request do?"
+     "The state is a hint, and the stack is the evidence.",
+     "So what did your note do?"
     ]
    ]
   },
   {
    "file": "3.mp3",
-   "dur": 33.16,
-   "sha": "7446507f97",
-   "take": "1290284:1797367518",
+   "dur": 35.02,
+   "sha": "21afaca3e0",
+   "take": "1401644:1797377998",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 7.11,
+     "d": 5.12,
      "s": [
       [
        0.5,
-       2.13
-      ],
-      [
-       3.38,
-       4.24
+       5.12
       ]
      ]
     },
     {
-     "t": 8.36,
-     "d": 4.55,
+     "t": 6.37,
+     "d": 6.65,
      "s": [
       [
-       8.36,
-       1.46
+       6.37,
+       3.42
       ],
       [
-       10.57,
-       2.34
+       10.34,
+       2.68
       ]
      ]
     },
     {
-     "t": 13.67,
-     "d": 5.03,
+     "t": 13.77,
+     "d": 5.54,
      "s": [
       [
-       13.67,
-       2.19
+       13.77,
+       2.54
       ],
       [
-       16.41,
-       2.29
+       16.87,
+       2.45
       ]
      ]
     },
     {
-     "t": 19.45,
-     "d": 7.0,
+     "t": 20.07,
+     "d": 8.21,
      "s": [
       [
-       19.45,
-       3.22
+       20.07,
+       4.52
       ],
       [
-       23.21,
-       3.23
+       25.13,
+       3.14
       ]
      ]
     },
     {
-     "t": 27.19,
-     "d": 4.66,
+     "t": 29.02,
+     "d": 4.7,
      "s": [
       [
-       27.19,
-       2.52
+       29.02,
+       2.48
       ],
       [
-       30.46,
-       1.39
+       32.25,
+       1.47
       ]
      ]
     }
    ],
    "text": [
     [
-     "Nobody can stop a clerk by force.",
-     "So the manager puts a note on the desk: stop after this batch."
+     "You cannot pull Vera out of the room: Java has no call that stops a thread by force."
     ],
     [
-     "That note is interrupt.",
-     "A thread that sleeps wakes at once."
+     "You can only leave a note, and that note is interrupt.",
+     "If she sleeps, the alarm wakes her at once."
     ],
     [
-     "A busy thread gets only the flag.",
-     "Nothing occurs until its code reads it."
+     "If she works, the note only lies there.",
+     "Nothing occurs until she looks at her desk."
     ],
     [
-     "One thread looked, and stopped in eighteen milliseconds.",
-     "One did not look, and worked for more than one second."
+     "One thread looked after each batch, and stopped after eighteen milliseconds.",
+     "One never looked, and worked for more than one second."
     ],
     [
-     "So look at the flag after each full batch.",
-     "But this note can disappear."
+     "But Vera was asleep when your note came.",
+     "So where is the note now?"
     ]
    ]
   },
   {
    "file": "4.mp3",
-   "dur": 29.24,
-   "sha": "4ccf2e2b0b",
-   "take": "1148204:1797365017",
+   "dur": 30.78,
+   "sha": "8bf57a2c15",
+   "take": "1198124:1797378049",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.22,
+     "d": 5.36,
      "s": [
       [
        0.5,
-       2.02
+       2.34
       ],
       [
-       3.07,
-       2.65
+       3.59,
+       2.27
       ]
      ]
     },
     {
-     "t": 6.47,
-     "d": 5.47,
+     "t": 6.61,
+     "d": 7.45,
      "s": [
       [
-       6.47,
-       1.88
+       6.61,
+       3.84
       ],
       [
-       8.91,
-       3.03
+       10.99,
+       3.06
       ]
      ]
     },
     {
-     "t": 12.69,
-     "d": 5.3,
+     "t": 14.8,
+     "d": 3.63,
      "s": [
       [
-       12.69,
-       1.37
-      ],
-      [
-       14.81,
-       3.19
+       14.8,
+       3.63
       ]
      ]
     },
     {
-     "t": 18.74,
-     "d": 3.66,
+     "t": 19.18,
+     "d": 5.26,
      "s": [
       [
-       18.74,
-       3.66
+       19.18,
+       5.26
       ]
      ]
     },
     {
-     "t": 23.16,
-     "d": 4.79,
+     "t": 25.18,
+     "d": 4.3,
      "s": [
       [
-       23.16,
-       1.48
+       25.18,
+       2.21
       ],
       [
-       25.39,
-       2.55
+       28.15,
+       1.33
       ]
      ]
     }
    ],
    "text": [
     [
-     "The relay sleeps when the note comes.",
-     "The alarm wakes the relay, and takes the note away."
+     "The alarm rings, and Vera wakes up.",
+     "But the alarm also takes your note away."
     ],
     [
-     "Look at the desk: no note.",
-     "The relay prints that it carries on, and sleeps again."
+     "The alarm is an interrupted exception, and it clears the flag.",
+     "Vera finds an empty desk, and she sleeps again."
     ],
     [
-     "That was the bug.",
-     "Only the catch block knew about the request, and it told nobody."
+     "Only her catch block knew about your note, and it told nobody."
     ],
     [
-     "So put the note back: interrupt your own thread, and return."
+     "So Vera puts the note back with her own hand: she sets the flag again, and she stops."
     ],
     [
-     "Now the relay can stop.",
-     "But when can the manager close the mail room?"
+     "But she can still have one letter in her hand.",
+     "So when can you lock the door?"
     ]
    ]
   },
   {
    "file": "5.mp3",
-   "dur": 31.67,
-   "sha": "04da512285",
-   "take": "1175084:1797365033",
+   "dur": 31.36,
+   "sha": "8f69ec80f0",
+   "take": "1232684:1797378116",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.53,
+     "d": 4.86,
      "s": [
       [
        0.5,
-       3.6
+       3.17
       ],
       [
-       4.65,
-       1.38
+       4.22,
+       1.14
       ]
      ]
     },
     {
-     "t": 6.78,
-     "d": 4.61,
+     "t": 6.11,
+     "d": 5.97,
      "s": [
       [
-       6.78,
-       4.61
+       6.11,
+       1.02
+      ],
+      [
+       7.88,
+       4.2
       ]
      ]
     },
     {
-     "t": 12.14,
-     "d": 5.89,
+     "t": 12.83,
+     "d": 4.13,
      "s": [
       [
-       12.14,
-       1.77
+       12.83,
+       2.46
       ],
       [
-       14.66,
-       3.37
+       15.84,
+       1.12
       ]
      ]
     },
     {
-     "t": 18.78,
-     "d": 6.85,
+     "t": 17.71,
+     "d": 7.04,
      "s": [
       [
-       18.78,
-       1.93
+       17.71,
+       2.82
       ],
       [
-       21.67,
-       3.97
+       21.08,
+       3.67
       ]
      ]
     },
     {
-     "t": 26.38,
-     "d": 3.99,
+     "t": 25.5,
+     "d": 4.56,
      "s": [
       [
-       26.38,
-       1.28
+       25.5,
+       2.1
       ],
       [
-       28.41,
-       1.96
+       28.35,
+       1.71
       ]
      ]
     }
    ],
    "text": [
     [
-     "Not at once: the relay can still have a letter in its hand.",
-     "The manager must wait."
+     "First you wait for two seconds, and then you lock the door.",
+     "Is Vera out?"
     ],
     [
-     "A sleep of two seconds always costs two seconds, and it makes no promise."
+     "You do not know.",
+     "A sleep always costs two full seconds, and it makes no promise about Vera."
     ],
     [
-     "Join waits for the thread itself.",
-     "But a thread with a bug never ends, so give the wait a limit."
+     "So you stand at the door until she comes out.",
+     "That is join."
     ],
     [
-     "Does the limit make the wait longer?",
-     "No: with two seconds, join returned after five hundred twelve milliseconds."
+     "A thread with a bug never comes out, so use a limit.",
+     "With a limit of two seconds, join returned after about half a second."
     ],
     [
-     "One question is open.",
-     "Can we leave a thread that nobody needs?"
+     "Vera is out, and you lock the door.",
+     "But who is that person at the desk?"
     ]
    ]
   },
   {
    "file": "6.mp3",
-   "dur": 30.67,
-   "sha": "32c305028e",
-   "take": "1232684:1797365052",
-   "match": 0.976,
+   "dur": 31.23,
+   "sha": "7450a20b8c",
+   "take": "1175084:1797378162",
+   "match": 0.967,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.4,
+     "d": 5.55,
      "s": [
       [
        0.5,
-       2.14
+       2.44
       ],
       [
-       3.19,
-       2.71
+       3.49,
+       2.56
       ]
      ]
     },
     {
-     "t": 6.65,
-     "d": 4.43,
+     "t": 6.8,
+     "d": 6.45,
      "s": [
       [
-       6.65,
-       4.43
+       6.8,
+       3.73
+      ],
+      [
+       11.08,
+       2.17
       ]
      ]
     },
     {
-     "t": 11.82,
-     "d": 4.85,
+     "t": 14.0,
+     "d": 2.93,
      "s": [
       [
-       11.82,
-       1.48
-      ],
-      [
-       13.86,
-       2.82
+       14.0,
+       2.93
       ]
      ]
     },
     {
-     "t": 17.43,
-     "d": 6.0,
+     "t": 17.68,
+     "d": 4.68,
      "s": [
       [
-       17.43,
-       3.14
+       17.68,
+       1.11
       ],
       [
-       21.12,
-       2.31
+       19.34,
+       3.02
       ]
      ]
     },
     {
-     "t": 24.18,
-     "d": 5.19,
+     "t": 23.11,
+     "d": 6.82,
      "s": [
       [
-       24.18,
-       2.94
+       23.11,
+       3.55
       ],
       [
-       27.67,
-       1.7
+       27.21,
+       2.72
       ]
      ]
     }
    ],
    "text": [
     [
-     "A different clerk only counts the mail.",
-     "The manager makes it a daemon, so nobody waits for it."
+     "Felix counts the letters, and you made him a daemon.",
+     "The JVM does not wait for such a thread."
     ],
     [
-     "The manager goes home after seven hundred milliseconds, and the JVM exits."
+     "You go home after seven hundred milliseconds, and the light goes out.",
+     "Felix is in the middle of his work."
     ],
     [
-     "The clerk wrote four lines.",
-     "Its finally block did not run, so there was no cleanup."
+     "His finally block did not run, so there was no cleanup."
     ],
     [
-     "So the JVM does not stop a daemon: it leaves it.",
-     "Use one only for work that you can lose."
+     "You can lose a count.",
+     "You cannot lose a letter, so Vera is never a daemon."
     ],
     [
-     "The relay sends real letters, so it is not a daemon.",
-     "Ask it to stop, and then wait."
+     "Next Friday, Vera puts your note back, and you lock the door on time.",
+     "Which catch block in your code throws the note away?"
     ]
    ]
   }

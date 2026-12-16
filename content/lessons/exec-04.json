@@ -493,14 +493,14 @@
    "What occurs?",
    "What can go wrong?"
   ],
-  "alt": "An isometric takeaway counter. A dark screen in the middle shows the number 42 and one word. A customer or a manager stands behind it, and cooks with white hats stand at their stations in front of it.",
+  "alt": "An isometric burger counter. A dark screen in the middle shows the number 42 and one word. A customer or the manager stands behind it, and cooks with white hats stand at their stations in front of it.",
   "legend": [
    [
     "an order",
     "req"
    ],
    [
-    "a stop from the manager",
+    "a stop note",
     "kill"
    ],
    [
@@ -521,9 +521,9 @@
    ],
    "phone": [
     -170,
-    -200,
+    -214,
     340,
-    402
+    416
    ]
   },
   "slots": {
@@ -534,7 +534,7 @@
     ],
     "phone": [
      0,
-     -178
+     -192
     ]
    },
    "left": {
@@ -585,7 +585,7 @@
      -8,
      0
     ],
-    "name": "Customer",
+    "name": "Sam",
     "tag": "over",
     "opts": {
      "customer": true,
@@ -598,13 +598,13 @@
     "kind": "Waiter",
     "at": [
      0,
-     10
+     11
     ],
     "phone": [
      0,
      8
     ],
-    "name": "Manager",
+    "name": "You",
     "tag": "over",
     "opts": {
      "manager": true,
@@ -623,7 +623,7 @@
      0,
      -8
     ],
-    "name": "Cook 1",
+    "name": "Ida",
     "opts": {
      "skin": "light",
      "hair": "#5a3a24",
@@ -641,7 +641,7 @@
      8,
      0
     ],
-    "name": "Cook 2",
+    "name": "Ravi",
     "opts": {
      "skin": "deep",
      "hair": "#1f1a17",
@@ -657,10 +657,10 @@
      0
     ],
     "phone": [
-     -10,
-     2
+     -11,
+     3
     ],
-    "name": "Cook 3",
+    "name": "Otto",
     "opts": {
      "skin": "mid",
      "hair": "#2a211b",
@@ -676,33 +676,14 @@
      11
     ],
     "phone": [
-     -2,
-     10
+     -3,
+     11
     ],
-    "name": "Cook 3",
+    "name": "Otto",
     "opts": {
      "skin": "mid",
      "hair": "#2a211b",
      "order": "42",
-     "face": "left"
-    }
-   },
-   "c4": {
-    "kind": "Cook",
-    "at": [
-     10,
-     0
-    ],
-    "phone": [
-     8,
-     0
-    ],
-    "name": "Cook 3",
-    "opts": {
-     "skin": "mid",
-     "hair": "#2a211b",
-     "order": "42",
-     "station": "board",
      "face": "left"
     }
    },
@@ -765,13 +746,6 @@
      "prefer": "U"
     }
    ],
-   "s4": [
-    "screen",
-    "c4",
-    {
-     "heads": "end"
-    }
-   ],
    "cb": [
     "c1",
     "bin",
@@ -784,7 +758,7 @@
   "steps": [
    {
     "part": 0,
-    "title": "You leave after five minutes, and the cook makes the burger",
+    "title": "Sam leaves after five minutes, and Ravi makes the burger",
     "chips": [
      "`get` with a time limit",
      "218 ms: gave up, 633 ms: card charged",
@@ -802,8 +776,8 @@
     },
     "beats": [
      {
-      "say": "You order a burger, and you get ticket 42 at once. How long do you wait?",
-      "voice": "You order a burger, and you get ticket forty-two at once. How long do you wait?",
+      "say": "Sam orders a burger at your counter, and gets ticket 42. His train leaves soon.",
+      "voice": "Sam orders a burger at your counter, and gets ticket forty-two. His train leaves soon.",
       "mark": [
        "screen"
       ],
@@ -828,7 +802,7 @@
       ]
      },
      {
-      "say": "After five minutes, you leave. Nobody tells the kitchen, so the cook makes the burger.",
+      "say": "After five minutes, he runs to his train. Nobody tells Ravi, so he makes a burger that nobody eats.",
       "dim": [
        "you"
       ],
@@ -838,14 +812,14 @@
       "notes": [
        [
         "top",
-        "the customer is gone, the cook works",
+        "Sam is gone, and Ravi works",
         "danger"
        ]
       ]
      },
      {
-      "say": "Those five minutes are the time limit of `get`. They end your wait, and nothing more.",
-      "voice": "Those five minutes are the time limit of get. They end your wait, and nothing more.",
+      "say": "In the code, those five minutes are the time limit of `get`. They end the wait, and not the work.",
+      "voice": "In the code, those five minutes are the time limit of get. They end the wait, and not the work.",
       "dim": [
        "you"
       ],
@@ -861,8 +835,8 @@
       ]
      },
      {
-      "say": "In one run, a shop gave up at 218 ms. The bank charged the card at 633 ms.",
-      "voice": "In one run, a shop gave up on a payment. The bank charged the card after that.",
+      "say": "In one run, a shop gave up at 218 ms, and the bank charged the card at 633 ms.",
+      "voice": "In one run, a shop gave up on a payment, and the bank charged the card after that.",
       "dim": [
        "you"
       ],
@@ -883,7 +857,7 @@
       ]
      },
      {
-      "say": "So who tells the cook to stop?",
+      "say": "You pay for that burger. So who tells the cook to stop?",
       "dim": [
        "you"
       ],
@@ -919,8 +893,8 @@
     },
     "beats": [
      {
-      "say": "Three cooks work on order 42. The manager puts a stop note on each station.",
-      "voice": "Three cooks work on order forty-two. The manager puts a stop note on each station.",
+      "say": "You do. The next time, three cooks work on order 42, and you put a stop note on each station.",
+      "voice": "You do. The next time, three cooks work on order forty-two, and you put a stop note on each station.",
       "mark": [
        "boss"
       ],
@@ -928,22 +902,22 @@
        [
         "ms",
         "kill",
-        0
+        1600
        ],
        [
         "s0",
         "kill",
-        1100
+        2700
        ],
        [
         "s1",
         "kill",
-        1100
+        2700
        ],
        [
         "s2",
         "kill",
-        1100
+        2700
        ]
       ],
       "notes": [
@@ -955,8 +929,12 @@
       ]
      },
      {
-      "say": "The first cook waits for the oven, sees the note, and stops.",
+      "say": "Ida waits for the oven, sees the note, and stops.",
       "set": {
+       "screen": {
+        "word": "CANCELLED",
+        "tone": "red"
+       },
        "c0": {
         "note": true
        },
@@ -980,7 +958,7 @@
       ]
      },
      {
-      "say": "The second cook looks up after each onion, and stops too. But the third cook never looks up.",
+      "say": "Ravi looks up after each onion, and he stops too. But Otto never looks up.",
       "set": {
        "c2": {
         "state": "idle",
@@ -999,8 +977,8 @@
       ]
      },
      {
-      "say": "In Java, the note is an interrupt, and `cancel(true)` sends it. Two tasks stopped in 1 ms, and the third ran for 621 ms more.",
-      "voice": "In Java, the note is an interrupt, and the call cancel sends it. Two tasks stopped at once, and the third ran to its end.",
+      "say": "In the code, `cancel(true)` sends the note. Two tasks stopped in 1 ms, and the third ran for 621 ms more.",
+      "voice": "In the code, the call cancel sends the note. Two tasks stopped at once, and the third ran to its end.",
       "mark": [
        "c0"
       ],
@@ -1018,7 +996,7 @@
       ]
      },
      {
-      "say": "What does the ticket say now?",
+      "say": "You do not see Otto from the counter. You see only the screen.",
       "mark": [
        "screen"
       ]
@@ -1027,7 +1005,7 @@
    },
    {
     "part": 2,
-    "title": "The screen says cancelled, and the cook still works",
+    "title": "The screen says cancelled, and Otto still works",
     "chips": [
      "`isCancelled()` and `isDone()`",
      "The state changes at once",
@@ -1040,12 +1018,13 @@
     ],
     "show": [
      "screen",
-     "you",
-     "c4"
+     "boss",
+     "c0"
     ],
     "set": {
-     "c4": {
-      "state": "work"
+     "c0": {
+      "state": "work",
+      "note": true
      },
      "screen": {
       "word": "CANCELLED",
@@ -1054,8 +1033,8 @@
     },
     "beats": [
      {
-      "say": "Read the screen: order 42 is cancelled. Is the kitchen quiet?",
-      "voice": "Read the screen: order forty-two is cancelled. Is the kitchen quiet?",
+      "say": "The screen says that order 42 is cancelled. So you think that the kitchen is quiet.",
+      "voice": "The screen says that order forty-two is cancelled. So you think that the kitchen is quiet.",
       "mark": [
        "screen"
       ],
@@ -1068,9 +1047,9 @@
       ]
      },
      {
-      "say": "Look at the third cook: the knife still moves. The screen does not look into the kitchen.",
+      "say": "But the knife of Otto still moves. The screen does not look into the kitchen.",
       "mark": [
-       "c4"
+       "c0"
       ],
       "notes": [
        [
@@ -1081,22 +1060,8 @@
       ]
      },
      {
-      "say": "With `cancel(false)`, nobody even sends a note. A task that runs goes on to its end.",
-      "voice": "With cancel false, nobody even sends a note. A task that runs goes on to its end.",
-      "mark": [
-       "c4"
-      ],
-      "notes": [
-       [
-        "top",
-        "cancel(false): no interrupt",
-        "plain"
-       ]
-      ]
-     },
-     {
-      "say": "A real kitchen knows if it made the burger. A cancelled `Future` says only that no caller gets a result.",
-      "voice": "A real kitchen knows if it made the burger. A cancelled future says only that no caller gets a result.",
+      "say": "In the code, a cancelled `Future` says only that no caller gets a result.",
+      "voice": "In the code, a cancelled future says only that no caller gets a result.",
       "mark": [
        "screen"
       ],
@@ -1109,16 +1074,37 @@
       ]
      },
      {
-      "say": "And a cook can also lose the note.",
+      "say": "With `cancel(false)`, you do not even send a note. A task that runs goes on to its end.",
+      "voice": "With cancel false, you do not even send a note. A task that runs goes on to its end.",
       "mark": [
-       "c4"
+       "boss"
+      ],
+      "notes": [
+       [
+        "top",
+        "cancel(false): no interrupt",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "So you talk to Otto, and he promises to look for a note before each dish.",
+      "mark": [
+       "c0"
+      ],
+      "notes": [
+       [
+        "top",
+        "now the loop reads the flag",
+        "plain"
+       ]
       ]
      }
     ]
    },
    {
     "part": 3,
-    "title": "The cook wakes, drops the stop note, and starts again",
+    "title": "Otto wakes, drops the stop note, and starts again",
     "chips": [
      "`sleep` clears the flag",
      "18 polls after the stop, or 0",
@@ -1132,27 +1118,34 @@
     ],
     "set": {
      "c1": {
+      "name": "Otto",
+      "skin": "mid",
+      "hair": "#2a211b",
       "station": "board",
       "state": "idle"
      }
     },
     "beats": [
      {
-      "say": "This cook looks for a note before each dish, and sleeps between two dishes. That seems safe.",
+      "say": "Otto keeps his promise. But between two dishes, he sleeps.",
       "mark": [
        "c1"
       ],
       "notes": [
        [
         "top",
-        "a loop that reads the flag",
+        "a loop that reads the flag, and sleeps",
         "sand"
        ]
       ]
      },
      {
-      "say": "The note comes during the sleep. The cook wakes, throws it into the bin, and starts the next dish.",
+      "say": "Your note comes during his sleep. He wakes, throws it into the bin, and starts the next dish.",
       "set": {
+       "screen": {
+        "word": "CANCELLED",
+        "tone": "red"
+       },
        "c1": {
         "state": "work"
        }
@@ -1186,10 +1179,10 @@
       ]
      },
      {
-      "say": "That is an empty `catch`. Before `sleep` throws, it clears the flag.",
-      "voice": "That is an empty catch. Before sleep throws, it clears the flag.",
+      "say": "In the code, the bin is an empty `catch`. Before `sleep` throws, it clears the flag, and the loop goes on.",
+      "voice": "In the code, the bin is an empty catch. Before sleep throws, it clears the flag, and the loop goes on.",
       "mark": [
-       "c1"
+       "bin"
       ],
       "notes": [
        [
@@ -1200,8 +1193,8 @@
       ]
      },
      {
-      "say": "One statement in the `catch` repairs it: set the flag again. Then the cook reads the note, and stops.",
-      "voice": "One statement in the catch repairs it: set the flag again. Then the cook reads the note, and stops.",
+      "say": "One statement in the `catch` repairs it: set the flag again. Now Otto puts the note back, reads it, and stops.",
+      "voice": "One statement in the catch repairs it: set the flag again. Now Otto puts the note back, reads it, and stops.",
       "set": {
        "c1": {
         "state": "idle",
@@ -1221,7 +1214,7 @@
       ]
      },
      {
-      "say": "Next, the customer looks at the screen.",
+      "say": "The kitchen listens to you. But what does Sam know about his order?",
       "mark": [
        "screen"
       ]
@@ -1230,7 +1223,7 @@
    },
    {
     "part": 4,
-    "title": "One look at the screen tells you how the order ended",
+    "title": "One look at the screen tells Sam how his order ended",
     "chips": [
      "`state()`, with no wait",
      "Four words, and one method for each",
@@ -1248,7 +1241,7 @@
     },
     "beats": [
      {
-      "say": "The customer does not want to wait. One look at the screen is enough.",
+      "say": "Sam is back, and he does not want to stand at the counter. One look at the screen is enough.",
       "mark": [
        "you"
       ],
@@ -1256,7 +1249,7 @@
        [
         "cs",
         "req",
-        1500
+        2600
        ]
       ],
       "notes": [
@@ -1268,8 +1261,8 @@
       ]
      },
      {
-      "say": "In code, that look is `state()`. But `RUNNING` can also mean that no cook started.",
-      "voice": "In code, that look is the call state. But running can also mean that no cook started.",
+      "say": "In the code, that look is `state()`. But `RUNNING` can also mean that no cook started.",
+      "voice": "In the code, that look is the call state. But running can also mean that no cook started.",
       "mark": [
        "screen"
       ],
@@ -1282,8 +1275,8 @@
       ]
      },
      {
-      "say": "Success means that the burger is ready, and `resultNow()` gives it to you.",
-      "voice": "Success means that the burger is ready, and the call result now gives it to you.",
+      "say": "Success: the burger is ready, and `resultNow()` gives it to Sam.",
+      "voice": "Success: the burger is ready, and the call result now gives it to Sam.",
       "set": {
        "screen": {
         "word": "SUCCESS",
@@ -1306,8 +1299,8 @@
       ]
      },
      {
-      "say": "Failed means that there is no burger, and `exceptionNow()` tells you why.",
-      "voice": "Failed means that there is no burger, and the call exception now tells you why.",
+      "say": "Failed: he gets no burger, and `exceptionNow()` tells him why.",
+      "voice": "Failed: he gets no burger, and the call exception now tells him why.",
       "set": {
        "screen": {
         "word": "FAILED",
@@ -1326,7 +1319,7 @@
       ]
      },
      {
-      "say": "A cancelled order has no result and no exception. Next, one order goes to three cooks.",
+      "say": "Cancelled: he gets no burger and no reason. But Sam has a train again, and he needs a burger fast.",
       "set": {
        "screen": {
         "word": "CANCELLED",
@@ -1348,7 +1341,7 @@
    },
    {
     "part": 5,
-    "title": "Three cooks get one order, and the first good dish wins",
+    "title": "Three cooks get one order, and the first good burger wins",
     "chips": [
      "`invokeAny` or `invokeAll`",
      "The first success, at 210 ms",
@@ -1363,18 +1356,24 @@
     ],
     "set": {
      "c1": {
+      "name": "Otto",
+      "skin": "mid",
+      "hair": "#2a211b",
       "state": "work"
      },
      "c2": {
       "state": "work"
      },
      "c3": {
+      "name": "Ida",
+      "skin": "light",
+      "hair": "#5a3a24",
       "state": "work"
      }
     },
     "beats": [
      {
-      "say": "You want a fast answer, so three cooks get the order. The second cook ends first, with a burnt dish.",
+      "say": "So three cooks get his order. Ravi ends first, with a burnt burger.",
       "set": {
        "c2": {
         "state": "idle",
@@ -1408,7 +1407,7 @@
        [
         "s2",
         "poison",
-        4400,
+        3400,
         "back"
        ]
       ],
@@ -1421,7 +1420,7 @@
       ]
      },
      {
-      "say": "A failure is no answer. Then the third cook brings a good dish, and you take it.",
+      "say": "A failure is no answer. Then Ida brings a good burger, and Sam takes it.",
       "set": {
        "screen": {
         "word": "SUCCESS",
@@ -1439,13 +1438,13 @@
        [
         "s3",
         "back",
-        2700,
+        2200,
         "back"
        ],
        [
         "cs",
         "back",
-        3800,
+        3300,
         "back"
        ]
       ],
@@ -1458,8 +1457,8 @@
       ]
      },
      {
-      "say": "That is `invokeAny`. The first cook is late, and gets a stop note.",
-      "voice": "That call is invoke any. The first cook is late, and gets a stop note.",
+      "say": "In the code, that is `invokeAny`. Otto is late, gets a stop note, and this time he reads it.",
+      "voice": "In the code, that is invoke any. Otto is late, gets a stop note, and this time he reads it.",
       "set": {
        "c1": {
         "state": "idle",
@@ -1474,7 +1473,7 @@
        [
         "s1",
         "kill",
-        0
+        1800
        ]
       ],
       "notes": [
@@ -1486,29 +1485,29 @@
       ]
      },
      {
-      "say": "Its partner, `invokeAll`, waits for each cook, or for a time limit.",
-      "voice": "Its partner, invoke all, waits for each cook, or for a time limit.",
+      "say": "Its partner, `invokeAll`, waits for each cook. Do not call the two from a task of the same pool.",
+      "voice": "Its partner, invoke all, waits for each cook. Do not call the two from a task of the same pool.",
       "mark": [
        "screen"
       ],
       "notes": [
        [
         "top",
-        "invokeAll: one Future for each task",
-        "sand"
+        "same pool: 3 threads wait for 9 subtasks",
+        "danger"
        ]
       ]
      },
      {
-      "say": "Do not call them from a task of the same pool. All the threads can wait for work that never starts.",
+      "say": "Sam eats on the train, and nobody cooks for an empty chair. Which task in your code still works for nobody?",
       "mark": [
-       "screen"
+       "you"
       ],
       "notes": [
        [
         "top",
-        "3 threads wait, 9 subtasks in the queue",
-        "danger"
+        "a time limit, a cancel, and a flag",
+        "mint"
        ]
       ]
      }

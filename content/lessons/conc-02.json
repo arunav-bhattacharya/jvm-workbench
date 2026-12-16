@@ -500,7 +500,7 @@
    "What occurs?",
    "What can go wrong?"
   ],
-  "alt": "An isometric mail room. A clerk with the name Relay stands behind a desk in the middle. Around the desk stand an out tray with letters, a post box, an alarm clock and the manager. Each of them has a link to the desk.",
+  "alt": "An isometric mail room. Vera stands behind a desk in the middle. Around the desk stand an out tray with letters, a post box, an alarm clock and you. Each of them has a link to the desk.",
   "legend": [
    [
     "a letter",
@@ -562,7 +562,7 @@
    }
   },
   "things": {
-   "relay": {
+   "vera": {
     "kind": "Waiter",
     "at": [
      -4,
@@ -572,7 +572,7 @@
      -4,
      4
     ],
-    "name": "Relay",
+    "name": "Vera",
     "tag": "over",
     "opts": {
      "shirt": "green",
@@ -617,7 +617,7 @@
     ],
     "name": "Alarm"
    },
-   "boss": {
+   "you": {
     "kind": "Waiter",
     "at": [
      0,
@@ -627,7 +627,7 @@
      0,
      -8
     ],
-    "name": "Manager",
+    "name": "You",
     "opts": {
      "manager": true,
      "shirt": "orange",
@@ -648,7 +648,7 @@
     ],
     "name": "Post box"
    },
-   "dump": {
+   "report": {
     "kind": "Form",
     "at": [
      8,
@@ -658,7 +658,7 @@
      8,
      -8
     ],
-    "name": "Thread dump",
+    "name": "A report",
     "opts": {
      "rows": [
       {},
@@ -680,7 +680,7 @@
      8,
      -8
     ],
-    "name": "A time limit",
+    "name": "A limit",
     "opts": {
      "value": 0.26
     }
@@ -696,7 +696,7 @@
     "post"
    ],
    "note": [
-    "boss",
+    "you",
     "desk"
    ],
    "alarm": [
@@ -710,25 +710,25 @@
   "steps": [
    {
     "part": 0,
-    "title": "The relay works, sleeps or waits: a thread has one state",
+    "title": "Vera works, sleeps or waits: a thread has one state",
     "chips": [
      "`t.getState()`",
      "One of six states",
      "A state is only a snapshot"
     ],
     "show": [
-     "relay",
+     "vera",
      "desk",
      "tray",
      "clock",
-     "boss",
+     "you",
      "post"
     ],
     "beats": [
      {
-      "say": "This clerk is the relay: it takes letters from the tray, and sends them.",
+      "say": "It is Friday evening in the mail room of your company. You want to lock the door, but Vera is still inside.",
       "mark": [
-       "relay"
+       "vera"
       ],
       "move": [
        [
@@ -754,15 +754,15 @@
       ],
       "notes": [
        [
-        "top",
-        "the relay is a thread",
+        "left",
+        "you are main",
         "sand"
        ]
       ]
      },
      {
-      "say": "Before `start()`, the relay is `NEW`. With letters in the tray, it is `RUNNABLE`.",
-      "voice": "Before start, the relay is new. With letters in the tray, it is runnable.",
+      "say": "Vera sends each letter from the tray. In the code, she is a thread, and at work she is `RUNNABLE`.",
+      "voice": "Vera sends each letter from the tray. In the code, she is a thread, and at work she is runnable.",
       "mark": [
        "tray"
       ],
@@ -770,15 +770,20 @@
        [
         "in",
         "msg",
-        2600
+        0
        ],
        [
         "out",
         "msg",
-        3650
+        1300
        ]
       ],
       "notes": [
+       [
+        "top",
+        "Vera is a thread",
+        "sand"
+       ],
        [
         "left",
         "before start(): NEW",
@@ -792,8 +797,8 @@
       ]
      },
      {
-      "say": "Now the tray is empty, so the relay sleeps for 200 ms. This is `TIMED_WAITING`: the clock ends the wait.",
-      "voice": "Now the tray is empty, so the relay sleeps for two hundred milliseconds. This is timed waiting: the clock ends the wait.",
+      "say": "When the tray is empty, she sleeps for 200 ms: `TIMED_WAITING`. The clock ends that wait.",
+      "voice": "When the tray is empty, she sleeps for two hundred milliseconds: timed waiting. The clock ends that wait.",
       "mark": [
        "clock"
       ],
@@ -806,7 +811,7 @@
        [
         "alarm",
         "ping",
-        5400
+        4200
        ]
       ],
       "notes": [
@@ -818,34 +823,50 @@
       ]
      },
      {
-      "say": "In `WAITING`, only a second thread ends the wait. In `BLOCKED`, the relay waits for a lock.",
-      "voice": "In waiting, only a second thread ends the wait. In blocked, the relay waits for a lock.",
+      "say": "At a locked door, her state is `BLOCKED`. `WAITING` means that only a second person can help.",
+      "voice": "At a locked door, her state is blocked. Waiting means that only a second person can help.",
       "mark": [
-       "relay"
+       "vera"
       ],
       "notes": [
+       [
+        "left",
+        "at a lock: BLOCKED",
+        "plain"
+       ],
        [
         "left",
         "for a second thread: WAITING",
         "plain"
        ],
        [
-        "left",
-        "for a lock: BLOCKED",
+        "right",
+        "run() returned: TERMINATED",
         "plain"
        ]
       ]
      },
      {
-      "say": "The last state is `TERMINATED`. So how do we see these states from outside?",
-      "voice": "The last state is terminated. So how do we see these states from outside?",
+      "say": "You put a note on her desk: stop. Why is she still there?",
       "mark": [
-       "relay"
+       "you"
+      ],
+      "set": {
+       "desk": {
+        "note": "STOP"
+       }
+      },
+      "move": [
+       [
+        "note",
+        "req",
+        0
+       ]
       ],
       "notes": [
        [
         "right",
-        "run() returned: TERMINATED",
+        "you asked her to stop",
         "plain"
        ]
       ]
@@ -854,18 +875,18 @@
    },
    {
     "part": 1,
-    "title": "The dump shows a relay that got the request, and sleeps again",
+    "title": "The report shows that Vera got your note, and sleeps again",
     "chips": [
      "`jcmd <pid> Thread.print`",
      "State and stack of each thread",
      "A search for `BLOCKED` only"
     ],
     "show": [
-     "relay",
+     "vera",
      "desk",
      "tray",
      "clock",
-     "boss",
+     "you",
      "post"
     ],
     "set": {
@@ -875,24 +896,12 @@
     },
     "beats": [
      {
-      "say": "One day the mail room does not close. The manager, `main`, asked the relay to stop.",
-      "voice": "One day the mail room does not close. The manager, main, asked the relay to stop.",
+      "say": "Five seconds later, Vera is still in the room. You are `main`, and you want to go home.",
+      "voice": "Five seconds later, Vera is still in the room. You are main, and you want to go home.",
       "mark": [
-       "boss"
-      ],
-      "move": [
-       [
-        "note",
-        "req",
-        2600
-       ]
+       "you"
       ],
       "notes": [
-       [
-        "left",
-        "the manager is main",
-        "sand"
-       ],
        [
         "right",
         "5 seconds later: still alive",
@@ -901,12 +910,12 @@
       ]
      },
      {
-      "say": "A tool of the JDK takes a picture of all threads. This picture is a thread dump.",
+      "say": "So you write a report about the room. In the code, that is a thread dump.",
       "add": [
-       "dump"
+       "report"
       ],
       "mark": [
-       "dump"
+       "report"
       ],
       "notes": [
        [
@@ -917,10 +926,10 @@
       ]
      },
      {
-      "say": "The state is `TIMED_WAITING`, and the stack says where: in `sleep`. The relay went to bed again.",
-      "voice": "The state is timed waiting, and the stack says where: in sleep. The relay went to bed again.",
+      "say": "Vera is in `TIMED_WAITING`, and her stack says `sleep`. She woke up for your note, and then she went to bed again.",
+      "voice": "Vera is in timed waiting, and her stack says sleep. She woke up for your note, and then she went to bed again.",
       "mark": [
-       "dump"
+       "report"
       ],
       "notes": [
        [
@@ -931,10 +940,10 @@
       ]
      },
      {
-      "say": "Do not search for `BLOCKED` only: a thread at the second type of lock shows `WAITING`.",
-      "voice": "Do not search for blocked only: a thread at the second type of lock shows waiting.",
+      "say": "Do not look for `BLOCKED` only. A thread at a `ReentrantLock` shows `WAITING`.",
+      "voice": "Do not look for blocked only. A thread at the second type of lock shows waiting.",
       "mark": [
-       "dump"
+       "report"
       ],
       "notes": [
        [
@@ -950,9 +959,9 @@
       ]
      },
      {
-      "say": "A state is a hint, and the stack is the evidence. So what did the request do?",
+      "say": "The state is a hint, and the stack is the evidence. So what did your note do?",
       "mark": [
-       "dump"
+       "report"
       ],
       "notes": [
        [
@@ -966,37 +975,25 @@
    },
    {
     "part": 2,
-    "title": "An interrupt is a note, and a busy clerk must look at the desk",
+    "title": "Your note wakes a sleeper, but a busy thread must look",
     "chips": [
      "`t.interrupt()`",
      "A flag, and a wake-up",
      "Code that does not read the flag"
     ],
     "show": [
-     "relay",
+     "vera",
      "desk",
      "tray",
      "clock",
-     "boss",
+     "you",
      "post"
     ],
     "beats": [
      {
-      "say": "Nobody can stop a clerk by force. So the manager puts a note on the desk: stop after this batch.",
+      "say": "You cannot pull Vera out of the room: Java has no call that stops a thread by force.",
       "mark": [
-       "boss"
-      ],
-      "set": {
-       "desk": {
-        "note": "STOP"
-       }
-      },
-      "move": [
-       [
-        "note",
-        "req",
-        2600
-       ]
+       "you"
       ],
       "notes": [
        [
@@ -1007,21 +1004,29 @@
       ]
      },
      {
-      "say": "That note is `interrupt()`. A thread that sleeps wakes at once.",
-      "voice": "That note is interrupt. A thread that sleeps wakes at once.",
+      "say": "You can only leave a note, and that note is `interrupt()`. If she sleeps, the alarm wakes her at once.",
+      "voice": "You can only leave a note, and that note is interrupt. If she sleeps, the alarm wakes her at once.",
       "mark": [
        "desk"
       ],
       "set": {
+       "desk": {
+        "note": "STOP"
+       },
        "clock": {
         "ringing": true
        }
       },
       "move": [
        [
+        "note",
+        "req",
+        0
+       ],
+       [
         "alarm",
         "ping",
-        1900
+        4400
        ]
       ],
       "notes": [
@@ -1038,9 +1043,9 @@
       ]
      },
      {
-      "say": "A busy thread gets only the flag. Nothing occurs until its code reads it.",
+      "say": "If she works, the note only lies there. Nothing occurs until she looks at her desk.",
       "mark": [
-       "relay"
+       "vera"
       ],
       "set": {
        "clock": {
@@ -1068,8 +1073,8 @@
       ]
      },
      {
-      "say": "One thread looked, and stopped in 18 ms. One did not look, and worked for more than 1 second.",
-      "voice": "One thread looked, and stopped in eighteen milliseconds. One did not look, and worked for more than one second.",
+      "say": "One thread looked after each batch, and stopped after 18 ms. One never looked, and worked for 1.26 seconds more.",
+      "voice": "One thread looked after each batch, and stopped after eighteen milliseconds. One never looked, and worked for more than one second.",
       "mark": [
        "desk"
       ],
@@ -1099,15 +1104,15 @@
       ]
      },
      {
-      "say": "So look at the flag after each full batch. But this note can disappear.",
+      "say": "But Vera was asleep when your note came. So where is the note now?",
       "mark": [
-       "desk"
+       "vera"
       ],
       "notes": [
        [
         "left",
-        "read the flag after each batch",
-        "mint"
+        "Vera was in sleep(200)",
+        "plain"
        ]
       ]
      }
@@ -1115,9 +1120,9 @@
    },
    {
     "part": 3,
-    "title": "The alarm wakes the relay, and it takes the note away",
+    "title": "The alarm wakes Vera, and it takes your note away",
     "chips": [
-     "`catch (InterruptedException e)`",
+     "`InterruptedException`",
      "The exception clears the flag",
      "The request is gone"
     ],
@@ -1127,11 +1132,11 @@
      "After you catch `InterruptedException`, set the flag again, and stop the work."
     ],
     "show": [
-     "relay",
+     "vera",
      "desk",
      "tray",
      "clock",
-     "boss",
+     "you",
      "post"
     ],
     "set": {
@@ -1144,7 +1149,7 @@
     },
     "beats": [
      {
-      "say": "The relay sleeps when the note comes. The alarm wakes the relay, and takes the note away.",
+      "say": "The alarm rings, and Vera wakes up. But the alarm also takes your note away.",
       "mark": [
        "clock"
       ],
@@ -1155,14 +1160,9 @@
       },
       "move": [
        [
-        "note",
-        "req",
-        0
-       ],
-       [
         "alarm",
         "ping",
-        2600
+        0
        ]
       ],
       "notes": [
@@ -1174,7 +1174,8 @@
       ]
      },
      {
-      "say": "Look at the desk: no note. The relay prints that it carries on, and sleeps again.",
+      "say": "The alarm is an `InterruptedException`, and it clears the flag. Vera finds an empty desk, and she sleeps again.",
+      "voice": "The alarm is an interrupted exception, and it clears the flag. Vera finds an empty desk, and she sleeps again.",
       "mark": [
        "desk"
       ],
@@ -1200,9 +1201,9 @@
       ]
      },
      {
-      "say": "That was the bug. Only the catch block knew about the request, and it told nobody.",
+      "say": "Only her catch block knew about your note, and it told nobody.",
       "mark": [
-       "relay"
+       "vera"
       ],
       "notes": [
        [
@@ -1213,7 +1214,7 @@
       ]
      },
      {
-      "say": "So put the note back: interrupt your own thread, and return.",
+      "say": "So Vera puts the note back with her own hand: she sets the flag again, and she stops.",
       "mark": [
        "desk"
       ],
@@ -1227,19 +1228,24 @@
         "left",
         "set the flag again, then return",
         "mint"
-       ]
-      ]
-     },
-     {
-      "say": "Now the relay can stop. But when can the manager close the mail room?",
-      "mark": [
-       "boss"
-      ],
-      "notes": [
+       ],
        [
         "right",
         "the flag is true",
         "mint"
+       ]
+      ]
+     },
+     {
+      "say": "But she can still have one letter in her hand. So when can you lock the door?",
+      "mark": [
+       "you"
+      ],
+      "notes": [
+       [
+        "top",
+        "main closes the connection, but when?",
+        "plain"
        ]
       ]
      }
@@ -1259,11 +1265,11 @@
      "Ask with `interrupt()`, and then wait with `join()` and a time limit."
     ],
     "show": [
-     "relay",
+     "vera",
      "desk",
      "tray",
      "clock",
-     "boss",
+     "you",
      "post"
     ],
     "set": {
@@ -1276,9 +1282,9 @@
     },
     "beats": [
      {
-      "say": "Not at once: the relay can still have a letter in its hand. The manager must wait.",
+      "say": "First you wait for two seconds, and then you lock the door. Is Vera out?",
       "mark": [
-       "relay"
+       "clock"
       ],
       "move": [
        [
@@ -1294,29 +1300,42 @@
       ],
       "notes": [
        [
-        "left",
-        "main waits for the relay",
-        "plain"
-       ]
-      ]
-     },
-     {
-      "say": "A sleep of 2 seconds always costs 2 seconds, and it makes no promise.",
-      "voice": "A sleep of two seconds always costs two seconds, and it makes no promise.",
-      "mark": [
-       "clock"
-      ],
-      "notes": [
-       [
         "right",
-        "sleep(2_000): a guess",
+        "Thread.sleep(2_000): a guess",
         "danger"
        ]
       ]
      },
      {
-      "say": "`join()` waits for the thread itself. But a thread with a bug never ends, so give the wait a limit.",
-      "voice": "Join waits for the thread itself. But a thread with a bug never ends, so give the wait a limit.",
+      "say": "You do not know. A sleep always costs two full seconds, and it makes no promise about Vera.",
+      "mark": [
+       "vera"
+      ],
+      "notes": [
+       [
+        "left",
+        "no promise about the thread",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So you stand at the door until she comes out. That is `join()`.",
+      "voice": "So you stand at the door until she comes out. That is join.",
+      "mark": [
+       "you"
+      ],
+      "notes": [
+       [
+        "left",
+        "join(): wait for the thread itself",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "A thread with a bug never comes out, so use a limit. With a limit of two seconds, `join()` returned after 512 ms.",
+      "voice": "A thread with a bug never comes out, so use a limit. With a limit of two seconds, join returned after about half a second.",
       "add": [
        "watch"
       ],
@@ -1328,16 +1347,7 @@
         "right",
         "join() with a limit",
         "mint"
-       ]
-      ]
-     },
-     {
-      "say": "Does the limit make the wait longer? No: with 2 seconds, `join()` returned after 512 ms.",
-      "voice": "Does the limit make the wait longer? No: with two seconds, join returned after five hundred twelve milliseconds.",
-      "mark": [
-       "watch"
-      ],
-      "notes": [
+       ],
        [
         "top",
         "limit 2,000 ms, returned after 512 ms",
@@ -1346,15 +1356,30 @@
       ]
      },
      {
-      "say": "One question is open. Can we leave a thread that nobody needs?",
+      "say": "Vera is out, and you lock the door. But who is that person at the desk?",
+      "set": {
+       "vera": {
+        "name": "Felix",
+        "shirt": "purple",
+        "skin": "mid",
+        "hair": "#9aa0aa",
+        "glasses": false
+       },
+       "desk": {
+        "note": null
+       },
+       "tray": {
+        "letters": 3
+       }
+      },
       "mark": [
-       "boss"
+       "vera"
       ],
       "notes": [
        [
         "left",
-        "main can close the mail room",
-        "mint"
+        "not all threads ended",
+        "plain"
        ]
       ]
      }
@@ -1362,23 +1387,23 @@
    },
    {
     "part": 5,
-    "title": "The JVM leaves a daemon in the middle of its work",
+    "title": "The JVM leaves Felix in the middle of his work",
     "chips": [
      "`setDaemon(true)`",
      "The JVM does not wait",
      "A `finally` that does not run"
     ],
     "show": [
-     "relay",
+     "vera",
      "desk",
      "tray",
      "clock",
-     "boss",
+     "you",
      "post"
     ],
     "set": {
-     "relay": {
-      "name": "Metrics",
+     "vera": {
+      "name": "Felix",
       "shirt": "purple",
       "skin": "mid",
       "hair": "#9aa0aa",
@@ -1387,26 +1412,26 @@
     },
     "beats": [
      {
-      "say": "A different clerk only counts the mail. The manager makes it a daemon, so nobody waits for it.",
+      "say": "Felix counts the letters, and you made him a daemon. The JVM does not wait for such a thread.",
       "mark": [
-       "relay"
+       "vera"
       ],
       "notes": [
        [
         "top",
-        "metrics: one line each 200 ms",
+        "Felix: one line each 200 ms",
         "plain"
        ]
       ]
      },
      {
-      "say": "The manager goes home after 700 ms, and the JVM exits.",
-      "voice": "The manager goes home after seven hundred milliseconds, and the JVM exits.",
+      "say": "You go home after 700 ms, and the light goes out. Felix is in the middle of his work.",
+      "voice": "You go home after seven hundred milliseconds, and the light goes out. Felix is in the middle of his work.",
       "remove": [
-       "boss"
+       "you"
       ],
       "mark": [
-       "desk"
+       "vera"
       ],
       "notes": [
        [
@@ -1417,10 +1442,10 @@
       ]
      },
      {
-      "say": "The clerk wrote four lines. Its `finally` block did not run, so there was no cleanup.",
-      "voice": "The clerk wrote four lines. Its finally block did not run, so there was no cleanup.",
+      "say": "His `finally` block did not run, so there was no cleanup.",
+      "voice": "His finally block did not run, so there was no cleanup.",
       "mark": [
-       "relay"
+       "vera"
       ],
       "notes": [
        [
@@ -1431,51 +1456,73 @@
       ]
      },
      {
-      "say": "So the JVM does not stop a daemon: it leaves it. Use one only for work that you can lose.",
-      "mark": [
-       "relay"
-      ],
-      "notes": [
-       [
-        "left",
-        "for work that you can lose",
-        "plain"
-       ]
-      ]
-     },
-     {
-      "say": "The relay sends real letters, so it is not a daemon. Ask it to stop, and then wait.",
-      "mark": [
-       "desk"
-      ],
+      "say": "You can lose a count. You cannot lose a letter, so Vera is never a daemon.",
       "set": {
-       "relay": {
-        "name": "Relay",
+       "vera": {
+        "name": "Vera",
         "shirt": "green",
         "skin": "deep",
         "hair": "#1f1a17",
         "glasses": true
-       },
-       "desk": {
-        "note": "STOP"
        }
       },
+      "mark": [
+       "vera"
+      ],
       "move": [
        [
         "in",
         "msg",
-        400
+        600
        ],
        [
         "out",
         "msg",
-        1700
+        2000
        ]
       ],
       "notes": [
        [
         "top",
-        "the relay: interrupt(), then join()",
+        "a daemon: only for work that you can lose",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "Next Friday, Vera puts your note back, and you lock the door on time. Which catch block in your code throws the note away?",
+      "add": [
+       "you"
+      ],
+      "set": {
+       "desk": {
+        "note": "STOP"
+       }
+      },
+      "mark": [
+       "desk"
+      ],
+      "move": [
+       [
+        "note",
+        "req",
+        0
+       ]
+      ],
+      "notes": [
+       [
+        "top",
+        "interrupt(), then join() with a limit",
+        "mint"
+       ],
+       [
+        "left",
+        "the note is still there",
+        "mint"
+       ],
+       [
+        "right",
+        "Vera ended, then you left",
         "mint"
        ]
       ]
