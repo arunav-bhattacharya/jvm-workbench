@@ -1,144 +1,90 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/ksp/src"
-app = "labs/ksp/app/src/l08"
+"""Lesson ksp-08, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/ksp-08.py
+
+Each output in this lesson comes from a run of a lab demo or of the real build in labs/ksp/app on the test Mac
+(Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, KSP 2.3.14, Gradle 9.8.2). The runs, the sources and the
+choice of each figure are in brief/retrofit/ksp-08.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, compare, figure, flow, sequence, tw
+
+UNIT = "l08"
+LAB = "labs/ksp/src"
+DJ, DK = f"{LAB}/demo/java/workbench/ksp/{UNIT}/demo", f"{LAB}/demo/kotlin/workbench/ksp/{UNIT}/demo"
+SOL = f"{LAB}/solution/kotlin/workbench/ksp/{UNIT}"
+APP = f"labs/ksp/app/src/{UNIT}"
+AK, AJ = f"{APP}/kotlin/workbench/ksp/app/{UNIT}", f"{APP}/java/workbench/ksp/app/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :ksp:demo -Pmain=workbench.ksp.l08.demo."
+run = lambda cls: f"./gradlew -q :ksp:demo -Pmain=workbench.ksp.{UNIT}.demo.{cls} --offline"
+KSP = "./gradlew :ksp:app:kspL08Kotlin --offline"
+TESTS = "./gradlew :ksp:solutionTest --tests 'workbench.ksp.l08.*' --offline"
+def demo(name):
+    """A KSP demo in Kotlin and its javac twin, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{DK}/{name}.kt"), "run": run(name + "Kt"), "file": f"{DK}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java (javac)", "src": read(f"{DJ}/{name}Java.java"), "run": run(name + "Java"), "file": f"{DJ}/{name}Java.java"}}
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def pair(java, kotlin): return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 6 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+JW = f"{DJ}/WeakTestsDemoJava.java"
+BT = f"{LAB}/test/kotlin/workbench/ksp/{UNIT}/BuilderProcessorTest.kt"
+GOLD = f"{LAB}/test/resources/workbench/ksp/{UNIT}/golden"
+KCT = "https://github.com/ZacSweers/kotlin-compile-testing"
+GCT = "https://github.com/google/compile-testing"
+KIT = "https://docs.gradle.org/current/userguide/test_kit.html"
+KSP2 = "https://github.com/google/ksp/blob/main/docs/ksp2.md"
+DIAG = "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/tools/Diagnostic.html"
 
-def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
-    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+# ------------------------------------------------------------------ part 1
+S0 = """Test a processor on a few lines of source code, in memory. You do not need a Gradle project for each test.
 
+A test needs four things:
 
-def app_code():
-    """The lesson 8 playground's Packing.kt, with its Java twin calling the same generated builders and cards."""
-    k = f"{app}/kotlin/workbench/ksp/app/l08/Packing.kt"
-    j = f"{app}/java/workbench/ksp/app/l08/PackingJava.java"
-    return {"lang": "kotlin", "title": "Packing.kt", "src": read(k),
-            "run": "./gradlew :ksp:app:demo -Pmain=workbench.ksp.app.l08.PackingKt", "file": k,
-            "alt": {"lang": "java", "title": "PackingJava.java", "src": read(j),
-                    "run": "./gradlew :ksp:app:demo -Pmain=workbench.ksp.app.l08.PackingJava", "file": j}}
+- some source code
+- KSP, with your processor
+- the Kotlin compiler, for your code and the generated code
+- the results
 
+A library with the name kctfork does this in the JVM of the test. You give it the source code as text. It gives you an exit code, the messages, the generated files, and a class loader. A **class loader** is the object that finds the compiled classes and puts them into the program. With it, a test can call `LampBuilder`, although this class did not exist when you compiled the test.
 
-def kdemo(name):
-    """A kctfork demo: Kotlin only (a processor run in memory has no Java twin)."""
-    f = f"{lab}/demo/kotlin/workbench/ksp/l08/demo/{name}.kt"
-    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f), "run": RUN + name + "Kt", "file": f, "solo": True}
+Each test repeats the same lines for this. So the lab has a small test bench, `ProcessorBench`, which does the common work. A test then says only what is special:
 
+""" + pair(cut(JW, "var task = ToolProvider", "return new Run"),
+           'val bench = ProcessorBench(KctforkCompiler)\nval run = bench.run(lamp, processors = listOf(BuilderProcessorProvider()))\nrun.exitCode      // OK\nrun.generated     // each file, with its text') + """
 
-FIG = (
-    '<svg viewBox="0 0 700 300" role="img" aria-label="The test bench: a few lines of source in a string go to '
-    'ProcessorBench.run, which trims the indent and hands them to kctfork. kctfork runs KSP2 and the Kotlin compiler in '
-    'memory and returns what happened: an exit code, the messages, the generated files and a class loader. The four '
-    'checks read those: the exit code, the generated text against a golden file, the messages by file and line, and a '
-    'call into the generated code.">'
-    '<rect class="box" x="20" y="24" width="200" height="56" rx="8"/>'
-    '<text class="t-s t-code" x="120" y="48" text-anchor="middle">Source("Lamp.kt", ...)</text>'
-    '<text class="t-s t-m" x="120" y="68" text-anchor="middle">a few lines, in a string</text>'
-    '<line class="ln" x1="224" y1="52" x2="246" y2="52" marker-end="url(#arr)"/>'
-    '<rect class="box-a" x="250" y="24" width="200" height="56" rx="8"/>'
-    '<text class="t-s t-code" x="350" y="48" text-anchor="middle">ProcessorBench.run</text>'
-    '<text class="t-s t-m" x="350" y="68" text-anchor="middle">trims, then compiles</text>'
-    '<line class="ln" x1="454" y1="52" x2="476" y2="52" marker-end="url(#arr)"/>'
-    '<rect class="box-b" x="480" y="24" width="200" height="56" rx="8"/>'
-    '<text class="t-s t-code" x="580" y="48" text-anchor="middle">kctfork: KSP2, kotlinc</text>'
-    '<text class="t-s t-m" x="580" y="68" text-anchor="middle">in memory, a fresh room</text>'
-    '<line class="ln" x1="580" y1="84" x2="480" y2="124" marker-end="url(#arr)"/>'
-    '<rect class="box-ok" x="200" y="128" width="300" height="56" rx="8"/>'
-    '<text class="t-s t-code" x="350" y="152" text-anchor="middle">Compiled</text>'
-    '<text class="t-s t-m" x="350" y="172" text-anchor="middle">exit code, messages, files, class loader</text>'
-    '<line class="ln" x1="260" y1="188" x2="95" y2="228" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="320" y1="188" x2="267" y2="228" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="380" y1="188" x2="439" y2="228" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="440" y1="188" x2="611" y2="228" marker-end="url(#arr)"/>'
-    '<rect class="box" x="20" y="232" width="150" height="52" rx="8"/>'
-    '<text class="t-s" x="95" y="254" text-anchor="middle">1. exit code</text>'
-    '<text class="t-s t-m" x="95" y="273" text-anchor="middle">OK, or which error</text>'
-    '<rect class="box" x="192" y="232" width="150" height="52" rx="8"/>'
-    '<text class="t-s" x="267" y="254" text-anchor="middle">2. generated text</text>'
-    '<text class="t-s t-m" x="267" y="273" text-anchor="middle">a golden file</text>'
-    '<rect class="box" x="364" y="232" width="150" height="52" rx="8"/>'
-    '<text class="t-s" x="439" y="254" text-anchor="middle">3. messages</text>'
-    '<text class="t-s t-m" x="439" y="273" text-anchor="middle">by file and line</text>'
-    '<rect class="box" x="536" y="232" width="150" height="52" rx="8"/>'
-    '<text class="t-s" x="611" y="254" text-anchor="middle">4. call the code</text>'
-    '<text class="t-s t-m" x="611" y="273" text-anchor="middle">the class loader</text>'
-    '</svg>'
-)
+The Java code is from the javac twin of this lesson. It uses only the JDK. For real projects, Google has a library for the same work, with the name compile-testing.
 
-# ---------------------------------------------------------------- opening
-OPENING = """Before moving day, a careful family does a practice pack. One empty room, a few boxes, the helper with the clipboard, and a good look at the cards the helper writes. If the lamp gets the wrong card, they want to find out today, in that room, not at the new house with the van gone.
+In the two versions, you give the processor directly to the test. The services file, which tells KSP the name of your provider, has no part in this. Part 5 shows the effect.
 
-Since the first lab of this track, you've run tests that someone else wrote: a few lines of Kotlin compiled in memory, then checks on what came out. Lesson 7 ended on their limit, because they never run a second, incremental build. Now you'll write that kind of test yourself, the way the author of a processor library does. The trap is a test that looks thorough and checks almost nothing: it passes, the processor is broken, and a lamp with no shade fails on a user's machine.
+Such a test costs some seconds at the start. The first two compiles of our demo took about 3 seconds each, because the JVM loaded KSP and then the Kotlin compiler. The third compile took 0.2 to 0.3 seconds. We measured three times, with other work on the test Mac.
 
-In this lesson, we'll build a small test bench of our own, make the four checks every processor test makes, keep golden files, pin errors to their file and line, and name what an in-memory test can't see. Before we start, make a guess, and keep it in mind."""
+Next action: run the box below, and open the files that a test leaves."""
+L0 = ("Four stages. The source text goes to KSP with your processor. Then the Kotlin compiler compiles your code and the generated code. The class loader loads the classes, and the test calls them.")
+F0 = [("text", "Lamp.kt", "sky"), ("KSP", "your processor", "mint"), ("compiler", "all the code", "stone"), ("class loader", "test can call it", "acc")]
+FIG0 = figure("One JVM does all the steps, from source text to a call",
+              "What happens in one compile of the test bench.",
+              flow(L0, F0), flow(L0, F0, wide=False),
+              "From `KctforkCompiler.kt`, with kctfork 0.14.0.")
 
-# ---------------------------------------------------------------- section 0
-J_BENCH = """// Closest Java equivalent: Google's compile-testing runs javac with your processor, in memory
-JavaFileObject lamp = JavaFileObjects.forSourceString("movemate.Lamp", \"\"\"
-        package movemate;
+# ------------------------------------------------------------------ part 2
+S1 = """Call the generated code in your test. A test that only compiles it can pass with a broken processor.
 
-        @Builder
-        public class Lamp { ... }
-        \"\"\");
-Compilation compilation = Compiler.javac()
-        .withProcessors(new BuilderProcessor())    // passed directly: no services file
-        .compile(lamp);"""
-K_BENCH = """val bench = ProcessorBench(KctforkCompiler)      // kctfork, plugged in from src/test
-val run = bench.run(
-    Source(
-        "Lamp.kt",
-        \"\"\"
-        package movemate
+A test of a processor has four checks: the exit code, the generated text, the messages, and a call of the generated code. Which of them find a real bug? To see this, we put a bug into the builder processor. It loses the question mark of each type. So `shade(shade: String?)` becomes `shade(shade: String)`, and a lamp with no shade is not possible.
 
-        import workbench.ksp.annotations.Builder
-
-        @Builder
-        data class Lamp(val name: String, val bulbs: Int, val shade: String?)
-        \"\"\",
-    ),
-    processors = listOf(BuilderProcessorProvider()), // passed directly: no services file
-)"""
-
-S0 = """A processor test needs four things. It needs a few lines of source code, and KSP to run the processor on them. It needs the Kotlin compiler, to compile the sources together with whatever was generated. And it needs a way to look at the results. A real Gradle build does all four, and takes seconds and a whole project per test. So processor tests run the compiler in memory instead, inside the test's own JVM.
-
-The library that does it here is **kctfork**, a community fork of Kotlin Compile Testing. It runs KSP2 and the Kotlin compiler on source code held in strings, in a fresh folder per compile, and hands back what happened. Its Maven group, the first part of the name a build uses to download it, is `dev.zacsweers.kctfork`, and its classes still live in the old package, `com.tschuchort.compiletesting`. Java has had annotation processors, programs that javac runs while it compiles, since Java 6, and KSP is Kotlin's own way to do that job for Kotlin code. Java's processors have a test library of the same kind, Google's compile-testing, and kctfork describes itself as "in the spirit of" it.
-
-Every test that calls kctfork by hand repeats the same dozen lines. A **test harness** is the reusable code around a test that does the setting up, the running and the collecting, so that each test states only what's special about it. This lesson's lab is one, `ProcessorBench`, and its tests use it on two processors from earlier lessons:
-
-""" + pair(J_BENCH, K_BENCH) + """
-
-Both versions hand the processor over directly, so the services file from lesson 2 plays no part in a test. The bench does one quiet favour first: it trims each source's indent. Then line 1 is the `package` line, and a message's line number matches what you count in the test.
-
-The result carries what the four checks need. One part is a **class loader**, the JVM object that finds compiled classes and loads them into the running program. kctfork's class loader sees your source classes and the generated ones, and that's how a test can call `LampBuilder` although the test itself was compiled long before `LampBuilder` existed.
-
-You may wonder why the compiler is a parameter of the bench. The plain reason is the build: kctfork is on this project's test and demo class paths only, and the bench lives in `src/main`, so it can't create a kctfork compile itself. Instead the bench asks for the one thing it needs, any `InMemoryCompiler`, and the tests hand it one. Giving an object what it needs, instead of letting it build its own, is called **dependency injection**, and this is it in miniature; the capstone after this track builds it at full size. That split pays for itself: the bench's message parsing and golden files are tested with no compiler at all, in milliseconds. A compile costs more. The first one in a test JVM takes 4 to 7 seconds while the compiler loads, and later ones under a second.
-
-In the picture, this is the practice pack: a few boxes in an empty room, the same helper, and a look at the cards. The picture breaks in one useful place. kctfork tidies the room after every practice pack, deleting its caches, so it never sees a second build. A compile that ran tells you almost nothing yet, though. The checks do the work."""
-
-# ---------------------------------------------------------------- section 1
-J_CHECKS = """// Closest Java equivalent: the same checks with compile-testing and Truth
-Compilation compilation = javac().withProcessors(new BuilderProcessor()).compile(lamp);
-assertThat(compilation).succeededWithoutWarnings();                      // 1 and 3
-assertThat(compilation).generatedSourceFile("movemate.LampBuilder")      // 2, against a stored file
-        .hasSourceEquivalentTo(JavaFileObjects.forResource("golden/LampBuilder.java"));
-// 4: compile-testing's checks stop at the compile; call the generated builder
-//    from a test in a module whose own build runs the processor"""
-K_CHECKS = """val run = bench.run(lamp, processors = listOf(BuilderProcessorProvider()))
-assertThat(run.exitCode).isEqualTo("OK")                                         // 1. the exit code
-assertMatchesGolden(run.generated("movemate/LampBuilder.kt"),                    // 2. the text
-    goldenDir.resolve("LampBuilder.kt.golden"))
-assertThat(run.messages).isEmpty()                                               // 3. the messages
-val builder = run.newInstance("movemate.LampBuilder")                            // 4. call the code
-run.call(builder, "name", "desk lamp")
-run.call(builder, "bulbs", 1)
-run.call(builder, "shade", null)
-assertThat(run.call(builder, "build").toString()).isEqualTo("Lamp(name=desk lamp, bulbs=1, shade=null)")"""
-
-S1 = """Every processor test makes some of four checks. The **exit code** says how the compile ended: `OK`, `COMPILATION_ERROR` when a processor called `logger.error` or the code didn't compile, or `INTERNAL_ERROR` when a processor threw. The **generated text** is what the processor wrote. The **messages** are what it and the compiler printed. Last, **calling the generated code** runs it through the class loader. Which of them does a test really need? Let's plant a bug and find out.
-
-The lab's builder processor turns each parameter's type into KotlinPoet's `TypeName` through one function, and the demo passes it a broken one that drops the question mark: `typeOf = { it.toTypeName().copy(nullable = false) }`. For `Lamp`, that turns `shade(shade: String?)` into `shade(shade: String)`. `WeakTestsDemo` runs that builder through the four checks, weakest first:
+The demo reads the generated text in two ways, a quick one and an exact one:
 
 ```text
 check 1, the exit code is OK:            passes   (OK)
@@ -146,282 +92,370 @@ check 2, the text contains LampBuilder:  passes
 check 3, the golden file:                FAILS at line 18
     expected: public fun shade(shade: String?): LampBuilder = apply { this.shade = shade }
     actual:   public fun shade(shade: String): LampBuilder = apply { this.shade = shade }
-check 4, call shade(null):               FAILS with NullPointerException: Parameter specified as non-null is null: method movemate.LampBuilder.shade, parameter shade
+check 4, call shade(null):               FAILS with NullPointerException
 ```
 
-The first two checks pass, and they pass honestly: the broken builder compiles, and it does contain `class LampBuilder`. A test made of those two proves that the processor didn't crash. The bug would reach the first family whose lamp has no shade.
+Checks 1 and 2 pass, and they tell the truth. The broken builder is correct Kotlin, and it has the class `LampBuilder`. They prove only that the processor did not crash.
 
-The third check is a **golden file**: a stored copy of the output you expect, compared with the real output on every run, with a way to rewrite it on purpose. The bench's `checkGolden` writes a missing golden file and fails once, so a person reads the new text before it becomes the standard. It reports the first line that differs, counting from 1, and `UPDATE_GOLDEN=true ./gradlew :ksp:test ...` rewrites every file it checks. A golden file is a proofreader with no sense of proportion: it flags a moved space as loudly as a lost question mark. A KotlinPoet upgrade that changes how it formats code will fail every golden file you have, as KotlinPoet 2.4.0 did when it changed how annotation arrays are written.
+Check 3 compares the text with a correct copy. Check 4 uses the builder as a user does. These two find the bug.
 
-The fourth check calls `shade(null)` through the class loader and gets the generated code's own exception. That one checks behaviour, and formatting can't fool it. Here are the four checks in one test, for KSP and for javac:
+This is check 4, in the test of the lab:
 
-""" + pair(J_CHECKS, K_CHECKS) + """
+""" + pair('Class<?> type = loader.loadClass("movemate.LampBuilder");\nObject builder = type.getConstructor().newInstance();\ntype.getMethod("shade", String.class).invoke(builder, (Object) null);',
+           cut(BT, 'val builder = run.newInstance("movemate.LampBuilder")', 'assertThat(run.call(builder, "build")')) + """
 
-**A test that only compiles proves the processor didn't crash. Call the code it wrote.**
+Use the difficult values in this call: `null`, an empty list, a missing value. A lamp with a shade passes with the bug too.
 
-Pair each golden file with at least one call into the generated code. The golden file catches any change; the call tells you whether the change matters. The two tests left are the unhappy ones, the inputs your processor must refuse."""
+We did not check the messages in this demo, because this bug gives no message. Part 4 is about them.
 
-# ---------------------------------------------------------------- section 2
-J_ERR = """// Closest Java equivalent: compile-testing finds an error by its text, file and line
-assertThat(compilation).failed();
-assertThat(compilation).hadErrorContaining("@Builder goes on a class, but Shape is an interface")
-        .inFile(bad)
-        .onLine(6);"""
-K_ERR = """assertThat(run.exitCode).isEqualTo("COMPILATION_ERROR")
-assertThat(run.errors).contains(
-    Message('e', "Bad.kt", 6, "@Builder goes on a class, but Shape is an interface"),
-    Message('e', "Bad.kt", 9, "@Builder goes on a class, but Van is an object"),
-    Message('e', "Bad.kt", 12, "SafeBuilder can't call Safe's private constructor. Make the constructor public or internal."),
-)"""
+Next action: run the box below, and say first which checks will fail."""
+L1 = ("The same call, shade(null), on two builders. The correct builder has shade: String?, and the test gets a lamp. The broken builder has shade: String, and the call throws a NullPointerException. The two builders compile.")
+def lamp(good):
+    def draw(s, x, y):
+        s.card(x + 50, y, 220, 48, "String?" if good else "String", "sky" if good else "acc", sub="the type of shade")
+        s.line(x + 160, y + 52, x + 160, y + 70, "ln", True)
+        s.card(x + 50, y + 76, 220, 34, "it compiles", "stone")
+        s.line(x + 160, y + 114, x + 160, y + 132, "ln", True)
+        s.card(x + 50, y + 138, 220, 48, "a lamp" if good else "an exception", "mint" if good else "peach", sub="after shade(null)")
+    return draw
+P1 = (("correct builder", lamp(True)), ("broken builder", lamp(False)))
+FIG1 = figure("The broken builder compiles, and it fails at the call",
+              "The same call, `shade(null)`, on the two builders.",
+              compare(L1, 192, *P1), compare(L1, 192, *P1, wide=False),
+              "From `WeakTestsDemo` on the test Mac.")
 
-S2 = """Lesson 5 taught the builder to refuse bad input with an error on the exact box. A test of that has three things to pin down: the compile failed, the message says the right thing, and it points at the right file and line. The last part is the one people skip, and it's the one users feel.
+# ------------------------------------------------------------------ part 3
+S2 = """Keep a correct copy of the generated text in your project, and compare with it in each test. Such a copy is a golden file.
 
-Here is what kctfork printed for `@Builder interface Shape`, with the interface on line 6:
+The test of the lab has two: `LampBuilder.kt.golden` and `BookshelfBuilder.kt.golden`. The function `checkGolden` has three results:
+
+- The file does not exist. It writes the file, and the test fails one time. You read the new file before you accept it.
+- The text is the same. The test passes.
+- The text is different. The test fails with the number of the first line that is different.
+
+""" + pair(cut(JW, "List<String> want", "check 3, the golden text"),
+           cut(BT, "when (val result = checkGolden", "is GoldenResult.Differs ->").replace("fail<Unit>(\"Wrote the golden file ${result.file}. Read it, keep it if it's right, and run the test again.\")", "fail<Unit>(\"Wrote the golden file ...\")") + " ...   // the line, the old text, the new text\n}") + """
+
+When you change a processor, the old copy is wrong. You do not write it by hand. Set the variable `UPDATE_GOLDEN`, and the test writes the new text:
+
+```bash
+UPDATE_GOLDEN=true ./gradlew :ksp:test --tests 'workbench.ksp.l08.*'
+```
+
+This run also fails, with the message `Wrote the golden file`. So nobody can let the variable stay on by mistake. Then read the difference in Git. If it is what you wanted, keep it.
+
+A golden file does not know what is important. We added one space to `LampBuilder.kt.golden`. The test failed at line 16, and the builder was still correct. A new version of KotlinPoet can write the same code in a different form. Its version 2.4.0 writes `[]` in annotations, and older versions wrote `arrayOf` ([source](https://github.com/square/kotlinpoet/blob/main/docs/changelog.md)). Then many golden files fail together.
+
+So use the two checks as a pair. The golden file tells you that something changed. The call tells you if it is important.
+
+Next action: run the box below, and make a golden file fail."""
+L2 = ("Generated text goes to checkGolden. There are three results. No file: write it, and fail one time. Same text: pass. Different text: fail, with the line.")
+G2 = [("no file", "writes it, fails once", "stone"), ("same text", "passes", "mint"), ("different text", "fails, with the line", "acc")]
+def golden(wide):
+    if wide:
+        s = Svg(700, 172, L2)
+        s.card(10, 62, 170, 48, "generated text", "lilac")
+        s.line(184, 86, 222, 86, "ln", True)
+        s.card(228, 62, 150, 48, "checkGolden", "sky")
+        for i, (t, sub, hue) in enumerate(G2):
+            s.line(378, 86, 474, 30 + i * 56, "ln", True); s.card(480, 6 + i * 56, 210, 48, t, hue, sub=sub)
+        return s.svg()
+    s = Svg(340, 272, L2)
+    s.card(10, 6, 150, 40, "generated text", "lilac"); s.line(164, 26, 194, 26, "ln", True); s.card(200, 6, 130, 40, "checkGolden", "sky")
+    for i, (t, sub, hue) in enumerate(G2):
+        y = 92 + i * 60
+        s.line(35, y + 24, 62, y + 24, "ln", True); s.card(68, y, 262, 48, t, hue, sub=sub)
+    s.line(265, 50, 265, 70, "ln"); s.line(35, 70, 265, 70, "ln"); s.line(35, 70, 35, 236, "ln")
+    return s.svg()
+FIG2 = figure("A golden file passes only when each character is the same",
+              "The three results of `checkGolden`.",
+              golden(True), golden(False),
+              "From `ProcessorBench.kt` and its tests in the lab.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """For a class that your processor refuses, check three things: the build failed, the text is correct, and the file and the line are correct.
+
+The line is the part that people forget, and the user needs it most. The demo compiles `@Builder interface Shape`, with the interface on line 6:
 
 ```text
-e: Error occurred in KSP, check log for detail
-e: [ksp] /…/sources/Shape.kt:6: @Builder goes on a class, but Shape is an interface
+exit code: COMPILATION_ERROR
+  raw:   e: Error occurred in KSP, check log for detail
+  raw:   e: [ksp] /.../sources/Shape.kt:6: @Builder goes on a class, but Shape is an interface
 ```
 
-And here is the Kotlin compiler on a user's file that passes an `Int` to `shade`:
+There are three forms of message. A message from KSP has `[ksp]`, the file and the line. A message from the Kotlin compiler has the column too, `Use.kt:3:59`. A third form has no place at all, as in the first line here.
+
+The folder is a temporary one, with a new name in each run. So do not compare the full text. The bench cuts each message into its fields, and it keeps only the name of the file:
+
+""" + pair('for (var d : bad.messages) {\n    // ERROR Shape.java:6 @Builder goes on a record, but Shape is not one\n    System.out.println(d.getKind() + " Shape.java:" + d.getLineNumber() + " " + d.getMessage(null));\n}',
+           'assertThat(run.exitCode).isEqualTo("COMPILATION_ERROR")\nassertThat(run.errors).contains(\n    Message(\'e\', "Shape.kt", 6, "@Builder goes on a class, but Shape is an interface"),\n)') + """
+
+The number is the line of the declaration, and not of its annotation. KSP and javac do the same here: `@Builder` is on line 5, and the two report line 6. Count from the `package` line. The bench removes the spaces at the start of the text, so `package` is line 1.
+
+Put more than one bad class in a test. The lab has a file with three, and the test wants three errors from one build.
+
+The exit code has one more value. If your processor throws an exception, the code is `INTERNAL_ERROR`, and the message has no `[ksp]` and no file. So `COMPILATION_ERROR` in a test also proves that the processor did not crash.
+
+Next action: run the box below, and compare the raw lines with the fields."""
+L3 = ("One message and its fields: e is the severity, [ksp] is the source, Shape.kt is the file, 6 is the line, and then comes the text. The bench keeps the severity, the file, the line and the text.")
+def message(wide):
+    parts = [("e:", "severity", "stone"), ("[ksp]", "source", "stone"), ("Shape.kt", "file", "sky"), ("6", "line", "acc"), ("@Builder goes ...", "text", "mint")]
+    if wide:
+        s, x = Svg(700, 84, L3), 10
+        for (t, name, hue), w in zip(parts, (90, 100, 130, 90, 226)):
+            s.card(x, 8, w, 40, t, hue); s.text(x + w / 2, 70, name, "cap", "middle"); x += w + 11
+        return s.svg()
+    s = Svg(340, 226, L3)
+    for i, (t, name, hue) in enumerate(parts):
+        y = 6 + i * 44
+        s.card(46, y, 180, 36, t, hue); s.text(242, y + 23, name, "cap", "start")
+    return s.svg()
+FIG3 = figure("A test checks the severity, the file, the line and the text",
+              "One message of KSP, cut into its fields. The folder before the file name changes in each run.",
+              message(True), message(False),
+              "From `ErrorLinesDemo` on the test Mac, with KSP 2.3.14.")
+
+# ------------------------------------------------------------------ part 5
+S4 = """Test the logic of your processor in memory, and test its connection to the build with a real build. The first kind of test does not see the second kind of bug.
+
+We made a typing error in the services file of this lesson: `BuilderProvider` for `BuilderProcessorProvider`. All 10 tests passed. The tests get the provider directly, so nobody reads the file. Then the real build failed:
 
 ```text
-e: file:///…/sources/Use.kt:5:16 Argument type mismatch: actual type is 'Int', but 'String?' was expected.
+> com.google.devtools.ksp.processing.SymbolProcessorProvider: Provider workbench.ksp.l08.BuilderProvider not found
 ```
 
-Three shapes of message, then. KSP's own has `[ksp]`, an absolute path, a line and no column. The compiler's has `file://`, a line and a column. And a line with no location at all, like kctfork's summary `Error occurred in KSP`. The paths point into a temporary folder that changes with every run, so a test must never compare them. The bench's `parseMessage` splits each line into a `Message`: the severity, the file name only, the line and the text. It skips lines that aren't messages, such as a stack trace. Then a test can say exactly what it means:
+With an empty services file, the error was `e: [ksp] No providers found in processor classpath.`
 
-""" + pair(J_ERR, K_ERR) + """
+Three more things exist only in a real build:
 
-That Kotlin test compiles one file with three bad classes and expects three errors in one build, each on its own line. The lines are 6, 9 and 12, the lines of `interface Shape`, `object Van` and `class Safe`, not the lines of their `@Builder` notes. KSP reports a declaration's own line, and so does javac, which is why compile-testing's `onLine(6)` finds the same line. Count from the `package` line, which is line 1 because the bench trimmed the indent.
+- **Incremental builds.** Each test starts from an empty folder. So a list with wrong `Dependencies` passes each test.
+- Options. A test gives them directly, and Gradle does not see them.
+- The tasks of a project with more than one platform.
 
-**An error test checks the text and the line. A message on the wrong line is a bug the user feels.**
+Gradle has a library for such tests, TestKit. The test writes a small project to a folder and starts Gradle on it:
 
-In the picture, the helper's note must say which box, not "somewhere in the hall". The same note in a real build points at your real file. The practice room, though, can't show everything about moving day."""
+""" + pair("BuildResult result = GradleRunner.create()\n        .withProjectDir(projectDir)\n        .withArguments(\"compileKotlin\")\n        .build();\nassertEquals(TaskOutcome.SUCCESS, result.task(\":kspKotlin\").getOutcome());",
+           "val result = GradleRunner.create()\n    .withProjectDir(projectDir)\n    .withArguments(\"compileKotlin\")\n    .build()\nassertThat(result.task(\":kspKotlin\")?.outcome).isEqualTo(TaskOutcome.SUCCESS)") + """
 
-# ---------------------------------------------------------------- section 3
-J_KIT = """// A TestKit test, sketched (this lab has no TestKit dependency)
-BuildResult result = GradleRunner.create()
-        .withProjectDir(projectDir)               // a tiny build the test writes on disk
-        .withArguments("compileKotlin", "-Pksp.incremental.log=true")
-        .build();
-assertEquals(TaskOutcome.SUCCESS, result.task(":kspKotlin").getOutcome());"""
-K_KIT = """// A TestKit test, sketched (this lab has no TestKit dependency)
-val result = GradleRunner.create()
-    .withProjectDir(projectDir)                   // a tiny build the test writes on disk
-    .withArguments("compileKotlin", "-Pksp.incremental.log=true")
-    .build()
-assertThat(result.task(":kspKotlin")?.outcome).isEqualTo(TaskOutcome.SUCCESS)"""
+This code was not run on the test Mac. Source: [the Gradle documentation](""" + KIT + """). It also says that the build runs in a different process from the test, so it costs more time.
 
-S3 = """An in-memory test is fast because it skips the build, and so it can't see anything that lives in the build. Lesson 7's bugs are the clearest case. kctfork deletes its caches and runs a clean pass on every compile, so a wrong `Dependencies` passes every kctfork test you can write. The services file is another: tests hand the provider over directly, so a missing services file passes them all, and the real build then fails with `e: [ksp] No providers found in processor classpath.` Options come through the real build too, and lesson 7 showed that a new value reaches the processor only when it's a tracked input of the task. And a multiplatform project's per-target KSP tasks exist only in Gradle.
+Write a small number of these tests: one for the services file, one for each option, and one for each aggregating output. For the last one, build, add a file, and build again. In this lab, the project `labs/ksp/app` has this job, and you start it by hand.
 
-For those, there's **Gradle TestKit**: Gradle's own library for running a real build from a test. In the Gradle docs' words, "builds run in a separate process from your tests". A TestKit test writes a tiny project to a folder, runs Gradle on it, and checks the tasks and the files:
+Next action: break the services file in the box below."""
+L4 = ("Two ways to the processor. In the test, the test code gives the provider directly, and all 10 tests pass. In the real build, KSP reads the name in the services file, and a wrong name stops the build.")
+def way(test):
+    def draw(s, x, y):
+        s.card(x + 50, y, 220, 34, "your test" if test else "Gradle and KSP", "sky")
+        s.line(x + 160, y + 38, x + 160, y + 56, "ln", True)
+        if test:
+            s.rect(x + 50, y + 62, 220, 34, "ghost"); s.text(x + 160, y + 84, "no services file", "cap")
+        else: s.card(x + 50, y + 62, 220, 34, "services file", "acc")
+        s.line(x + 160, y + 100, x + 160, y + 118, "ln", True)
+        s.card(x + 50, y + 124, 220, 48, "10 tests pass" if test else "the build fails", "mint" if test else "peach", sub="with the wrong name")
+    return draw
+P4 = (("in memory", way(True)), ("real build", way(False)))
+FIG4 = figure("Only the real build reads the services file",
+              "The same typing error in the services file, in the two kinds of test.",
+              compare(L4, 178, *P4), compare(L4, 178, *P4, wide=False),
+              "From `:ksp:solutionTest` and `:ksp:app:kspL08Kotlin` on the test Mac.")
 
-""" + pair(J_KIT, K_KIT) + """
+# ------------------------------------------------------------------ part 6
+S5 = """Read the generated file first when a test fails. It is the fastest way, and most errors are visible there.
 
-Each such test costs a Gradle daemon and a real KSP run: seconds, where kctfork costs a fraction of one. So a library keeps a handful of them, for the services file, one edit-and-rebuild for each aggregating output, and the options. This course's lab has no TestKit dependency. The playground in `labs/ksp/app` plays that part by hand, as lesson 7's Try-its did.
+Use this order:
 
-When a test fails and you don't know why, debug in this order. First, read the generated file: the kctfork work folder keeps it, under `ksp/sources/kotlin/`, and most surprises are visible there. Second, add a temporary `logger.warn("...")`: a warning shows at Gradle's default log level, and `logger.info` only with `--info`. Third, a debugger. A kctfork test is an ordinary JUnit test, so debug it like one. In a real build, KSP2 runs inside the Gradle daemon, so KSP's docs suggest starting Gradle with `-Dorg.gradle.debug=true` and attaching to it.
+1. Open the generated file. Each compile of the bench has a folder in `labs/ksp/build/kctfork/`, and the files are in `ksp/sources/kotlin`. They stay there until the next run of the tests.
+2. Write a message from the processor with `logger.warn`. Remove it after the search.
+3. Use a debugger.
 
-**Test a processor's logic in memory, and its wiring in a real build.**
+Gradle shows `logger.warn` in a usual build. It shows `logger.info` only with the flag `--info`. So a search with `logger.info` gives nothing, and you can think that the code did not run.
 
-In the picture, the practice pack checks the helper's cards; only moving day checks that the van turns up. Together they cover the move."""
+The debugger is easy in a test. KSP, the compiler and your processor are in the JVM of the test. Set a breakpoint in `process`, and start the test in debug mode.
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started with a practice pack in an empty room and a lamp with no shade. The bench compiled a few lines in memory, and four checks looked at the result: the exit code and a `contains` passed a broken builder, while a golden file and one call with `null` caught it. Errors came back as a file, a line and a text, and the real build covered what the room couldn't.
+In a real build, the processor is in a different process. KSP is in the Gradle daemon, the process that Gradle keeps for the next build. Its documentation says to start Gradle with `-Dorg.gradle.debug=true`, and then to connect the debugger. We did not test this. Source: [the documentation of KSP2](""" + KSP2 + """).
 
-In a processor test of your own, find each test that stops at `exitCode` or `contains`, and add a call into the generated code.
+One more tool is in the bench itself. If a generated file does not exist, `generated(path)` fails with the list of files that do exist, and with all messages. A good test bench tells you why, and not only that something is wrong. Without this, the test says `null`, and you start from zero.
 
-Next, we'll step back and choose. When is reflection good enough, when does a job need a compiler plugin, and when is kapt still the only helper there is?"""
+If the cause is a bug, write a test for it before you repair it. Look at the test fail, and then change the processor. A test that never failed does not prove much. The worked example below shows this with a bug of the line number.
+
+Next action: run the box below, and find the line with the names of the processors."""
 
 L = {
- "id": "ksp-08",
+ "id": "ksp-08", "format": 2,
  "title": "Testing a processor",
- "minutes": 40,
- "goal": "By the end you can write a small reusable test bench for a processor, make the four checks every processor test makes (exit code, generated text with golden files, messages by file and line, a call into the generated code), and say which bugs need a real Gradle build to show.",
- "opening": OPENING,
+ "minutes": 75,
+ "goal": "By the end, you can test a processor in memory with four checks, and you can say which of them find a real bug. You can keep golden files, and check an error by its file and line. You also know which bugs only a real build shows.",
+ "before": [{"id": "ksp-05", "idea": "A processor refuses a bad class with `logger.error(text, symbol)`, and the user sees the file and the line."},
+            {"id": "ksp-04", "idea": "The builder processor writes `LampBuilder` with KotlinPoet, with one function for each value."},
+            {"id": "ksp-07", "idea": "With wrong `Dependencies`, a list is wrong only in an incremental build."}],
  "warmup": {
-  "q": "A builder processor's test checks two things: the compile succeeds, and the generated text contains `class LampBuilder`. A bug makes the processor drop the `?` from `shade: String?`, so the builder has `shade(shade: String)`. What does the test do?",
-  "options": ["It fails: the generated code doesn't compile", "It passes: the builder compiles and still contains `class LampBuilder`", "It fails: KSP reports an error for the nullable parameter", "It passes only when `Lamp` is a data class"],
+  "q": "A builder processor loses the `?` of `shade: String?`. Your test compiles a `Lamp`, checks that the exit code is OK, and checks that the text contains `class LampBuilder`. What does the test say?",
+  "options": ["It fails, because the generated code does not compile", "It passes", "It fails, because KSP reports the type", "It passes only for a data class"],
   "answer": 1,
-  "why": "A builder with a non-null `shade` is valid Kotlin, so the compile succeeds and the text check finds its class. Nothing fails until someone calls `shade(null)`. Section 2 runs exactly this bug through all four checks: a golden file and one call into the code catch it."
+  "why": "A builder with `shade: String` is correct Kotlin, and it contains the class. So the two checks pass. The bug shows only when somebody calls `shade(null)`, or when you compare the text with a correct copy."
  },
  "sections": [
-  {
-   "h": "A practice pack in an empty room: compiling a few lines in memory",
-   "body": S0,
-   "try": {
-    "title": "Read what a test generated",
-    "minutes": 3,
-    "steps": [
-     "From `labs/`, run the reference bench's tests: `./gradlew :ksp:solutionTest --tests 'workbench.ksp.l08.*'`.",
-     "Open `labs/ksp/build/kctfork/solutionTest/`. Each compile left a folder named `l08-<nnn>`. Find the one whose `ksp/sources/kotlin/movemate/` holds `BookshelfBuilder.kt` and read it.",
-     "In the same folder, find `sources/Bookshelf.kt`. Its first line is `package movemate`: that's line 1 when you count lines in a message."
-    ],
-    "expect": "Ten tests pass. The work folders keep every source the tests compiled and every file KSP generated, so `BookshelfBuilder.kt` is there with `private var books: List<String>? = null` and `public fun boughtOn(boughtOn: LocalDate?): BookshelfBuilder`. The folders are cleared at the start of the next test run."
-   },
-   "refs": [{"title": "kctfork README (Kotlin Compile Testing fork)", "url": "https://github.com/ZacSweers/kotlin-compile-testing", "kind": "docs"}]
-  },
-  {
-   "h": "Four checks, weakest first: a builder bug that two of them miss",
-   "body": S1,
-   "figure": {"svg": FIG, "caption": "The bench: source strings in, a compile in memory, and four checks on what came out."},
-   "try": {
-    "title": "Plant a bug and see which checks notice",
-    "minutes": 4,
-    "steps": [
-     "Run `WeakTestsDemo` and read the four verdicts. Which two would a quick test have stopped at?",
-     "In `WeakTestsDemo.kt`, change `copy(nullable = false)` to `copy()`, so the builder keeps its question marks. Predict the four verdicts, then run it again.",
-     "Change it back. Once your bench passes the lab, run the demo with `-Pmine=l08`: it uses your `checkGolden` and your `call`."
-    ],
-    "code": kdemo("WeakTestsDemo"),
-    "expect": "With the bug, checks 1 and 2 pass, check 3 fails at line 18 with `shade(shade: String?)` expected and `shade(shade: String)` actual, and check 4 fails with `NullPointerException: Parameter specified as non-null is null: method movemate.LampBuilder.shade, parameter shade`. With `copy()`, checks 1, 2 and 4 pass, and check 3 prints `Matches`."
-   },
-   "refs": [{"title": "Gradle TestKit (Gradle docs)", "url": "https://docs.gradle.org/current/userguide/test_kit.html", "kind": "docs"}]
-  },
-  {
-   "h": "Errors by file and line: pinning down what the processor refuses",
-   "body": S2,
-   "try": {
-    "title": "Read the same error in a real build",
-    "minutes": 4,
-    "steps": [
-     "Run `./gradlew :ksp:app:kspL08Kotlin` and open `labs/ksp/app/build/generated/ksp/l08/kotlin/workbench/ksp/app/l08/LampBuilder.kt`. Compare it with `labs/ksp/src/test/resources/workbench/ksp/l08/golden/LampBuilder.kt.golden`: only the package differs.",
-     "Run the program below, or its Java twin.",
-     "Create `labs/ksp/app/src/l08/kotlin/workbench/ksp/app/l08/Shape.kt` with the package line, `import workbench.ksp.annotations.Builder`, a blank line, `@Builder` and `interface Shape`, so the interface is on line 6. Run the KSP task again and read the error line.",
-     "Delete `Shape.kt` and run the task once more."
-    ],
-    "code": app_code(),
-    "expect": "The program prints `Lamp: name=desk lamp, bulbs=1, shade=null` and `Bookshelf: shelves=3, books=[Dune, Emma]`. With `Shape.kt`, the task fails with `e: [ksp] /…/labs/ksp/app/src/l08/kotlin/workbench/ksp/app/l08/Shape.kt:6: @Builder goes on a class, but Shape is an interface` and `KSP failed with exit code: PROCESSING_ERROR`: the same text and line as in the test, with your real path instead of a temporary one."
-   },
-   "refs": [{"title": "Messager (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Messager.html", "kind": "docs"}]
-  },
-  {
-   "h": "What a practice pack can't show: the real build, TestKit and debugging",
-   "body": S3,
-   "try": {
-    "title": "Check the wiring that tests skip",
-    "minutes": 3,
-    "steps": [
-     "Build lesson 8's processor jar: `./gradlew :ksp:l08SolutionJar`. List it with `unzip -l ksp/build/processors/ksp-l08-solution.jar` and print its services file with `unzip -p ksp/build/processors/ksp-l08-solution.jar META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider`.",
-     "Run `./gradlew :ksp:app:kspL08Kotlin --rerun --info` and look for the lines that start with `i: [ksp]`."
-    ],
-    "expect": "The jar holds the lesson's classes and `META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider`, with two lines: `workbench.ksp.l08.InventoryProcessorProvider` and `workbench.ksp.l08.BuilderProcessorProvider`. With `--info`, KSP prints `i: [ksp] loaded provider(s): [workbench.ksp.l08.InventoryProcessorProvider, workbench.ksp.l08.BuilderProcessorProvider]`. None of this exists in a kctfork test."
-   },
-   "refs": [{"title": "KSP2 introduction: runs in the Gradle daemon, debugging (google/ksp docs)", "url": "https://github.com/google/ksp/blob/main/docs/ksp2.md", "kind": "docs"}]
-  }
+  {"h": "Compile in memory, with no Gradle project", "body": S0, "figure": FIG0,
+   "refs": [{"title": "kctfork: Kotlin Compile Testing (GitHub)", "url": KCT, "kind": "docs"}, {"title": "compile-testing for javac (Google, GitHub)", "url": GCT, "kind": "docs"}],
+   "try": {"title": "Open the files of a test", "minutes": 4,
+    "steps": ["From the `labs` folder, run the command of the box.",
+              "Open `labs/ksp/build/kctfork/solutionTest`. Each compile has one folder, such as `l08-001`.",
+              "Find the folder with `ksp/sources/kotlin/movemate/BookshelfBuilder.kt`, and read this file.",
+              "In the same folder, open `sources/Bookshelf.kt`. Look at its first line."],
+    "code": bash(TESTS),
+    "expect": "All 10 tests pass. `BookshelfBuilder.kt` has `private var books: List<String>? = null`. The first line of `Bookshelf.kt` is `package movemate`. The bench removed the spaces at the start of each line."}},
+  {"h": "Four checks, and only two find the bug", "body": S1, "figure": FIG1,
+   "try": {"title": "Find the lost question mark", "minutes": 5,
+    "steps": [f"Run `{run('WeakTestsDemoKt')}`.",
+              f"Run the javac twin: `{run('WeakTestsDemoJava')}`. Its bug is the same: it does not see `@Nullable`.",
+              "In `WeakTestsDemo.kt`, change `copy(nullable = false)` to `copy()`. Write what the four checks will say, and run it again.",
+              "Change it back."],
+    "code": demo("WeakTestsDemo"),
+    "expect": "With the bug, checks 1 and 2 pass, and checks 3 and 4 fail. In Kotlin the difference is at line 18, and in Java at line 8. With `copy()`, check 3 says `Matches`, and all four are good."}},
+  {"h": "A golden file finds each change", "body": S2, "figure": FIG2,
+   "try": {"title": "One space too many", "minutes": 5,
+    "steps": ["In `labs/ksp/src/test/resources/workbench/ksp/l08/golden/LampBuilder.kt.golden`, add one space before the `=` in `this.bulbs = bulbs`.",
+              "Run the first command of the box, and read the failure.",
+              "Run the second command. It writes the two golden files again, and two tests fail one time.",
+              "Run the first command again."],
+    "code": bash(TESTS, "UPDATE_GOLDEN=true " + TESTS),
+    "expect": "The first run fails with `LampBuilder.kt.golden line 16:`, and then the two texts. The second run fails with `Wrote the golden file ...` in two tests. In the last run, all 10 tests pass, and the file is as it was."}},
+  {"h": "Check an error by its file and line", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Diagnostic (Java SE 25 API)", "url": DIAG, "kind": "docs"}],
+   "try": {"title": "Three builds that fail", "minutes": 5,
+    "steps": ["Run the demo of the box. Find the three exit codes.",
+              f"Run `{run('WeakTestsDemoJava')}`, and look at the last line. Compare the line number with the one of KSP.",
+              "In `ErrorLinesDemo.kt`, add an empty line below `package movemate` in `Shape.kt`. Run the demo again, and then remove the line."],
+    "code": {"lang": "kotlin", "title": "ErrorLinesDemo.kt", "src": read(f"{DK}/ErrorLinesDemo.kt"), "run": run("ErrorLinesDemoKt"), "file": f"{DK}/ErrorLinesDemo.kt",
+             "alt": {"lang": "java", "title": "WeakTestsDemoJava.java (javac)", "src": read(JW), "run": run("WeakTestsDemoJava"), "file": JW}},
+    "expect": "The exit codes are `COMPILATION_ERROR`, `COMPILATION_ERROR` and `INTERNAL_ERROR`. The third one has the message `the processor has a bug` and no file. KSP and javac report line 6. With one more line in the source, KSP reports line 7."}},
+  {"h": "Some bugs show only in a real build", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Testing build logic with TestKit (Gradle)", "url": KIT, "kind": "docs"}],
+   "try": {"title": "Break the services file", "minutes": 5,
+    "steps": ["Open `labs/ksp/src/solution/resources/workbench/ksp/l08/SymbolProcessorProvider`. Change `BuilderProcessorProvider` to `BuilderProvider`.",
+              "Run the first command of the box, and then the second one.",
+              "Change the name back, and run the second command again."],
+    "code": bash(TESTS, KSP),
+    "expect": "All 10 tests pass with the wrong name. The real build fails with `Provider workbench.ksp.l08.BuilderProvider not found`. With the correct name, the build is green. The lab puts this file into the jar of the processor as `META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider`."}},
+  {"h": "When a test fails, read the generated file first", "body": S5,
+   "no_figure": "The part is a short list of three steps in order, and each step is one action. The list is in the text.",
+   "refs": [{"title": "KSP2 introduction (KSP, GitHub)", "url": KSP2, "kind": "docs"}],
+   "try": {"title": "See what KSP loads", "minutes": 4,
+    "steps": ["Run the first command of the box, and find the line that starts with `i: [ksp]`.",
+              "Run the second command, and look for the same line.",
+              "Open `labs/ksp/app/build/generated/ksp/l08/kotlin/workbench/ksp/app/l08/LampBuilder.kt`. Compare it with the golden file."],
+    "code": bash(KSP + " --rerun --info", KSP + " --rerun"),
+    "expect": "With `--info`, there is the line `i: [ksp] loaded provider(s): [workbench.ksp.l08.InventoryProcessorProvider, workbench.ksp.l08.BuilderProcessorProvider]`. Without the flag, it is not there. The two builders are different in one line, the package."}}
  ],
+ "analogy": "Before the move, a careful family packs one small room as a test. They take a lamp and a bookshelf, and the helper writes his cards. Then they look at the result.\n\nThe first two checks are quick: the helper finished, and there is a card with the word lamp. The golden file is a correct card from an earlier test, and they compare each letter. The last check is different: they use the card to unpack the lamp. Only then do they see that the card has no place for a lamp with no shade.\n\nThe picture breaks in one place. This test room is empty again after each test. The real house is not: on the second day, old cards are still there. So a mistake with old cards never shows in the test room.",
+ "in_your_world": "Do you use a generated client, a mapper or a database class at work? One small test that calls it with `null` and with an empty list finds more than a test that reads its text.\n\nGolden files are useful for other outputs too: SQL, JSON, HTML, the text of an email. Some teams call them snapshots or approved files. The rule is the same: read the difference before you accept it, and do not let a build server write them.\n\nFor a Gradle plugin or a processor that other teams use, keep a small sample project in your repository. Build it in each run of your build server. It finds a wrong services file on the same day.",
+ "mistake": "The usual mistake is a test with only the exit code and one `contains`. It is fast to write, it is green, and the report of the tests looks good. Then the first user with a special value finds the bug.\n\nLook for each test of your processor that does not call the generated code. Add one call with a difficult value. If you cannot find such a value, use `null` for each type with a question mark.",
  "compare": {
-  "title": "One error test: compile-testing for a javac processor, the bench for a KSP processor",
-  "java": {"title": "BuilderProcessorTest.java", "src": "// Closest Java equivalent: Google's compile-testing with Truth\nimport static com.google.testing.compile.CompilationSubject.assertThat;\nimport static com.google.testing.compile.Compiler.javac;\n\nclass BuilderProcessorTest {\n    @Test\n    void reportsAnInterfaceOnItsOwnLine() {\n        JavaFileObject bad = JavaFileObjects.forSourceString(\"movemate.Shape\", \"\"\"\n                package movemate;\n\n                import movemate.annotations.Builder;\n\n                @Builder\n                interface Shape {}\n                \"\"\");\n\n        Compilation compilation = javac().withProcessors(new BuilderProcessor()).compile(bad);\n\n        assertThat(compilation).failed();                                         // 1. the outcome\n        assertThat(compilation)\n                .hadErrorContaining(\"@Builder goes on a class, but Shape is an interface\")  // 3. the text\n                .inFile(bad)\n                .onLine(6);                                                         //    and the line\n        // 2 and 4: generatedSourceFile(...) for the text; calling the code is not among its checks\n    }\n}"},
-  "kotlin": {"title": "BuilderProcessorTest.kt", "src": "class BuilderProcessorTest {\n    private val bench = ProcessorBench(KctforkCompiler)\n\n    @Test\n    fun `reports an interface on its own line`() {\n        val run = bench.run(\n            Source(\n                \"Shape.kt\",\n                \"\"\"\n                package movemate\n\n                import workbench.ksp.annotations.Builder\n\n                @Builder\n                interface Shape\n                \"\"\",\n            ),\n            processors = listOf(BuilderProcessorProvider()),\n        )\n\n        assertThat(run.exitCode).isEqualTo(\"COMPILATION_ERROR\")                    // 1. the outcome\n        assertThat(run.errors)                                                       // 3. text and line\n            .contains(Message('e', \"Shape.kt\", 6, \"@Builder goes on a class, but Shape is an interface\"))\n        assertThat(run.generated).isEmpty()                                          // 2. nothing written\n    }\n}"},
-  "note": "The two tests have the same shape: source in a string, the processor passed directly, then the outcome, the text and the line. compile-testing came first and kctfork follows its spirit. The differences are in the details. compile-testing works through Truth subjects (`failed()`, `hadErrorContaining(...).inFile(...).onLine(...)`), while the bench parses messages into plain `Message` values that any assertion library can compare. Both report the declaration's line, 6 here, not the annotation's. And the kctfork result carries a class loader, so a Kotlin test can call the generated code in the same test, the fourth check; compile-testing's documented checks stop at the compile."
+  "title": "One test of an error, with javac and with the bench",
+  "java": {"title": "The same test with javac (only the JDK)", "src": 'Run bad = compile("Shape.java", """\n        package movemate;\n\n        import workbench.ksp.annotations.Builder;\n\n        @Builder\n        interface Shape {}\n        """, false);\n\n// check 1: the result\nassertFalse(bad.ok());\n// check 3: the text and the line\nvar error = bad.messages().getFirst();\nassertEquals(6, error.getLineNumber());\nassertEquals("@Builder goes on a record, but Shape is not one", error.getMessage(null));'},
+  "kotlin": {"title": "ProcessorBenchTest.kt (the bench)", "src": 'val run = bench.run(\n    Source(\n        "Shape.kt",\n        """\n        package movemate\n\n        import workbench.ksp.annotations.Builder\n\n        @Builder\n        interface Shape\n        """,\n    ),\n    processors = listOf(BuilderProcessorProvider()),\n)\n\n// check 1: the result\nassertThat(run.exitCode).isEqualTo("COMPILATION_ERROR")\n// check 3: the text and the line\nassertThat(run.errors)\n    .contains(Message(\'e\', "Shape.kt", 6, "@Builder goes on a class, but Shape is an interface"))\nassertThat(run.generated).isEmpty()'},
+  "note": "The two tests have the same form: source code as text, the processor given directly, and then the checks.\n\n- javac gives each message as an object with a line number. The Kotlin compiler gives text, so the bench must cut it.\n- Each of them reports the line of the declaration, and not the line of the annotation.\n- The bench also checks that no file was written. A refused class must not leave half of its code."
  },
  "worked": {
-  "title": "Turn a bug report into a test that fails first",
+  "title": "From a bug report to a test",
   "steps": [
-   {"say": "The report: \"The builder breaks for my class with a private constructor: the build fails, but the message points at line 1.\" Before touching the processor, reproduce it on the bench, with the class on a line you can count.",
+   {"say": "A user writes: \"My class has a private constructor. The build fails, but the message does not say where.\" Do not open the processor yet. Before you read on, say which of the four checks you need.", "code": "", "lang": ""},
+   {"say": "You need the messages. Make the smallest source with the bug, and count the line of the class from `package`. Here it is line 6.",
     "code": "val safe = Source(\n    \"Safe.kt\",\n    \"\"\"\n    package movemate\n\n    import workbench.ksp.annotations.Builder\n\n    @Builder\n    class Safe private constructor(val code: String)\n    \"\"\",\n)\nval run = bench.run(safe, processors = listOf(BuilderProcessorProvider()))", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "JavaFileObject safe = JavaFileObjects.forSourceString(\"movemate.Safe\", \"\"\"\n        package movemate;\n\n        import movemate.annotations.Builder;\n\n        @Builder\n        public class Safe { private Safe(String code) {} }\n        \"\"\");\nCompilation compilation = javac().withProcessors(new BuilderProcessor()).compile(safe);"},
-   {"say": "Write the assertion the user wanted: the error, its text, and line 6, the line of `class Safe`. Run it and watch it fail with the processor as it is. A test that has never failed hasn't proved anything yet.",
-    "code": "assertThat(run.exitCode).isEqualTo(\"COMPILATION_ERROR\")\nassertThat(run.errors).contains(\n    Message('e', \"Safe.kt\", 6, \"SafeBuilder can't call Safe's private constructor. Make the constructor public or internal.\"),\n)", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "assertThat(compilation).failed();\nassertThat(compilation)\n        .hadErrorContaining(\"SafeBuilder can't call Safe's private constructor\")\n        .inFile(safe)\n        .onLine(6);"},
-   {"say": "Fix the processor: the error must be logged on the class symbol, `logger.error(message, symbol)`, not without a node and not on a file. The javac twin passes the element to `printMessage`.",
-    "code": "if (constructor.isPrivate()) {\n    logger.error(\"${name}Builder can't call $name's private constructor. Make the constructor public or internal.\", symbol)\n    return null\n}", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "if (constructor.getModifiers().contains(Modifier.PRIVATE)) {\n    messager.printMessage(Diagnostic.Kind.ERROR,\n            name + \"Builder can't call \" + name + \"'s private constructor. Make the constructor public or internal.\",\n            type);\n    return;\n}"},
-   {"say": "Run the test until it passes, and keep it. The bug can't come back without a red test, and the next reader of the suite learns what a private constructor should produce, on which line.", "code": "", "lang": ""}
+    "alt_lang": "java", "alt_code": "Run run = compile(\"Safe.java\", \"\"\"\n        package movemate;\n\n        import workbench.ksp.annotations.Builder;\n\n        @Builder\n        class Safe { private Safe(String code) {} }\n        \"\"\", false);"},
+   {"say": "Write the check that the user wants: the text, the file and the line. Run it, and see it fail. Now you know that the test finds this bug.",
+    "code": "assertThat(run.errors).contains(\n    Message('e', \"Safe.kt\", 6, \"SafeBuilder can't call Safe's private constructor. Make the constructor public or internal.\"),\n)", "lang": "kotlin",
+    "alt_lang": "java", "alt_code": "assertEquals(6, run.messages().getFirst().getLineNumber());"},
+   {"say": "Repair the processor. The error had no symbol, so it had no place. Give the class to the logger.",
+    "code": "logger.error(text)           // before: no file and no line\nlogger.error(text, symbol)   // after: Safe.kt:6", "lang": "kotlin",
+    "alt_lang": "java", "alt_code": "messager.printMessage(Diagnostic.Kind.ERROR, text);            // before\nmessager.printMessage(Diagnostic.Kind.ERROR, text, element);   // after"},
+   {"say": "Run the test until it passes, and keep it. The lab has this test: one file with three bad classes, with errors on lines 6, 9 and 12.", "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "A reusable test bench for processors, with golden files",
+  "title": "Write a test bench for processors",
   "minutes": 15,
-  "files": [f"{lab}/main/kotlin/workbench/ksp/l08/ProcessorBench.kt", f"{lab}/main/kotlin/workbench/ksp/l08/GivenProcessors.kt", f"{lab}/test/kotlin/workbench/ksp/l08/BuilderProcessorTest.kt", f"{lab}/test/resources/workbench/ksp/l08/golden/LampBuilder.kt.golden"],
+  "files": ["labs/ksp/src/main/kotlin/workbench/ksp/l08/ProcessorBench.kt", "labs/ksp/src/test/kotlin/workbench/ksp/l08/ProcessorBenchTest.kt", "labs/ksp/src/test/kotlin/workbench/ksp/l08/BuilderProcessorTest.kt"],
   "run": "./gradlew :ksp:test --tests 'workbench.ksp.l08.*'",
   "steps": [
-   "Read `GivenProcessors.kt`: small copies of lesson 2's card processor and lessons 4 and 5's builder processor, given, so this lesson stands on its own. They are a little shorter than the originals: the setters use `apply`, and the messages are worded more briefly, so expect `@Builder goes on a class` where lesson 5 said `@Builder needs a class to build`. You won't change them; you'll test them.",
-   "Read `ProcessorBench.kt`. Given: `Source`, the `InMemoryCompiler` interface, `Compiled`, `Message`, `newInstance`, the three `Regex` values and `GoldenResult`. Five functions are yours. Then read `KctforkCompiler.kt` in `src/test`: the compiler the tests plug in.",
-   "Run the tests: all ten fail with `NotImplementedError`. This lab is the fifth move, Prove. Each check you build proves one of the other four moves: the messages prove Check, the generated text proves Read and Write, a call into the code proves Write from end to end, and the exit code proves the processor finished.",
-   "Write `run` (trim each source, compile, wrap) and `generated` (walk the folder; paths with `/`). Then `parseMessage`: try the three `Regex` values in order, and keep only the file name of a path.",
-   "Write `call`, modelled on `newInstance`: find the method by name and parameter count. A `String` target is a class name: call a static method with no receiver, or a Kotlin `object`'s method on its `INSTANCE` field.",
-   "Write `checkGolden`: write the file when it's missing or `update` is true, and otherwise report the first line that differs, counting from 1.",
-   "Prove: run until all ten tests pass. Then change one character in `LampBuilder.kt.golden`, run the tests and read the failure, and put it back with `UPDATE_GOLDEN=true ./gradlew :ksp:test --tests 'workbench.ksp.l08.*'`. That run fails once with `Wrote the golden file ...`; the next run passes.",
-   "From memory: close the files and write, on paper, one test for the card processor with all four checks. Then compare it with the drill's answer."
+   "Run the tests from the `labs` folder. All 10 fail. The two processors in `GivenProcessors.kt` are ready, and you do not change them.",
+   "Write `run` and `generated` in `ProcessorBench.kt`. No test passes yet, because each one also needs a function of the next steps.",
+   "Write `parseMessage` with the three `Regex` values, in their order. Then 5 tests pass.",
+   "Write `call`. It finds a function by its name and the number of its parameters. Then 6 tests pass.",
+   "Write `checkGolden`. Run the tests until all 10 pass. Then run `./gradlew -q :ksp:demo -Pmain=workbench.ksp.l08.demo.WeakTestsDemoKt -Pmine=l08 --offline` with your bench."
   ],
   "hints": [
-   "`Source.copy(text = text.trimIndent())` keeps the file name. The `Compiled` from the compiler goes straight into `BenchRun(...)`.",
-   "`compiled.generatedDir.walk().filter { it.isFile }`, then `relativeTo(generatedDir).invariantSeparatorsPath` gives `movemate/LampBuilder.kt` on every system.",
-   "`Regex.matchEntire(line)?.destructured` gives the groups. In the KSP pattern the location group is optional, so an empty path means no file and no line.",
-   "`Modifier.isStatic(method.modifiers)` tells a top-level function from an object's method. Wrap the call in `unwrapped { ... }`, so a test sees the generated code's own exception.",
-   "`String.lines()` keeps a last empty line after a final newline, so a missing last line compares `\"line two\"` with `\"\"`. `getOrNull` handles files of different lengths."
+   "`Source.copy(text = text.trimIndent())` keeps the name of the file. `invariantSeparatorsPath` gives paths with `/` on each system.",
+   "`regex.matchEntire(line)?.destructured` gives the groups. In the pattern for KSP, the place is optional, so an empty path means no file.",
+   "In `call`, a text is the name of a class. If the method is static, the receiver is `null`. If not, it is the field `INSTANCE` of the object."
   ],
-  "done_when": "All ten tests in `ProcessorBenchTest` and `BuilderProcessorTest` pass, and a one-character change to a golden file fails with its line number."
+  "done_when": "All 10 tests pass, and the demo with `-Pmine=l08` finds the lost question mark with your `checkGolden` and your `call`."
  },
  "drill": {
-  "title": "Write the four checks from memory",
+  "title": "Four checks from memory",
   "minutes": 5,
-  "prompt": "Close this page. Using the bench, write one test for the card processor on `@Inventory data class Lamp(val name: String, val bulbs: Int, val shade: String?)`: check the exit code, check the generated `movemate/LampInventoryCard.kt` against a golden file, check that there are no messages, and call the card on a lamp with no shade. Then write the compile-testing version of the first three checks for a javac card processor.",
-  "answer": {"lang": "kotlin", "src": "@Test\nfun `the card for a lamp with no shade`() {\n    val run = bench.run(lamp, processors = listOf(InventoryProcessorProvider()))\n\n    assertThat(run.exitCode).isEqualTo(\"OK\")                                     // 1. exit code\n    assertMatchesGolden(run.generated(\"movemate/LampInventoryCard.kt\"),         // 2. generated text\n        goldenDir.resolve(\"LampInventoryCard.kt.golden\"))\n    assertThat(run.messages).isEmpty()                                           // 3. messages\n    val lampWithNoShade = run.newInstance(\"movemate.Lamp\", \"desk lamp\", 1, null) // 4. call the code\n    assertThat(run.call(\"movemate.LampInventoryCardKt\", \"inventoryCard\", lampWithNoShade))\n        .isEqualTo(\"Lamp: name=desk lamp, bulbs=1, shade=null\")\n}",
-             "alt": {"lang": "java", "title": "CardProcessorTest.java", "src": "// Closest Java equivalent: compile-testing with Truth\n@Test\nvoid theCardForALamp() {\n    Compilation compilation = javac().withProcessors(new CardProcessor()).compile(lamp);\n\n    assertThat(compilation).succeededWithoutWarnings();                 // 1 and 3\n    assertThat(compilation).generatedSourceFile(\"movemate.LampInventoryCard\")\n            .hasSourceEquivalentTo(JavaFileObjects.forResource(\"golden/LampInventoryCard.java\"));  // 2\n    // 4: call the card from a test in a module whose build runs the processor\n}"}}
+  "prompt": "Close this page. The card processor writes `LampInventoryCard.kt` for `@Inventory data class Lamp(val name: String, val bulbs: Int, val shade: String?)`. Write one test with the four checks. For the call, use a lamp with no shade. Then write the call with Java reflection.",
+  "answer": {"lang": "kotlin",
+   "src": "val run = bench.run(lamp, processors = listOf(InventoryProcessorProvider()))\n\nassertThat(run.exitCode).isEqualTo(\"OK\")                                // 1. exit code\nassertMatchesGolden(run.generated(\"movemate/LampInventoryCard.kt\"),    // 2. text\n    goldenDir.resolve(\"LampInventoryCard.kt.golden\"))\nassertThat(run.messages).isEmpty()                                      // 3. messages\nval lampNoShade = run.newInstance(\"movemate.Lamp\", \"desk lamp\", 1, null)\nassertThat(run.call(\"movemate.LampInventoryCardKt\", \"inventoryCard\", lampNoShade))  // 4. call\n    .isEqualTo(\"Lamp: name=desk lamp, bulbs=1, shade=null\")",
+   "alt": {"lang": "java", "src": "Class<?> lamp = loader.loadClass(\"movemate.Lamp\");\nObject lampNoShade = lamp.getConstructor(String.class, int.class, String.class)\n        .newInstance(\"desk lamp\", 1, null);\nObject card = loader.loadClass(\"movemate.LampInventoryCardKt\")\n        .getMethod(\"inventoryCard\", lamp).invoke(null, lampNoShade);\nassertEquals(\"Lamp: name=desk lamp, bulbs=1, shade=null\", card);"}}
  },
  "recap": [
-  "A processor test compiles a few lines in memory: kctfork runs KSP2 and the Kotlin compiler in the test's JVM, as compile-testing runs javac. The processor is passed directly, so the services file plays no part.",
-  "The four checks are the exit code, the generated text, the messages by file and line, and a call into the generated code through the result's class loader. The first two alone passed a builder that had lost a question mark.",
-  "A golden file stores the expected output and reports the first differing line. Write a missing one and review it once, rewrite on purpose with `UPDATE_GOLDEN=true`, and pair it with a call into the code, because formatting changes fail it too.",
-  "Error tests pin the text and the line: KSP and javac report the declaration's line, counted from the `package` line once the indent is trimmed. Never compare paths; they point into a temporary folder.",
-  "The limit: an in-memory test runs a fresh, clean build every time, so it can't see wrong Dependencies, a broken services file or untracked options. Those need a real build, by hand in the playground or with Gradle TestKit."
+  "kctfork runs KSP, your processor and the Kotlin compiler in the JVM of the test, on source code as text.",
+  "The exit code and a `contains` pass with a broken builder. The golden file and a call with `null` find the bug.",
+  "A golden file finds each change, also one space. The call tells you if the change is important.",
+  "For an error, check the exit code, the text, the file and the line. The line is the line of the declaration.",
+  "A test in memory does not see the services file, the options of Gradle and an incremental build.",
+  "When a test fails, read the generated file first, then use `logger.warn`, and then a debugger."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "A builder test checks `exitCode == OK` and that the generated text contains `fun build()`. Which bug can it catch?",
-   "options": ["A builder whose `shade` setter takes `String` instead of `String?`", "A processor that throws while it reads the class", "A builder that sets the wrong property in `build()`", "A missing services file"],
-   "answer": 1, "why": "A processor that throws ends the compile with `INTERNAL_ERROR`, so the exit-code check fails. The wrong nullability and the wrong property both compile and contain `fun build()`: only a golden file or a call into the code catches them. Tests pass the provider directly, so no in-memory test sees the services file."},
-  {"q": "After a KotlinPoet upgrade, every golden-file test fails. Each diff is one moved line break, and all the call-the-code tests pass. What do you do?",
-   "options": ["Delete the golden files: they are too brittle to keep", "Pin KotlinPoet to the old version for good", "Read the diffs, confirm only formatting changed, and rewrite the files with `UPDATE_GOLDEN=true`", "Change the processor until the old text comes back"],
-   "answer": 2, "why": "Golden files fail on any change, which is their job; the behavioural tests tell you whether it matters. Here nothing a user would notice changed, so review the diff once and accept it on purpose. Deleting them throws away the check that caught the lost question mark."},
-  {"q": "In a kctfork test, `@Builder` is on line 5 and `interface Shape` on line 6, counted from the `package` line. The processor logs `logger.error(message, symbol)`. Which line does the message carry?",
-   "options": ["5, the line of the annotation", "6, the line of the declaration", "1, the start of the file", "No line: kctfork removes locations"],
-   "answer": 1, "why": "KSP reports a declaration's own line, and javac does the same, which is why compile-testing's `onLine(6)` would match. kctfork keeps the location; only the folder is temporary, so a test compares the file name and line, not the path."},
-  {"q": "From lesson 7: a master list is written with `Dependencies(aggregating = false, *files)`. Can a kctfork test catch that it shrinks when a new file is added?",
-   "options": ["Yes, with `kspIncremental = true` and two compiles", "Yes, if the test compiles the new file in a second `SourceFile`", "No: every kctfork compile deletes its caches and runs a clean build, which writes a correct list", "No, because kctfork ignores Dependencies, though a second compile would show it"],
-   "answer": 2, "why": "kctfork wipes its KSP caches and outputs on every compile and passes no changed-file sets, so each compile is a clean build, and a clean build lists every class. The mistake appears only on an incremental build: in the playground with `ksp.incremental.log=true`, or in a Gradle TestKit test.",
+  {"q": "A test checks that the exit code is OK and that the text contains `fun build()`. Which bug does it find?",
+   "options": ["The setter of `shade` has the type `String` and not `String?`", "The processor throws an exception", "`build()` puts the name into the wrong property", "The name in the services file is wrong"], "answer": 1,
+   "why": "An exception in the processor gives `INTERNAL_ERROR`. The two wrong builders compile, and they contain `fun build()`. The test gives the provider directly, so it does not read the services file."},
+  {"q": "After an update of KotlinPoet, all golden files fail. The only difference is a new line at one place. The tests that call the code pass. What do you do?",
+   "options": ["Delete the golden files", "Stay on the old version", "Read the differences, and write the files again with `UPDATE_GOLDEN=true`", "Change the processor until the old text comes back"], "answer": 2,
+   "why": "A golden file fails for each change, and this is its job. The calls show that the change is not important. So you read it one time and accept it. Without golden files, you lose a check that found the lost question mark."},
+  {"q": "In a test, `@Builder` is on line 5 and `interface Shape` on line 6. The processor calls `logger.error(text, symbol)`. Which line is in the message?",
+   "options": ["6, the line of the declaration", "5, the line of the annotation", "1, the start of the file", "None, because the file is in memory"], "answer": 0,
+   "why": "KSP gave `Shape.kt:6`, and javac gave line 6 too. Only the folder is temporary. So a test compares the name of the file and the line, and not the full path."},
+  {"q": "A list is written with `Dependencies(aggregating = false, *files)`. Can a test in memory find this?",
+   "options": ["Yes, with two classes in the source", "Yes, with a golden file", "Yes, with the flag for the log", "No, because each test starts from zero"], "answer": 3,
+   "why": "From zero, KSP reads all files, so the list is complete. The mistake shows only in a second build after a new file. For this, use a real build: by hand, or with Gradle TestKit.",
    "from": "ksp-07"},
-  {"q": "A test calls a generated builder's `shade(null)` through reflection, and the parameter is non-null. Without the bench's unwrapping, what does the test see?",
-   "options": ["`NullPointerException`", "`InvocationTargetException`, with the `NullPointerException` as its cause", "`IllegalArgumentException` from the class loader", "Nothing: reflection skips Kotlin's null checks"],
-   "answer": 1, "why": "`Method.invoke` wraps whatever the called code throws in an `InvocationTargetException`. Kotlin's null check inside the generated `shade` throws the `NullPointerException`. The bench rethrows the cause, so a test can assert on the real exception, as `WeakTestsDemo` prints it."}
+  {"q": "Your processor runs in the real build, and it does not write a file. You add `logger.info(\"here\")`, and you see nothing. What is the most probable cause?",
+   "options": ["The processor is not in the build", "Gradle shows `info` only with `--info`", "The logger works only in tests", "KSP stopped before your processor"], "answer": 1,
+   "why": "Gradle hides messages of the level `info` in a usual build. Use `logger.warn`, or the flag `--info`. With the flag, KSP also writes the names of the providers that it loaded, so you can check the first answer too."}
  ],
  "flashcards": [
-  {"front": "What does kctfork do in a processor test?", "back": "It runs KSP2 and the Kotlin compiler in the test's JVM on source code in strings, and returns the exit code, the messages, the generated files and a class loader."},
-  {"front": "What are the four checks a processor test makes?", "back": "The exit code, the generated text (often a golden file), the messages by file and line, and a call into the generated code."},
-  {"front": "What do `COMPILATION_ERROR` and `INTERNAL_ERROR` mean in a kctfork result?", "back": "`COMPILATION_ERROR`: a processor called `logger.error`, or the code didn't compile. `INTERNAL_ERROR`: a processor threw."},
-  {"front": "What is a golden file?", "back": "A stored copy of the expected output, compared with the real output on every run, with a way to rewrite it on purpose after you've read the diff."},
-  {"front": "Why must a test call the generated code and not only read it?", "back": "Code can compile and look right and still be wrong: a builder that lost a `?` compiles, and only `shade(null)` shows the bug."},
-  {"front": "What can't an in-memory processor test see?", "back": "Anything in the build: incremental behaviour and wrong Dependencies, the services file, how options are wired, multiplatform tasks. Use a real build or Gradle TestKit."},
-  {"front": "What's the javac twin of asserting an error's line in kctfork?", "back": "compile-testing: `assertThat(compilation).hadErrorContaining(\"...\").inFile(file).onLine(6)`."}
+  {"front": "What are the four checks for a processor?", "back": "The exit code, the generated text, the messages, and a call of the generated code."},
+  {"front": "Which two checks pass with a builder that lost a `?`?", "back": "The exit code, and a `contains` with the name of the class."},
+  {"front": "What is a golden file?", "back": "A correct copy of an output in your project. Each test compares the new output with it."},
+  {"front": "How do you accept a change in a golden file?", "back": "Run the tests with `UPDATE_GOLDEN=true`, read the difference, and keep it if it is what you wanted."},
+  {"front": "What do `COMPILATION_ERROR` and `INTERNAL_ERROR` tell you?", "back": "The first: the code does not compile, or a processor called `logger.error`. The second: a processor threw an exception."},
+  {"front": "What does a test in memory not see?", "back": "The services file, the options in Gradle, and incremental builds."},
+  {"front": "Which line does an error on a class have?", "back": "The line of the declaration, and not of the annotation. KSP and javac do the same."}
  ],
  "terms": [
-  {"term": "Test harness", "plain": "Reusable code around tests that sets up, runs and collects, so each test states only what's special about it."},
-  {"term": "kctfork", "plain": "A library that runs KSP2 and the Kotlin compiler inside a test, on source code held in strings."},
-  {"term": "compile-testing", "plain": "Google's library that runs javac with your annotation processors inside a test, and checks the result."},
-  {"term": "Class loader", "plain": "The JVM object that finds compiled classes and loads them into the running program."},
-  {"term": "Golden file", "plain": "A stored copy of the expected output, compared with the real output on every test run."},
-  {"term": "Exit code", "plain": "How a compile ended: OK, a compilation error, or an internal error from a processor that threw."},
-  {"term": "Gradle TestKit", "plain": "Gradle's library for running a real build from a test, in a separate process."}
+  {"term": "kctfork", "plain": "A library that runs KSP and the Kotlin compiler in a test, on source code as text."},
+  {"term": "Test bench", "plain": "Code that does the common work of many tests, such as a compile. Each test says only what is special."},
+  {"term": "Exit code", "plain": "A word that tells you how a compile ended, such as OK or COMPILATION_ERROR."},
+  {"term": "Golden file", "plain": "A correct copy of an output. The test compares the new output with it."},
+  {"term": "Class loader", "plain": "The object of the JVM that finds compiled classes and puts them into the program."},
+  {"term": "Services file", "plain": "A text file in a jar with the name of the provider. KSP reads it to find your processor."},
+  {"term": "Gradle TestKit", "plain": "A library of Gradle that starts a real build from a test."}
  ],
  "explain_back": {
-  "prompt": "A teammate's processor tests all look like this: compile a class, assert the exit code is OK, assert the output contains the class name. They say the processor is well tested. Explain what those tests prove, what they miss, and what you would add.",
-  "answer": "Those tests prove that the processor ran without crashing on the inputs they use, and that it wrote a file with the right name in it. They miss almost every real bug, because generated code can compile and still be wrong: a builder that drops a question mark from `shade: String?` passes both checks and fails the first time someone passes `null`. I'd add the other two checks. First, call the generated code through the result's class loader, with the awkward values: a null, an empty list, a missing required field. Second, test the refusals: give the processor an interface or a private constructor, and assert the exit code, the message text and the file and line, which is the declaration's line. Golden files help too, as long as each one sits next to a call into the code, because formatting changes fail them. And I'd say plainly what in-memory tests can't see: incremental builds and the services file need a real build, in a playground or with Gradle TestKit."
+  "prompt": "A person on your team says: \"Our processor has good tests. Each one compiles a class, checks for OK, and looks for the name of the generated class.\" Explain what these tests prove, what they do not see, and what you add.",
+  "answer": "These tests prove that the processor did not crash and that it wrote a file with the correct name. They do not prove that the code is correct. A builder that loses the question mark of a type passes the two checks, and it fails for the first user with a null. I add a call of the generated code with difficult values, and a golden file that finds each change. I also add tests for classes that we refuse, with the text, the file and the line. And I add one real build, because a test in memory does not read the services file and never does an incremental build."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "The bench splits the compiler from the checks, and the same idea works inside a processor. Split it in two: one half turns KS symbols into a plain data model (the class name, the parameters and their types), the other turns that model into a `FileSpec`. The second half can then be tested with `fileSpec.toString()` and no compiler at all, in milliseconds, and the compile tests shrink to a few that check the wiring.\n\nA few kctfork details are worth knowing before you read older blog posts. Since version 0.10.0 it supports KSP2 only, and `configureKsp(useKsp2 = true)` no longer compiles: write `configureKsp { symbolProcessorProviders += ... }`. Setting providers before KSP is configured throws `IllegalStateException: KSP not configured`, which is exactly what the README's snippet does. `kspWithCompilation` does nothing on KSP2. kctfork compiles with its own Kotlin compiler, 2.4.20 in version 0.14.0, while this course builds with 2.4.21, and it was built against KSP 2.3.12, which is why the lab's build pins every KSP artifact to 2.3.14. Without that pin, any source with a property fails with a `NoSuchMethodError`.\n\nOn the Java side, compile-testing's documented examples live in its `package-info.java`, and its checks cover the outcome (`succeeded()`, `failed()`), the messages (`hadErrorContaining(...).inFile(...).onLine(...)`, also `atColumn` and `onLineContaining`) and the generated files (`generatedSourceFile(...)`, `hasSourceEquivalentTo(...)`). It passes processors to javac directly, so JDK 23's change, which stopped javac from running processors it merely finds on the class path, doesn't affect it."
+  "minutes": 5,
+  "body": "Why does the bench take the compiler as a parameter? `ProcessorBench(KctforkCompiler)` gets an object that can compile, and it does not make one. So three tests of the lab need no compiler at all. They give text to `parseMessage` and `checkGolden`, and they take milliseconds.\n\nYou can do the same inside a processor. Write one function that reads the KSP symbols and returns a simple data class: the name, the parameters, the types. Write a second function that makes a `FileSpec` from this data class. The second one needs no KSP, so you can test it with `toString()` and no compile. Then a small number of tests in memory is sufficient.\n\nThere is one trap with reflection. `Method.invoke` puts each exception of the called code into an `InvocationTargetException`. A test that waits for a `NullPointerException` then fails for the wrong reason. The bench takes the cause out, in the function `unwrapped`.\n\nOn JDK 25, the Kotlin compiler in kctfork prints some lines with `WARNING` and `sun.misc.Unsafe`. They are about the compiler and not about your processor."
  },
  "sources": [
-  {"title": "kctfork: Kotlin Compile Testing fork (GitHub)", "url": "https://github.com/ZacSweers/kotlin-compile-testing"},
-  {"title": "Google compile-testing (GitHub)", "url": "https://github.com/google/compile-testing"},
-  {"title": "Gradle TestKit (Gradle docs)", "url": "https://docs.gradle.org/current/userguide/test_kit.html"},
-  {"title": "KSP2 introduction (google/ksp docs)", "url": "https://github.com/google/ksp/blob/main/docs/ksp2.md"}
+  {"title": "kctfork: Kotlin Compile Testing (GitHub)", "url": KCT},
+  {"title": "compile-testing for javac (Google, GitHub)", "url": GCT},
+  {"title": "Testing build logic with TestKit (Gradle)", "url": KIT},
+  {"title": "KSP2 introduction (KSP, GitHub)", "url": KSP2}
  ]
 }
-out = ROOT / "content/lessons/ksp-08.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 6)

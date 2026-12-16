@@ -62,8 +62,8 @@ fun main() {
 
 private fun verdict(ok: Boolean) = if (ok) "passes" else "FAILS "
 
-/** The demo's own copy of the bench's compiler (the tests' copy lives in src/test, which demos can't see). */
-private object DemoCompiler : InMemoryCompiler {
+/** The demos' own copy of the bench's compiler (the tests' copy lives in src/test, which demos can't see). */
+internal object DemoCompiler : InMemoryCompiler {
     override fun compile(sources: List<Source>, processors: List<SymbolProcessorProvider>, options: Map<String, String>): Compiled {
         val compilation = KotlinCompilation().apply {
             workingDir = File("build/kctfork/demo/l08").apply { deleteRecursively() }
