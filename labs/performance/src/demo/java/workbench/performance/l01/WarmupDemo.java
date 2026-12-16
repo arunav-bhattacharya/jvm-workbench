@@ -4,10 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Times the same batch of 20,000 reading-time calculations 12 times in a row.
+ * Times the same batch of 20,000 reading-time calculations 400 times in a row, and prints some of the times.
  * No argument: normal tiered JVM. "int": interpreter only (-Xint). "c1": stop at C1 (-XX:TieredStopAtLevel=1).
  */
 public class WarmupDemo {
+    static final int[] SHOW = {1, 2, 3, 4, 5, 6, 8, 12, 25, 50, 100, 200, 400};   // the batches that we print
     static final long[] WORDS = new long[20_000];   // the word counts of 20,000 documents
 
     // seconds to read a document at 238 words a minute, rounded up
@@ -28,12 +29,13 @@ public class WarmupDemo {
 
         for (int i = 0; i < WORDS.length; i++) WORDS[i] = 50 + (i * 7919L) % 25_000;
         long check = 0;
-        for (int round = 1; round <= 12; round++) {
+        long[] micros = new long[401];
+        for (int round = 1; round <= 400; round++) {
             long t0 = System.nanoTime();
             check += batch();
-            long micros = (System.nanoTime() - t0) / 1_000;
-            System.out.printf("batch %2d: %,6d us%n", round, micros);
+            micros[round] = (System.nanoTime() - t0) / 1_000;
         }
+        for (int round : SHOW) System.out.printf("batch %3d: %,6d us%n", round, micros[round]);   // after the work
         System.out.println("(checksum " + check + ")");   // use the result, so the JIT can't drop the work
     }
 

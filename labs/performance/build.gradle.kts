@@ -11,3 +11,7 @@ dependencies {
     "testImplementation"("org.openjdk.jol:jol-core:${versions["jol"]}")
     "demoImplementation"("org.openjdk.jol:jol-core:${versions["jol"]}")
 }
+
+// JOL 0.17 can attach a debugger to its own process, and then that process stays stopped. Lesson 4 does not need it.
+tasks.withType<Test>().configureEach { systemProperty("jol.skipHotspotSAAttach", "true") }
+tasks.withType<JavaExec>().configureEach { systemProperty("jol.skipHotspotSAAttach", "true") }

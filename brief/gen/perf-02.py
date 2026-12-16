@@ -1,201 +1,248 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/performance/src"
-P = "java/workbench/performance/l02"
-K = "kotlin/workbench/performance/l02"
+"""Lesson perf-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/perf-02.py
+
+Each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5, Kotlin 2.4.21; the decisions of C2 also with OpenJDK 21.0.13). The runs, the sources and the
+choice of each figure are in brief/retrofit/perf-02.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, sequence, tw
+
+UNIT = "l02"
+SRC = "labs/performance/src"
+P = f"java/workbench/performance/{UNIT}"
+K = f"kotlin/workbench/performance/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-DEMO = "./gradlew :performance:demo -Pmain=workbench.performance.l02."
-
-def demo(name):
-    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": DEMO + name, "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": DEMO + name + "Kt", "file": f"{lab}/demo/{K}/{name}.kt"}}
-
+run = lambda cls, args="": f"./gradlew -q :performance:demo -Pmain=workbench.performance.{UNIT}.{cls}{' -Pargs=' + args if args else ''} --offline"
+def demo(name, args=""):
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name, args), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt", args), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last): return cut(f"demo/{P}/{name}.java", first, last)
+def kt(name, first, last): return cut(f"demo/{K}/{name}.kt", first, last)
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 6 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
 
-FIG = """<svg viewBox="0 0 680 250" role="img" aria-label="Cycle: the interpreter hands busy code to C1 with profiling, then to C2 with type checks. When a check fails, an uncommon trap deoptimizes the call, the code is made not entrant, and the method is profiled and compiled again.">
-<rect class="box" x="20" y="40" width="150" height="56" rx="8"/>
-<text class="t" x="95" y="64" text-anchor="middle">interpreter</text>
-<text class="t-s t-m" x="95" y="84" text-anchor="middle">tier 0, counts</text>
-<rect class="box" x="255" y="40" width="170" height="56" rx="8"/>
-<text class="t" x="340" y="64" text-anchor="middle">C1 + profile</text>
-<text class="t-s t-m" x="340" y="84" text-anchor="middle">tier 3, records types</text>
-<rect class="box-a" x="510" y="40" width="150" height="56" rx="8"/>
-<text class="t" x="585" y="64" text-anchor="middle">C2 code</text>
-<text class="t-s t-m" x="585" y="84" text-anchor="middle">tier 4, with checks</text>
-<line class="ln-a" x1="170" y1="68" x2="253" y2="68" marker-end="url(#arr)"/>
-<text class="t-s" x="212" y="58" text-anchor="middle">~200 calls</text>
-<line class="ln-a" x1="425" y1="68" x2="508" y2="68" marker-end="url(#arr)"/>
-<text class="t-s" x="467" y="58" text-anchor="middle">~5,000 more</text>
-<rect class="box-bad" x="510" y="170" width="150" height="56" rx="8"/>
-<text class="t" x="585" y="194" text-anchor="middle">uncommon trap</text>
-<text class="t-s t-m" x="585" y="214" text-anchor="middle">a heading arrives</text>
-<line class="ln-bad" x1="585" y1="96" x2="585" y2="168" marker-end="url(#arr)"/>
-<text class="t-s t-bad" x="594" y="137">check fails</text>
-<rect class="box-dim" x="255" y="170" width="170" height="56" rx="8"/>
-<text class="t" x="340" y="194" text-anchor="middle">made not entrant</text>
-<text class="t-s t-m" x="340" y="214" text-anchor="middle">call goes back</text>
-<line class="ln-bad" x1="510" y1="198" x2="427" y2="198" marker-end="url(#arr)"/>
-<text class="t-s" x="468" y="188" text-anchor="middle">deoptimize</text>
-<path class="ln-d" d="M255 198 L95 198 L95 98" marker-end="url(#arr)"/>
-<text class="t-s" x="175" y="218" text-anchor="middle">re-profile, recompile</text>
-</svg>"""
+HS = "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share"
+INL, CALL = HS + "/opto/bytecodeInfo.cpp", HS + "/opto/doCall.cpp"
+GLOB = HS + "/runtime/globals.hpp"
+INTR = "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/jdk/internal/vm/annotation/IntrinsicCandidate.java"
+TRAP = HS + "/runtime/deoptimization.hpp"
 
-INLINE_J = """static long requireWordCountInline(long words) {
-    if (words <= 0 || words > MAX_WORDS) {
-        throw new IllegalArgumentException(
-                String.format("word count must be between 1 and %d, got %d", MAX_WORDS, words));
-    }
-    return words;
-}"""
-INLINE_K = """fun requireWordCountInline(words: Long): Long {
-    if (words <= 0 || words > MAX_WORDS) {
-        throw IllegalArgumentException("word count must be between 1 and %d, got %d".format(MAX_WORDS, words))
-    }
-    return words
-}"""
-GUARD_J = """static long requireWordCount(long words) {
-    if (words <= 0 || words > MAX_WORDS) throw badWordCount(words);   // hot path: 21 bytes
-    return words;
-}
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Keep the rare path out of a hot method. C2 copies only small methods into their callers, and it counts each byte.
 
-static IllegalArgumentException badWordCount(long words) {           // cold path, its own method
-    return new IllegalArgumentException(
-            String.format("word count must be between 1 and %d, got %d", MAX_WORDS, words));
-}"""
-GUARD_K = """fun requireWordCount(words: Long): Long {
-    if (words <= 0 || words > MAX_WORDS) throw badWordCount(words)    // hot path: 21 bytes
-    return words
-}
+To copy a method into its caller is called inlining. C2 then compiles the two as one piece.
 
-fun badWordCount(words: Long) =                                        // cold path, its own function
-    IllegalArgumentException("word count must be between 1 and %d, got %d".format(MAX_WORDS, words))"""
+The report service checks the number of words of each document:
 
-OPENING = """Back in the kitchen, the cook knows the favourites by heart now, thanks to two habits. When a recipe says "make the sauce on page 12", the cook copies the sauce into the main recipe, so the onions for both get chopped at once. And when nearly every customer wants fries, a basket of fries waits by the stove.
+""" + pair(jv("InlineBudgetDemo", "static long check(", "return words;") + "\n}", kt("InlineBudgetDemo", "@JvmStatic fun check(", "return words") + "\n}") + """
 
-C2, the JVM's optimizing compiler, has both habits. It copies small methods into their callers, and it bets on the types that usually show up at a call. Then a customer asks for rice, the bet is lost, and the cook is back at the recipe card. Lesson 1 caught exactly that: `readingMillis` thrown away with `made not entrant: uncommon trap` when headings arrived.
+It looks small, but it has 49 bytes of bytecode in Java, and 66 in Kotlin. Most of them make the text of the error.
 
-None of this shows in your source, so it's easy to miss: a third kind of block, or a long error message, can change the speed of identical-looking code. In this lesson, we'll watch C2 copy one method and refuse another, count the types at a call, trip its bets on purpose, and meet the JDK methods it swaps for ready-made machine code. Before we start, make a guess, and keep it in mind."""
+C2 decides at each call site: the place in the caller where the call is. Two limits matter:
 
-# ---------------------------------------------------------------- section 0
-S0 = """Start with something you can see. The report service checks every document it receives, and here's one check, written the way most of us would write it the first time:
+- A hot call site can take a method of up to 325 bytes. A site is hot when at least 25% of the calls of the caller get there.
+- A call site that is not hot can take 35 bytes.
 
-""" + pair(INLINE_J, INLINE_K) + """
-
-It looks tiny. C2 disagrees: it's 49 bytes of bytecode, the instructions javac writes into the class file, and that number decides whether C2 will copy it into its callers.
-
-**Inlining** means C2 pastes the body of a called method into the caller and compiles the two as one piece. It's the cook copying the sauce recipe from page 12 into the main recipe. Skipping the call itself is the small win. The big win is that C2's other optimizations can now see both sides of the call. Escape analysis can prove that an object never leaves the method, so it needn't be put on the heap, the memory where objects live, at all. Constant folding can work out results from values known at compile time. Loop optimizations, such as unrolling (copying the loop body a few times so the loop makes fewer laps), can work on the whole loop. A method C2 doesn't inline is a wall it can't see through.
-
-C2 decides at each **call site**, one call instruction in the bytecode, using the callee's bytecode size: the `(N bytes)` from lesson 1. The rule in HotSpot's `bytecodeInfo.cpp` is short. If the call runs on at least 25% of the caller's invocations (`InlineFrequencyRatio`), the site counts as hot, and C2 inlines methods of up to 325 bytes (`FreqInlineSize`). Otherwise the limit is 35 bytes (`MaxInlineSize`). C2 also stops 15 levels deep (`MaxInlineLevel`), and it refuses a callee that is already compiled into more than 2,500 bytes of machine code (`InlineSmallCode`). These values are the same from JDK 21 to JDK 27.
-
-The budget counts every byte, even code that almost never runs. Most of the check's 49 bytes build the error message: two boxing calls, which wrap each `long` in a `Long` object, an array for the arguments, and `String.format`. Move that cold path into its own method and the hot method shrinks to 21 bytes:
-
-""" + pair(GUARD_J, GUARD_K) + """
-
-`InliningDemo` calls both versions from a method called `summarize`, each on 1 call in 8, so neither call site is hot. This is the real C2 output on JDK 25:
+`InlineBudgetDemo` puts the same check at three sites, and asks C2. On the test Mac:
 
 ```text
-@ 15   ...InliningDemo::requireWordCountInline (49 bytes)   failed to inline: too big
-@ 30   ...InliningDemo::requireWordCountSplit (21 bytes)   inline (hot)
+always           check (49 bytes)   inline (hot)
+oneInTwo         check (49 bytes)   inline (hot)
+oneInEight       check (49 bytes)   failed to inline: too big
+shortOneInEight  shortCheck (21 bytes)   inline (hot)
 ```
 
-JDK 21 prints the same decisions without the `failed to inline:` prefix. Don't read too much into `inline (hot)`, by the way. It's simply what C2 prints when it inlines and has nothing more specific to say. The JDK's own code uses this split all the time: a small check, plus a separate method that builds the exception.
+JDK 21 gives the same decisions, with fewer words. In the third line, only one call in eight gets to the check. So the limit is 35 bytes, and 49 is too much.
 
-**C2 counts the bytes of the error path too. Give the cold path its own method.**
+The last line is the repair. The code for the error has its own method:
 
-This check is a static method, so C2 always knows which code a call to it runs. Most calls in an object-oriented program aren't so simple."""
+""" + pair(jv("InlineBudgetDemo", "static long shortCheck(", "return words;") + "\n}", kt("InlineBudgetDemo", "@JvmStatic fun shortCheck(", "return words") + "\n}") + """
 
-ASIDE = {
- "title": "Is Kotlin's inline the same thing?",
- "body": "No, though the two are related. Kotlin's `inline` keyword makes kotlinc copy a function's body into each caller while it compiles your source, before the JVM ever sees it. C2's inlining happens later, at run time, and only for calls it judges small or hot enough. The two add up: bytecode that kotlinc pasted in counts against C2's budget for the method that received it. That's why the Kotlin check above is 66 bytes, because `\"...\".format(...)` is an inline function that brings an array copy and a null check with it. Use `inline` for small functions that take lambdas, where it saves an object per call, and keep big bodies out of hot methods in either language."
-}
+`badWordCount` makes the exception and returns it. The check now has 21 bytes in both languages, and fits at each site.
 
-# ---------------------------------------------------------------- section 1
-S1 = """Back to the documents. `readingMillis` from lesson 1 calls `b.millis()` on every block. That's a call through an interface, so it could go to `Paragraph`, `Heading`, `Quote` or a class nobody has written yet. C2 can only inline it if it knows which one.
+Do not read too much into the word `hot` in `inline (hot)`. C2 prints it for each normal yes, also at a rare site.
 
-The object a method is called on is the **receiver**. At tier 3, C1, the quick compiler from lesson 1, records the receiver types it sees at each call site, and C2 reads that **type profile** when it compiles. It's the cook's tally of side dishes, and C2 handles three cases:
+Next action: run the box below, and then look at the size of one check of your own with `javap -c`."""
+def budget(small):
+    def draw(s, x, y):
+        s.rect(x + 2, y + 4, 150, 132, "card sky")
+        s.text(x + 77, y + 26, "the caller", "lbl")
+        if small:
+            s.card(x + 12, y + 44, 130, 40, "shortCheck", "acc", sub="21 bytes")
+            s.line(x + 146, y + 64, x + 194, y + 64, "ln-b")
+            s.card(x + 198, y + 44, 120, 40, "badWordCount", "stone")
+        else:
+            s.card(x + 12, y + 44, 130, 40, "a call", "stone")
+            s.line(x + 146, y + 64, x + 192, y + 64, "ln", True)
+            s.card(x + 198, y + 44, 120, 40, "check", "peach", sub="49 bytes")
+    return draw
+L0 = "Two versions of one caller. In the first, the check has 49 bytes and stays outside, so the caller makes a call. In the second, the short check has 21 bytes and is inside the caller. Only the method for the error stays outside."
+A0, B0 = ("49 bytes: C2 leaves it outside", budget(False)), ("21 bytes: C2 copies it in", budget(True))
+FIG0 = figure("With the error text in its own method, the check fits into the caller",
+              "The compiled caller in two versions. The check runs in one of eight calls.",
+              compare(L0, 142, A0, B0), compare(L0, 142, A0, B0, wide=False),
+              "From `InlineBudgetDemo` on the test Mac, JDK 25.0.5. JDK 21.0.13 decided the same.")
 
-- One type seen: C2 inlines that type's method behind a cheap check, "is it a `Paragraph`?". The site is **monomorphic**, one shape. That's the basket of fries by the stove.
-- Two types: it inlines both, behind two checks (**bimorphic**). The profile keeps two types per site (`TypeProfileWidth` is 2).
-- Three or more: C2 inlines only a type that has at least 90% of the calls (`TypeProfileMajorReceiverPercent`). Otherwise the site is **megamorphic**, and C2 emits a plain virtual call, which looks the method up in the receiver's class at run time and jumps to it. Nothing gets inlined. The cook stops keeping sides ready and reads every order.
+# ------------------------------------------------------------------ part 2
+S1 = """Think of an inlined method as a method that C2 can see through. The call itself costs little. What C2 can leave out after the copy is worth more.
 
-`-XX:+PrintInlining` shows the bet. This is the real decision for the `millis()` call in lesson 1's `Hot`, on JDK 21, while only paragraphs had arrived:
+This method makes a small object, and its caller needs only two numbers of it:
+
+""" + pair(jv("AfterInlineDemo", "static Range range", "return r.high()") + "\n}", kt("AfterInlineDemo", "fun range(", "return r.high") + "\n}") + """
+
+`AfterInlineDemo` counts the bytes that each call puts on the heap. The first JVM is normal. The second one has a flag that forbids the copy of `range`:
 
 ```text
-@ 27   workbench.performance.l01.Hot$Paragraph::millis (9 bytes)   inline (hot)
- \\-> TypeProfile (1408440/1408440 counts) = workbench/performance/l01/Hot$Paragraph
+range() inlined            0.0 bytes a call
+range() not inlined       32.0 bytes a call
 ```
 
-Every one of 1,408,440 calls went to a `Paragraph`, so C2 copied `Paragraph::millis` into the loop.
+It is the same source code and the same result. In the first JVM, C2 saw both methods as one piece. It saw that the object never leaves `spread`. So it made no object, and kept the two numbers in registers.
 
-What happened after the headings and quotes arrived surprised me. The recompiled `readingMillis` still inlined `Paragraph`, with `TypeProfile (1463420/1572265 counts)`: 93% paragraphs. The profile is a running tally since the program started, and 20,000 trips through an article of paragraphs had piled up a lot of marks. On JDK 25, the run's last compile did switch to `failed to inline: virtual call`. The tally remembers the past, and what it says when C2 reads it decides the code.
+The name of this check is escape analysis: does an object get out of the code that C2 sees? C2 can answer only when the methods are copied in. A method that it does not copy is a wall.
 
-To watch the number of types on its own, `MegamorphicBench` feeds one call site with 1, 2 or 3 kinds of block, in documents of 1,024 blocks. It's a JMH benchmark (lesson 3 explains JMH), and each case runs in a fresh JVM, so each starts with an empty tally. Two runs on the busy course machine, in nanoseconds per document:
+Other work needs the copy too. C2 can calculate with a constant that the caller passes. It can take a check out of a loop when the value never changes. For all of that, it must see the two sides of the call.
+
+There is a limit on the other side. C2 stops after 15 methods inside each other, and it does not copy a method whose machine code is already large. So "make all methods tiny" is not the goal. Write clear methods, and look at the few that a profile shows.
+
+Next action: run the box below, and find the line where the object is gone."""
+def heap(inl):
+    def draw(s, x, y):
+        if inl:
+            s.rect(x + 2, y + 4, 176, 100, "card sky")
+            s.text(x + 90, y + 26, "spread()", "lbl")
+            s.card(x + 14, y + 42, 152, 46, "range()", "mint", sub="two numbers")
+        else:
+            s.card(x + 2, y + 4, 176, 36, "spread()", "sky")
+            s.line(x + 90, y + 44, x + 90, y + 63, "ln", True)
+            s.card(x + 2, y + 68, 176, 36, "range()", "mint")
+        s.rect(x + 216, y + 4, 102, 100, "card butter")
+        s.text(x + 267, y + 26, "heap", "lbl")
+        if not inl:
+            s.line(x + 182, y + 81, x + 210, y + 81, "ln", True)
+            s.card(x + 223, y + 66, 88, 30, "32 bytes", "acc")
+    return draw
+L1 = "Two versions of one call. In the first, range is a separate method and puts an object of 32 bytes on the heap. In the second, range is inside spread as two numbers, and the heap gets nothing."
+A1, B1 = ("range() is not inlined", heap(False)), ("range() is inlined", heap(True))
+FIG1 = figure("After the copy, the object never gets to the heap",
+              "What one call of `spread` does, with and without the copy of `range`.",
+              compare(L1, 112, A1, B1), compare(L1, 112, A1, B1, wide=False),
+              "From `AfterInlineDemo` on the test Mac, JDK 25.0.5: 32.0 and 0.0 bytes for each call, the same in three runs, in Java and in Kotlin.")
+
+# ------------------------------------------------------------------ part 3
+S2 = """Count the types that get to a call. With one or two, C2 can copy the method in. With three, it usually cannot.
+
+The loop of the report service calls `b.millis()` for each block. `Block` is an interface, so the source code does not say which method runs. C2 looks at the notes of C1: which types came to this call site?
+
+`TypeProfileDemo` gives the same loop four mixes of blocks:
 
 ```text
-types    run 1    run 2
-1          950    1,170
-2        2,093    1,547
-3        7,913    5,122
+one type
+   Paragraph::millis   inline (hot)
+two types
+   Heading::millis   inline (hot)
+   Paragraph::millis   inline (hot)
+three types
+   Block::millis   failed to inline: virtual call
+three, one with 96%
+   Paragraph::millis   inline (hot)
 ```
 
-The error bars on that machine were wider than the scores, so read only the shape: three types cost several times more than one or two. With the calls inlined, C2 can optimize the whole loop. With a virtual call per block, it can't.
+Read the lines with these three rules:
 
-Notice what didn't matter. A record is a final class, so `Paragraph` can't have subclasses, yet the log says C2 inlined it from the type profile, not from the modifier. Kotlin classes are final by default, and that changes nothing here either. What changes speed is how many types reach one call site.
+- One type: C2 copies its method in, with a quick check in front: is this block a paragraph? Such a call is monomorphic.
+- Two types: C2 copies both in, with two checks. This is bimorphic.
+- Three or more: the call is megamorphic. C2 makes a virtual call: the program looks up the method in the class of the object each time. If one type has 90% or more, C2 copies that one in.
 
-So C2 compiles what its tally shows. What does it do about the orders it has never seen?"""
+What does it cost? `MegamorphicBench` reads a document of 1,024 blocks. In three runs on the test Mac, one type took 764 to 877 ns, and two types took 1,121 to 1,570 ns. Three types took 4,150 to 4,542 ns. The Mac had much other work, and the error of each number was larger than the number. So use only the order: three types cost some times more.
 
-# ---------------------------------------------------------------- section 2
-J_DEOPT = """long ms = blocks[i].millis();           // bytecode 16: which types has it seen?
-if (folded[i]) total += GLANCE_MILLIS;  // bytecode 27: has this branch ever been taken?
-else total += ms;"""
-K_DEOPT = """val ms = blocks[i].millis()             // which types has it seen?
-if (folded[i]) total += GLANCE_MILLIS   // has this branch ever been taken?
-else total += ms"""
+The word `final` does not help here. A `record` is always final, and so is a class in Kotlin. C2 still needs to know which class comes to the call.
 
-S2 = """C2 compiles what the profile showed and nothing else. A branch that was never taken, or a receiver type that never appeared, gets no compiled code. In its place C2 puts an **uncommon trap**, the stub from lesson 1. If the "impossible" case ever happens, the trap hands the running call back to the interpreter, the part of the JVM that runs bytecode one instruction at a time.
+This is no reason to write fewer classes. It matters in a loop that runs millions of times, and not at a call that takes a millisecond.
 
-When a trap fires, the JVM **deoptimizes**: it rebuilds an interpreter frame from the compiled one and carries on in the interpreter. The compiled code is made not entrant, which means retired: no new call will enter it. The method goes back to tier 3 for more profiling, now with the new case in its tally, and is compiled again. In the kitchen, the customer who asks for rice sends the cook back to the recipe card, and soon rice is part of the routine. The figure shows the cycle.
+Next action: run the box below, and change the fourth mix to 80%."""
+R2 = [("1 type", 777, "777 ns", "stone"), ("2 types", 1570, "1,570 ns", "stone"), ("3 types", 4542, "4,542 ns", "stone")]
+L2 = "The time for one document of 1,024 blocks. One type at the call: 777 nanoseconds. Two types: 1,570. Three types: 4,542."
+FIG2 = figure("The third type makes the call slow",
+              "The time to read one document of 1,024 blocks, in nanoseconds, for the number of types at the call.",
+              bars(R2, 4542, L2, 2), bars(R2, 4542, L2, 2, wide=False),
+              "From the first of three runs of `MegamorphicBench` on the test Mac with much other work, JDK 25.0.5. The error of each value is large, and the order was the same in each run.")
 
-`DeoptDemo` trips both common kinds of trap on purpose. It adds up the reading time of a document in three phases. First come paragraphs only. Then each document gets one folded block, such as a hidden spoiler, which costs the reader only a glance. Finally headings and quotes arrive. The loop body:
+# ------------------------------------------------------------------ part 4
+S3 = """When C2 was wrong about your code, the program goes on with the correct result. The JVM throws the machine code away, and makes new code with new notes.
 
-""" + pair(J_DEOPT, K_DEOPT) + """
+C2 makes code only for that which the notes show. For all other cases it puts an uncommon trap. `DeoptDemo` goes into two of these traps. This is the loop:
 
-The real log on JDK 25, trimmed to the important lines:
+""" + pair(jv("DeoptDemo", "long ms = blocks[i]", "else total"), kt("DeoptDemo", "val ms = blocks[i]", "else total")) + """
+
+In phase 1, the document has only paragraphs, and no block is folded. In phase 2, one block is folded, so the reader skips it. In phase 3, headings and quotes come. These are the important lines, shortened:
 
 ```text
 phase 2: one folded block per document
-... DeoptDemo.readingMillis(...) trap_bci=27 unstable_if reinterpret
-224   23       4       ...DeoptDemo::readingMillis (52 bytes)   made not entrant: uncommon trap
+... cid=  24  level=4 ... readingMillis ... trap_bci=27 unstable_if reinterpret
+33   24       4       ...DeoptDemo::readingMillis (52 bytes)   made not entrant: uncommon trap
+37   27       4       ...DeoptDemo::readingMillis (52 bytes)
 phase 3: headings and quotes arrive
-... DeoptDemo.readingMillis(...) trap_bci=16 class_check maybe_recompile
-255   26       4       ...DeoptDemo::readingMillis (52 bytes)   made not entrant: uncommon trap
+... cid=  27  level=4 ... readingMillis ... trap_bci=16 class_check maybe_recompile
+43   27       4       ...DeoptDemo::readingMillis (52 bytes)   made not entrant: uncommon trap
+43   33       4       ...DeoptDemo::readingMillis (52 bytes)
 ```
 
-`unstable_if` means a branch C2 had compiled as never taken: the folded block. `class_check` means a type check failed at a call C2 had inlined for paragraphs only. Each time, a new tier 4 compile followed within a few milliseconds, ids 26 and 37 in this run.
+`unstable_if` is a branch that C2 left out: instruction 27 is the `if (folded[i])`. `class_check` is a type that did not come before: instruction 16 is the call of `millis()`.
 
-This is normal, and cheap when it happens a few times. HotSpot also caps how often one method can go around the cycle (`PerMethodRecompilationCutoff` is 400 recompiles). Expect a burst of deoptimizations just after a program starts, or when a new kind of input gets its first traffic. A steady stream of them in a service that has been up for hours is worth a look. JFR, the recorder built into the JDK, has a ready-made view for that, `deoptimizations-by-reason`, and lesson 5 uses it.
+The trap moves the call to the interpreter, at the exact instruction, with all its local variables. This step is called deoptimization. Then the method gets new notes, and C2 compiles it again. Here the new code was there after 4 ms in phase 2, and after less than 1 ms in phase 3.
 
-Here the picture breaks a little. A cook who gets burned by a shortcut might grow careful. C2 doesn't: it recompiles with the new facts and bets again, as boldly as before. That's usually right, because most programs settle into the same few cases.
+Some traps after a start are normal. They are normal too when a new kind of input comes the first time. The same method again and again, hours after the start, is worth a look. Java Flight Recorder has a view for it, `deoptimizations-by-reason`.
 
-**C2 compiles only what it has seen. The first unusual input sends the call back to the interpreter.**
+The JVM also has a limit. After 400 compiles of one method, the method stays in the interpreter. Not measured on the test Mac. Source: the flag `PerMethodRecompilationCutoff` in `globals.hpp`.
 
-Bets and traps are C2 learning about your code. For a few JDK methods, it doesn't need to learn anything."""
+Next action: run the box below, and match each `trap_bci` to a line of the loop."""
+F3 = [(("C2 code", "C2 code"), "number 24", "mint"), (("A trap fires", "A trap fires"), "a folded block", "acc"), (("Interpreter", "Interpreter"), "same call goes on", "stone"), (("New notes", "New notes"), "C1, or interpreter", "sky"), (("C2 code", "C2 code again"), "number 27", "mint")]
+L3 = "The life of one method after a wrong guess, in five stages. C2 code number 24 runs. A trap fires at a folded block. The same call goes on in the interpreter. New notes come from C1 or the interpreter. New C2 code, number 27, runs."
+def deopt(wide):
+    if not wide: return flow(L3, F3, wide=False)
+    s, w = Svg(700, 172, L3), 190
+    X = [26, 255, 484]
+    s.card(X[0], 10, w, 52, F3[0][0][0], "mint", sub=F3[0][1])
+    s.line(X[0] + w + 5, 36, X[1] - 6, 36, "ln", True)
+    s.card(X[1], 10, w, 52, F3[1][0][0], "acc", sub=F3[1][1])
+    s.line(X[1] + w + 5, 36, X[2] - 6, 36, "ln", True)
+    s.card(X[2], 10, w, 52, F3[2][0][0], "stone", sub=F3[2][1])
+    s.line(X[2] + w / 2, 67, X[2] + w / 2, 104, "ln", True)
+    s.card(X[2], 110, w, 52, F3[3][0][0], "sky", sub=F3[3][1])
+    s.line(X[2] - 5, 136, X[1] + w + 6, 136, "ln", True)
+    s.card(X[1], 110, w, 52, F3[4][0][0], "mint", sub=F3[4][1])
+    return s.svg()
+FIG3 = figure("A trap sends the call to the interpreter, and C2 starts again with new notes",
+              "The way of `readingMillis` in phase 2 of the demo.",
+              deopt(True), deopt(False),
+              "From `DeoptDemo` on the test Mac, JDK 25.0.5. The numbers of the compiles change with each run.")
 
-# ---------------------------------------------------------------- section 3
-J_INTR = """long total = Math.addExact(totalWords, words);   // ArithmeticException on overflow
-boolean same = Arrays.equals(textA, textB);
-int styles = Long.bitCount(styleBits);"""
-K_INTR = """val total = Math.addExact(totalWords, words)     // ArithmeticException on overflow
-val same = textA.contentEquals(textB)             // calls java.util.Arrays.equals
-val styles = styleBits.countOneBits()             // calls java.lang.Long.bitCount"""
+# ------------------------------------------------------------------ part 5
+S4 = """Call the method of the JDK in hot code, and do not write the loop again. For some methods, the JVM has machine code that people wrote by hand.
 
-S3 = """Some JDK methods never run as their Java code once they're hot. HotSpot carries hand-written machine code, or hand-written compiler instructions, for them. These are **intrinsics**, and they're the kitchen gadget that does one job perfectly. The recipe card may say "core the apple with a small knife", in twelve careful steps; a cook with an apple corer does it in one push.
+Such a method is an intrinsic. Its Java code is in the JDK, and the interpreter runs it. C2 does not compile that code. It puts in the instructions that it has ready.
 
-In the JDK source, these methods carry `@IntrinsicCandidate`, whose Javadoc says the method "may be (but is not guaranteed to be) intrinsified". `PrintInlining` marks the ones that were:
+`IntrinsicsDemo` uses three of them in the report service, and prints what C2 says:
 
 ```text
 java.lang.Long::bitCount (61 bytes)   (intrinsic)
@@ -203,210 +250,189 @@ java.lang.Math::addExact (32 bytes)   (intrinsic)
 java.util.Arrays::equals (43 bytes)   (intrinsic)
 ```
 
-Those are real lines from `IntrinsicsDemo`, the same on JDK 21 and JDK 25, and the report service has a use for each one. `Long.bitCount` counts the 1 bits in a `long`. The service keeps a document's text styles (bold, italic, underline and so on) as one bit each, so the count says how many are switched on. In Java it's 61 bytes of shifts and masks; on x86, C2 replaces it with a single `POPCNT` instruction. `Math.addExact` adds up the word counts of many documents and throws `ArithmeticException` if the total overflows, instead of quietly wrapping around to a negative number. `Arrays.equals` checks whether two uploaded texts have the same bytes, and ends up in code that compares many bytes per step.
+| Method | Its work in the report service |
+|---|---|
+| `Long.bitCount` | counts the text styles of a document: one bit for each style |
+| `Math.addExact` | adds the words of many documents, and throws if the sum is too large |
+| `Arrays.equals` | compares two texts, byte by byte |
 
-The bytecode size doesn't matter for an intrinsic, because that Java code isn't what runs. Those 61 bytes are still there for a reason, though: they're the instructions for a kitchen without the gadget. The interpreter, or a processor without `POPCNT`, runs the Java version.
+What do you lose with your own loop? `HandLoopDemo` compares two equal texts of 64 KB. On the test Mac, the loop took 19 to 41 microseconds in four runs, and `Arrays.equals` took 2.3 to 4.1. In each run, the method of the JDK was 8 to 12 times as fast. The loop looks at one byte in each lap, and the ready code looks at many bytes in one step.
 
-The practical rule follows. In hot code, call the JDK method instead of writing the loop yourself. A hand-written loop that compares two texts byte by byte gives up the many-bytes-at-a-time path that `Arrays.equals` gets for free, and it's more code to get wrong.
+The size in bytes does not matter here. 61 bytes are above the limit of 35, but C2 does not copy them.
 
-Kotlin gets the same intrinsics, because its standard library calls these JDK methods. `ByteArray.contentEquals` calls `java.util.Arrays.equals`, and `Long.countOneBits()` calls `java.lang.Long.bitCount`:
+Kotlin gets the same code. `contentEquals` calls `Arrays.equals`, and `countOneBits` calls `Long.bitCount`. The Kotlin demo prints the same three lines.
 
-""" + pair(J_INTR, K_INTR) + """
+In the source code of the JDK, such methods have the annotation `@IntrinsicCandidate`. Its text says that a JVM is free to use the Java code in place of the ready code. So this is no promise for each processor.
 
-That finishes our tour of C2's notebook: it copies small methods, bets on types, loses bets and swaps in gadgets. We've judged every one of those choices with a timing. Which raises a question we've been dodging: how far can a timing taken by hand be trusted?"""
+Next action: run the box below, and then search one hot method of yours for a loop over bytes."""
 
+# ------------------------------------------------------------------ the record
+CP = "performance/build/classes/java/demo"
 L = {
- "id": "perf-02",
+ "id": "perf-02", "format": 2,
  "title": "Inlining, deoptimization and intrinsics",
- "minutes": 38,
- "goal": "By the end you can read C2's inlining and deoptimization decisions, say why a third type at a call site or a long error path changes speed, and keep a hot method inside the inlining budget.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can say why C2 copies a method into its caller or not, and make a hot method small enough. You can count the types at a call, and say what the third one costs. You can also read a deoptimization in the log, and say if it is normal.",
+ "before": [{"id": "perf-01", "idea": "C1 code takes notes about branches and types, and C2 uses these notes. `made not entrant: uncommon trap` says that C2 left something out."},
+            {"id": "cls-02", "idea": "`javap -c` prints the bytecode of a method with the number of each instruction."}],
  "warmup": {
-  "q": "A hot loop in the report service calls `block.millis()` on every block of a document. For weeks only `Paragraph` and `Heading` blocks reach that call. Then `Quote` blocks start making up a third of all blocks. What does C2 most likely do with that call?",
-  "options": [
-   "Nothing changes: the compiled code already handles any `Block`",
-   "It throws the compiled code away and recompiles the call as a plain virtual call, with nothing inlined",
-   "It inlines all three implementations, because they are small",
-   "It stops compiling the method and leaves it in the interpreter for good"
-  ],
+  "q": "A loop calls `block.millis()` millions of times. Until now, only paragraphs and headings came to this call. Now a third of all blocks are quotes. What does C2 do with the call?",
+  "options": ["Nothing, because its code already fits each `Block`", "It throws the code away, and compiles the call with no copy of the methods", "It copies all three methods in, because they are short", "It leaves the method in the interpreter from now on"],
   "answer": 1,
-  "why": "C2 had copied both `millis()` methods into the loop behind type checks, and compiled \"any other type\" as an uncommon trap. The first quote trips the trap, the code is made not entrant, and the recompile sees three types with no 90% favourite. That makes the call site megamorphic: a plain virtual call each time, looked up at run time. It still works, just without inlining. The section on types shows this, and one twist about old tallies."
+  "why": "The code had copies for two types, and a trap for all others. The first quote fires the trap. In the new notes, three types have about the same part, so C2 makes a virtual call. `TypeProfileDemo` shows it: `failed to inline: virtual call`."
  },
  "sections": [
-  {
-   "h": "Inlining: copying a small method into its caller, within a budget",
-   "body": S0,
-   "aside": ASIDE,
-   "try": {
-    "title": "See C2 refuse the big check",
-    "minutes": 4,
-    "steps": [
-     "Run `InliningDemo`. It starts a second JVM with `-XX:+UnlockDiagnosticVMOptions -XX:+PrintInlining` and keeps the lines about `summarize` and the two checks.",
-     "Find the decisions under the tier 3 compile (C1 says `callee is too large`) and under the tier 4 compile (C2 says `too big`).",
-     "Run the Kotlin twin. Compare the size of `requireWordCountInline` in both languages."
-    ],
-    "code": demo("InliningDemo"),
-    "expect": "Both compilers refuse `requireWordCountInline` and inline `requireWordCountSplit`. In Java the sizes are 49 and 21 bytes. In Kotlin the version with the message inline is 66 bytes: `\"...\".format(...)` is an `inline` function, so kotlinc pastes its body (an `Arrays.copyOf` of the arguments and a null check) into the caller. The split version is 21 bytes in both. On JDK 25 each refusal starts with `failed to inline:`."
-   },
-   "refs": [
-    {"title": "bytecodeInfo.cpp: C2's inlining rules (JDK 25)", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/hotspot/share/opto/bytecodeInfo.cpp", "kind": "read"}
-   ]
-  },
-  {
-   "h": "C2 bets on the types it has seen at each call",
-   "body": S1,
-   "try": {
-    "title": "Count the types at a call site",
-    "minutes": 5,
-    "steps": [
-     "Predict the three numbers before you run: nanoseconds per document with 1, 2 and 3 kinds of block.",
-     "Run `MegamorphicBench`. Each case runs in a fresh JVM, so each starts with a clean profile. It takes about 10 seconds. On JDK 24 and later, JMH 1.37 makes the JVM print a few `WARNING` lines about `sun.misc.Unsafe`; they're harmless.",
-     "Run it with `-Pargs='1 4'`. Does a fourth type cost more than the third? The Kotlin twin runs 1, 3 and 4 types."
-    ],
-    "code": demo("MegamorphicBench"),
-    "expect": "One and two types are close, and three types cost several times more: on the busy course machine, 1 to 2 µs per document for one type and 5 to 10 µs for three. Four types cost about the same as three (7.0 µs in one run): once the site is megamorphic, it's a virtual call either way. Expect wide error bars on any machine with other work running."
-   }
-  },
-  {
-   "h": "When a bet loses: uncommon traps and deoptimization",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "C2 compiles only what the profile saw. An unseen case hits an uncommon trap, the code is retired, and the method is profiled and compiled again."},
-   "try": {
-    "title": "Trip a branch trap and a type trap",
-    "minutes": 4,
-    "steps": [
-     "Predict: in which phase will the first `made not entrant` for tier 4 code appear, and with which reason in the deoptimization log?",
-     "Run `DeoptDemo`. It starts a second JVM with `-XX:+PrintCompilation -Xlog:deoptimization=debug`.",
-     "Match each `trap_bci` to a line of `readingMillis` (bytecode 16 is the `millis()` call, 27 is the `if (folded[i])` test). Then run the Kotlin twin: its bytecode indexes differ, the story doesn't."
-    ],
+  {"h": "Inlining: copying a small method into its caller, within a budget", "body": S0, "figure": FIG0,
+   "refs": [{"title": "bytecodeInfo.cpp (JDK 25): the rules of C2 for inlining", "url": INL, "kind": "read"}],
+   "try": {"title": "Ask C2 about one check", "minutes": 5,
+    "steps": ["Read the four callers of the demo. Write for each one if C2 takes the check.",
+              "Run the command of the box, and compare.",
+              "Change `(i & 7)` to `(i & 3)` in `oneInEight`, so one call in four gets there. Run it again, and then put the 7 back."],
+    "code": demo("InlineBudgetDemo"),
+    "expect": "The four lines of the text, the same in each run. One call in four is 25%, the exact limit, and then C2 says `inline (hot)`. The Kotlin check has 66 bytes, because `format` is an inline function and `kotlinc` copies its body into the check."}},
+  {"h": "What C2 can do after the copy", "body": S1, "figure": FIG1,
+   "refs": [{"title": "bytecodeInfo.cpp (JDK 25): the limits for depth and for large machine code", "url": INL, "kind": "read"}],
+   "try": {"title": "Make an object disappear", "minutes": 4,
+    "steps": ["Write how many bytes a call of `spread` needs. A `Range` has two numbers of 8 bytes, and a header.",
+              "Run the command of the box.",
+              "Add a field `static Range last;`, and write `last = r;` in `spread`. Run it again: what does the first line say now? Then take it out."],
+    "code": demo("AfterInlineDemo"),
+    "expect": "0.0 and 32.0 bytes a call. The flag `-XX:CompileCommand=dontinline` forbids the copy in the second JVM. With the field `last`, the object gets out of the method, so the first line also says 32.0 bytes."}},
+  {"h": "C2 bets on the types it has seen at each call", "body": S2, "figure": FIG2,
+   "refs": [{"title": "doCall.cpp (JDK 25): one type, two types, and the type with 90%", "url": CALL, "kind": "read"}],
+   "try": {"title": "Count the types at a call", "minutes": 5,
+    "steps": ["Run the command of the box, and find the one call that C2 does not copy.",
+              "Change the fourth mix to 800, 100 and 100. Run it again, and then put the numbers back.",
+              f"Run `{run('MegamorphicBench')}`. It takes about 10 seconds. JMH prints some warnings about `sun.misc.Unsafe`, and you can ignore them."],
+    "code": demo("TypeProfileDemo"),
+    "expect": "The four answers of the text. With 80%, the fourth mix also says `virtual call`, because 80 is below 90. In the benchmark, three types take about 4 to 6 times as long as one. The numbers move much with the load of the computer."}},
+  {"h": "When a bet loses: uncommon traps and deoptimization", "body": S3, "figure": FIG3,
+   "refs": [{"title": "deoptimization.hpp (JDK 25): the list of reasons", "url": TRAP, "kind": "read"},
+            {"title": "globals.hpp (JDK 25): the limit of 400 compiles", "url": GLOB, "kind": "read"}],
+   "try": {"title": "Fire two traps", "minutes": 4,
+    "steps": ["Write which phase brings the first `uncommon trap` for a line with tier 4.",
+              "Run the command of the box. Find the two reasons, `unstable_if` and `class_check`.",
+              "Find the next line with tier 4 and no `%` after each trap. That is the new code."],
     "code": demo("DeoptDemo"),
-    "expect": "Phase 1 compiles `readingMillis` up to tier 4, including an OSR version. Phase 2 prints `unstable_if` at `trap_bci=27`, retires the tier 4 code and recompiles. Phase 3 prints `class_check` at `trap_bci=16`, retires it again and recompiles. On JDK 25 the PrintCompilation lines end in `made not entrant: uncommon trap`; on JDK 21 they just say `made not entrant`. In the Kotlin twin the method is 68 bytes instead of 52, and the traps sit at bytecodes 43 and 32."
-   }
-  },
-  {
-   "h": "Intrinsics: JDK methods the JIT swaps for ready-made machine code",
-   "body": S3,
-   "try": {
-    "title": "List the intrinsics in a hot loop",
-    "minutes": 3,
-    "steps": [
-     "Run `IntrinsicsDemo`. It prints the `PrintInlining` lines for the three JDK methods it calls.",
-     "Run the Kotlin twin, which uses `contentEquals` and `countOneBits` instead of calling `Arrays` and `Long` directly.",
-     "Optional: run the Java demo's second JVM yourself with `-XX:+UnlockDiagnosticVMOptions -XX:+PrintInlining` and search for `intrinsic` to see how many others the JDK uses on its own."
-    ],
-    "code": demo("IntrinsicsDemo"),
-    "expect": "Both programs print the same three lines, each ending in `(intrinsic)`: `Long::bitCount`, `Math::addExact` and `Arrays::equals`. Kotlin's standard library functions disappear entirely: they are `inline`, so the call in the bytecode is already the JDK method."
-   }
-  }
+    "expect": "Phase 2 has `trap_bci=27 unstable_if`, and phase 3 has `trap_bci=16 class_check`. Some lines come two times, because there is one version for the loop (`%`) and one for new calls. The log and the program write at the same time, so a line can be cut. In Kotlin the method has 68 bytes, and the traps are at 43 and 32."}},
+  {"h": "Intrinsics: JDK methods with ready machine code", "body": S4,
+   "no_figure": "Three methods with the same property are a table, and the two times are one sentence.",
+   "refs": [{"title": "IntrinsicCandidate.java (JDK 25): what the annotation promises", "url": INTR, "kind": "read"}],
+   "try": {"title": "Your loop against the JDK", "minutes": 4,
+    "steps": ["Write how many times as fast `Arrays.equals` is, in your opinion.",
+              "Run the command of the box two times.",
+              f"Run `{run('IntrinsicsDemo')}`, and find `Arrays::equals` in its output."],
+    "code": demo("HandLoopDemo"),
+    "expect": "Your loop took 19 to 41 microseconds on the test Mac, and `Arrays.equals` took 2.3 to 4.1. The numbers move with the load, and the method of the JDK was 8 to 12 times as fast in each run. The Kotlin twin gave about 8 to 15 times."}}
  ],
+ "analogy": "Picture a cook with a book of recipes. One recipe says: \"make the sauce of page 12\". The cook makes this dish all day, so she copies the sauce into the recipe. Now she sees both at once, and cuts the onions for both at the same time. This is the copy that C2 makes.\n\nHer card has little room, so she copies only short recipes. If page 12 has a long text for the case that the sauce burns, she does not copy it. Put that text on a page of its own, and the sauce fits.\n\nAlmost each guest takes fries, so she keeps fries ready. That is the type profile. When a guest wants rice, she goes back to the book. That is a trap.\n\nThe picture breaks in one place. A real cook can skip the text for the fire. C2 counts it.",
+ "in_your_world": "You meet this when a profile shows a small method that takes much time. Ask two questions. Does C2 copy it in? How many types get to the call?\n\nLook at checks and log lines in hot methods. They often make a long text for a case that never comes. Move that text into its own method.\n\nMost code does not need this. A call that reads a database takes milliseconds, and the copy saves nanoseconds. Write clear code first, and look at these rules only for the methods that a profile shows.",
+ "mistake": "The usual mistake is to make a class `final`, or to join methods by hand, because \"calls are slow\". C2 copies a short method in by itself, with or without `final`. One large method is worse: above 325 bytes, C2 copies it nowhere.\n\nThe fix is to ask C2. Run the program with `-XX:+UnlockDiagnosticVMOptions -XX:+PrintInlining`, and look for the name of your method. `too big` and `virtual call` are two different problems, and they need two different repairs.",
  "compare": {
-  "title": "The same check, before and after the split",
-  "java": {"title": "InliningDemo.java", "src": "// before: 49 bytes, \"too big\" at a call site that isn't hot\n" + INLINE_J + "\n\n// after: 21 bytes, inlined\n" + GUARD_J},
-  "kotlin": {"title": "InliningDemo.kt", "src": "// before: 66 bytes, \"too big\" at a call site that isn't hot\n" + INLINE_K + "\n\n// after: 21 bytes, inlined\n" + GUARD_K},
-  "note": "After the split, both languages compile `requireWordCount` to the same 21 bytes, and C2 treats them the same. Before the split, the Kotlin version is 66 bytes against Java's 49, because kotlinc pastes the body of the inline `format` extension into the caller: an `Arrays.copyOf` of the arguments and a null check on the result. So the same fix matters a little more in Kotlin. In both languages the cold method still builds exactly the same message, so nobody searching the logs for it will notice the change."
+  "title": "The short check in Java and in Kotlin",
+  "java": {"title": "InlineBudgetDemo.java", "src": jv("InlineBudgetDemo", "static long shortCheck(", "MAX_WORDS, words));") + "\n}"},
+  "kotlin": {"title": "InliningDemo.kt", "src": kt("InliningDemo", "fun requireWordCountSplit", "got %d\".format")},
+  "note": "The two short checks have 21 bytes, and C2 copies both. The long versions are different: 49 bytes in Java and 66 in Kotlin. `String.format` of Kotlin is an `inline` function, so its body is in your method before the JVM sees it.\n\nKotlin has `require(words > 0) { \"...\" }`. It is an inline function too, so the code for the message is in your method. In a very hot check, use a method of your own for the message."
  },
  "worked": {
-  "title": "Find out why a hot method isn't inlined, and fix it",
+  "title": "Find out why C2 does not copy a check",
   "steps": [
-   {"say": "The report handler is slower than expected in a profile. Start the service with the diagnostic flags and look for the check in the inlining log.", "code": "java -XX:+UnlockDiagnosticVMOptions -XX:+PrintInlining -cp report.jar example.report.Main | grep requireWordCount", "lang": "bash"},
-   {"say": "C2's line names the method, its bytecode size and the reason. `too big` means the call site isn't hot and the callee is over 35 bytes. `hot method too big` would mean a hot site and a callee over 325 bytes.", "code": "@ 15   example.report.Guards::requireWordCount (49 bytes)   failed to inline: too big", "lang": "text"},
-   {"say": "Look at what the 49 bytes are. `javap -c -p` shows the boxing calls, the argument array and the `String.format` that build the message. All of that is the cold path.", "code": "javap -c -p -cp report.jar example.report.Guards | grep -A 30 'long requireWordCount'", "lang": "bash"},
-   {"say": "Move the cold path into its own method and return the exception from it, so the hot method still ends in `throw`. Self-check before reading on: why return the exception instead of throwing it inside the helper? (Answer: with `throw badWordCount(words)`, javac and the next reader can both see that the method ends there. A helper that throws by itself looks like an ordinary call that returns.)", "code": GUARD_J, "lang": "java", "alt_lang": "kotlin", "alt_code": GUARD_K},
-   {"say": "Run the same command again. The hot method is 21 bytes and C2 inlines it. Keep the message text identical, because someone's alert or log search may match on it.", "code": "@ 15   example.report.Guards::requireWordCount (21 bytes)   inline (hot)", "lang": "text"}
+   {"say": "Ask the JVM. `InliningDemo` calls a long check and a short check from one method, each in one of eight calls. Keep the lines about the checks.",
+    "code": run("InliningDemo"), "lang": "bash"},
+   {"say": "C1 and C2 both say what they decided. C1 says `callee is too large`. The lines of C2 come after the compile with tier 4. The number after the `@` is the instruction of the call.",
+    "code": "83   17       4       ...InliningDemo::summarize (37 bytes)\n      @ 15   ...InliningDemo::requireWordCountInline (49 bytes)   failed to inline: too big\n      @ 30   ...InliningDemo::requireWordCountSplit (21 bytes)   inline (hot)", "lang": "text"},
+   {"say": "`too big` means: the call site is not hot, and the method has more than 35 bytes. At a hot site, the words are `hot method too big`, and the limit is 325.",
+    "code": "if (size > max_inline_size) {\n  if (max_inline_size > default_max_inline_size) {\n    set_msg(\"hot method too big\");\n  } else {\n    set_msg(\"too big\");", "lang": "text"},
+   {"say": "Where do the 49 bytes come from? `javap -c` shows it. The test of the number ends at instruction 10. All after it makes the text: an array, two objects for the numbers, and the call of `String.format`.",
+    "code": f"javap -c -p -cp {CP} workbench.performance.l02.InlineBudgetDemo | grep -A 24 'long check('", "lang": "bash"},
+   {"say": "Move that code into `badWordCount`. Return the exception, and throw it in the check. Then `javac` knows that the method ends there. Keep the text of the error as it is: a person can have an alert that looks for it.",
+    "code": jv("InlineBudgetDemo", "static long shortCheck(", "return words;") + "\n}", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": kt("InlineBudgetDemo", "@JvmStatic fun shortCheck(", "return words") + "\n}"}
   ]
  },
  "lab": {
   "title": "Fit two hot checks into the inlining budget",
-  "minutes": 12,
-  "files": [f"{lab}/main/{P}/DocumentGuards.java"],
+  "minutes": 15,
+  "files": ["labs/performance/src/main/java/workbench/performance/l02/DocumentGuards.java"],
   "run": "./gradlew :performance:test --tests 'workbench.performance.l02.*'",
   "steps": [
-   "Open `DocumentGuards`, the two checks the report service runs on every document it receives: one for the word count and one for the title. Run the tests. Two pass (the checks behave correctly) and two fail: `requireWordCount` is 49 bytes of bytecode and `requireTitle` is 68. The limit in the test is 35, C2's `MaxInlineSize`.",
-   "Check the sizes yourself: after a build, run `javap -c -p -cp performance/build/classes/java/main workbench.performance.l02.DocumentGuards`. The offset of the last instruction plus one is the size.",
-   "Move the message building out of `requireWordCount` into a private static method that returns the exception. Keep the exact message.",
-   "Do the same for `requireTitle`. The `null` case must still say `got null`.",
-   "Run the tests until all four pass. The test reads the compiled class file, so `BytecodeSize.java` in the test folder shows exactly what it measures."
+   "Run the tests from the `labs` folder. Two of the four fail: `requireWordCount` has 49 bytes, and `requireTitle` has 68. The limit of the test is 35.",
+   "Look at the sizes yourself with the `javap` command in the comment of `DocumentGuards`. The number of the last instruction plus one is the size.",
+   "Move the text of the error out of `requireWordCount`, into a private static method that returns the exception.",
+   "Do the same for `requireTitle`. A `null` title must still give `got null`.",
+   "Run the tests until all four pass."
   ],
   "hints": [
-   "The shape that fits: `if (bad) throw badWordCount(words); return words;`. Everything about the message goes in `badWordCount`.",
-   "`String.format` with two arguments costs a lot of bytecode: an array, two boxing calls and the call itself. In the cold method that doesn't matter.",
-   "In `requireTitle`, the `title == null ? \"null\" : ...` choice belongs in the cold method too. Pass the title itself to the helper.",
-   "Both fixed methods come out at 21 and 27 bytes in the reference solution."
+   "The form that fits: `if (bad) throw badWordCount(words); return words;`.",
+   "The choice between `null` and the length belongs in the second method too. Give it the title, and not the length.",
+   "In the reference answer, the two methods have 21 and 27 bytes."
   ],
   "done_when": "All four tests in `DocumentGuardsTest` pass."
  },
  "drill": {
-  "title": "Split a check from memory",
-  "minutes": 4,
-  "prompt": "Close this page. Write a check `requireLanguage(String code)` that returns `code` when it is exactly 2 characters long, such as `\"en\"`, and otherwise throws `IllegalArgumentException(\"language must be 2 letters, got '\" + code + \"'\")`. Shape it so the hot method stays small. Then write down the two C2 size limits and when each applies.",
-  "answer": {"lang": "java", "src": "static String requireLanguage(String code) {\n    if (code == null || code.length() != 2) throw badLanguage(code);   // hot: a check and a call\n    return code;\n}\n\nprivate static IllegalArgumentException badLanguage(String code) {     // cold: everything else\n    return new IllegalArgumentException(\"language must be 2 letters, got '\" + code + \"'\");\n}\n\n// C2 inlines up to 35 bytes of bytecode at a call site that runs on fewer than 25% of the\n// caller's invocations (MaxInlineSize), and up to 325 bytes at a hot one (FreqInlineSize).",
-             "alt": {"lang": "kotlin", "src": "fun requireLanguage(code: String?): String {\n    if (code == null || code.length != 2) throw badLanguage(code)      // hot: a check and a call\n    return code\n}\n\nprivate fun badLanguage(code: String?) =                               // cold: everything else\n    IllegalArgumentException(\"language must be 2 letters, got '$code'\")\n\n// C2 inlines up to 35 bytes of bytecode at a call site that runs on fewer than 25% of the\n// caller's invocations (MaxInlineSize), and up to 325 bytes at a hot one (FreqInlineSize)."}}
+  "title": "Make a check small from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Write a method `requirePage(int page, int last)`. It returns `page` when it is from 1 to `last`. If not, it throws an `IllegalArgumentException` with both numbers in the text. The hot method must fit into 35 bytes of bytecode. Then say what C2 prints for it at a call site that is not hot.",
+  "answer": {"lang": "java", "src": "static int requirePage(int page, int last) {\n    if (page < 1 || page > last) throw badPage(page, last);   // a short test, and one call\n    return page;\n}\n\nprivate static IllegalArgumentException badPage(int page, int last) {\n    return new IllegalArgumentException(\"page must be 1 to \" + last + \", got \" + page);\n}\n// C2 prints: requirePage (18 bytes)   inline (hot)",
+   "alt": {"lang": "kotlin", "src": "fun requirePage(page: Int, last: Int): Int {\n    if (page < 1 || page > last) throw badPage(page, last)    // a short test, and one call\n    return page\n}\n\nprivate fun badPage(page: Int, last: Int) =\n    IllegalArgumentException(\"page must be 1 to $last, got $page\")\n// C2 prints: requirePage (18 bytes)   inline (hot)"}}
  },
  "recap": [
-  "C2 inlines a callee only within a bytecode budget: 35 bytes at call sites that aren't hot, 325 bytes at hot ones (25% of the caller's calls). Error paths count too, so give them their own method.",
-  "At each interface or virtual call, C2 uses the receiver types tier 3 recorded. One or two types get inlined behind type checks. Three or more without a 90% favourite become a plain virtual call. The tally counts everything since the program started.",
-  "Whatever the profile never saw becomes an uncommon trap. When one fires, the call goes back to the interpreter, the code is made not entrant, and the method is compiled again with the new case.",
-  "`-XX:+UnlockDiagnosticVMOptions -XX:+PrintInlining` and `-Xlog:deoptimization=debug` show these decisions. `inline (hot)` is just C2's success message.",
-  "Intrinsics (`@IntrinsicCandidate`) swap JDK methods such as `Math.addExact`, `Arrays.equals` and `Long.bitCount` for ready-made machine code. Kotlin's standard library reaches the same ones.",
-  "The limit: these logs explain one method at a time. They can't tell you which of thousands of methods is worth your attention; that takes careful measurement (lesson 3) and a profiler (lessons 5 and 6)."
+  "C2 copies a method of up to 325 bytes at a hot call site, and of up to 35 bytes at the others. The text of an error counts too, so give it its own method.",
+  "After the copy, C2 sees both sides of the call. In the demo, an object of 32 bytes was then never made.",
+  "With one or two types at a call, C2 copies the methods in. With three, it makes a virtual call, unless one type has 90%.",
+  "For a case that the notes never showed, C2 puts a trap. The trap gives the call to the interpreter, and C2 compiles the method again.",
+  "An intrinsic has ready machine code in the JVM. `Arrays.equals` was 8 to 12 times as fast as a loop of our own."
  ],
- "closing": "We started with a cook who copies short sub-recipes into the main one and keeps fries ready by the stove, until a customer asks for rice. C2 does the same: it inlines small methods within a bytecode budget, bets on the types it has counted, and falls back to the interpreter through an uncommon trap when the unusual order arrives.\n\nNow look at a hot loop in your own code that calls through an interface. Count the classes that can reach that one call. Three or more, with no clear favourite, means a virtual call on every lap.\n\nNext, we'll put all these timings on trial: why does a loop timed with `System.nanoTime()` report work that never ran?",
  "quiz": [
-  {"q": "C2's inlining log shows `@ 15   DocumentGuards::requireWordCount (49 bytes)   failed to inline: too big` inside the report handler. Which change is most likely to get it inlined?",
-   "options": ["Mark `requireWordCount` as `final`", "Move the message building into a separate method so `requireWordCount` is under 35 bytes", "Raise the heap size with `-Xmx`", "Wrap the call in a lambda"],
-   "answer": 1,
-   "why": "`too big` means the call site isn't hot, so the 35-byte limit applies, and the cold message code is most of the 49 bytes. A static method is already bound to one implementation, so `final` changes nothing, and the heap has nothing to do with inlining."},
-  {"q": "A call site has seen `Paragraph` (50%), `Heading` (30%) and `Quote` (20%). What does C2 compile there?",
-   "options": ["Three inlined bodies behind three type checks", "`Paragraph` inlined, the rest as a virtual call", "A plain virtual call, with nothing inlined", "Nothing: the method stays at tier 3"],
-   "answer": 2,
-   "why": "The profile keeps two types per site, and with more than two C2 needs one type with at least 90% of the calls to inline it. 50% isn't enough, so the site is megamorphic and becomes a virtual call."},
-  {"q": "A deoptimization log line reads `trap_bci=27 unstable_if reinterpret`. What happened?",
-   "options": ["Bytecode 27 is a branch C2 compiled as never taken; it was taken, so the call went back to the interpreter and the method will be compiled again", "The JVM ran out of code cache at bytecode 27", "A class was loaded twice", "The method threw an exception at bytecode 27"],
-   "answer": 0,
-   "why": "`unstable_if` is the trap C2 places on a branch the profile never saw taken. When it runs, the JVM deoptimizes the call and the code is made not entrant. `class_check` would be the type-based version."},
-  {"q": "The inlining log shows `java.lang.Long::bitCount (61 bytes)   (intrinsic)`. What does that tell you?",
-   "options": ["The method was too big to inline", "The method was compiled to 61 bytes of machine code", "The method runs in the interpreter", "C2 replaced the call with ready-made code, so the 61 bytes of Java don't run in that compiled code"],
-   "answer": 3,
-   "why": "An intrinsic replaces the method body with code HotSpot ships for it, a single POPCNT on x86 for `bitCount`. The size in the line is still the Java bytecode size, which doesn't matter once the intrinsic applies."},
-  {"q": "PrintCompilation shows `DeoptDemo::readingMillis (52 bytes)`. Using what lesson 1 said about that number, can C2 inline `readingMillis` into a caller that calls it on only 1 invocation in 10?",
-   "options": ["Yes, 52 bytes of machine code is small", "No: 52 bytes of bytecode is over the 35-byte limit for a call site that isn't hot", "Yes, any method under 325 bytes is always inlined", "No, methods with loops are never inlined"],
-   "answer": 1,
-   "why": "`(52 bytes)` is the bytecode size. A call on 1 invocation in 10 is below the 25% bar, so the 35-byte `MaxInlineSize` applies and 52 is too big. At a hot site the limit would be 325, and it could be inlined.",
-   "from": "perf-01"}
+  {"q": "A method of 60 bytes runs in each call of its caller. A method of 40 bytes runs in one of ten calls. Which ones does C2 copy in?",
+   "options": ["Only the one with 40 bytes", "Only the one with 60 bytes", "Both of them", "None of them"], "answer": 1,
+   "why": "A call that runs each time is hot, so the limit is 325 bytes, and 60 fits. One call in ten is below 25%. There the limit is 35 bytes, and 40 is too big."},
+  {"q": "A hot loop calls `shape.area()`. Circles are 94% of the shapes, and squares and triangles are 3% each. What does C2 do?",
+   "options": ["It copies in the method of the circle", "It makes a virtual call for each shape", "It copies all three methods in", "It does not compile the loop"], "answer": 0,
+   "why": "Three types come to the call, but one of them has more than 90%. C2 copies that one in, and the others take a slower way. `TypeProfileDemo` shows the same with 96%."},
+  {"q": "A method makes a small `Point`, reads its two fields, and drops it. A colleague wants to replace it with two local variables, to save the object. What do you check first?",
+   "options": ["If `Point` is `final`", "If the heap is large enough", "If the method is `static`", "If each call puts bytes on the heap at all"], "answer": 3,
+   "why": "If C2 copies the code in, it can see that the object never gets out, and makes none. In our demo, that was 0 bytes a call. Count the bytes of the warm program before you make the code less clear."},
+  {"q": "The log shows `readingMillis ... made not entrant: uncommon trap` one time, ten seconds after the first document with a table. What do you do?",
+   "options": ["Give the JVM a larger code cache", "Turn C2 off with a flag", "Nothing: a new kind of input came, and C2 compiled the method again", "Make the class of the table `final`"], "answer": 2, "from": "perf-01",
+   "why": "C2 left the table out, because the notes did not have one. The trap fires at the first table, and the method gets new code. One time is normal. The same line again and again is worth a look."},
+  {"q": "`Arrays.equals` has 43 bytes, and the call site runs in one of twenty calls. Does the size matter for C2?",
+   "options": ["Yes, 43 is above 35, so C2 makes a call", "No, because C2 has ready machine code for this method", "Yes, but only in Kotlin", "No, because all methods of the JDK are below the limit"], "answer": 1,
+   "why": "The method is an intrinsic. C2 puts in the ready code, and does not compile the 43 bytes. The log has the word `(intrinsic)` in such a line."}
  ],
  "flashcards": [
-  {"front": "Biggest callee (in bytecode) that C2 inlines at a call site it doesn't consider hot?", "back": "35 bytes (`MaxInlineSize`)."},
-  {"front": "When does C2 treat a call site as hot, and what's the size limit there?", "back": "When the call runs on at least 25% of the caller's invocations. Then the limit is 325 bytes (`FreqInlineSize`)."},
-  {"front": "How many receiver types does C2 inline at one call site from the profile?", "back": "Up to two. With more, only a type with at least 90% of the calls; otherwise it emits a virtual call (megamorphic)."},
-  {"front": "What is an uncommon trap?", "back": "A stub C2 puts where the profile saw nothing, such as an untaken branch or an unseen type. If it runs, the call is deoptimized and the code is made not entrant."},
-  {"front": "Does marking a class `final` make calls to it faster in C2?", "back": "Not by itself. C2 inlines from the receiver-type profile. What matters is how many types reach the call site."},
-  {"front": "What does `@IntrinsicCandidate` on a JDK method mean?", "back": "HotSpot may replace the method with hand-written machine code or compiler instructions, as it does for `Math.addExact` and `Arrays.equals`."},
-  {"front": "Why can a Kotlin function be bigger in bytecode than the same Java code?", "back": "Calls to Kotlin `inline` functions, such as `\"...\".format(x)`, are pasted into the caller by kotlinc, and that bytecode counts against the JIT's inlining budget."}
+  {"front": "What does the word inlining mean?", "back": "The compiler copies a method into its caller, and compiles the two as one piece."},
+  {"front": "Which two sizes decide if C2 copies a method in?", "back": "325 bytes at a hot call site (25% of the calls of the caller or more), and 35 bytes at the others."},
+  {"front": "Why does the text of an error make a check slower?", "back": "C2 counts all bytes of the method, also the ones that never run. A large method is not copied in."},
+  {"front": "What does escape analysis ask?", "back": "Does an object get out of the code that C2 sees? If not, C2 can leave the object out."},
+  {"front": "Monomorphic, bimorphic, megamorphic: what is the difference?", "back": "One, two, or three and more types at one call site. C2 copies the methods in for the first two."},
+  {"front": "What does `unstable_if` say in a deoptimization log?", "back": "C2 left a branch out because it never ran, and then it ran."},
+  {"front": "What is an intrinsic?", "back": "A JDK method for which the JVM has machine code ready, such as `Arrays.equals` or `Long.bitCount`."}
  ],
  "terms": [
-  {"term": "Inlining", "plain": "Pasting a called method's body into the caller so C2 compiles and optimizes them together."},
-  {"term": "Call site", "plain": "One specific call instruction in the bytecode. Profiles and inlining decisions are per call site."},
-  {"term": "Receiver", "plain": "The object a method is called on: `b` in `b.millis()`."},
-  {"term": "Monomorphic, bimorphic, megamorphic", "plain": "One, two, or too many receiver types seen at a call site."},
-  {"term": "Uncommon trap", "plain": "A stub in C2 code for a case the profile never saw. Running it deoptimizes the call."},
-  {"term": "Deoptimization", "plain": "Turning a compiled frame back into an interpreter frame and retiring the compiled code."},
-  {"term": "Intrinsic", "plain": "A JDK method that HotSpot replaces with its own ready-made code."}
+  {"term": "Inlining", "plain": "To copy a method into its caller, so that the compiler sees both as one piece."},
+  {"term": "Call site", "plain": "One place in the bytecode where a call is."},
+  {"term": "Escape analysis", "plain": "The check if an object gets out of the compiled code. If it does not, C2 can leave it out."},
+  {"term": "Type profile", "plain": "The notes for one call: which types came, and how often."},
+  {"term": "Megamorphic", "plain": "A call that gets three or more types, with no type that has 90%."},
+  {"term": "Virtual call", "plain": "A call that looks up the method in the class of the object each time."},
+  {"term": "Deoptimization", "plain": "The change from machine code back to the interpreter in the middle of a call."},
+  {"term": "Intrinsic", "plain": "A method of the JDK for which the JVM has ready machine code."}
  ],
  "explain_back": {
-  "prompt": "A colleague asks: \"Why did our report loop get slower when we added a third kind of block, even though the new class is tiny?\" Explain it in your own words.",
-  "answer": "The loop calls `millis()` through the `Block` interface. While only paragraphs and headings reached that call, C2 inlined both implementations behind type checks, and could then optimize the loop body as a whole. It compiled any other type as an uncommon trap. When the first quote arrived, the trap fired, the compiled code was thrown away and the method was compiled again. With three types and none above 90%, the call site is megamorphic, so C2 now emits a virtual call for every block and inlines nothing. The size of the new class doesn't matter. What changed is the number of types reaching that one call. One twist: the profile counts everything since start-up, so if paragraphs had piled up 90% of the old counts, C2 might keep inlining them for a while."
+  "prompt": "A person on your team says: \"I split the check into two methods. Now there is one more call, so it must be slower.\" Explain why the split can make the code faster, and how you show it.",
+  "answer": "The second method runs only for an error, so in normal work there is no more call. The first method got much smaller: 21 bytes in place of 49. C2 copies a method of up to 35 bytes into a caller also when the call is rare. So now the check is a part of the caller, and there is no call at all. C2 also sees through it, and can leave other work out. I show it with `-XX:+PrintInlining`: the line changed from `too big` to `inline (hot)`."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "Inlining is what makes escape analysis work. C2 can only prove that an object never leaves a method if it can see every method the object is passed to. A small result object created in a hot method and passed to a callee that isn't inlined has escaped, so it gets put on the heap. The memory track looks at escape analysis from the allocation side.\n\nFor experiments, `-XX:CompileCommand=dontinline,example.report.Guards::requireWordCount` and `-XX:CompileCommand=inline,...` force a decision for one method, and the inlining log then says it was forced by CompileCommand. Use them to test a theory, not as a production fix.\n\nNot every call through an interface is megamorphic just because many classes pass through it. Take a shared helper such as `static long timed(LongSupplier work)` that three callers use with three different lambdas. Once C2 has inlined `timed` into each caller, it can see the exact lambda class at each spot and doesn't need the shared profile. Megamorphic sites come from types C2 can't see at compile time, such as objects read from an array, a field or a collection.\n\nOther messages you'll meet in the log: `inlining too deep` (more than 15 levels, `MaxInlineLevel`), `already compiled into a big method` (a callee already compiled into more than 2,500 bytes of machine code), `hot method too big` (a hot site, over 325 bytes) and `no static binding` (C1 can't inline a virtual call). JITWatch shows the same information per method if the raw log gets too long."
+  "minutes": 8,
+  "body": "Ask C2 about one method of a large program. `-XX:+PrintInlining` prints all methods, and that is too much. This flag prints one:\n\n```bash\njava -XX:+UnlockDiagnosticVMOptions '-XX:CompileCommand=PrintInlining,*Hot::readingMillis' \\\n  -cp " + CP + " workbench.performance.l01.Hot child\n```\n\nThe star stands for the package. Use the name of your class and your method.\n\nA second good source is `bytecodeInfo.cpp`. The method `should_inline` has the two limits of this lesson in about 60 lines, and `should_not_inline` has the reasons against a copy."
  },
  "sources": [
-  {"title": "bytecodeInfo.cpp: C2's inlining rules and messages (JDK 25)", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/hotspot/share/opto/bytecodeInfo.cpp"},
-  {"title": "c2_globals.hpp: MaxInlineSize, FreqInlineSize and other C2 defaults (JDK 25)", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/hotspot/share/opto/c2_globals.hpp"},
-  {"title": "IntrinsicCandidate.java: what the annotation means (JDK 25)", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/jdk/internal/vm/annotation/IntrinsicCandidate.java"},
-  {"title": "Inline functions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-functions.html"}
+  {"title": "bytecodeInfo.cpp (JDK 25): the rules of C2 for inlining", "url": INL},
+  {"title": "doCall.cpp (JDK 25): one type, two types, and the type with 90%", "url": CALL},
+  {"title": "deoptimization.hpp (JDK 25): the reasons of a trap", "url": TRAP},
+  {"title": "globals.hpp (JDK 25): PerMethodRecompilationCutoff", "url": GLOB},
+  {"title": "IntrinsicCandidate.java (JDK 25)", "url": INTR}
  ]
 }
-out = ROOT / "content/lessons/perf-02.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 5.6)
