@@ -150,7 +150,7 @@ Why is there a type in the middle? In a handover, a parcel goes from one person 
 
 Where does an event with a weight of zero stop? In its own constructor. `ParcelBooked`, `ParcelCollected` and `ParcelDelivered` have an `init` block that refuses it. In the lab, you write these three checks.
 
-Next action: cover the code, and say which of the five types are sealed and which hold values."""
+Next action: cover the code, and say which of the six types are sealed and which hold values."""
 
 
 def tree(wide):
@@ -601,7 +601,7 @@ static boolean changesHands(ParcelEvent e) {
  "flashcards": [
   {"front": "Why does a `when` over your own sealed type have no `else`?", "back": "A new subtype is then a compile error at each place that must know it. With an `else`, it gets the wrong answer and no error."},
   {"front": "What does a sealed type in the middle, such as `Handover`, give you?", "back": "One branch or one handler for its events. A new event in a different place of the tree does not change that code."},
-  {"front": "What is a `ParcelId` field of an event for the JVM?", "back": "Only a `String`. It is an object in a list, as a nullable type, and as `Any`."},
+  {"front": "What is a `ParcelId` field of an event for the JVM?", "back": "Only a `String`. It becomes a `ParcelId` object in a generic place, such as a `List<ParcelId>`, and as `Any`."},
   {"front": "What does `parseEvent` return for a bad scan?", "back": "`Parsed.Rejected` with a reason. It never throws, so the loop takes the scan after it."},
   {"front": "Where is the check of the form of an id?", "back": "In the `init` block of `ParcelId`. The door calls the constructor and turns its exception into a reason."},
   {"front": "Where is an `else` correct?", "back": "At the door, where the `when` is over a text. It refuses a type that the program does not know."},

@@ -84,7 +84,7 @@ STAGE = {
                 {"say": "And no desk can change it. If Kit was wrong, he writes a new form.",
                  "mark": ["kit"], "move": [["kf", "req", 1700]]},
                 {"say": "In the code, the list is a sealed type, and each form is a data class. Now the compiler knows each kind.",
-                 "mark": ["form"], "notes": [["left", "5 types: 2 close a list, 3 have values", "plain"]]},
+                 "mark": ["form"], "notes": [["left", "6 types: 2 close a list, 4 have values", "plain"]]},
                 {"say": "Then one dry summer, you need a new form.",
                  "mark": ["map"]},
             ],

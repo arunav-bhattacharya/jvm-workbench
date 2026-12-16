@@ -426,7 +426,7 @@ L = {
   {"front": "The JVM refuses your AOT cache. What is left?", "back": "No archive at all, also not the one of the JDK. In our run, 0 classes came from an archive."},
   {"front": "When does an old cache run old code?", "back": "When the new JAR has the same size and the same time as the old one. The JVM does not compare the bytes."},
   {"front": "An AOT cache and ZGC?", "back": "Train with ZGC too. A cache from the default collector gave 0 classes under ZGC, on JDK 25 and on JDK 27."},
-  {"front": "What does `-XX:AOTMode=on` do?", "back": "It stops the JVM if the cache does not fit. Use it in the build. From JDK 27, the name is `required`."}
+  {"front": "What does `-XX:AOTMode=on` do?", "back": "It stops the JVM if the cache does not fit. Use it in the build. JDK 27 also accepts the name `required`."}
  ],
  "terms": [
   {"term": "CDS", "plain": "Class data sharing: classes in a file, in the form that the JVM uses in memory."},

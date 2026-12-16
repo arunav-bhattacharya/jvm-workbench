@@ -456,7 +456,7 @@
   },
   {
    "front": "What does `-XX:AOTMode=on` do?",
-   "back": "It stops the JVM if the cache does not fit. Use it in the build. From JDK 27, the name is `required`."
+   "back": "It stops the JVM if the cache does not fit. Use it in the build. JDK 27 also accepts the name `required`."
   }
  ],
  "terms": [

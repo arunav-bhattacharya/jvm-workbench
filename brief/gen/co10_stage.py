@@ -86,7 +86,7 @@ STAGE = {
         },
         {   # chapter 2, part 2: a view with one thread, the first fix that fails
             "part": 1,
-            "title": "One pen for the list, and two of three lines are gone",
+            "title": "One pen for the list, and Maya's line is gone",
             "chips": ["`limitedParallelism(1)`", "One at a time, until a pause", "A pause gives the pen away"],
             "callout": ["warn", "Rule", "A view with one thread is not a lock for code that pauses."],
             "show": ["list", "maya", "josh", "pen", "shop"],

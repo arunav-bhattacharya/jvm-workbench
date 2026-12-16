@@ -53,7 +53,7 @@ Class:  class java.lang.String
 KType:  java.util.List<java.lang.String>? (Kotlin reflection is not available)
 ArrayList<String> and ArrayList<Int> share a class: true
 String? is backed by the class String: true
-but the types differ: false, false
+but the types differ: true, true
 classifier is List::class: true, arguments: 1, nullable: true
 ```
 

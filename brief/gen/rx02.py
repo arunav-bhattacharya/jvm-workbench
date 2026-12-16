@@ -49,9 +49,9 @@ The shortest way to start a stream is `subscribe` with lambdas, one for each kin
         l -> box(l),                              // onNext
         e -> log.error("the belt stopped", e),    // onError
         () -> log.info("all loaves boxed"));      // onComplete''', '''loaves.subscribe(
-    {{ l -> box(l) }},                              // onNext
-    {{ e -> log.error("the belt stopped", e) }},    // onError
-    {{ log.info("all loaves boxed") }})             // onComplete''')}
+    { l -> box(l) },                              // onNext
+    { e -> log.error("the belt stopped", e) },    // onError
+    { log.info("all loaves boxed") })             // onComplete''')}
 
 `FirstFluxDemo` adds `log()` to the chain. This operator prints each signal that goes through it. On the test Mac, the demo printed:
 
@@ -103,8 +103,8 @@ S1 = f"""Build a chain, and none of your code runs. The work starts when a subsc
 {pair('''Flux<Integer> pricesInCents = Flux.range(1, 3)
         .map(euros -> euros * 100);              // nothing runs here
 pricesInCents.subscribe(System.out::println);    // now range and map run''', '''val pricesInCents: Flux<Int> = Flux.range(1, 3)
-    .map {{ euros -> euros * 100 }}                // nothing runs here
-pricesInCents.subscribe {{ println(it) }}          // now range and map run''')}
+    .map { euros -> euros * 100 }                // nothing runs here
+pricesInCents.subscribe { println(it) }          // now range and map run''')}
 
 A chain has three passes:
 
@@ -185,8 +185,8 @@ The second half of `AssemblyDemo` has this bug. A bakery wants to print only the
 {pair('''Flux<Integer> orderSizes = Flux.just(5, 50, 500);
 orderSizes.filter(loaves -> loaves > 10);        // wrong: nothing keeps the new Flux
 orderSizes.subscribe(loaves -> System.out.println("big order: " + loaves + " loaves"));''', '''val orderSizes: Flux<Int> = Flux.just(5, 50, 500)
-orderSizes.filter {{ loaves -> loaves > 10 }}      // wrong: nothing keeps the new Flux
-orderSizes.subscribe {{ loaves -> println("big order: $loaves loaves") }}''')}
+orderSizes.filter { loaves -> loaves > 10 }      // wrong: nothing keeps the new Flux
+orderSizes.subscribe { loaves -> println("big order: $loaves loaves") }''')}
 
 On the test Mac, it printed:
 
@@ -201,8 +201,8 @@ All three orders came, also the order of 5 loaves. Why? `filter` made a new `Flu
 The fix is to subscribe to the result of `filter`:
 
 {pair('''orderSizes.filter(loaves -> loaves > 10)         // correct: one chain, from the source to subscribe
-        .subscribe(loaves -> System.out.println("big order: " + loaves + " loaves"));''', '''orderSizes.filter {{ loaves -> loaves > 10 }}      // correct: one chain, from the source to subscribe
-    .subscribe {{ loaves -> println("big order: $loaves loaves") }}''')}
+        .subscribe(loaves -> System.out.println("big order: " + loaves + " loaves"));''', '''orderSizes.filter { loaves -> loaves > 10 }      // correct: one chain, from the source to subscribe
+    .subscribe { loaves -> println("big order: $loaves loaves") }''')}
 
 With this change, the test Mac printed only the orders of 50 and 500 loaves.
 
@@ -244,7 +244,7 @@ In `ColdDemo`, the work is a cake:
 {pair('''Mono<String> cake = bake("order-42");                          // cold: no cake yet
 cake.subscribe(c -> System.out.println("shop log: " + c));     // subscription 1
 String handedOver = cake.block();                              // subscription 2''', '''val cake: Mono<String> = bake("order-42")                    // cold: no cake yet
-cake.subscribe {{ c -> println("shop log: $c") }}                // subscription 1
+cake.subscribe { c -> println("shop log: $c") }                // subscription 1
 val handedOver = cake.block()                                  // subscription 2''')}
 
 `block()` is a subscription too. It subscribes, makes the calling thread wait, and returns the value. On the test Mac, the demo printed:
@@ -271,7 +271,7 @@ The fix is one chain with the side effect in it. `doOnNext` runs a side effect f
 {pair('''String handedOver = bake("order-42")
         .doOnNext(c -> System.out.println("shop log: " + c))   // in the one chain
         .block();                                             // one subscription, one cake''', '''val handedOver = bake("order-42")
-    .doOnNext {{ c -> println("shop log: $c") }}                // in the one chain
+    .doOnNext { c -> println("shop log: $c") }                // in the one chain
     .block()                                                  // one subscription, one cake''')}
 
 With this chain, the test Mac printed one oven line, and the shop log and the customer got cake-1.
@@ -342,7 +342,7 @@ Which factory fits?
 | Code that returns a value, frequently a blocking call | `Mono.fromCallable(() -> stock.countLoaves(kind))` |
 | Code that returns a `Mono`, or reads state for each subscription | `Mono.defer(() -> kitchen.book(order, ovens.nextFreeSlot()))` |
 
-In Kotlin, the two lazy calls are `Mono.fromCallable {{ ... }}` and `Mono.defer {{ ... }}`.
+In Kotlin, the two lazy calls are `Mono.fromCallable { ... }` and `Mono.defer { ... }`.
 
 `fromCallable` also makes signals from two hard cases. On the test Mac, a callable that returned `null` gave an empty `Mono`, and `block()` returned `null`. A callable that threw gave `onError`.
 
@@ -379,7 +379,7 @@ S5 = f"""Give `subscribe` an error lambda each time. With no error lambda, a fai
 {pair('''Mono<String> cake = Mono.error(new IllegalStateException("out of flour"));
 cake.subscribe(c -> System.out.println("got " + c));         // no error lambda
 System.out.println("main carries on");''', '''val cake: Mono<String> = Mono.error(IllegalStateException("out of flour"))
-cake.subscribe {{ c -> println("got $c") }}                    // no error lambda
+cake.subscribe { c -> println("got $c") }                    // no error lambda
 println("main carries on")''')}
 
 On the test Mac, this part of the demo printed:
@@ -399,8 +399,8 @@ With an error lambda, the same failure reaches your code:
 {pair('''cake.subscribe(
         c -> System.out.println("got " + c),
         e -> System.out.println("failed: " + e));            // the error lambda''', '''cake.subscribe(
-    {{ c -> println("got $c") }},
-    {{ e -> println("failed: $e") }})                          // the error lambda''')}
+    { c -> println("got $c") },
+    { e -> println("failed: $e") })                          // the error lambda''')}
 
 On the test Mac, the demo then printed `failed: java.lang.IllegalStateException: out of flour`, and the `[ERROR]` lines did not come.
 

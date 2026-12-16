@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>conc07-locks: a thread that waits for a lock needs a way out</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A thread that waits for a lock needs a way out." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A thread that waits needs a way out.">
+<text class="big" x="640" y="316">A thread that waits</text>
+<text class="big" x="640" y="396">needs a way out.</text>
+</svg>
+</section>
+
+<section data-say="Each evening, the interest job holds the ledger lock for one and a half seconds. In that time, a customer at the cash machine asks for her balance.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The interest job holds the ledger lock for 1.5 seconds. Three threads wait: cash machine with tryLock 200 ms, statement with lockInterruptibly, teller with synchronized.">
+  <text class="title" x="640" y="130">Interest holds the lock, and three threads wait</text>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="450" y="190" width="380" height="140" rx="12"/>
+  <text class="name mid" x="640.0" y="250">Ledger lock</text>
+  <rect class="hl" x="612.0" y="262" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="306">interest holds 1.5 s</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="140" y="400" width="300" height="140" rx="12"/>
+  <text class="name mid" x="290.0" y="460">Cash machine</text>
+  <rect class="hl" x="262.0" y="472" width="56" height="6" rx="3"/>
+  <text class="value mid" x="290.0" y="516">tryLock, 200 ms</text>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-sky" x="490" y="400" width="300" height="140" rx="12"/>
+  <text class="name mid" x="640.0" y="460">Statement</text>
+  <rect class="hl" x="612.0" y="472" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="516">lockInterruptibly()</text>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-sky" x="840" y="400" width="300" height="140" rx="12"/>
+  <text class="name mid" x="990.0" y="460">Teller</text>
+  <rect class="hl" x="962.0" y="472" width="56" height="6" rx="3"/>
+  <text class="value mid" x="990.0" y="516">synchronized</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The cash machine waits with try lock and a limit, and it gives up after two hundred one milliseconds. The statement thread waits with lock interruptibly, and it stops at the interrupt. The teller enters its synchronized block nine hundred eighty-four to nine hundred ninety-two milliseconds after the interrupt.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One run: the cash machine gives up at 201 ms, the statement thread stops at the interrupt at 410 ms, the teller enters at 1,402 ms.">
+  <text class="title" x="640" y="130">Only the teller at synchronized cannot give up</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="232">Cash machine: tryLock</text>
+  <text class="value end" x="1040" y="232">gives up at 201 ms</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="250" width="114.69" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="352">Statement: lockInterruptibly()</text>
+  <text class="value end" x="1040" y="352">stops at 410 ms</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="370" width="233.95" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="472">Teller: synchronized</text>
+  <text class="value end" x="1040" y="472">enters at 1,402 ms</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="490" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Without a finally block, teller one ended with an exception, and the lock stayed held. Teller two then got no lock in one second. With unlock in a finally block, the lock was free, and teller two got it.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="With no finally block, the lock stays held and teller-2 gets no lock in 1 s. With unlock() in finally, the lock is free and teller-2 gets it.">
+  <text class="title" x="640" y="130">With no finally, the lock stays held</text>
+<g class="part" data-now="1 2">
+  <rect class="shape m-stone" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">No finally</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">teller-1: exception</text>
+  <text class="value mid" x="360.0" y="378">lock held: true</text>
+  <text class="value mid" x="360.0" y="420">teller-2: no lock in 1 s</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">unlock() in finally</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">teller-1: exception</text>
+  <text class="value mid" x="920.0" y="378">lock held: false</text>
+  <text class="value mid" x="920.0" y="420">teller-2: got the lock</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Four waiters and four cooks pass twenty thousand tickets through a rail with room for one ticket. The waiters wait on the condition not full. The cooks wait on the condition not empty, so one signal wakes one cook.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Waiters wait on notFull, cooks wait on notEmpty, and the rail has room for one ticket.">
+  <text class="title" x="640" y="130">Each kind of thread waits on its own Condition</text>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="130" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="280.0" y="360">Waiters</text>
+  <rect class="hl" x="252.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="280.0" y="416">wait on notFull</text>
+</g>
+<g class="part">
+  <line class="line" x1="442" y1="375" x2="494" y2="375"/>
+  <polygon class="head" points="508,375 490,366 490,384"/>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="520" y="300" width="240" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Rail</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">room for 1</text>
+</g>
+<g class="part">
+  <line class="line" x1="772" y1="375" x2="824" y2="375"/>
+  <polygon class="head" points="838,375 820,366 820,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="850" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="1000.0" y="360">Cooks</text>
+  <rect class="hl" x="972.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1000.0" y="416">wait on notEmpty</text>
+</g>
+</svg>
+</section>
+
+<section data-say="One condition with signal all wasted forty-two thousand to eighty-two thousand wake-ups in three runs. Two conditions with signal wasted only twenty-seven to thirty-five, and took less time.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One Condition with signalAll wasted 42,360 to 82,026 wake-ups in 259 to 375 ms. Two Conditions with signal wasted 27 to 35 in 121 to 125 ms.">
+  <text class="title" x="640" y="130">Two Conditions wasted 27 to 35 wake-ups</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">One Condition</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">signalAll()</text>
+  <text class="value mid" x="360.0" y="378">42,360–82,026 wasted</text>
+  <text class="value mid" x="360.0" y="420">259–375 ms</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Two Conditions</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">signal()</text>
+  <text class="value mid" x="920.0" y="378">27–35 wasted</text>
+  <text class="value mid" x="920.0" y="420">121–125 ms</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The thread holds the read lock while it reads the rate table. For a missing rate, it asks for the write lock. The write lock waits until each reader leaves, and this thread is a reader. With a limit of one second, try lock returned false in each run.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="A thread holds the read lock, asks for the write lock, and the write lock needs zero readers, so it waits for itself. tryLock with 1 s returned false.">
+  <text class="title" x="640" y="130">A read lock cannot become a write lock</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="140" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="360">Holds read</text>
+  <rect class="hl" x="242.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="416">read holds = 1</text>
+</g>
+<g class="part">
+  <line class="line" x1="414" y1="375" x2="482" y2="375"/>
+  <polygon class="head" points="496,375 478,366 478,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="510" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Asks write</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">needs 0 readers</text>
+</g>
+<g class="part">
+  <line class="line" x1="784" y1="375" x2="852" y2="375"/>
+  <polygon class="head" points="866,375 848,366 848,384"/>
+</g>
+<g class="part" data-now="3 4">
+  <rect class="shape m-peach" x="880" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="360">Waits for itself</text>
+  <rect class="hl" x="982.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="416">tryLock 1 s: false</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Give each wait a way out, and call unlock in a finally block." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Give each wait a way out, and unlock in finally.">
+<text class="big" x="640" y="316">Give each wait a way out,</text>
+<text class="big" x="640" y="396">and unlock in finally.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,3 +1,5 @@
 {"videos": [
- {"slug": "conc03-race", "lesson": "conc-03", "section": 1, "title": "count++ is three steps, so two threads can lose an update"}
+ {"slug": "conc03-race", "lesson": "conc-03", "section": 1, "title": "count++ is three steps, so two threads can lose an update", "replaces": true},
+ {"slug": "conc07-locks", "lesson": "conc-07", "section": 0, "title": "A thread that waits for a lock needs a way out: tryLock gave up at 201 ms, lockInterruptibly stopped at the interrupt, the synchronized teller entered 984 to 992 ms after it, and two Conditions wasted 27 to 35 wake-ups in place of 42,360 to 82,026", "replaces": true},
+ {"slug": "perf07-investigation", "lesson": "perf-07", "section": 0, "title": "The p50 of 0.7 microseconds hides a p99.99 of 42 and 170 GCs in 3 seconds; two rounds of fixes take the step from 2,464 bytes to 56, under the budget of 300", "replaces": true}
 ]}

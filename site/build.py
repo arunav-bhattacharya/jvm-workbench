@@ -224,7 +224,8 @@ def compile_course():
         sp = {"src": f"video/spot/{v['slug']}.mp4", "poster": f"video/spot/{v['slug']}.jpg",
               "secs": json.loads(meta.read_text())["secs"], "title": inline(v["title"])}
         cur = vids.setdefault(v["lesson"], {}).get(v["section"])
-        if cur:
+        # "replaces": true takes the Manim version off the page, for a Manim video with a wrong spoken line
+        if cur and not v.get("replaces"):
             cur["spot"] = sp
         else:
             vids[v["lesson"]][v["section"]] = dict(sp, slug=v["slug"], voices={}, only="spot")
