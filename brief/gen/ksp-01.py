@@ -1,94 +1,94 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/ksp/src"
-app = "labs/ksp/app/src/l01"
-P = "kotlin/workbench/ksp/l01"
+"""Lesson ksp-01, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/ksp-01.py
+
+Each output and each message in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5, Kotlin 2.4.21, KSP 2.3.14, Gradle 9.8.2 with --offline). The runs are listed in brief/retrofit/ksp-01.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, sequence
+
+UNIT = "l01"
+SRC, APP = "labs/ksp/src", f"labs/ksp/app/src/{UNIT}"
+J, K = f"{SRC}/demo/java/workbench/ksp/{UNIT}/demo", f"{SRC}/demo/kotlin/workbench/ksp/{UNIT}/demo"
+SOL = f"{SRC}/solution/kotlin/workbench/ksp/{UNIT}"
+MACHINE = "the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, KSP 2.3.14)"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :ksp:demo -Pmain=workbench.ksp.l01.demo."
-
-
+run = lambda cls: f"./gradlew :ksp:demo -Pmain=workbench.ksp.{UNIT}.demo.{cls}"
 def demo(name):
-    """Kotlin demo with its runnable Java twin."""
-    k = f"{lab}/demo/kotlin/workbench/ksp/l01/demo/{name}.kt"
-    j = f"{lab}/demo/java/workbench/ksp/l01/demo/{name}Java.java"
-    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(k), "run": RUN + name + "Kt", "file": k,
-            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(j), "run": RUN + name + "Java", "file": j}}
-
-
+    """A Kotlin demo and its Java twin, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{K}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{J}/{name}Java.java"}}
+def app(kotlin, java):
+    """A program of the real build (labs/ksp/app) and its Java twin."""
+    k, j = f"{APP}/kotlin/workbench/ksp/app/{UNIT}/{kotlin}.kt", f"{APP}/java/workbench/ksp/app/{UNIT}/{java}.java"
+    r = lambda c: f"./gradlew :ksp:app:demo -Pmain=workbench.ksp.app.{UNIT}.{c}"
+    return {"lang": "kotlin", "title": f"{kotlin}.kt", "src": read(k), "run": r(kotlin + "Kt"), "file": k,
+            "alt": {"lang": "java", "title": f"{java}.java", "src": read(j), "run": r(java), "file": j}}
+def cut(path, first, last, skip=0):
+    """The lines of a file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = [i for i, r in enumerate(rows) if first in r][skip]
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last, skip=0): return cut(f"{J}/{name}.java", first, last, skip)
+def kt(name, first, last, skip=0): return cut(f"{K}/{name}.kt", first, last, skip)
+def sol(name, first, last, skip=0): return cut(f"{SOL}/{name}.kt", first, last, skip)
 def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = [len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"]]
+    m = sum(words) / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, words, f"estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1
+S0 = """Add a property to a class, and look at each function that lists the properties of this class. The compiler does not tell you which of them are now incomplete.
 
-FIG = (
-    '<svg viewBox="0 0 700 290" role="img" aria-label="Where KSP runs: your source files go to the kspL01Kotlin task, '
-    'which writes new card files into build/generated/ksp/l01; the compileL01Kotlin task then compiles your files and the '
-    'cards together into class files">'
-    '<rect class="box" x="20" y="30" width="200" height="64" rx="8"/>'
-    '<text class="t" x="120" y="56" text-anchor="middle">your classes, src/l01</text>'
-    '<text class="t-s t-m" x="120" y="78" text-anchor="middle">sealed boxes with labels</text>'
-    '<line class="ln" x1="224" y1="62" x2="252" y2="62" marker-end="url(#arr)"/>'
-    '<rect class="box-a" x="258" y="30" width="184" height="64" rx="8"/>'
-    '<text class="t t-code" x="350" y="56" text-anchor="middle">kspL01Kotlin</text>'
-    '<text class="t-s t-m" x="350" y="78" text-anchor="middle">the helper reads labels</text>'
-    '<line class="ln" x1="446" y1="62" x2="474" y2="62" marker-end="url(#arr)"/>'
-    '<rect class="box-b" x="480" y="30" width="200" height="64" rx="8"/>'
-    '<text class="t-s t-code" x="580" y="56" text-anchor="middle">build/generated/ksp/l01</text>'
-    '<text class="t-s t-m" x="580" y="78" text-anchor="middle">new cards, one per class</text>'
-    '<line class="ln" x1="120" y1="98" x2="250" y2="146" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="580" y1="98" x2="450" y2="146" marker-end="url(#arr)"/>'
-    '<rect class="box-a" x="180" y="150" width="340" height="64" rx="8"/>'
-    '<text class="t t-code" x="350" y="176" text-anchor="middle">compileL01Kotlin</text>'
-    '<text class="t-s t-m" x="350" y="198" text-anchor="middle">compiles your classes and the cards together</text>'
-    '<line class="ln" x1="350" y1="216" x2="350" y2="236" marker-end="url(#arr)"/>'
-    '<rect class="box-ok" x="240" y="240" width="220" height="40" rx="8"/>'
-    '<text class="t-s" x="350" y="265" text-anchor="middle">class files, ready to run</text>'
-    '</svg>'
-)
+MoveMate is a small program for a family that moves house. Each thing gets a card with its data. There is one function for each card, written by hand:
 
-# ---------------------------------------------------------------- opening
-OPENING = """Picture a family packing their home for a move. Every box gets a card taped to it that lists what's inside, so nothing goes missing on the way. MoveMate is a small program that helps them, and it prints the same kind of card for each kind of thing being moved: `Lamp: name=desk lamp, bulbs=1, shade=null`.
+""" + pair("record Lamp(String name, int bulbs, String shade, int watts) {}\n\n" + jv("DriftDemoJava", "static String inventoryCard", "    }"),
+           kt("DriftDemo", "data class Lamp", "data class Lamp") + "\n\n" + kt("DriftDemo", "fun Lamp.inventoryCard", "Lamp: name")) + """
 
-We wrote those cards by hand, one small function per class. Then the lamps gained a property, `watts`, and nobody touched the lamp's card. The program compiled, ran, and printed the old list, politely and without a word of complaint. It's an easy trap: a card and its class live in different places, and only a person remembers to keep them in step.
-
-Part 4 ended on the same idea, when a container that connected a program's objects at every start moved that work into a small file generated during the build. In this lesson, we'll try three ways to keep the cards right, and meet KSP, a tool that writes such code while your program is built. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-J_CARD = """record Lamp(String name, int bulbs, String shade) {}
-
-static String inventoryCard(Lamp lamp) {
-    return "Lamp: name=" + lamp.name() + ", bulbs=" + lamp.bulbs() + ", shade=" + lamp.shade();
-}"""
-K_CARD = """data class Lamp(val name: String, val bulbs: Int, val shade: String?)
-
-fun Lamp.inventoryCard(): String =
-    "Lamp: name=$name, bulbs=$bulbs, shade=$shade\""""
-
-S0 = """MoveMate has four kinds of thing to move: boxes, lamps, bookshelves and plants. Each one is a small class, and each class has a matching card function that we wrote by hand. Here is the lamp's, in both languages:
-
-""" + pair(J_CARD, K_CARD) + """
-
-Both versions do the same two things. The class lists the properties, and a separate function repeats that list as text. Two Kotlin features carry the weight. A data class writes its constructor, getters and `toString` for you, as Java's record has done since Java 16. And an extension function, `fun Lamp.inventoryCard()`, is called like a member, `lamp.inventoryCard()`, without changing the class. Java's version stays a static method that takes the lamp.
-
-The hand-written card has real strengths. It's plain code that anyone can read, it runs as fast as code can, and the compiler checks every name in it. Rename `bulbs` and the card stops compiling, so you fix it at once.
-
-Adding a property is a different story. The lamps gained `watts`, and the `DriftDemo` in the Try it runs the new `Lamp` with the old card:
+The property `watts` is new. The card is from before. `DriftDemo` prints the lamp and its card:
 
 ```text
 the lamp: Lamp(name=desk lamp, bulbs=1, shade=null, watts=40)
 its card: Lamp: name=desk lamp, bulbs=1, shade=null
 ```
 
-The lamp knows it draws 40 watts, and its card keeps that a secret. The build passed, the program ran, and nothing printed a warning. The compiler checks that every name in the card exists, and all three still do. It cannot check that the card says everything, because nothing in the code says that it should.
+The build gave no warning. The card does not show the 40 watts.
 
-That gap has a name: the card has **drifted** from its class. Drift happens to any code that repeats information kept somewhere else, and every class you add is one more chance. MoveMate has four classes today; a real program may have forty.
+Why does the compiler say nothing? It checks each name that is in the card, and the three names exist. No line in the code says that the card must have all names. I also changed `bulbs` to `bulbCount` in the class only. Then the build stopped with `Unresolved reference 'bulbs'.` So the compiler finds a name that goes away. It does not find a name that is missing.
 
-**Code that repeats a class's shape by hand drifts from it. Something has to keep the copy in step.**
+A card that does not agree with its class has a name in this lesson: a stale card. Each new class is one more card that can become stale.
 
-The question is who. One answer is to stop writing the card at all, and let the program work it out from the object while it runs."""
+A card by hand is also good code. It is easy to read, and it is fast. The problem is the second list of names.
 
-# ---------------------------------------------------------------- section 1
-J_REFLECT = """static String reflectionCard(Object thing) throws IllegalAccessException {
+Next action: run the box below, and read the two lines."""
+L0 = ("The class Lamp and its card, before and after a change. Left, the class has three names, and an arrow goes from each name to the card. Right, the class has a fourth name, watts. No arrow starts at watts, and the card still has three names.")
+def panel0(s, x, y, new):
+    s.text(x + 160, y + 10, "the class Lamp", "cap")
+    for i, n in enumerate(("name", "bulbs", "shade", "watts")):
+        cx = x + i * 81
+        if i == 3 and not new:             # an empty place, so the two panels have the same form
+            s.rect(cx, y + 20, 75, 34, "card ghost").rect(cx, y + 102, 75, 34, "card ghost")
+            continue
+        s.card(cx, y + 20, 75, 34, n, "acc" if i == 3 else "sky")
+        if i < 3:
+            s.line(cx + 37.5, y + 58, cx + 37.5, y + 97, "ln", True)
+            s.card(cx, y + 102, 75, 34, n, "lilac")
+        else:
+            s.rect(cx, y + 102, 75, 34, "card ghost").text(cx + 37.5, y + 123.5, "missing", "cap")
+    s.text(x + 160, y + 156, "the card, written by hand", "cap")
+A0, B0 = ("Before: three properties", lambda s, x, y: panel0(s, x, y, False)), ("After: watts is new", lambda s, x, y: panel0(s, x, y, True))
+FIG0 = figure("The new property has no line in the card, and the build passes", "The names in the class, and the names in the card.",
+              compare(L0, 164, A0, B0, True), compare(L0, 164, A0, B0, False), "From `DriftDemo` on the test Mac.")
+
+# ------------------------------------------------------------------ part 2
+JREFL = """static String reflectionCard(Object thing) throws IllegalAccessException {
     Class<?> type = thing.getClass();
     if (!type.isAnnotationPresent(Inventory.class))
         throw new IllegalArgumentException(type.getSimpleName() + " has no @Inventory note");
@@ -100,113 +100,76 @@ J_REFLECT = """static String reflectionCard(Object thing) throws IllegalAccessEx
     }
     return type.getSimpleName() + ": " + pairs;
 }"""
-K_REFLECT = """fun reflectionCard(thing: Any): String {
-    val type = thing.javaClass
-    require(type.isAnnotationPresent(Inventory::class.java)) { "${type.simpleName} has no @Inventory note" }
-    val pairs = type.declaredFields
-        .filter { !Modifier.isStatic(it.modifiers) && !it.isSynthetic }
-        .joinToString(", ") { field ->
-            field.isAccessible = true                    // the fields behind properties are private
-            "${field.name}=${field.get(thing)}"
-        }
-    return "${type.simpleName}: $pairs"
-}"""
+S1 = """Let the program read the fields of the object while it runs, and no card becomes stale. You pay for this at each call.
 
-S1 = """**Reflection** is a program looking at its own classes while it runs. It asks an object for its class, the class for its fields, and each field for its value. Every JVM has it built in, in the `java.lang.reflect` package. Here is the whole card, by reflection:
+A program that looks at its own classes at run time uses reflection. Each JVM has it, in the package `java.lang.reflect`. This is the full card:
 
-""" + pair(J_REFLECT, K_REFLECT) + """
+""" + pair(JREFL, sol("ReflectionCards", "fun reflectionCard", '"${type.simpleName}: $pairs"') + "\n}") + """
 
-The two versions match almost line for line, because Kotlin uses the same Java reflection here. Read the Kotlin one aloud: "check that the class carries the `@Inventory` note, then for every field that isn't static, open it up, and print its name and its value."
+The line with `@Inventory` needs one explanation. An annotation is a note on a class, a function or a property, written with `@`. It does nothing alone. Some tool must read it. Here the tool is this function, at run time, so the annotation must be in the class file. In Kotlin, `@Retention(AnnotationRetention.RUNTIME)` puts it there.
 
-That sentence uses a word that needs a plain meaning. An **annotation** is a note you attach to a class, a function or a property, written with `@`, such as `@Inventory`. By itself it does nothing at all. It waits for a tool that reads it. `@Inventory` is MoveMate's sticky note on a box: "make an inventory card for this one." Here the tool is our own function, which reads the note while the program runs. So `@Inventory` is declared with `RUNTIME` retention, which keeps it in the class file for that purpose.
-
-Reflection fixes the drift. A class that gains a property gets it on its reflection card at once, with no card to update. The lab's tests check that with a `Rug` nobody wrote a card for, `Rug: colour=red, metres=2.0`, and check that reflection gives the same four cards as the hand-written ones. That's its honest credit: it never forgets a property.
-
-Now the price. The `ReflectionCostDemo` gives both versions the same lamp, checks that the two cards match, then times them. On the course's build machine, four cores busy with other builds at the time, it printed:
+`ReflectionCostDemo` makes the same card in the two ways and takes the time. On """ + MACHINE + """, one run gave:
 
 ```text
 the same card: true
-first call:     hand-written 18,045,284 ns   reflection 47,526,401 ns
-round 1 per call: hand-written        64 ns   reflection       395 ns
-round 2 per call: hand-written        27 ns   reflection       217 ns
-round 3 per call: hand-written        24 ns   reflection       241 ns
+first call:     hand-written 4,302,958 ns   reflection 35,583,042 ns
+round 3 per call: hand-written        17 ns   reflection       221 ns
 ```
 
-Correct first: the same card both ways. The first call of each pays for one-time setup inside the JVM, and reflection's setup costs more, about 48 ms against 18 ms here. Once the JVM has warmed up, a reflection card costs about 220 ns against about 25 ns by hand. That's roughly nine times as much, on every call, for as long as the program runs. A few hundred nanoseconds won't hurt MoveMate. A program that prints a million cards, or starts on a small phone, feels it.
+In six runs, the card by hand took 15 to 73 ns. The card by reflection took 191 to 575 ns, and one round had 1,728 ns. Other programs used the Mac at the same time, so your numbers can be different. Reflection was at least three times as slow in each round, and usually about ten times.
 
-Cost is the first flaw. The second is timing. Hand `reflectionCard` a `Wardrobe` without the note and it fails with `Wardrobe has no @Inventory note`, but only when that line runs, perhaps on moving day itself. The third is quieter. The Javadoc, Java's official API documentation, says that `getDeclaredFields()` returns fields that "are not sorted and are not in any particular order". HotSpot, the usual JVM, returns them in declaration order today, so our cards come out right by habit, not by promise.
+Is 221 ns a problem? Not for a family with 200 boxes. It is a problem for a program that makes a million cards in a second.
 
-In the moving-house picture, reflection means unpacking every box at the new house and checking what's inside, each time someone asks for a list. It works. It's slow, and a box with a missing note turns up only when you open it.
+Reflection has two more limits:
 
-A third way keeps the speed of the hand-written card and the memory of reflection. Let a program write the cards for us, once, while the program is built."""
+- A class with no note fails only when the line runs: `Wardrobe has no @Inventory note`.
+- The order of the fields is no promise. The Javadoc of `getDeclaredFields` says that they "are not sorted". On the test Mac, the order was the order of the source.
 
-# ---------------------------------------------------------------- section 2
-# what ./gradlew :ksp:app:kspL01Kotlin wrote (copied from a run; build output isn't read here)
-GENERATED = """// Generated by InventoryProcessor from Lamp. Do not edit.
-package workbench.ksp.app.l01
+Next action: run the box below, and compare the last line of three runs."""
 
-fun Lamp.inventoryCard(): String =
-    "Lamp: name=$name, bulbs=$bulbs, shade=$shade\""""
-J_USE = """// Java calling the card that KSP generated in Kotlin
-Lamp lamp = new Lamp("desk lamp", 1, null);
-System.out.println(LampInventoryCardKt.inventoryCard(lamp));"""
-K_USE = """// Kotlin calling the same generated card
-val lamp = Lamp("desk lamp", 1, null)
-println(lamp.inventoryCard())"""
+# ------------------------------------------------------------------ part 3 (the video belongs here: index 2)
+GEN = '// Generated by InventoryProcessor from Lamp. Do not edit.\npackage workbench.ksp.app.l01\n\nfun Lamp.inventoryCard(): String =\n    "Lamp: name=$name, bulbs=$bulbs, shade=$shade"'
+S2 = """Let a program write the card during the build. The card is then as fast as a card by hand, and it has all the names.
 
-S2 = """First, two moments in a program's life. Compile time is when the compiler turns your source files into class files, the bytecode the JVM runs. Run time is later, when the JVM runs those class files. The build is everything a tool such as Gradle does to get from source files to a program you can run, and compiling is one step of it.
+The build is all the work from your source files to a program that can run. A program that runs in the build can read your classes and write a new source file. The compiler compiles this file together with your files. This is code generation.
 
-The hand-written card was written before the build, by a person. The reflection card is worked out at run time, by the program. The third way does the work during the build, by a program. That's **code generation**: one program writes source code, which is then compiled together with yours.
+Such a program is an annotation processor. It finds each declaration with a given annotation. A declaration is a thing with a name in your code: a class, a property, a function. Then it writes new files from what it read.
 
-The program that writes the code is an **annotation processor**. It runs during the build, finds the declarations that carry a given annotation, and writes new source files from what it reads. A declaration is a named thing you declared in the code: a class, a property, a function, a parameter. MoveMate's processor looks for `@Inventory` and writes one card per class.
+KSP, Kotlin Symbol Processing, is a tool from Google that runs such processors on Kotlin code.
 
-**KSP**, short for Kotlin Symbol Processing, is an open-source tool from Google that runs such processors on Kotlin code. (A symbol is any named thing in your code, which is what a processor reads.) Its docs call it "a source code generation framework for Kotlin". With it, "you can create processors that inspect static information about your source code and generate new code from it". Static information is what you can know without running the code: names, types and annotations.
+Try it on a real project. The folder `labs/ksp/app/src/l01` has four classes with `@Inventory`, and no card. Run the task of KSP:
 
-Here is the moving-house picture, part by part. Your source files are sealed boxes. The label on top lists what's inside: the class name, the properties with their types, the functions and their parameters. Those are the declarations. The annotation is the sticky note on a box. The processor is a helper with a clipboard who walks through the house, finds every box with that note, reads its label, and writes a new card. The cards travel with the move: they're compiled together with your code.
+```text
+./gradlew :ksp:app:kspL01Kotlin
+```
 
-The picture breaks in one place, and it matters. A real helper could lift a flap and peek inside a box. KSP truly can't, as the next section explains.
-
-Let's watch a ready-made processor at work. The lab's real-build playground, `labs/ksp/app`, is an ordinary Gradle project with KSP switched on. Its lesson 1 folder holds the four MoveMate classes, each marked `@Inventory`, and no card functions at all. From `labs/`, run KSP on it alone with `./gradlew :ksp:app:kspL01Kotlin`. The task runs the processor you'll write yourself in the next lesson, and it writes four new files. Open `labs/ksp/app/build/generated/ksp/l01/kotlin/workbench/ksp/app/l01/LampInventoryCard.kt`:
+Now there are four new files, one for each class. This is `LampInventoryCard.kt`:
 
 ```kotlin solo
-""" + GENERATED + """
+""" + GEN + """
 ```
 
-That's the hand-written card, line for line, written by a program that has no way to forget a property. Add `watts` to `Lamp` and run the task again, and the card gains `watts=$watts`, because the helper reads every label afresh on each build.
+It is an ordinary Kotlin file. The compiler checks it as it checks your code. Java can also call the new function:
 
-**Generated code is checked like hand-written code and runs as fast. Only the writing moves, from a person to the build.**
+""" + pair("System.out.println(LampInventoryCardKt.inventoryCard(new Lamp(\"desk lamp\", 1, null)));", "println(Lamp(\"desk lamp\", 1, null).inventoryCard())") + """
 
-You may wonder whether the generated card is somehow special. It isn't. It's an ordinary Kotlin file, so Java can call it like any other Kotlin code:
+Does this card become stale? I added `watts` to `Lamp` and ran the task again. The card then ended with `watts=$watts`, and nobody wrote that.
 
-""" + pair(J_USE, K_USE) + """
+Do not edit a generated file. I added a comment to one and ran the task again. The comment was gone.
 
-So where exactly in the build does the helper work, and what is it not allowed to touch?"""
+The processor in this box is ready. You write it yourself in the lesson "Your first processor".
 
-# ---------------------------------------------------------------- section 3
-J_PROC = """// Closest Java equivalent: a javac annotation processor (javax.annotation.processing, since Java 6)
-@SupportedAnnotationTypes("workbench.ksp.annotations.Inventory")
-@SupportedSourceVersion(SourceVersion.RELEASE_21)
-public class InventoryProcessor extends AbstractProcessor {
-    @Override
-    public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
-        TypeElement inventory = processingEnv.getElementUtils().getTypeElement("workbench.ksp.annotations.Inventory");
-        for (Element element : roundEnv.getElementsAnnotatedWith(inventory)) {
-            // read the element's label, then write a file with processingEnv.getFiler()
-        }
-        return false;
-    }
-}"""
-K_PROC = """// A KSP processor, the shape lesson 2 builds
-class InventoryProcessor(private val codeGenerator: CodeGenerator) : SymbolProcessor {
-    override fun process(resolver: Resolver): List<KSAnnotated> {
-        for (symbol in resolver.getSymbolsWithAnnotation("workbench.ksp.annotations.Inventory")) {
-            // read the symbol's label, then write a file with codeGenerator.createNewFile(...)
-        }
-        return emptyList()
-    }
-}"""
+Next action: run the box below, and open the four files."""
+ST2 = [(("Your class", "Your class"), "@Inventory Lamp", "sky"), (("Processor", "Processor"), "KSP runs it", "mint"),
+       (("New file", "New file"), "the card", "acc"), (("Compiler", "Compiler"), ("takes both files", "takes the class and the card"), "stone")]
+L2 = "A flow with four stages. The class Lamp with the annotation Inventory goes to the processor, which KSP runs. The processor writes a new file, the card. Then the compiler takes the class and the card together."
+FIG2 = figure("The processor writes the card before the compiler starts", "The way from your class to the compiler.",
+              flow(L2, ST2, True), flow(L2, ST2, False), "From `./gradlew :ksp:app:kspL01Kotlin` on the test Mac.")
 
-S3 = """KSP runs as its own Gradle task, one step of the build, just before the Kotlin compiler. For the lesson 1 folder the task is `kspL01Kotlin`, and the compile task is `compileL01Kotlin`; in an ordinary project with one source folder they're called `kspKotlin` and `compileKotlin`. Gradle calls such a group of source folders a source set: an ordinary project has one, `main`, and this playground has one per lesson, `l01` here. Gradle's `-m` flag lists the tasks a command would run, in order, without running them:
+# ------------------------------------------------------------------ part 4
+S3 = """Look for the generated files in `build/generated/ksp/`. They are never in `src`, because that folder is yours.
+
+KSP is a task of Gradle. A task is one step of the build. With the option `-m`, Gradle prints the tasks and does not run them:
 
 ```text
 $ ./gradlew :ksp:app:compileL01Kotlin -m
@@ -216,230 +179,279 @@ $ ./gradlew :ksp:app:compileL01Kotlin -m
 :ksp:app:compileL01Kotlin SKIPPED
 ```
 
-Read it from the top. Gradle first compiles the processor and packs it into a jar, the zip file a Java library ships in (`l02SolutionJar`), because a processor is a program that must exist before it can run. Then KSP runs it on your files, and only then does the Kotlin compiler start.
+I removed the lines that are not important here. Read the rest from the top:
 
-The figure draws the same order. KSP writes its files into `build/generated/ksp/l01/kotlin`, a folder it adds to the compile's inputs, and the compiler compiles them together with yours. That's why `MoveMate.kt` can call `inventoryCard()` although no file in `src/l01` defines it. (An IDE, the editor you write code in, marks that call red until the first build has run KSP.)
+1. Gradle compiles the processor. It is a program, so it must exist first.
+2. Gradle packs it into a jar file.
+3. KSP runs the processor on your files, and it writes the cards.
+4. The Kotlin compiler compiles your files and the cards.
 
-KSP isn't part of the Kotlin compiler. Its KSP2 notes say it "is no longer a compiler plugin", and that it "runs in Gradle daemon", the background process Gradle keeps alive between builds. KSP's version numbers no longer follow Kotlin's either: these labs run KSP 2.3.14 with Kotlin 2.4.21.
+Why does the name have `L01`? Each lesson has its own source set in this project. A source set is a folder of source files that Gradle compiles together. In an ordinary project, it is `main`, and the two tasks are `kspKotlin` and `compileKotlin`.
 
-Now the two limits, in the docs' own words: KSP-based processors "can't examine expressions or statements, and they can't modify the source code."
+The path of a generated file has four pieces:
 
-The first limit means the helper reads labels and never what's packed. It sees `fun areaCm2(): Int`, a function's name and its return type, but not the multiplication inside it. It sees that a parameter has a default value, but not what the value is. Lesson 3 of this track proves this with a demo.
+| Piece | In this lesson |
+|---|---|
+| the module | `labs/ksp/app/` |
+| the folder of KSP | `build/generated/ksp/` |
+| the source set and the language | `l01/kotlin/` |
+| the package | `workbench/ksp/app/l01/` |
 
-The second limit means the helper never relabels or repacks a box. A processor can't add a function to `Lamp`; it can only write a new file. That's why the card is an extension function in a file of its own, and not a member of `Lamp`.
+An editor can show `inventoryCard()` as an error before the first build. The file does not exist yet. Run the KSP task one time.
 
-**KSP reads declarations, never bodies, and it adds new files, never edits yours.**
+KSP is not a part of the Kotlin compiler. Its documentation says that KSP2 "is no longer a compiler plugin". It runs in the Gradle daemon, the process that Gradle keeps between builds. So KSP has its own version: the labs have KSP 2.3.14 and Kotlin 2.4.21.
 
-Java has had this idea for a long time. Since Java 6, javac has run annotation processors written against `javax.annotation.processing`, and many Java libraries generate code that way. KSP is Kotlin's own, faster way to do the same job for Kotlin code. It reads Kotlin's features, such as nullable types and default values, directly. An older bridge, kapt, runs Java's processors on Kotlin by first writing Java copies of your classes, which is slow; lesson 9 of this track returns to it. Both kinds of processor have the same shape:
+Next action: run the box below, and find the KSP task in the list."""
 
-""" + pair(J_PROC, K_PROC) + """
+# ------------------------------------------------------------------ part 5
+S4 = """Ask KSP for names and types. Do not ask it for the code in a function, because a processor cannot see that.
 
-Lesson 2 builds the Kotlin one, line by line.
+`LimitsDemo` gives one class to a small processor, and the processor prints all that it gets about it:
 
-Put the three ways side by side in the picture, with one more. A hand-written card is a person keeping a list. Reflection is unpacking every box at the new house, each time. A processor is the helper who writes the cards before the van leaves. A compiler plugin, from the last lesson of Advanced Kotlin, changes what the compiler writes into a class. It's a mover who repacks boxes: more power, and more risk. KSP stays a helper on purpose.
+""" + pair("class Mirror {\n    int widthCm;\n    int heightCm = 60;\n    int areaCm2() { return widthCm * heightCm; }\n}",
+           "class Mirror(val widthCm: Int, val heightCm: Int = 60) {\n    fun areaCm2(): Int = widthCm * heightCm\n}") + """
 
-Next, you'll stop watching the helper and write one."""
+```text
+class Mirror
+  property widthCm: Int
+  property heightCm: Int
+  parameter widthCm: Int, hasDefault=false
+  parameter heightCm: Int, hasDefault=true
+  function areaCm2(): Int
+```
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started with a family's boxes and a lamp card that kept quiet about 40 watts. A hand-written card drifted, reflection unpacked every box at run time and paid for it on every call, and a ready-made processor wrote the card during the build, from the label, every time.
+Two things are not there. The processor knows that `heightCm` has a default value, and it does not know the 60. It knows that `areaCm2` gives an `Int`, and it does not know the multiplication.
 
-In your own code, look for a function that lists a class's properties by hand: a `toString`, a copy method, a form, a mapper. Each one is a card waiting to drift.
+The second limit is about writing. A processor cannot change a file that you wrote. It can only add new files. So it cannot put a function into the class `Lamp`. This is why the card is an extension function in its own file. You call it as `lamp.inventoryCard()`, and the class did not change.
 
-Next, we'll write that processor ourselves, starting from an empty file. What does KSP need before it will run your code at all?"""
+The documentation of KSP gives the same two limits: no view of expressions and statements, and no change of the source code.
 
+Java has the same idea, and it is older. `javac` can run annotation processors since Java 6. The Java twin of the demo is such a processor. It also gets the names and the types, and no body. The Java card is a static method in a new class, because Java has no extension functions.
+
+What if you must change a class? Then you need a compiler plugin, as all-open in the lesson on compiler plugins.
+
+Next action: run the box below, and look for the number 60 in the output."""
+L4 = ("The class Mirror in five pieces, and what KSP gives to a processor for each one. The class name, the two properties with their types, and the function name with its result type arrive. For the default value 60, only the fact that it exists arrives. The multiplication in the body does not arrive.")
+def anat(wide):
+    rows = [("class Mirror", "the name", "sky"), ("widthCm: Int", "name and type", "sky"), ("= 60", ("only that a default exists", "it exists"), "stone"),
+            ("areaCm2(): Int", "name and type", "sky"), ("widthCm * heightCm", "nothing", "acc")]
+    s = Svg(700 if wide else 340, 5 * 46 + 36, L4)
+    x, w, n = (134, 210, 392) if wide else (8, 172, 220)
+    s.text(x + w / 2, 18, "in your source", "cap mute")
+    s.text(n + 4, 18, "what KSP gives", "cap mute", "start")
+    for i, (t, got, hue) in enumerate(rows):
+        y = 30 + i * 46
+        s.card(x, y, w, 36, t, hue)
+        if i < 4:
+            s.line(x + w + 6, y + 18, n - 6, y + 18, "ln" if i != 2 else "ln-b", i != 2)
+        s.text(n + 4, y + 22.5, got if isinstance(got, str) else got[0 if wide else 1], "lbl", "start")
+    return s.svg()
+FIG4 = figure("KSP gives the names and the types, and nothing from the body", "Five pieces of the class `Mirror`.", anat(True), anat(False),
+              "From `LimitsDemo` on the test Mac. A processor for `javac` also gets nothing from the body.")
+
+# ------------------------------------------------------------------ part 6
+S5 = """Take a processor when the same code repeats in many classes. For one class, write the card by hand.
+
+The three ways differ in one thing: who writes the card, and when.
+
+| | By hand | Reflection | Processor |
+|---|---|---|---|
+| Who writes it | you | nobody: the program reads the fields | a program |
+| When | before the build | at each call | in the build |
+| A new property | is missing | is there | is there |
+| Time for one card | 15 to 73 ns | 191 to 575 ns | as by hand: it is the same code |
+| A wrong class fails | not at all | when the line runs | in the build |
+| Cost for you | one more list of names | none | one more step in the build |
+
+Use these questions for your own code:
+
+1. Is it one class, or two? Write the code by hand, and add a test.
+2. Do you not own the classes, or do they come at run time? Use reflection. A processor reads only the source that it gets in the build.
+3. Does it repeat in many classes, or must a mistake stop the build? Use a processor.
+
+A test helper is a good example for the second question. It prints any object, 50 times in a test run. Reflection costs 50 times 221 ns, and that is nothing.
+
+Look at the cost of a processor too. Each build has one more task. A new colleague must learn where the functions come from, because no file in `src` has them.
+
+Can Kotlin also use a processor that was made for Java? Yes, with kapt. It writes a Java outline of each Kotlin class first, so the processor can read it. The README of KSP says that a KSP processor can run "up to 2x faster". Not measured on the test Mac.
+
+Next action: do the lab. There you write the card by hand, and then with reflection."""
+
+# ------------------------------------------------------------------ the record
+KDOC = "https://kotlinlang.org/docs/"
 L = {
- "id": "ksp-01",
+ "id": "ksp-01", "format": 2,
  "title": "Code that writes code: what KSP is and where it runs",
- "minutes": 35,
- "goal": "By the end you can say what an annotation processor does and when it runs, weigh a hand-written card, a reflection card and a generated one by what each costs, run a ready-made KSP processor in a real build and open the file it wrote, and name the two things KSP cannot do.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can say what an annotation processor does, and when it runs. You can choose between code by hand, reflection and a processor. You can run a processor in a real build, and find the file that it wrote.",
+ "before": [{"id": "kt-06", "idea": "An annotation is only a note. A compiler plugin reads it and changes the class file. KSP reads it and writes a new source file."},
+            {"id": "cap4-03", "idea": "Work that depends only on the classes can move from the start of the program to the build."}],
  "warmup": {
-  "q": "MoveMate's `Lamp` gains a property, `watts`, and nobody touches its hand-written `inventoryCard()` function. What happens when you build and run the program?",
-  "options": ["The compiler reports that the card no longer matches the class", "It builds and runs, and the card leaves out watts without any warning", "It builds, then throws an exception when it prints the card", "The card shows watts by itself, because it's an extension function"],
+  "q": "The class `Lamp` gets a new property, `watts`. Nobody changes the function `inventoryCard()`, which lists the properties by hand. What occurs when you build and run the program?",
+  "options": ["The compiler says that the card is not complete", "It builds and runs, and the card does not show `watts`", "It builds, and then stops with an exception at the card", "The card shows `watts`, because it is an extension function"],
   "answer": 1,
-  "why": "Nothing connects the card's text to the class's list of properties except a person's memory. The card still names three properties that exist, so it compiles, runs and prints an incomplete card. The first option is what many people expect, but the compiler checks that the names in the card exist, not that the card mentions every property. The first section runs exactly this, in the `DriftDemo`."
+  "why": "The compiler checks the names that are in the card, and they all exist. It does not know that the card must have all names. `DriftDemo` in part 1 runs this case."
  },
  "sections": [
-  {
-   "h": "Four cards written by hand, and the one that went stale",
-   "body": S0,
-   "try": {
-    "title": "Watch a card drift",
-    "minutes": 3,
-    "steps": [
-     "Read `DriftDemo`: the new `Lamp` has `watts`, the card is the old one. Predict both printed lines, then run it from `labs/`.",
-     "Run the Java twin, `DriftDemoJava`, where a record gained a component the same way.",
-     "In `DriftDemo.kt`, rename `bulbs` to `bulbCount` in the class only. Predict what the build says this time, then undo it."
-    ],
+  {"h": "A card by hand becomes stale", "body": S0, "figure": FIG0,
+   "try": {"title": "Make a stale card", "minutes": 4,
+    "steps": ["Before you run the box, say what the two lines show. Then run the command from the `labs` folder.",
+              "Run the Java twin. There, `Lamp` is a record.",
+              "In `DriftDemo.kt`, change `bulbs` to `bulbCount` in the class only, and run. Undo the change."],
     "code": demo("DriftDemo"),
-    "expect": "`the lamp: Lamp(name=desk lamp, bulbs=1, shade=null, watts=40)` and `its card: Lamp: name=desk lamp, bulbs=1, shade=null`, and the Java twin prints the same card after `Lamp[name=desk lamp, bulbs=1, shade=null, watts=40]`. The build is green and nothing warns. The rename is different: the card no longer compiles, because `bulbs` no longer exists. The compiler catches a name that disappears, never a name that's missing."
-   }
-  },
-  {
-   "h": "Reflection: working out the card while the program runs",
-   "body": S1,
-   "try": {
-    "title": "Time the card both ways",
-    "minutes": 4,
-    "steps": [
-     "Run `ReflectionCostDemo`. It uses the reference `reflectionCard` until you finish the lab; add `-Pmine=l01` afterwards to time yours.",
-     "Check the third line first: are the two cards the same? Then compare the per-call times in round 3.",
-     "Run it twice more, and the Java twin `ReflectionCostDemoJava` once. Which numbers stay about the same, and which jump around?"
-    ],
+    "expect": "The lamp has `watts=40`, and its card ends with `shade=null`. The Java twin gives the same card. Step 3 does not build: `Unresolved reference 'bulbs'.`"}},
+  {"h": "Reflection reads the fields at run time", "body": S1,
+   "no_figure": "The part compares two numbers, and two numbers are a sentence. The rest is code.",
+   "refs": [{"title": "Class.getDeclaredFields (Java SE 25)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html", "kind": "docs"}],
+   "try": {"title": "Take the time of the two cards", "minutes": 4,
+    "steps": ["Run the command of the box. Is the third line `true`?",
+              "Run it two more times, and then the Java twin. Write down round 3 of each run.",
+              "Which numbers are almost the same in each run, and which are not?"],
     "code": demo("ReflectionCostDemo"),
-    "expect": "`the same card: true`, then a first call of a few to a few tens of milliseconds for each, reflection's the larger, and warm per-call times of roughly 15 to 60 ns by hand against roughly 200 to 400 ns by reflection. The first-call numbers jump around from run to run, because they measure one-time setup inside a busy machine. The warm ratio, about eight to ten times, stays steady. Your machine will give its own numbers."
-   },
-   "refs": [{"title": "Class.getDeclaredFields (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html", "kind": "docs"}]
-  },
-  {
-   "h": "Code that writes code: a processor writes the cards during the build",
-   "body": S2,
-   "try": {
-    "title": "Run a ready-made processor in a real build",
-    "minutes": 5,
-    "steps": [
-     "From `labs/`, run `./gradlew :ksp:app:kspL01Kotlin`. Then list `labs/ksp/app/build/generated/ksp/l01/kotlin/workbench/ksp/app/l01/`. Predict how many files you'll find, and why that many.",
-     "Open `PlantInventoryCard.kt` and compare it with the given `Box` card in `labs/ksp/src/main/kotlin/workbench/ksp/l01/HandCards.kt`.",
-     "Run the app's `MoveMate.kt` below with `./gradlew :ksp:app:demo -Pmain=workbench.ksp.app.l01.MoveMateKt`, then the Java twin with `-Pmain=workbench.ksp.app.l01.MoveMateJava`.",
-     "Add `val watts: Int = 60` to `Lamp` in `labs/ksp/app/src/l01/kotlin/workbench/ksp/app/l01/MoveMate.kt`, run `./gradlew :ksp:app:kspL01Kotlin` again and reopen `LampInventoryCard.kt`. Then undo the change."
-    ],
-    "code": {"lang": "kotlin", "title": "MoveMate.kt", "src": read(f"{app}/kotlin/workbench/ksp/app/l01/MoveMate.kt"),
-             "run": "./gradlew :ksp:app:demo -Pmain=workbench.ksp.app.l01.MoveMateKt",
-             "file": f"{app}/kotlin/workbench/ksp/app/l01/MoveMate.kt",
-             "alt": {"lang": "java", "title": "MoveMateJava.java", "src": read(f"{app}/java/workbench/ksp/app/l01/MoveMateJava.java"),
-                     "run": "./gradlew :ksp:app:demo -Pmain=workbench.ksp.app.l01.MoveMateJava",
-                     "file": f"{app}/java/workbench/ksp/app/l01/MoveMateJava.java"}},
-    "expect": "Four files, one per class with `@Inventory`: `BookshelfInventoryCard.kt`, `BoxInventoryCard.kt`, `LampInventoryCard.kt` and `PlantInventoryCard.kt`, each written exactly like the given `Box` card. Both demos print the same four cards, starting with `Box: label=kitchen 1, room=kitchen, weightGrams=5200, fragile=true`. With `watts` added, the generated card ends `shade=$shade, watts=$watts` with no card written by anyone. If you run the Java twin before undoing, javac stops at `new Lamp(\"desk lamp\", 1, null)`: Java has no default arguments, so a Java call must pass `watts` too. The compiler checks calls; it was never checking cards."
-   },
-   "refs": [{"title": "KSP overview (Kotlin docs)", "url": "https://kotlinlang.org/docs/ksp-overview.html", "kind": "docs"}]
-  },
-  {
-   "h": "Where KSP runs in the build, and the two things it cannot do",
-   "body": S3,
-   "figure": {"svg": FIG, "caption": "KSP runs as its own task before the Kotlin compiler; the files it writes are compiled together with yours."},
-   "try": {
-    "title": "Change the label, watch the card follow",
-    "minutes": 3,
-    "steps": [
-     "Run `GeneratedCardDemo`. It compiles the new `Lamp` in memory with the ready-made processor and prints the card file it wrote.",
-     "In the demo's source string, give `Lamp` one more property, `val colour: String`, and pass `\"white\"` to it in `deskLampCard()`. Predict the new card, then run it.",
-     "Now add `val heat = watts * 2` inside the class body instead, as a property that isn't in the constructor. Predict whether the card shows it, then run."
-    ],
-    "code": {"lang": "kotlin", "title": "GeneratedCardDemo.kt", "src": read(f"{lab}/demo/kotlin/workbench/ksp/l01/demo/GeneratedCardDemo.kt"),
-             "run": RUN + "GeneratedCardDemoKt", "file": f"{lab}/demo/kotlin/workbench/ksp/l01/demo/GeneratedCardDemo.kt", "solo": True},
-    "expect": "First `exit code: OK`, the file `movemate/LampInventoryCard.kt` with `watts=$watts` in the template, and `deskLampCard() returns: Lamp: name=desk lamp, bulbs=1, shade=null, watts=40`. With `colour`, the card gains `colour=$colour` and prints `colour=white`. The property in the body doesn't appear: the card lists the primary constructor's properties only, because that's the label the processor reads. The demo takes about 10 s, most of it starting the compiler."
-   },
-   "refs": [{"title": "KSP2 introduction (google/ksp)", "url": "https://github.com/google/ksp/blob/main/docs/ksp2.md", "kind": "docs"}]
-  }
+    "expect": "The cards are the same. On the test Mac, the first call took 4 to 9 ms by hand, and 36 to 76 ms with reflection. The JVM does one-time work there. After that, reflection was usually about ten times as slow. Your numbers can be different."}},
+  {"h": "A processor writes the card in the build", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Kotlin Symbol Processing", "url": KDOC + "ksp-overview.html", "kind": "docs"}],
+   "try": {"title": "Run a ready processor in a real build", "minutes": 5,
+    "steps": ["Run `./gradlew :ksp:app:kspL01Kotlin` from `labs`. Then open the folder `labs/ksp/app/build/generated/ksp/l01/kotlin/workbench/ksp/app/l01/`.",
+              "Run the command of the box, and then the Java twin. They call the new functions.",
+              "In `MoveMate.kt`, add `val watts: Int = 60` at the end of `Lamp`. Run the command of step 1 again, and open the card.",
+              "Undo the change."],
+    "code": app("MoveMate", "MoveMateJava"),
+    "expect": "Four files, one for each class. The two programs print the same four cards. After step 3, the card of the lamp ends with `watts=$watts`. The Java twin does not compile before you undo: Java has no default values, so it must give `watts` too."}},
+  {"h": "KSP is one task, before the compiler", "body": S3,
+   "no_figure": "The figure of part 3 already shows the order. The list of tasks and the pieces of the path are a text block and a table.",
+   "refs": [{"title": "KSP2 introduction", "url": "https://github.com/google/ksp/blob/main/docs/ksp2.md", "kind": "docs"}],
+   "try": {"title": "Find the task, and change the class in memory", "minutes": 5,
+    "steps": ["Run `./gradlew :ksp:app:compileL01Kotlin -m` from `labs`. Which task is directly before `compileL01Kotlin`?",
+              "Run the command of the box. It does the same work in memory, in one program.",
+              "In the source text of the demo, put `{ val heat = watts * 2 }` after the parameters of `Lamp`. Does the card show `heat`? Run, and undo the change."],
+    "code": demo("GeneratedCardDemo"),
+    "expect": "`:ksp:app:kspL01Kotlin` is directly before. The demo prints `exit code: OK`, the new file, and the card with `watts=40`. `heat` is not in the card: this processor reads only the parameters of the constructor. The Java twin does the same with a processor for `javac`. The Kotlin program also prints a warning about `sun.misc.Unsafe` on JDK 25. Ignore it."}},
+  {"h": "What a processor cannot do", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Kotlin Symbol Processing", "url": KDOC + "ksp-overview.html", "kind": "docs"}],
+   "try": {"title": "Look for the number 60", "minutes": 4,
+    "steps": ["Run the command of the box. Find the line for `heightCm`.",
+              "Run the Java twin, which is a processor for `javac`.",
+              "In the source text of the Kotlin demo, change the body of `areaCm2` to `= 0`. What changes in the output? Run, and undo the change."],
+    "code": demo("LimitsDemo"),
+    "expect": "The 60 is nowhere. The line is `parameter heightCm: Int, hasDefault=true`. In step 3, the output is the same as before: the body is not in what KSP gives."}},
+  {"h": "Which of the three do you take?", "body": S5,
+   "no_figure": "Three ways with the same six properties are a table.",
+   "refs": [{"title": "The README of KSP", "url": "https://github.com/google/ksp", "kind": "read"}]}
  ],
+ "analogy": "A family moves house. Each box is closed, and it has a label: what is in it, and how much. On some boxes there is a sticky note: \"make a card\".\n\nA helper goes through the house with a clipboard. The helper looks for the notes, reads each label, and writes a card. The box is your class, the label is its declarations, and the note is the annotation. The helper is the processor, and the cards are the new files.\n\nWith reflection, nobody writes a card. In the new house, somebody opens the box each time that you ask.\n\nThe picture breaks in one place. A real helper can open a box and look. A processor cannot: it gets only the label.",
+ "in_your_world": "Look for a function in your code that lists the properties of a class: a mapper, a copy method, a `toString`, a form. Add a property to the class, in a branch. Does a test or the compiler find the function? If nothing finds it, you have a card that can become stale.\n\nThen open the folder `build/generated` of one project. Some library possibly writes files there already.",
+ "mistake": "The usual mistake is to correct a generated file by hand. The change works until the next run of the KSP task, and then it is gone. You do not see an error.\n\nIf the generated code is wrong, correct the class or the processor. The first line of the file says which class it comes from.",
  "compare": {
-  "title": "The lamp's card three ways, in Java and Kotlin",
-  "java": {"title": "Cards.java", "src": "// 1. by hand: fast, checked by the compiler, and it drifts\nstatic String inventoryCard(Lamp lamp) {\n    return \"Lamp: name=\" + lamp.name() + \", bulbs=\" + lamp.bulbs() + \", shade=\" + lamp.shade();\n}\n\n// 2. by reflection, at run time: a record promises its components' order\nstatic String reflectionCard(Record thing) throws ReflectiveOperationException {\n    StringJoiner pairs = new StringJoiner(\", \");\n    for (RecordComponent c : thing.getClass().getRecordComponents()) {\n        pairs.add(c.getName() + \"=\" + c.getAccessor().invoke(thing));\n    }\n    return thing.getClass().getSimpleName() + \": \" + pairs;\n}\n\n// 3. by a javac annotation processor during the build: it writes\n//    LampInventoryCard.java, and the program calls LampInventoryCard.inventoryCard(lamp)"},
-  "kotlin": {"title": "Cards.kt", "src": "// 1. by hand: fast, checked by the compiler, and it drifts\nfun Lamp.inventoryCard(): String =\n    \"Lamp: name=$name, bulbs=$bulbs, shade=$shade\"\n\n// 2. by reflection, at run time: fields in whatever order getDeclaredFields() gives\nfun reflectionCard(thing: Any): String =\n    thing.javaClass.simpleName + \": \" + thing.javaClass.declaredFields\n        .filter { !Modifier.isStatic(it.modifiers) }\n        .joinToString(\", \") { it.isAccessible = true; \"${it.name}=${it.get(thing)}\" }\n\n// 3. by a KSP processor during the build: it writes LampInventoryCard.kt holding\n//    the same function as 1, and the program calls lamp.inventoryCard()"},
-  "note": "The three ways line up in both languages. One real difference sits in the middle. A Java record promises the order of its components: `getRecordComponents()` returns them in the order they're declared in the record header. A Kotlin data class is an ordinary class to the JVM, so reflection falls back on `getDeclaredFields()`, whose Javadoc promises no order at all. The other difference is in the third way. A javac processor writes a Java helper class that you call with the object as an argument. A KSP processor can write an extension function, so the generated card reads like a member, `lamp.inventoryCard()`. Neither tool can add a real member to the class."
+  "title": "The three cards in Java and in Kotlin",
+  "java": {"title": "Cards.java", "src": "// 1. by hand\nstatic String inventoryCard(Lamp lamp) {\n    return \"Lamp: name=\" + lamp.name() + \", bulbs=\" + lamp.bulbs() + \", shade=\" + lamp.shade();\n}\n\n// 2. reflection: a record gives its components in the order of the source\nstatic String reflectionCard(Record thing) throws ReflectiveOperationException {\n    StringJoiner pairs = new StringJoiner(\", \");\n    for (RecordComponent c : thing.getClass().getRecordComponents()) {\n        pairs.add(c.getName() + \"=\" + c.getAccessor().invoke(thing));\n    }\n    return thing.getClass().getSimpleName() + \": \" + pairs;\n}\n\n// 3. a processor for javac writes the class LampInventoryCard,\n//    and you call LampInventoryCard.inventoryCard(lamp)"},
+  "kotlin": {"title": "Cards.kt", "src": "// 1. by hand\nfun Lamp.inventoryCard(): String =\n    \"Lamp: name=$name, bulbs=$bulbs, shade=$shade\"\n\n// 2. reflection: the order of the fields is no promise\nfun reflectionCard(thing: Any): String =\n    thing.javaClass.simpleName + \": \" + thing.javaClass.declaredFields\n        .filter { !Modifier.isStatic(it.modifiers) }\n        .joinToString(\", \") { it.isAccessible = true; \"${it.name}=${it.get(thing)}\" }\n\n// 3. a processor for KSP writes LampInventoryCard.kt,\n//    and you call lamp.inventoryCard()"},
+  "note": "The three ways are the same in the two languages. Two details are different.\n\nFor a Java record, the Javadoc promises the order of `getRecordComponents()`. A Kotlin data class is an ordinary class for the JVM, so there is no such promise.\n\nIn Java, the generated card is a static method of a new class. In Kotlin, it is an extension function, so the call looks like a member of `Lamp`."
  },
  "worked": {
-  "title": "Guard the hand-written cards with a test, and see why it isn't enough",
+  "title": "Protect the cards with a test, and see where the test fails",
   "steps": [
-   {"say": "Before reaching for a processor, a careful team might guard the hand-written cards with a test: for each class, build one sample object and compare its hand-written card with the reflection card. Reflection becomes the referee.",
-    "code": "// 1. one sample per class\nprivate val samples = listOf(\n    Lamp(\"desk lamp\", 1, null, 40),\n    Plant(\"fern\", 2.5),\n)\n\n@Test\nfun `every hand-written card lists every property`() {\n    // 2. the referee: the same card, worked out by reflection\n    assertThat(samples[0].inventoryCard()).isEqualTo(reflectionCard(samples[0]))\n    assertThat(samples[1].inventoryCard()).isEqualTo(reflectionCard(samples[1]))\n}",
-    "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "// 1. one sample per class\nprivate final Lamp lamp = new Lamp(\"desk lamp\", 1, null, 40);\nprivate final Plant plant = new Plant(\"fern\", 2.5, 7);\n\n@Test\nvoid everyHandWrittenCardListsEveryProperty() throws Exception {\n    // 2. the referee: the same card, worked out by reflection\n    assertThat(Cards.inventoryCard(lamp)).isEqualTo(Cards.reflectionCard(lamp));\n    assertThat(Cards.inventoryCard(plant)).isEqualTo(Cards.reflectionCard(plant));\n}"},
-   {"say": "With the stale lamp card, the first assertion fails, and AssertJ prints both cards, the one with `watts=40` and the one without. The drift is caught by the tests, before moving day. That's a real improvement, and a cheap one.", "code": "", "lang": ""},
-   {"say": "Now MoveMate gains a fifth class, `Rug`, and whoever adds it forgets to add a sample to this test. The test passes, and the rug's card can drift as freely as the lamp's did. The drift has moved from the card into the test: the list of samples is one more thing a person must keep in step.", "code": "", "lang": ""},
-   {"say": "A processor ends the chase. It finds every class with `@Inventory` itself, on every build, so there is no list for anyone to forget. The cards follow the labels because nobody writes them. That's the job the rest of this track teaches, starting with the next lesson.", "code": "", "lang": ""}
+   {"say": "You have four classes with cards by hand. First, try a test and no processor. Make one object of each class, and compare its card with the card from reflection. This is the test for two of them.",
+    "code": "@Test\nfun `each card has all the names`() {\n    val lamp = Lamp(\"desk lamp\", 1, null, 40)\n    val plant = Plant(\"fern\", 2.5)\n    assertThat(lamp.inventoryCard()).isEqualTo(reflectionCard(lamp))\n    assertThat(plant.inventoryCard()).isEqualTo(reflectionCard(plant))\n}", "lang": "kotlin",
+    "alt_code": "@Test\nvoid eachCardHasAllTheNames() throws Exception {\n    var lamp = new Lamp(\"desk lamp\", 1, null, 40);\n    var plant = new Plant(\"fern\", 2.5, 7);\n    assertThat(inventoryCard(lamp)).isEqualTo(reflectionCard(lamp));\n    assertThat(inventoryCard(plant)).isEqualTo(reflectionCard(plant));\n}", "alt_lang": "java"},
+   {"say": "The card of the lamp is stale, so the first check fails: one text has `watts=40`, and the other does not. The test finds the mistake before a person does. That is good, and it costs five lines.",
+    "code": "", "lang": ""},
+   {"say": "Now a colleague adds a fifth class, `Rug`, and a card for it. The colleague does not add it to the test. The test passes. The card of the rug can become stale, and nothing finds it.",
+    "code": "", "lang": ""},
+   {"say": "So the test has the same problem as the card: it is a list that a person must keep correct. A processor has no such list. It asks for each class with `@Inventory`, in each build.",
+    "code": "for (symbol in resolver.getSymbolsWithAnnotation(\"workbench.ksp.annotations.Inventory\")) {\n    // one new card for each class, also for Rug\n}", "lang": "kotlin",
+    "alt_code": "for (Element type : round.getElementsAnnotatedWith(Inventory.class)) {\n    // one new card for each class, also for Rug\n}", "alt_lang": "java"}
   ]
  },
  "lab": {
-  "title": "Do the helper's job by hand, then by reflection",
-  "minutes": 12,
-  "files": [f"{lab}/main/{P}/HandCards.kt", f"{lab}/main/{P}/ReflectionCards.kt", f"{lab}/main/{P}/MoveMate.kt", f"{lab}/main/{P}/ReadyMadeProcessor.kt"],
+  "title": "Write the cards by hand, and then with reflection",
+  "minutes": 15,
+  "files": ["labs/ksp/src/main/kotlin/workbench/ksp/l01/HandCards.kt", "labs/ksp/src/main/kotlin/workbench/ksp/l01/ReflectionCards.kt", "labs/ksp/src/main/kotlin/workbench/ksp/l01/MoveMate.kt", "labs/ksp/src/main/kotlin/workbench/ksp/l01/ReadyMadeProcessor.kt"],
   "run": "./gradlew :ksp:test --tests 'workbench.ksp.l01.*'",
   "steps": [
-   "Open `MoveMate.kt` (given): four classes, each with `@Inventory`. Today you're the helper, so you'll make its five moves yourself. Every lab in this track names the same five moves: Find, Check, Read, Write, Prove.",
-   "1. Find: list the classes that carry `@Inventory`. 2. Check: all four are classes, so each one can have a card. 3. Read: for `Lamp` and `Plant`, write down the primary constructor's properties, in order.",
-   "4. Write: in `HandCards.kt`, replace the two `TODO`s with the cards for `Lamp` and `Plant`, in exactly the format of the given `Box` card.",
-   "Now let the program make the same moves while it runs: write `reflectionCard` in `ReflectionCards.kt`. Find and Check become `isAnnotationPresent`, Read becomes `declaredFields`, and Write becomes `joinToString`. A class without the note must fail with `<Name> has no @Inventory note`.",
-   "5. Prove: run the tests until all nine pass. `CardsAgreeTest` compiles the same four classes in memory with the ready-made processor (`ReadyMadeProcessor.kt`, given; you'll write it yourself in lesson 2) and checks that its cards, yours and reflection's all agree.",
-   "Then prove it in the real build: run `./gradlew :ksp:app:kspL01Kotlin` and open `labs/ksp/app/build/generated/ksp/l01/kotlin/workbench/ksp/app/l01/PlantInventoryCard.kt`. Compare it with your hand-written Plant card.",
-   "From memory: close the files and write, on paper, the card for `data class Rug(val colour: String, val metres: Double)` and the folder KSP would put it in. Check the card against `Rug: colour=red, metres=2.0` in `ReflectionCardTest`."
+   "Run the tests from the `labs` folder. Three pass and six fail. Then read the four classes in `MoveMate.kt`.",
+   "In `HandCards.kt`, write the card for `Lamp`, in the form of the card for `Box`. Run the tests. Four pass.",
+   "Write the card for `Plant`, and run. Five pass.",
+   "In `ReflectionCards.kt`, write `reflectionCard`. A class with no note must fail with `<Name> has no @Inventory note`. Then all nine tests pass.",
+   "Run `./gradlew :ksp:app:kspL01Kotlin`. Open `PlantInventoryCard.kt` in the folder of part 3, and compare it with your card."
   ],
   "hints": [
-   "A card is one string template: `\"Lamp: name=$name, bulbs=$bulbs, shade=$shade\"`. A `null` shade prints as `null` by itself.",
-   "`declaredFields` also returns static fields, such as the one a companion object adds. Skip them with `Modifier.isStatic(field.modifiers)`, and skip `field.isSynthetic` ones too.",
-   "The fields behind Kotlin properties are private. Set `field.isAccessible = true` before `field.get(thing)`.",
-   "For the refusal, `require(type.isAnnotationPresent(Inventory::class.java)) { \"${type.simpleName} has no @Inventory note\" }` throws the `IllegalArgumentException` the test expects."
+   "A card is one text with names in it: `\"Lamp: name=$name, bulbs=$bulbs, shade=$shade\"`. A `null` prints as `null`.",
+   "`declaredFields` also gives static fields. Leave them out with `Modifier.isStatic(field.modifiers)`, and leave out each field with `isSynthetic`.",
+   "Use `require(type.isAnnotationPresent(Inventory::class.java)) { ... }` for the check. Set `field.isAccessible = true` before you read a field."
   ],
-  "done_when": "All nine tests in `HandCardsTest`, `ReflectionCardTest` and `CardsAgreeTest` pass."
+  "done_when": "All nine tests in `HandCardsTest`, `ReflectionCardTest` and `CardsAgreeTest` pass. The last one runs the ready processor, and compares its cards with yours."
  },
  "drill": {
-  "title": "Write the card and find its file from memory",
+  "title": "A card and its folder, from memory",
   "minutes": 4,
-  "prompt": "Close this page. For `class Bookshelf(val shelves: Int, val books: List<String>)`, write the inventory card by hand in Kotlin, as an extension function, and in Java, as a static method on a record. Then write the full path where the playground's KSP task puts the generated Bookshelf card for lesson 1. Compare with the answer.",
-  "answer": {"lang": "kotlin", "src": "fun Bookshelf.inventoryCard(): String =\n    \"Bookshelf: shelves=$shelves, books=$books\"\n\n// the generated one, after ./gradlew :ksp:app:kspL01Kotlin:\n// labs/ksp/app/build/generated/ksp/l01/kotlin/workbench/ksp/app/l01/BookshelfInventoryCard.kt",
-             "alt": {"lang": "java", "title": "Cards.java", "src": "record Bookshelf(int shelves, List<String> books) {}\n\nstatic String inventoryCard(Bookshelf shelf) {\n    return \"Bookshelf: shelves=\" + shelf.shelves() + \", books=\" + shelf.books();\n}"}}
+  "prompt": "Close this page. Write the card for a class `Bookshelf` with `shelves`, a number, and `books`, a list of texts. Write it in Kotlin and in Java. Then write the full path of the file that the KSP task of this lesson makes for it.",
+  "answer": {"lang": "kotlin", "src": "fun Bookshelf.inventoryCard(): String =\n    \"Bookshelf: shelves=$shelves, books=$books\"\n\n// after ./gradlew :ksp:app:kspL01Kotlin\n// labs/ksp/app/build/generated/ksp/l01/kotlin/workbench/ksp/app/l01/BookshelfInventoryCard.kt",
+             "alt": {"lang": "java", "src": "record Bookshelf(int shelves, List<String> books) {}\n\nstatic String inventoryCard(Bookshelf shelf) {\n    return \"Bookshelf: shelves=\" + shelf.shelves() + \", books=\" + shelf.books();\n}"}}
  },
  "recap": [
-  "A hand-written card is fast and checked by the compiler, but it drifts: add a property and the card leaves it out, with no warning.",
-  "Reflection works the card out at run time from the object's fields. It never drifts, but it costs on every call (about 220 ns against 25 ns, on a busy machine), finds a missing note only when that line runs, and relies on a field order the Javadoc doesn't promise.",
-  "An annotation is a note in the code. An annotation processor runs during the build, finds the declarations carrying a note, and writes new source files that are compiled with yours: code generation.",
-  "KSP runs processors on Kotlin code as its own Gradle task (`kspKotlin`, here `kspL01Kotlin`) before the Kotlin compiler, and its files land in `build/generated/ksp/<source set>/kotlin/`.",
-  "The limits: KSP reads declarations, never expressions or bodies, and it only adds new files; it never edits yours. Java has had javac annotation processors since Java 6, and KSP is the Kotlin-native way to do the same job."
+  "A card by hand becomes stale when the class gets a new property. The compiler checks only the names that are in the card.",
+  "Reflection reads the fields at run time. It has all the names, and it was usually about ten times as slow on the test Mac.",
+  "An annotation processor runs in the build. It finds the classes with an annotation, and writes new source files.",
+  "KSP is a Gradle task before the Kotlin compiler. Its files are in `build/generated/ksp/`.",
+  "A processor sees names and types, and no body. It adds files, and it does not change your files.",
+  "Take code by hand for one class, reflection for classes that you do not own, and a processor for code that repeats."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "Which parts of this class can a KSP processor read?\n\n```kotlin\nclass Mirror(val widthCm: Int, val heightCm: Int) {\n    fun areaCm2(): Int = widthCm * heightCm\n}\n```",
-   "options": ["Only the class name: types are worked out later by the compiler", "The class, both properties with their types, and `areaCm2(): Int`, but not `widthCm * heightCm`", "Everything, including the multiplication, as a tree of expressions", "Nothing until `compileKotlin` has turned it into class files"],
-   "answer": 1, "why": "KSP sees declarations: names, types, parameters, annotations. It can't see expressions or statements, so the body of `areaCm2` is closed to it. It runs before the compiler, on source files, so the last option has the order backwards. The third is what a compiler plugin can see, and KSP deliberately can't."},
-  {"q": "MoveMate needs a `card()` function that reads like a member of `Lamp`. What does a KSP processor do?",
-   "options": ["It adds `fun card()` inside `class Lamp` in `Lamp.kt`", "It edits the compiled `Lamp.class` after `compileKotlin`", "It asks the compiler to add the member while it compiles", "It writes a new file with an extension function, `fun Lamp.card()`"],
-   "answer": 3, "why": "KSP can't modify existing code; it only creates new files, which are compiled with yours. An extension function in a new file is the usual way to make generated code read like a member. Changing a class or its class file is a compiler plugin's job."},
-  {"q": "After `./gradlew :ksp:app:kspL01Kotlin`, where is the generated `LampInventoryCard.kt`?",
-   "options": ["`labs/ksp/app/build/generated/ksp/l01/kotlin/workbench/ksp/app/l01/`", "`labs/ksp/app/src/l01/kotlin/workbench/ksp/app/l01/`, next to `MoveMate.kt`", "`labs/ksp/app/build/classes/kotlin/l01/`", "Nowhere on disk: KSP hands it to the compiler in memory"],
-   "answer": 0, "why": "KSP writes generated sources under `build/generated/ksp/<source set>/kotlin/`, in the package's folders, and adds that folder to the compile. It never writes into `src`, which belongs to you, and class files come later, from the compiler."},
-  {"q": "Pick the tool. A test helper prints every property of whatever object a test hands it, a few dozen times per test run, including objects from libraries you can't annotate.",
-   "options": ["A KSP processor, because generated code is faster", "A hand-written card for each class", "Reflection: it works on any object at run time, and a few dozen calls cost almost nothing", "A compiler plugin that adds a card to every class"],
-   "answer": 2, "why": "A processor only sees source code it is run on, marked with its annotation, so library classes are out of reach, and hand-written cards can't cover unknown classes. At a few dozen calls, reflection's few hundred nanoseconds are invisible. Reflection's costs matter in hot paths and at start-up, not in a test helper."},
-  {"q": "From Part 4's capstone: the container moved its wiring from reflection at every start to a registry generated during the build. What did that trade give up?",
-   "options": ["Speed: generated wiring is slower on every call", "Choosing parts at start-up: the set of components is fixed when you build", "Type checking: generated code isn't checked by the compiler", "Thread safety: the generated holders can't be shared between threads"],
-   "answer": 1, "why": "Work that depends only on the classes can move to the build, but then the set of parts is fixed when you build; nothing can pick a component from a setting or a plugin folder at start-up unless the generator wrote code for it. Generated code is compiled and checked like any code, and it's faster, which is why the move was worth it.",
+  {"q": "A processor must copy the default value of a parameter, for example `60` in `val heightCm: Int = 60`, into the new file. What does KSP give it?",
+   "options": ["The text `60`", "`hasDefault=true`, and not the value", "The value `60` as an `Int`", "Nothing: a parameter with a default is not there"],
+   "answer": 1,
+   "why": "A default value is an expression, as the code in a body. KSP gives no expression. `LimitsDemo` prints `parameter heightCm: Int, hasDefault=true`."},
+  {"q": "You want to write `lamp.inventoryCard()`, and the class `Lamp` must stay as it is. What does a KSP processor do?",
+   "options": ["It adds a function to `Lamp.kt`", "It changes `Lamp.class` after the compiler", "It makes a subclass of `Lamp`, with the function", "It writes a new file with an extension function"],
+   "answer": 3,
+   "why": "A processor only adds files. An extension function in a new file gives the same call. To change the class itself, you need a compiler plugin."},
+  {"q": "The class `Plant` gets a new property. A colleague looks for the new card in `src`, and does not find it. Where is it?",
+   "options": ["In `build/generated/ksp/`, after the KSP task", "In the jar file of the processor", "In `build/classes/`, as source text", "Only in memory: KSP writes no file"],
+   "answer": 0,
+   "why": "KSP writes into `build/generated/ksp/<source set>/kotlin/` and then the folders of the package. `src` is yours. The class files come later, from the compiler."},
+  {"q": "A test helper prints each object that a test gives to it. Some objects are from libraries. It runs about 50 times. What do you take?",
+   "options": ["A processor, because its code is faster", "A card by hand for each class", "Reflection", "A compiler plugin that adds a card to each class"],
+   "answer": 2,
+   "why": "A processor reads only the source that it gets in your build, and a library is not source. Fifty calls of reflection take some microseconds, so the time is no reason."},
+  {"q": "The container moved its work from the start of the program to a file that the build writes. What do you lose with that?",
+   "options": ["The check of types: the compiler does not read the file", "The choice of parts at the start of the program", "Speed in each call", "The use from more than one thread"],
+   "answer": 1,
+   "why": "The build knows only the classes that exist in the build. So the list of parts is fixed there. The compiler reads the generated file as all other files. A processor for cards has the same limit.",
    "from": "cap4-03"}
  ],
  "flashcards": [
-  {"front": "What is an annotation processor?", "back": "A program that runs during the build, finds declarations that carry a given annotation, and writes new source files that are compiled together with yours."},
-  {"front": "What does KSP stand for, and what does it run?", "back": "Kotlin Symbol Processing. It runs annotation processors written against its own API on Kotlin (and Java) source code during the build."},
-  {"front": "Which Gradle task runs KSP, and when?", "back": "`kspKotlin` for the main source set (`kspL01Kotlin` in the lab), before `compileKotlin`, which then compiles your files and the generated ones together."},
-  {"front": "Where do KSP's generated Kotlin files go?", "back": "`build/generated/ksp/<source set>/kotlin/<package folders>/`, for example `build/generated/ksp/main/kotlin/...` in an ordinary project."},
-  {"front": "What are KSP's two limits?", "back": "It can't see expressions or statements (function bodies, default values), and it can't modify existing code: it only adds new files."},
-  {"front": "Why does the reflection card need `@Inventory` with RUNTIME retention, while KSP doesn't?", "back": "Reflection looks for the annotation while the program runs, so it must survive into the class file. KSP reads source files, so SOURCE retention is enough for it."},
-  {"front": "Hand-written card vs reflection card: one cost each?", "back": "The hand-written card drifts when the class changes. The reflection card costs on every call (here about 220 ns against 25 ns) and finds mistakes only when it runs."}
+  {"front": "What does an annotation processor do?", "back": "It runs in the build, finds each declaration with a given annotation, and writes new source files."},
+  {"front": "When does the KSP task run?", "back": "Before the Kotlin compiler. The compiler then takes your files and the new files together."},
+  {"front": "Where are the files from KSP?", "back": "In `build/generated/ksp/<source set>/kotlin/`, and then the folders of the package."},
+  {"front": "What can a processor not see?", "back": "Code in a body, and the value of a default. It sees only that a default exists."},
+  {"front": "What can a processor not change?", "back": "A file that you wrote. It only adds files."},
+  {"front": "Why is a stale card not a compiler error?", "back": "All the names in the card exist. No line says that the card must have all the names."},
+  {"front": "When is reflection better than a processor?", "back": "For classes that you do not own or that come at run time, and for code that runs a small number of times."}
  ],
  "terms": [
-  {"term": "Annotation", "plain": "A note attached to a class, function or property with `@`. It does nothing until a tool reads it."},
-  {"term": "Build", "plain": "Everything a tool such as Gradle does to turn source files into a program you can run; compiling is one step."},
-  {"term": "Compile time", "plain": "When the compiler turns source files into class files, before the program runs."},
-  {"term": "Run time", "plain": "When the JVM runs the compiled program."},
-  {"term": "Reflection", "plain": "A program inspecting its own classes, fields and annotations while it runs, through `java.lang.reflect`."},
-  {"term": "Code generation", "plain": "One program writing source code that is then compiled together with yours."},
-  {"term": "Annotation processor", "plain": "A program that runs during the build, reads annotated declarations and writes new source files."},
-  {"term": "KSP", "plain": "Kotlin Symbol Processing: the tool that runs annotation processors on Kotlin code, as a Gradle task before the Kotlin compiler."}
+  {"term": "Annotation", "plain": "A note on a class, a function or a property, written with `@`. It does nothing until a tool reads it."},
+  {"term": "Declaration", "plain": "A thing with a name in your code: a class, a property, a function, a parameter."},
+  {"term": "Reflection", "plain": "A program reads its own classes and fields while it runs."},
+  {"term": "Code generation", "plain": "A program writes source code, and the compiler compiles it with your code."},
+  {"term": "Annotation processor", "plain": "A program in the build that reads declarations with an annotation and writes new files."},
+  {"term": "KSP", "plain": "Kotlin Symbol Processing: the tool that runs processors on Kotlin code, as a Gradle task."},
+  {"term": "Source set", "plain": "A folder of source files that Gradle compiles together. The usual one is `main`."}
  ],
  "explain_back": {
-  "prompt": "A teammate asks: \"Why add a build step for these cards? Reflection already works.\" Explain the three ways to produce MoveMate's cards and when you'd pick each.",
-  "answer": "A hand-written card is plain code: fast, readable and checked by the compiler, but it repeats the class's list of properties, so when someone adds a property the card goes stale without any warning. Reflection reads the object's fields while the program runs, so it never goes stale, but it pays for that on every call (several times slower in our measurement), it finds a class without the annotation only when that line runs, and it relies on a field order Java doesn't promise. A processor does the reading once, during the build: KSP runs it before the Kotlin compiler, it reads each annotated class's declarations and writes an ordinary card function, which is then compiled and runs as fast as a hand-written one. It can't change existing code or see inside function bodies, so it writes new files such as extension functions. I'd keep reflection for small, rare jobs on classes I can't annotate, and use a processor when the same boilerplate repeats across many classes, runs often, or must be checked at build time."
+  "prompt": "A colleague asks: \"Why do we need one more step in the build for these cards? Reflection works.\" Give your answer, and say when the colleague is right.",
+  "answer": "Reflection reads the fields at each call, and on the test Mac that was usually about ten times as slow as plain code. It also finds a class with no note only when the line runs. A processor does the work one time, in the build. It writes a plain function for each class, and the compiler checks it. The new code is as fast as code by hand, and no name is missing. The colleague is right for code that runs a small number of times, and for classes that we do not own. A processor sees only the source in our build."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Three facts for a curious day.\n\nFirst, the Java side changed recently. Since JDK 23, javac no longer runs annotation processors that it merely finds on the class path. The release notes say processing \"is only run with some explicit configuration of annotation processing or with an explicit request to run annotation processing on the javac command line\", and `-proc:full` restores the old behavior. Gradle passes processors explicitly through its `annotationProcessor` configuration, so Gradle builds don't notice. Plain `javac` scripts that relied on discovery do.\n\nSecond, kapt. It lets Kotlin projects run Java annotation processors by first generating Java stubs, Java copies of your Kotlin classes with the bodies replaced, so the Java processor has something it can read. The migration guide calls that step \"expensive\": it \"significantly increases build time\" and loses Kotlin details such as nullability. KSP's README says KSP processors \"can run up to 2x faster\" than kapt. That figure comes from early benchmarks with Room, a database library, when KSP was announced in 2021, so read it as one measurement, not a law. Lesson 9 of this track weighs the two in a real build.\n\nThird, treat generated files as output, not source. Each one says `Do not edit` because KSP rewrites it whenever the class it came from changes, and a clean build deletes it. If a generated file is wrong, fix the processor or the annotated class. Read generated files often, though: they're the quickest way to see what a processor really does, and lesson 8 turns that habit into tests."
+  "minutes": 5,
+  "body": "A processor for `javac` needs one more word about its start. I put a small processor on the class path of `javac` and named it nowhere else. With JDK 21, it ran. With JDK 25, it did not run, and there was no message. With `-proc:full` or `-processorpath`, it ran again. Gradle gives the path in the configuration `annotationProcessor`, so a Gradle build does not change.\n\nThe Java twin `GeneratedCardDemoJava` gives the processor to the compiler with `task.setProcessors(...)`. That is also a clear request, so it runs on JDK 25. These are the same two calls in the two languages:\n\n" + pair("task.setProcessors(List.of(new CardProcessor()));", "configureKsp { symbolProcessorProviders += ReadyMadeInventoryProcessorProvider() }") + "\n\nThe first file in `GeneratedCardDemoJava` calls a class that does not exist yet, `LampInventoryCard`. `javac` waits with this error until the processors end. KSP does the same for Kotlin code: `MoveMate.kt` calls `inventoryCard()`, and KSP reads the file with no error."
  },
  "sources": [
-  {"title": "KSP overview (Kotlin docs)", "url": "https://kotlinlang.org/docs/ksp-overview.html"},
-  {"title": "KSP2 introduction (google/ksp)", "url": "https://github.com/google/ksp/blob/main/docs/ksp2.md"},
-  {"title": "Processor (Java SE 25 API, javax.annotation.processing)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Processor.html"},
-  {"title": "Class (Java SE 25 API), getDeclaredFields and getRecordComponents", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html"},
-  {"title": "Announcing Kotlin Symbol Processing (Android Developers Blog, 2021)", "url": "https://android-developers.googleblog.com/2021/02/announcing-kotlin-symbol-processing-ksp.html"}
+  {"title": "Kotlin Symbol Processing (Kotlin documentation)", "url": KDOC + "ksp-overview.html"},
+  {"title": "KSP2 introduction", "url": "https://github.com/google/ksp/blob/main/docs/ksp2.md"},
+  {"title": "The README of KSP: versions, and the comparison with kapt", "url": "https://github.com/google/ksp"},
+  {"title": "Class (Java SE 25): getDeclaredFields and getRecordComponents", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html"},
+  {"title": "Processor (Java SE 25): since Java 6", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Processor.html"}
  ]
 }
-out = ROOT / "content/lessons/ksp-01.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 6)
