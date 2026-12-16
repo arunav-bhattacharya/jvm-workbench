@@ -1,274 +1,215 @@
-import json, pathlib, textwrap
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/ksp/src"
-app = "labs/ksp/app/src/l02"
-P = "kotlin/workbench/ksp/l02"
+"""Lesson ksp-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/ksp-02.py
+
+Each output and each message in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5, Kotlin 2.4.21, KSP 2.3.14, Gradle 9.8.2 with --offline). The runs are listed in brief/retrofit/ksp-02.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, sequence
+
+UNIT = "l02"
+SRC, APP = "labs/ksp/src", f"labs/ksp/app/src/{UNIT}"
+J, K = f"{SRC}/demo/java/workbench/ksp/{UNIT}/demo", f"{SRC}/demo/kotlin/workbench/ksp/{UNIT}/demo"
+SOL = f"{SRC}/solution/kotlin/workbench/ksp/{UNIT}"
+MACHINE = "the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, KSP 2.3.14)"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :ksp:demo -Pmain=workbench.ksp.l02.demo."
-
-
-def kdemo(name):
-    """A kctfork demo: Kotlin only (a processor run in memory has no Java twin)."""
-    f = f"{lab}/demo/kotlin/workbench/ksp/l02/demo/{name}.kt"
-    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f), "run": RUN + name + "Kt", "file": f, "solo": True}
-
-
-def app_code():
-    """The lesson 2 playground's MovingDay.kt, with its Java twin calling the same generated cards."""
-    k = f"{app}/kotlin/workbench/ksp/app/l02/MovingDay.kt"
-    j = f"{app}/java/workbench/ksp/app/l02/MovingDayJava.java"
-    return {"lang": "kotlin", "title": "MovingDay.kt", "src": read(k),
-            "run": "./gradlew :ksp:app:demo -Pmain=workbench.ksp.app.l02.MovingDayKt", "file": k,
-            "alt": {"lang": "java", "title": "MovingDayJava.java", "src": read(j),
-                    "run": "./gradlew :ksp:app:demo -Pmain=workbench.ksp.app.l02.MovingDayJava", "file": j}}
-
-
+run = lambda cls: f"./gradlew :ksp:demo -Pmain=workbench.ksp.{UNIT}.demo.{cls}"
+def demo(name):
+    """A Kotlin demo and its Java twin, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{K}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{J}/{name}Java.java"}}
+def app(kotlin, java):
+    """A program of the real build (labs/ksp/app) and its Java twin."""
+    k, j = f"{APP}/kotlin/workbench/ksp/app/{UNIT}/{kotlin}.kt", f"{APP}/java/workbench/ksp/app/{UNIT}/{java}.java"
+    r = lambda c: f"./gradlew :ksp:app:demo -Pmain=workbench.ksp.app.{UNIT}.{c}"
+    return {"lang": "kotlin", "title": f"{kotlin}.kt", "src": read(k), "run": r(kotlin + "Kt"), "file": k,
+            "alt": {"lang": "java", "title": f"{java}.java", "src": read(j), "run": r(java), "file": j}}
+def cut(path, first, last, skip=0):
+    """The lines of a file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = [i for i, r in enumerate(rows) if first in r][skip]
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last, skip=0): return cut(f"{J}/{name}.java", first, last, skip)
+def kt(name, first, last, skip=0): return cut(f"{K}/{name}.kt", first, last, skip)
+def sol(name, first, last, skip=0): return cut(f"{SOL}/{name}.kt", first, last, skip)
 def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = [len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"]]
+    m = sum(words) / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, words, f"estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1
+KFEAT = "    override val apiFeatures = buildApiFeatures { enableBackingFields = true; enableContextParameters = true }\n"
+S0 = """Write three things to get a processor: a provider, a processor and one line of text. With one of them missing, nothing runs.
 
-FIG = (
-    '<svg viewBox="0 0 700 300" role="img" aria-label="How KSP starts a processor and runs it in rounds: the services '
-    'file names the provider, the provider creates the processor once, round 1 finds Lamp and Plant and writes two card '
-    'files, round 2 reads the new files and finds no notes, and with nothing new written the compiler takes over">'
-    '<rect class="box" x="20" y="20" width="200" height="56" rx="8"/>'
-    '<text class="t" x="120" y="44" text-anchor="middle">services file</text>'
-    '<text class="t-s t-m" x="120" y="64" text-anchor="middle">names the provider</text>'
-    '<line class="ln" x1="224" y1="48" x2="246" y2="48" marker-end="url(#arr)"/>'
-    '<rect class="box-b" x="250" y="20" width="200" height="56" rx="8"/>'
-    '<text class="t-s t-code" x="350" y="44" text-anchor="middle">provider.create(env)</text>'
-    '<text class="t-s t-m" x="350" y="64" text-anchor="middle">once per build</text>'
-    '<line class="ln" x1="454" y1="48" x2="476" y2="48" marker-end="url(#arr)"/>'
-    '<rect class="box-a" x="480" y="20" width="200" height="56" rx="8"/>'
-    '<text class="t-s t-code" x="580" y="44" text-anchor="middle">InventoryProcessor</text>'
-    '<text class="t-s t-m" x="580" y="64" text-anchor="middle">the helper, ready to work</text>'
-    '<line class="ln-d" x1="560" y1="80" x2="140" y2="126" marker-end="url(#arr)"/>'
-    '<rect class="box-a" x="20" y="130" width="200" height="56" rx="8"/>'
-    '<text class="t-s t-code" x="120" y="154" text-anchor="middle">round 1: process()</text>'
-    '<text class="t-s t-m" x="120" y="174" text-anchor="middle">finds Lamp and Plant</text>'
-    '<line class="ln" x1="224" y1="158" x2="246" y2="158" marker-end="url(#arr)"/>'
-    '<rect class="box-b" x="250" y="130" width="200" height="56" rx="8"/>'
-    '<text class="t-s t-code" x="350" y="154" text-anchor="middle">LampInventoryCard.kt</text>'
-    '<text class="t-s t-m" x="350" y="174" text-anchor="middle">and PlantInventoryCard.kt</text>'
-    '<line class="ln" x1="454" y1="158" x2="476" y2="158" marker-end="url(#arr)"/>'
-    '<rect class="box-a" x="480" y="130" width="200" height="56" rx="8"/>'
-    '<text class="t-s t-code" x="580" y="154" text-anchor="middle">round 2: process()</text>'
-    '<text class="t-s t-m" x="580" y="174" text-anchor="middle">reads the new files: []</text>'
-    '<line class="ln" x1="580" y1="190" x2="460" y2="236" marker-end="url(#arr)"/>'
-    '<rect class="box-ok" x="250" y="240" width="200" height="44" rx="8"/>'
-    '<text class="t-s" x="350" y="267" text-anchor="middle">nothing new: compile</text>'
-    '<text class="t-s t-m" x="120" y="267" text-anchor="middle">new files earn a new round</text>'
-    '</svg>'
-)
+- The processor does the work. KSP calls its function `process` during the build.
+- The provider makes the processor, and gives it its tools.
+- The services file is a text file in the jar of the processor. It has the full name of the provider.
 
-# ---------------------------------------------------------------- opening
-OPENING = """Picture the helper from the last lesson on their first morning. They have a clipboard, a pen, a house full of sealed boxes, and one instruction: every box with an `@Inventory` sticky note gets an inventory card. Before the first card, though, the moving company has to know the helper exists, and the helper has to know exactly which note to look for.
+This is the smallest one. It only says which pass it is in:
 
-In the last lesson, we watched a ready-made processor write MoveMate's cards during the build, and we saw its two limits: it can't look inside a box, and it can't change one. Now we'll write that processor ourselves, rung by rung: one that only reports in, one that finds the notes, and one that writes a card for each class. Along the way we'll break it on purpose, five different ways, and read exactly what KSP prints each time. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-J_RUNG1 = """// Closest Java equivalent: a javac annotation processor (javax.annotation.processing)
-@SupportedAnnotationTypes("workbench.ksp.annotations.Inventory")
-@SupportedSourceVersion(SourceVersion.RELEASE_21)
-public class RoundLogger extends AbstractProcessor {     // javac creates it with new RoundLogger()
+""" + pair("""@SupportedAnnotationTypes("workbench.ksp.annotations.Inventory")
+class RoundLogger extends AbstractProcessor {           // javac has no provider
     private int round = 0;
 
     @Override
-    public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
-        round++;
-        processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, "round " + round);
-        return false;                                     // don't claim @Inventory for this processor alone
+    public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment env) {
+        processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, "round " + ++round);
+        return false;                                   // other processors can also read this annotation
     }
-}"""
-K_RUNG1 = """class RoundLoggerProvider : SymbolProcessorProvider {   // KSP finds this through the services file
+}""", """class RoundLoggerProvider : SymbolProcessorProvider {
     override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor =
         RoundLogger(environment.logger)
 }
 
 class RoundLogger(private val logger: KSPLogger) : SymbolProcessor {
-    override val apiFeatures = buildApiFeatures { enableBackingFields = true; enableContextParameters = true }
-    private var round = 0
+""" + KFEAT + """    private var round = 0
 
     override fun process(resolver: Resolver): List<KSAnnotated> {
-        round++
-        logger.warn("round $round")
-        return emptyList()                                // nothing set aside for a later round
+        logger.warn("round ${++round}")
+        return emptyList()                              // no symbol waits for a later round
     }
-}"""
-GRADLE = """// app/build.gradle.kts in an ordinary project: the processor lives in a module of its own
-plugins {
-    kotlin("jvm") version "2.4.21"
-    id("com.google.devtools.ksp") version "2.3.14"
-}
+}""") + """
 
-dependencies {
-    implementation(project(":annotations"))    // the sticky notes: your code uses them
-    ksp(project(":processor"))                 // the helper: only the build uses it
-}"""
+KSP calls `create` one time in each build. The environment has the tools: `codeGenerator` writes files, and `logger` prints messages. The `Resolver` in `process` answers questions about your code.
 
-S0 = """An annotation is a note in the code written with `@`, such as `@Inventory`, MoveMate's sticky note for "make an inventory card for this one". An annotation processor is a program that runs during the build (the steps Gradle takes to turn your source files into a program), reads the annotated classes, and writes new source files. KSP, Kotlin Symbol Processing, runs such processors on Kotlin code.
+The line `apiFeatures` says that the processor accepts new behavior of KSP. Without it, KSP 2.3.14 prints three notes in each run.
 
-A KSP processor is two small classes and one text file. The **processor** is the helper: a class that implements `SymbolProcessor`, whose `process` function KSP calls during the build. The **provider** is the moving company that sends the helper: a class that implements `SymbolProcessorProvider`, whose one job is to create the processor and hand it its tools. The **services file** is how KSP finds the company: a text file inside the processor's jar (the zip file a Java library ships in) that names the provider class.
-
-Here's the first rung, a processor that only reports each pass it makes, with the closest Java equivalent first:
-
-""" + pair(J_RUNG1, K_RUNG1) + """
-
-Let's walk through the Kotlin version from the top. KSP calls the provider's `create` once per build and passes it an environment, a bag of tools. `codeGenerator` writes files, `logger` prints messages, and `options` holds settings from the build file (lesson 7). Our processor keeps only the logger.
-
-KSP then calls `process` with a `Resolver`, the helper's clipboard: it answers questions such as "which symbols carry this note?" `process` returns the symbols it couldn't handle yet, and an empty list means "all done". The `apiFeatures` line opts in to newer KSP behavior; without it, KSP 2.3.14 prints three notes on every run asking you to.
-
-Java has had annotation processors like this one since Java 6, and KSP is Kotlin's own, faster way to do the same job for Kotlin code. Two things differ in the Java twin. Java has no provider: javac creates the processor itself, through a public constructor with no parameters. And `@SupportedAnnotationTypes` tells javac which annotations the processor wants, while every KSP processor simply sees every file.
-
-The services file is one line, the provider's full class name:
+The services file has one line:
 
 ```text
 workbench.ksp.l02.InventoryProcessorProvider
 ```
 
-In an ordinary project it lives at `src/main/resources/META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider`. In this lab each lesson keeps its own copy, at `src/main/resources/workbench/ksp/l02/SymbolProcessorProvider`, and the build moves it to that path inside lesson 2's jar. Java's file has a different name, `META-INF/services/javax.annotation.processing.Processor`, and the same job.
+In an ordinary project, its path is long. The folder is `src/main/resources/META-INF/services/`, and the name of the file is `com.google.devtools.ksp.processing.SymbolProcessorProvider`. In this lab, each lesson has a short path, and the build copies the file to the right place.
 
-What happens without it? Empty the lab's file, keep it, and run `./gradlew :ksp:app:kspL02Kotlin -Pmine=l02`:
+I made two mistakes in this file, and each one stopped the KSP task:
 
-```text
-> Task :ksp:app:kspL02Kotlin FAILED
-e: [ksp] No providers found in processor classpath.
-```
+| Mistake | Message |
+|---|---|
+| The file is empty | `No providers found in processor classpath.` |
+| One letter is missing in the name | `Provider workbench.ksp.l02.InventoryProcessorProvidr not found` |
 
-Misspell the class name instead, and the build names the typo: `Provider workbench.ksp.l02.InventoryProcessorProvidr not found`. KSP is strict about this file, and that's a kindness: it fails at once, not three steps later.
+Java has a services file too, with the name `javax.annotation.processing.Processor`.
 
-Why does the processor live in its own module, a project of its own within the build (`labs/ksp`), and not next to MoveMate's classes in `labs/ksp/app`? Because it's a program that must be compiled before it can run on your code. If the app's KSP task needed the app's own compiled classes, each would wait for the other, and Gradle refuses such a loop with `Circular dependency between the following tasks`. So the processor sits in a module of its own, and the app adds it through the `ksp` configuration, a named list of dependencies that only KSP uses:
+Next action: run the box below, and make the two mistakes."""
+ST0 = [(("Services file", "Services file"), "one line", "lilac"), (("Provider", "Provider"), ("create()", "KSP calls create() one time"), "sky"),
+       (("Processor", "Processor"), ("has the tools", "has the logger and the code generator"), "sky"), (("process()", "process()"), ("does the work", "KSP calls it in each round"), "acc")]
+L0 = "A flow with four stages. KSP reads the services file with one line. The line names the provider. KSP calls create one time, and gets the processor. Then KSP calls process."
+FIG0 = figure("One line of text leads KSP to your processor", "The way from the jar file to your code.", flow(L0, ST0, True), flow(L0, ST0, False),
+              "Each stage needs the one before it. With an empty services file, KSP stops at the first one.")
 
-```kotlin solo
-""" + GRADLE + """
-```
+# ------------------------------------------------------------------ part 2
+S1 = """Give KSP the full name of the annotation, with the package. A short name finds nothing, and KSP gives no warning.
 
-**A processor is a provider, a processor and a services file. If KSP can't find all three, nothing runs.**
+A symbol is a thing with a name in your code, for example a class or a property. `getSymbolsWithAnnotation` gives you each symbol that has the annotation:
 
-Every processor in this track makes the same five moves, named the same way each time. Find the symbols with the note. Check that each one is something you can handle. Read the parts of its label you need. Write the new file. Prove it works, in tests and then in a real build. Rung one makes none of them yet; it only shows that KSP found the helper. Next, the helper should notice the sticky notes."""
+""" + pair("""TypeElement annotation = processingEnv.getElementUtils().getTypeElement("workbench.ksp.annotations.Inventory");
+for (Element element : roundEnv.getElementsAnnotatedWith(annotation)) {
+    messager.printMessage(Diagnostic.Kind.WARNING, "found " + element.getSimpleName(), element);
+}""", """for (symbol in resolver.getSymbolsWithAnnotation("workbench.ksp.annotations.Inventory")) {
+    if (symbol is KSClassDeclaration) logger.warn("found ${symbol.simpleName.asString()}", symbol)
+}""") + """
 
-# ---------------------------------------------------------------- section 1
-J_FIND = """// Closest Java equivalent: javac's RoundEnvironment
-@Override
-public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
-    Messager messager = processingEnv.getMessager();
-    TypeElement inventory = processingEnv.getElementUtils().getTypeElement("workbench.ksp.annotations.Inventory");
-    Set<? extends Element> found = roundEnv.getElementsAnnotatedWith(inventory);
-    messager.printMessage(Diagnostic.Kind.WARNING, "found " + found.size());
-    for (Element element : found) {
-        messager.printMessage(Diagnostic.Kind.WARNING, "found " + element.getSimpleName(), element);
-    }
-    return false;
-}"""
-K_FIND = """override fun process(resolver: Resolver): List<KSAnnotated> {
-    val found = resolver.getSymbolsWithAnnotation("workbench.ksp.annotations.Inventory").toList()
-    logger.warn("found ${found.size}")
-    for (symbol in found) {
-        if (symbol is KSClassDeclaration) logger.warn("found ${symbol.simpleName.asString()}", symbol)
-    }
-    return emptyList()
-}"""
+A class comes as a `KSClassDeclaration`. The second argument of `logger.warn` is the symbol. With it, KSP prints the file and the line.
 
-S1 = """Rung two asks the clipboard its first question. A **symbol** is anything in your code with a name: a class, a function, a property, a parameter. A declaration is a symbol you declared yourself, and a class declaration arrives as a `KSClassDeclaration`. KSP calls everything that can carry an annotation a `KSAnnotated`, and `getSymbolsWithAnnotation` returns those that carry the one you name:
-
-""" + pair(J_FIND, K_FIND) + """
-
-Both versions ask by the annotation's identity. Java looks up the annotation's `TypeElement` and passes it in. KSP takes the annotation's **fully qualified name**, its package and class name together, as a plain string. The second argument to `logger.warn` is the symbol itself, and that's worth making a habit: KSP then prints where the symbol is, its file and line.
-
-`RungsDemo` runs rung one, this rung, and a variant that asks for the short name `"Inventory"`, all on one MoveMate file. The file has two `@Inventory` classes and a `Wardrobe` without the note. Predict the three counts, then compare:
+`RungsDemo` asks two times on one file. The file has two classes with the note, and `Wardrobe` with no note. On """ + MACHINE + """, the output was:
 
 ```text
-exit code: OK
-w: [ksp] [rung 1] round 1
 w: [ksp] [rung 2] asked for "workbench.ksp.annotations.Inventory", found 2
 w: [ksp] .../MoveMate.kt:6: [rung 2] found Lamp
 w: [ksp] .../MoveMate.kt:9: [rung 2] found Plant
 w: [ksp] [rung 2] asked for "Inventory", found 0
 ```
 
-The full name found both classes, each with its file and line, and the wardrobe stayed out of it, as it should. The short name found nothing. That isn't an error and it isn't a warning. It's an honest answer to a question nobody meant to ask, because no annotation is called just `Inventory`. The processor goes on, generates nothing, and the first complaint comes much later, when some code calls a card that was never written.
+The answer 0 is correct: no annotation has the full name `Inventory`. But it is not what you want. The processor writes no file, and the build continues. The first error comes later, in code that calls a card: `Unresolved reference`. Then you look in the wrong place.
 
-(The lab's processors write the full name as a string, so you can see it. The smoke example writes `Hello::class.qualifiedName!!` instead, which lets the compiler catch a typo in the package.)
+Java is better here. `getTypeElement("Inventory")` gives `null`, so you see the mistake at once.
 
-**Ask for an annotation by its full name, and pass the symbol to the logger, so KSP can say where it is.**
+Can the compiler check the name for you? Yes, if the processor can see the annotation class. Then write `Inventory::class.qualifiedName!!` in place of the text. The lab uses the text, so that you see the name.
 
-The helper now knows which boxes to card. Time to write one."""
+Next action: run the box below, and compare the two counts."""
+L1 = ("The same question to KSP with two names. Left, the full name workbench.ksp.annotations.Inventory: an arrow goes to the class Lamp, and one to the class Plant. Right, the short name Inventory: no arrow goes to a class, and the count is 0.")
+def d1(s, x, y, full):
+    s.card(x + 20, y, 280, 46, "...annotations.Inventory" if full else "Inventory", "sky" if full else "acc", sub="the full name" if full else "the short name")
+    for i, n in enumerate(("Lamp", "Plant")):
+        cx = x + 20 + i * 150
+        if full:
+            s.line(cx + 65, y + 50, cx + 65, y + 87, "ln", True)
+        s.card(cx, y + 92, 130, 46, n, "lilac", sub="has @Inventory")
+    if not full:
+        s.text(x + 160, y + 74, "found 0, and no warning", "cap")
+A1, B1 = ("The question finds 2", lambda s, x, y: d1(s, x, y, True)), ("The question finds 0", lambda s, x, y: d1(s, x, y, False))
+FIG1 = figure("The short name reaches no class", "One file, and two questions to the resolver.", compare(L1, 144, A1, B1, True), compare(L1, 144, A1, B1, False),
+              "From `RungsDemo` on the test Mac.")
 
-# ---------------------------------------------------------------- section 2
-J_WRITE = """// Closest Java equivalent: writing a file with javac's Filer
-void writeCard(TypeElement cls, String source) throws IOException {
-    String pkg = processingEnv.getElementUtils().getPackageOf(cls).getQualifiedName().toString();
-    JavaFileObject file = processingEnv.getFiler()
-            .createSourceFile(pkg + "." + cls.getSimpleName() + "InventoryCard", cls);  // cls: where it came from
-    try (Writer out = file.openWriter()) {
+# ------------------------------------------------------------------ part 3 (the video belongs here: index 2)
+S2 = """Create each new file with `createNewFile`, and say which source file it comes from. Then write the text into it.
+
+""" + pair(textwrap.dedent("""    try (Writer out = processingEnv.getFiler()
+            .createSourceFile(pkg + "." + name + "InventoryCard", type).openWriter()) {
         out.write(source);
-    }
-}
+    }"""), sol("InventoryProcessor", "fun writeCard", ").use {") + "\n}") + """
 
-String cardSource(String pkg, String name, List<String> properties) {
-    String pairs = properties.stream()
-            .map(p -> "\\"" + p + "=\\" + thing." + p + "()")          // "name=" + thing.name()
-            .collect(Collectors.joining(" + \\", \\" + "));
-    return "package " + pkg + ";\\n\\n"
-            + "public final class " + name + "InventoryCard {\\n"
-            + "    public static String inventoryCard(" + name + " thing) {\\n"
-            + "        return \\"" + name + ": \\" + " + pairs + ";\\n"
-            + "    }\\n"
-            + "}\\n";
-}"""
+`createNewFile` gives you a stream. `use` closes it at the end. Java does the same with the `Filer`: its last argument is the class that the file comes from.
 
-SOL = read(f"{lab}/solution/{P}/InventoryProcessor.kt")
+What is `Dependencies`? It says that this card comes from one file, the file of `Lamp`. In a later build, KSP can then write only the cards of the files that changed. The lesson on incremental builds shows what goes wrong with a false value.
 
+The text of the card is a template:
 
-def fun(name):
-    """One member function of the reference processor, exactly as written there."""
-    start = SOL.index(f"    fun {name}(")
-    end = SOL.index("\n    }\n", start) + 6
-    return textwrap.dedent(SOL[start:end]).rstrip()
+""" + "```kotlin solo\n" + sol("InventoryProcessor", "val pairs =", '"$name: $pairs"') + '\n    |""".trimMargin()' + "\n```" + """
 
+Look at `"$it=\\$$it"`. The card is Kotlin, and it has its own `$name`. But the processor is Kotlin too, and it replaces each `$name` at once. The backslash protects the second dollar sign. For `name`, the result is `name=$name`.
 
-K_WRITE = fun("writeCard") + "\n\n" + fun("cardSource")
-CARD_DEMO = """exit code: OK
-i: [ksp] l02 round 1: @Inventory on [Lamp, Plant]
-i: [ksp] l02 round 2: @Inventory on []
---- movemate/LampInventoryCard.kt
-// Generated by InventoryProcessor from Lamp. Do not edit.
-package movemate
+You will see more problems of this type, for example with imports. The lesson on KotlinPoet replaces the template with a library.
 
-fun Lamp.inventoryCard(): String =
-    "Lamp: name=$name, bulbs=$bulbs, shade=$shade"
---- movemate/PlantInventoryCard.kt
-// Generated by InventoryProcessor from Plant. Do not edit.
-package movemate
+Before the text, the processor needs the names. They come from the constructor:
 
-fun Plant.inventoryCard(): String =
-    "Plant: kind=$kind, potLitres=$potLitres, waterEveryDays=$waterEveryDays"
---- lampCard() returns: Lamp: name=desk lamp, bulbs=1, shade=null"""
+""" + "```kotlin solo\n" + sol("InventoryProcessor", "cls.primaryConstructor?.parameters", ".map {") + "\n```" + """
 
-S2 = """Rung three writes a file. The environment's `CodeGenerator` creates it, and we write the card's text into it:
+The filter is important. A parameter with no `val` is not a property, so the card cannot read it.
 
-""" + pair(J_WRITE, K_WRITE) + """
+`CardDemo` runs the full processor on two classes. It wrote `LampInventoryCard.kt` and `PlantInventoryCard.kt`, and the call gave `Lamp: name=desk lamp, bulbs=1, shade=null`.
 
-Read `writeCard` aloud: "make a new file called `LampInventoryCard.kt` in Lamp's package, note that it comes from Lamp's source file, and write the card's text into it." `createNewFile` returns an `OutputStream`, and `use` closes it when the block ends; KSP picks the file up only once it's closed. The Java version does the same with `Filer.createSourceFile`, which takes the new class's full name and the elements the file came from.
+Next action: run the box below, and read the two new files."""
+L2 = ("The call createNewFile and what each piece gives. The package gives the folder movemate. The name gives LampInventoryCard.kt. The text gives the function inventoryCard. Dependencies with the file Lamp.kt gives no text. It tells KSP when to write the card again.")
+def anat2(wide):
+    rows = [("the package", ("the folder movemate/", "movemate/"), "sky"), ("the name", ("the file LampInventoryCard.kt", "the file name"), "sky"),
+            ("the text", ("fun Lamp.inventoryCard()", "the function"), "sky"), ("Dependencies", ("when to write it again", "when to repeat"), "acc")]
+    s = Svg(700 if wide else 340, 4 * 46 + 36, L2)
+    x, w, n = (120, 190, 366) if wide else (28, 138, 210)
+    s.text(x + w / 2, 18, "you give", "cap mute")
+    s.text(n + 4, 18, "KSP gets", "cap mute", "start")
+    for i, (t, got, hue) in enumerate(rows):
+        y = 30 + i * 46
+        s.card(x, y, w, 36, t, hue)
+        s.line(x + w + 6, y + 18, n - 6, y + 18, "ln", True)
+        s.text(n + 4, y + 22.5, got[0 if wide else 1], "lbl", "start")
+    return s.svg()
+FIG2 = figure("Three pieces make the file, and the fourth says when to write it again", "The four things that you give for one card.", anat2(True), anat2(False),
+              "From `writeCard` in `InventoryProcessor.kt`, for the class `Lamp` in the package `movemate`.")
 
-The `properties` it receives come from the Read move, one filter in `readProperties`: the names of the primary constructor's `val` and `var` parameters, in order. A plain constructor parameter isn't a property, so a card couldn't read it.
+# ------------------------------------------------------------------ part 4
+S3 = """Write each file one time. KSP calls `process` again after each round that wrote a file.
 
-Two lines deserve a second look. The first is the string template inside `cardSource`. The card we generate contains Kotlin's own `$name`, so the processor must write a dollar sign without letting its own template expand it. `"$it=\\$$it"` turns `name` into `name=$name`: the backslash keeps the second dollar sign for the generated code. That's the first of several small traps in writing code as plain strings, and lesson 4 trades the strings for a library that knows Kotlin's rules.
-
-The second is `Dependencies(aggregating = false, file)`. It tells KSP which source file this output was made from: this card comes from Lamp's file alone. On a later build, KSP uses that to redo only the cards whose files changed. For now, one sentence is enough: name the file each output came from. Lesson 7 shows what goes wrong when you don't.
-
-`CardDemo` runs the whole lesson 2 processor on two classes in memory, and prints what KSP said and every file it wrote:
+A round is one pass of all processors. Why is there a second one? A new file can have annotations too, so a processor must get the chance to read it. `CardDemo` prints one line for each round:
 
 ```text
-""" + CARD_DEMO + """
+i: [ksp] l02 round 1: @Inventory on [Lamp, Plant]
+i: [ksp] l02 round 2: @Inventory on []
 ```
 
-Notice the two `i:` lines at the top: the processor ran twice. KSP calls `process` once per **round**, one pass over the files. A round that writes new files earns another round, in which those files are read too, in case they carry sticky notes of their own. Round 2 asked the same question and got `[]`, because the cards carry no `@Inventory`. Nothing new was written, so processing ended and the compiler took over. The figure draws those two rounds, and lesson 6 makes rounds the whole topic.
+Round 1 wrote two cards. Round 2 looked at them and found no `@Inventory`. It wrote nothing, so the rounds ended.
 
-Here the picture bends. A real helper would notice a new card the moment it was written. KSP's helper sees new files only in the next round, and it's the same helper on every pass: KSP creates the processor once per build and calls `process` again each round.
+Why is `Lamp` not in round 2? From the second round, `getSymbolsWithAnnotation` looks only at the new files, and at symbols that a processor gave back for later.
 
-Rounds set a trap. `TwiceDemo` has a processor that doesn't ask for annotated symbols. It walks `getAllFiles()`, every file, in every round, and round 2's files include `Lamp.kt` again:
+It is easy to lose this protection. `TwiceDemo` does not ask for the annotation. It goes through all files in each round, with `getAllFiles()`:
 
 ```text
 exit code: INTERNAL_ERROR
@@ -277,256 +218,284 @@ w: [ksp] round 2: getAllFiles() = [Lamp.kt, LampInventoryCard.kt]
 kotlin.io.FileAlreadyExistsException: .../kotlin/movemate/LampInventoryCard.kt
 ```
 
-The helper cheerfully started Lamp's card a second time, and KSP stopped the whole build. A file may be created only once per build, in KSP as in javac, whose `Filer` throws a `FilerException` for the same mistake. `getSymbolsWithAnnotation` protects you here: in each round it returns only symbols from that round's new files, plus any set aside for later.
+`Lamp.kt` is there again in round 2. The processor wrote its card a second time, and the build stopped.
 
-**Write each output once. Ask the resolver for what's new in this round, not for everything.**
+`javac` has the same rule. The Java twin got `FilerException: Attempt to recreate a file for type movemate.LampInventoryCard`.
 
-The happy path works. But a sticky note can land on something that isn't a class at all."""
+One difference: `javac` adds a last round with no new files. `CardDemoJava` had three rounds, and in the third one `processingOver` was `true`. KSP has no such round. It calls `finish()` at the end.
 
-# ---------------------------------------------------------------- section 3
-J_CHECK = """// Closest Java equivalent: javac's Messager, with the element as the location
-if (element.getKind() != ElementKind.CLASS) {
+KSP makes the processor one time, and calls the same object in each round. So a field such as `round` keeps its value.
+
+Next action: run the box below, and find the round that fails."""
+P3 = [("KSP", "stone"), (("Processor", "Processor"), "mint")]
+R3 = [("call", 0, 1, ("round 1: process()", "round 1: process()")), ("note", 1, ("finds Lamp and Plant", "finds 2 classes"), "sky"), ("reply", 1, 0, ("two new files", "two new files")),
+      ("call", 0, 1, ("round 2: process()", "round 2: process()")), ("note", 1, ("finds nothing", "finds nothing"), "acc"), ("reply", 1, 0, ("no new file", "no new file"))]
+L3 = "A sequence between KSP and the processor. In round 1, KSP calls process. The processor finds Lamp and Plant, and gives two new files. So KSP calls process again, for round 2. The processor finds nothing and writes no file, and the rounds end."
+FIG3 = figure("Round 1 wrote files, so there is a round 2", "What KSP and the card processor do in one build.", sequence(L3, P3, R3, True), sequence(L3, P3, R3, False),
+              "From `CardDemo` on the test Mac. Round 2 looks only at the new files.")
+
+# ------------------------------------------------------------------ part 5
+S4 = """Report a wrong class with `logger.error`, and give it the symbol. Do not throw an exception.
+
+Somebody puts `@Inventory` on an interface. An interface has no constructor, so there is nothing for a card. The processor must say this:
+
+""" + pair("""if (element.getKind() != ElementKind.CLASS) {
     processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR,
-            "@Inventory goes on a class, but " + element.getSimpleName() + " is an " + element.getKind(),
-            element);
+            "@Inventory goes on a class, but " + element.getSimpleName() + " is " + element.getKind(), element);
     continue;
-}"""
-K_CHECK = """fun checkIsClass(symbol: KSAnnotated): KSClassDeclaration? {
-    if (symbol is KSClassDeclaration && symbol.classKind == ClassKind.CLASS) return symbol
-    logger.error("@Inventory goes on a class, but ${describe(symbol)}", symbol)
-    return null
-}"""
-SHAPE_ERR = """> Task :ksp:app:kspL02Kotlin
-e: [ksp] /home/user/jvm-workbench/labs/ksp/app/src/l02/kotlin/workbench/ksp/app/l02/Shape.kt:6: @Inventory goes on a class, but Shape is an interface
-e: [ksp] MovingDayJava.java:11: Unresolved reference 'BoxInventoryCardKt'
-e: [ksp] MovingDay.kt:24: Unresolved reference 'inventoryCard' on receiver of type 'Box'.
-...
-> Task :ksp:app:kspL02Kotlin FAILED
+}""", sol("InventoryProcessor", "fun checkIsClass", "return null") + "\n}") + """
 
-* What went wrong:
-Execution failed for task ':ksp:app:kspL02Kotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
-> A failure occurred while executing com.google.devtools.ksp.gradle.KspAAWorkerAction
-   > KSP failed with exit code: PROCESSING_ERROR"""
+`classKind` is the type of the declaration: a class, an interface, an object, an enum class. The function `describe` in the lab makes words from it.
 
-S3 = """`@Inventory` can be put on an interface, which has no constructor and no properties to put on a card. The quickest reaction is to throw an exception. That stops the build with a stack trace from inside the processor, which tells the user about our code instead of theirs (lesson 5 shows one). The better reaction is a message on the symbol, which is the Check move:
-
-""" + pair(J_CHECK, K_CHECK) + """
-
-`classKind` tells a class apart from an interface, an object or an enum class. `describe` is a small given helper that turns the symbol into words, such as "Shape is an interface". The Java twin reads the same fact from `getKind()`.
-
-Put `@Inventory interface Shape` in the lesson 2 playground and run `./gradlew :ksp:app:kspL02Kotlin`. Here is what it printed, trimmed:
+I put `@Inventory interface Shape` into the real build, and ran the KSP task. The first lines were:
 
 ```text
-""" + SHAPE_ERR + """
+e: [ksp] /.../labs/ksp/app/src/l02/kotlin/workbench/ksp/app/l02/Shape.kt:6: @Inventory goes on a class, but Shape is an interface
+e: [ksp] MovingDayJava.java:10: Unresolved reference 'of'
+e: [ksp] MovingDayJava.java:11: Unresolved reference 'BoxInventoryCardKt'
+...
+   > KSP failed with exit code: PROCESSING_ERROR
 ```
 
-The first line is the real one. It names the absolute path, the line, and the reason. Line 6 is `interface Shape`, not line 5, where `@Inventory` sits: KSP points at the declaration, not at its note.
+Only the first line is your problem. It has the full path, the line and the reason. The annotation is on line 5, and the message says line 6. KSP gives the line of the declaration.
 
-The lines after it are follow-on errors, about a dozen in the full output. After a failed run, KSP type-checks the code that calls the cards, and the cards were never written. They name only a file, `MovingDay.kt:24`, without a folder, which is the clue that they aren't the problem to fix first. Then the build fails with `KSP failed with exit code: PROCESSING_ERROR`.
+Where do the 12 errors after it come from? From the code that calls the cards. KSP prints them only if the task fails: without `Shape`, no such line appears. Those lines have a file name with no folder. So read the line with the full path first, and correct only that.
 
-A `logger.error` doesn't stop the helper in the middle of the round. The round finishes, so one build can report every bad box at once, and only then does KSP fail the build. In the lab's tests, the same error arrives as text that a test can match: `e: [ksp] .../Shape.kt:6: @Inventory goes on a class, but Shape is an interface`.
+`logger.error` does not stop the processor. The loop continues with the next class. So one build can report all wrong classes.
 
-**Report a bad box with logger.error on the symbol, never with an exception: the message lands on the user's file and line.**
+The lesson on errors shows what you get from an exception: no file and no line.
 
-That completes the five moves. Find asks for the full name, Check reports on the symbol, Read takes the constructor's properties, Write creates one file per class, and Prove is the lab."""
+Next action: run the box below, and look for the line with the full path."""
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started with a helper on their first morning, with a clipboard and one instruction. KSP found the helper through the services file, the helper found the notes by their full name, wrote one card per class, reported the interface on its exact line, and stopped writing when a round brought nothing new.
+# ------------------------------------------------------------------ part 6
+S5 = """Put the processor into its own module. It must exist as a program before the build of your app starts.
 
-In a project of your own that uses KSP, open `build/generated/ksp/main/kotlin` after a build, and find one file that a processor wrote for you. Then find the class it came from.
+A module is one project of the build, with its own build file. A usual project has three:
 
-Next, we'll read the rest of the label. What does KSP know about a type like `Map<String, List<Int?>>?`, and how do you print it without losing a question mark?"""
+| Module | What is in it | Who uses it |
+|---|---|---|
+| `annotations` | `@Inventory` | the app and the processor |
+| `processor` | provider, processor, services file | only the build |
+| `app` | your classes | the user |
 
+The app names the processor in the configuration `ksp`. That is a list of dependencies only for the KSP task, so the processor is not in your program:
+
+```kotlin solo
+// app/build.gradle.kts
+plugins {
+    kotlin("jvm")
+    id("com.google.devtools.ksp")
+}
+
+dependencies {
+    implementation(project(":annotations"))
+    ksp(project(":processor"))
+}
+```
+
+Can the processor be in the app itself? I tried it: the app named itself in `ksp`. Gradle did not start the build:
+
+```text
+Circular dependency between the following tasks:
+:ksp:app:classes
++--- :ksp:app:compileJava
+|    +--- :ksp:app:compileKotlin
+|    |    \\--- :ksp:app:kspKotlin
+|    |         \\--- :ksp:app:jar
+```
+
+Read it from the bottom. The KSP task needs the jar of the app. The jar needs the compiled classes. The compiler waits for the KSP task. Each one waits for the next one, so nothing can start.
+
+In this lab, the processors are in `labs/ksp`, the annotations in `labs/ksp/annotations`, and the app in `labs/ksp/app`. The build file gives each lesson its own jar, so the processors do not disturb each other.
+
+Next action: do the lab. There you write the processor in four pieces."""
+L5 = ("The same build in two versions. Left, the processor is in the app: the KSP task needs the jar, the jar needs the compiler, and the compiler needs the KSP task. The three arrows make a circle. Right, the processor is in its own module: its jar is ready, the KSP task needs it, and the compiler needs the KSP task. There is no arrow back.")
+def d5(s, x, y, own):
+    s.card(x + 90, y, 140, 46, "jar", "mint" if own else "acc", sub="of the processor" if own else "of the app")
+    s.card(x + 90, y + 84, 140, 46, "KSP task", "sky", sub="of the app")
+    s.card(x + 90, y + 168, 140, 46, "compiler", "stone", sub="of the app")
+    s.line(x + 160, y + 80, x + 160, y + 51, "ln", True)
+    s.line(x + 160, y + 164, x + 160, y + 135, "ln", True)
+    if not own:
+        s.line(x + 86, y + 23, x + 50, y + 23, "ln")
+        s.line(x + 50, y + 23, x + 50, y + 191, "ln")
+        s.line(x + 50, y + 191, x + 85, y + 191, "ln", True)
+A5, B5 = ("The processor is in the app", lambda s, x, y: d5(s, x, y, False)), ("The processor has its own module", lambda s, x, y: d5(s, x, y, True))
+FIG5 = figure("With the processor in the app, each task waits for the next one", "An arrow means: needs this first.", compare(L5, 218, A5, B5, True), compare(L5, 218, A5, B5, False),
+              "From the message of Gradle 9.8.2 on the test Mac.")
+
+# ------------------------------------------------------------------ the record
+KDOC = "https://kotlinlang.org/docs/"
+JDOC = "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/"
 L = {
- "id": "ksp-02",
+ "id": "ksp-02", "format": 2,
  "title": "Your first processor",
- "minutes": 40,
- "goal": "By the end you can write a KSP processor from an empty file (a provider, a services file, and a `process` that finds the classes with a sticky note, checks them, and writes one new file per class with `createNewFile`), and read what KSP prints when one of those pieces is wrong.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can write a KSP processor from an empty file: the provider, the processor and the services file. You can find classes with an annotation, write one new file for each, and report a wrong class with its line.",
+ "before": [{"id": "ksp-01", "idea": "A processor runs in the build, before the Kotlin compiler. It reads declarations, and it only adds new files."}],
  "warmup": {
-  "q": "A processor asks `resolver.getSymbolsWithAnnotation(\"Inventory\")`, with the annotation's short name, on a file with two classes marked `@Inventory`. What happens?",
-  "options": ["It finds both classes", "It finds nothing, and KSP prints no warning", "KSP stops with an error about an unknown annotation", "It finds every annotation whose name ends in `Inventory`"],
+  "q": "A file has two classes with `@Inventory`. A processor calls `resolver.getSymbolsWithAnnotation(\"Inventory\")`, with the short name. What occurs?",
+  "options": ["It finds the two classes", "It finds nothing, and KSP gives no warning", "KSP stops: the annotation is unknown", "It finds each annotation with a name that ends in `Inventory`"],
   "answer": 1,
-  "why": "`getSymbolsWithAnnotation` compares fully qualified names, and no annotation is called just `Inventory`, so the honest answer is an empty list. Nothing warns. The first sign of trouble is later code that calls a card nobody generated. `RungsDemo` in the second section shows it: `asked for \"Inventory\", found 0`."
+  "why": "KSP compares the full name, with the package. No annotation has the full name `Inventory`, so the answer is an empty list. `RungsDemo` in part 2 prints `found 0`."
  },
  "sections": [
-  {
-   "h": "The smallest processor KSP will run: a provider, a processor and a services file",
-   "body": S0,
-   "try": {
-    "title": "Run your processor in a real build, then break the services file",
-    "minutes": 4,
-    "steps": [
-     "From `labs/`, run `./gradlew :ksp:app:kspL02Kotlin -Pmine=l02`. `-Pmine=l02` uses your processor from `src/main`, still the lab's stub. Read the one `w: [ksp]` line it prints. (If the task says `UP-TO-DATE` and prints nothing, Gradle reused its last result: add `--rerun`.)",
-     "Open `labs/ksp/src/main/resources/workbench/ksp/l02/SymbolProcessorProvider`, delete its one line (keep the empty file), and run the same command. Then type the class name back with one letter missing and run it again. Put the correct line back.",
-     "Run `./gradlew :ksp:app:kspL02Kotlin` without `-Pmine`, so the reference processor runs, and list `labs/ksp/app/build/generated/ksp/l02/kotlin/workbench/ksp/app/l02/`. The `MovingDay.kt` below calls those files, and so does its Java twin."
-    ],
-    "code": app_code(),
-    "expect": "Step 1 prints `w: [ksp] l02 not done yet: 1. Find: ask the resolver for every symbol annotated @Inventory, by its fully qualified name` and `BUILD SUCCESSFUL`: KSP found your provider, created your processor and called `process`, which is rung one. The empty file gives `e: [ksp] No providers found in processor classpath.` and a failed task; the typo gives `Provider workbench.ksp.l02.InventoryProcessorProvidr not found`. Step 3 lists four files, one per class, such as `LampInventoryCard.kt`."
-   },
-   "refs": [{"title": "KSP quickstart (Kotlin docs)", "url": "https://kotlinlang.org/docs/ksp-quickstart.html", "kind": "docs"}]
-  },
-  {
-   "h": "Finding the sticky notes: getSymbolsWithAnnotation and the annotation's full name",
-   "body": S1,
-   "try": {
-    "title": "Ask the clipboard three ways",
-    "minutes": 3,
-    "steps": [
-     "Read `RungsDemo`: three processors, run one after the other on the same file. Write down your guess for each count.",
-     "Run it from `labs/`. It takes about 10 s, most of it starting the compiler.",
-     "In the source string, put `@Inventory` on `Wardrobe` too. Predict the new count and the line number KSP prints for it, then run again."
-    ],
-    "code": kdemo("RungsDemo"),
-    "expect": "The output in this section: `[rung 1] round 1`, then `found 2` with `MoveMate.kt:6` for Lamp and `MoveMate.kt:9` for Plant, and `found 0` for the short name. With the note on the wardrobe, the full name finds 3, and the wardrobe's line is the `class Wardrobe` line, not the line of its note. The short name still finds 0."
-   }
-  },
-  {
-   "h": "Writing the card: createNewFile, Dependencies and a string template",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "The services file leads KSP to the provider; the processor then runs once per round, and a round that writes files earns another."},
-   "try": {
-    "title": "Print the cards, then write one twice",
-    "minutes": 4,
-    "steps": [
-     "Run `CardDemo` and read every line it prints. Which line tells you there were two rounds?",
-     "Run `TwiceDemo` with `./gradlew :ksp:demo -Pmain=workbench.ksp.l02.demo.TwiceDemoKt`. Find the round where it went wrong, and the file it tried to write again.",
-     "Once your lab passes, run `CardDemo` again with `-Pmine=l02`. Your processor should print the same output, line for line."
-    ],
-    "code": kdemo("CardDemo"),
-    "expect": "`CardDemo` prints `exit code: OK`, the two `i: [ksp] l02 round ...` lines (round 2 finds `[]`), both card files and `lampCard() returns: Lamp: name=desk lamp, bulbs=1, shade=null`. `TwiceDemo` ends with `exit code: INTERNAL_ERROR` and `kotlin.io.FileAlreadyExistsException: .../kotlin/movemate/LampInventoryCard.kt`, right after its round 2 line lists `Lamp.kt` again. An exception thrown inside a processor is an internal error; a `logger.error` gives a compilation error instead, as the next section shows."
-   },
-   "refs": [{"title": "Multiple round processing (Kotlin docs)", "url": "https://kotlinlang.org/docs/ksp-multi-round.html", "kind": "docs"},
-            {"title": "Filer (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Filer.html", "kind": "docs"}]
-  },
-  {
-   "h": "When the note is on the wrong thing: an error that points at the exact box",
-   "body": S3,
-   "try": {
-    "title": "Put a note on the wrong box",
-    "minutes": 3,
-    "steps": [
-     "Create `labs/ksp/app/src/l02/kotlin/workbench/ksp/app/l02/Shape.kt` with `package workbench.ksp.app.l02`, `import workbench.ksp.annotations.Inventory`, a blank line, then `@Inventory` on line 5 and `interface Shape` on line 6.",
-     "Run `./gradlew :ksp:app:kspL02Kotlin`. Find the one line that names `Shape.kt`, and count the follow-on lines after it.",
-     "Delete `Shape.kt`, run the task again, and check that it passes."
-    ],
-    "code": app_code(),
-    "expect": "The first error is `e: [ksp] /home/user/jvm-workbench/labs/ksp/app/src/l02/kotlin/workbench/ksp/app/l02/Shape.kt:6: @Inventory goes on a class, but Shape is an interface` (your path may differ). About a dozen follow-on errors name only `MovingDayJava.java` and `MovingDay.kt`, the code that calls cards that were never written. The task fails with `KSP failed with exit code: PROCESSING_ERROR`, and passes again once `Shape.kt` is gone."
-   },
-   "refs": [{"title": "Messager (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Messager.html", "kind": "docs"}]
-  }
+  {"h": "A provider, a processor and one line of text", "body": S0, "figure": FIG0,
+   "refs": [{"title": "KSP quickstart", "url": KDOC + "ksp-quickstart.html", "kind": "docs"}],
+   "try": {"title": "Break the services file, and correct it", "minutes": 5,
+    "steps": ["Run `./gradlew :ksp:app:kspL02Kotlin -Pmine=l02 --rerun` from `labs`. The option `-Pmine` takes your processor. It is not complete, so it prints one warning.",
+              "Open `labs/ksp/src/main/resources/workbench/ksp/l02/SymbolProcessorProvider`. Delete the line, keep the empty file, and run step 1 again.",
+              "Write the name back with one letter missing, and run. Then correct the name.",
+              "Run the command of the box. It calls the cards from the ready processor."],
+    "code": app("MovingDay", "MovingDayJava"),
+    "expect": "Step 1 prints `w: [ksp] l02 not done yet: 1. Find: ...` and `BUILD SUCCESSFUL`. So KSP found your processor. Steps 2 and 3 fail with the two messages of the table. Step 4 prints four cards. `--rerun` runs the task also if nothing changed."}},
+  {"h": "Ask with the full name of the annotation", "body": S1, "figure": FIG1,
+   "try": {"title": "Ask with two names", "minutes": 4,
+    "steps": ["Before you run the box, write down the two counts. Then run the command.",
+              "Run the Java twin. What does it say for the short name?",
+              "In the source text of the demo, put `@Inventory` before `class Wardrobe`. Which line does KSP print for it? Run, and undo the change."],
+    "code": demo("RungsDemo"),
+    "expect": "The counts are 2 and 0. The Java twin says `found no such annotation`. After step 3, the full name finds 3 classes, and the line of `Wardrobe` is the line of `class`. The demo takes some seconds, because it starts a compiler in memory."}},
+  {"h": "Write one new file for each class", "body": S2, "figure": FIG2,
+   "try": {"title": "Read the new files", "minutes": 4,
+    "steps": ["Run the command of the box. Compare each new file with its class in the source text.",
+              "Run the Java twin. Where is the function now?",
+              "In the source text of the Kotlin demo, remove `val` before `bulbs`, and run. Undo the change."],
+    "code": demo("CardDemo"),
+    "expect": "Two new files, and the result of one call. In Java, the function is a static method of the new class `LampInventoryCard`. In step 3, the compiler stops, because a data class needs `val` or `var` for each parameter. The card in the output has no `bulbs`."}},
+  {"h": "KSP calls your processor again", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Multiple round processing", "url": KDOC + "ksp-multi-round.html", "kind": "docs"},
+            {"title": "Filer (Java SE 25)", "url": JDOC + "Filer.html", "kind": "docs"}],
+   "try": {"title": "Write one file two times", "minutes": 4,
+    "steps": ["Run the command of the box. Find `Lamp.kt` in the list of round 2.",
+              "Run the Java twin. Which exception does `javac` give?",
+              "In the Kotlin demo, change `resolver.getAllFiles()` to `resolver.getNewFiles()`, and run. Undo the change."],
+    "code": demo("TwiceDemo"),
+    "expect": "The Kotlin demo ends with `INTERNAL_ERROR` and `FileAlreadyExistsException`. The Java twin prints a `FilerException`. After step 3, the exit code is `OK`: in round 2, the list has only the new card."}},
+  {"h": "An error with the file and the line", "body": S4,
+   "no_figure": "The part is about one line of text between other lines. The output is a text block, and the text says which line to read.",
+   "refs": [{"title": "Messager (Java SE 25)", "url": JDOC + "Messager.html", "kind": "docs"}],
+   "try": {"title": "Put the note on an interface", "minutes": 5,
+    "steps": ["Make the file `Shape.kt` next to `labs/ksp/app/src/l02/kotlin/workbench/ksp/app/l02/MovingDay.kt`. Give it the same `package` line and the same import.",
+              "Add `@Inventory` and, on the next line, `interface Shape`. Run `./gradlew :ksp:app:kspL02Kotlin`.",
+              "Find the one error with a full path. Which line does it name?",
+              "Delete `Shape.kt`, and run the command again."],
+    "expect": "The first error names `Shape.kt` and the line of `interface Shape`. The other errors are from `MovingDay.kt` and `MovingDayJava.java`. After step 4, the build passes."}},
+  {"h": "The processor has its own module", "body": S5, "figure": FIG5,
+   "refs": [{"title": "KSP quickstart", "url": KDOC + "ksp-quickstart.html", "kind": "docs"}]}
  ],
+ "analogy": "A family moves house, and a company sends a helper with a clipboard. The telephone book has one line for the company. Without that line, nobody can call it.\n\nThe company is the provider, and the line is the services file. The helper is the processor. The clipboard is the resolver: \"give me each box with this note\".\n\nThe helper must ask with the exact words on the note. With different words, the answer is an empty list.\n\nAfter one walk through the house, there are new cards. So the helper goes again, and looks only at the new things. If nothing is new, the work ends.\n\nThe picture breaks in one place. A real helper sees a new card at once. KSP shows the new files only in the next round.",
+ "in_your_world": "Open the jar file of a processor that your project uses, for example from Room, Moshi or Dagger. A jar is a zip file. Look for the folder `META-INF/services`. The line in the file there is the provider.\n\nDoes a processor in your build write nothing? Check three things in this order: the services file, the full name of the annotation, and the configuration `ksp` in the module with the classes.",
+ "mistake": "The usual mistake is an annotation with a wrong package in `getSymbolsWithAnnotation`. Somebody moves the annotation to a different package, and the text in the processor stays the same. The processor then finds nothing.\n\nYou see `Unresolved reference 'inventoryCard'` in the app, and you look in the app. Look in the processor first. Print the count, or use `Inventory::class.qualifiedName!!`, which the compiler checks.",
  "compare": {
-  "title": "The same first processor, as a javac processor and as a KSP processor",
-  "java": {"title": "InventoryProcessor.java", "src": "// Closest Java equivalent: a javac annotation processor\n@SupportedAnnotationTypes(\"workbench.ksp.annotations.Inventory\")\n@SupportedSourceVersion(SourceVersion.RELEASE_21)\npublic class InventoryProcessor extends AbstractProcessor {\n    @Override\n    public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {\n        Elements elements = processingEnv.getElementUtils();\n        TypeElement inventory = elements.getTypeElement(\"workbench.ksp.annotations.Inventory\");\n        for (Element element : roundEnv.getElementsAnnotatedWith(inventory)) {      // 1. Find\n            if (element.getKind() != ElementKind.CLASS) {                           // 2. Check\n                processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR,\n                        \"@Inventory goes on a class\", element);\n                continue;\n            }\n            TypeElement cls = (TypeElement) element;\n            String pkg = elements.getPackageOf(cls).getQualifiedName().toString();\n            String name = cls.getSimpleName().toString();\n            try (Writer out = processingEnv.getFiler()                              // 4. Write\n                    .createSourceFile(pkg + \".\" + name + \"InventoryCard\", cls).openWriter()) {\n                out.write(\"package \" + pkg + \";\\n...\");\n            } catch (IOException e) {\n                processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, e.toString(), cls);\n            }\n        }\n        return false;\n    }\n}\n// registered in META-INF/services/javax.annotation.processing.Processor"},
-  "kotlin": {"title": "InventoryProcessor.kt", "src": "class InventoryProcessorProvider : SymbolProcessorProvider {\n    override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor =\n        InventoryProcessor(environment.codeGenerator, environment.logger)\n}\n\nclass InventoryProcessor(\n    private val codeGenerator: CodeGenerator,\n    private val logger: KSPLogger,\n) : SymbolProcessor {\n    override val apiFeatures = buildApiFeatures { enableBackingFields = true; enableContextParameters = true }\n\n    override fun process(resolver: Resolver): List<KSAnnotated> {\n        for (symbol in resolver.getSymbolsWithAnnotation(\"workbench.ksp.annotations.Inventory\")) {   // 1. Find\n            if (symbol !is KSClassDeclaration || symbol.classKind != ClassKind.CLASS) {          // 2. Check\n                logger.error(\"@Inventory goes on a class\", symbol)\n                continue\n            }\n            val names = symbol.primaryConstructor?.parameters.orEmpty()                           // 3. Read\n                .filter { it.isVal || it.isVar }.map { it.name!!.asString() }\n            codeGenerator.createNewFile(                                                          // 4. Write\n                Dependencies(false, symbol.containingFile!!),\n                symbol.packageName.asString(), \"${symbol.simpleName.asString()}InventoryCard\",\n            ).use { it.write(cardSource(symbol, names).toByteArray()) }\n        }\n        return emptyList()\n    }\n}\n// registered in META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider"},
-  "note": "The two processors make the same moves in the same order, and most of the API maps one to one: `getElementsAnnotatedWith` to `getSymbolsWithAnnotation`, `Messager.printMessage(ERROR, ..., element)` to `logger.error(..., symbol)`, `Filer.createSourceFile(name, element)` to `createNewFile(Dependencies(...), package, name)`. Three differences are real. javac creates its processor through a no-argument constructor, while KSP asks a provider, so a KSP processor can take its tools as constructor parameters. javac returns `true` or `false` to \"claim\" annotations from other processors; KSP has no claiming, and `process` returns the symbols it set aside for a later round. And the Java version needs a read step of its own to find a constructor, because Java has no primary constructor; lesson 3 shows how much more of the Kotlin label KSP can read."
+  "title": "A full processor for javac and for KSP",
+  "java": {"title": "InventoryProcessor.java", "src": "// META-INF/services/javax.annotation.processing.Processor names this class\n@SupportedAnnotationTypes(\"workbench.ksp.annotations.Inventory\")\npublic class InventoryProcessor extends AbstractProcessor {\n    @Override\n    public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment env) {\n        for (Element type : env.getElementsAnnotatedWith(Inventory.class)) {\n            if (type.getKind() != ElementKind.CLASS) {\n                processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, \"not a class\", type);\n                continue;\n            }\n            writeCard((TypeElement) type);       // with processingEnv.getFiler()\n        }\n        return false;\n    }\n}"},
+  "kotlin": {"title": "InventoryProcessor.kt", "src": "// META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider names this class\nclass InventoryProcessorProvider : SymbolProcessorProvider {\n    override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor =\n        InventoryProcessor(environment.codeGenerator, environment.logger)\n}\n\nclass InventoryProcessor(private val codeGenerator: CodeGenerator, private val logger: KSPLogger) : SymbolProcessor {\n    override fun process(resolver: Resolver): List<KSAnnotated> {\n        for (symbol in resolver.getSymbolsWithAnnotation(\"workbench.ksp.annotations.Inventory\")) {\n            if (symbol !is KSClassDeclaration || symbol.classKind != ClassKind.CLASS) {\n                logger.error(\"not a class\", symbol)\n                continue\n            }\n            writeCard(symbol)                    // with codeGenerator\n        }\n        return emptyList()\n    }\n}"},
+  "note": "The two have the same form: find, check, read, write.\n\nThree things are different. `javac` makes the processor itself, so Java has no provider. A Java processor names its annotations before it starts, and KSP calls each processor for all files. The result of `process` is also different: Java says if it keeps the annotation for itself, and KSP gets the symbols that must wait."
  },
  "worked": {
-  "title": "Find out why a processor generates nothing",
+  "title": "Find out why a processor writes no file",
   "steps": [
-   {"say": "A teammate's build is green, yet `LampInventoryCard.kt` never appears, and the app fails later with `Unresolved reference 'inventoryCard'`. First, make the processor say what it sees, at the top of `process`.",
-    "code": "override fun process(resolver: Resolver): List<KSAnnotated> {\n    val found = resolver.getSymbolsWithAnnotation(\"Inventory\").toList()\n    // 1. say what this round found\n    logger.warn(\"round ${++round}: found ${found.map { (it as KSDeclaration).simpleName.asString() }}\")\n    // ... the rest of the processor ...\n    return emptyList()\n}", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "@Override\npublic boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {\n    TypeElement inventory = processingEnv.getElementUtils().getTypeElement(\"Inventory\");\n    // 1. say what this round found: here getTypeElement returned null\n    processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING,\n            \"round \" + (++round) + \": annotation type = \" + inventory);\n    return false;\n}"},
-   {"say": "The build prints `w: [ksp] round 1: found []`. Two facts follow. The processor runs, since a missing services file would have failed with `No providers found in processor classpath.`, and the clipboard came back empty. So the question was wrong, not the house: the short name `\"Inventory\"` matches nothing. The Java twin trips earlier and louder, because `getTypeElement(\"Inventory\")` returns `null`.", "code": "", "lang": ""},
-   {"say": "Fix the question with the full name, and the next build prints both rounds: the classes in round 1, and nothing in round 2, once the new cards have been read.",
-    "code": "// 2. ask by the fully qualified name\nval found = resolver.getSymbolsWithAnnotation(\"workbench.ksp.annotations.Inventory\").toList()\n// w: [ksp] round 1: found [Box, Lamp, Bookshelf, Plant]\n// w: [ksp] round 2: found []", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "// 2. look the annotation up by its fully qualified name\nTypeElement inventory = processingEnv.getElementUtils()\n        .getTypeElement(\"workbench.ksp.annotations.Inventory\");\nSet<? extends Element> found = roundEnv.getElementsAnnotatedWith(inventory);"},
-   {"say": "A warning on every build is noisy for everyone who uses the processor, so lower it to `logger.info` once it works. Info lines show only when you ask Gradle for them: `./gradlew :ksp:app:kspL02Kotlin --rerun --info | grep '\\[ksp\\]'` printed `i: [ksp] loaded provider(s): [workbench.ksp.l02.InventoryProcessorProvider]` and the lesson 2 processor's own `i: [ksp] l02 round 1: @Inventory on [Box, Lamp, Bookshelf, Plant]` and `round 2: @Inventory on []`. `--rerun` makes Gradle run the task even when nothing changed.", "code": "", "lang": ""}
+   {"say": "The build of a colleague has an error: `Unresolved reference 'inventoryCard'`. The KSP task had no error, and the folder with the new files is empty. First, let the processor say what it finds.",
+    "code": "val found = resolver.getSymbolsWithAnnotation(\"Inventory\").toList()\nlogger.warn(\"round ${++round}: found ${found.size}\")", "lang": "kotlin",
+    "alt_code": "TypeElement inventory = processingEnv.getElementUtils().getTypeElement(\"Inventory\");\nmessager.printMessage(Diagnostic.Kind.WARNING, \"round \" + ++round + \": \" + inventory);", "alt_lang": "java"},
+   {"say": "The build prints `found 0`. So the processor runs, and the services file is correct. With an empty services file, the KSP task stops. The question to the resolver is wrong. In Java, the line shows `null`.",
+    "code": "", "lang": ""},
+   {"say": "Correct the question with the full name. In `RungsDemo`, the same change gives `found 2`.",
+    "code": "val found = resolver.getSymbolsWithAnnotation(\"workbench.ksp.annotations.Inventory\").toList()", "lang": "kotlin",
+    "alt_code": "TypeElement inventory = processingEnv.getElementUtils().getTypeElement(\"workbench.ksp.annotations.Inventory\");", "alt_lang": "java"},
+   {"say": "Change `warn` to `info` when the processor works. `info` shows only if you ask for it. This command printed the rounds of the ready processor, and also the name of the provider.",
+    "code": "./gradlew :ksp:app:kspL02Kotlin --rerun --info | grep '\\[ksp\\]'\n# i: [ksp] loaded provider(s): [workbench.ksp.l02.InventoryProcessorProvider]\n# i: [ksp] l02 round 1: @Inventory on [Box, Lamp, Bookshelf, Plant]\n# i: [ksp] l02 round 2: @Inventory on []", "lang": "bash", "solo": True}
   ]
  },
  "lab": {
-  "title": "The @Inventory card processor, five moves with plain strings",
-  "minutes": 15,
-  "files": [f"{lab}/main/{P}/InventoryProcessor.kt", f"{lab}/main/resources/workbench/ksp/l02/SymbolProcessorProvider", f"{app}/kotlin/workbench/ksp/app/l02/MovingDay.kt"],
+  "title": "The card processor, in four pieces",
+  "minutes": 20,
+  "files": ["labs/ksp/src/main/kotlin/workbench/ksp/l02/InventoryProcessor.kt", "labs/ksp/src/main/resources/workbench/ksp/l02/SymbolProcessorProvider", "labs/ksp/app/src/l02/kotlin/workbench/ksp/app/l02/MovingDay.kt"],
   "run": "./gradlew :ksp:test --tests 'workbench.ksp.l02.*'",
   "steps": [
-   "Read `InventoryProcessor.kt`. The provider, `apiFeatures`, the `process` wrapper and the loop in `processCards` are given. Each function under the loop holds one move and one `TODO`.",
-   "Run `./gradlew :ksp:app:kspL02Kotlin -Pmine=l02`. Your processor already runs in a real build: it prints `w: [ksp] l02 not done yet: 1. Find: ...` and the build passes. Each move you finish moves that message along to the next one. If the task says `UP-TO-DATE` and prints nothing, add `--rerun`.",
-   "1. Find: in `findAnnotated`, ask the resolver for `workbench.ksp.annotations.Inventory`, and return the result as a list.",
-   "2. Check: in `checkIsClass`, return the symbol when it's a class (`ClassKind.CLASS`). Otherwise log `@Inventory goes on a class, but ${describe(symbol)}` with `logger.error`, on the symbol, and return null.",
-   "3. Read: in `readProperties`, take the primary constructor's parameters, keep the `val` and `var` ones, and return their names in order.",
-   "4. Write: build the file's text in `cardSource` (the comment shows it exactly), then create the file in `writeCard` with `codeGenerator.createNewFile(Dependencies(false, file), package, \"${name}InventoryCard\")`.",
-   "5. Prove: run the tests until all four pass. Then run `./gradlew :ksp:app:kspL02Kotlin -Pmine=l02`, open `labs/ksp/app/build/generated/ksp/l02/kotlin/workbench/ksp/app/l02/LampInventoryCard.kt`, and run `./gradlew :ksp:app:demo -Pmain=workbench.ksp.app.l02.MovingDayKt -Pmine=l02`.",
-   "From memory: close the file, and write the provider class and the services file's one line on paper. Then compare them with the file."
+   "Run the tests from the `labs` folder. All four fail. Then read `processCards` in `InventoryProcessor.kt`: it calls the pieces that you write.",
+   "Write `findAnnotated` and `checkIsClass`, and run. One test passes, the one for the interface.",
+   "Write `readProperties`. The build now names the next piece: run `./gradlew :ksp:app:kspL02Kotlin -Pmine=l02`.",
+   "Write `cardSource` and `writeCard`, and run the tests. All four pass.",
+   "Run `./gradlew :ksp:app:demo -Pmain=workbench.ksp.app.l02.MovingDayKt -Pmine=l02`. Your processor writes the cards in a real build."
   ],
   "hints": [
-   "`getSymbolsWithAnnotation` returns a `Sequence`; call `.toList()` so the loop can read it once.",
-   "`classKind == ClassKind.CLASS` is true for a class or a data class, and false for an interface, an object or an enum class.",
-   "In `cardSource`, `\"$it=\\$$it\"` writes `name=$name`. A raw string `\"\"\"...\"\"\"` with `trimMargin()` keeps the layout readable; inside it, write the generated dollar sign as `${'$'}`.",
-   "`createNewFile` returns an `OutputStream`: `.use { it.write(source.toByteArray()) }` writes the text and closes the file.",
-   "The error must be logged on the symbol, `logger.error(message, symbol)`, or the test can't find `Shape.kt:6` in the message."
+   "`getSymbolsWithAnnotation` gives a `Sequence`. Use `toList()`. In `checkIsClass`, log the error with the symbol as the second argument.",
+   "In `cardSource`, the text `\"$it=\\$$it\"` gives `name=$name`. The comment in the stub shows the full file.",
+   "`codeGenerator.createNewFile(Dependencies(false, file), package, name)` gives a stream: `.use { it.write(source.toByteArray()) }`."
   ],
-  "done_when": "All four tests in `InventoryProcessorTest` pass, and `./gradlew :ksp:app:kspL02Kotlin -Pmine=l02` writes the four card files."
+  "done_when": "All four tests in `InventoryProcessorTest` pass, and step 5 prints four cards."
  },
  "drill": {
-  "title": "Write a first processor from memory",
-  "minutes": 6,
-  "prompt": "Close this page. Write a provider and a processor that, for each class annotated `@Hello` (`workbench.ksp.annotations.smoke.Hello`), writes `<Name>Hello.kt` in the class's package, holding `fun helloFrom<Name>() = \"Hello from <Name>\"`. Add the services file's line. Then write the javac version: an `AbstractProcessor` with `getElementsAnnotatedWith` and the `Filer`. Compare with the answer.",
-  "answer": {"lang": "kotlin", "src": "class HelloProvider : SymbolProcessorProvider {\n    override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor =\n        HelloProcessor(environment.codeGenerator)\n}\n\nclass HelloProcessor(private val codeGenerator: CodeGenerator) : SymbolProcessor {\n    override val apiFeatures = buildApiFeatures { enableBackingFields = true; enableContextParameters = true }\n\n    override fun process(resolver: Resolver): List<KSAnnotated> {\n        for (cls in resolver.getSymbolsWithAnnotation(\"workbench.ksp.annotations.smoke.Hello\")\n            .filterIsInstance<KSClassDeclaration>()) {\n            val name = cls.simpleName.asString()\n            val pkg = cls.packageName.asString()\n            codeGenerator.createNewFile(Dependencies(false, cls.containingFile!!), pkg, \"${name}Hello\")\n                .use { it.write(\"package $pkg\\n\\nfun helloFrom$name() = \\\"Hello from $name\\\"\\n\".toByteArray()) }\n        }\n        return emptyList()\n    }\n}\n\n// META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider:\n// workbench.ksp.smoke.HelloProvider",
-             "alt": {"lang": "java", "title": "HelloProcessor.java", "src": "@SupportedAnnotationTypes(\"workbench.ksp.annotations.smoke.Hello\")\n@SupportedSourceVersion(SourceVersion.RELEASE_21)\npublic class HelloProcessor extends AbstractProcessor {\n    @Override\n    public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {\n        TypeElement hello = processingEnv.getElementUtils().getTypeElement(\"workbench.ksp.annotations.smoke.Hello\");\n        for (Element element : roundEnv.getElementsAnnotatedWith(hello)) {\n            String name = element.getSimpleName().toString();\n            String pkg = processingEnv.getElementUtils().getPackageOf(element).getQualifiedName().toString();\n            try (Writer out = processingEnv.getFiler().createSourceFile(pkg + \".\" + name + \"Hello\", element).openWriter()) {\n                out.write(\"package \" + pkg + \";\\n\\npublic final class \" + name + \"Hello {\\n\"\n                        + \"    public static String helloFrom\" + name + \"() { return \\\"Hello from \" + name + \"\\\"; }\\n}\\n\");\n            } catch (IOException e) {\n                processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, e.toString(), element);\n            }\n        }\n        return false;\n    }\n}\n// META-INF/services/javax.annotation.processing.Processor: the class's full name"}}
+  "title": "A processor from memory",
+  "minutes": 8,
+  "prompt": "Close this page. Write a provider and a processor for `@Hello` (`workbench.ksp.annotations.smoke.Hello`). For each class, it writes a file `<Name>Hello.kt` with the function `helloFrom<Name>()`. Write the line of the services file too. Then write the `process` method of the same processor for `javac`.",
+  "answer": {"lang": "kotlin", "src": "class HelloProvider : SymbolProcessorProvider {\n    override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor =\n        HelloProcessor(environment.codeGenerator)\n}\n\nclass HelloProcessor(private val codeGenerator: CodeGenerator) : SymbolProcessor {\n    override val apiFeatures = buildApiFeatures { enableBackingFields = true; enableContextParameters = true }\n\n    override fun process(resolver: Resolver): List<KSAnnotated> {\n        for (cls in resolver.getSymbolsWithAnnotation(\"workbench.ksp.annotations.smoke.Hello\")\n            .filterIsInstance<KSClassDeclaration>()) {\n            val name = cls.simpleName.asString()\n            val pkg = cls.packageName.asString()\n            codeGenerator.createNewFile(Dependencies(false, cls.containingFile!!), pkg, \"${name}Hello\")\n                .use { it.write(\"package $pkg\\n\\nfun helloFrom$name() = \\\"Hello from $name\\\"\\n\".toByteArray()) }\n        }\n        return emptyList()\n    }\n}\n// the services file: the full name of HelloProvider",
+             "alt": {"lang": "java", "src": "@Override\npublic boolean process(Set<? extends TypeElement> annotations, RoundEnvironment env) {\n    for (Element type : env.getElementsAnnotatedWith(Hello.class)) {\n        String name = type.getSimpleName().toString();\n        String pkg = processingEnv.getElementUtils().getPackageOf(type).getQualifiedName().toString();\n        try (Writer out = processingEnv.getFiler().createSourceFile(pkg + \".\" + name + \"Hello\", type).openWriter()) {\n            out.write(\"package \" + pkg + \";\\n\\nclass \" + name + \"Hello {\\n\"\n                    + \"    static String helloFrom\" + name + \"() { return \\\"Hello from \" + name + \"\\\"; }\\n}\\n\");\n        } catch (IOException e) {\n            processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, e.toString(), type);\n        }\n    }\n    return false;\n}"}}
  },
  "recap": [
-  "A KSP processor is a provider (`SymbolProcessorProvider.create`, called once per build), a processor (`SymbolProcessor.process`) and a services file that names the provider. Without the file: `No providers found in processor classpath.`",
-  "`getSymbolsWithAnnotation` takes the annotation's fully qualified name. A short name silently finds nothing.",
-  "`codeGenerator.createNewFile(Dependencies(false, file), package, name)` makes one new file. `Dependencies` names the source file it came from, which incremental builds rely on (lesson 7).",
-  "`process` runs once per round, and a round that writes files earns another round over them. Writing the same file twice fails with `FileAlreadyExistsException`.",
-  "`logger.error(message, symbol)` reports on the user's file and the declaration's line, lets the round finish, then fails the build with `PROCESSING_ERROR`.",
-  "The limit: plain strings know nothing about Kotlin. A `$` must be escaped by hand, and imports, nullable and generic types and awkward names are still ahead (lesson 4)."
+  "A processor is a provider, a processor and a services file with the name of the provider.",
+  "`getSymbolsWithAnnotation` needs the full name of the annotation. A short name finds nothing, and there is no warning.",
+  "`createNewFile` needs the package, the name, and `Dependencies` with the source file.",
+  "A round that writes files gives one more round. Writing one file two times stops the build.",
+  "`logger.error` with the symbol gives the file and the line of the declaration, and the processor continues.",
+  "The processor is in its own module, because it must be compiled before the KSP task of the app."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "The lesson's services file is present but empty. What does `./gradlew :ksp:app:kspL02Kotlin -Pmine=l02` print?",
-   "options": ["`w: [ksp] l02 not done yet: ...`, and the build passes", "`e: [ksp] No providers found in processor classpath.`, and the task fails", "Nothing: KSP skips a processor without a provider", "`Provider workbench.ksp.l02 not found`"],
-   "answer": 1, "why": "KSP loads providers from the services file, and an empty file names none, so there is nothing to run and the task fails at once. The first option is what you see when the file is right and the stub runs. A typo in a non-empty file gives the `Provider ... not found` message, with the misspelled class name."},
-  {"q": "A processor writes `LampInventoryCard.kt` in round 1, and in every round asks `getSymbolsWithAnnotation` for `@Inventory`. What does round 2 return?",
-   "options": ["`Lamp` again, so the processor must remember which cards it wrote", "Every symbol in the generated card file", "Nothing: only symbols from round 2's new files, and the card carries no `@Inventory`", "There is no round 2, because the processor returned an empty list"],
-   "answer": 2, "why": "From round 2 on, `getSymbolsWithAnnotation` returns symbols from the files the last round created, plus symbols set aside for later. The card has no `@Inventory`, so the answer is empty. Round 2 happens because round 1 wrote a file; the returned list only says what was set aside. Walking `getAllFiles()` instead would find `Lamp` again and fail with `FileAlreadyExistsException`."},
-  {"q": "`@Inventory` is on line 5 and `interface Shape` on line 6, and the processor calls `logger.error(message, symbol)`. Which line does the error name?",
-   "options": ["Line 6, the declaration", "Line 5, the annotation", "Line 1, the package line", "No line: only the file name"],
-   "answer": 0, "why": "KSP reports a symbol's own location, and a class declaration's location is its `interface` or `class` line, not the line of its annotation. That's why the lab's test looks for `Shape.kt:6`. Only the follow-on errors after a failed run name a file without its folder."},
-  {"q": "Why does the processor live in its own module instead of next to the classes it reads?",
-   "options": ["KSP only reads files from other modules", "The services file must sit in a separate jar for licensing reasons", "Kotlin can't compile two kinds of class in one module", "It must be compiled before it can run, and the module's KSP task runs before that module's own compile"],
-   "answer": 3, "why": "The processor is a program. Gradle compiles and packs it first, then KSP runs it on the app's sources before the app is compiled. If the processor were part of the app, the app's KSP task would need the app's classes, which need the KSP task: Gradle reports that loop as a circular dependency."},
-  {"q": "From lesson 1 of this track: you build the lesson 1 playground. Which of these runs first?",
-   "options": ["`compileL01Kotlin`, so that KSP can read class files", "`kspL01Kotlin`, so that its files can join the compile", "`compileL01Java`", "They run at the same time"],
-   "answer": 1, "why": "KSP reads source files, not class files, and its output must exist before the Kotlin compiler starts, because your code calls it. So `kspL01Kotlin` runs first and `compileL01Kotlin` compiles your files and the generated ones together; `compileL01Java` comes after, and sees the Kotlin classes.",
+  {"q": "The KSP task passes, and it writes no file. The processor prints `found 0`. Which cause fits?",
+   "options": ["The services file is empty", "The text in `getSymbolsWithAnnotation` is not the full name", "`process` gives back an empty list", "The processor is in its own module"],
+   "answer": 1,
+   "why": "The processor ran, so KSP found the provider. An empty services file stops the task with `No providers found`. An empty list from `process` only says that no symbol waits."},
+  {"q": "A processor writes `LampInventoryCard.kt` in round 1. In each round, it calls `getSymbolsWithAnnotation` for `@Inventory`. What does it get in round 2?",
+   "options": ["`Lamp` again", "All symbols of the new file", "Nothing", "There is no round 2"],
+   "answer": 2,
+   "why": "In round 2, KSP looks at the new files only, and the card has no `@Inventory`. Round 2 exists because round 1 wrote a file. With `getAllFiles()`, the processor gets `Lamp` again."},
+  {"q": "`@Inventory` is on line 12, and `object Settings` is on line 13. The processor calls `logger.error(message, symbol)`. Which line is in the message?",
+   "options": ["13", "12", "1", "No line: only the file name"],
+   "answer": 0,
+   "why": "The symbol is the declaration, so KSP gives its line. An error line with only a file name is usually a second error, from code that calls a card."},
+  {"q": "A colleague wants to put the processor into `app/src/main`, next to the classes. What occurs in the build?",
+   "options": ["It works, but KSP does not see the new classes", "KSP gives a warning about the services file", "The compiler runs two times", "Gradle stops with `Circular dependency`"],
+   "answer": 3,
+   "why": "The KSP task needs the compiled processor, and the compiler of the app waits for the KSP task. Gradle sees the circle before it starts a task."},
+  {"q": "The card must show the default value of `waterEveryDays`, for example `7`. Can the processor read it from the declaration?",
+   "options": ["Yes, with `parameter.defaultValue`", "No: it sees only that there is a default", "Yes, but only in round 2", "No: it does not see parameters with a default"],
+   "answer": 1,
+   "why": "A default value is an expression, and KSP gives no expressions. `hasDefault` is `true`. So the card reads the value at run time, with `$waterEveryDays`.",
    "from": "ksp-01"}
  ],
  "flashcards": [
-  {"front": "Which interface does KSP call to create your processor, and how often?", "back": "`SymbolProcessorProvider.create(environment)`, once per build. KSP finds the provider through the services file."},
-  {"front": "Where does a KSP services file live, and what's in it?", "back": "`META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider`, with one fully qualified provider class name per line."},
-  {"front": "What does `getSymbolsWithAnnotation(\"Inventory\")` return when the annotation is `workbench.ksp.annotations.Inventory`?", "back": "Nothing, and without a warning. It needs the fully qualified name."},
-  {"front": "What does `process()` return?", "back": "The symbols it couldn't process yet, to try again next round. `emptyList()` means everything was handled."},
-  {"front": "What happens when a processor creates the same file twice in one build?", "back": "KSP throws `kotlin.io.FileAlreadyExistsException` and the build fails. javac's `Filer` throws a `FilerException` for the same mistake."},
-  {"front": "When does KSP run another round?", "back": "Only when the last round created at least one new file. The new files are read in that next round."},
-  {"front": "Which line does `logger.error(msg, symbol)` name for an annotated class?", "back": "The declaration's line (`class` or `interface`), not the annotation's, as `e: [ksp] <path>:<line>: msg`."}
+  {"front": "Which three things make a KSP processor?", "back": "A provider, a processor, and a services file with the full name of the provider."},
+  {"front": "What does `No providers found in processor classpath.` say?", "back": "The services file is empty."},
+  {"front": "What does `getSymbolsWithAnnotation(\"Inventory\")` find?", "back": "Nothing. It needs the full name with the package, and it gives no warning."},
+  {"front": "Why does `process` run again?", "back": "The last round wrote a file, and the new file can have annotations."},
+  {"front": "What occurs if a processor writes one file two times?", "back": "`FileAlreadyExistsException` in KSP, and `FilerException` in `javac`. The KSP build stops."},
+  {"front": "What does `Dependencies(false, file)` say?", "back": "The new file comes from this one source file. KSP uses it in later builds."},
+  {"front": "Which line does `logger.error(message, symbol)` give?", "back": "The line of the declaration, and not the line of the annotation."}
  ],
  "terms": [
-  {"term": "Processor", "plain": "A class implementing `SymbolProcessor`; KSP calls its `process` function during the build."},
-  {"term": "Provider", "plain": "A class implementing `SymbolProcessorProvider` that creates the processor and hands it its tools."},
-  {"term": "Services file", "plain": "A text file in the processor's jar, under `META-INF/services/`, that names the provider class."},
-  {"term": "Resolver", "plain": "What KSP passes to `process`: it answers questions such as which symbols carry an annotation."},
-  {"term": "Symbol", "plain": "Anything in the code with a name: a class, a function, a property, a parameter."},
-  {"term": "Fully qualified name", "plain": "A name with its package, such as `workbench.ksp.annotations.Inventory`."},
-  {"term": "Round", "plain": "One pass of every processor over the files; a round that writes files earns another one."},
-  {"term": "Dependencies", "plain": "The `createNewFile` argument naming the source files an output came from, so incremental builds redo the right files."}
+  {"term": "Provider", "plain": "A small class that makes the processor. KSP calls its function `create` one time in a build."},
+  {"term": "Services file", "plain": "A text file in a jar with the full name of a class that Java or KSP must load."},
+  {"term": "Resolver", "plain": "The object that answers questions about your code in one round."},
+  {"term": "Symbol", "plain": "A thing with a name in your code. A class is a `KSClassDeclaration`."},
+  {"term": "Full name", "plain": "The name of a class with its package, for example `workbench.ksp.annotations.Inventory`."},
+  {"term": "Round", "plain": "One pass of all processors. A round that writes a file gives one more round."},
+  {"term": "Module", "plain": "One project of a build, with its own build file."}
  ],
  "explain_back": {
-  "prompt": "Explain, step by step, what happens between typing `./gradlew :ksp:app:kspL02Kotlin` and the moment `LampInventoryCard.kt` exists, and why there is a second round.",
-  "answer": "Gradle first compiles the processor module and packs lesson 2's processor into a jar, with the services file inside it. The KSP task loads that jar, reads the services file, and calls the provider's `create` once, which builds the processor with the code generator and the logger. Then round 1 starts: KSP calls `process` with a resolver, the processor asks it for every symbol annotated `workbench.ksp.annotations.Inventory`, checks that each one is a class, reads the names of its constructor's properties, and creates one new file per class with `createNewFile`, naming the source file it came from. Because round 1 wrote files, KSP runs round 2 over them, in case they carry annotations too. The cards don't, so round 2 finds nothing and writes nothing, and processing ends. Then the Kotlin compiler compiles the app's files and the new cards together."
+  "prompt": "A colleague wrote a first processor. The KSP task passes, and no file appears. Say in your own words what you check, in which order, and why.",
+  "answer": "The task passes, so KSP found a provider. With an empty services file or a wrong name, it stops. Then I let the processor print how many symbols it finds. If the count is 0, the name in getSymbolsWithAnnotation is wrong, or the classes are in a module that does not have this processor in its ksp configuration. The name must have the package. If the count is correct, I look at the check after it: possibly it skips each symbol and says nothing. A processor must report each symbol that it does not take."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Where do a processor's messages show up? KSP's levels follow Gradle's. At the default level you see `warn` and `error` lines; `info` appears with `--info`, `logging` only with `--debug`, and `-q` hides even warnings. A message logged on a symbol from source gets `<absolute path>:<line>: ` in front of it, with no column. That's why the lab's round lines use `logger.info`: they're there when you ask, and quiet when you don't.\n\njavac's rounds work almost the same way, with one extra step. javac keeps calling a processor in every later round once it has been asked to process, and it ends with a final round in which `roundEnv.processingOver()` returns `true` and no new files will be read. KSP has no such empty round; its end hook is `finish()`, which lesson 6 uses. javac also lets a processor claim annotations by returning `true`, so that no other processor sees them. KSP has no claiming at all.\n\nWriting the services file by hand is fine for one provider, but easy to forget when classes are renamed. Many Java libraries use AutoService, which generates `META-INF/services/javax.annotation.processing.Processor` from an annotation on the processor class, and a KSP port of it, `auto-service-ksp`, does the same for KSP providers. A typo in the class name is still possible either way, and the build still names it: `Provider ... not found`.\n\nOne trap from the Java side: since JDK 23, javac no longer runs a processor just because its jar is on the class path. Gradle's `annotationProcessor` configuration passes processors explicitly, so Gradle builds don't notice, but a plain `javac -cp processor.jar` command quietly generates nothing until you add `--processor-path` or `-proc:full`."
+  "minutes": 4,
+  "body": "Three calls look the same at first, and they give different lists in a later round:\n\n| Call | Round 1 | Round 2 |\n|---|---|---|\n| `getAllFiles()` | all source files | all source files and the new files |\n| `getNewFiles()` | all source files | only the new files |\n| `getSymbolsWithAnnotation(...)` | from all source files | from the new files, and the symbols that waited |\n\n`TwiceDemo` shows the first row, and step 3 of its box shows the second.\n\n`javac` has one more idea that KSP does not have. If `process` gives back `true`, the processor keeps the annotation for itself, and the processors after it do not get it:\n\n" + pair("return true;     // no other processor gets this annotation\nreturn false;    // the usual answer", "return emptyList()       // no symbol waits: each processor in KSP gets all symbols\nreturn listOf(symbol)    // this symbol comes again in the next round") + "\n\nDo you write many processors for `javac`? The library AutoService writes the services file for you. Not tested on the test Mac. Source: the README of AutoService."
  },
  "sources": [
-  {"title": "KSP quickstart (Kotlin docs)", "url": "https://kotlinlang.org/docs/ksp-quickstart.html"},
-  {"title": "Multiple round processing (Kotlin docs)", "url": "https://kotlinlang.org/docs/ksp-multi-round.html"},
-  {"title": "AbstractProcessor (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/AbstractProcessor.html"},
-  {"title": "Kotlin Symbol Processing API (google/ksp on GitHub)", "url": "https://github.com/google/ksp"}
+  {"title": "KSP quickstart (Kotlin documentation)", "url": KDOC + "ksp-quickstart.html"},
+  {"title": "Multiple round processing (Kotlin documentation)", "url": KDOC + "ksp-multi-round.html"},
+  {"title": "Processor (Java SE 25): the result of process", "url": JDOC + "Processor.html"},
+  {"title": "AutoService", "url": "https://github.com/google/auto/tree/main/service"}
  ]
 }
-out = ROOT / "content/lessons/ksp-02.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 5)

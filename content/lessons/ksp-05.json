@@ -1,70 +1,113 @@
 {
  "id": "ksp-05",
+ "format": 2,
  "title": "Errors, validation and helpful messages",
- "minutes": 40,
- "goal": "By the end you can turn a crash inside a processor into a `logger.error` on the exact file and line, report every problem in one build, choose between an error and a warning, write a message that says what is wrong and how to fix it, and set aside a symbol that can't be read yet with `validate()`.",
- "opening": "Back to the move. A family is packing sealed boxes, each with a label, and a helper with a clipboard reads the labels and writes new cards. A good helper does more than carry boxes. When something is wrong, they tell you which box, and what to do about it. A bad one drops the clipboard and walks off the job.\n\nIn the last lesson, our helper learned to print a builder for each class marked `@Builder`, with KotlinPoet doing the careful spelling. Every class we gave it had a primary constructor to call. Real code is less polite: someone puts `@Builder` on an interface, an `object`, or a class with a private constructor. Lesson 4's processor meets the interface, and the whole build stops with `java.lang.NullPointerException (no error message)`. Which is accurate, and no help at all.\n\nIn this lesson, we'll climb from that crash to a message that names the file, the line, what's wrong and how to fix it. Then we'll report every problem in one build, and set aside what can't be read yet. Before we start, make a guess, and keep it in mind.",
+ "minutes": 65,
+ "goal": "By the end, you can write a processor that does not break on wrong code. It reports each problem in one build, with the file, the line and an instruction. It gives a warning where that is sufficient, and it waits for types that do not exist yet.",
+ "before": [
+  {
+   "id": "ksp-04",
+   "idea": "The builder processor reads the constructor, and KotlinPoet writes the new class."
+  },
+  {
+   "id": "ksp-02",
+   "idea": "`logger.error` with the symbol gives the line of the declaration, and the processor continues."
+  }
+ ],
  "warmup": {
-  "q": "A processor finds three bad `@Builder` classes. For the first one it calls `logger.error(message, symbol)` and then carries on with its loop. What happens next?",
+  "q": "A processor reads `cls.primaryConstructor!!`. A user puts its annotation on an interface. What does the build show?",
   "options": [
-   "KSP stops the processor at once, so the other two classes are never looked at",
-   "The round goes on: the processor checks the other classes and writes what it can, then the build fails once",
-   "The error is only printed, and the build passes",
-   "KSP retries the bad class in the next round"
+   "The file and the line of the interface",
+   "A warning, and no new file",
+   "`NullPointerException`, with no file and no line",
+   "Nothing: KSP skips interfaces"
   ],
-  "answer": 1,
-  "why": "`logger.error` marks the run as failed but stops nothing. The round runs to the end, then KSP starts no new round, calls `onError()` and fails the Gradle task with `PROCESSING_ERROR`. A thrown exception is what stops everything at once, which is why the first option is tempting: it describes a crash, not an error report. The third option describes `logger.exception(e)`, which in KSP 2.3.14 prints but doesn't fail the build."
+  "answer": 2,
+  "why": "An interface has no constructor, so `!!` throws. The exception knows only the code of the processor. Part 1 has the output of the real build."
  },
  "sections": [
   {
-   "h": "Lesson 4's builder meets an interface and crashes",
-   "body": "Let's give lesson 4's processor something it didn't expect. A symbol is KSP's object for one declaration in your code: a class, a property, a function or a parameter. The `@Builder` annotation may go on any class-like declaration, and to Kotlin an interface, an `object` and an `enum class` are all class-like. So this compiles, and the processor gets its symbol:\n\n```text\n@Builder\ninterface Wardrobe\n```\n\nKSP hands the processor a `KSClassDeclaration` whose `classKind` is `INTERFACE`. An interface has no constructor at all, so `primaryConstructor` is `null`. Lesson 4 read it without looking:\n\n```java\n// Closest Java equivalent: a javac processor that assumes every element is a class with a constructor\nTypeElement type = (TypeElement) element;\nExecutableElement constructor = ElementFilter.constructorsIn(type.getEnclosedElements()).get(0);\n// an interface has no constructor, so get(0) throws, deep inside the processor\n```\n\n```kotlin\n// Naive: lesson 4 assumed every @Builder class has a primary constructor\nfun constructorParameters(cls: KSClassDeclaration): List<KSValueParameter> =\n    cls.primaryConstructor!!.parameters\n```\n\nHere is the real build, `./gradlew :ksp:app:kspL04Kotlin`, with that interface added to lesson 4's playground:\n\n```text\n> Task :ksp:app:kspL04Kotlin FAILED\ne: [ksp] java.lang.NullPointerException\n\n* What went wrong:\nExecution failed for task ':ksp:app:kspL04Kotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').\n> A failure occurred while executing com.google.devtools.ksp.gradle.KspAAWorkerAction\n   > java.lang.NullPointerException (no error message)\n```\n\nNo file, no line, no class name. Run it again with `--stacktrace`, and well over a hundred lines into the output you find the cause, `at workbench.ksp.l04.BuilderProcessorKt.constructorParameters(BuilderProcessor.kt:88)`. A stack trace is the list of method calls that were running when an exception was thrown, newest first. Every frame in it points into the processor, the helper's own code, and none of them at `Wardrobe.kt`, where the user made the mistake.\n\nA thrown exception does more harm than a bad message. It stops KSP on the spot: the rest of the round doesn't run, other processors in the build never get their turn, and none of them is told. KSP's docs say `onError()`, the method a processor overrides to clean up after a failed run, is called after an error or an exception. In KSP 2.3.14 a thrown exception skips it.\n\nIn the picture, the helper dropped the clipboard in the hallway. The move is over, and the only clue is where the clipboard landed.\n\n**A crash shows where the processor broke, not where the user went wrong. Check before you read.**\n\nThe first fix, then, is a check. The harder question is what the check should say.",
+   "h": "An exception hides the mistake",
+   "body": "Check each symbol before you read it. A processor that breaks tells the user nothing about the mistake.\n\n`@Builder` can be on an interface, and Kotlin has no problem with that. But an interface has no constructor. The builder processor of the lesson on KotlinPoet did not check it:\n\n```java\nList<ExecutableElement> constructors = ElementFilter.constructorsIn(type.getEnclosedElements());\nvar parameters = constructors.getFirst().getParameters();       // an interface has none: exception\n```\n\n```kotlin\nfun constructorParameters(cls: KSClassDeclaration): List<KSValueParameter> =\n    cls.primaryConstructor!!.parameters                         // an interface has none: exception\n```\n\nI put `@Builder interface Wardrobe` into the real build. On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, KSP 2.3.14, KotlinPoet 2.4.0), the build said this:\n\n```text\n> Task :ksp:app:kspL04Kotlin FAILED\ne: [ksp] java.lang.NullPointerException\n...\n   > java.lang.NullPointerException (no error message)\n```\n\nThere is no file, no line and no class. Does `--stacktrace` help? It gives more than 200 lines. The cause is in line 178 of them: `constructorParameters(BuilderProcessor.kt:88)`. That is a line of the processor. The name `Wardrobe` is nowhere in the output.\n\nAn exception also stops the other processors. `EndingsDemo` has two processors in one build, and the first one throws:\n\n```text\n=== logger.error\n  first: process\n  second: process\n  first: onError\n  second: onError\n=== throw\n  first: process\n```\n\nAfter `logger.error`, the second processor does its work, and KSP calls `onError()` of the two. After an exception, KSP calls nothing more.\n\nThe documentation of KSP says that `onError()` comes also after an exception. With KSP 2.3.14, it did not. So do not clean up only in `onError()`.\n\n`javac` is the same: after an exception, the processor gets no last round.\n\nNext action: run the box below, and look for the name of your file.",
+   "no_figure": "The figure of part 2 shows this case and the correct one side by side. Here the output itself is the proof.",
+   "refs": [
+    {
+     "title": "Multiple round processing: errors and exceptions",
+     "url": "https://kotlinlang.org/docs/ksp-multi-round.html",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Crash the lesson 4 processor in a real build",
-    "minutes": 3,
+    "title": "Break the builder processor",
+    "minutes": 5,
     "steps": [
-     "Create `labs/ksp/app/src/l04/kotlin/workbench/ksp/app/l04/Wardrobe.kt` with `package workbench.ksp.app.l04`, `import workbench.ksp.annotations.Builder`, and `@Builder interface Wardrobe` on two lines.",
-     "Predict what the build will tell you. Then run `./gradlew :ksp:app:kspL04Kotlin` from `labs/`.",
-     "Run it again with `--stacktrace` and search the output for `Caused by: java.lang.NullPointerException`. Which file do the frames below it name? Then delete `Wardrobe.kt`."
+     "Make the file `Wardrobe.kt` in `labs/ksp/app/src/l04/kotlin/workbench/ksp/app/l04`. Give it `package workbench.ksp.app.l04`, `import workbench.ksp.annotations.Builder`, and `@Builder interface Wardrobe`.",
+     "Run `./gradlew :ksp:app:kspL04Kotlin`. Which file does the message name?",
+     "Run it again with `--stacktrace`. Search for `Caused by: java.lang.NullPointerException`.",
+     "Delete `Wardrobe.kt`, and run the command of step 2 again."
     ],
-    "expect": "The task fails with `e: [ksp] java.lang.NullPointerException` and `> java.lang.NullPointerException (no error message)`: no file, no line, no class. With `--stacktrace`, the `Caused by` block lists `constructorParameters(BuilderProcessor.kt:88)`, then `builderType`, `builderFile` and `processBuilders`, all inside the processor. `Wardrobe.kt` appears nowhere in the stack trace. Once the file is gone, the task passes again."
+    "expect": "Step 2 names no file. In step 3, the first line after `Caused by` is `constructorParameters(BuilderProcessor.kt:88)`. `Wardrobe` is not in the output. After step 4, the build passes."
    }
   },
   {
-   "h": "From a vague error to the exact file and line",
-   "body": "A processor talks to you through `KSPLogger`, which KSP passes in when it creates the processor. It has `error`, `warn`, `info` and `logging`, from loudest to quietest, and each takes a message and, optionally, a symbol. Gradle shows `warn` and `error` by default; `info` needs `--info`. Java's annotation processors, which javac has run since Java 6, have the same tool, the `Messager`, with `printMessage(kind, message, element)`. KSP is Kotlin's own, faster way to do their job for Kotlin code. Here are two rungs of the ladder in both languages:\n\n```java\n// Closest Java equivalent: a javac annotation processor reporting through the Messager\nMessager messager = processingEnv.getMessager();\n\n// rung 2, vague: no element, so javac can't say where\nmessager.printMessage(Diagnostic.Kind.ERROR, \"@Builder can't build this\");\n\n// rung 3, precise: what is wrong and how to fix it, on the element itself\nmessager.printMessage(Diagnostic.Kind.ERROR,\n        \"@Builder needs a class to build, but \" + element.getSimpleName() + \" is an interface. \"\n                + \"Put @Builder on a class.\",\n        element);\n```\n\n```kotlin\n// rung 2, vague: no symbol, so KSP can't say where\nlogger.error(\"@Builder can't build this\")\n\n// rung 3, precise: what is wrong and how to fix it, on the symbol itself\nlogger.error(\n    \"@Builder needs a class to build, but ${describe(cls)}. Put @Builder on a class with a primary constructor.\",\n    cls,\n)\n```\n\nThe vague rung is already better than the crash: the build fails with a sentence instead of an exception. But the Try it shows what that sentence looks like with three bad classes in the build:\n\n```text\n=== 2. a check with a vague message: COMPILATION_ERROR\ne: [ksp] @Builder can't build this\n=== 3. a precise message on the symbol: COMPILATION_ERROR\ne: [ksp] Crate.kt:6: Crate has no primary constructor\n```\n\n\"This\" could be any of them. Give the logger the symbol, and KSP adds the where: the file and the line, in front of your message. In a real Gradle build the path is absolute, `e: [ksp] /…/labs/ksp/app/src/l05/kotlin/workbench/ksp/app/l05/Wardrobe.kt:6: ...`, and there's no column. A good editor turns that path into a link.\n\nLook closely at the line number. In the lab's test, `@Builder` sits on line 5 and `interface Wardrobe` on line 6, and KSP reports line 6. The location of a symbol is its declaration's line, not its annotation's. In the picture, the helper's note goes on the box itself, not on the sticky note. Tests that expect the annotation's line fail, and the lab's tests count from the declaration.\n\nThe symbol says where, so your words only have to say two things: what is wrong, and how to fix it. \"@Builder needs a class to build, but Wardrobe is an interface. Put @Builder on a class with a primary constructor.\" Read it as the user would, with no idea how the processor works. It names the annotation, the class and its kind, and the next step, and it uses no word from KSP's API.\n\n**Every error names its symbol. The symbol is the where; your sentence is the what and the how.**\n\nRung 3 still has a flaw, and the output shows it: it reported `Crate` and stopped, though `Wardrobe` and `Settings` were just as wrong.",
+   "h": "What is wrong, where, and what to do",
+   "body": "Give three facts in each error: what is wrong, where it is, and what to do.\n\n`KSPLogger` prints messages, and `Messager` does it in `javac`. The two take a text and a place. The place is the symbol:\n\n```java\nmessager.printMessage(Diagnostic.Kind.ERROR, \"@Builder cannot build this\");       // no place\n\nmessager.printMessage(Diagnostic.Kind.ERROR,\n        \"@Builder needs a class to build, but Wardrobe is an interface. Put @Builder on a class.\",\n        element);                                                              // the place\n```\n\n```kotlin\nlogger.error(\"@Builder can't build this\")                                      // no place\n\nlogger.error(\n    \"@Builder needs a class to build, but ${describe(cls)}. Put @Builder on a class with a primary constructor.\",\n    cls,                                                                       // the place\n)\n```\n\n`ErrorLadderDemo` gives the same three wrong classes to four processors. These are the results of two of them:\n\n```text\n=== 2. a check with a vague message: COMPILATION_ERROR\ne: [ksp] @Builder can't build this\n=== 3. a precise message on the symbol: COMPILATION_ERROR\ne: [ksp] Crate.kt:6: Crate has no primary constructor\n```\n\nThe first message is true, but which class is \"this\"? With the symbol, KSP puts the file and the line before your text. In a real build, it is the full path, and many editors make a link from it.\n\nWhich line is it? `@Builder` is on line 5 of the file, and `class Crate` is on line 6. KSP gives line 6, the line of the declaration.\n\nSo your text has two jobs: what is wrong, and what to do. Read it as a person who does not know the processor. The long message above names the annotation, the class and its type, and it ends with an instruction. It has no word from the API of KSP.\n\nPut the message on the symbol that is wrong. For a private constructor, that is the constructor, and not the class.\n\nNext action: run the box below, and compare the four results.",
    "figure": {
-    "svg": "<svg viewBox=\"0 0 700 330\" role=\"img\" aria-label=\"A ladder of five rungs, from a crash with no file and line, through a vague error and a precise error on the symbol, to every problem in one build and a warning\"><rect class=\"box-bad\" x=\"20\" y=\"252\" width=\"230\" height=\"40\" rx=\"8\"/><text class=\"t-s\" x=\"135\" y=\"268\" text-anchor=\"middle\">1. the processor crashes</text><text class=\"t-s t-code\" x=\"135\" y=\"284\" text-anchor=\"middle\">NullPointerException</text><line class=\"ln\" x1=\"195\" y1=\"250\" x2=\"195\" y2=\"236\" marker-end=\"url(#arr)\"/><rect class=\"box-dim\" x=\"130\" y=\"194\" width=\"230\" height=\"40\" rx=\"8\"/><text class=\"t-s\" x=\"245\" y=\"210\" text-anchor=\"middle\">2. a vague error</text><text class=\"t-s t-code\" x=\"245\" y=\"226\" text-anchor=\"middle\">@Builder can't build this</text><line class=\"ln\" x1=\"305\" y1=\"192\" x2=\"305\" y2=\"178\" marker-end=\"url(#arr)\"/><rect class=\"box-b\" x=\"240\" y=\"136\" width=\"230\" height=\"40\" rx=\"8\"/><text class=\"t-s\" x=\"355\" y=\"152\" text-anchor=\"middle\">3. an error on the symbol</text><text class=\"t-s t-code\" x=\"355\" y=\"168\" text-anchor=\"middle\">Wardrobe.kt:6: ... an interface</text><line class=\"ln\" x1=\"415\" y1=\"134\" x2=\"415\" y2=\"120\" marker-end=\"url(#arr)\"/><rect class=\"box-a\" x=\"350\" y=\"78\" width=\"230\" height=\"40\" rx=\"8\"/><text class=\"t-s\" x=\"465\" y=\"94\" text-anchor=\"middle\">4. every problem, one build</text><text class=\"t-s t-code\" x=\"465\" y=\"110\" text-anchor=\"middle\">4 messages, 1 failed build</text><line class=\"ln\" x1=\"525\" y1=\"76\" x2=\"525\" y2=\"62\" marker-end=\"url(#arr)\"/><rect class=\"box-ok\" x=\"460\" y=\"20\" width=\"230\" height=\"40\" rx=\"8\"/><text class=\"t-s\" x=\"575\" y=\"36\" text-anchor=\"middle\">5. a warning, build goes on</text><text class=\"t-s t-code\" x=\"575\" y=\"52\" text-anchor=\"middle\">Plant.kt:9: ... default value</text><text class=\"t-s t-m\" x=\"350\" y=\"318\" text-anchor=\"middle\">each rung changes one thing: a check, a symbol, no early stop, a second kind of message</text></svg>",
-    "caption": "The ladder this lesson climbs: each rung changes one thing about how the processor reports a problem."
+    "title": "Only a message with the symbol leads to your mistake",
+    "lead": "The same wrong interface in two builds.",
+    "svg": "<svg viewBox=\"0 0 700 190\" role=\"img\" aria-label=\"The same mistake in two builds. The mistake is in Wardrobe.kt, line 6. Left, the processor throws an exception, and the message leads to BuilderProcessor.kt, line 88. Right, the processor calls logger.error with the symbol, and the message leads to Wardrobe.kt, line 6.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">The message leads to the processor</text><rect class=\"card sky\" x=\"80\" y=\"32\" width=\"180\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"53\" text-anchor=\"middle\">exception</text><text class=\"cap sm\" x=\"170\" y=\"69\" text-anchor=\"middle\">from !!</text><rect class=\"card lilac\" x=\"24\" y=\"132\" width=\"140\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"94\" y=\"153\" text-anchor=\"middle\">Wardrobe.kt:6</text><text class=\"cap sm\" x=\"94\" y=\"169\" text-anchor=\"middle\">your mistake</text><rect class=\"card stone\" x=\"176\" y=\"132\" width=\"140\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"246\" y=\"153\" text-anchor=\"middle\">Processor, 88</text><text class=\"cap sm\" x=\"246\" y=\"169\" text-anchor=\"middle\">not your code</text><line class=\"ln\" x1=\"246\" y1=\"82\" x2=\"246\" y2=\"127\"/><path class=\"ah\" d=\"M246 127L249.6 119.0L242.4 119.0Z\"/><text class=\"lbl\" x=\"530\" y=\"18\" text-anchor=\"middle\">The message leads to the mistake</text><rect class=\"card sky\" x=\"440\" y=\"32\" width=\"180\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"530\" y=\"53\" text-anchor=\"middle\">logger.error</text><text class=\"cap sm\" x=\"530\" y=\"69\" text-anchor=\"middle\">with the symbol</text><rect class=\"card acc\" x=\"384\" y=\"132\" width=\"140\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"454\" y=\"153\" text-anchor=\"middle\">Wardrobe.kt:6</text><text class=\"cap sm on-acc\" x=\"454\" y=\"169\" text-anchor=\"middle\">your mistake</text><rect class=\"card stone\" x=\"536\" y=\"132\" width=\"140\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"606\" y=\"153\" text-anchor=\"middle\">Processor, 88</text><text class=\"cap sm\" x=\"606\" y=\"169\" text-anchor=\"middle\">not your code</text><line class=\"ln\" x1=\"454\" y1=\"82\" x2=\"454\" y2=\"127\"/><path class=\"ah\" d=\"M454 127L457.6 119.0L450.4 119.0Z\"/><line class=\"axis\" x1=\"350\" y1=\"8\" x2=\"350\" y2=\"182\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 384\" role=\"img\" aria-label=\"The same mistake in two builds. The mistake is in Wardrobe.kt, line 6. Left, the processor throws an exception, and the message leads to BuilderProcessor.kt, line 88. Right, the processor calls logger.error with the symbol, and the message leads to Wardrobe.kt, line 6.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">The message leads to the processor</text><rect class=\"card sky\" x=\"80\" y=\"32\" width=\"180\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"53\" text-anchor=\"middle\">exception</text><text class=\"cap sm\" x=\"170\" y=\"69\" text-anchor=\"middle\">from !!</text><rect class=\"card lilac\" x=\"24\" y=\"132\" width=\"140\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"94\" y=\"153\" text-anchor=\"middle\">Wardrobe.kt:6</text><text class=\"cap sm\" x=\"94\" y=\"169\" text-anchor=\"middle\">your mistake</text><rect class=\"card stone\" x=\"176\" y=\"132\" width=\"140\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"246\" y=\"153\" text-anchor=\"middle\">Processor, 88</text><text class=\"cap sm\" x=\"246\" y=\"169\" text-anchor=\"middle\">not your code</text><line class=\"ln\" x1=\"246\" y1=\"82\" x2=\"246\" y2=\"127\"/><path class=\"ah\" d=\"M246 127L249.6 119.0L242.4 119.0Z\"/><text class=\"lbl\" x=\"170\" y=\"212\" text-anchor=\"middle\">The message leads to the mistake</text><rect class=\"card sky\" x=\"80\" y=\"226\" width=\"180\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"247\" text-anchor=\"middle\">logger.error</text><text class=\"cap sm\" x=\"170\" y=\"263\" text-anchor=\"middle\">with the symbol</text><rect class=\"card acc\" x=\"24\" y=\"326\" width=\"140\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"94\" y=\"347\" text-anchor=\"middle\">Wardrobe.kt:6</text><text class=\"cap sm on-acc\" x=\"94\" y=\"363\" text-anchor=\"middle\">your mistake</text><rect class=\"card stone\" x=\"176\" y=\"326\" width=\"140\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"246\" y=\"347\" text-anchor=\"middle\">Processor, 88</text><text class=\"cap sm\" x=\"246\" y=\"363\" text-anchor=\"middle\">not your code</text><line class=\"ln\" x1=\"94\" y1=\"276\" x2=\"94\" y2=\"321\"/><path class=\"ah\" d=\"M94 321L97.6 313.0L90.4 313.0Z\"/><line class=\"axis\" x1=\"10\" y1=\"188\" x2=\"330\" y2=\"188\"/></svg>",
+    "caption": "From the real build on the test Mac. `Processor, 88` is line 88 of `BuilderProcessor.kt`."
+   },
+   "refs": [
+    {
+     "title": "Messager (Java SE 25)",
+     "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Messager.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Four processors and the same wrong code",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box. Read the results 1 to 3.",
+     "In the class `Vague`, add `, cls` after the text in `logger.error`. Say what the message has now, and what is still missing. Run, and undo.",
+     "Run the Java twin. Which exception does its first processor throw?"
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ErrorLadderDemo.kt",
+     "src": "package workbench.ksp.l05.demo\n\nimport com.google.devtools.ksp.ApiFeatures\nimport com.google.devtools.ksp.buildApiFeatures\nimport com.google.devtools.ksp.processing.CodeGenerator\nimport com.google.devtools.ksp.processing.KSPLogger\nimport com.google.devtools.ksp.processing.Resolver\nimport com.google.devtools.ksp.processing.SymbolProcessor\nimport com.google.devtools.ksp.processing.SymbolProcessorEnvironment\nimport com.google.devtools.ksp.processing.SymbolProcessorProvider\nimport com.google.devtools.ksp.symbol.ClassKind\nimport com.google.devtools.ksp.symbol.KSAnnotated\nimport com.google.devtools.ksp.symbol.KSClassDeclaration\nimport com.squareup.kotlinpoet.ksp.writeTo\nimport com.tschuchort.compiletesting.KotlinCompilation\nimport com.tschuchort.compiletesting.SourceFile\nimport com.tschuchort.compiletesting.configureKsp\nimport java.io.File\nimport java.io.OutputStream\nimport workbench.ksp.annotations.Builder\nimport workbench.ksp.l05.BuilderProcessorProvider\nimport workbench.ksp.l05.builderFile\nimport workbench.ksp.l05.describe\n\n// Lesson 5, Try it: the same bad input, four versions of the builder processor, one rung each.\n// Rung 4 is the lab's processor (the reference answer; add -Pmine=l05 for yours).\n//   ./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.ErrorLadderDemoKt\n\n/** The three early rungs share everything but [rung], which decides what happens to one @Builder symbol. */\nabstract class RungProcessor(private val codeGenerator: CodeGenerator, protected val logger: KSPLogger) : SymbolProcessor {\n    override val apiFeatures: ApiFeatures = buildApiFeatures {\n        enableBackingFields = true\n        enableContextParameters = true\n    }\n\n    override fun process(resolver: Resolver): List<KSAnnotated> {\n        for (cls in resolver.getSymbolsWithAnnotation(Builder::class.qualifiedName!!).filterIsInstance<KSClassDeclaration>()) {\n            if (!rung(cls)) return emptyList()   // stops at the first problem\n            builderFile(cls).writeTo(codeGenerator, aggregating = false)\n        }\n        return emptyList()\n    }\n\n    abstract fun rung(cls: KSClassDeclaration): Boolean\n}\n\n/** Rung 1, naive: lesson 4's processor. No check at all, so primaryConstructor!! meets an interface. */\nclass Crashing(cg: CodeGenerator, log: KSPLogger) : RungProcessor(cg, log) {\n    override fun rung(cls: KSClassDeclaration) = true\n}\n\n/** Rung 2: a check, but the message says neither what nor where. */\nclass Vague(cg: CodeGenerator, log: KSPLogger) : RungProcessor(cg, log) {\n    override fun rung(cls: KSClassDeclaration): Boolean {\n        if (cls.classKind != ClassKind.CLASS || cls.primaryConstructor == null) {\n            logger.error(\"@Builder can't build this\")\n            return false\n        }\n        return true\n    }\n}\n\n/** Rung 3: what is wrong, how to fix it, and the symbol for where. Still stops at the first problem. */\nclass Precise(cg: CodeGenerator, log: KSPLogger) : RungProcessor(cg, log) {\n    override fun rung(cls: KSClassDeclaration): Boolean {\n        if (cls.classKind != ClassKind.CLASS) {\n            logger.error(\"@Builder needs a class to build, but ${describe(cls)}. Put @Builder on a class with a primary constructor.\", cls)\n            return false\n        }\n        if (cls.primaryConstructor == null) {\n            logger.error(\"${cls.simpleName.asString()} has no primary constructor\", cls)\n            return false\n        }\n        return true\n    }\n}\n\nfun provider(make: (CodeGenerator, KSPLogger) -> SymbolProcessor) =\n    SymbolProcessorProvider { env: SymbolProcessorEnvironment -> make(env.codeGenerator, env.logger) }\n\nprivate val badInput = listOf(\n    SourceFile.kotlin(\n        \"Wardrobe.kt\",\n        \"\"\"\n        package movemate\n\n        import workbench.ksp.annotations.Builder\n\n        @Builder\n        interface Wardrobe\n\n        @Builder\n        object Settings\n        \"\"\",\n    ),\n    SourceFile.kotlin(\n        \"Crate.kt\",\n        \"\"\"\n        package movemate\n\n        import workbench.ksp.annotations.Builder\n\n        @Builder\n        class Crate {\n            constructor(label: String)\n        }\n        \"\"\",\n    ),\n    SourceFile.kotlin(\n        \"Plant.kt\",\n        \"\"\"\n        package movemate\n\n        import workbench.ksp.annotations.Builder\n\n        @Builder\n        data class Plant(\n            val kind: String,\n            val potLitres: Double,\n            val waterEveryDays: Int = 7,\n        )\n        \"\"\",\n    ),\n)\n\nfun main() {\n    val rungs = listOf(\n        \"1. no check: lesson 4's processor\" to provider(::Crashing),\n        \"2. a check with a vague message\" to provider(::Vague),\n        \"3. a precise message on the symbol\" to provider(::Precise),\n        \"4. every problem in one build, plus a warning\" to BuilderProcessorProvider(),\n    )\n    for ((i, rung) in rungs.withIndex()) {\n        val (what, processor) = rung\n        val compilation = KotlinCompilation().apply {\n            workingDir = File(\"build/kctfork/demo/l05-rung-${i + 1}\").apply { deleteRecursively() }\n            sources = badInput\n            inheritClassPath = true\n            jvmTarget = \"21\"\n            messageOutputStream = OutputStream.nullOutputStream()\n            configureKsp { symbolProcessorProviders += processor }\n        }\n        val result = compilation.compile()\n        println(\"=== $what: ${result.exitCode}\")\n        // KSP's own lines only, with the long work folder cut down to the file name; a crash shows its first lines\n        result.messages.lines()\n            .filter { it.startsWith(\"e: [ksp]\") || it.startsWith(\"w: [ksp]\") || it.startsWith(\"java.\") || it.startsWith(\"\\tat \") }\n            .map { it.replace(Regex(\"/\\\\S*/sources/\"), \"\") }\n            .take(4)\n            .forEach(::println)\n    }\n}\n",
+     "run": "./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.ErrorLadderDemoKt",
+     "file": "labs/ksp/src/demo/kotlin/workbench/ksp/l05/demo/ErrorLadderDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ErrorLadderDemoJava.java",
+      "src": "package workbench.ksp.l05.demo;\n\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Set;\nimport java.util.function.Supplier;\nimport javax.annotation.processing.AbstractProcessor;\nimport javax.annotation.processing.RoundEnvironment;\nimport javax.lang.model.SourceVersion;\nimport javax.lang.model.element.ElementKind;\nimport javax.lang.model.element.ExecutableElement;\nimport javax.lang.model.element.TypeElement;\nimport javax.lang.model.util.ElementFilter;\nimport javax.tools.Diagnostic;\nimport workbench.ksp.l01.demo.JavacInMemory;\n\n// The Java twin of ErrorLadderDemo.kt: four processors for javac read the same wrong source. The Messager of javac has\n// the same two ideas as the logger of KSP: a kind of message, and the element for the place.\n//   ./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.ErrorLadderDemoJava\npublic class ErrorLadderDemoJava {\n\n    static final String BAD_INPUT = \"\"\"\n            package movemate;\n\n            import workbench.ksp.annotations.Builder;\n\n            @Builder\n            interface Wardrobe {}\n\n            @Builder\n            enum Size { SMALL, LARGE }\n            \"\"\";\n\n    abstract static class Rung extends AbstractProcessor {\n        @Override public SourceVersion getSupportedSourceVersion() { return SourceVersion.latestSupported(); }\n\n        @Override public Set<String> getSupportedAnnotationTypes() { return Set.of(\"workbench.ksp.annotations.Builder\"); }\n\n        @Override public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment env) {\n            for (TypeElement note : annotations)\n                for (TypeElement type : ElementFilter.typesIn(env.getElementsAnnotatedWith(note)))\n                    if (!rung(type) && stopAtFirst()) return false;\n            return false;\n        }\n\n        abstract boolean rung(TypeElement type);\n        boolean stopAtFirst() { return true; }\n        void error(String text, TypeElement where) { processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, text, where); }\n    }\n\n    /** Rung 1: no check. An interface has no constructor, so getFirst() throws. */\n    static class Crashing extends Rung {\n        @Override boolean rung(TypeElement type) {\n            List<ExecutableElement> constructors = ElementFilter.constructorsIn(type.getEnclosedElements());\n            return constructors.getFirst().getParameters() != null;\n        }\n    }\n\n    /** Rung 2: a check, but the message does not say what or where. */\n    static class Vague extends Rung {\n        @Override boolean rung(TypeElement type) {\n            if (type.getKind() == ElementKind.CLASS) return true;\n            error(\"@Builder cannot build this\", null);\n            return false;\n        }\n    }\n\n    /** Rung 3: what is wrong, what to do, and the element for the place. It stops at the first problem. */\n    static class Precise extends Rung {\n        @Override boolean rung(TypeElement type) {\n            if (type.getKind() == ElementKind.CLASS) return true;\n            error(\"@Builder needs a class to build, but \" + type.getSimpleName() + \" is of the kind \" + type.getKind()\n                    + \". Put @Builder on a class.\", type);\n            return false;\n        }\n    }\n\n    /** Rung 4: the same message, for each wrong type in one build. */\n    static class Complete extends Precise {\n        @Override boolean stopAtFirst() { return false; }\n    }\n\n    public static void main(String[] args) {\n        Map<String, Supplier<Rung>> rungs = new LinkedHashMap<>();\n        rungs.put(\"1. no check\", Crashing::new);\n        rungs.put(\"2. a check with a vague message\", Vague::new);\n        rungs.put(\"3. a precise message on the element\", Precise::new);\n        rungs.put(\"4. every problem in one build\", Complete::new);\n        rungs.forEach((what, rung) -> {\n            JavacInMemory run = new JavacInMemory(\"movemate/Wardrobe.java\", BAD_INPUT, rung.get());\n            System.out.println(\"=== \" + what + \": success=\" + run.success);\n            run.messages.forEach(System.out::println);\n        });\n    }\n}\n",
+      "run": "./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.ErrorLadderDemoJava",
+      "file": "labs/ksp/src/demo/java/workbench/ksp/l05/demo/ErrorLadderDemoJava.java"
+     }
+    },
+    "expect": "After step 2, the message is `Crate.kt:6: @Builder can't build this`. It has a place, but it does not say what is wrong. The Java processor throws `NoSuchElementException`."
+   }
+  },
+  {
+   "h": "All problems in one build",
+   "body": "Continue with the next class after an error. Then one build shows all problems.\n\nThe third processor of `ErrorLadderDemo` has a good message, but it found only `Crate`. `Wardrobe` and `Settings` are wrong too. The user corrects one class, builds, gets the next error, and builds again.\n\nKSP did not stop it. `logger.error` only marks the build as failed. The processor itself had a `return` in the loop. The correction is one word:\n\n```java\nfor (TypeElement type : ElementFilter.typesIn(roundEnv.getElementsAnnotatedWith(note))) {\n    if (!check(type)) continue;        // reported: now the next class\n    writeBuilder(type);\n}\n```\n\n```kotlin\nfor (symbol in ready) {\n    if (!check(symbol)) continue       // reported: now the next symbol\n    builderFile(symbol as KSClassDeclaration).writeTo(codeGenerator, aggregating = false)\n}\n```\n\nThe fourth processor does this. It is the one from the lab:\n\n```text\n=== 4. every problem in one build, plus a warning: COMPILATION_ERROR\ne: [ksp] Crate.kt:6: Crate has no primary constructor, so CrateBuilder doesn't know what to pass. ...\nw: [ksp] Plant.kt:9: PlantBuilder can't see the default value of waterEveryDays, so build() will require it. ...\ne: [ksp] Wardrobe.kt:6: @Builder needs a class to build, but Wardrobe is an interface. ...\ne: [ksp] Wardrobe.kt:9: @Builder needs a class to build, but Settings is an object. ...\n```\n\nThe good classes get their builders in the same round, also when a different class is wrong. A test of the lab checks this.\n\nIn the real build, more errors follow: `Unresolved reference 'PlantBuilder'.` is one of them. They have only a file name, with no folder. Correct the errors with the full path, and the others go away.\n\nNext action: run the box below. It puts two wrong classes into the real build.",
+   "figure": {
+    "title": "With return, the user finds one problem in each build",
+    "lead": "Three wrong classes, and the first build.",
+    "svg": "<svg viewBox=\"0 0 700 210\" role=\"img\" aria-label=\"Three wrong classes and two loops. Left, the loop has a return: the processor reports Crate and never reaches Wardrobe and Settings. Right, the loop has a continue: the processor reports Crate, Wardrobe and Settings in one build.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">return: three builds</text><rect class=\"card acc\" x=\"70\" y=\"32\" width=\"200\" height=\"42\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"51\" text-anchor=\"middle\">Crate</text><text class=\"cap sm on-acc\" x=\"170\" y=\"67\" text-anchor=\"middle\">reported</text><rect class=\"card ghost\" x=\"70\" y=\"94\" width=\"200\" height=\"42\" rx=\"6\"/><text class=\"lbl mute\" x=\"170\" y=\"112\" text-anchor=\"middle\">Wardrobe</text><text class=\"cap mute\" x=\"170\" y=\"128\" text-anchor=\"middle\">no message</text><rect class=\"card ghost\" x=\"70\" y=\"156\" width=\"200\" height=\"42\" rx=\"6\"/><text class=\"lbl mute\" x=\"170\" y=\"174\" text-anchor=\"middle\">Settings</text><text class=\"cap mute\" x=\"170\" y=\"190\" text-anchor=\"middle\">no message</text><text class=\"lbl\" x=\"530\" y=\"18\" text-anchor=\"middle\">continue: one build</text><rect class=\"card sky\" x=\"430\" y=\"32\" width=\"200\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"530\" y=\"51\" text-anchor=\"middle\">Crate</text><text class=\"cap sm\" x=\"530\" y=\"67\" text-anchor=\"middle\">reported</text><rect class=\"card sky\" x=\"430\" y=\"94\" width=\"200\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"530\" y=\"113\" text-anchor=\"middle\">Wardrobe</text><text class=\"cap sm\" x=\"530\" y=\"129\" text-anchor=\"middle\">reported</text><line class=\"ln\" x1=\"530\" y1=\"77\" x2=\"530\" y2=\"90\"/><path class=\"ah\" d=\"M530 90L533.6 82.0L526.4 82.0Z\"/><rect class=\"card sky\" x=\"430\" y=\"156\" width=\"200\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"530\" y=\"175\" text-anchor=\"middle\">Settings</text><text class=\"cap sm\" x=\"530\" y=\"191\" text-anchor=\"middle\">reported</text><line class=\"ln\" x1=\"530\" y1=\"139\" x2=\"530\" y2=\"152\"/><path class=\"ah\" d=\"M530 152L533.6 144.0L526.4 144.0Z\"/><line class=\"axis\" x1=\"350\" y1=\"8\" x2=\"350\" y2=\"202\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 424\" role=\"img\" aria-label=\"Three wrong classes and two loops. Left, the loop has a return: the processor reports Crate and never reaches Wardrobe and Settings. Right, the loop has a continue: the processor reports Crate, Wardrobe and Settings in one build.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">return: three builds</text><rect class=\"card acc\" x=\"70\" y=\"32\" width=\"200\" height=\"42\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"51\" text-anchor=\"middle\">Crate</text><text class=\"cap sm on-acc\" x=\"170\" y=\"67\" text-anchor=\"middle\">reported</text><rect class=\"card ghost\" x=\"70\" y=\"94\" width=\"200\" height=\"42\" rx=\"6\"/><text class=\"lbl mute\" x=\"170\" y=\"112\" text-anchor=\"middle\">Wardrobe</text><text class=\"cap mute\" x=\"170\" y=\"128\" text-anchor=\"middle\">no message</text><rect class=\"card ghost\" x=\"70\" y=\"156\" width=\"200\" height=\"42\" rx=\"6\"/><text class=\"lbl mute\" x=\"170\" y=\"174\" text-anchor=\"middle\">Settings</text><text class=\"cap mute\" x=\"170\" y=\"190\" text-anchor=\"middle\">no message</text><text class=\"lbl\" x=\"170\" y=\"232\" text-anchor=\"middle\">continue: one build</text><rect class=\"card sky\" x=\"70\" y=\"246\" width=\"200\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"265\" text-anchor=\"middle\">Crate</text><text class=\"cap sm\" x=\"170\" y=\"281\" text-anchor=\"middle\">reported</text><rect class=\"card sky\" x=\"70\" y=\"308\" width=\"200\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"327\" text-anchor=\"middle\">Wardrobe</text><text class=\"cap sm\" x=\"170\" y=\"343\" text-anchor=\"middle\">reported</text><line class=\"ln\" x1=\"170\" y1=\"291\" x2=\"170\" y2=\"304\"/><path class=\"ah\" d=\"M170 304L173.6 296.0L166.4 296.0Z\"/><rect class=\"card sky\" x=\"70\" y=\"370\" width=\"200\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"389\" text-anchor=\"middle\">Settings</text><text class=\"cap sm\" x=\"170\" y=\"405\" text-anchor=\"middle\">reported</text><line class=\"ln\" x1=\"170\" y1=\"353\" x2=\"170\" y2=\"366\"/><path class=\"ah\" d=\"M170 366L173.6 358.0L166.4 358.0Z\"/><line class=\"axis\" x1=\"10\" y1=\"208\" x2=\"330\" y2=\"208\"/></svg>",
+    "caption": "From `ErrorLadderDemo`: the third processor left, the fourth one right."
    },
    "try": {
-    "title": "Climb the ladder in one run",
-    "minutes": 4,
+    "title": "Two wrong classes in the real build",
+    "minutes": 5,
     "steps": [
-     "Open `labs/ksp/src/demo/kotlin/workbench/ksp/l05/demo/ErrorLadderDemo.kt`. Rungs 1 to 3 are small processors in that file (`Crashing`, `Vague`, `Precise`); rung 4 is the lab's processor. All four get the same three bad classes and a `Plant` with a default value.",
-     "Predict what each rung prints. Then run `./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.ErrorLadderDemoKt`.",
-     "In `Vague`, pass `cls` as a second argument to `logger.error` and run again. What does the message gain, and what does it still lack?"
-    ],
-    "expect": "Rung 1 ends with `INTERNAL_ERROR` and `java.lang.NullPointerException` plus frames inside `BuilderProcessor.kt`. Rung 2 prints `e: [ksp] @Builder can't build this`, rung 3 `e: [ksp] Crate.kt:6: Crate has no primary constructor`, and both stop there. Rung 4 prints a warning for `Plant.kt:9` and three errors, `Crate.kt:6`, `Wardrobe.kt:6` and `Wardrobe.kt:9`, each saying what is wrong and how to fix it. With `cls` added, rung 2 gains `Crate.kt:6:` but still doesn't say what is wrong. The demo shortens the paths to file names; the run takes about 10 seconds.",
-    "refs": [
-     {
-      "title": "Messager (Java SE 25 API)",
-      "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Messager.html",
-      "kind": "docs"
-     }
-    ]
-   }
-  },
-  {
-   "h": "Every problem in one build, and warnings for what you can't do",
-   "body": "A processor that stops at the first problem makes the user play a slow game: fix one class, rebuild, meet the next error, fix that, rebuild again. Three bad classes cost three builds. Stopping early was our choice, though, not KSP's. `logger.error` doesn't stop anything: it marks the run as failed, and the round goes on. Every processor finishes the round, and then KSP starts no new one. It calls `onError()` on each processor instead of `finish()`, and Gradle fails the task with `KSP failed with exit code: PROCESSING_ERROR`.\n\nSo the fix for rung 3 is one word, `continue` instead of `return`:\n\n```java\n// Closest Java equivalent: report each bad element, then keep going\nfor (Element element : roundEnv.getElementsAnnotatedWith(Builder.class)) {\n    if (!check(element)) continue;        // reported; the next element still gets its turn\n    writeBuilder((TypeElement) element);\n}\nreturn false;\n```\n\n```kotlin\nfun processBuilders(resolver: Resolver): List<KSAnnotated> {\n    val symbols = resolver.getSymbolsWithAnnotation(Builder::class.qualifiedName!!).toList()\n    val (ready, later) = symbols.partition { it.validate(apiFeatures = apiFeatures) }\n    for (symbol in ready) {\n        if (!check(symbol)) continue          // reported; the next symbol still gets its turn\n        builderFile(symbol as KSClassDeclaration).writeTo(codeGenerator, aggregating = false)\n    }\n    return later\n}\n```\n\njavac works the same way: its `RoundEnvironment` docs say that if a processor raises an error, the current round runs to completion. Here is lesson 5's processor in the real build, with `Wardrobe` and `Crate` added to the playground (paths shortened):\n\n```text\n> Task :ksp:app:kspL05Kotlin FAILED\ne: [ksp] /…/l05/Wardrobe.kt:6: @Builder needs a class to build, but Wardrobe is an interface. Put @Builder on a class with a primary constructor.\ne: [ksp] /…/l05/Wardrobe.kt:9: Crate has no primary constructor, so CrateBuilder doesn't know what to pass. Declare the properties in one: class Crate(val label: String).\n\n> A failure occurred while executing com.google.devtools.ksp.gradle.KspAAWorkerAction\n   > KSP failed with exit code: PROCESSING_ERROR\n```\n\nTwo problems, one build. The good classes still got their builders in that round, as the lab's test checks, even though the build failed. In the picture, the helper walks the whole house and leaves a note on every bad box before calling you, instead of calling you once per box.\n\nNot every problem should fail the build. `Plant`'s `waterEveryDays = 7` is legal Kotlin, and the builder works; it just can't use the default, because KSP shows a default exists and never its value. That calls for a warning, `logger.warn(message, param)`, on the parameter's own line: `w: [ksp] /…/l05/MoveMate.kt:21: PlantBuilder can't see the default value of waterEveryDays, so build() will require it. Set it on the builder.` The build goes on. Use an error when the output would be wrong or missing, and a warning when it works but surprises. Two cautions: `-q` hides warnings completely, and `ksp { allWarningsAsErrors = true }` turns them into errors.\n\nOne quiet trap sits in `logger.exception(e)`, which sounds like the polite way to report a caught exception. In KSP 2.3.14 it prints `e: [ksp]` and the exception's text, and the build passes. If you mean \"fail\", call `logger.error`.\n\n**Report every problem you can see, then let the build fail once.**\n\nEvery check so far looked at things KSP can see right away. One kind of problem can't be checked yet at all.",
-   "try": {
-    "title": "Read your messages in a real build",
-    "minutes": 4,
-    "steps": [
-     "Run `./gradlew :ksp:app:kspL05Kotlin` from `labs/`. Note the two warnings, then run the programs below, which use the builders from Kotlin and from Java.",
-     "Create `labs/ksp/app/src/l05/kotlin/workbench/ksp/app/l05/Wardrobe.kt` with a `@Builder interface Wardrobe` and a `@Builder class Crate { constructor(label: String) }` (package `workbench.ksp.app.l05`, `import workbench.ksp.annotations.Builder`). Predict the messages, then run `kspL05Kotlin` again.",
-     "Delete `Wardrobe.kt`, and run `kspL05Kotlin` once more. Do the warnings come back?"
+     "Make `Wardrobe.kt` in `labs/ksp/app/src/l05/kotlin/workbench/ksp/app/l05`, with the package `workbench.ksp.app.l05` and the same import.",
+     "Put `@Builder interface Wardrobe` and `@Builder class Crate { constructor(label: String) }` into it. Run `./gradlew :ksp:app:kspL05Kotlin`.",
+     "Count the errors with a full path. Delete the file, and run the two programs of the box."
     ],
     "code": {
      "lang": "kotlin",
@@ -80,84 +123,132 @@
       "file": "labs/ksp/app/src/l05/java/workbench/ksp/app/l05/ChecksJava.java"
      }
     },
-    "expect": "The first run prints `w: [ksp] /…/MoveMate.kt:9: BoxBuilder can't see the default value of fragile ...` and the same for `waterEveryDays` on line 21, then `BUILD SUCCESSFUL`. Both programs print the fern plant and the plates box. With `Wardrobe.kt` added, the task fails with the two errors shown in this section, both in one build. The warnings may not repeat on later runs: KSP rereads only files that changed (lesson 7), so `MoveMate.kt` isn't processed again until you edit it.",
-    "refs": [
-     {
-      "title": "RoundEnvironment (Java SE 25 API)",
-      "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/RoundEnvironment.html",
-      "kind": "docs"
-     }
-    ]
+    "expect": "There are two errors with a full path, one for each wrong class. The six errors after them have only a file name. The two programs print a plant and a box."
    }
   },
   {
-   "h": "Setting aside what can't be read yet with validate()",
-   "body": "Here is a class whose label mentions a type that doesn't exist. It may be a typo, or a type that another processor hasn't written yet:\n\n```text\n@Builder\nclass Parcel(val label: String, val sticker: Sticker)\n```\n\nKSP doesn't stop at the unknown `Sticker`; it hands the processor a type it calls an error type, one the compiler can't resolve. The checks pass, because `Parcel` is a class with a public primary constructor. Then KotlinPoet's `toTypeName()` meets the error type and throws:\n\n```text\n=== without validate(): lesson 4's processor: INTERNAL_ERROR\njava.lang.IllegalArgumentException: Error type '<ERROR TYPE: Sticker>' is not resolvable in the current round of processing.\n```\n\nIt's a crash again, inside our processor, and the message even says what to do: wait. `validate()` is KSP's check for exactly this. It walks every type a declaration mentions (its supertypes, its properties' types, its functions' parameters) and returns `false` if any of them can't be resolved yet. The symbols that fail go back to KSP as the return value of `process()`, and KSP offers them again in the next round. Setting a symbol aside like this is called deferral:\n\n```java\n// Closest Java equivalent: javac has no validate(); look for error types yourself\nboolean ready = ElementFilter.fieldsIn(type.getEnclosedElements()).stream()\n        .noneMatch(field -> field.asType().getKind() == TypeKind.ERROR);\nif (!ready) waiting.add(type.getQualifiedName().toString());   // look it up again next round\n```\n\n```kotlin\nval symbols = resolver.getSymbolsWithAnnotation(Builder::class.qualifiedName!!).toList()\nval (ready, later) = symbols.partition { it.validate(apiFeatures = apiFeatures) }\n// ... check and write the ready ones, as before\nreturn later        // KSP offers these again in the next round\n```\n\nIn KSP 2.3.14, write `validate(apiFeatures = apiFeatures)`, passing the processor's own `apiFeatures`. Plain `validate()`, the spelling in the official quickstart, has been deprecated since 2.3.12 and compiles with a warning. With validation in place, the same input gives:\n\n```text\n=== with validate(): the lab's processor: COMPILATION_ERROR\ne: Parcel.kt:6:46 Unresolved reference 'Sticker'.\n```\n\nThat's no crash. The error comes from the compiler, on the user's own line, about the user's own typo. In the picture, the helper set the box aside, because its label mentions something that isn't packed yet. The picture breaks a little here: a real helper could open the box and look. KSP can't, so it can only wait for the missing type to appear. `validate()` resolves the whole declaration tree, so it costs something; KSP's docs advise checking only what your output needs.\n\nOur builder needs a second round only when someone else writes `Sticker`. Lesson 6 builds exactly that case, and finds a catch in what KSP 2.3.14 does with a symbol that stays set aside to the end.\n\nChecks catch only what you thought of. Put `@Builder` on `abstract class Furniture(val legs: Int)`: it is a class, its constructor is public, and every check passes. Then the compiler rejects the generated code, `e: FurnitureBuilder.kt:14:35 Cannot create an instance of an abstract class.`, pointing at a file the user never wrote. Each such case is one more check, written before you read.",
+   "h": "An error or a warning",
+   "body": "Use an error when the new code is wrong or missing. Use a warning when it works, but not as the user thinks.\n\n`Plant` has `waterEveryDays: Int = 7`. The builder works, but it cannot use the 7, because KSP does not show the value. This is not a mistake of the user, so the build must pass. A warning is correct:\n\n```java\nmessager.printMessage(Diagnostic.Kind.WARNING, \"build() needs a value for waterEveryDays\", parameter);\n```\n\n```kotlin\nfor (param in constructor.parameters.filter { it.hasDefault }) {\n    logger.warn(\n        \"$builder can't see the default value of ${nameOf(param)}, so build() will require it. Set it on the builder.\",\n        param,\n    )\n}\n```\n\nThe warning is on the parameter, so KSP gives its own line: `MoveMate.kt:21`.\n\nI ran each function in the real build:\n\n| Function | What you see | The build |\n|---|---|---|\n| `logger.error` | `e: [ksp] ...` | fails |\n| `logger.warn` | `w: [ksp] ...` | passes |\n| `logger.info` | nothing, or `i: [ksp] ...` with `--info` | passes |\n| `logger.exception` | `e: [ksp] java.lang.IllegalStateException: ...` | passes |\n\nThe last line is a surprise. `logger.exception(e)` prints a line that looks like an error, and then `BUILD SUCCESSFUL`. If you catch an exception, report it with `logger.error`.\n\nTwo more facts about warnings, from the same build:\n\n- With `-q`, Gradle shows no warnings.\n- A team can write `ksp { allWarningsAsErrors = true }` in the build file. Then a warning also makes the build fail.\n\nWarnings do not come in each build. If nothing changed, the KSP task does not run, and you see nothing. `--rerun` shows them again.\n\nNext action: run the box below, and compare the two processors after each way.",
+   "no_figure": "Four functions with the same two properties: a table.",
    "try": {
-    "title": "Crash on an unknown type, then set it aside",
-    "minutes": 3,
+    "title": "Four ways to report a problem",
+    "minutes": 4,
     "steps": [
-     "Open `SetAsideDemo.kt` next to the ladder demo. It compiles `Parcel(val label: String, val sticker: Sticker)` twice: with lesson 4's processor, then with the lab's.",
-     "Predict both outcomes. Then run `./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.SetAsideDemoKt`.",
-     "In the demo's source string, add `class Sticker(val text: String)` below `Parcel` and run again. What changes for each processor?"
+     "Run the command of the box. After which way does `second` not do its work?",
+     "After which way does KSP call `finish`, although the line starts with `e:`?",
+     "Run `./gradlew :ksp:app:kspL05Kotlin --rerun`, and read the two warnings."
     ],
-    "expect": "Without `validate()`, the run ends with `INTERNAL_ERROR` and `IllegalArgumentException: Error type '<ERROR TYPE: Sticker>' is not resolvable in the current round of processing.` With it, there is no crash: KSP sets `Parcel` aside, processing ends, and the compiler reports `e: Parcel.kt:6:46 Unresolved reference 'Sticker'.` on the user's line. Once `Sticker` exists, both processors write `ParcelBuilder` and both runs end `OK`.",
-    "refs": [
-     {
-      "title": "Multiple round processing (KSP docs)",
-      "url": "https://kotlinlang.org/docs/ksp-multi-round.html",
-      "kind": "docs"
+    "code": {
+     "lang": "kotlin",
+     "title": "EndingsDemo.kt",
+     "src": "package workbench.ksp.l05.demo\n\nimport com.google.devtools.ksp.ApiFeatures\nimport com.google.devtools.ksp.buildApiFeatures\nimport com.google.devtools.ksp.getClassDeclarationByName\nimport com.google.devtools.ksp.processing.KSPLogger\nimport com.google.devtools.ksp.processing.Resolver\nimport com.google.devtools.ksp.processing.SymbolProcessor\nimport com.google.devtools.ksp.processing.SymbolProcessorEnvironment\nimport com.google.devtools.ksp.processing.SymbolProcessorProvider\nimport com.google.devtools.ksp.symbol.KSAnnotated\nimport com.tschuchort.compiletesting.KotlinCompilation\nimport com.tschuchort.compiletesting.SourceFile\nimport com.tschuchort.compiletesting.configureKsp\nimport java.io.File\nimport java.io.OutputStream\n\n// Lesson 5: four ways to say that something is wrong. The first processor does it, and a second processor is in the\n// same build. Which of their functions does KSP call after that?\n//   ./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.EndingsDemoKt\n\nclass Witness(private val name: String, private val logger: KSPLogger, private val act: (Resolver, KSPLogger) -> Unit) : SymbolProcessor {\n    override val apiFeatures: ApiFeatures = buildApiFeatures { enableBackingFields = true; enableContextParameters = true }\n\n    override fun process(resolver: Resolver): List<KSAnnotated> {\n        println(\"  $name: process\")\n        act(resolver, logger)\n        return emptyList()\n    }\n\n    override fun onError() = println(\"  $name: onError\")\n    override fun finish() = println(\"  $name: finish\")\n}\n\nfun main() {\n    val ways = listOf<Pair<String, (Resolver, KSPLogger) -> Unit>>(\n        \"logger.error\" to { _, logger -> logger.error(\"wrong class\") },\n        \"throw\" to { _, _ -> error(\"wrong class\") },\n        \"logger.exception\" to { _, logger -> logger.exception(IllegalStateException(\"wrong class\")) },\n        \"logger.warn on a class of a library\" to { resolver, logger ->\n            logger.warn(\"a message with no file\", resolver.getClassDeclarationByName(\"kotlin.collections.ArrayDeque\"))\n        },\n    )\n    for ((what, act) in ways) {\n        println(\"=== $what\")\n        val result = KotlinCompilation().apply {\n            workingDir = File(\"build/kctfork/demo/l05-endings\").apply { deleteRecursively() }\n            sources = listOf(SourceFile.kotlin(\"Lamp.kt\", \"package movemate\\n\\nclass Lamp(val name: String)\\n\"))\n            inheritClassPath = true\n            jvmTarget = \"21\"\n            messageOutputStream = OutputStream.nullOutputStream()\n            configureKsp {\n                symbolProcessorProviders += SymbolProcessorProvider { env: SymbolProcessorEnvironment -> Witness(\"first\", env.logger, act) }\n                symbolProcessorProviders += SymbolProcessorProvider { env: SymbolProcessorEnvironment -> Witness(\"second\", env.logger) { _, _ -> } }\n            }\n        }.compile()\n        result.messages.lines().filter { \"wrong class\" in it || \"[ksp]\" in it }.forEach { println(\"  $it\") }\n    }\n}\n",
+     "run": "./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.EndingsDemoKt",
+     "file": "labs/ksp/src/demo/kotlin/workbench/ksp/l05/demo/EndingsDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "EndingsDemoJava.java",
+      "src": "package workbench.ksp.l05.demo;\n\nimport java.util.Map;\nimport java.util.Set;\nimport java.util.TreeMap;\nimport java.util.function.Consumer;\nimport javax.annotation.processing.AbstractProcessor;\nimport javax.annotation.processing.Messager;\nimport javax.annotation.processing.RoundEnvironment;\nimport javax.annotation.processing.SupportedAnnotationTypes;\nimport javax.lang.model.SourceVersion;\nimport javax.lang.model.element.TypeElement;\nimport javax.tools.Diagnostic;\nimport workbench.ksp.l01.demo.JavacInMemory;\n\n// The Java twin of EndingsDemo.kt. javac has no onError() and no finish(): it calls process() one more time, and\n// errorRaised() says if there was an error. After an exception, no call comes.\n//   ./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.EndingsDemoJava\npublic class EndingsDemoJava {\n\n    @SupportedAnnotationTypes(\"*\")\n    static class Witness extends AbstractProcessor {\n        private final Consumer<Messager> act;\n        Witness(Consumer<Messager> act) { this.act = act; }\n\n        @Override public SourceVersion getSupportedSourceVersion() { return SourceVersion.latestSupported(); }\n\n        @Override public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment env) {\n            System.out.println(\"  process: last round=\" + env.processingOver() + \", error before=\" + env.errorRaised());\n            if (!env.processingOver()) act.accept(processingEnv.getMessager());\n            return false;\n        }\n    }\n\n    public static void main(String[] args) {\n        Map<String, Consumer<Messager>> ways = new TreeMap<>();\n        ways.put(\"a message of the kind ERROR\", m -> m.printMessage(Diagnostic.Kind.ERROR, \"wrong class\"));\n        ways.put(\"throw\", m -> { throw new IllegalStateException(\"wrong class\"); });\n        ways.forEach((what, act) -> {\n            System.out.println(\"=== \" + what);\n            JavacInMemory run = new JavacInMemory(\"movemate/Lamp.java\", \"package movemate;\\nrecord Lamp(String name) {}\\n\", new Witness(act));\n            run.messages.forEach(line -> System.out.println(\"  \" + line));\n        });\n    }\n}\n",
+      "run": "./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.EndingsDemoJava",
+      "file": "labs/ksp/src/demo/java/workbench/ksp/l05/demo/EndingsDemoJava.java"
      }
-    ]
+    },
+    "expect": "Only the exception stops the second processor. `logger.exception` ends with `finish`. A message on a class of a library has no file, because there is no source. Step 3 names `MoveMate.kt:9` and `MoveMate.kt:21`."
+   }
+  },
+  {
+   "h": "Wait for a type that does not exist yet",
+   "body": "Ask `validate()` before you read the types. If a type does not exist yet, give the symbol back to KSP.\n\nHere is a class with an unknown type:\n\n```text\n@Builder\nclass Parcel(val label: String, val sticker: Sticker)\n```\n\nAll checks pass: it is a class with a public constructor. Then `toTypeName()` of KotlinPoet gets a type that does not exist, and throws. `SetAsideDemo` shows it first with the old processor:\n\n```text\n=== without validate(): lesson 4's processor: INTERNAL_ERROR\njava.lang.IllegalArgumentException: Error type '<ERROR TYPE: Sticker>' is not resolvable in the current round of processing.\n=== with validate(): the lab's processor: COMPILATION_ERROR\ne: Parcel.kt:6:46 Unresolved reference 'Sticker'.\n```\n\nWhy \"in the current round\"? A different processor can write `Sticker` in this round. Then it exists in the next one. So the correct answer is to wait, and not to fail.\n\n`validate()` looks at all types that a declaration names. If one is missing, it gives `false`. You give such symbols back from `process`, and KSP brings them again in the next round:\n\n```java\nwaiting.removeIf(name -> {\n    boolean ready = processingEnv.getElementUtils().getTypeElement(name).getRecordComponents().stream()\n            .noneMatch(c -> c.asType().getKind() == TypeKind.ERROR);\n    System.out.println(\"round \" + round + \": \" + name + (ready ? \" is ready\" : \" must wait\"));\n    return ready;\n});\n```\n\n```kotlin\nval symbols = resolver.getSymbolsWithAnnotation(Builder::class.qualifiedName!!).toList()\nval (ready, later) = symbols.partition { it.validate(apiFeatures = apiFeatures) }\n// check and write the ready ones\nreturn later\n```\n\n`javac` has no such function. The processor looks for types of the kind `ERROR`, and keeps the names of the classes itself.\n\nHere nobody writes `Sticker`, so the rounds end. Then the Kotlin compiler reports the mistake, on the line of the user. That is the message that he needs.\n\nTwo warnings about `validate()`:\n\n- Write `validate(apiFeatures = apiFeatures)`. The form with no argument is old, and KSP 2.3.14 marks it as deprecated.\n- It looks up many types, and this costs time.\n\nChecks find only what you thought of. Put `@Builder` on an abstract class: all checks pass. The compiler then says `Cannot create an instance of an abstract class.`, and it names the file of the builder. That is one more check for you to write.\n\nNext action: do the lab. There you write the checks and the loop.",
+   "figure": {
+    "title": "A symbol with a missing type waits for the next round",
+    "lead": "The way of one symbol through the processor.",
+    "svg": "<svg viewBox=\"0 0 700 170\" role=\"img\" aria-label=\"A flow with a branch. A symbol goes to validate. If all types exist, it goes to check, and then to the new file. If a type is missing, it waits, and an arrow leads back to validate for the next round.\"><rect class=\"card stone\" x=\"16\" y=\"10\" width=\"140\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"86\" y=\"34\" text-anchor=\"middle\">Symbol</text><text class=\"cap sm\" x=\"86\" y=\"50\" text-anchor=\"middle\">has @Builder</text><rect class=\"card sky\" x=\"192\" y=\"10\" width=\"140\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"262\" y=\"34\" text-anchor=\"middle\">validate()</text><text class=\"cap sm\" x=\"262\" y=\"50\" text-anchor=\"middle\">all types exist?</text><rect class=\"card sky\" x=\"368\" y=\"10\" width=\"140\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"438\" y=\"34\" text-anchor=\"middle\">check()</text><text class=\"cap sm\" x=\"438\" y=\"50\" text-anchor=\"middle\">finds no problem</text><rect class=\"card mint\" x=\"544\" y=\"10\" width=\"140\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"614\" y=\"34\" text-anchor=\"middle\">Builder</text><text class=\"cap sm\" x=\"614\" y=\"50\" text-anchor=\"middle\">a new file</text><line class=\"ln\" x1=\"160\" y1=\"36\" x2=\"187\" y2=\"36\"/><path class=\"ah\" d=\"M187 36L179.0 32.4L179.0 39.6Z\"/><line class=\"ln\" x1=\"336\" y1=\"36\" x2=\"363\" y2=\"36\"/><path class=\"ah\" d=\"M363 36L355.0 32.4L355.0 39.6Z\"/><line class=\"ln\" x1=\"512\" y1=\"36\" x2=\"539\" y2=\"36\"/><path class=\"ah\" d=\"M539 36L531.0 32.4L531.0 39.6Z\"/><text class=\"cap\" x=\"348\" y=\"26\" text-anchor=\"middle\">yes</text><rect class=\"card acc\" x=\"192\" y=\"110\" width=\"140\" height=\"52\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"262\" y=\"134\" text-anchor=\"middle\">Wait</text><text class=\"cap sm on-acc\" x=\"262\" y=\"150\" text-anchor=\"middle\">return it to KSP</text><line class=\"ln\" x1=\"240\" y1=\"66\" x2=\"240\" y2=\"105\"/><path class=\"ah\" d=\"M240 105L243.6 97.0L236.4 97.0Z\"/><line class=\"ln\" x1=\"290\" y1=\"106\" x2=\"290\" y2=\"67\"/><path class=\"ah\" d=\"M290 67L286.4 75.0L293.6 75.0Z\"/><text class=\"cap\" x=\"226\" y=\"90\" text-anchor=\"middle\">no</text><text class=\"cap\" x=\"304\" y=\"90\">next round</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 350\" role=\"img\" aria-label=\"A flow with a branch. A symbol goes to validate. If all types exist, it goes to check, and then to the new file. If a type is missing, it waits, and an arrow leads back to validate for the next round.\"><rect class=\"card stone\" x=\"12\" y=\"8\" width=\"140\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"82\" y=\"32\" text-anchor=\"middle\">Symbol</text><text class=\"cap sm\" x=\"82\" y=\"48\" text-anchor=\"middle\">has @Builder</text><rect class=\"card sky\" x=\"12\" y=\"94\" width=\"140\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"82\" y=\"118\" text-anchor=\"middle\">validate()</text><text class=\"cap sm\" x=\"82\" y=\"134\" text-anchor=\"middle\">all types exist?</text><rect class=\"card sky\" x=\"12\" y=\"204\" width=\"140\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"82\" y=\"228\" text-anchor=\"middle\">check()</text><text class=\"cap sm\" x=\"82\" y=\"244\" text-anchor=\"middle\">finds no problem</text><rect class=\"card mint\" x=\"12\" y=\"290\" width=\"140\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"82\" y=\"314\" text-anchor=\"middle\">Builder</text><text class=\"cap sm\" x=\"82\" y=\"330\" text-anchor=\"middle\">a new file</text><line class=\"ln\" x1=\"82\" y1=\"64\" x2=\"82\" y2=\"89\"/><path class=\"ah\" d=\"M82 89L85.6 81.0L78.4 81.0Z\"/><line class=\"ln\" x1=\"82\" y1=\"150\" x2=\"82\" y2=\"199\"/><path class=\"ah\" d=\"M82 199L85.6 191.0L78.4 191.0Z\"/><line class=\"ln\" x1=\"82\" y1=\"260\" x2=\"82\" y2=\"285\"/><path class=\"ah\" d=\"M82 285L85.6 277.0L78.4 277.0Z\"/><text class=\"cap\" x=\"100\" y=\"178\" text-anchor=\"middle\">yes</text><rect class=\"card acc\" x=\"210\" y=\"94\" width=\"118\" height=\"52\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"269\" y=\"118\" text-anchor=\"middle\">Wait</text><text class=\"cap sm on-acc\" x=\"269\" y=\"134\" text-anchor=\"middle\">give it back</text><line class=\"ln\" x1=\"156\" y1=\"108\" x2=\"205\" y2=\"108\"/><path class=\"ah\" d=\"M205 108L197.0 104.4L197.0 111.6Z\"/><line class=\"ln\" x1=\"206\" y1=\"132\" x2=\"157\" y2=\"132\"/><path class=\"ah\" d=\"M157 132L165.0 135.6L165.0 128.4Z\"/><text class=\"cap\" x=\"181\" y=\"100\" text-anchor=\"middle\">no</text><text class=\"cap\" x=\"200\" y=\"166\" text-anchor=\"middle\">next round</text></svg>",
+    "caption": "If no round brings the type, the symbol never gets a builder. Then the compiler reports the missing type."
+   },
+   "refs": [
+    {
+     "title": "Multiple round processing: deferred symbols",
+     "url": "https://kotlinlang.org/docs/ksp-multi-round.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "A class with an unknown type",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box.",
+     "In the source text, add `class Sticker(val text: String)` after `Parcel`. Run again.",
+     "Replace the class `Parcel` with `abstract class Furniture(val legs: Int)`. Which file does the error name? Undo the changes."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "SetAsideDemo.kt",
+     "src": "package workbench.ksp.l05.demo\n\nimport com.tschuchort.compiletesting.KotlinCompilation\nimport com.tschuchort.compiletesting.SourceFile\nimport com.tschuchort.compiletesting.configureKsp\nimport java.io.File\nimport java.io.OutputStream\nimport workbench.ksp.l05.BuilderProcessorProvider\n\n// Lesson 5, Try it: a class whose label mentions a type that doesn't exist (yet). Without validate(), KotlinPoet\n// throws inside the processor. With validate(), the class is set aside and the compiler reports the user's line.\n//   ./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.SetAsideDemoKt\nfun main() {\n    val parcel = SourceFile.kotlin(\n        \"Parcel.kt\",\n        \"\"\"\n        package movemate\n\n        import workbench.ksp.annotations.Builder\n\n        @Builder\n        class Parcel(val label: String, val sticker: Sticker)\n        \"\"\",\n    )\n    val versions = listOf(\n        \"without validate(): lesson 4's processor\" to provider(::Crashing),\n        \"with validate(): the lab's processor\" to BuilderProcessorProvider(),\n    )\n    for ((i, version) in versions.withIndex()) {\n        val (what, processor) = version\n        val compilation = KotlinCompilation().apply {\n            workingDir = File(\"build/kctfork/demo/l05-set-aside-$i\").apply { deleteRecursively() }\n            sources = listOf(parcel)\n            inheritClassPath = true\n            jvmTarget = \"21\"\n            messageOutputStream = OutputStream.nullOutputStream()\n            configureKsp { symbolProcessorProviders += processor }\n        }\n        val result = compilation.compile()\n        println(\"=== $what: ${result.exitCode}\")\n        result.messages.lines()\n            .filter { it.startsWith(\"java.\") || it.startsWith(\"e: \") }\n            .filterNot { it.startsWith(\"e: Error occurred in KSP\") }\n            .map { it.replace(Regex(\"file://\\\\S*/sources/\"), \"\") }\n            .take(2)\n            .forEach(::println)\n    }\n}\n",
+     "run": "./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.SetAsideDemoKt",
+     "file": "labs/ksp/src/demo/kotlin/workbench/ksp/l05/demo/SetAsideDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "SetAsideDemoJava.java",
+      "src": "package workbench.ksp.l05.demo;\n\nimport java.util.HashSet;\nimport java.util.Set;\nimport javax.annotation.processing.AbstractProcessor;\nimport javax.annotation.processing.RoundEnvironment;\nimport javax.annotation.processing.SupportedAnnotationTypes;\nimport javax.lang.model.SourceVersion;\nimport javax.lang.model.element.TypeElement;\nimport javax.lang.model.type.TypeKind;\nimport javax.lang.model.util.ElementFilter;\nimport workbench.ksp.l01.demo.JavacInMemory;\n\n// The Java twin of SetAsideDemo.kt. javac has no validate() and no list of symbols that wait: the processor looks for\n// types of the kind ERROR itself, and keeps the names of the classes for the next round.\n//   ./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.SetAsideDemoJava\npublic class SetAsideDemoJava {\n\n    static final String PARCEL = \"\"\"\n            package movemate;\n\n            import workbench.ksp.annotations.Builder;\n\n            @Builder\n            record Parcel(String label, Sticker sticker) {}\n            \"\"\";\n\n    @SupportedAnnotationTypes(\"*\")\n    static class Patient extends AbstractProcessor {\n        private final Set<String> waiting = new HashSet<>();\n        private int round = 0;\n\n        @Override public SourceVersion getSupportedSourceVersion() { return SourceVersion.latestSupported(); }\n\n        @Override public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment env) {\n            round++;\n            for (TypeElement type : ElementFilter.typesIn(env.getRootElements()))\n                waiting.add(type.getQualifiedName().toString());\n            waiting.removeIf(name -> {\n                boolean ready = processingEnv.getElementUtils().getTypeElement(name).getRecordComponents().stream()\n                        .noneMatch(c -> c.asType().getKind() == TypeKind.ERROR);\n                System.out.println(\"round \" + round + \": \" + name + (ready ? \" is ready\" : \" must wait\"));\n                return ready;\n            });\n            return false;\n        }\n    }\n\n    public static void main(String[] args) {\n        JavacInMemory run = new JavacInMemory(\"movemate/Parcel.java\", PARCEL, new Patient());\n        System.out.println(\"success: \" + run.success);\n        run.messages.forEach(System.out::println);\n    }\n}\n",
+      "run": "./gradlew :ksp:demo -Pmain=workbench.ksp.l05.demo.SetAsideDemoJava",
+      "file": "labs/ksp/src/demo/java/workbench/ksp/l05/demo/SetAsideDemoJava.java"
+     }
+    },
+    "expect": "After step 2, the two processors end with `OK`. After step 3, the error is in `FurnitureBuilder.kt`, a file that the user did not write."
    }
   }
  ],
+ "analogy": "The helper finds a wardrobe with the note \"pack the parts in order\". A wardrobe has no list of parts. In the first version, he drops his clipboard and goes home. You find the clipboard in the hall, and you do not know which thing was the problem.\n\nIn the second version, he puts a paper on the wardrobe: \"This note is for boxes. Remove it.\" Then he goes to the next room. In the evening, each problem has its paper, and you need one walk.\n\nOne box names a thing that is not here yet. He does not write an error. He puts the box at the door, and looks again after the next delivery.\n\nThe picture breaks in one place. A person can open the box and look. KSP can only wait.",
+ "in_your_world": "Write down the last error that a tool of your team gave to a new colleague. Does it say what is wrong, where, and what to do? Correct the one that brings the most questions.\n\nIn your own processor, search for `!!`, `as` and `first()`. Each one on an answer from the resolver is a place for a check with a message. Then put the annotation on an interface, an object and an abstract class, and read what your users get.",
+ "mistake": "The usual mistake is an exception as the message: `require(cls.classKind == ClassKind.CLASS)`. In an application, that is a good check. In a processor, the user gets an exception with no file, and all other processors stop.\n\nThe second mistake is `logger.exception(e)` in a `catch`. It prints an error, and the build passes with a missing file. Use `logger.error` with the symbol.",
  "compare": {
-  "title": "Checking a symbol and reporting on it: javac's Messager and KSP's KSPLogger",
+  "title": "The check before you read",
   "java": {
-   "title": "BuilderProcessor.java (javac)",
-   "src": "// Closest Java equivalent: a javac annotation processor\nboolean check(Element element) {\n    Messager messager = processingEnv.getMessager();\n    if (element.getKind() != ElementKind.CLASS) {\n        messager.printMessage(Diagnostic.Kind.ERROR,\n                \"@Builder needs a class to build, but \" + element.getSimpleName() + \" is not a class. \"\n                        + \"Put @Builder on a class.\", element);\n        return false;\n    }\n    List<ExecutableElement> constructors = ElementFilter.constructorsIn(element.getEnclosedElements());\n    if (constructors.stream().allMatch(c -> c.getModifiers().contains(Modifier.PRIVATE))) {\n        messager.printMessage(Diagnostic.Kind.ERROR,\n                element.getSimpleName() + \"Builder can't call a private constructor. Make one public.\",\n                constructors.get(0));\n        return false;\n    }\n    return true;\n}"
+   "title": "BuilderProcessor.java",
+   "src": "boolean check(TypeElement type) {\n    Messager messager = processingEnv.getMessager();\n    if (type.getKind() != ElementKind.CLASS) {\n        messager.printMessage(Diagnostic.Kind.ERROR, \"@Builder needs a class to build, but \"\n                + type.getSimpleName() + \" is of the kind \" + type.getKind() + \". Put @Builder on a class.\", type);\n        return false;\n    }\n    for (ExecutableElement constructor : ElementFilter.constructorsIn(type.getEnclosedElements())) {\n        if (!constructor.getModifiers().contains(Modifier.PRIVATE)) return true;\n    }\n    messager.printMessage(Diagnostic.Kind.ERROR, \"All constructors of \" + type.getSimpleName()\n            + \" are private. Make one of them public, or remove @Builder.\", type);\n    return false;\n}"
   },
   "kotlin": {
-   "title": "BuilderProcessor.kt (KSP)",
-   "src": "fun check(symbol: KSAnnotated): Boolean {\n    if (symbol !is KSClassDeclaration || symbol.classKind != ClassKind.CLASS) {\n        logger.error(\"@Builder needs a class to build, but ${describe(symbol)}. \" +\n            \"Put @Builder on a class with a primary constructor.\", symbol)\n        return false\n    }\n    val name = symbol.simpleName.asString()\n    val builder = builderName(symbol).simpleName\n    val constructor = symbol.primaryConstructor\n    if (constructor == null) {\n        logger.error(\"$name has no primary constructor, so $builder doesn't know what to pass. \" +\n            \"Declare the properties in one: class $name(val label: String).\", symbol)\n        return false\n    }\n    if (constructor.isPrivate()) {\n        logger.error(\"$builder can't call $name's constructor, because it is private. \" +\n            \"Make it internal or public, or remove @Builder.\", constructor)\n        return false\n    }\n    for (param in constructor.parameters.filter { it.hasDefault }) {\n        logger.warn(\"$builder can't see the default value of ${nameOf(param)}, so build() will require it. \" +\n            \"Set it on the builder.\", param)\n    }\n    return true\n}"
+   "title": "BuilderProcessor.kt",
+   "src": "fun check(symbol: KSAnnotated): Boolean {\n    if (symbol !is KSClassDeclaration || symbol.classKind != ClassKind.CLASS) {\n        logger.error(\n            \"@Builder needs a class to build, but ${describe(symbol)}. Put @Builder on a class with a primary constructor.\",\n            symbol,\n        )\n        return false\n    }\n    val name = symbol.simpleName.asString()\n    val builder = builderName(symbol).simpleName\n    val constructor = symbol.primaryConstructor\n    if (constructor == null) {\n        logger.error(\n            \"$name has no primary constructor, so $builder doesn't know what to pass. \" +\n                \"Declare the properties in one: class $name(val label: String).\",\n            symbol,\n        )\n        return false\n    }\n    if (constructor.isPrivate()) {\n        logger.error(\n            \"$builder can't call $name's constructor, because it is private. Make it internal or public, or remove @Builder.\",\n            constructor,\n        )\n        return false\n    }\n    for (param in constructor.parameters.filter { it.hasDefault }) {\n        logger.warn(\n            \"$builder can't see the default value of ${nameOf(param)}, so build() will require it. Set it on the builder.\",\n            param,\n        )\n    }\n    return true\n}"
   },
-  "note": "Both report on an element, both land on the declaration's line, and both let the round finish after an error. The differences are in the details. javac prints `Wardrobe.java:4: error: ...` followed by the source line and a caret under the declaration; KSP prints the absolute path and the line, with no column and no source line. Java has no primary constructor, so the Java check looks through every constructor, where Kotlin asks for exactly one. And Kotlin's default values give the KSP version a warning with no Java twin: a Java constructor parameter can't have a default at all."
+  "note": "The two have the same form: one `if` for each problem, a message with the place, and `return false`.\n\nA Java class always has a constructor: if you write none, the compiler adds one. A Kotlin class can have no primary constructor, so the Kotlin check has one more case.\n\nThe last message in Kotlin is a warning, so the function gives `true`. Java has no default values for parameters, and needs no such case."
  },
  "worked": {
-  "title": "Turn an unhelpful message into a good one, and pin it with a test",
+  "title": "Make a bad message good",
   "steps": [
    {
-    "say": "A teammate's processor reports a private constructor like this. Read it as a user who has never seen the processor's code, and list what's missing.",
-    "code": "// before: true, but no class, no line, no next step\nif (constructor.isPrivate()) {\n    logger.error(\"constructor is private\")\n    return false\n}",
+    "say": "A colleague wrote this check. The sentence is true. Read it as a user: which class, and what must he do?",
+    "code": "if (constructor.isPrivate()) {\n    logger.error(\"constructor is private\")\n    return false\n}",
     "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// before: true, but no class, no line, no next step\nif (constructor.getModifiers().contains(Modifier.PRIVATE)) {\n    messager.printMessage(Diagnostic.Kind.ERROR, \"constructor is private\");\n    return false;\n}"
+    "alt_code": "if (constructor.getModifiers().contains(Modifier.PRIVATE)) {\n    messager.printMessage(Diagnostic.Kind.ERROR, \"constructor is private\");\n    return false;\n}",
+    "alt_lang": "java"
    },
    {
-    "say": "Ask the three questions. Where? Pass the constructor as the symbol, so KSP adds the file and line. What? Name the builder and the class. How to fix it? Give the user a choice of next steps.",
-    "code": "if (constructor.isPrivate()) {\n    logger.error(\n        \"$builder can't call $name's constructor, because it is private. \" +\n            \"Make it internal or public, or remove @Builder.\",\n        constructor,                       // where: Crate.kt:11\n    )\n    return false\n}",
+    "say": "Add the place first. The constructor is the thing that is wrong, so give the constructor and not the class.",
+    "code": "logger.error(\"constructor is private\", constructor)",
     "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "if (constructor.getModifiers().contains(Modifier.PRIVATE)) {\n    messager.printMessage(Diagnostic.Kind.ERROR,\n            builder + \" can't call \" + name + \"'s constructor, because it is private. \"\n                    + \"Make it public, or remove @Builder.\",\n            constructor);                  // where: the constructor's line\n    return false;\n}"
+    "alt_code": "messager.printMessage(Diagnostic.Kind.ERROR, \"constructor is private\", constructor);",
+    "alt_lang": "java"
    },
    {
-    "say": "Now pin it with a test, so the message never drifts back. The test compiles a small source in memory and checks the end of the path, the line and the text. The Java twin uses Google's compile-testing library, which has the same three checks built in.",
-    "code": "val safe = SourceFile.kotlin(\"Crate.kt\", \"\"\"\n    package movemate\n\n    import workbench.ksp.annotations.Builder\n\n    @Builder\n    class Crate {\n        constructor(label: String)\n    }\n\n    @Builder\n    class Safe private constructor(val code: String)\n    \"\"\")\nval run = compileWithKsp(safe, processors = listOf(BuilderProcessorProvider()))\nassertThat(run.messages).containsPattern(\n    \"\"\"e: \\[ksp] \\S*/Crate\\.kt:11: SafeBuilder can't call Safe's constructor, because it is private\\.\"\"\")",
+    "say": "Then say what is wrong with names, and what to do. Give the user a choice if there are two ways.",
+    "code": "logger.error(\n    \"$builder can't call $name's constructor, because it is private. Make it internal or public, or remove @Builder.\",\n    constructor,\n)",
     "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "JavaFileObject safe = JavaFileObjects.forSourceString(\"movemate.Safe\", \"\"\"\n    package movemate;\n    import workbench.ksp.annotations.Builder;\n    @Builder\n    public class Safe {\n        private Safe(String code) {}\n    }\n    \"\"\");\nCompilation compilation = javac().withProcessors(new BuilderProcessor()).compile(safe);\nassertThat(compilation).failed();\nassertThat(compilation).hadErrorContaining(\"can't call a private constructor\").inFile(safe).onLine(5);"
+    "alt_code": "messager.printMessage(Diagnostic.Kind.ERROR,\n        builder + \" cannot call the constructor of \" + name + \", because it is private. \"\n                + \"Make it public, or remove @Builder.\",\n        constructor);",
+    "alt_lang": "java"
    },
    {
-    "say": "Run it and watch it pass. Then change `:11:` to `:10:`, the line of `@Builder`, and watch it fail: KSP reports the declaration's line, not the annotation's. Put it back. The lab's tests check every message this way, which is how you'll know your `check` says exactly what it should.",
-    "code": "",
-    "lang": ""
+    "say": "Keep the message with a test. This line is from the tests of the lab. It checks the file, the line and the text. With `:10:`, the line of `@Builder`, it fails.",
+    "code": "assertThat(run.messages).containsPattern(\n    \"\"\"e: \\[ksp] \\S*/Crate\\.kt:11: SafeBuilder can't call Safe's constructor, because it is private\\.\"\"\")",
+    "lang": "kotlin",
+    "alt_code": "assertThat(run.messages).contains(\n        \"ERROR Safe.java:7: SafeBuilder cannot call the constructor of Safe, because it is private. \"\n                + \"Make it public, or remove @Builder.\");",
+    "alt_lang": "java"
    }
   ]
  },
  "lab": {
-  "title": "Checks and messages for the @Builder processor",
-  "minutes": 14,
+  "title": "Checks for the builder processor",
+  "minutes": 20,
   "files": [
    "labs/ksp/src/main/kotlin/workbench/ksp/l05/BuilderProcessor.kt",
    "labs/ksp/src/test/kotlin/workbench/ksp/l05/BuilderChecksTest.kt",
@@ -165,189 +256,173 @@
   ],
   "run": "./gradlew :ksp:test --tests 'workbench.ksp.l05.*'",
   "steps": [
-   "Open `BuilderProcessor.kt` in `labs/ksp/src/main/kotlin/workbench/ksp/l05/`. Lesson 4's processor is copied there as given code (`describe`, `builderFile` and the specs below it). Run the tests: all five fail, and the messages include `l05 not done yet: processBuilders: ...`.",
-   "Find: in `processBuilders`, ask the Resolver, the clipboard KSP passes to `process`, for the `@Builder` symbols, as in lesson 4. Split them with `partition { it.validate(apiFeatures = apiFeatures) }`; the ones that aren't valid are what `processBuilders` returns.",
-   "Check: write `check(symbol)`. Its KDoc lists the four rules in order and the exact message for each. Report each error on the exact symbol (the class, or the constructor when it is private) and each default-value warning on its parameter, and return `false` only for errors.",
-   "Read and Write: for each valid symbol that passes `check`, call `builderFile(symbol as KSClassDeclaration).writeTo(codeGenerator, aggregating = false)`. After a failed check, `continue`: don't `return`.",
-   "Prove: run the tests until all five pass. Then add a `@Builder interface Wardrobe` to `labs/ksp/app/src/l05/kotlin/workbench/ksp/app/l05/`, run `./gradlew :ksp:app:kspL05Kotlin -Pmine=l05`, read your own message with its full path, and delete the file again.",
-   "From memory: do the drill below without looking at your code."
+   "Run the tests from the `labs` folder. All five fail. Your work is `processBuilders` and `check` in `BuilderProcessor.kt`.",
+   "Write `processBuilders`. Divide the symbols with `partition` and `validate(apiFeatures = apiFeatures)`. Check and write the first list, and give the second one back.",
+   "Write the three errors of `check`. The comment before the function has the exact messages. Put the message about a private constructor on the constructor.",
+   "Add the warning for each parameter with a default, and give `true`. Run the tests: all five pass.",
+   "Put a `@Builder interface Wardrobe` into `labs/ksp/app/src/l05`, and run `./gradlew :ksp:app:kspL05Kotlin -Pmine=l05`. Read your message, and delete the file."
   ],
   "hints": [
-   "The class check is `symbol !is KSClassDeclaration || symbol.classKind != ClassKind.CLASS`. `describe(symbol)` gives the middle of the message: `Wardrobe is an interface`.",
-   "`symbol.primaryConstructor` is `null` both for an interface and for a class with only secondary constructors; by the time you test it, the first check has already ruled out interfaces.",
-   "`isPrivate()` is an extension from `com.google.devtools.ksp`, already imported. Report the private case on `constructor`, not on the class: the test expects `Crate.kt:11`, the line where `Safe` and its constructor are declared.",
-   "If the test for every problem finds fewer than five errors, look for a `return` inside your loop: one bad class is ending the round's work for the others."
+   "The first check: `symbol !is KSClassDeclaration || symbol.classKind != ClassKind.CLASS`. `describe(symbol)` gives the words `Wardrobe is an interface`.",
+   "`primaryConstructor` is `null` for an interface too. So check the type of the class first.",
+   "Do you get fewer than five errors in the third test? Look for a `return` in the loop."
   ],
-  "done_when": "All five tests in `BuilderChecksTest` pass, and the real build prints your error for `Wardrobe` with its full path and line."
+  "done_when": "All five tests in `BuilderChecksTest` pass, and the real build prints your message with the path and the line."
  },
  "drill": {
-  "title": "Two checks, from memory",
-  "minutes": 5,
-  "prompt": "Close this page. Write `check(symbol: KSAnnotated): Boolean` with two rules: the symbol must be a class (`ClassKind.CLASS`), and its primary constructor must not be private. Each error says what is wrong and how to fix it, on the right symbol. Then write the javac version with `Messager`. Where does each message point?",
+  "title": "Two checks from memory",
+  "minutes": 6,
+  "prompt": "Close this page. Write `check(symbol: KSAnnotated): Boolean` with two rules: the symbol is a class, and its primary constructor is not private. Each message says what is wrong and what to do, and it is on the correct symbol. Then write the check for `javac`. Say which line each message gives.",
   "answer": {
    "lang": "kotlin",
-   "src": "fun check(symbol: KSAnnotated): Boolean {\n    if (symbol !is KSClassDeclaration || symbol.classKind != ClassKind.CLASS) {\n        logger.error(\"@Builder needs a class to build, but ${describe(symbol)}. \" +\n            \"Put @Builder on a class with a primary constructor.\", symbol)      // the declaration's line\n        return false\n    }\n    val constructor = symbol.primaryConstructor ?: return true      // a missing constructor is another rule\n    if (constructor.isPrivate()) {\n        logger.error(\"${symbol.simpleName.asString()}Builder can't call the constructor, because it is private. \" +\n            \"Make it internal or public.\", constructor)                       // the constructor's line\n        return false\n    }\n    return true\n}",
+   "src": "fun check(symbol: KSAnnotated): Boolean {\n    if (symbol !is KSClassDeclaration || symbol.classKind != ClassKind.CLASS) {\n        logger.error(\"@Builder needs a class, but ${describe(symbol)}. Put @Builder on a class.\", symbol)\n        return false                                   // the line of the declaration\n    }\n    val constructor = symbol.primaryConstructor ?: return true     // one more rule, for later\n    if (constructor.isPrivate()) {\n        logger.error(\"The constructor of ${symbol.simpleName.asString()} is private. Make it internal or public.\", constructor)\n        return false                                   // the line of the constructor\n    }\n    return true\n}",
    "alt": {
     "lang": "java",
-    "title": "Messager",
-    "src": "boolean check(Element element) {\n    Messager messager = processingEnv.getMessager();\n    if (element.getKind() != ElementKind.CLASS) {\n        messager.printMessage(Diagnostic.Kind.ERROR,\n                \"@Builder needs a class to build, but \" + element.getSimpleName() + \" is not a class.\",\n                element);                                                     // the declaration's line\n        return false;\n    }\n    for (ExecutableElement c : ElementFilter.constructorsIn(element.getEnclosedElements())) {\n        if (c.getModifiers().contains(Modifier.PRIVATE)) {\n            messager.printMessage(Diagnostic.Kind.ERROR,\n                    \"The builder can't call a private constructor. Make it public.\", c);   // the constructor's line\n            return false;\n        }\n    }\n    return true;\n}"
+    "src": "boolean check(TypeElement type) {\n    Messager messager = processingEnv.getMessager();\n    if (type.getKind() != ElementKind.CLASS) {\n        messager.printMessage(Diagnostic.Kind.ERROR, \"@Builder needs a class. Put @Builder on a class.\", type);\n        return false;                                  // the line of the declaration\n    }\n    for (ExecutableElement c : ElementFilter.constructorsIn(type.getEnclosedElements())) {\n        if (c.getModifiers().contains(Modifier.PRIVATE)) {\n            messager.printMessage(Diagnostic.Kind.ERROR, \"This constructor is private. Make it public.\", c);\n            return false;                              // the line of the constructor\n        }\n    }\n    return true;\n}"
    }
   }
  },
  "recap": [
-  "A thrown exception stops KSP at once and points into the processor, not at the user's code: `NullPointerException (no error message)`, no file, no line, and in KSP 2.3.14 no `onError()`.",
-  "`logger.error(message, symbol)` prints `e: [ksp] <absolute path>:<line>: message`, on the declaration's line, not the annotation's. Without a symbol there is no where.",
-  "`logger.error` doesn't stop the round: check every symbol, report each problem, write what you can, and the build fails once with `PROCESSING_ERROR`. Use `logger.warn` for what works but surprises; `logger.exception` doesn't fail the build.",
-  "A good message says what is wrong and how to fix it, in the user's words; the symbol says where.",
-  "`validate(apiFeatures = apiFeatures)` finds symbols whose types can't be resolved yet; return them from `process()` instead of handing an error type to KotlinPoet.",
-  "The limit: checks catch only what you thought of. An abstract class passes every check here, and the compiler then rejects the generated builder in a file the user never wrote."
+  "An exception in a processor shows no file of the user, and stops all other processors.",
+  "A good message says what is wrong and what to do. The symbol gives the file and the line.",
+  "Use `continue` after an error. Then one build reports all problems.",
+  "`logger.error` makes the build fail. `logger.warn` and also `logger.exception` do not.",
+  "Use a warning when the new code works, but not as the user thinks.",
+  "`validate()` finds symbols with a missing type. Give them back from `process`, and KSP brings them again."
  ],
- "closing": "We started with a helper who dropped the clipboard at the first interface, and a build that said only `NullPointerException`. Now every bad box gets its own note, `Wardrobe.kt:6: ...`, all in one pass. A box with an unknown word on its label waits instead of crashing the move.\n\nIn a processor of your own, search for `!!` and for `as` casts on anything you got from the Resolver. Each one is a place where a check belongs, before the read.\n\nNext, we'll give deferral a real job: a processor whose output carries its own sticky note, and a class that can't be read until a later pass. What happens to a symbol that stays set aside forever?",
  "quiz": [
   {
-   "q": "In a source file, line 5 is `@Builder` and line 6 is `interface Wardrobe`. The processor calls `logger.error(message, symbol)` with Wardrobe's symbol. Which location does KSP print?",
+   "q": "A build has two processors. The first one calls `error(\"wrong class\")` from Kotlin in `process`. What does the second one do?",
    "options": [
-    "`Wardrobe.kt:5`, the annotation's line",
-    "`Wardrobe.kt:6`, the declaration's line",
-    "`Wardrobe.kt:5:1`, with a column",
-    "No location: interfaces have none"
-   ],
-   "answer": 1,
-   "why": "A symbol's location is its declaration's line, so the error lands on `interface Wardrobe`. KSP prints a path and a line but never a column. The first option is the common guess, and the reason tests written for the annotation's line fail."
-  },
-  {
-   "q": "A processor throws `IllegalStateException` for the first bad class it meets. A second processor runs after it in the same build. What happens?",
-   "options": [
-    "Both processors finish the round, then the build fails",
-    "The second processor runs, then `onError()` is called on both",
-    "KSP stops at once: the second processor never runs, and in 2.3.14 no `onError()` is called",
-    "KSP turns the exception into a warning and goes on"
-   ],
-   "answer": 2,
-   "why": "A thrown exception escapes KSP's round loop, so processing ends on the spot: later processors in that round don't run, and KSP 2.3.14 skips `onError()`, although its docs say it is called after an exception too. Gradle fails with the exception's message. `logger.error` is what lets the round finish, which is the first two options."
-  },
-  {
-   "q": "A processor catches an exception and reports it with `logger.exception(e)`. What does the build do in KSP 2.3.14?",
-   "options": [
-    "It prints `e: [ksp]` and the exception's text, and the build passes",
-    "It fails with `PROCESSING_ERROR`, like `logger.error`",
-    "It hides the message unless Gradle runs with `--info`",
-    "It rethrows the exception and fails with its stack trace"
-   ],
-   "answer": 0,
-   "why": "`logger.exception` only prints. It doesn't mark the run as failed, so `finish()` runs and the build passes. The `e:` prefix makes it look like an error, which is the trap. If the problem should fail the build, call `logger.error(message, symbol)`."
-  },
-  {
-   "q": "`@Builder class Parcel(val label: String, val sticker: Sticker)`, and no `Sticker` exists anywhere. The processor sets invalid symbols aside with `validate()`. What does the user see?",
-   "options": [
-    "`IllegalArgumentException: Error type '<ERROR TYPE: Sticker>' ...` from inside the processor",
-    "Nothing: the build passes and `ParcelBuilder` is generated",
-    "A KSP error that says `Parcel` is invalid",
-    "No KSP message; the compiler reports `Unresolved reference 'Sticker'` on `Parcel`'s line"
+    "It runs, and then KSP calls its `onError()`",
+    "It does not run, and KSP calls its `onError()`",
+    "It runs, and the build passes",
+    "It does not run, and KSP calls nothing more"
    ],
    "answer": 3,
-   "why": "`validate()` returns false, so `Parcel` is returned from `process()` and never reaches KotlinPoet. No new file appears, so processing ends after that round, and the compiler then reports the unknown type in the user's own source. The first option is what happens without `validate()`. Lesson 6 looks at what KSP itself says about a symbol that is still set aside at the end."
+   "why": "The function `error` of Kotlin throws an exception. `EndingsDemo` shows no line for the second processor after that. `logger.error` is the other case: the two processors complete the round."
   },
   {
-   "q": "From lesson 4: `PlantBuilder` requires `waterEveryDays` although `Plant` declares `waterEveryDays: Int = 7`. Why can't the processor use the default?",
+   "q": "`@Builder` is on line 8 and `object Settings` on line 9. A test looks for `Wardrobe.kt:8`. What occurs?",
    "options": [
-    "KotlinPoet can't write default values",
-    "KSP reads declarations, not expressions: it shows that a default exists, never its value",
-    "Defaults exist only while the program runs, so no build tool can see them",
-    "The builder could, but only with a `@Default` annotation"
+    "The test passes",
+    "The test fails: the message has line 9",
+    "The test fails: the message has no line",
+    "The test fails: KSP gives the line of the import"
    ],
    "answer": 1,
-   "why": "A default value is an expression, and KSP doesn't model expressions: `hasDefault` is all a processor learns. KotlinPoet could print a default if the processor knew one. The compiler does see the expression; KSP's model leaves it out on purpose. That is why lesson 5 reports the default as a warning on the parameter's line.",
+   "why": "The place of a symbol is its declaration. This is the output of `ErrorLadderDemo`: `Wardrobe.kt:9`."
+  },
+  {
+   "q": "A processor catches an exception and calls `logger.exception(e)`. The new file is missing. What does the user see in the KSP task?",
+   "options": [
+    "A line with `e:`, and `BUILD SUCCESSFUL`",
+    "`BUILD FAILED`, with the file",
+    "Nothing",
+    "A warning"
+   ],
+   "answer": 0,
+   "why": "In KSP 2.3.14, `logger.exception` only prints. The error comes later, when the compiler looks for the missing class. `logger.error` makes the task fail."
+  },
+  {
+   "q": "A class names a type that a different processor writes in this round. `validate()` gives `false`. What must the processor do?",
+   "options": [
+    "Report an error on the class",
+    "Write the file with the type as a text",
+    "Give the symbol back from `process`",
+    "Call `resolve()` again in the same round"
+   ],
+   "answer": 2,
+   "why": "In the next round, the type exists, and KSP brings the symbol again. An error makes the build fail although all is correct."
+  },
+  {
+   "q": "The new builder has `private var boxes: Crate? = null`, and the import of `Crate` is missing. How did the processor write the type?",
+   "options": [
+    "With `%T`",
+    "As a text in the format string",
+    "With `toTypeName()`",
+    "With `addParameter`"
+   ],
+   "answer": 1,
+   "why": "KotlinPoet adds an import only for a type that it knows as a type. In a text, it sees no type.",
    "from": "ksp-04"
   }
  ],
  "flashcards": [
   {
-   "front": "What does a processor that throws an exception do to a KSP build?",
-   "back": "Processing stops at once; later processors don't run, `onError()` is skipped (KSP 2.3.14), and Gradle fails with the exception's message, with no file or line."
+   "front": "What does a user see if a processor throws?",
+   "back": "The exception, with no file and no line of his code."
   },
   {
-   "front": "What does `logger.error(\"...\", symbol)` print in a Gradle build?",
-   "back": "`e: [ksp] <absolute path>:<line>: ...`: an absolute path and the declaration's line, with no column."
+   "front": "Which three facts does a good error have?",
+   "back": "What is wrong, where it is, and what to do. The symbol gives the place."
   },
   {
-   "front": "Does `logger.error` stop the round?",
-   "back": "No. The round finishes and files are still written; then no new round starts, `onError()` runs instead of `finish()`, and the build fails with `PROCESSING_ERROR`."
+   "front": "What does `logger.error` do to the round?",
+   "back": "Nothing: the round continues. KSP then calls `onError()`, and the task fails."
   },
   {
-   "front": "Error or warning for \"this works, but the builder can't use the default\"?",
-   "back": "A warning (`logger.warn` on the parameter): the output is correct, just surprising. Errors are for output that would be wrong or missing."
+   "front": "What does `logger.exception` do to the build?",
+   "back": "It prints a line with `e:`, and the build passes."
   },
   {
-   "front": "What makes `validate()` return false?",
-   "back": "A type somewhere in the declaration (supertypes, property types, parameter types) that can't be resolved yet, an error type."
+   "front": "When is a warning correct?",
+   "back": "When the new code works, but not as the user thinks."
   },
   {
-   "front": "How do you call `validate()` without a deprecation warning in KSP 2.3.14?",
-   "back": "`symbol.validate(apiFeatures = apiFeatures)`, passing the processor's own `apiFeatures`. Plain `validate()` is deprecated since 2.3.12."
+   "front": "What does `validate()` check?",
+   "back": "That all types that a declaration names exist."
   },
   {
-   "front": "What does `logger.exception(e)` do to the build in KSP 2.3.14?",
-   "back": "Nothing: it prints `e: [ksp]` and the exception's text, and the build passes."
+   "front": "What do you do with a symbol that is not valid?",
+   "back": "Give it back from `process`. KSP brings it again in the next round."
   }
  ],
  "terms": [
   {
-   "term": "Symbol",
-   "plain": "KSP's object for one declaration in your code: a class, a property, a function or a parameter."
-  },
-  {
    "term": "Stack trace",
-   "plain": "The list of method calls that were running when an exception was thrown, newest first."
+   "plain": "The list of the functions that ran when an exception came."
   },
   {
-   "term": "KSPLogger",
-   "plain": "The processor's way to report: `error`, `warn`, `info` and `logging`, each optionally on a symbol."
+   "term": "`KSPLogger`",
+   "plain": "The object that prints the messages of a processor."
   },
   {
-   "term": "Location",
-   "plain": "Where a symbol is declared: a file and the declaration's line, which KSP prints before a message."
+   "term": "`Messager`",
+   "plain": "The same object for processors in `javac`."
+  },
+  {
+   "term": "Validate",
+   "plain": "To check that all types that a symbol names exist."
   },
   {
    "term": "Error type",
-   "plain": "A type the compiler can't resolve, such as a typo or a type another processor hasn't written yet."
+   "plain": "What KSP gives for a type that it cannot find."
   },
   {
-   "term": "validate()",
-   "plain": "KSP's check that every type a declaration mentions can be resolved; false means the symbol isn't ready."
-  },
-  {
-   "term": "Deferral",
-   "plain": "Returning a symbol from `process()` so that KSP offers it again in the next round."
-  },
-  {
-   "term": "onError()",
-   "plain": "The method KSP calls on every processor after a round in which `logger.error` was used, instead of `finish()`."
+   "term": "Deferred symbol",
+   "plain": "A symbol that a processor gives back, so that it comes again in the next round."
   }
  ],
  "explain_back": {
-  "prompt": "A teammate's processor fails the build with `java.lang.NullPointerException (no error message)` whenever someone puts its annotation on the wrong kind of class. Explain why that output can't help the user, and walk through how you'd change the processor.",
-  "answer": "The processor read something it never checked, such as a primary constructor that an interface doesn't have, and the `!!` threw. A thrown exception stops KSP at once, and the only clue is a stack trace that points into the processor's own code, never at the user's file. So the user can't tell which class is wrong, or why. First I'd check before reading: is it a class, does it have a primary constructor, is that constructor callable? For each failed check I'd call `logger.error(message, symbol)` with the symbol, so KSP prints the file and the declaration's line. The message would say what is wrong and how to fix it, in the user's words. I'd `continue` instead of returning, so one build reports every bad class, and use `logger.warn` for things that work but surprise. Types that can't be resolved yet I'd catch with `validate(apiFeatures = apiFeatures)` and return from `process()`. Then a test would pin each message: the end of the path, the line, and the text."
+  "prompt": "A colleague says: \"If the code of the user is wrong, I throw an exception. The build must fail.\" Explain what is better, and why. Use an interface with `@Builder`.",
+  "answer": "The build must fail, but the user must also know why. An exception points to a line in my processor, and the user does not know that code. It also stops all other processors, so he does not see their messages. I check the symbol first. If it is an interface, I call logger.error with a sentence and with the symbol. KSP then prints the file and the line of the interface. My sentence says that the builder needs a class, and what to change. Then I continue with the next class, so that one build shows all problems."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "When a run fails, KSP 2.3.13 and later also print follow-on errors from a quick type check of the round's new files, for example `e: [ksp] Greeter.kt:11: Unresolved reference 'helloFromGreeter'.` from the lab's smoke example, with a file name only and no folder. They are not your bug: code that uses a generated declaration was checked before the declaration existed. Fix the first error with a full path, and the follow-ons disappear.\n\nThe log levels map to Gradle's own. At the default level you see `warn` and `error`; `--info` adds `info`, and `--debug` adds `logging`. With `-q`, warnings disappear completely, so a processor that warns about something important should consider an error, or the `ksp { allWarningsAsErrors = true }` switch for teams that want warnings to stop the build.\n\nWhen a processor looks at things outside its own source set, the location can be missing. A class that comes from a compiled library has no file, so its location is `NonExistLocation` and its `containingFile` is `null`. A message logged on such a symbol has no path in front, and code that writes `containingFile!!` on a library class crashes. Check `symbol.origin` (`KOTLIN` and `JAVA` mean source code) before you rely on a file.\n\nOn the Java side, javac's `Messager` can also report on an annotation or one of its values, with the overloads `printMessage(kind, message, element, annotationMirror)` and `printMessage(kind, message, element, annotationMirror, annotationValue)`. Its Javadoc warns that such location hints \"may be unavailable or only approximate\"."
+  "minutes": 3,
+  "body": "Three facts for your own processor:\n\n- A class from a library has no source file. `EndingsDemo` puts a message on `kotlin.collections.ArrayDeque`, and KSP prints it with no path. `containingFile` is `null` for such a class, so do not write `containingFile!!` for it.\n- What if a symbol waits, and its type never comes? The documentation says that KSP reports an error for each processor with such symbols. KSP 2.3.14 did not: with a missing type in the real build, the KSP task passed. The compiler reported the type later.\n- `Messager` can also put a message on an annotation, or on one value in it:\n\n```java\nmessager.printMessage(Diagnostic.Kind.ERROR, \"The room has no name\", element, annotationMirror);\n```\n\n```kotlin\nlogger.error(\"The room has no name\", annotation)      // a KSAnnotation is also a place\n```\n\nThe Java page says that such places can be missing or only near the correct one. With `javac` 25, the message had the line of the annotation."
  },
  "sources": [
   {
-   "title": "Multiple round processing: errors, onError and deferral (KSP docs)",
+   "title": "Multiple round processing (Kotlin documentation)",
    "url": "https://kotlinlang.org/docs/ksp-multi-round.html"
   },
   {
-   "title": "Java annotation processing to KSP reference (Kotlin docs)",
-   "url": "https://kotlinlang.org/docs/ksp-reference.html"
-  },
-  {
-   "title": "Messager (Java SE 25 API)",
+   "title": "Messager (Java SE 25)",
    "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Messager.html"
   },
   {
-   "title": "KotlinPoet: KSP interop, including error types (KotlinPoet docs)",
+   "title": "KotlinPoet: use with KSP",
    "url": "https://square.github.io/kotlinpoet/interop-ksp/"
   }
  ]
