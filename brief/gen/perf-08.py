@@ -1,453 +1,519 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/performance/src"
-K = "kotlin/workbench/performance/l08"
-J = "java/workbench/performance/l08"
+"""Lesson perf-08, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/perf-08.py
+
+Each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5, Kotlin 2.4.21; the two kinds of dump also with OpenJDK 21.0.13). The runs, the sources and the
+choice of each figure are in brief/retrofit/perf-08.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, sequence, tw
+
+UNIT = "l08"
+SRC = "labs/performance/src"
+P = f"java/workbench/performance/{UNIT}"
+K = f"kotlin/workbench/performance/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-DEMO = "./gradlew :performance:demo -Pmain=workbench.performance.l08."
+run = lambda cls, args="": f"./gradlew -q :performance:demo -Pmain=workbench.performance.{UNIT}.{cls}{' -Pargs=' + args if args else ''} --offline"
+def demo(name, args=""):
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name, args), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt", args), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last): return cut(f"demo/{P}/{name}.java", first, last)
+def kt(name, first, last): return cut(f"demo/{K}/{name}.kt", first, last)
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 6 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
 
+JCMD = "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html"
+JEP = "https://openjdk.org/jeps/444"
+HOT = "https://docs.oracle.com/en/java/javase/25/docs/api/jdk.management/com/sun/management/HotSpotDiagnosticMXBean.html"
+MX = "https://docs.oracle.com/en/java/javase/25/docs/api/java.management/java/lang/management/ThreadMXBean.html"
+NID = "https://github.com/openjdk/jdk/commit/a9e201016de119af4b0fd3ebb43768896fb9e5c5"
+B = "performance/build/"
 
-def demo(kt, java, args=""):
-    a = f" -Pargs={args}" if args else ""
-    return {"lang": "kotlin", "title": f"{kt}.kt", "src": read(f"{lab}/demo/{K}/{kt}.kt"),
-            "run": DEMO + kt + "Kt" + a, "file": f"{lab}/demo/{K}/{kt}.kt",
-            "alt": {"lang": "java", "title": f"{java}.java", "src": read(f"{lab}/demo/{J}/{java}.java"),
-                    "run": DEMO + java + a, "file": f"{lab}/demo/{J}/{java}.java"}}
+# ------------------------------------------------------------------ part 1
+S0 = """Take a thread dump before you restart a service that hangs. A restart throws away what you need to know.
 
+A thread dump is a text with all threads of the JVM at one moment. You get it with `jcmd`, a tool of the JDK. `<pid>` is the number of the process:
 
-def worker(i, y):
-    return (f'<rect class="box-bad" x="20" y="{y}" width="160" height="46" rx="8"/>'
-            f'<text class="t" x="100" y="{y + 20}" text-anchor="middle">report-worker-{i}</text>'
-            f'<text class="t-s t-bad" x="100" y="{y + 37}" text-anchor="middle">BLOCKED</text>'
-            f'<line class="ln-bad" x1="180" y1="{y + 23}" x2="278" y2="135" marker-end="url(#arr)"/>\n')
+```bash
+jcmd <pid> Thread.print -l > dump-1.txt
+```
 
+`FrozenServiceJava` is a report service with five problems at once. `TakeDumps` starts it, and runs `jcmd` for you. This is one thread from its first dump, shortened:
 
-FIG = ('<svg viewBox="0 0 680 270" role="img" aria-label="Four report-worker threads are BLOCKED waiting to lock the '
-       'catalog lock. The lock is held by catalog-refresh, which is RUNNABLE with flat CPU, inside a socket read to a '
-       'document store that never answers.">\n'
-       '<text class="t-s t-bad" x="230" y="14" text-anchor="middle">waiting to lock</text>\n'
-       + worker(1, 20) + worker(2, 78) + worker(3, 136) + worker(4, 194)
-       + '<rect class="box-b" x="280" y="105" width="140" height="60" rx="8"/>'
-         '<text class="t" x="350" y="130" text-anchor="middle">catalog lock</text>'
-         '<text class="t-s t-code" x="350" y="150" text-anchor="middle">0x…35c08070</text>\n'
-         '<line class="ln" x1="420" y1="135" x2="488" y2="135" marker-end="url(#arr)"/>'
-         '<text class="t-s" x="455" y="126" text-anchor="middle">held by</text>\n'
-         '<rect class="box-a" x="490" y="95" width="180" height="80" rx="8"/>'
-         '<text class="t" x="580" y="120" text-anchor="middle">catalog-refresh</text>'
-         '<text class="t-s t-m" x="580" y="140" text-anchor="middle">RUNNABLE, cpu flat</text>'
-         '<text class="t-s t-code" x="580" y="160" text-anchor="middle">SocketDispatcher.read0</text>\n'
-         '<line class="ln-d" x1="580" y1="175" x2="580" y2="213" marker-end="url(#arr)"/>'
-         '<text class="t-s t-m" x="588" y="198" text-anchor="start">socket read</text>\n'
-         '<rect class="box-dim" x="490" y="215" width="180" height="44" rx="8"/>'
-         '<text class="t" x="580" y="242" text-anchor="middle">store: no answer</text>\n'
-         '</svg>')
-
-HEADER = """\
-"report-worker-3" #24 [25043] prio=5 os_prio=0 cpu=0.36ms elapsed=11.19s tid=0x00007ff4242e2bc0 nid=25043 waiting for monitor entry  [0x00007ff40888d000]
+```text
+"report-worker-3" #28 [33283] ... cpu=0.13ms elapsed=2.10s ... nid=33283 waiting for monitor entry
    java.lang.Thread.State: BLOCKED (on object monitor)
-\tat workbench.performance.l08.FrozenServiceKt.writeReport(FrozenService.kt:54)
-\t- waiting to lock <0x0000000735c08070> (a java.lang.Object)
-\tat workbench.performance.l08.FrozenServiceKt.main$lambda$1$0(FrozenService.kt:32)
-\tat workbench.performance.l08.FrozenServiceKt$$Lambda/0x000000001e083000.run(Unknown Source)
-\tat java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@25.0.5.0.3/ThreadPoolExecutor.java:1090)
-\tat java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@25.0.5.0.3/ThreadPoolExecutor.java:614)
-\tat java.lang.Thread.runWith(java.base@25.0.5.0.3/Thread.java:1487)
-\tat java.lang.Thread.run(java.base@25.0.5.0.3/Thread.java:1474)"""
-
-OPENING = """Picture the restaurant at the worst moment of a night: nothing is leaving the kitchen. You can't stop the evening to question every cook, but you can take a photo through the door. In it, four waiters queue at the counter for the one order book. A cook stands at the back door with that book under his arm, waiting for a delivery. Another cook stirs a pot so hard it splashes. One photo can't say who is stuck and who is busy. Three photos, ten seconds apart, can.
-
-A thread dump is that photo of a JVM: every thread, what it's doing, and which lock it holds or wants. The trap is to read one dump and trust the word RUNNABLE. In this lesson's demo, the thread holding everyone up is RUNNABLE and uses no CPU at all.
-
-Lesson 7's loop barely sees threads that wait. In this lesson, we'll take dumps of a frozen report service, read one thread line by line, tell a waiting thread from a busy one, follow a lock to its owner and compare dumps over time. Before we start, make a guess, and keep it in mind."""
-
-S1 = f"""Meet the patient. `FrozenService` is the report service on a bad day, stuck in five ways at once. A thread refreshes the catalog, the service's list of every document and the shelf it's on, while holding the catalog's lock. It asks the document store for the new list, and the store never answers. Four report workers need the same lock. There's also an idle pool, a busy loop, a second kind of lock, and 10,200 virtual threads. Run it, and it waits for you to look.
-
-A **thread dump** is a printout of every thread in the JVM at one moment. (A thread is one line of work inside a program.) For each one it shows the name, the state, the stack of method calls it's in, and the locks it holds or wants. `jcmd <pid> Thread.print` asks the JVM for one. `jcmd` is the JDK tool that sends commands to a running JVM, and `<pid>` is the process id the operating system gave it. The JVM stops every Java thread at a **safepoint**, a point where it knows the full state of each frame (lesson 6 showed why profilers need one). While the threads stand still, it walks each stack and prints it, and then they all run on.
-
-That pause is the photo's flash. With `-Xlog:safepoint` on JDK 25, the safepoint called `PrintThreads` took 36 to 74 ms for 28 threads on this busy 4-core machine. That's fine a few times on a live service. `jstack <pid>` prints the same dump.
-
-```bash
-jcmd                                    # lists Java processes and their PIDs
-jcmd <pid> Thread.print -l > dump-1.txt # every platform thread, plus the java.util.concurrent locks each one owns
+	at ...FrozenServiceJava.writeReport(FrozenServiceJava.java:75)
+	- waiting to lock <0x000000702041b3f0> (a java.lang.Object)
+	at ...ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
 ```
 
-Take the dump before anyone restarts a frozen service, because a restart throws the evidence away. If `jcmd` can't attach (it must run as the same operating-system user as the JVM), `kill -3 <pid>` sends the signal SIGQUIT, and the JVM prints the same dump to its own standard output.
+Read each thread in this order:
 
-Here's one thread from a real dump of the demo on JDK 25:
+1. The name says which job it is. So give your threads names.
+2. The state says if it runs or waits. `BLOCKED` means: it wants to go into a `synchronized` block, and another thread is in there.
+3. The first line of your own code says where it is: line 75.
+4. The lines with a `-` are about locks. `waiting to lock` means that it wants this lock, and `locked` means that it has it.
+
+The number in `<...>` is the address of the lock object. In one dump, the same address is the same lock. Do not compare addresses of two dumps, because the garbage collector moves objects.
+
+All threads stop while the JVM writes the dump. On the test Mac, this took 5 to 19 ms for 38 threads. So you can do it in a live service.
+
+If `jcmd` does not work, use `kill -3 <pid>`. The JVM then writes the same dump to its own output, and goes on.
+
+Next action: run the box below, and read `report-worker-3` in the four steps."""
+AN = [("report-worker-3", "name: which job", "stone"), ("BLOCKED", "state: it waits for a lock", "stone"), ("writeReport, line 75", "the first line of your code", "stone"), ("waiting to lock <...41b3f0>", "the lock that it wants", "acc")]
+L0 = "One thread of a dump in four parts. Report-worker-3 is the name, so you know the job. BLOCKED is the state: it waits for a lock. WriteReport, line 75, is the first line of your code. Waiting to lock, with an address that ends with 41b3f0, is the lock that it wants."
+def thread(wide):
+    if wide:
+        s = Svg(700, 4 * 44 + 8, L0)
+        for i, (t, n, hue) in enumerate(AN):
+            y = 6 + 44 * i
+            s.card(96, y, 290, 36, t, hue)
+            s.line(394, y + 18, 418, y + 18, "axis")
+            s.text(428, y + 23, f"{i + 1}. {n}", "cap", "start")
+        return s.svg()
+    s = Svg(340, 4 * 64 + 4, L0)
+    for i, (t, n, hue) in enumerate(AN):
+        y = 4 + 64 * i
+        s.card(20, y, 300, 34, t, hue)
+        s.text(170, y + 51, f"{i + 1}. {n}", "cap")
+    return s.svg()
+FIG0 = figure("The last of the four lines says what the thread waits for",
+              "The thread `report-worker-3` in the order in which you read it.",
+              thread(True), thread(False),
+              "From `dump-1.txt` of `TakeDumps` on the test Mac, JDK 25.0.5. The address can be different in your run.")
+
+# ------------------------------------------------------------------ part 2
+S1 = """Do not trust the word `RUNNABLE`. Compare the number after `cpu=` in two dumps.
+
+Two threads of the service are `RUNNABLE`. One of them uses a processor all the time, and the other one sleeps:
 
 ```text
-{HEADER}
+dump-1  "index-rebuild"    cpu=1381.73ms  elapsed=2.09s
+dump-2  "index-rebuild"    cpu=6100.52ms  elapsed=7.48s
+
+dump-1  "catalog-refresh"  cpu=29.67ms    elapsed=2.33s
+dump-2  "catalog-refresh"  cpu=29.67ms    elapsed=7.73s
 ```
 
-Read each thread in this order.
+`cpu` is the time that this thread worked on a processor since its start. `elapsed` is the time since its start. One value alone tells you little. The change between two dumps tells you what the thread did:
 
-1. The name. `report-worker-3` says which pool and which job, which is why the executors track had you name your threads. Unnamed threads all look like `pool-3-thread-7`.
-2. The state line. `BLOCKED (on object monitor)` means it wants to enter a `synchronized` block that another thread is inside. A monitor is the lock behind `synchronized`.
-3. The frames, top first, down to the first line of your own code: `FrozenService.kt:54`. That's where it is now. The frames below say how it got there.
-4. The lock lines, which start with `-`. `- locked <a>` means it holds the monitor of object `a`. `- waiting to lock <a>` means it wants it. `- parking to wait for <a>` means a `java.util.concurrent` lock, condition or queue has parked it, put it to sleep until someone wakes it. `- waiting on <a>` means it's inside `Object.wait()` and has given `a` back.
+- `index-rebuild` worked for 4,719 ms in 5,390 ms. That is 88% of one processor, so it is a hot thread.
+- `catalog-refresh` worked for 0 ms. It does nothing.
 
-The number in `<0x0000000735c08070>` is the object's address in the heap at that moment. Inside one dump, the same address means the same object. Between dumps, a garbage collection, the JVM's clean-up of unused memory, may have moved the object. So don't match addresses across dumps.
+Why is the second one `RUNNABLE`? The line at the top of its stack is `SocketDispatcher.read0(Native Method)`. A native method is code of the operating system or in C. The JVM cannot see what happens there. Here the thread waits for an answer from the network, and the operating system let it sleep.
 
-**Take the dump before you restart. Read each thread by name, state, first frame of your code, then its lock lines.**
+So `RUNNABLE` means only: the thread does not wait for something in Java.
 
-Check yourself: in one dump, four threads show `- waiting to lock` with the same address, and no thread shows `- locked` with it. What does that mean? (A thread holding it would show `- locked`. If none does, the lock was released a moment ago, and the next dump will tell.)
+On Linux, `top -H -p <pid>` shows the use of the processor for each thread. Its number in the first column is the `nid` in the dump. Not measured on the test Mac, because this option is for Linux. Two dumps work everywhere.
 
-The demo's busiest-looking threads say RUNNABLE. That word deserves a closer look."""
+Next action: run the box below, and calculate the change for both threads."""
+R1 = [("index-rebuild", 4719, "4,719 ms", "stone"), ("catalog-refresh", 0, "0 ms", "stone")]
+L1 = "The processor time of two threads between two dumps, 5,390 milliseconds apart. Index-rebuild: 4,719 milliseconds. Catalog-refresh: 0. Both are RUNNABLE."
+FIG1 = figure("Both threads are `RUNNABLE`, and only one of them works",
+              "The processor time that each thread used between dump 1 and dump 2. The time between the dumps was 5,390 ms.",
+              bars(R1, 5390, L1, 0), bars(R1, 5390, L1, 0, wide=False),
+              "From `TakeDumps` on the test Mac with other work, JDK 25.0.5. The Kotlin service gave 4,332 ms in 5,340 ms, and 0 ms.")
 
-S2 = """Both of these threads are `RUNNABLE`. One is burning a CPU core, and the other is asleep:
+# ------------------------------------------------------------------ part 3
+S2 = """Follow the lock to the thread that has it. The threads in the queue are not the problem.
+
+Four `report-worker` threads are `BLOCKED`, and all four wait for the lock with the same address. Search the dump for the line `- locked` with this address. You find one thread:
 
 ```text
-"catalog-refresh" #21 [25040] prio=5 os_prio=0 cpu=25.09ms elapsed=11.41s tid=0x00007ff4242d8600 nid=25040 runnable  [0x00007ff408b8d000]
-   java.lang.Thread.State: RUNNABLE
-\tat sun.nio.ch.SocketDispatcher.read0(java.base@25.0.5.0.3/Native Method)
-
-"index-rebuild" #28 [25047] prio=5 os_prio=0 cpu=4089.43ms elapsed=11.18s tid=0x00007ff4242e7ac0 nid=25047 runnable  [0x00007ff40848c000]
-   java.lang.Thread.State: RUNNABLE
-\tat workbench.performance.l08.FrozenServiceKt.rebuildIndex(FrozenService.kt:61)
+"catalog-refresh" ... RUNNABLE
+	at sun.nio.ch.SocketDispatcher.read0(Native Method)
+	...
+	at ...FrozenServiceJava.lambda$main$0(FrozenServiceJava.java:28)
+	- locked <0x000000702041b3f0> (a java.lang.Object)
 ```
 
-The state is what the JVM knows, and the JVM can't see inside native code, code that runs outside Java in the operating system. When a thread calls a native method like `read0`, the JVM marks it "in native" and reports `RUNNABLE`, because that native code could be computing. Here the kernel, the core of the operating system, has the thread asleep until bytes arrive from the network. That's the cook at the back door: standing at his post, doing nothing. **RUNNABLE means "not waiting for a Java lock", not "using the CPU".**
+Now you have the full story. `catalog-refresh` took the lock, and then it called the document store. The store does not answer. All reports need the same lock, so all reports wait for the store.
 
-The `cpu=` field tells them apart. It's the CPU time the operating system has charged to that thread since it started, the cook's step counter. One value means little. The change between two dumps says what the thread did in between. In the second dump, 5.6 seconds later, `catalog-refresh` still shows `cpu=25.09ms`: it used nothing. `index-rebuild` went from 4,089.43 ms to 6,288.02 ms while `elapsed` went from 11.18 s to 16.82 s. That's 2.2 seconds of CPU in 5.6 seconds, about 39% of one core. On a quiet machine it would be close to 100%. This one was shared with more than 30 busy programs.
-
-On Linux, `top -H -p <pid>` shows the same thing per thread, live:
+A `ReentrantLock` looks different. The thread that waits says `- parking to wait for`, with the address. But the thread that has the lock has no line `- locked`, because this lock does not belong to a block of code. For this you need the option `-l`. It adds a list to the end of each thread:
 
 ```text
-  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
-25047 root      20   0 7219012 186784  23404 R  80.0   1.1   0:12.57 index-rebuild
-25014 root      20   0 7219012 186784  23404 S   0.0   1.1   0:00.00 java
-```
-
-The PID column of `top -H` is the Linux thread id. It's the same number as `nid=` and the number in brackets in the dump, so you can search the dump for `nid=25047`. Since JDK 18 the dump prints `nid` in decimal (change JDK-8268425). JDK 17 and older print it in hex, `nid=0x61d7`, so convert first with `printf '%x\\n' 25047`. The JVM also gives each operating-system thread its Java name, cut to 15 characters, so `top` often shows the name straight away.
-
-Inside a container you may not have `top`. Two dumps and `cpu=` work everywhere.
-
-Check yourself: a thread shows the same stack in two dumps 5 seconds apart, and its `cpu=` grew by 4,900 ms. Is it stuck? (No. It's hot: a loop that never leaves that frame.)
-
-`catalog-refresh` isn't stuck in the usual sense, then. It's waiting, and it's holding something while it waits."""
-
-S3 = """Four `report-worker` threads waiting to lock `<0x0000000735c08070>` are a queue at one door. The question is who's inside. Search the same dump for that address with `- locked`:
-
-```text
-"catalog-refresh" #21 [25040] prio=5 os_prio=0 cpu=25.09ms elapsed=11.41s tid=0x00007ff4242d8600 nid=25040 runnable  [0x00007ff408b8d000]
-   java.lang.Thread.State: RUNNABLE
-\tat sun.nio.ch.SocketDispatcher.read0(java.base@25.0.5.0.3/Native Method)
-\t...
-\tat java.net.Socket$SocketInputStream.read(java.base@25.0.5.0.3/Socket.java:958)
-\tat workbench.performance.l08.FrozenServiceKt.main$lambda$0(FrozenService.kt:26)
-\t- locked <0x0000000735c08070> (a java.lang.Object)
-```
-
-The `- locked` line sits under the frame that entered `synchronized`. So `catalog-refresh` took the catalog lock in its own code, then called the document store, and is waiting for an answer with the lock still held. Every report that needs the catalog now waits for the store. That's the cook at the back door with the order book under his arm. The fix isn't in the four blocked threads. Make the slow call outside the lock, give the socket a read timeout, and take the lock only to swap in the result.
-
-A `ReentrantLock`, the JDK's other kind of lock, shows up differently. The waiter says `- parking to wait for <0x...> (a java.util.concurrent.locks.ReentrantLock$NonfairSync)`, but its owner prints no `- locked` line, because a `ReentrantLock` isn't tied to a stack frame. That's what `-l` is for: it ends each thread with the `java.util.concurrent` locks it owns.
-
-```text
-"archive-writer" #29 [25048] prio=5 os_prio=0 cpu=0.19ms elapsed=11.18s ... waiting on condition
-   java.lang.Thread.State: TIMED_WAITING (sleeping)
-\t...
+"archive-writer" ...
    Locked ownable synchronizers:
-\t- <0x0000000735c10a88> (a java.util.concurrent.locks.ReentrantLock$NonfairSync)
+	- <0x000000702041b508> (a java.util.concurrent.locks.ReentrantLock$NonfairSync)
 ```
 
-Without `-l`, you can see that `archive-reader` waits, but not for whom. `catalog-refresh` lists one too: the socket's own read lock inside `NioSocketImpl`. A thread can hold several locks.
+Without `-l`, the address was only at the thread that waits. So use `-l` always.
 
-Keep following. The owner may itself wait for another lock, and so on. If the chain comes back to a thread you already passed, it's a deadlock, two cooks each holding the pan the other needs. The JVM checks for that while it prints, and adds `Found one Java-level deadlock` at the end of the dump, with both threads.
+A thread that waits in a pool for work also says `- parking to wait for`. The type is then a `ConditionObject`. Nobody owns such an object, so the search ends there.
 
-Not every parked thread is stuck. An idle pool thread, such as `export-worker-1`, shows `- parking to wait for <0x...> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)` under `LinkedBlockingQueue.take` and `ThreadPoolExecutor.getTask`. A condition has no owner, so the chain ends there. It's a worker waiting for a task, leaning on the wall, and none of your code is in its stack.
+A connection pool is a harder case. The threads wait for a free connection, and no lock line says who has them. Look for threads that are in a call to the database.
 
-**Follow every wait to its owner, and fix the owner. The queue is only the symptom.**
+Next action: run the box below. It finds the thread that has the lock."""
+F2 = [(("report-worker-3", "report-worker-3"), ("wants the lock", "wants the lock"), "sky"), (("the lock", "the lock"), "of the catalog", "butter"), (("catalog-refresh", "catalog-refresh"), "has the lock", "acc"), (("the store", "the document store"), "does not answer", "stone")]
+L2 = "A chain of four. Report-worker-3 wants the lock of the catalog. Catalog-refresh has this lock. It waits for the document store, and the store does not answer."
+FIG2 = figure("The reports wait for `catalog-refresh`, and it waits for the store",
+              "Follow the arrows from a blocked thread to the cause.",
+              flow(L2, F2), flow(L2, F2, wide=False),
+              "From `dump-1.txt` of `TakeDumps` on the test Mac, JDK 25.0.5. Four report workers have the same chain.")
 
-Check yourself: 30 threads are parked inside your connection pool's `getConnection`, and no thread holds a lock they want. What doesn't the dump show you? (Who holds the 20 connections. Look for the threads whose stacks show they're using one, for example inside a database call.)
+# ------------------------------------------------------------------ part 4
+S3 = """Repair the thread that has the lock. Do the slow call first, and take the lock only to put in the result.
 
-A photo shows where everyone stands. It can't show who's moving."""
+This is the code that stopped the service. The call of the store is inside the block:
 
-TABLE = """| Same frames in every dump? | CPU grew? | Your code in the stack? | What it is |
+""" + pair(jv("RefreshDemo", "static void refreshWithLock()", "}").replace("\n}", "") + "\n}", kt("RefreshDemo", "private fun refreshWithLock()", "askStore()")) + """
+
+And this is the repair:
+
+""" + pair(jv("RefreshDemo", "static void refreshThenLock()", "put the new list in") + "\n}", kt("RefreshDemo", "private fun refreshThenLock()", "put the new list in") + "\n}") + """
+
+In `RefreshDemo`, the store needs 1 second for its answer. Four workers write reports, and each report needs the lock for a very short step. The demo counts the reports in 800 ms of this second:
+
+```text
+store call inside the lock:  0 reports
+store call outside the lock: 240 reports
+```
+
+In four runs, it was 0 each time with the call inside, and 231 to 244 with the call outside. The store is as slow as before. But now only the refresh waits for it.
+
+The repair has a second half. A call with no time limit can wait forever, as in our dump. Give each call to the network a limit. For a `Socket` in Java, this is `setSoTimeout(2_000)`: after 2 seconds without an answer, the read throws a `SocketTimeoutException`.
+
+There is one price. Between the answer of the store and the lock, a second refresh can put in a newer list. If that can happen in your service, compare a version number inside the lock.
+
+Next action: run the box below, and then look for a network call inside a `synchronized` block in your own code."""
+def hold(inside):
+    def draw(s, x, y):
+        s.text(x + 2, y + 22, "refresh", "cap", "start"); s.text(x + 2, y + 70, "reports", "cap", "start")
+        if inside:
+            s.card(x + 62, y + 4, 256, 32, "has the lock: asks the store", "peach")
+            s.card(x + 62, y + 50, 256, 32, "0 reports", "acc")
+        else:
+            s.card(x + 62, y + 4, 202, 32, "asks the store", "sky")
+            s.card(x + 267, y + 4, 51, 32, "lock", "peach")
+            s.card(x + 62, y + 50, 202, 32, "240 reports", "mint")
+    return draw
+L3 = "Two versions of the refresh. In the first, it has the lock while it asks the store, and the workers write 0 reports. In the second, it asks the store first and then takes the lock for a short step, and the workers write 240 reports."
+A3, B3 = ("the call inside the lock", hold(True)), ("the call outside the lock", hold(False))
+FIG3 = figure("With the slow call outside of the lock, the reports go on",
+              "One refresh of 1 second, and the work of four report workers at the same time.",
+              compare(L3, 92, A3, B3), compare(L3, 92, A3, B3, wide=False),
+              "From `RefreshDemo` on the test Mac, JDK 25.0.5. The count is for 800 ms of the second. The width of the box `lock` is not to scale: this step is much shorter.")
+
+# ------------------------------------------------------------------ part 5
+S4 = """Look at the end of the dump first. If two threads wait for each other, the JVM has already found it.
+
+Follow the locks from thread to thread. If you come back to the first thread, nobody in this circle can ever go on. This is a deadlock.
+
+In `DeadlockDemo`, two threads merge two chapters of a document. Each one locks its own chapter first, and then wants the other one. The last part of the dump says:
+
+```text
+Found one Java-level deadlock:
+=============================
+"merge-A":
+  waiting to lock monitor 0x0000007a4b4a2e60 (object 0x000000702048be58, a java.lang.Object),
+  which is held by "merge-B"
+
+"merge-B":
+  waiting to lock monitor 0x0000007a4b4a2d80 (object 0x000000702048be48, a java.lang.Object),
+  which is held by "merge-A"
+```
+
+After that come the two stacks, with the lines of code. So you know the two places in one minute.
+
+A deadlock does not end by itself, and Java has no way to take a `synchronized` lock away from a thread. You must restart the service. But take the dump first.
+
+The repair is an order for the locks. Each thread takes the lock of chapter 1 first, and then that of chapter 2. Then the second thread waits at the first lock, and it holds nothing.
+
+This search works for `synchronized` and for `ReentrantLock`. It does not find all circles. If thread A waits for a result of thread B, and B waits for a lock of A, no owner is known for the result. Then you follow the chain yourself.
+
+Next action: run the box below, and find the line of code where both threads wait."""
+def ring(wide):
+    W = 700 if wide else 340
+    ox = 180 if wide else 4
+    s = Svg(W, 176, L4)
+    s.card(ox + 4, 8, 120, 44, "merge-A", "sky"); s.card(ox + 208, 8, 120, 44, "chapter 2", "acc")
+    s.card(ox + 4, 122, 120, 44, "chapter 1", "butter"); s.card(ox + 208, 122, 120, 44, "merge-B", "sky")
+    s.line(ox + 130, 30, ox + 201, 30, "ln", True); s.text(ox + 166, 20, "wants", "cap sm")
+    s.line(ox + 268, 57, ox + 268, 115, "ln", True); s.text(ox + 260, 90, "held by", "cap sm", "end")
+    s.line(ox + 202, 144, ox + 131, 144, "ln", True); s.text(ox + 166, 162, "wants", "cap sm")
+    s.line(ox + 64, 117, ox + 64, 59, "ln", True); s.text(ox + 72, 90, "held by", "cap sm", "start")
+    return s.svg()
+L4 = "A circle of four. Merge-A wants chapter 2. Chapter 2 is held by merge-B. Merge-B wants chapter 1. Chapter 1 is held by merge-A."
+FIG4 = figure("The way from `merge-A` comes back to `merge-A`, so nobody can go on",
+              "Follow the arrows: a thread wants a lock, and a lock is held by a thread.",
+              ring(True), ring(False),
+              "From `DeadlockDemo` on the test Mac, JDK 25.0.5.")
+
+# ------------------------------------------------------------------ part 6
+S5 = """Take three dumps, some seconds apart. One dump cannot tell you if a thread is stuck, or only there at this moment.
+
+A thread that waits for a database can be ready one millisecond later. If it is at the same line in three dumps, it did not move. This loop takes the three dumps:
+
+```bash
+for i in 1 2 3; do jcmd <pid> Thread.print -l > dump-$i.txt; sleep 5; done
+```
+
+Then ask three questions for each thread:
+
+| Same stack in all dumps? | Does `cpu=` grow? | Your code in the stack? | Result |
 |---|---|---|---|
-| yes | no | yes | Stuck: waiting for a lock, a socket or a queue. Follow its lock line. |
-| yes | yes | yes | Hot: a loop that never leaves that frame |
-| no | either | yes | Working: it moves through the code |
-| yes | no | no | Idle: a pool or JVM thread waiting for work |"""
+| yes | no | yes | stuck: follow its lock |
+| yes | yes | yes | hot: a loop that does not end |
+| no | yes or no | yes | it works |
+| yes | no | no | idle: it waits for a task |
 
-S4 = f"""One dump is a photo. A thread caught in a database call might finish 2 ms later. Take three, a few seconds apart, and compare each thread across them:
+Our service has all but the third kind:
+
+- `report-worker-3` and `catalog-refresh` are stuck.
+- `index-rebuild` is hot. It used more than 4 seconds of the processor between two dumps.
+- `export-worker-1` is idle. Its stack has `LinkedBlockingQueue.take` and `ThreadPoolExecutor.getTask`, and no line of ours. This is a pool with nothing to do, and it is fine.
+
+People often take idle threads for stuck ones. The third question helps: no code of yours means no work of yours.
+
+For a hot thread, the line at the top is not exact. A dump stops threads at safepoints, as in the lesson on flame graphs. So a dump tells you which thread is hot. For the line, take a profile.
+
+Next action: run the box below, and give each of the four threads one word."""
+
+# ------------------------------------------------------------------ part 7
+S6 = """Use a second command for virtual threads. `Thread.print` does not show them.
+
+Our service has 10,200 virtual threads that wait. In `dump-1.txt` there is none of them. You need this command:
 
 ```bash
-for i in 1 2 3; do jcmd $PID Thread.print -l > dump-$i.txt; sleep 5; done
+jcmd <pid> Thread.dump_to_file threads.txt
 ```
 
-{TABLE}
-
-This lesson's lab turns that table into code.
-
-One caution about hot threads. The dump stops threads at safepoints, so a hot thread's top frame is where it reached the next safepoint poll, not always the line that costs the most. That's the safepoint bias from lesson 6. In `index-rebuild` the whole loop is one line, so the dump is right. In a big method, confirm with async-profiler.
-
-Now the virtual threads, the JDK's lightweight threads that run on a few ordinary ones. The demo started 10,000 virtual threads that wait for a permit and 200 that sleep. `Thread.print` shows none of them, only the four idle carrier threads, `ForkJoinPool-1-worker-1` to `-4`, that would run them. In the kitchen, the photo shows the cooks and not the order tickets pinned on the rail. Virtual threads need the newer dump format that came with them (JEP 444):
-
-```bash
-jcmd $PID Thread.dump_to_file /tmp/threads.txt                 # plain text, includes virtual threads
-jcmd $PID Thread.dump_to_file -format=json /tmp/threads.json   # the same, for tools
-```
-
-On JDK 25 each virtual thread looks like this. On JDK 21 the first line has no state, and there are no lock lines:
+The file has the platform threads and the virtual ones. This is one of them on JDK 25, shortened:
 
 ```text
-#32 "vt-report" virtual WAITING 2026-11-17T08:09:26.520624548Z
+#36 "vt-report" virtual WAITING 2026-12-16T00:14:10.959706Z
     at java.base/java.lang.VirtualThread.park(VirtualThread.java:745)
-    - parking to wait for <java.util.concurrent.Semaphore$NonfairSync@4deadc8d>
-    at java.base/java.lang.System$1.parkVirtualThread(System.java:2285)
+    - parking to wait for <java.util.concurrent.Semaphore$NonfairSync@2cf6f346>
+    ...
+    at workbench.performance.l08.FrozenServiceJava.lambda$main$4(FrozenServiceJava.java:62)
 ```
 
-Nobody reads 10,200 stacks. Group them by the first frame of your own code, and read the biggest group:
+On JDK 21, the first line has no state, and there is no line for the lock.
 
-```bash
-awk 'BEGIN {{ RS = ""; FS = "\\n" }} / virtual / {{ for (i = 2; i <= NF; i++) if ($i ~ /workbench\\./) {{ n[$i]++; break }} }} END {{ for (k in n) print n[k], k }}' /tmp/threads.txt | sort -rn
-```
+The file has more than 100,000 lines, so nobody reads it from the top. Count instead. Take the first line of your own code from each virtual thread, and count equal lines. The box below does that with `awk`:
 
 ```text
-10000     at workbench.performance.l08.FrozenServiceKt.main$lambda$6$0(FrozenService.kt:44)
-200     at workbench.performance.l08.FrozenServiceKt.main$lambda$7$0(FrozenService.kt:45)
+10000     at ...FrozenServiceJava.lambda$main$4(FrozenServiceJava.java:62)
+200     at ...FrozenServiceJava.lambda$main$5(FrozenServiceJava.java:65)
 ```
 
-Ten thousand reports wait at line 44, for a permit. That's your incident. The Javadoc of `HotSpotDiagnosticMXBean.dumpThreads`, which this command uses, says the dump includes every platform thread and "may include some or all virtual threads", so read the counts as close, not exact.
+Now you see it at once: 10,000 threads wait at line 62. This is `permits.acquire()`, the wait for a permit of a `Semaphore`.
 
-Check yourself: you take three dumps of a service on virtual threads, and the biggest group grows from 2,000 to 6,000 to 9,000 threads at the same frame. What do you know? (Requests arrive faster than that frame lets them through. Something downstream of it is slow or stuck.)
+Do it again some seconds later. If the first number grows, more requests come in than go out at this line.
 
-Here's the limit of a dump. It shows who waits, and for whom. It can't say why the document store doesn't answer, how long each call took, or what happened a minute ago. For that, go back to the recordings of lesson 5, and to the store's own evidence."""
+Read the counts as close, and not as exact. The documentation of this function says that the file can have only some of the virtual threads.
 
-lesson = {
-    "id": "perf-08",
-    "title": "Reading thread dumps: stuck, blocked and hot threads",
-    "minutes": 38,
-    "goal": "By the end you can take thread dumps from a running JVM, read each thread's name, state, stack and lock lines, follow a blocked thread to the thread that holds it up, find a hot thread from its CPU time, and compare dumps over time to tell stuck threads from busy and idle ones, including thousands of virtual threads.",
-    "opening": OPENING,
-    "warmup": {
-        "q": "A dump shows a thread in state `RUNNABLE`, with `sun.nio.ch.SocketDispatcher.read0` at the top of its stack. A second dump, 5 seconds later, shows the same stack and the same `cpu=25.09ms`. What is the thread doing?",
-        "options": [
-            "Burning a CPU core in a tight loop",
-            "Waiting for bytes from the network: the JVM reports a thread in native code as RUNNABLE even while the operating system has it asleep",
-            "It's deadlocked with another thread",
-            "Nothing: the dump is wrong, because a RUNNABLE thread always uses CPU",
-        ],
-        "answer": 1,
-        "why": "The JVM can't see inside native code, so a thread in a native socket read counts as RUNNABLE. Its CPU time didn't move in 5 seconds, so it isn't computing: the kernel has it asleep until data arrives. A busy loop would add thousands of milliseconds of CPU, and a deadlock shows BLOCKED or parked threads with lock lines.",
-    },
-    "sections": [
-        {"h": "A thread dump is every stack, printed at one safepoint", "body": S1,
-         "try": {"title": "Take your first dump", "minutes": 5,
-                 "steps": [
-                     "Run the demo. It prints its PID and stays frozen for 120 seconds (pass `-Pargs=300` for longer).",
-                     "In a second terminal, run `jcmd` to confirm the PID, then `jcmd <pid> Thread.print -l > dump-1.txt`.",
-                     "Predict before you look: which state will the four `report-worker` threads be in, and at which line of `FrozenService.kt`?",
-                     "Open `dump-1.txt`. Find the four `report-worker` threads, their state line, their first frame in `workbench.performance.l08` and the address they wait for. Then search for `vt-report`.",
-                 ],
-                 "code": demo("FrozenService", "FrozenServiceJava"),
-                 "expect": "The four `report-worker` threads are `BLOCKED (on object monitor)` in `writeReport` at `FrozenService.kt:54`, and all of them wait to lock the same address. There's no `main` thread (it returned) and no `vt-report` at all: `Thread.print` lists only platform threads. Section 4 deals with the virtual ones. In the Java version the line numbers differ, and the frames say `FrozenServiceJava`."},
-         "refs": [{"title": "The jcmd command (JDK 25)", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html", "kind": "docs"}]},
-        {"h": "RUNNABLE doesn't mean busy: compare cpu= between dumps", "body": S2,
-         "try": {"title": "Find the hot thread two ways", "minutes": 4,
-                 "steps": [
-                     "With the demo still running, take a second dump about 5 seconds after the first: `jcmd <pid> Thread.print -l > dump-2.txt`.",
-                     "Predict: which of `catalog-refresh` and `index-rebuild` will show more CPU in the second dump?",
-                     "Run the two `grep` lines below and work out how much CPU each thread used between the dumps.",
-                     "On Linux, run `top -H -p <pid>` and match the busy thread's PID to a `nid=` in the dump.",
-                 ],
-                 "code": {"lang": "bash", "title": "terminal 2",
-                          "src": "grep -h '^\"index-rebuild\"' dump-1.txt dump-2.txt | grep -o 'cpu=[0-9.]*ms elapsed=[0-9.]*s'\ngrep -h '^\"catalog-refresh\"' dump-1.txt dump-2.txt | grep -o 'cpu=[0-9.]*ms elapsed=[0-9.]*s'\ntop -H -b -n 1 -w 120 -p <pid> | head -12     # Linux only",
-                          "run": ""},
-                 "expect": "`index-rebuild` gains nearly as many milliseconds of CPU as milliseconds pass on a quiet machine, so it uses close to a whole core; on the busy course machine it got about 39%. `catalog-refresh` shows the same `cpu=` both times, although it is RUNNABLE. In `top -H`, the top line is `index-rebuild`, and its PID equals its `nid=` in the dump."},
-         "refs": [{"title": "ThreadMXBean: per-thread CPU time from inside the JVM", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.management/java/lang/management/ThreadMXBean.html", "kind": "docs"}]},
-        {"h": "Follow the lock to the thread that holds everyone up", "body": S3,
-         "figure": {"svg": FIG, "caption": "Four BLOCKED workers, one lock, one owner. The owner is RUNNABLE but uses no CPU: it's waiting on a socket with the lock held."},
-         "try": {"title": "Find an owner with and without -l", "minutes": 4,
-                 "steps": [
-                     "Take a dump without `-l`: `jcmd <pid> Thread.print > plain.txt`.",
-                     "Find `archive-reader`, copy the address on its `parking to wait for` line, and search `plain.txt` for that address. Can you find the owner?",
-                     "Now search `dump-1.txt` (taken with `-l`) for the same address.",
-                     "Run the `awk` line below on `dump-1.txt`, with the address the `report-worker` threads wait for. It prints the name of the thread that holds it.",
-                 ],
-                 "code": {"lang": "bash", "title": "terminal 2",
-                          "src": "jcmd <pid> Thread.print > plain.txt\ngrep -n 'ReentrantLock' plain.txt dump-1.txt\n# who holds a monitor? print the thread whose stack has \"- locked <address>\"\nawk '/^\"/ { name = $1 } /- locked <0x0000000735c08070>/ { print name }' dump-1.txt",
-                          "run": ""},
-                 "expect": "In `plain.txt` the address appears only under `archive-reader`: nothing says who owns it. In `dump-1.txt` it also appears under `archive-writer`'s `Locked ownable synchronizers`. The `awk` line prints `\"catalog-refresh\"`. Use the address from your own dump; it changes on every run."},
-         "refs": [{"title": "JEP 444: Virtual Threads (the new thread dump format)", "url": "https://openjdk.org/jeps/444", "kind": "read"}]},
-        {"h": "One dump is a photo: take three, and group thousands", "body": S4,
-         "try": {"title": "Group the virtual threads", "minutes": 4,
-                 "steps": [
-                     "With the demo running, write the new dump format: `jcmd <pid> Thread.dump_to_file /tmp/threads.txt` (add `-overwrite` if the file exists).",
-                     "Predict: how many groups will the `awk` line print, and which is biggest?",
-                     "Run the `awk` line from this section. Then count the virtual threads by state.",
-                 ],
-                 "code": {"lang": "bash", "title": "terminal 2",
-                          "src": "jcmd <pid> Thread.dump_to_file -overwrite /tmp/threads.txt\nawk 'BEGIN { RS = \"\"; FS = \"\\n\" } / virtual / { for (i = 2; i <= NF; i++) if ($i ~ /workbench\\./) { n[$i]++; break } } END { for (k in n) print n[k], k }' /tmp/threads.txt | sort -rn\n# JDK 25: count virtual threads by state\ngrep ' virtual ' /tmp/threads.txt | awk '{print $4}' | sort | uniq -c",
-                          "run": ""},
-                 "expect": "Two groups: 10,000 threads at `FrozenService.kt:44` (waiting for a permit) and 200 at line 45 (asleep). On JDK 25 the state count says `10000 WAITING` and `200 TIMED_WAITING`. On JDK 21 the plain format has no state field, so the second count doesn't work."},
-         "refs": [{"title": "HotSpotDiagnosticMXBean.dumpThreads (JDK 25)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/jdk.management/com/sun/management/HotSpotDiagnosticMXBean.html", "kind": "docs"}]},
-    ],
-    "compare": {
-        "title": "The cpu= column from inside the process, with ThreadMXBean",
-        "java": {"title": "HotThreadsJava.java", "src": read(f"{lab}/demo/{J}/HotThreadsJava.java")},
-        "kotlin": {"title": "HotThreads.kt", "src": read(f"{lab}/demo/{K}/HotThreads.kt")},
-        "note": "Both read the same JVM counters that a dump prints as `cpu=`: sample every thread's CPU time, wait, sample again, and sort by the difference. That's a cheap health check that answers \"which thread is hot\" without `top`. The behavior is the same. Kotlin's `associateWith` and `mapNotNull` replace the two loops, and since `LongArray` has no `mapNotNull`, the Kotlin version calls `toList()` first. One limit applies to both, checked on JDK 21 and 25: `getAllThreadIds()` lists only platform threads, and `getThreadCpuTime` returns -1 for a virtual thread. For virtual threads, look at the carrier threads' CPU, or use a profiler.",
-    },
-    "worked": {
-        "title": "Three dumps of a frozen service, read in five minutes",
-        "steps": [
-            {"say": "1. Capture the evidence before anyone restarts anything: three dumps, 5 seconds apart, each in its own file.",
-             "code": "PID=$(pgrep -f FrozenService | head -1)\nfor i in 1 2 3; do jcmd $PID Thread.print -l > dump-$i.txt; sleep 5; done", "lang": "bash"},
-            {"say": "2. Count the states to see the shape. Four BLOCKED threads in a service that should never wait long for a monitor is the first lead. The 12 RUNNABLE ones include JVM threads and threads in native calls, so they prove nothing yet.",
-             "code": "grep -h 'java.lang.Thread.State' dump-1.txt | sort | uniq -c | sort -rn\n#   12    java.lang.Thread.State: RUNNABLE\n#    6    java.lang.Thread.State: WAITING (parking)\n#    4    java.lang.Thread.State: BLOCKED (on object monitor)\n#    3    java.lang.Thread.State: TIMED_WAITING (parking)\n#    ...", "lang": "bash"},
-            {"say": "3. Ask what the BLOCKED threads want. One address four times means one door and one queue.",
-             "code": "grep -h 'waiting to lock' dump-1.txt | sort | uniq -c\n#    4 \t- waiting to lock <0x0000000735c08070> (a java.lang.Object)", "lang": "bash"},
-            {"say": "4. Find who holds it, then check whether the owner is working or waiting. Its stack ends in a socket read, and its CPU time is the same in all three dumps: it's waiting for the network with the lock held.",
-             "code": "awk '/^\"/ { name = $1 } /- locked <0x0000000735c08070>/ { print name }' dump-1.txt\n# \"catalog-refresh\"\ngrep -h '^\"catalog-refresh\"' dump-*.txt | grep -o 'cpu=[0-9.]*ms'\n# cpu=25.09ms\n# cpu=25.09ms\n# cpu=25.09ms", "lang": "bash"},
-            {"say": "5. Fix the owner, not the queue. Make the slow call with a deadline and no lock held, then take the lock only to swap in the result. Now a slow store delays one refresh, not every report.",
-             "code": "CatalogData fresh = store.fetchCatalog(Duration.ofSeconds(2));   // 1. slow call: no lock held, with a deadline\nsynchronized (catalog) {                                          // 2. lock only to swap the data\n    catalog.replace(fresh);\n}",
-             "lang": "java",
-             "alt_code": "val fresh = store.fetchCatalog(Duration.ofSeconds(2))   // 1. slow call: no lock held, with a deadline\nsynchronized(catalog) {                                  // 2. lock only to swap the data\n    catalog.replace(fresh)\n}",
-             "alt_lang": "kotlin"},
-        ],
-    },
-    "lab": {
-        "title": "Read dumps in code: hot, blocked and stuck threads",
-        "minutes": 15,
-        "files": [f"{lab}/main/{K}/DumpReader.kt"],
-        "run": "./gradlew :performance:test --tests 'workbench.performance.l08.*'",
-        "steps": [
-            "Read `ThreadDump.kt`. The parser is done: it turns each thread of a real `Thread.print -l` dump into a `DumpedThread` with its name, `nid`, state, `cpuMs`, frames, the locks it holds and the lock it waits for.",
-            "Open `src/test/resources/workbench/performance/l08/dump-1.txt`. It's a real dump of `FrozenService` on JDK 25, and `dump-2.txt` and `dump-3.txt` were taken about 5 and 11 seconds later. The two `deadlock` files come from a small program with two threads, `merge-A` and `merge-B`, that each lock one chapter and wait for the other's, plus two threads that are both called `worker`.",
-            "Run the tests: ten of the eleven fail (the one that checks the given parser passes). Write `hottest`: pair each thread in `after` with the same thread in `before` by `nid`, keep the ones whose CPU grew, biggest first, at most `n`. Run the tests: the three `hottest` tests should pass.",
-            "Write `blockedChain`: from the named thread, follow `waitsFor` to `ownerOf`, again and again, until a thread waits for nothing or a name comes back.",
-            "Write `stuck`: the threads that have the same frames in every dump, your code in the stack, and CPU growth under the budget. Run all the tests.",
-        ],
-        "hints": [
-            "`before.byNid(now.nid)` finds a thread's earlier self. A thread that started between the two dumps has none: skip it.",
-            "In `blockedChain`, `thread.waitsFor?.let(dump::ownerOf)` is the next thread in the chain, or null when the chain ends. An idle pool thread waits for a condition object, and nobody owns a condition.",
-            "For the cycle, check whether the owner's name is already in your list before you add it. Add it either way, then stop if it was there.",
-            "For `stuck`, start from the first dump's threads and look each one up in the others with `byNid`. `==` on two `List<String>` compares every frame. The CPU check needs only the first and the last dump.",
-        ],
-        "done_when": "All 11 tests in `DumpReaderTest` pass.",
-    },
-    "drill": {
-        "title": "Group a virtual-thread dump from memory",
-        "minutes": 5,
-        "prompt": "Close this page. Write `groupByFirstAppFrame(dump: String, appPrefix: String)`. It takes the text written by `jcmd <pid> Thread.dump_to_file` and returns, biggest first, how many virtual threads have each first frame of your code. A blank line separates threads, and a virtual thread's first line contains ` virtual`. Each frame line starts with `at ` after its indentation.",
-        "answer": {
-            "lang": "kotlin",
-            "src": "fun groupByFirstAppFrame(dump: String, appPrefix: String): List<Pair<String, Int>> =\n    dump.split(Regex(\"\\\\n\\\\s*\\\\n\"))                                          // 1. one record per thread\n        .map { it.trim() }\n        .filter { record -> \" virtual\" in record.lineSequence().first() }    // 2. only virtual threads\n        .mapNotNull { record ->                                              // 3. its first frame of your code\n            record.lines().map { it.trim() }.firstOrNull { it.startsWith(\"at $appPrefix\") }\n        }\n        .groupingBy { it }.eachCount()                                       // 4. count per frame\n        .toList()\n        .sortedByDescending { it.second }",
-            "alt": {
-                "lang": "java",
-                "src": "static List<Map.Entry<String, Long>> groupByFirstAppFrame(String dump, String appPrefix) {\n    return Arrays.stream(dump.split(\"\\\\n\\\\s*\\\\n\"))                                  // 1. one record per thread\n            .map(String::trim)\n            .filter(r -> r.lines().findFirst().orElse(\"\").contains(\" virtual\"))     // 2. only virtual threads\n            .flatMap(r -> r.lines().map(String::trim)                               // 3. its first frame of your code\n                    .filter(l -> l.startsWith(\"at \" + appPrefix)).limit(1))\n            .collect(Collectors.groupingBy(f -> f, Collectors.counting()))         // 4. count per frame\n            .entrySet().stream()\n            .sorted(Map.Entry.<String, Long>comparingByValue().reversed())\n            .toList();\n}",
-            },
-        },
-    },
-    "recap": [
-        "`jcmd <pid> Thread.print -l` prints every platform thread's state, stack and locks at one safepoint. Take it before you restart, and use `kill -3` if `jcmd` can't attach.",
-        "Read each thread by name, state, the first frame of your code, then the lock lines: `locked`, `waiting to lock`, `parking to wait for`, `waiting on`.",
-        "RUNNABLE only means \"not waiting for a Java lock\". Compare `cpu=` between two dumps, or use `top -H`, whose PID is the dump's `nid` (decimal since JDK 18).",
-        "For a blocked thread, follow the lock to its owner and fix the owner. For `java.util.concurrent` locks you need `-l` to see who owns them.",
-        "Take three dumps a few seconds apart: same frames and flat CPU means stuck, same frames and rising CPU means hot, and no frames of yours means idle. Virtual threads only appear in `Thread.dump_to_file`; group them by your first frame.",
-        "The limit: a dump shows who waits and for whom, at one moment. It can't say why the other side doesn't answer or how long calls took; that's what recordings (lesson 5) are for.",
-    ],
-    "closing": """We started with three photos of a kitchen where nothing moved: waiters queued for the order book, a cook at the back door holding it, another stirring without end. The service's dumps said the same: four BLOCKED workers, a RUNNABLE owner with flat CPU, one hot loop.
+With `-format=json`, a program can read the file. On JDK 25, it also has the owner of a `ReentrantLock`, without `-l`.
 
-That closes the track, which began with a new cook reading every recipe card line by line. We watched the JIT learn, measured it fairly, and found where a running program spends its time and where it waits.
+Next action: run the box below, and open your code at the line with the largest number."""
+OWNER = f"A=$(grep -m1 'waiting to lock' {B}dump-1.txt | grep -o '0x[0-9a-f]*')"
+OWNER2 = f"awk -v a=\"- locked <$A>\" '/^\"/ {{name = $1}} index($0, a) {{print name}}' {B}dump-1.txt"
+GROUP = "awk 'BEGIN { RS = \"\"; FS = \"\\n\" } / virtual/ { for (i = 2; i <= NF; i++) if ($i ~ /workbench\\./) { n[$i]++; break } } END { for (k in n) print n[k], k }' " + B + "threads.txt | sort -rn"
 
-Now search your code for a `synchronized` block or `lock()` that calls the network before letting go.
-
-Next, we'll look at a program's first seconds: why does a JVM start slowly, and how do you measure it?""",
-    "quiz": [
-        {"q": "A dump shows 30 threads `WAITING (parking)` with `- parking to wait for <0x...> (a java.util.concurrent.locks.ReentrantLock$NonfairSync)`, all the same address. No thread's stack shows `- locked` with that address. What do you do next?",
-         "options": [
-             "Conclude the lock is free and the dump caught a hand-over",
-             "Take the dump again with `-l` and look for the address under some thread's `Locked ownable synchronizers`",
-             "Restart the service, since parked threads can't be diagnosed",
-             "Look for `Found one Java-level deadlock`, because parked threads always mean a deadlock",
-         ],
-         "answer": 1,
-         "why": "A `ReentrantLock` isn't tied to a stack frame, so its owner never prints `- locked`. With `-l`, each thread lists the `java.util.concurrent` locks it owns, and that's where the owner shows up. A free lock wouldn't keep 30 threads parked, and parked threads are often queued behind a slow owner, not deadlocked."},
-        {"q": "`top -H -p 4100` on a JDK 25 service shows thread PID 4187 at 100% CPU. How do you find it in the dump?",
-         "options": [
-             "Convert 4187 to hex and search for `nid=0x105b`",
-             "Search for `#4187`, the Java thread number",
-             "Search for `nid=4187` or `[4187]` in the header lines",
-             "You can't: top's thread ids aren't in thread dumps",
-         ],
-         "answer": 2,
-         "why": "The `top -H` PID is the Linux thread id, which the dump prints as `nid=` and in brackets. Since JDK 18 it's printed in decimal, so search for it as it is. Converting to hex was needed on JDK 17 and older. `#N` is the Java thread id, a different number."},
-        {"q": "Three dumps 5 seconds apart. Thread `export-worker-2` is in `LinkedBlockingQueue.take` under `ThreadPoolExecutor.getTask` in all three, with the same CPU time, and no frame from your code. What is it?",
-         "options": [
-             "Stuck: same frames and flat CPU in every dump",
-             "Hot: it never leaves that frame",
-             "Deadlocked with the thread that should put work on the queue",
-             "Idle: a pool worker waiting for a task, which is normal",
-         ],
-         "answer": 3,
-         "why": "Same frames and flat CPU fit both stuck and idle. What decides it is whose code is waiting. With no frame of yours, it's the pool's own loop waiting for the next task. It parks on a condition object, which has no owner, so there's nobody to follow. Stuck threads have your code in the stack, waiting for something your code asked for."},
-        {"q": "Your service runs 8,000 requests on virtual threads. `jcmd <pid> Thread.print` shows about 40 threads and none of your request code. Why?",
-         "options": [
-             "`Thread.print` lists platform threads only. Use `jcmd <pid> Thread.dump_to_file`, which includes virtual threads",
-             "The requests already finished",
-             "Virtual threads have no stacks until they run",
-             "You need `-l` to see virtual threads",
-         ],
-         "answer": 0,
-         "why": "The classic dump lists platform threads, so you see the carrier threads but not the virtual threads on them. JEP 444 added `Thread.dump_to_file` (plain or JSON), which includes virtual threads, running or parked. `-l` only adds lock ownership to the classic dump."},
-        {"q": "A hot thread's dump shows its top frame at the end of a short loop in `buildSummary`, but async-profiler puts most of its CPU in `String.split`, which `buildSummary` calls inside that loop. Which is right, and why?",
-         "options": [
-             "The dump: it's taken from the real thread, so its top frame is exact",
-             "Neither: both tools sample at random",
-             "async-profiler: a thread dump stops threads at safepoint polls, such as the jump back in a loop, so it reports where the thread reached the next poll",
-             "The dump, because async-profiler can't see inlined methods",
-         ],
-         "answer": 2,
-         "why": "A thread dump is taken at a safepoint, so it has the safepoint bias from lesson 6: a hot thread is caught at its next poll, often a loop's jump back or a method return, not at the instruction that costs the most. async-profiler interrupts the thread wherever it is, and it does show inlined frames. Use dumps to find which thread is hot, and a profiler to find where its time goes.",
-         "from": "perf-06"},
-    ],
-    "flashcards": [
-        {"front": "A thread is RUNNABLE in `SocketDispatcher.read0` and its `cpu=` doesn't change between dumps. What is it doing?", "back": "Waiting for bytes from the network. The JVM reports threads in native code as RUNNABLE; the operating system has it asleep."},
-        {"front": "How do you tell a hot thread from a stuck one, with only thread dumps?", "back": "Take two dumps a few seconds apart and compare `cpu=`. Same frames and rising CPU is hot; same frames and flat CPU is stuck."},
-        {"front": "`top -H` shows thread 25047 busy. Where is it in a JDK 18+ dump?", "back": "Search for `nid=25047`. Since JDK 18 the nid is decimal; JDK 17 and older print it in hex."},
-        {"front": "Which `jcmd` option shows who owns a `ReentrantLock`?", "back": "`Thread.print -l`. It lists each thread's `Locked ownable synchronizers`. Without it, only the waiters show."},
-        {"front": "What does `- waiting on <a>` mean, compared with `- waiting to lock <a>`?", "back": "`waiting on`: inside `Object.wait()`, with the monitor given back. `waiting to lock`: BLOCKED, trying to enter `synchronized` on `a`."},
-        {"front": "Your virtual threads don't appear in `jcmd <pid> Thread.print`. What do you run instead?", "back": "`jcmd <pid> Thread.dump_to_file <file>` (add `-format=json` for tools). Then group the threads by their first frame of your code."},
-        {"front": "Why can't you match a lock address like `<0x0000000735c08070>` across two dumps?", "back": "It's the object's heap address at that moment, and a GC can move the object between dumps. It's reliable only within one dump."},
-    ],
-    "terms": [
-        {"term": "thread dump", "plain": "A printout of every thread's name, state, stack and locks at one moment."},
-        {"term": "safepoint", "plain": "A point where the JVM knows the full state of every frame, so it can stop a thread there and read its stack."},
-        {"term": "nid", "plain": "The operating system's thread id in a dump header. It's the PID column of `top -H`."},
-        {"term": "monitor", "plain": "The lock that `synchronized` takes on an object. A dump shows it as `- locked <address>`."},
-        {"term": "ownable synchronizer", "plain": "A `java.util.concurrent` lock, such as `ReentrantLock`, that a thread owns. `Thread.print -l` lists them per thread."},
-        {"term": "carrier thread", "plain": "A platform thread that runs virtual threads. A classic dump shows the carriers but not the virtual threads."},
-    ],
-    "explain_back": {
-        "prompt": "Explain to a teammate how you'd find out why a service has stopped answering, using only thread dumps. Say what you'd capture, what you'd compare, and how you'd decide which thread to fix.",
-        "answer": "Before anyone restarts it, I'd take three dumps with `jcmd <pid> Thread.print -l`, 5 seconds apart. In each thread I read the name, the state, the first frame of our code and the lock lines. I don't trust RUNNABLE, because threads in native socket reads are RUNNABLE too, so I compare `cpu=` between dumps. A thread whose CPU rises in the same frame is hot. For blocked or parked threads I follow the lock: the address on `waiting to lock` or `parking to wait for` leads to the thread that holds it, under `- locked` or, for a `ReentrantLock`, under `Locked ownable synchronizers`. I keep following until I reach a thread that waits for something outside the JVM, like a socket, or until the chain loops, which is a deadlock. That owner is what I fix. Threads with the same frames, flat CPU and none of our code are just idle pool threads. On virtual threads I'd use `Thread.dump_to_file`, group the threads by their first frame, and read the biggest group.",
-    },
-    "deeper": {
-        "minutes": 10,
-        "body": """The JSON format is what you'd feed a tool. On JDK 25 each thread has `tid`, `name`, `state`, `stack`, and lock fields: `parkBlocker` with the parked-on object and its `owner` thread id, `blockedOn` for a monitor a thread wants, `waitingOn`, and `monitorsOwned`. On JDK 21 a thread has only `tid`, `name` and `stack`. The JSON also groups threads by **thread container**: `<root>`, each thread pool, and each executor made by `Executors.newVirtualThreadPerTaskExecutor()`. In this lesson's demo, `<root>` holds 10,212 threads, because the demo starts its virtual threads with `Thread.ofVirtual()` directly, and each `ThreadPoolExecutor` holds its own workers. With virtual threads, that grouping often says more than the stacks do. The JSON also names owners: in the demo's file, `archive-reader`'s `parkBlocker` gives its owner as thread 29, `archive-writer`, with no `-l` needed.
-
-```bash
-jcmd <pid> Thread.dump_to_file -format=json /tmp/threads.json
-jq '.threadDump.threadContainers[] | {container, threadCount}' /tmp/threads.json
-```
-
-`Thread.print -e` adds `allocated=` and `defined_classes=` to each header. That's another cheap way, besides JFR, to find the thread that allocates the most.
-
-If the JVM is so stuck that it can't reach a safepoint, `jcmd` and `kill -3` both hang, because both need one. The last resort is `jhsdb jstack --pid <pid>`. It reads the process from outside, like a debugger, so it needs permission to attach to the process (ptrace on Linux) and pauses the whole JVM while it reads. Use it only when the normal dump won't come.
-
-In code, `ThreadMXBean.dumpAllThreads(true, true)` returns the same information as `Thread.print -l` as `ThreadInfo` objects, and `findDeadlockedThreads()` runs the deadlock check. Both cover platform threads only. A health check that runs `findDeadlockedThreads()` every minute costs a safepoint each time. On this busy machine one `Thread.print` safepoint took 36 to 74 ms, so measure before you add one to a service where every millisecond counts.""",
-    },
-    "sources": [
-        {"title": "The jcmd command, JDK 25", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html"},
-        {"title": "JEP 444: Virtual Threads (thread dumps section)", "url": "https://openjdk.org/jeps/444"},
-        {"title": "HotSpotDiagnosticMXBean.dumpThreads, JDK 25", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/jdk.management/com/sun/management/HotSpotDiagnosticMXBean.html"},
-        {"title": "ThreadMXBean, JDK 25", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.management/java/lang/management/ThreadMXBean.html"},
-        {"title": "JDK-8268425: Show decimal nid of OSThread instead of hex format one (the commit)", "url": "https://github.com/openjdk/jdk/commit/a9e201016de119af4b0fd3ebb43768896fb9e5c5"},
-    ],
+L = {
+ "id": "perf-08", "format": 2,
+ "title": "Reading thread dumps: stuck, blocked and hot threads",
+ "minutes": 68,
+ "goal": "By the end, you can take thread dumps of a service that hangs, and read each thread in four steps. You can follow a blocked thread to the thread that has the lock. You can tell a stuck thread from a hot one and an idle one, also with 10,000 virtual threads.",
+ "before": [{"id": "conc-02", "idea": "A `synchronized` block lets one thread in at a time. The others wait at its start."},
+            {"id": "perf-06", "idea": "A safepoint is a place in the code where the JVM can stop a thread and read its stack."}],
+ "warmup": {
+  "q": "In a dump, a thread is `RUNNABLE`, and the top of its stack is `SocketDispatcher.read0`. Five seconds later, a second dump has the same stack, and the same `cpu=29.67ms`. What does the thread do?",
+  "options": ["It runs in a loop that does not end", "It waits for an answer from the network", "It waits for a lock of another thread", "It waits for its turn on a busy processor"],
+  "answer": 1,
+  "why": "The processor time did not change, so the thread did no work. `read0` is a native method, and the JVM cannot see that it sleeps there. So it says `RUNNABLE`."
+ },
+ "sections": [
+  {"h": "A dump has all threads at one moment", "body": S0, "figure": FIG0,
+   "refs": [{"title": "The jcmd command, JDK 25: Thread.print", "url": JCMD, "kind": "docs"}],
+   "try": {"title": "Take the dumps", "minutes": 5,
+    "steps": ["Run the command of the box. It needs about 15 seconds, and it writes four files that all parts of this lesson use.",
+              f"Run `grep -A 8 '^\"report-worker-3\"' {B}dump-1.txt`. Say the name, the state, the first line of our code and the lock.",
+              f"Run `grep 'Thread.State' {B}dump-1.txt | sort | uniq -c`. How many threads are `BLOCKED`?"],
+    "code": demo("TakeDumps"),
+    "expect": "Three files `dump-1.txt` to `dump-3.txt`, and `threads.txt`. Four threads are `BLOCKED`, all in `writeReport` at line 75. The Kotlin demo writes files that end with `-kt.txt`, and there the line is 54."}},
+  {"h": "RUNNABLE does not mean busy", "body": S1, "figure": FIG1,
+   "refs": [{"title": "ThreadMXBean (Java 25): the processor time of a thread", "url": MX, "kind": "docs"}],
+   "try": {"title": "Find the hot thread", "minutes": 4,
+    "steps": ["Run the two commands of the box. Each line starts with the name of the file.",
+              "For each thread, take `cpu=` of dump 2 minus `cpu=` of dump 1.",
+              f"Run `{run('HotThreadsJava')}`. It does the same calculation inside a program."],
+    "code": bash(f"grep '^\"index-rebuild\"' {B}dump-[123].txt", f"grep '^\"catalog-refresh\"' {B}dump-[123].txt"),
+    "expect": "`index-rebuild` gets some thousand milliseconds more in each dump, and `catalog-refresh` always has the same number. `HotThreadsJava` prints `index-rebuild` first, with 439 to 512 ms for a wait of 500 ms on the test Mac. A busy computer gives less."}},
+  {"h": "Follow the lock to its owner", "body": S2, "figure": FIG2,
+   "refs": [{"title": "The jcmd command, JDK 25: the option -l", "url": JCMD, "kind": "docs"}],
+   "try": {"title": "Who has the lock?", "minutes": 4,
+    "steps": ["Run the two lines of the box. The first takes the address from a blocked thread. The second prints the thread that has this lock.",
+              f"Run `grep -A 4 '^\"archive-reader\"' {B}dump-1.txt`, and copy the address of the line `parking to wait for`.",
+              f"Search this address in `{B}dump-1.txt`. Which thread has it in its list `Locked ownable synchronizers`?"],
+    "code": bash(OWNER, OWNER2),
+    "expect": "The box prints `\"catalog-refresh\"`. For the second search, it is `archive-writer`. Your addresses can be different from those in the text."}},
+  {"h": "Repair the owner: no slow call inside a lock", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Socket.setSoTimeout (Java 25)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/Socket.html#setSoTimeout(int)", "kind": "docs"}],
+   "try": {"title": "Count the reports", "minutes": 3,
+    "steps": ["Write how many reports you expect in each version.",
+              "Run the command of the box.",
+              "Say why the second number is not larger: what does each worker do after a report?"],
+    "code": demo("RefreshDemo"),
+    "expect": "0 reports with the call inside the lock, and about 240 with the call outside. Each worker sleeps 10 ms after a report, so four workers can write at most about 320 in 800 ms."}},
+  {"h": "A deadlock is a circle, and the JVM finds it", "body": S4, "figure": FIG4,
+   "refs": [{"title": "ThreadMXBean (Java 25): findDeadlockedThreads", "url": MX, "kind": "docs"}],
+   "try": {"title": "Make a deadlock, and repair it", "minutes": 4,
+    "steps": ["Run the command of the box, and find the two lines `which is held by`.",
+              "In the line of `merge-B`, change the order to `merge(CHAPTER_1, CHAPTER_2)`. Change `new CountDownLatch(2)` to `new CountDownLatch(1)`, so no thread waits for the other one.",
+              "Run it again, and then put both lines back."],
+    "code": demo("DeadlockDemo"),
+    "expect": "`Found one Java-level deadlock`, and at the end `Found 1 deadlock.` After the change, the demo prints `merged` two times, and `no deadlock in the dump`."}},
+  {"h": "Three dumps: stuck, hot, or idle", "body": S5,
+   "no_figure": "Three questions with yes or no, and a result for each row, are a table.",
+   "refs": [{"title": "The jcmd command, JDK 25", "url": JCMD, "kind": "docs"}],
+   "try": {"title": "One word for each thread", "minutes": 4,
+    "steps": ["Run the command of the box. It prints the first line and some lines of the stack for one thread, in each of the three dumps.",
+              "Put `index-rebuild`, `catalog-refresh` and `export-worker-1` in place of `report-worker-3`, one after the other.",
+              "Write one word for each thread: stuck, hot or idle."],
+    "code": bash(f"for i in 1 2 3; do grep -A 14 '^\"report-worker-3\"' {B}dump-$i.txt | grep -E 'cpu=|workbench|getTask'; done"),
+    "expect": "`report-worker-3` and `catalog-refresh`: stuck. `index-rebuild`: hot. `export-worker-1`: idle, with a line `getTask` and no line with `workbench`. The output can also have the first line of the next thread."}},
+  {"h": "Virtual threads: a different command, and a count", "body": S6,
+   "no_figure": "Two groups with a count each are two lines of output.",
+   "refs": [{"title": "JEP 444: Virtual Threads, the part about thread dumps", "url": JEP, "kind": "read"},
+            {"title": "HotSpotDiagnosticMXBean.dumpThreads (Java 25)", "url": HOT, "kind": "docs"}],
+   "try": {"title": "Group 10,200 threads", "minutes": 4,
+    "steps": [f"Run `grep -c vt-report {B}dump-1.txt`. It prints 0.",
+              "Run the command of the box.",
+              "Open `FrozenServiceJava.java` at the line of the larger group."],
+    "code": bash(GROUP),
+    "expect": "10000 threads at line 62, and 200 at line 65. For the Kotlin files, the lines are 44 and 45 of `FrozenService.kt`."}}
+ ],
+ "analogy": "Picture a restaurant where no food comes out. You cannot ask each person, but you can take a photo through the door.\n\nFour waiters stand in a line for the one order book. A cook stands at the back door with the book under his arm. He waits for the delivery of vegetables. The waiters are not the problem. Follow the book, and you find the cook.\n\nOne photo does not show who moves. With three photos, you see it: one cook stirs a pot without an end, and one waits for an order with nothing to do.\n\nThe picture breaks in one place. In a photo, you see if a person sleeps. A dump says `RUNNABLE` also for a thread that sleeps in the network. Look at its processor time.",
+ "in_your_world": "Write the three commands into the notes for your service now, before the bad day. Write also who may run them, because `jcmd` needs the same user as the service.\n\nGive names to your threads and pools. `report-worker-3` tells you the job, and `pool-7-thread-3` tells you nothing.\n\nThen search your code for `synchronized` and `lock()`. Look at each block: is there a call to a database, a file or the network inside? This is the most common reason for a queue.",
+ "mistake": "The usual mistake is to restart the service first, because users wait. After the restart all is fine, and nobody knows why it happened. So it comes back.\n\nThe fix is a fixed order: three dumps, then the restart. The dumps need 15 seconds.\n\nThe second mistake is to count threads in `WAITING` and to think that the service hangs. Most of them are pools with nothing to do. Look for threads with your own code in the stack.",
+ "compare": {
+  "title": "Find the hot thread in a program: ThreadMXBean",
+  "java": {"title": "HotThreadsJava.java", "src": jv("HotThreadsJava", "static List<Hot> hottest", "return hot.subList") + "\n}"},
+  "kotlin": {"title": "HotThreads.kt", "src": kt("HotThreads", "fun hottest(", "sortedByDescending") + "\n}"},
+  "note": "Both read the processor time of each thread, wait, and read it again. The difference is the same number that you calculate from two dumps.\n\nIn Kotlin, `associateWith` makes the map, and `mapNotNull` drops the threads that ended or did nothing.\n\nThis works only for platform threads. The documentation says that `ThreadMXBean` does not support virtual threads."
+ },
+ "worked": {
+  "title": "From a service that hangs to the line to change",
+  "steps": [
+   {"say": "The report service does not answer. Take the dumps before anybody restarts it. Here `TakeDumps` runs `jcmd` for you.",
+    "code": run("TakeDumps"), "lang": "bash"},
+   {"say": "Count the states. On the test Mac, 14 threads were `RUNNABLE`, 14 were `WAITING (parking)`, and 4 were `BLOCKED`. Threads that are `BLOCKED` are rare in a service that works, so begin there.",
+    "code": f"grep 'Thread.State' {B}dump-1.txt | sort | uniq -c | sort -rn", "lang": "bash"},
+   {"say": "Ask which lock they want. It is one address, four times. So there is one queue.",
+    "code": f"grep 'waiting to lock' {B}dump-1.txt | sort | uniq -c", "lang": "bash"},
+   {"say": "Ask who has this lock. It is `catalog-refresh`.",
+    "code": OWNER + "\n" + OWNER2, "lang": "bash"},
+   {"say": "Does this thread work or wait? It has the same processor time in all three dumps, and a socket read at the top. So it waits for the network, with the lock in its hand.",
+    "code": f"grep -o '^\"catalog-refresh\".*cpu=[0-9.]*ms' {B}dump-[123].txt", "lang": "bash"},
+   {"say": "Go to the line of our code under the read, line 28. The call of the store is inside `synchronized`. Put it before the block, and give it a time limit.",
+    "code": jv("RefreshDemo", "static void refreshThenLock()", "put the new list in") + "\n}", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": kt("RefreshDemo", "private fun refreshThenLock()", "put the new list in") + "\n}"}
+  ]
+ },
+ "lab": {
+  "title": "Read dumps in code: hot, blocked and stuck threads",
+  "minutes": 21,
+  "files": ["labs/performance/src/main/kotlin/workbench/performance/l08/DumpReader.kt"],
+  "run": "./gradlew :performance:test --tests 'workbench.performance.l08.*'",
+  "steps": [
+   "Read `ThreadDump.kt`. It is complete. It makes a `DumpedThread` from each thread of a real dump: name, `nid`, state, `cpuMs`, frames and locks.",
+   "Run the tests from the `labs` folder. Ten of the eleven fail. The files in `src/test/resources` are real dumps of this service.",
+   "Write `hottest`. Find each thread of `after` in `before` with its `nid`. Keep those with more processor time, the largest first.",
+   "Write `blockedChain`. Go from the thread to the owner of the lock that it waits for, again and again. Stop when nobody is next, or when a name comes back.",
+   "Write `stuck`: the same frames in all dumps, our code in the stack, and almost no new processor time. Run the tests until all eleven pass."
+  ],
+  "hints": [
+   "`before.byNid(now.nid)` finds the same thread in the other dump. Two threads can have the same name, so do not use the name.",
+   "`thread.waitsFor?.let(dump::ownerOf)` is the next thread in the chain, or `null`.",
+   "Two lists of frames are equal with `==`. For the processor time, compare only the first and the last dump."
+  ],
+  "done_when": "All eleven tests in `DumpReaderTest` pass."
+ },
+ "drill": {
+  "title": "The first five minutes, from memory",
+  "minutes": 5,
+  "prompt": "Close this page. A service with the process number 4711 hangs. Write the commands for three dumps with locks, 5 seconds apart, and for one dump with the virtual threads. Then write the four things that you read for each thread, in their order. Then write a method that refreshes a list from a slow store, and does not stop the readers.",
+  "answer": {"lang": "java", "src": "// for i in 1 2 3; do jcmd 4711 Thread.print -l > dump-$i.txt; sleep 5; done\n// jcmd 4711 Thread.dump_to_file threads.txt\n// read: the name, the state, the first line of our code, the lock lines\n\nvoid refresh() {\n    List<String> fresh = store.fetch();        // slow: no lock here, and a time limit in the client\n    synchronized (lock) {\n        catalog = fresh;                       // short: only put the result in\n    }\n}",
+   "alt": {"lang": "kotlin", "src": "// for i in 1 2 3; do jcmd 4711 Thread.print -l > dump-$i.txt; sleep 5; done\n// jcmd 4711 Thread.dump_to_file threads.txt\n// read: the name, the state, the first line of our code, the lock lines\n\nfun refresh() {\n    val fresh = store.fetch()                  // slow: no lock here, and a time limit in the client\n    synchronized(lock) {\n        catalog = fresh                        // short: only put the result in\n    }\n}"}}
+ },
+ "recap": [
+  "Take three dumps with `jcmd <pid> Thread.print -l` before you restart. Read the name, the state, the first line of your code, and the lock lines.",
+  "`RUNNABLE` does not mean busy. Compare `cpu=` in two dumps.",
+  "Follow the address of the lock to the thread that has it. Repair that thread, and not the queue.",
+  "The same stack with no new processor time is stuck. With more processor time it is hot. With no code of yours it is idle.",
+  "Virtual threads are only in `Thread.dump_to_file`. Count them by the first line of your code."
+ ],
+ "quiz": [
+  {"q": "30 threads say `parking to wait for` with the same address of a `ReentrantLock`. No thread says `locked` with this address. What do you do next?",
+   "options": ["Nothing, because the lock is free", "Take a dump with `-l`, and look for the address in the lists of owned locks", "Restart the service, because this is a deadlock", "Look for the address in a dump of yesterday"], "answer": 1,
+   "why": "A `ReentrantLock` does not belong to a block of code, so there is no line `- locked`. With `-l`, each thread has a list of such locks that it owns."},
+  {"q": "A pool thread is in `LinkedBlockingQueue.take` in three dumps. Its processor time is the same, and no line is from your code. What is it?",
+   "options": ["Stuck, because its stack did not change", "Hot, because it never leaves this line", "In a deadlock with the thread that gives it work", "Idle, because it waits for a task"], "answer": 3,
+   "why": "A stuck thread and an idle thread both stand still. The difference is your code in the stack. Here there is none, so the pool has nothing to do."},
+  {"q": "A refresh holds a lock and waits for a slow store. 40 requests wait for the lock. Which repair helps the requests most?",
+   "options": ["Call the store first, and take the lock only for the new data", "Give the pool more threads for the requests", "Replace `synchronized` with a `ReentrantLock`", "Run the refresh in a thread with a higher priority"], "answer": 0,
+   "why": "The lock is held for as long as the store needs. Move the call out, and the lock is held for a very short step. In our demo, the count went from 0 to about 240 reports. More threads only make the queue longer."},
+  {"q": "A service has 8,000 requests on virtual threads. `Thread.print` shows about 40 threads, and none of your request code. Why?",
+   "options": ["All requests ended before the dump", "Virtual threads have no stack while they wait", "This command shows only platform threads", "The option `-l` is missing in the command"], "answer": 2,
+   "why": "`Thread.print` has only platform threads. `Thread.dump_to_file` has the virtual ones too. In our service, it had all 10,200 of them."},
+  {"q": "A dump says that a hot thread is at the end of a short loop. A profile of JFR says that most time is in a method that this loop calls. Which one do you use for the line to change?",
+   "options": ["The dump, because it stops the real thread", "The profile, because a dump sees a thread only at a safepoint", "Neither, because the two do not agree", "The dump, because it has the locks too"], "answer": 1, "from": "perf-06",
+   "why": "For a dump, the thread goes on to the next safepoint, often the jump back of the loop. So the top line can be wrong. Use a dump to find the hot thread, and a profile to find the line."}
+ ],
+ "flashcards": [
+  {"front": "Which command takes a thread dump with all locks?", "back": "`jcmd <pid> Thread.print -l`"},
+  {"front": "In which order do you read a thread in a dump?", "back": "The name, the state, the first line of your code, the lock lines."},
+  {"front": "A thread is `RUNNABLE`. How do you see if it works?", "back": "Compare `cpu=` in two dumps. If it grows, the thread works."},
+  {"front": "How do you find the thread that has a `synchronized` lock?", "back": "Search the same dump for `- locked` with the same address."},
+  {"front": "Why do you need `-l`?", "back": "It shows who owns a `ReentrantLock`. Without it, you see only who waits."},
+  {"front": "Stuck or idle: what is the difference in a dump?", "back": "A stuck thread has your code in its stack. An idle one has only code of the pool."},
+  {"front": "How do you see virtual threads?", "back": "`jcmd <pid> Thread.dump_to_file <file>`. Then count them by the first line of your code."}
+ ],
+ "terms": [
+  {"term": "Thread dump", "plain": "A text with all threads of a JVM at one moment: name, state, stack and locks."},
+  {"term": "BLOCKED", "plain": "The state of a thread that waits to go into a `synchronized` block."},
+  {"term": "RUNNABLE", "plain": "The state of a thread that does not wait for something in Java. It can still sleep in the operating system."},
+  {"term": "Monitor", "plain": "The lock that belongs to an object, used by `synchronized`."},
+  {"term": "Owner", "plain": "The thread that has a lock now."},
+  {"term": "Deadlock", "plain": "A circle of threads in which each one waits for a lock of the next one."},
+  {"term": "Hot thread", "plain": "A thread that uses a processor all the time."},
+  {"term": "Platform thread", "plain": "A Java thread with its own thread of the operating system. A virtual thread has none."}
+ ],
+ "explain_back": {
+  "prompt": "A service does not answer, and a person on your team wants to restart it now. Explain what you do in the next minute, and how you find the thread to repair.",
+  "answer": "I take three dumps with `jcmd` and `Thread.print -l`, five seconds apart. After that, we can restart. In the first dump I look at the end for a deadlock. Then I look for threads that are BLOCKED, and at the address of the lock that they want. I search for `- locked` with the same address, and I find the owner. I compare `cpu=` of the owner in the dumps. If it does not grow, the owner waits too, often for the network. The line of our code in its stack is the place to repair: the slow call must go out of the lock, with a time limit."
+ },
+ "deeper": {
+  "minutes": 8,
+  "body": "Do it by hand one time. Start the service in one terminal. It prints its number, and hangs for 120 seconds:\n\n```bash\n" + run("FrozenServiceJava") + "\n```\n\nIn a second terminal, run `jcmd <pid> Thread.print -l` with this number. Then try `kill -3 <pid>`, and look at the first terminal.\n\nA program can look for a deadlock itself: `ManagementFactory.getThreadMXBean().findDeadlockedThreads()`.\n\nThe `nid` in a dump is the number that the operating system uses. From JDK 18 on, it is a decimal number, as in `top -H`. In JDK 17 and earlier, it is hexadecimal, for example `nid=0x8203`. Not measured on the test Mac, which has no JDK 17. Source: the change JDK-8268425."
+ },
+ "sources": [
+  {"title": "The jcmd command, JDK 25", "url": JCMD},
+  {"title": "JEP 444: Virtual Threads, the part about thread dumps", "url": JEP},
+  {"title": "HotSpotDiagnosticMXBean.dumpThreads (Java 25)", "url": HOT},
+  {"title": "ThreadMXBean (Java 25)", "url": MX},
+  {"title": "JDK-8268425: the nid as a decimal number", "url": NID}
+ ]
 }
-
-out = ROOT / "content/lessons/perf-08.json"
-out.write_text(json.dumps(lesson, indent=1, ensure_ascii=False) + "\n")
-print("wrote", out)
+save(L)

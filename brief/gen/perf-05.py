@@ -1,464 +1,489 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/performance/src"
-P = "java/workbench/performance/l05"
-K = "kotlin/workbench/performance/l05"
+"""Lesson perf-05, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/perf-05.py
+
+Each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5, Kotlin 2.4.21; the redaction with OpenJDK 27.0.1). The runs, the sources and the
+choice of each figure are in brief/retrofit/perf-05.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, sequence, tw
+
+UNIT = "l05"
+SRC = "labs/performance/src"
+P = f"java/workbench/performance/{UNIT}"
+K = f"kotlin/workbench/performance/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-DEMO = "./gradlew :performance:demo -Pmain=workbench.performance.l05."
-
-
-def demo(name):
-    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": DEMO + name, "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": DEMO + name + "Kt", "file": f"{lab}/demo/{K}/{name}.kt"}}
-
-
+run = lambda cls, args="": f"./gradlew -q :performance:demo -Pmain=workbench.performance.{UNIT}.{cls}{' -Pargs=' + args if args else ''} --offline"
+def demo(name, args=""):
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name, args), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt", args), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last): return cut(f"demo/{P}/{name}.java", first, last)
+def kt(name, first, last): return cut(f"demo/{K}/{name}.kt", first, last)
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 6 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
 
+MAN = "https://docs.oracle.com/en/java/javase/25/docs/specs/man/"
+JAVA, JFR = MAN + "java.html", MAN + "jfr.html"
+API = "https://docs.oracle.com/en/java/javase/25/docs/api/jdk.jfr/jdk/jfr/Event.html"
+JEP = "https://openjdk.org/jeps/520"
+JMC = "https://github.com/openjdk/jmc"
 
-def box(cls, x, y, w, h, title, sub):
-    return (f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}" rx="8"/>'
-            f'<text class="t" x="{x + w // 2}" y="{y + 21}" text-anchor="middle">{title}</text>'
-            f'<text class="t-s t-m" x="{x + w // 2}" y="{y + 38}" text-anchor="middle">{sub}</text>\n')
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Use a log of the whole JVM in place of one timer. JDK Flight Recorder (JFR) is such a log, and it is a part of each OpenJDK.
 
+The report service gets its documents from a document store, a second program. Some calls are slow, so you write the time of each call to a log: `fetch took 46 ms`. This is one number. It does not say what else happened in these 46 ms.
 
-FIG = ('<svg viewBox="0 0 680 240" role="img" aria-label="The JVM\'s events and your own events go into a recording, which keeps them in memory buffers and on disk within maxage and maxsize. A dump writes a .jfr file that the jfr tool, JDK Mission Control and RecordingFile read. RecordingStream reads the same events live inside the JVM.">\n'
-       + box("box", 20, 40, 170, 50, "JVM events", "GC, JIT, locks, samples")
-       + box("box-a", 20, 140, 170, 50, "your events", "workbench.StoreCall")
-       + '<rect class="box-b" x="250" y="76" width="170" height="78" rx="8"/>'
-         '<text class="t" x="335" y="100" text-anchor="middle">recording</text>'
-         '<text class="t-s t-m" x="335" y="120" text-anchor="middle">buffers, then disk</text>'
-         '<text class="t-s t-m" x="335" y="138" text-anchor="middle">maxage, maxsize</text>\n'
-       + box("box", 490, 16, 170, 50, ".jfr file", "dump, filename, exit")
-       + box("box-ok", 490, 92, 170, 50, "jfr, JMC", "RecordingFile API")
-       + box("box-a", 490, 176, 170, 50, "RecordingStream", "live, same JVM")
-       + '<line class="ln-a" x1="190" y1="65" x2="248" y2="100" marker-end="url(#arr)"/>\n'
-         '<line class="ln-a" x1="190" y1="165" x2="248" y2="130" marker-end="url(#arr)"/>\n'
-         '<line class="ln-a" x1="420" y1="96" x2="488" y2="46" marker-end="url(#arr)"/>\n'
-         '<line class="ln-a" x1="575" y1="66" x2="575" y2="90" marker-end="url(#arr)"/>\n'
-         '<line class="ln-a" x1="420" y1="138" x2="488" y2="198" marker-end="url(#arr)"/>\n'
-         '</svg>')
+JFR writes events. An event is a small record: a start time, the fields of its type, and often a duration, a thread and a stack trace. The JVM makes most of them:
 
-EVENT_J = """@Name("workbench.StoreCall")
-@Label("Store Call")
-@Category({"Workbench", "Reports"})
-public class StoreCallEvent extends Event {
-    @Label("Shelf") String shelf;
-    @Label("Words") long words;
-    @Label("Found") boolean found;
-}
+- pauses of the garbage collector (GC), the part that frees memory
+- waits for a lock, which lets one thread at a time into a piece of code
+- compiles and deoptimizations
+- samples: which method runs now, and which method makes new objects
 
-StoreCallEvent event = new StoreCallEvent();
-event.begin();                                  // 1. start the clock
-String text = store.fetch(shelf, title);
-event.end();                                    // 2. stop it
-if (event.shouldCommit()) {                     // 3. false if no recording wants it
-    event.shelf = shelf;
-    event.words = text == null ? 0 : countWords(text);
-    event.found = text != null;
-    event.commit();                             // 4. write it, with a stack trace
-}"""
-EVENT_K = """@Name("workbench.StoreCall")
-@Label("Store Call")
-@Category("Workbench", "Reports")
-class KStoreCallEvent : Event() {
-    @Label("Shelf") var shelf: String? = null
-    @Label("Words") var words = 0L
-    @Label("Found") var found = false
-}
+Your own code can add events too. A recording is one such log, from its start to its end.
 
-val event = KStoreCallEvent()
-event.begin()                                   // 1. start the clock
-val text = store.fetch(shelf, title)
-event.end()                                     // 2. stop it
-if (event.shouldCommit()) {                     // 3. false if no recording wants it
-    event.shelf = shelf
-    event.words = if (text == null) 0 else countWords(text)
-    event.found = text != null
-    event.commit()                              // 4. write it, with a stack trace
-}"""
-
-STREAM_J = """try (RecordingStream rs = new RecordingStream()) {
-    rs.enable("workbench.StoreCall").withThreshold(Duration.ofMillis(35));   // only the slow ones
-    rs.enable("jdk.GarbageCollection");
-    rs.onEvent("workbench.StoreCall", e -> System.out.printf("slow store call: %s, %d ms%n",
-            e.getString("shelf"), e.getDuration().toMillis()));
-    rs.onEvent("jdk.GarbageCollection", e -> System.out.printf("GC: %s, %.1f ms pause total%n",
-            e.getString("name"), e.getDuration("sumOfPauses").toNanos() / 1e6));
-    rs.startAsync();                     // events arrive on a background thread
-    ReportWorkload.run(3);
-}"""
-STREAM_K = """RecordingStream().use { rs ->
-    rs.enable("workbench.StoreCall").withThreshold(Duration.ofMillis(35))   // only the slow ones
-    rs.enable("jdk.GarbageCollection")
-    rs.onEvent("workbench.StoreCall") { e ->
-        println("slow store call: ${e.getString("shelf")}, ${e.duration.toMillis()} ms")
-    }
-    rs.onEvent("jdk.GarbageCollection") { e ->
-        println("GC: %s, %.1f ms pause total".format(e.getString("name"), e.getDuration("sumOfPauses").toNanos() / 1e6))
-    }
-    rs.startAsync()                      // events arrive on a background thread
-    kRunWorkload(3)
-}"""
-
-OPENING = """Back in the restaurant, a long night is over. A customer says the soup took forty minutes, and the cook remembers making it in six. Both can be true: the bowl may have waited for the only waiter, or for the kitchen to finish washing up. To settle it, you'd want one log of everything the kitchen did, every order, wait and wash-up, on one clock. It must be cheap enough to keep every night, because nobody knows which night will go wrong.
-
-The JVM, the program that runs your Java and Kotlin, keeps a log like that. It's already in your JDK, and it's called JDK Flight Recorder.
-
-The easy trap is the tool we all reach for first: a timer and a log line around the slow call. It answers one question about one call, on a clock of its own. Lesson 4 made one hot spot cheaper once we knew where it was. Now we need to find where a running program spends its time. In this lesson, we'll record the report service, question the recording, add our own notes to it and watch events live. Before we start, make a guess, and keep it in mind."""
-
-S1 = """Start with the hand-made answer. The report service from the earlier lessons fetches each document from a document store, another program that keeps the documents and answers over the network. Some fetches are slow, so we wrap one in a timer and log `fetch took 46 ms`. That's one number for one call. It can't say whether every thread was paused for a garbage collection at that moment. (The garbage collector, or GC, is the part of the JVM that frees memory nobody uses.) Nor can it say whether the thread waited for a lock, a guard that lets one thread at a time into a piece of code, or whether something allocated a lot of memory that second.
-
-**JDK Flight Recorder (JFR)** is a recorder built into HotSpot, the JVM in every OpenJDK build. It writes **events**: small records with a start time, often a duration, the thread, and usually a stack trace, the chain of method calls that led there. HotSpot has events for GC pauses, JIT compilations (the JVM turning busy methods into machine code, as lessons 1 and 2 showed), waits for locks, file and network reads, and samples of running threads and of allocation. Your code can add events of its own. All of them go into one timeline, on one clock. That's the kitchen's log for the whole night.
-
-A **recording** is one session of that log, with its settings and limits. It keeps events in memory buffers and moves them to disk in chunks. Picture a log book that tears out its oldest pages when it's full: `maxage` says how far back to keep, `maxsize` how many bytes. Set neither, and the JVM keeps 250 MB. You can start a recording when the JVM starts, or on a JVM that's already running:
-
-```bash
-java -XX:StartFlightRecording:filename=rec.jfr,settings=profile -jar app.jar
-
-jcmd <pid> JFR.start name=reports settings=profile     # on a JVM that's already running
-jcmd <pid> JFR.dump name=reports filename=reports.jfr  # copy what it has so far to a file
-jcmd <pid> JFR.stop name=reports
-```
-
-`jcmd` is a tool in the JDK that sends commands to a running JVM, and `<pid>` is the process id, the number the operating system gives each running program. On JDK 25, the report service answered the first command like this:
+`JfrDemo` runs the report service for 4 seconds with a recording. Four threads count words, call a store, and sometimes hold one shared lock. The store is not real: it only sleeps. `jfr summary` counts the events of the file:
 
 ```text
-Started recording 1. No limit specified, using maxsize=250MB as default.
-
-Use jcmd 30725 JFR.dump name=reports filename=FILEPATH to copy recording data to file.
-```
-
-A dump copies the pages written so far and stops nothing. That's why a recording that's always on pays off: when something goes wrong, the last hour is already in the book.
-
-`settings` picks a configuration file. `default.jfc` describes itself as "safe for continuous use in production environments, typically less than 1 % overhead". `profile.jfc` says "typically around 2 % overhead" and records more. In JDK 25, `default` samples running threads every 20 ms, takes up to 150 allocation samples a second and records lock waits of 20 ms or more. `profile` samples every 10 ms, takes 300 allocation samples a second and records lock waits from 10 ms.
-
-The first question to ask any recording is what's in it. `jfr summary`, from the JDK's `jfr` tool, lists every event type with a count. For the Try it below, four threads, lines of work that run side by side inside the program, wrote reports for 4 seconds under `profile`. Part of the summary:
-
-```text
- Event Type                              Count  Size (bytes)
-=============================================================
- jdk.GCPhaseParallel                      1951         50576
- workbench.StoreCall                      1361         35305
- jdk.ObjectAllocationSample               1207         16978
- jdk.ThreadSleep                           560         10078
+ jdk.GCPhaseParallel                      1600         40090
+ workbench.StoreCall                      1049         27209
+ jdk.ObjectAllocationSample                785         10996
+ jdk.ThreadSleep                           618         11123
  ...
- jdk.ExecutionSample                        40           400
- jdk.JavaMonitorEnter                       29           667
+ jdk.ExecutionSample                       102          1020
+ jdk.JavaMonitorEnter                       32           704
 ```
 
-`workbench.StoreCall` is ours, one event per call to the document store, and section 3 builds it. Everything else is the JVM's, and only the garbage collector's paperwork outnumbers us. Notice how few execution samples there are. The threads spent most of the time asleep, waiting for the store, and the sampler only counts threads that are running Java code. Keep that 40 in mind for the end of the lesson.
+The first number is the count, and the second is the size in bytes. `workbench.StoreCall` is our own event. All others come from the JVM.
 
-**A cheap recording that's always on is evidence you already have. Dump it instead of restarting.**
+Look at `ExecutionSample`. In three runs there were only 82 to 102. The threads sleep most of the time, and JFR samples only threads that run.
 
-The summary says what the log holds. Next, we'll ask it a question."""
+Next action: run the box below, and look at the counts of your file."""
+EV = [("startTime", "16:51:18.994", "when"), ("duration", "6.63 ms", "how long"), ("shelf", '"shelf-0"', "your own data"), ("eventThread", '"report-1"', "who"), ("stackTrace", "callStore, line 28", "which code")]
+L0 = "One event of the type workbench.StoreCall and its five parts. The start time says when. The duration of 6.63 milliseconds says how long. The shelf is your own data. The thread, report-1, says who. The stack trace, callStore line 28, says which code."
+def event(wide):
+    W, x1, x2, x3 = (700, 115, 265, 495) if wide else (340, 8, 108, 252)
+    s = Svg(W, 44 + 5 * 38 + 8, L0)
+    s.rect(x1 - (12 if wide else 5), 4, x3 - x1 + (4 if wide else -4), 44 + 5 * 38, "card sky")
+    s.text((x1 + x3) / 2 - 8, 28, "workbench.StoreCall", "lbl")
+    for i, (k, v, n) in enumerate(EV):
+        y = 42 + i * 38
+        s.card(x1, y, x3 - x1 - (20 if wide else 12), 30, f"{k} {v}" if wide else {"eventThread": "thread", "startTime": "start", "stackTrace": "stack"}.get(k, k) + " " + v.replace("callStore, line 28", "callStore"), "acc" if i == 0 else "stone")
+        s.text(x3 + (12 if wide else 2), y + 20, n if wide else n.replace("your own data", "your data"), "cap", "start")
+    return s.svg()
+FIG0 = figure("The start time puts your event and the events of the JVM on one clock",
+              "One event of the demo, part by part.",
+              event(True), event(False),
+              "From `jfr print --events workbench.StoreCall` on the recording of `JfrDemo`, test Mac, JDK 25.0.5. The fields `words` and `found` are left out.")
 
-S2 = """Three subcommands of the `jfr` tool cover most days. You've met `jfr summary`. `jfr view <view> <file>` prints a ready-made report: views arrived in JDK 21, and `jfr help view` lists the dozens there are now. `jfr print` prints events one by one.
+# ------------------------------------------------------------------ part 2
+S1 = """Leave a recording on all the time. When the service is slow, copy the log to a file, and do not stop the service.
 
-Three views answer the questions from the opening. Did threads wait for each other? `contention-by-site` groups the waits to enter a `synchronized` block, the lock Java takes with the `synchronized` keyword, by where they happened:
+You can start a recording with the JVM, with the flag `-XX:StartFlightRecording`. You can also start it later. The tool `jcmd` sends a command to a running JVM. `LiveRecordingDemo` starts the report service with no flag, and then does this, shortened:
 
 ```text
-                                 Contention by Site
-
-StackTrace                                                     Count    Avg.    Max.
--------------------------------------------------------------- ----- ------- -------
-workbench.performance.l05.ReportWorkload.reportLoop(int, long)    28 15.5 ms 34.0 ms
-jdk.jfr.internal.PlatformRecorder.periodicTask()                   1 11.0 ms 11.0 ms
+$ jcmd 89658 JFR.start name=reports settings=profile
+  Started recording 1. No limit specified, using maxsize=250MB as default.
+$ jcmd 89658 JFR.check
+  Recording 1: name=reports maxsize=250.0MB (running)
+$ jcmd 89658 JFR.dump name=reports filename=.../live.jfr
+  Dumped recording "reports", 416.3 kB written to: ...
+  is the service still alive? true
+$ jcmd 89658 JFR.stop name=reports
+  Stopped recording "reports".
 ```
 
-Twenty-eight waits at the shared archive lock, 15.5 ms on average: about the 15 ms each writer holds it. The second line is JFR's own housekeeping thread, which once got stuck behind a lock of its own.
+89658 is the number of the process. `jcmd` with no argument prints the numbers of all JVMs.
 
-Who allocates? `allocation-by-site` adds up the allocation samples by the method that did the allocating:
+The log does not grow without end. JFR throws the oldest part away at a limit. `maxage=1h` keeps the last hour, and `maxsize=500M` keeps 500 MB. With no limit of yours, it keeps 250 MB, as the output says.
+
+The name after `settings` is a file of the JDK with the settings:
+
+| | `default` | `profile` |
+|---|---|---|
+| Sample of threads that run | each 20 ms | each 10 ms |
+| Samples of new objects | 150 in a second | 300 in a second |
+| Wait for a lock | from 20 ms | from 10 ms |
+| Cost, as the file says | typically less than 1% | typically around 2% |
+
+We did not measure the cost. So leave `default` on, and use `profile` for a short search. A shorter wait than the limit is not in the log.
+
+Next action: run the box below, and find the line that says that the service is still alive."""
+P1 = [("you", "stone"), ("the JVM", "sky"), ("a file", "butter")]
+R1 = [("call", 0, 1, "JFR.start"), ("note", 1, ("writes its log", "writes a log"), "mint"), ("call", 0, 1, "JFR.dump"), ("call*", 1, 2, ("a copy of the log", "a copy")), ("note", 1, ("the service goes on", "goes on"), "mint"), ("call", 0, 1, "JFR.stop")]
+L1 = "You, the JVM and a file. You send JFR.start, and the JVM writes its log. You send JFR.dump, and the JVM writes a copy of the log to the file. The service goes on. Later you send JFR.stop."
+FIG1 = figure("A dump copies the log, and the service goes on",
+              "The commands of `LiveRecordingDemo`, from the top to the bottom.",
+              sequence(L1, P1, R1), sequence(L1, P1, R1, wide=False),
+              "From `LiveRecordingDemo` on the test Mac, JDK 25.0.5.")
+
+# ------------------------------------------------------------------ part 3
+S2 = """Ask one question at a time. Start with `jfr summary`, and then use one view for each question.
+
+A view is a ready report. The command is `jfr view`, then the name of the view, then the file. It is in the JDK from version 21. These views answer the first questions about a slow service:
+
+| Question | View |
+|---|---|
+| Did the GC stop all threads? | `gc-pauses` |
+| What did the threads wait for? | `latencies-by-type` |
+| Which lock did they wait for? | `contention-by-site` |
+| Which method makes the most objects? | `allocation-by-site` |
+| Which method runs the most? | `hot-methods` |
+| Why did C2 code end? | `deoptimizations-by-reason` |
+
+The second view tells most about our service:
 
 ```text
-Method                                                               Allocation Pressure
--------------------------------------------------------------------- -------------------
-java.util.Arrays.copyOfRange(byte[], int, int)                                    36.56%
-java.lang.StringLatin1.newString(byte[], int, int)                                33.31%
-jdk.internal.misc.Unsafe.allocateUninitializedArray(Class, int)                    9.76%
-java.util.ArrayList.grow(int)                                                      9.51%
-java.lang.String.split(char, int, boolean)                                         6.27%
+Event Type                                 Count Average    P 99 Longest  Total
+------------------------------------------ ----- ------- ------- ------- ------
+Java Thread Sleep                            618 16.9 ms 46.6 ms 49.5 ms 10.5 s
+Java Monitor Wait                              1  4.02 s  4.02 s  4.02 s 4.02 s
+Java Monitor Blocked                          32 18.8 ms 36.5 ms 36.5 ms 603 ms
 ```
 
-Every line is JDK code, and every one is the inside of `String.split`, which our `countWords` calls 2,000 times per document. A view names the method that allocated, not the line of yours that asked for it. Lesson 7 walks down the stack traces to find that line.
+`Java Monitor Blocked` is the wait for a `synchronized` block. 32 waits took 603 ms in all. The GC was not the problem: five pauses, and 41.9 ms in all.
 
-Did the JVM stop every thread? `gc-pauses` gives the count, the total and the longest pause. And lesson 2 promised a view for the JIT's lost bets, `deoptimizations-by-reason`:
+Read the names with care. In `allocation-by-site`, `Arrays.copyOfRange` has the first place with 38%. This is code of the JDK. Your method `countWords` calls `String.split`, and `split` calls the copy. So the view says who made the objects, and not who asked for them.
+
+The name of an event is a view too: `jfr view workbench.StoreCall` prints a table with one line for each call. `jfr help view` prints all names.
+
+JDK Mission Control (JMC) is a program with windows for the same files. It is a separate download, and it is not on the test Mac. For this lesson you need only `jfr`.
+
+Next action: run the box below, and answer each question with one number."""
+
+# ------------------------------------------------------------------ part 4
+S3 = """Find two events at the same time. This is the one thing that a timer in your code cannot do.
+
+Take the longest wait for the lock. A log line says: "the archive took 36.5 ms". Why? `OneClockDemo` reads the recording, and prints all events of the two threads in this time. The start of the wait is 0:
 
 ```text
-Reason                                                                     Count
------------------------------------------------------- -------------------------
-unstable_if                                                                    7
-bimorphic_or_optimized_type_check                                              4
-class_check                                                                    4
-intrinsic_or_type_checked_inlining                                             1
+report-1 waited 36.5 ms, and report-2 had the lock before it
+ from ms    to ms  thread    event
+    -0.0     16.8  report-2  jdk.JavaMonitorEnter
+     0.0     36.5  report-1  jdk.JavaMonitorEnter
+    16.8     35.6  report-2  jdk.ThreadSleep
 ```
 
-Sixteen in a program that ran 4 seconds is the burst at start-up that lesson 2 described. A steady stream hours after start is the thing to worry about.
+Now you see the cause:
 
-Each view is a query over events, and `jfr view --verbose` shows the query. Pass the name of an event type as the view, such as `jfr view workbench.StoreCall rec.jfr`, and you get a table of those events. On a running JVM, `jcmd <pid> JFR.view hot-methods` prints a view without writing a file. `jfr print --events workbench.StoreCall --stack-depth 2 rec.jfr` prints events one at a time with every field; add `--json` for a script.
+1. At 0 ms, both threads want the lock, and a third thread has it.
+2. At 16.8 ms, `report-2` gets the lock. It sleeps for 18.8 ms, and it keeps the lock.
+3. After that, `report-1` gets the lock.
 
-**JDK Mission Control (JMC)** is the desktop app for the same files: timelines, flame graphs of the samples (lesson 6 explains those) and an automatic analysis. It's developed in the `openjdk/jmc` project and downloaded separately, from builds that several vendors publish. The `jfr` tool is enough for everything in this lesson, and it's already in your JDK.
+So the lock is not slow. `report-1` was the second in a queue. And the thread with the lock did no work: it slept. In this demo, the sleep stands for a slow write to the archive.
 
-**Read `jfr summary` first, then ask one question per view.**
+The repair is clear now: do the slow write before the `synchronized` block, and hold the lock only for a short step. A faster processor changes nothing here.
 
-Before you send a recording to anyone, look at what else it holds. The demo's file has 169 `jdk.InitialEnvironmentVariable` events and the full command line. A recording remembers more than you told it, and environment variables are where programs often keep passwords. JDK 27 adds redaction inside the JVM (JEP 536, `-XX:FlightRecorderOptions:redact-argument=...`). On older JDKs, check the file first, or share the views instead of the file.
+The event of the wait has a field for this, `previousOwner`. It is the thread that had the lock before.
 
-The figure shows where all these events go. So far they've been the JVM's, apart from one type we haven't explained yet."""
+JFR sees only its own JVM. When the document store is slow, you see a long `StoreCall`, but not the reason. The store needs a recording of its own.
 
-S3 = """An event of your own is a class that extends `jdk.jfr.Event`. Its fields are the data, and annotations give it a stable name and labels for the tools. Here's the demo's event for one call to the document store. The demo's store is fake and only sleeps, so the code around the call is shown the way a real service would write it:
+Next action: run the box below, and say who waited for whom in your recording."""
+G3 = [("report-1", 0, 36.5, "waits for the lock", "waits", "acc"), ("report-2", 0, 16.8, "waits", "waits", "stone"), ("report-2", 16.8, 35.6, "sleeps, and has the lock", "has the lock", "peach")]
+L3 = "Two threads on one time line. Report-1 waits for the lock from 0 to 36.5 milliseconds. Report-2 waits from 0 to 16.8, and then sleeps with the lock until 35.6."
+def clock(wide):
+    W, left, right = (700, 90, 684) if wide else (340, 74, 330)
+    X = lambda t: left + (right - left) * t / 37.5
+    s = Svg(W, 134, L3)
+    for name, y in (("report-1", 8), ("report-2", 56)): s.text(8, y + 23, name, "lbl", "start")
+    for name, a, b, t, tp, hue in G3:
+        s.card(X(a), 8 if name == "report-1" else 56, X(b) - X(a) - 2, 36, t if wide else tp, hue)
+    s.line(left, 102, right, 102, "axis")
+    for v in (0, 16.8, 36.5):
+        t = f"{v} ms"; s.text(min(X(v), W - tw(t, "cap sm") / 2 - 4), 122, t, "cap sm")
+    return s.svg()
+FIG3 = figure("`report-1` was slow because `report-2` slept with the lock",
+              "The longest wait of the recording, and what the other thread did at the same time.",
+              clock(True), clock(False),
+              "From `OneClockDemo` on one recording of the test Mac, JDK 25.0.5. In each of seven recordings, the thread with the lock slept during the longest wait.")
 
-""" + pair(EVENT_J, EVENT_K) + """
+# ------------------------------------------------------------------ part 5
+S4 = """Make an event for each call that can be slow, and write it in four steps. With no recording, it costs almost nothing.
 
-Read it from the top. `@Name` is the name that recordings and tools use to find the event. `@Label` and `@Category` are what JMC and `jfr view` display. `begin()` starts the event's clock and `end()` stops it, so its duration covers the store call. `shouldCommit()` returns `true` only if some recording has this event switched on and the duration passes that recording's **threshold**, the shortest duration it keeps. Only then do we fill in the fields and `commit()`, which writes the event with the thread and a stack trace taken at that moment.
+An event of your own is a class that extends `jdk.jfr.Event`. Its fields are your data:
 
-The `shouldCommit()` check matters because Java works out each field's value before the assignment, and `countWords` isn't free. When no recording wants the event, the check skips that work, and the event costs almost nothing. In the kitchen, it's a note the cook writes only when somebody is keeping the log.
+""" + pair(jv("StoreCallEvent", '@Name("workbench.StoreCall")', "boolean found;") + "\n}", kt("JfrDemo", '@Name("workbench.StoreCall")', "var found = false") + "\n}") + """
 
-Kotlin needs nothing special. JFR records the field behind each Kotlin property, and a Java annotation such as `@Label` on a property lands on that field.
+The tools find the event by its `@Name`. They print the text of `@Label`. This is the code around the call:
 
-Compare it with the log line from section 1. The event has fields you can filter, instead of text you have to parse. A recording can also keep only the slow ones: `+workbench.StoreCall#threshold=30ms` on the command line keeps calls of 30 ms or more. The `+` is needed because your event isn't listed in the `.jfc` file. Leave it out, and JDK 25 warns `The .jfc option/setting 'workbench.StoreCall#threshold' doesn't exist.` and ignores it. Above all, the event sits on the same timeline as the GC pauses and lock waits, with the same thread names. `jfr view workbench.StoreCall` showed the demo's events like this (trimmed to two rows):
+""" + pair(jv("EventCostDemo", "StoreCallEvent event = new", "event.commit();") + "\n}", kt("EventCostDemo", "val event = KStoreCallEvent()", "event.commit()") + "\n}") + """
+
+1. `begin()` starts the clock. Put it directly before the call.
+2. `end()` stops it. Put it directly after the call.
+3. `shouldCommit()` asks: does a recording want this event? If not, the work for the fields is not necessary.
+4. `commit()` writes the event, with the thread and the stack.
+
+`EventCostDemo` measures these steps with no work between `begin` and `end`:
 
 ```text
-Start Time Duration Event Thread Stack Trace                                                     Shelf   Words Found
----------- -------- ------------ --------------------------------------------------------------- ------- ----- -----
-07:47:36    18.3 ms report-2     workbench.performance.l05.ReportWorkload.callStore(String, int) shelf-1   201  true
-07:47:36    46.6 ms report-3     workbench.performance.l05.ReportWorkload.callStore(String, int) shelf-7   207  true
+nobody records       4.4 ns       0 bytes   fields filled 0 times of 1,100,000
+recording on      1126.9 ns     616 bytes   fields filled 1,100,000 times of 1,100,000
 ```
 
-Reading events back in code is short. `RecordingFile.readAllEvents(path)` returns every event in a file. Each `RecordedEvent` has `getEventType().getName()`, `getDuration()`, `getString("shelf")`, `getBoolean("found")` and friends. That's the lab.
+In four runs, it was 2.9 to 6.3 ns with no recording, and 706 to 1,517 ns with one. C2 even left the object out. So an event is fine around a call to a store. With a recording on, do not put one into a loop that runs a million times in a second.
 
-**Fill an event's fields inside `shouldCommit()`. When nobody records, the event costs almost nothing.**
+A recording can keep only the slow calls. Add `+workbench.StoreCall#threshold=30ms` to its options. Then the file had 35 to 52 of about 1,100 calls, and all were from `shelf-7`. Do not forget the `+`. Without it, the JVM prints a warning that the setting `doesn't exist`.
 
-Check yourself: your event sits in a method that runs 50,000 times a second, and no recording has it switched on. What does `shouldCommit()` return, and what does it save you? (It returns `false`, and it saves you the work of computing the fields. `commit()` would have written nothing anyway.)
+Next action: run the box below, and look at the two numbers of bytes."""
+R4 = [("nobody records", 4.4, "4.4 ns", "stone"), ("recording on", 1126.9, "1,127 ns", "stone")]
+L4 = "The time for one event. Nobody records: 4.4 nanoseconds. A recording is on: 1,127 nanoseconds."
+FIG4 = figure("An event costs a microsecond only when a recording writes it",
+              "The time for one `StoreCall` event with no work in it, and with a stack trace when it is written.",
+              bars(R4, 1126.9, L4, 1), bars(R4, 1126.9, L4, 1, wide=False),
+              "From the second of four runs of `EventCostDemo` on the test Mac with other work, JDK 25.0.5. The middle of 11 rounds.")
 
-A recording answers questions after the fact. Sometimes you want the answers while the program is still running."""
+# ------------------------------------------------------------------ part 6
+S5 = """Read events while the program runs, when you want them in a dashboard or an alarm. The class is `RecordingStream`.
 
-S4 = """`jdk.jfr.consumer.RecordingStream`, in the JDK since version 14, hands the same events to your own code while the JVM runs:
+You switch on the events that you want, and give a method for each one:
 
-""" + pair(STREAM_J, STREAM_K) + """
+""" + pair(jv("StreamingDemo", "rs.enable(\"workbench.StoreCall\")", "rs.startAsync()"), kt("StreamingDemo", "rs.enable(\"workbench.StoreCall\")", "rs.startAsync()")) + """
 
-Events reach the callbacks in batches, about once a second, on a background thread. That suits turning JVM events into numbers for a dashboard, such as GC pause time per minute. It's not a hook into the busy path of your code. One run of `StreamingDemo` printed lines like these:
+`enable` takes the name of an event, and `withThreshold` drops the short ones. `startAsync` returns at once, and a second thread calls your methods. These are some lines of one run:
 
 ```text
-slow store call: shelf-1, 46 ms
-GC: G1New, 16.3 ms pause total
-slow store call: shelf-7, 155 ms
-slow store call: shelf-9, 130 ms
+slow store call: shelf-7, 41 ms
+slow store call: shelf-7, 40 ms
+GC: G1New, 2.6 ms pause total
 ```
 
-Shelf 7 is slow on purpose. The others were slow because the machine was: more than 30 other busy programs shared its four cores that day, so a 12 ms sleep often lasted much longer. A stream can't tell which slowness you meant. That's one more reason to have the CPU and GC events on the same clock as your own.
+In two runs of 3 seconds, each slow call was from `shelf-7`. The store of the demo answers for this shelf in up to 40 ms, and for all others in less than 12.
 
-JDK 25 added three profiling features to JFR, and all of these ran here on JDK 25.
+Look at your screen while it runs. The lines come in groups, about one group in each second. JFR first collects the events, and then gives them out. So do not use a stream for a decision in the middle of a request. Use it for numbers that can be one or two seconds old, for example "GC pauses in this minute".
 
-- Method timing and tracing (JEP 520) counts and times chosen methods with no change to the code. `-XX:StartFlightRecording:method-timing=workbench.performance.l05.ReportWorkload::countWords,report-on-exit=method-timing` printed a table as the JVM exited: 2,024,000 calls of `countWords`, 0.001160 ms on average, 88.6 ms at most. That maximum is a call that waited out a GC pause or a busy CPU; the average is the cost of the call. The filter can also name a whole class or an annotation.
-- CPU-time sampling (JEP 509), experimental and only on Linux, samples each thread by the CPU time it uses. Switch on `jdk.CPUTimeSample` (for example `jdk.CPUTimeSample#enabled=true,jdk.CPUTimeSample#throttle=10ms`) and read it with `jfr view cpu-time-hot-methods`. On the report workload it took 64 samples in 4 seconds, a quarter of them in `String.split`.
-- Cooperative sampling (JEP 518) changes how the JVM takes execution samples inside. There's nothing to configure.
+A stream in the same JVM dies with the JVM. For the minutes before a crash, you need a recording in a file.
 
-`report-on-exit=<view>` prints any view when the JVM exits, so a test run can leave a report in its log. JDK 21 doesn't know the option and says so.
+Next action: run the box below, and look at when the lines come."""
 
-Here's where today's tool stops. JFR's classic sampler took 40 execution samples in 4 seconds of a busy program. That's enough to spot a method that takes most of the time, and far too few to see what that method does inside. Lesson 6 brings in a profiler that takes thousands."""
+# ------------------------------------------------------------------ part 7
+S6 = """Count and time each call of one method, with no change of the code. JDK 25 can do that with one option of the recording.
+
+A sample says: "this method ran at this moment". It does not say how often you called the method. For that, JDK 25 has method timing. You give the name of the method at the start of the JVM:
+
+```text
+Timed Method                         Invocations Minimum Time Average Time Maximum Time
+------------------------------------ ----------- ------------ ------------ ------------
+...ReportWorkload.countWords(String)   2,210,000  0.000041 ms  0.000404 ms 14.200000 ms
+```
+
+The table says three things:
+
+- The service called `countWords` 2,210,000 times in 4 seconds.
+- One call took 0.4 microseconds on average.
+- The slowest call took 14.2 ms. That is not the work of `countWords`. The thread had no processor in this time, or the GC stopped it.
+
+The option `report-on-exit=method-timing` prints the table when the JVM ends. You can use the name of each view there, for example `report-on-exit=gc-pauses` in a test run. JDK 21 does not have these two options. It prints the warning that the setting `doesn't exist`.
+
+The JVM puts extra code into the method to take the times. So use it for some methods, and not for a whole package.
+
+JDK 25 also has a new sampler that counts the time on the processor, the event `jdk.CPUTimeSample`. It is experimental, and works only on Linux. Not measured on the test Mac. Source: JEP 509.
+
+Next action: run the box below, and write the number of calls and the average."""
+CP = "performance/build/classes/java/demo"
+F = "performance/build/perf05.jfr"
+TIMING = f"java '-XX:StartFlightRecording:method-timing=workbench.performance.l05.ReportWorkload::countWords,report-on-exit=method-timing' -cp {CP} workbench.performance.l05.JfrDemo child"
+CLEAN = f"jfr scrub --exclude-events InitialEnvironmentVariable,InitialSystemProperty,JVMInformation,SystemProcess {F} performance/build/clean.jfr"
 
 L = {
- "id": "perf-05",
+ "id": "perf-05", "format": 2,
  "title": "JDK Flight Recorder and Mission Control",
- "minutes": 38,
- "goal": "By the end you can start and dump a JFR recording on a running JVM, answer questions with `jfr summary`, `jfr view` and `jfr print`, and add your own events that land on the same timeline as the JVM's garbage collections and lock waits.",
- "opening": OPENING,
+ "minutes": 75,
+ "goal": "By the end, you can start a recording in a running JVM and copy it to a file. You can answer questions about a slow service with `jfr view`. You can add an event of your own, and see it next to the GC pauses and the lock waits.",
+ "before": [{"id": "perf-02", "idea": "Deoptimization: the JVM throws compiled code away, and goes on in the interpreter. JFR counts this too."},
+            {"id": "conc-02", "idea": "A `synchronized` block lets one thread in at a time. The others wait."}],
  "warmup": {
-  "q": "The report service's log says \"fetch took 46 ms\" for a few slow requests. What can a JFR recording of the same minutes tell you that the log line can't?",
-  "options": [
-   "Nothing more: the log line already has the duration",
-   "Whether a garbage-collection pause, a wait for a lock or a burst of allocation happened at the same moment, on the same clock",
-   "What the document store did inside its own program",
-   "Which line of the document store's code was slow"
-  ],
+  "q": "The log says `fetch took 46 ms` for some slow requests. What can a recording of the same minutes tell you, that this line cannot?",
+  "options": ["The exact time of the call, because a log line is never exact", "If a GC pause or a wait for a lock came at the same moment", "Which line of code in the document store was slow", "How the request is faster next time"],
   "answer": 1,
-  "why": "JFR records the JVM's own events, such as garbage-collection pauses, waits for locks, sampled allocations and sampled stacks, each with a timestamp and a thread, next to any events you add. So you can see what else happened while the slow call ran. It can't look inside another program: the document store would need a recording of its own."
+  "why": "All events of a recording have a start time from the same clock, and most have a thread. So you can look at what happened during these 46 ms. The document store is a different program, and it needs its own recording."
  },
  "sections": [
-  {
-   "h": "JFR records what the JVM did, on one clock, cheap enough to leave on",
-   "body": S1,
-   "try": {
-    "title": "Record the busy report service",
-    "minutes": 4,
-    "steps": [
-     "Read `JfrDemo` and skim `ReportWorkload` next to it. Four threads each count the words in 2,000 short lines, ask a fake document store for a document (it sleeps a few milliseconds, longer for `shelf-7`), and on every tenth document hold a shared archive lock for 15 ms.",
-     "Predict which event type will have the highest count, and roughly how many execution samples 4 seconds will give.",
-     "Run it from `labs/`. The demo starts a second JVM with `-XX:StartFlightRecording` and prints the path of the `.jfr` file.",
-     "Run `jfr summary` on that file (the demo prints the command)."
-    ],
+  {"h": "One log for all that the JVM does", "body": S0, "figure": FIG0,
+   "refs": [{"title": "The java command, JDK 25: -XX:StartFlightRecording", "url": JAVA, "kind": "docs"}],
+   "try": {"title": "Record the report service", "minutes": 4,
+    "steps": ["Write which event type has the highest count, in your opinion.",
+              "Run the command of the box. The second JVM works for 4 seconds, and the demo prints the name of the file.",
+              f"Run `jfr summary {F}` from the `labs` folder. Find `workbench.StoreCall` and `jdk.ExecutionSample`."],
     "code": demo("JfrDemo"),
-    "expect": "The JVM prints its \"Started recording\" lines, then the demo prints the file path; the file was about 440 KB here. In the run above, `jfr summary` counted 1,951 `jdk.GCPhaseParallel`, 1,361 `workbench.StoreCall`, 1,207 `jdk.ObjectAllocationSample` and 560 `jdk.ThreadSleep` events, but only 40 `jdk.ExecutionSample`, because the threads spend most of their time asleep. Your counts will differ from run to run."
-   },
-   "refs": [
-    {"title": "The java command, JDK 25 (-XX:StartFlightRecording)", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Asking the recording questions with jfr view and jfr print",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "Events go into a recording. A dump makes a .jfr file for the jfr tool, JMC or RecordingFile; RecordingStream reads the same events live."},
-   "try": {
-    "title": "Answer three questions from one file",
-    "minutes": 5,
-    "steps": [
-     "Using the file from the last Try it: where do threads wait for locks, and for how long at most? Run `jfr view contention-by-site <file>`.",
-     "Which methods allocate the most? Run `jfr view allocation-by-site <file>`. Which line of `ReportWorkload` calls all of them?",
-     "Which shelf has slow store calls? Run `jfr view workbench.StoreCall <file>` and look at the Duration column, then `jfr print --events workbench.StoreCall --stack-depth 2 <file> | head -20`."
-    ],
-    "code": {"lang": "bash", "title": "terminal (from labs/)", "src": "jfr view contention-by-site performance/build/perf05.jfr\njfr view allocation-by-site performance/build/perf05.jfr\njfr view workbench.StoreCall performance/build/perf05.jfr\njfr print --events workbench.StoreCall --stack-depth 2 performance/build/perf05.jfr | head -20", "run": ""},
-    "expect": "Contention shows `reportLoop` with a few dozen waits of about 15 ms (28 in the run above, the longest 34 ms). Allocation is all `String.split` and its helpers, which `countWords` calls. In the table, `shelf-7` calls take up to about 40 ms; on a busy machine some other shelves stretch past their 12 ms too. `jfr print` shows each event's fields and the two frames that called it, with line numbers."
-   },
-   "refs": [
-    {"title": "The jfr command, JDK 25", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jfr.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Your own events add the service's notes to the same log",
-   "body": S3,
-   "try": {
-    "title": "Keep only the slow calls",
-    "minutes": 4,
-    "steps": [
-     "In `JfrDemo.java`, change the recording option to `\"-XX:StartFlightRecording:filename=\" + file + \",settings=profile,+workbench.StoreCall#threshold=30ms\"` (note the `+`).",
-     "Predict: out of about 1,300 store calls, roughly how many will be recorded now, and from which shelves?",
-     "Run the demo again, then `jfr summary` and `jfr view workbench.StoreCall` on the new file."
-    ],
-    "expect": "Only a few dozen `workbench.StoreCall` events remain, all 30 ms or longer: 50 in one run here, 33 of them from `shelf-7`, whose fake store sleeps up to 40 ms. The other 17 came from shelves that sleep at most 12 ms; the busy machine stretched those sleeps past 30 ms, which is a finding of its own. The JVM's own events are unchanged, because the threshold is a setting of the recording, not of your code."
-   }
-  },
-  {
-   "h": "Watching events live, and what JDK 25 added",
-   "body": S4,
-   "try": {
-    "title": "Watch slow calls and GCs as they happen",
-    "minutes": 4,
-    "steps": [
-     "Run `StreamingDemo` and watch the output for 3 seconds.",
-     "Predict before running the Kotlin twin: which shelves will show up, and how slow?",
-     "On JDK 25 only: run the workload with method timing, using the command in the note below, and compare the table with your guess for one `countWords` call."
-    ],
+    "expect": "A file of about 460 KB. `jdk.GCPhaseParallel` came first on the test Mac, with 1,600 to 1,712 events. Then came `workbench.StoreCall` with 1,049 to 1,155. There were only 82 to 102 samples of running code. The Kotlin demo writes `perf05-kt.jfr`."}},
+  {"h": "A recording in a running JVM", "body": S1, "figure": FIG1,
+   "refs": [{"title": "The java command, JDK 25: maxage, maxsize and settings", "url": JAVA, "kind": "docs"}],
+   "try": {"title": "Start a recording from outside", "minutes": 4,
+    "steps": ["Run the command of the box. It prints each `jcmd` command and its answer.",
+              "Find the size of the file after 2 seconds.",
+              "Run `jfr summary performance/build/live.jfr`. It has the events after `JFR.start` only."],
+    "code": demo("LiveRecordingDemo"),
+    "expect": "The four commands of the text, and `is the service still alive? true`. The file had 416 KB on the test Mac. At the end, the demo stops the service."}},
+  {"h": "Ask the file one question at a time", "body": S2,
+   "no_figure": "Questions and the names of views are a table.",
+   "refs": [{"title": "The jfr command, JDK 25", "url": JFR, "kind": "docs"}, {"title": "JDK Mission Control", "url": JMC, "kind": "docs"}],
+   "try": {"title": "Four questions for one file", "minutes": 5,
+    "steps": ["Run the first command. How long did the GC stop the service in all?",
+              "Run the second and the third command. How many waits for a lock were there, and in which method?",
+              "Run the last command. Which method of the JDK has the first place? Find the line in `ReportWorkload` that calls it."],
+    "code": bash(f"jfr view gc-pauses {F}", f"jfr view latencies-by-type {F}", f"jfr view contention-by-site {F}", f"jfr view allocation-by-site {F}"),
+    "expect": "Some tens of milliseconds of GC pauses, and 20 to 32 waits in `ReportWorkload.reportLoop`. `Arrays.copyOfRange` has the first place for new objects. The line that calls it is `line.split(\" \")` in `countWords`."}},
+  {"h": "Two events at the same time show the cause", "body": S3, "figure": FIG3,
+   "refs": [{"title": "jdk.jfr.Event (Java 25)", "url": API, "kind": "docs"}],
+   "try": {"title": "Who had the lock?", "minutes": 4,
+    "steps": ["Run `JfrDemo` first, if you do not have its file.",
+              "Run the command of the box, and draw the two threads as two bars.",
+              "Say in one sentence why the first thread waited."],
+    "code": demo("OneClockDemo"),
+    "expect": "Your threads and times are different, but the form is the same. One thread waits for 30 to 40 ms. In this time, the other thread sleeps for 15 to 23 ms."}},
+  {"h": "Your own events, in four steps", "body": S4, "figure": FIG4,
+   "refs": [{"title": "jdk.jfr.Event (Java 25): begin, end, shouldCommit, commit", "url": API, "kind": "docs"}],
+   "try": {"title": "The price of an event", "minutes": 5,
+    "steps": ["Write what you expect: how many bytes does an event need when nobody records?",
+              "Run the command of the box.",
+              f"Keep only the slow calls: `java '-XX:StartFlightRecording:filename=performance/build/slow.jfr,+workbench.StoreCall#threshold=30ms' -cp {CP} workbench.performance.l05.JfrDemo child`. Then run `jfr view workbench.StoreCall performance/build/slow.jfr`."],
+    "code": demo("EventCostDemo"),
+    "expect": "0 bytes and some nanoseconds when nobody records, and about 600 bytes and 700 to 1,500 ns with a recording. In `slow.jfr`, each call has 30 ms or more, and is from `shelf-7`. On a computer with much other work, some other shelves can come too."}},
+  {"h": "Events while the program runs", "body": S5,
+   "no_figure": "The events go from the program to one method of yours. The code shows this way in full.",
+   "refs": [{"title": "jdk.jfr.Event (Java 25)", "url": API, "kind": "docs"}],
+   "try": {"title": "Watch slow calls", "minutes": 3,
+    "steps": ["Write which shelf comes the most.",
+              "Run the command of the box, and look at when the lines come.",
+              "Change 35 to 20 in `withThreshold`, and run it again. Then put the 35 back."],
     "code": demo("StreamingDemo"),
-    "expect": "Lines such as `slow store call: shelf-7, 39 ms` arrive in batches, mixed with lines such as `GC: G1New, 16.3 ms pause total`. `shelf-7` shows up most, between 35 and 50 ms; other shelves appear when the machine is busy. For the JDK 25 step, run `java '-XX:StartFlightRecording:method-timing=workbench.performance.l05.ReportWorkload::countWords,report-on-exit=method-timing' -cp performance/build/classes/java/demo workbench.performance.l05.JfrDemo child` from `labs/` after the Gradle run has compiled the demos. It ends with a Method Timing table for `countWords`: about two million calls, around a microsecond each."
-   }
-  }
+    "expect": "About 30 lines for `shelf-7`, with 35 to 49 ms, and three or four lines for the GC. With 20 ms you get more lines, also mostly from `shelf-7`."}},
+  {"h": "Method timing: each call counted, with no change of the code", "body": S6,
+   "no_figure": "One line with four numbers is a table.",
+   "refs": [{"title": "JEP 520: JFR Method Timing and Tracing", "url": JEP, "kind": "read"}, {"title": "JEP 509: JFR CPU-Time Profiling", "url": "https://openjdk.org/jeps/509", "kind": "read"}],
+   "try": {"title": "Time one method", "minutes": 3,
+    "steps": ["Write how long one call of `countWords` takes, in your opinion.",
+              "Run the command of the box. It needs JDK 25 or later.",
+              "Change the name after `::` to `callStore`, and run it again."],
+    "code": bash(TIMING),
+    "expect": "About two million calls of `countWords`, with an average below one microsecond. `callStore` has about a thousand calls, with an average of some milliseconds, because it sleeps."}}
  ],
+ "analogy": "Picture a restaurant after a long night. A guest says: \"my soup took forty minutes\". The cook says: \"I made it in six\". Both are right. The bowl waited for the waiter.\n\nNow picture one book on the wall, next to one clock. Each person writes a line for each thing: who, when, how long. Now you look at the time of the soup, and you see where it was.\n\nThe book has a fixed number of pages. When it is full, the oldest page goes away. And you can take a photo of the book at any time, while the kitchen works. That is `JFR.dump`.\n\nThe picture breaks in one place. The book knows only this kitchen. If the farm brings the vegetables late, the book shows the wait, and not the reason.",
+ "in_your_world": "Look in your code for a log line such as `took {} ms`. Each one can be an event. Then you can filter it by its fields, and see it next to the GC and the locks.\n\nFor a service in production, start the JVM with `-XX:StartFlightRecording:maxage=2h`. This uses `default`. The log then has the last two hours on the day when you need it.\n\nIn a test run, the option `report-on-exit=allocation-by-site` writes a report into the output of the build. Nobody needs to open a file for it.",
+ "mistake": f"The usual mistake is to send the `.jfr` file to other people without a look into it. A recording keeps the environment variables with their values, where many services have a password. It also keeps the command line. Our file even had the command lines of all 552 other processes on the Mac.\n\nThe fix is to send the output of a view. If somebody needs the file, take these events out first:\n\n```bash\n{CLEAN}\n```\n\nJDK 27 helps with that. It writes `[REDACTED]` for a variable with a name such as `STORE_PASSWORD`. JDK 25 wrote the password in our test.",
  "compare": {
-  "title": "A custom JFR event in Java and Kotlin",
-  "java": {"title": "StoreCallEvent.java", "src": EVENT_J},
-  "kotlin": {"title": "JfrDemo.kt", "src": EVENT_K},
-  "note": "The same event, recorded the same way. A Kotlin `var` compiles to a private field plus a getter and a setter, and JFR records the field. A Java annotation such as `@Label` placed on a Kotlin property goes to that field, because `FIELD` is the only one of its targets a property can use. `@Category` takes an array, written `{\"Workbench\", \"Reports\"}` in Java and as plain arguments in Kotlin. Both versions produce the same event type, `workbench.StoreCall`, so the same `jfr view` works on either recording. The Kotlin field for the shelf is a nullable `String?`, because an event is created empty and filled in later."
+  "title": "An event class in Java and in Kotlin",
+  "java": {"title": "StoreCallEvent.java", "src": jv("StoreCallEvent", '@Name("workbench.StoreCall")', "boolean found;") + "\n}"},
+  "kotlin": {"title": "JfrDemo.kt", "src": kt("JfrDemo", '@Name("workbench.StoreCall")', "var found = false") + "\n}"},
+  "note": "A `var` in Kotlin becomes a private field with a getter and a setter. JFR writes the field. The annotation `@Label` goes to this field too, so the tools print the label.\n\n`@Category` takes an array: braces in Java, and only the values in Kotlin. `shelf` is a `String?`, because the event is empty until you fill it.\n\nBoth events have the same `@Name`. So the same command, `jfr view workbench.StoreCall`, works for both files."
  },
  "worked": {
-  "title": "Explain a slow evening with one dump",
+  "title": "Find out why some reports are slow",
   "steps": [
-   {"say": "The report service's slowest requests got slower at 14:02, and it runs a continuous recording. Check which recordings exist, then dump the last 10 minutes without restarting anything.", "code": "jcmd 4711 JFR.check\njcmd 4711 JFR.dump name=1 maxage=10m filename=/tmp/reports-1402.jfr", "lang": "bash"},
-   {"say": "First question: did the JVM stop every thread? `gc-pauses` answers in one screen. If the longest pause is a few milliseconds, the GC isn't your 200 ms.", "code": "jfr view gc-pauses /tmp/reports-1402.jfr", "lang": "bash"},
-   {"say": "Second question: did threads wait for each other? `contention-by-site` lists the `synchronized` blocks that threads waited to enter, with counts and the longest wait. A 180 ms maximum on the archive lock would explain a lot.", "code": "jfr view contention-by-site /tmp/reports-1402.jfr", "lang": "bash"},
-   {"say": "Third question: which calls were slow, and on which shelf? Your own event answers, on the same clock. Self-check: if a slow store call and a long lock wait share a thread name and a timestamp, which one do you look at first? (The lock wait: it happens inside your own process, and the store call may only look slow because its thread was waiting.)", "code": "jfr print --events workbench.StoreCall /tmp/reports-1402.jfr | grep -B3 -A6 'duration = [0-9][0-9][0-9] ms'", "lang": "bash"},
-   {"say": "Write the finding down with the evidence, and attach the views, not the file: the file holds environment variables and the command line.", "code": "", "lang": ""}
+   {"say": "Some reports of the service take 30 ms longer than others. You have a recording. Ask first if the GC stopped all threads. Five pauses with 41.9 ms in all, and the longest is 17.6 ms. This does not explain 30 ms for some reports only.",
+    "code": f"jfr view gc-pauses {F}", "lang": "bash"},
+   {"say": "Ask what the threads waited for. There are 32 times `Java Monitor Blocked`, and the longest is 36.5 ms. This fits.",
+    "code": f"jfr view latencies-by-type {F}", "lang": "bash"},
+   {"say": "Ask where the lock is. All 32 waits are in one method, `reportLoop`. It has one `synchronized` block.",
+    "code": f"jfr view contention-by-site {F}", "lang": "bash"},
+   {"say": "Ask what the thread with the lock did. It slept for 18.8 ms with the lock in its hand. So the slow step is inside the block.",
+    "code": run("OneClockDemo"), "lang": "bash"},
+   {"say": "Write the result with the output of the views. If a person needs the file, take the private events out first. The command prints how many it removed.",
+    "code": CLEAN, "lang": "bash"}
   ]
  },
  "lab": {
   "title": "Record your own event and read it back",
-  "minutes": 14,
-  "files": [f"{lab}/main/{P}/LookupEvent.java", f"{lab}/main/{P}/Librarian.java", f"{lab}/main/{P}/LookupReport.java"],
+  "minutes": 18,
+  "files": ["labs/performance/src/main/java/workbench/performance/l05/LookupEvent.java",
+            "labs/performance/src/main/java/workbench/performance/l05/Librarian.java",
+            "labs/performance/src/main/java/workbench/performance/l05/LookupReport.java"],
   "run": "./gradlew :performance:test --tests 'workbench.performance.l05.*'",
   "steps": [
-   "Open `DocumentStore`, the given interface for the program that keeps the documents, and `Librarian`, the report service's class that asks it for a document by shelf and title. Run the tests. Five of the six fail. Each one starts a real JFR recording, makes six lookups, writes a real `.jfr` file and reads it back. The one that passes checks that `lookup` still returns the store's answer.",
-   "Make `LookupEvent` an event named `workbench.Lookup`, with a label, a category that includes `Reports`, and three labelled fields: `shelf`, `title` and `found`.",
-   "In `Librarian.lookup`, record one event per call. Its duration must cover the store call: the test's `basement` shelf takes 100 ms to answer, and a test checks for it.",
-   "Write `LookupReport.missingByShelf` and `LookupReport.slowestShelf` with `RecordingFile`. The file also holds `jdk.ThreadSleep` events, so filter by event name.",
+   "Run the tests from the `labs` folder. Five of the six fail. Each test makes a real recording with six lookups, and reads the file back.",
+   "Give `LookupEvent` the name `workbench.Lookup`, a label, and a category with `Reports`. Add the fields `shelf`, `title` and `found`, each with a label.",
+   "Write one event for each call of `Librarian.lookup`. The duration must cover the call of the store. The shelf `basement` takes 100 ms, and a test looks for it.",
+   "Write `missingByShelf` and `slowestShelf` in `LookupReport`. The file has events of the JDK too, so keep only those with your name.",
    "Run the tests until all six pass."
   ],
   "hints": [
-   "The annotations are `@Name`, `@Label`, `@Category` and `@Description` from `jdk.jfr`. The fields can stay package-private.",
-   "Call `begin()` right before `store.fetch(...)` and `end()` right after it. Fill the fields and `commit()` inside `if (event.shouldCommit())`. `found` is `text != null`.",
-   "`RecordingFile.readAllEvents(path)` returns a `List<RecordedEvent>`. Filter on `e.getEventType().getName()`, then use `e.getBoolean(\"found\")`, `e.getString(\"shelf\")` and `e.getDuration()`.",
-   "`Map.merge(shelf, 1L, Long::sum)` counts per key in one line. A `TreeMap` keeps the result sorted, which makes failures easier to read."
+   "`begin()` goes directly before `store.fetch(...)`, and `end()` directly after it. Fill the fields inside `if (event.shouldCommit())`.",
+   "`RecordingFile.readAllEvents(path)` gives a list. `e.getEventType().getName()` is the name of the event.",
+   "`e.getBoolean(\"found\")`, `e.getString(\"shelf\")` and `e.getDuration()` read the data. `map.merge(shelf, 1L, Long::sum)` counts."
   ],
   "done_when": "All six tests in `FlightRecorderTest` pass."
  },
  "drill": {
-  "title": "From memory: event, recording, query",
-  "minutes": 5,
-  "prompt": "Close this page. Write (1) an event class `ReportWriteEvent` named `workbench.ReportWrite` with a `title` field, (2) the code that times writing one report with it, and (3) the two shell commands that start a recording on JVM 4711 and later write it to `reports.jfr`. Then check against the answer.",
-  "answer": {"lang": "java", "src": "@Name(\"workbench.ReportWrite\")\n@Label(\"Report Write\")\n@Category({\"Workbench\", \"Reports\"})\nclass ReportWriteEvent extends Event {\n    @Label(\"Title\") String title;\n}\n\nReportWriteEvent event = new ReportWriteEvent();\nevent.begin();\nwriter.write(report);\nevent.end();\nif (event.shouldCommit()) {\n    event.title = report.title();\n    event.commit();\n}\n\n// jcmd 4711 JFR.start name=reports settings=profile\n// jcmd 4711 JFR.dump name=reports filename=reports.jfr",
-             "alt": {"lang": "kotlin", "src": "@Name(\"workbench.ReportWrite\")\n@Label(\"Report Write\")\n@Category(\"Workbench\", \"Reports\")\nclass ReportWriteEvent : Event() {\n    @Label(\"Title\") var title: String? = null\n}\n\nval event = ReportWriteEvent()\nevent.begin()\nwriter.write(report)\nevent.end()\nif (event.shouldCommit()) {\n    event.title = report.title\n    event.commit()\n}\n\n// jcmd 4711 JFR.start name=reports settings=profile\n// jcmd 4711 JFR.dump name=reports filename=reports.jfr"}}
+  "title": "An event and a recording from memory",
+  "minutes": 6,
+  "prompt": "Close this page. Write an event class `ReportWriteEvent` with the name `workbench.ReportWrite` and one field, `title`. Write the code that times the writing of one report. Then write the two commands that start a recording in the JVM with the number 4711, and copy it to `reports.jfr`.",
+  "answer": {"lang": "java", "src": "@Name(\"workbench.ReportWrite\")\n@Label(\"Report Write\")\nclass ReportWriteEvent extends Event {\n    @Label(\"Title\") String title;\n}\n\nReportWriteEvent event = new ReportWriteEvent();\nevent.begin();                      // directly before the work\nwriter.write(report);\nevent.end();                        // directly after it\nif (event.shouldCommit()) {         // does a recording want it?\n    event.title = report.title();\n    event.commit();\n}\n\n// jcmd 4711 JFR.start name=reports\n// jcmd 4711 JFR.dump name=reports filename=reports.jfr",
+   "alt": {"lang": "kotlin", "src": "@Name(\"workbench.ReportWrite\")\n@Label(\"Report Write\")\nclass ReportWriteEvent : Event() {\n    @Label(\"Title\") var title: String? = null\n}\n\nval event = ReportWriteEvent()\nevent.begin()                       // directly before the work\nwriter.write(report)\nevent.end()                         // directly after it\nif (event.shouldCommit()) {         // does a recording want it?\n    event.title = report.title\n    event.commit()\n}\n\n// jcmd 4711 JFR.start name=reports\n// jcmd 4711 JFR.dump name=reports filename=reports.jfr"}}
  },
  "recap": [
-  "JFR is built into HotSpot and records timestamped events (GC, JIT, locks, CPU and allocation samples, I/O) on one timeline. Start it with `-XX:StartFlightRecording` or `jcmd <pid> JFR.start`, and copy data out with `JFR.dump`, which stops nothing.",
-  "`default.jfc` is meant to stay on (under 1% overhead, by its own description); `profile.jfc` samples twice as often and keeps shorter lock waits, so use it for short investigations. Set `maxage` or `maxsize`, or the JVM keeps 250 MB.",
-  "`jfr summary` shows what a file holds, `jfr view` (JDK 21+) prints reports such as `contention-by-site`, `allocation-by-site`, `gc-pauses` and `deoptimizations-by-reason`, and `jfr print` shows single events.",
-  "Your own events extend `jdk.jfr.Event`: `begin`, `end`, `shouldCommit`, `commit`. They share the timeline with the JVM's events. `RecordingFile` reads them back; `RecordingStream` delivers them live.",
-  "JDK 25 adds method timing (JEP 520), experimental CPU-time sampling on Linux (JEP 509) and `report-on-exit`. Recordings hold environment variables and the command line; JDK 27 can redact them.",
-  "The limit: JFR's classic sampler took 40 stack samples in 4 seconds here, and its views name the JDK method rather than your line. Seeing where the time goes inside a method takes a profiler with many more samples (lesson 6)."
+  "JFR is a log of the JVM and of your own events. Each event has a start time from one clock, so you can see what happened at the same time.",
+  "`jcmd <pid> JFR.start` starts a recording in a running JVM, and `JFR.dump` copies it to a file. The service goes on.",
+  "Read `jfr summary` first. Then ask one question with one view: `gc-pauses`, `latencies-by-type`, `contention-by-site`.",
+  "Your own event has four steps: `begin`, `end`, `shouldCommit`, `commit`. It took 3 to 6 ns in our test when nobody recorded.",
+  "A recording has environment variables and command lines in it. Take them out with `jfr scrub` before you send the file."
  ],
- "closing": """We started with a soup that took forty minutes in the customer's story and six in the cook's. JFR keeps the log that settles it: the JVM's events and ours, on one clock, cheap enough to leave on all night, and dumped without stopping anything.
-
-Now look in your own code for a log line that prints a duration, such as `took {} ms`. Each one could be an event with fields and a threshold, sitting on the same timeline as the GC.
-
-Next, we'll take thousands of samples instead of forty. How does a sampling profiler find where the time goes, and why does it draw its answer as a flame graph?""",
  "quiz": [
-  {"q": "The report service is misbehaving right now and you can't restart it. How do you get JFR data from the last few minutes?",
-   "options": ["Restart it with `-XX:StartFlightRecording`", "If a recording is running, `jcmd <pid> JFR.dump name=1 filename=now.jfr`; otherwise `jcmd <pid> JFR.start` and wait", "Read the GC log", "Attach a debugger and suspend every thread"],
-   "answer": 1,
-   "why": "`JFR.dump` copies a running recording to a file without stopping the JVM, which is why a recording that's always on pays off. Without one, `JFR.start` begins recording now, so you only see what happens next. A restart throws away the very minutes you wanted."},
-  {"q": "Which `jfr view` tells you where threads waited to enter a `synchronized` block, and for how long?",
-   "options": ["`hot-methods`", "`allocation-by-site`", "`contention-by-site`", "`gc-pauses`"],
-   "answer": 2,
-   "why": "`contention-by-site` groups `jdk.JavaMonitorEnter` events by stack, with the count, the average and the longest wait. `hot-methods` shows where threads ran, not where they waited."},
-  {"q": "Your event has `@Name(\"workbench.Lookup\")`, but `jfr summary` of a recording shows none of them, although the code calls `commit()`. What's the most likely cause?",
-   "options": ["Your own events are only recorded with `settings=profile`", "Events with a `String` field can't be recorded", "`commit()` needs a call to `flush()` afterwards", "The recording's settings switch the event off, or give it a threshold longer than the calls take"],
-   "answer": 3,
-   "why": "Your own event types are switched on by default with no threshold, so even a bare `new Recording()` keeps them, and any `.jfc` file works. When they're missing although `commit()` runs, the settings turned them off (`+workbench.Lookup#enabled=false`) or set a threshold the calls never reach. There's no flush call to make."},
-  {"q": "On JDK 25 you need call counts and timings for one method of the report service. You may restart it with a new flag, but you can't change its code. What fits best?",
-   "options": ["`-XX:StartFlightRecording:method-timing=com.example.Reports::render,report-on-exit=method-timing`", "`-XX:+PrintCompilation`", "A JMH benchmark of the method", "`jcmd <pid> Thread.print` every second"],
-   "answer": 0,
-   "why": "JEP 520 (JDK 25) counts and times the methods a filter matches, and `report-on-exit` prints the table when the JVM exits. PrintCompilation shows compiles, not timings. JMH measures the method on its own, outside the running service."},
-  {"q": "From lesson 2: hours after start-up, a service still keeps throwing away C2 code because a type check fails. Which JFR view helps you confirm it?",
-   "options": ["`jfr view gc-pauses`", "`jfr view allocation-by-site`", "`jfr view deoptimizations-by-reason`", "`jfr view hot-methods`"],
-   "answer": 2,
-   "why": "JFR records a `jdk.Deoptimization` event each time compiled code hits an uncommon trap, and this view groups them by reason, such as `class_check` or `unstable_if`. The demo showed 16 in its first 4 seconds, the normal start-up burst. A count that keeps growing hours later is the signal lesson 2 described.",
-   "from": "perf-02"}
+  {"q": "The service is slow now, and you cannot restart it. It has no recording. What do you do?",
+   "options": ["Add `-XX:StartFlightRecording` to its script, and wait for the next start", "Use `jcmd` with `JFR.start`, wait some minutes, and then use `JFR.dump`", "Use `jcmd` with `JFR.dump` at once, to get the last hour", "Stop it with a debugger, and read the stack of each thread"], "answer": 1,
+   "why": "`JFR.start` works in a running JVM. The log has only the events after the start. With no recording before, the last hour is lost. For this reason it is good to have one on all the time."},
+  {"q": "`jfr summary` shows 40 execution samples for 4 seconds with four threads. What is the most probable reason?",
+   "options": ["The recording lost most of its samples", "The threads waited or slept most of the time", "The settings file was the wrong one for Java code", "Four threads are too few for the sampler"], "answer": 1,
+   "why": "JFR samples only threads that run. A thread that sleeps or waits gives no sample. Look at `latencies-by-type` to see what they waited for."},
+  {"q": "You add an event around each of 20 million calls in a second, and a recording is always on. What do you expect?",
+   "options": ["No change, because events are free", "An error, because JFR permits fewer events", "Much extra time and memory, because each written event costs about a microsecond", "Only a larger file, and the same speed"], "answer": 2,
+   "why": "In our test, a written event took 706 to 1,517 ns and about 600 bytes. An event that nobody records took 3 to 6 ns. Put events around calls that are slow themselves."},
+  {"q": "A view says that `Arrays.copyOfRange` makes 38% of all new objects. What do you do next?",
+   "options": ["Find the method of yours that calls it, in the stack of the events", "Write your own version of `copyOfRange`", "Give the JVM a larger heap", "Report a problem to the JDK project"], "answer": 0,
+   "why": "The view shows the method that made the object. Your code asked for it, some steps below in the stack. In the demo it was `split` in `countWords`."},
+  {"q": "The service runs for hours. You want to know if C2 code still ends because of wrong guesses. Which view helps?",
+   "options": ["`gc-pauses`", "`contention-by-site`", "`hot-methods`", "`deoptimizations-by-reason`"], "answer": 3, "from": "perf-02",
+   "why": "JFR writes an event for each deoptimization. Some at the start are normal: our demo had 21 to 25 in its first 4 seconds. Compare two recordings, one hour apart."}
  ],
  "flashcards": [
-  {"front": "How do you start a JFR recording on a JVM that's already running, and get the data out?", "back": "`jcmd <pid> JFR.start name=x settings=profile`, and later `jcmd <pid> JFR.dump name=x filename=x.jfr`. The dump stops nothing."},
-  {"front": "`default.jfc` or `profile.jfc` for a recording that stays on all the time?", "back": "`default.jfc` (\"typically less than 1 % overhead\"). `profile.jfc` samples twice as often; use it for short investigations."},
-  {"front": "What's the first command to run on a `.jfr` file you've never seen?", "back": "`jfr summary file.jfr`: every event type with its count and size. Then ask one question per `jfr view`."},
-  {"front": "What does `event.shouldCommit()` tell you?", "back": "Whether some recording has this event switched on and the duration passes its threshold. If it's false, skip filling in the fields."},
-  {"front": "How do you read events from a .jfr file in Java?", "back": "`RecordingFile.readAllEvents(path)`, then filter on `e.getEventType().getName()` and read fields with `getString`, `getLong`, `getBoolean`, `getDuration`."},
-  {"front": "Your event's threshold on the command line is ignored with a warning that the setting doesn't exist. What's missing?", "back": "The `+`: `+workbench.StoreCall#threshold=30ms`. Your event isn't in the `.jfc` file, so the setting must be added."},
-  {"front": "Why check a .jfr file before sharing it?", "back": "It holds environment variables and the command line, where secrets often live. JDK 27 adds redaction (JEP 536)."}
+  {"front": "What is an event in JFR?", "back": "A small record with a start time, its own fields, and often a duration, a thread and a stack trace."},
+  {"front": "How do you get a recording out of a running JVM?", "back": "`jcmd <pid> JFR.dump name=... filename=...`. The JVM does not stop."},
+  {"front": "`default` or `profile`: which one stays on?", "back": "`default`. `profile` takes two times as many samples, so use it for a short search."},
+  {"front": "What is the first command for a new `.jfr` file?", "back": "`jfr summary`. It counts the events of each type."},
+  {"front": "What does `shouldCommit()` say?", "back": "If a recording wants this event. If not, you skip the work for the fields."},
+  {"front": "Why do you need the `+` in `+workbench.StoreCall#threshold=30ms`?", "back": "Your event is not in the settings file. The `+` adds the setting."},
+  {"front": "What do you take out of a recording before you send it?", "back": "The environment variables, the system properties, the command line and the list of processes, with `jfr scrub`."}
  ],
  "terms": [
-  {"term": "JFR (JDK Flight Recorder)", "plain": "A recorder built into HotSpot that writes timestamped events about the JVM and your code."},
-  {"term": "Event", "plain": "One timestamped record, such as a GC pause, a lock wait or one call to the document store."},
-  {"term": "Recording", "plain": "A running JFR session with its settings and limits, which you dump to a .jfr file."},
-  {"term": "Execution sample", "plain": "A snapshot of a running thread's stack, taken every 10 or 20 ms, used to find busy methods."},
-  {"term": "Threshold", "plain": "The shortest duration a recording keeps for an event; shorter ones are dropped."},
-  {"term": "JMC (JDK Mission Control)", "plain": "The desktop app for reading .jfr files, downloaded separately from the JDK."},
-  {"term": "RecordingStream", "plain": "An API that hands JFR events to your code while the JVM runs, in batches."}
+  {"term": "JFR (JDK Flight Recorder)", "plain": "The log of events that is a part of the JVM."},
+  {"term": "Event", "plain": "One record in this log: a GC pause, a wait for a lock, or a call of your own."},
+  {"term": "Recording", "plain": "One log from its start to its end, with its settings and limits."},
+  {"term": "Dump", "plain": "A copy of a running recording in a file."},
+  {"term": "View", "plain": "A ready report of the `jfr` tool, for one question."},
+  {"term": "Threshold", "plain": "The shortest duration that a recording keeps for an event."},
+  {"term": "JMC (JDK Mission Control)", "plain": "A program with windows that reads `.jfr` files. You download it separately."}
  ],
  "explain_back": {
-  "prompt": "A teammate asks why you'd add a JFR event around the call to the document store when there's already a log line with the duration. Explain the difference in your own words.",
-  "answer": "The log line is one number per call, written as text, and it's always on. A JFR event has fields, so I can filter and group by shelf or outcome without parsing anything. It costs almost nothing when no recording wants it, because I fill the fields only after `shouldCommit()`, and a recording can keep only the slow ones with a threshold. Most of all, it lands on the same timeline as the JVM's own events. So for a slow call I can see whether a GC pause, a lock wait or a burst of allocation happened on the same thread at the same moment. A log line can't tell me that."
+  "prompt": "A person on your team asks: \"We log the time of each call to the store. Why do you want an event too?\" Answer in your own words.",
+  "answer": "The log line has one number. The event has the same number, but it is in the same log as the GC pauses and the waits for locks, with the same clock and the name of the thread. So for a slow call I can see what else happened in this time. The event also has fields, so I can ask for one shelf, and I do not need to search in text. I can keep only the calls above 30 ms. And when nobody records, it costs some nanoseconds."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "JFR's views are queries, kept in the JDK source in a file called `view.ini`. For example, `hot-methods` counts `ExecutionSample` events grouped by their top frame, and `deoptimizations-by-reason` counts `Deoptimization` events grouped by `reason`. `jfr view --verbose` prints the query a view runs, which helps when you build your own analysis with `RecordingFile`.\n\nThe demo got only 40 execution samples in 4 seconds. Its threads sleep most of the time, and the classic sampler records threads that are running Java code, not sleeping ones. On a machine shared with many busy programs, a running thread may also be waiting for a CPU core when the sampler looks. That's one reason lesson 6 brings in async-profiler, which samples with signals and timers, and why JDK 25 added the CPU-time sampler.\n\n`jfr` has more subcommands: `jfr configure` builds a custom `.jfc` file from options, `jfr scrub` writes a copy of a recording without chosen events, `jfr assemble` and `jfr disassemble` join and split chunk files, and `jfr metadata` lists every event type and field.\n\nTo record a whole test run, add `-XX:StartFlightRecording:filename=build/test.jfr` to the test JVM's arguments. On JDK 25, adding `report-on-exit=allocation-by-site` prints the allocation report straight into the build log, so a reviewer can see it without opening any file."
+  "minutes": 8,
+  "body": f"A view is a query. Print the one behind a view, and you see which events and fields it uses:\n\n```bash\njfr view --verbose hot-methods {F}\n```\n\nFor a program that reads events, use `jfr print --json --events workbench.StoreCall {F}`. In Java, `RecordingFile.readAllEvents` does the same, as in `OneClockDemo`.\n\nTwo more changes in JDK 25 and 27 are good to know. JEP 518 made the samples safer inside the JVM, and you do not need to set anything. JEP 536 is the one that writes `[REDACTED]` in JDK 27. With `java -XX:FlightRecorderOptions:help` you see the list of names that it looks for."
  },
  "sources": [
-  {"title": "The java command, JDK 25 (-XX:StartFlightRecording)", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html"},
-  {"title": "The jfr command, JDK 25", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jfr.html"},
-  {"title": "jdk.jfr.Event (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/jdk.jfr/jdk/jfr/Event.html"},
-  {"title": "JEP 520: JFR Method Timing and Tracing", "url": "https://openjdk.org/jeps/520"},
-  {"title": "JDK Mission Control (openjdk/jmc)", "url": "https://github.com/openjdk/jmc"}
+  {"title": "The java command, JDK 25: -XX:StartFlightRecording", "url": JAVA},
+  {"title": "The jfr command, JDK 25", "url": JFR},
+  {"title": "jdk.jfr.Event (Java 25)", "url": API},
+  {"title": "JEP 520: JFR Method Timing and Tracing", "url": JEP},
+  {"title": "JDK Mission Control (openjdk/jmc)", "url": JMC}
  ]
 }
-out = ROOT / "content/lessons/perf-05.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 6.0)

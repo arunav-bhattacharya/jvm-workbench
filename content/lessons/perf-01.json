@@ -1,120 +1,283 @@
 {
  "id": "perf-01",
+ "format": 2,
  "title": "From bytecode to machine code: interpreter, C1, C2",
- "minutes": 36,
- "goal": "By the end you can say which tier is running a method, read every column of a `-XX:+PrintCompilation` line, and explain OSR and why a freshly started JVM is slow.",
- "opening": "Picture a new cook in a busy restaurant. On the first day, every dish is cooked from its recipe card, one line at a time. Dishes that get ordered often earn a quick cheat sheet. The house favourites get practised until the cook can make them without looking, with a few shortcuts based on what customers usually order.\n\nThe JVM, the program that runs your compiled Java and Kotlin, learns your code the same way. In this lesson's first demo, the fifth batch of identical work ran thirteen times faster than the first. Nobody changed a line.\n\nThat makes an easy trap. Time a piece of code once, right after the program starts, and you measure the cook's first day, with a number that looks perfectly precise. The memory track ended by hunting memory a program holds on to for no reason; this track asks where the time goes. In this lesson, we'll watch a method climb from the interpreter to C1 to C2, read the compile log, catch a loop compiled mid-run, and see why every new JVM starts cold. Before we start, make a guess, and keep it in mind.",
+ "minutes": 80,
+ "goal": "By the end, you can say what runs a method now: the interpreter, C1 or C2. You can read each part of a `-XX:+PrintCompilation` line. You can also say why a JVM is slow after its start, and measure after that time.",
+ "before": [
+  {
+   "id": "cls-02",
+   "idea": "`javac` and `kotlinc` write bytecode. Each instruction has a number, and `javap -c` prints them."
+  },
+  {
+   "id": "cls-01",
+   "idea": "The JVM loads a class at its first use, so the first call of a program does more work."
+  }
+ ],
  "warmup": {
-  "q": "The report service has a method `scanBook()`. It is called once, and its loop runs over 3 million lines of a long book. When does HotSpot, the JVM in every OpenJDK build, compile it to machine code?",
+  "q": "A method `scanBook` is called one time. Its loop has 200,000 laps. When does HotSpot make machine code for it?",
   "options": [
-   "Never: it is called once, far below any call threshold",
-   "After 10,000 calls, so never on this run",
-   "While the loop is still running: the JVM counts loop laps too, and moves the running call into compiled code",
-   "Before it starts, when the class is loaded"
+   "Never, because one call is far below the limit",
+   "After the call ends, for the next call",
+   "In the middle of the loop, at lap 60,416",
+   "Before the first lap, when the class loads"
   ],
   "answer": 2,
-  "why": "HotSpot counts the times a loop jumps back to its start (its back-edges) as well as calls. After about 60,000 back-edges it compiles a version of the method that starts at the loop and moves the running call into it, mid-loop. That's on-stack replacement (OSR), and the section on loops shows it happening. The 10,000-call figure is `CompileThreshold`, which only applies when tiered compilation is switched off."
+  "why": "The JVM counts the laps of a loop and not only calls. On the test Mac, C1 started at lap 60,416 and C2 at lap 101,376. The call went on in the new code, from the top of the loop. This is on-stack replacement."
  },
  "sections": [
   {
    "h": "Every method starts in the interpreter and climbs to C2",
-   "body": "Let's meet the program we'll follow through this track. It's a small report service: a program that takes a document, such as an article or a chapter of a book, and writes a short report about it. How many words does it have? How long does it take to read? Is it made of paragraphs, headings or quotes?\n\nOne of its jobs is the reading time. At 238 words a minute, rounded up to the next second, it's one line:\n\n```java\n// seconds to read a document at 238 words a minute, rounded up\nstatic long readingSeconds(long words) {\n    return (words * 60 + 237) / 238;\n}\n```\n\n```kotlin\n// seconds to read a document at 238 words a minute, rounded up\nfun readingSeconds(words: Long): Long = (words * 60 + 237) / 238\n```\n\n`WarmupDemo`, in the Try it below, fills an array with the word counts of 20,000 documents. Then it times the same batch of 20,000 calls twelve times in a row: same code, same data. One run on JDK 25 printed:\n\n```text\nbatch  1:  1,002 us\nbatch  2:    713 us\nbatch  3:    682 us\nbatch  4:    482 us\nbatch  5:     78 us\nbatch  6:  2,406 us\nbatch  7:     77 us\nbatch  8:     77 us\nbatch  9:     76 us\nbatch 10:    118 us\nbatch 11:     76 us\nbatch 12:     76 us\n```\n\nThe course machine was busy, with more than 20 programs sharing its four cores, so treat every number as rough. The shape is what matters: four slow batches, then a drop to about 78 µs. Batch 6 is an odd one. A slow batch showed up there in most runs, even with the compiler switched off, so the compiler isn't the culprit; the busy machine is the likely one. Lesson 3 teaches you to distrust a single strange number.\n\nThe speed-up comes from how the JVM runs code. `javac` and `kotlinc` don't produce machine code for your processor. They produce **bytecode**: compact instructions for the JVM, stored in `.class` files, such as `lload` (push a local `long` onto the JVM's working stack) or `lmul` (multiply two longs). HotSpot, the JVM in every OpenJDK build, starts every method in the **interpreter**, a loop inside the JVM that reads one bytecode instruction at a time and carries it out. That's the cook on day one, reading the card line by line.\n\nWhile it reads, the JVM keeps tally marks: how often each method is called, and how often each loop jumps back to its start (a back-edge). When the marks pass a threshold, a compiler thread turns the method into machine code in the background. (A thread is a separate line of work that runs alongside the rest of your program.) The next call runs the machine code instead. This is the **JIT** (just-in-time) compiler. It compiles while the program runs, so it can see what your code really does.\n\nHotSpot has two JIT compilers. C1 compiles quickly and optimizes a little: the cheat sheet. At tier 3 it also takes notes on every order, a **profile** of what the code really did: which branches ran, which types turned up at each call. C2 compiles slowly and optimizes hard, using those notes. That's the dish practised until it's automatic, with shortcuts that bet on the usual orders. Tiered compilation, on by default, uses all of them in five levels:\n\n| Tier | Runs the code | Notes |\n|---|---|---|\n| 0 | interpreter | counts calls and back-edges |\n| 1 | C1, no profiling | for trivial methods such as getters |\n| 2 | C1 with counters only | used in some cases, for example while C2 has a backlog |\n| 3 | C1 with full profiling | records branch counts and the types seen at each call |\n| 4 | C2 | compiles with the profile that tier 3 collected |\n\nThe normal path is 0, then 3, then 4. On JDK 25 a method reaches tier 3 after about 200 calls (`Tier3InvocationThreshold`) and tier 4 after about 5,000 more (`Tier4InvocationThreshold`). Loop laps count too. `-XX:+PrintFlagsFinal` lists these defaults, and they're the same from JDK 21 to JDK 27. When the compile queues are long, the JVM raises the bar on the fly, so treat them as rough sizes.\n\nYou may have read that a method is compiled after 10,000 calls. That's `CompileThreshold`, which only applies with `-XX:-TieredCompilation`. The blog posts weren't wrong, just old: tiered compilation has been the default since JDK 8.\n\nLet's check the tiers by taking some away. With `-Xint`, interpreter only, every batch stayed between 630 and 920 µs, apart from one 2.7 ms batch. With `-XX:TieredStopAtLevel=1`, C1 only, the batches fell to 69 µs from batch 6 on, a touch faster than the default run. On a one-line method, the cheat sheet is already about as good as it gets. C2 earns its slow compile on bigger code, where its bets pay off, as lesson 2 shows.\n\n**The same code runs at different speeds depending on how long the JVM has watched it. Never trust the first lap.**\n\nSo something compiled our loop around batch 5. But which compiler, and when? The JVM will tell us, if we ask.",
+   "body": "Run the same code many times before you judge its speed. The JVM makes it faster while it runs.\n\nThe report service reads a document, and says how long a person needs to read it:\n\n```java\n// seconds to read a document at 238 words a minute, rounded up\nstatic long readingSeconds(long words) {\n    return (words * 60 + 237) / 238;\n}\n```\n\n```kotlin\n// seconds to read a document at 238 words a minute, rounded up\nfun readingSeconds(words: Long): Long = (words * 60 + 237) / 238\n```\n\n`WarmupDemo` does this for 20,000 documents, and measures the batch. Then it does the same batch again, 400 times in all. On the test Mac, the time went down in two steps:\n\n```text\nbatch   1:    503 us\nbatch   2:    440 us\nbatch   3:    430 us\nbatch   4:    215 us\nbatch   5:     75 us\nbatch  12:     57 us\nbatch  50:     58 us\nbatch 100:     17 us\nbatch 400:     16 us\n```\n\nNobody changed a line. What changed is the program that runs your code.\n\n`javac` and `kotlinc` write bytecode: short instructions for the JVM. HotSpot, the JVM of OpenJDK, has three ways to run them:\n\n- The interpreter reads one instruction at a time, and does it. It is ready at once, and slow.\n- C1 is a compiler that works quickly. It makes machine code, and this code can also take notes.\n- C2 is a compiler that takes more time. It reads the notes, and makes faster machine code.\n\nThe notes are the profile of a method. They say which branches ran, and which types came to each call. C1 and C2 work while your program runs, so people call them the JIT: just in time.\n\nThe first step down is C1, at batch 5. Its code counts and writes notes, and that has a price. The second step is C2.\n\nYou can take the compilers away. With the interpreter only, each batch took 625 to 1,196 us, and batch 400 was no faster than batch 1. With C1 and no notes, batch 12 took 17 to 33 us. For this short method, C2 did not win against C1 with no notes. The lesson on inlining shows the code where C2 wins.\n\nNext action: run the box below, and find the two steps in your own numbers.",
+   "figure": {
+    "title": "The same batch went from 503 to 17 microseconds, in two steps",
+    "lead": "The time of one batch of 20,000 equal calculations, in microseconds.",
+    "svg": "<svg viewBox=\"0 0 700 224\" role=\"img\" aria-label=\"The time of the same batch in microseconds. Batch 1: 503. Batch 4: 215. Batch 5: 75. Batch 50: 58. Batch 100: 17. Batch 400: 16.\"><line class=\"axis\" x1=\"93.625\" y1=\"12\" x2=\"93.625\" y2=\"216\"/><text class=\"lbl\" x=\"10\" y=\"33\">batch 1</text><rect class=\"bar stone\" x=\"93.625\" y=\"17\" width=\"532.625\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">503 us</text><text class=\"lbl\" x=\"10\" y=\"67\">batch 4</text><rect class=\"bar stone\" x=\"93.625\" y=\"51\" width=\"227.663\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">215 us</text><text class=\"lbl\" x=\"10\" y=\"101\">batch 5</text><rect class=\"bar stone\" x=\"93.625\" y=\"85\" width=\"79.4172\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"101\" text-anchor=\"end\">75 us</text><text class=\"lbl\" x=\"10\" y=\"135\">batch 50</text><rect class=\"bar stone\" x=\"93.625\" y=\"119\" width=\"61.416\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"135\" text-anchor=\"end\">58 us</text><text class=\"lbl\" x=\"10\" y=\"169\">batch 100</text><rect class=\"bar acc\" x=\"93.625\" y=\"153\" width=\"18.0012\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"169\" text-anchor=\"end\">17 us</text><text class=\"lbl\" x=\"10\" y=\"203\">batch 400</text><rect class=\"bar stone\" x=\"93.625\" y=\"187\" width=\"16.9423\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"203\" text-anchor=\"end\">16 us</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 286\" role=\"img\" aria-label=\"The time of the same batch in microseconds. Batch 1: 503. Batch 4: 215. Batch 5: 75. Batch 50: 58. Batch 100: 17. Batch 400: 16.\"><text class=\"lbl\" x=\"10\" y=\"21\">batch 1</text><rect class=\"bar stone\" x=\"10\" y=\"26\" width=\"256.25\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">503 us</text><text class=\"lbl\" x=\"10\" y=\"67\">batch 4</text><rect class=\"bar stone\" x=\"10\" y=\"72\" width=\"109.53\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">215 us</text><text class=\"lbl\" x=\"10\" y=\"113\">batch 5</text><rect class=\"bar stone\" x=\"10\" y=\"118\" width=\"38.2083\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"132\" text-anchor=\"end\">75 us</text><text class=\"lbl\" x=\"10\" y=\"159\">batch 50</text><rect class=\"bar stone\" x=\"10\" y=\"164\" width=\"29.5477\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"178\" text-anchor=\"end\">58 us</text><text class=\"lbl\" x=\"10\" y=\"205\">batch 100</text><rect class=\"bar acc\" x=\"10\" y=\"210\" width=\"8.66054\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"224\" text-anchor=\"end\">17 us</text><text class=\"lbl\" x=\"10\" y=\"251\">batch 400</text><rect class=\"bar stone\" x=\"10\" y=\"256\" width=\"8.15109\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"270\" text-anchor=\"end\">16 us</text></svg>",
+    "caption": "From `WarmupDemo` on the test Mac, JDK 25.0.5, the first of three runs. Batch 1 took 503 to 746 us, batch 50 took 58 to 86 us, and batch 100 took 17 to 24 us."
+   },
+   "refs": [
+    {
+     "title": "compilationPolicy.hpp (JDK 25): the five tiers and their rules",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/compiler/compilationPolicy.hpp",
+     "kind": "read"
+    }
+   ],
    "try": {
-    "title": "Watch the same batch get faster",
-    "minutes": 4,
+    "title": "Find the two steps",
+    "minutes": 5,
     "steps": [
-     "Predict: `WarmupDemo` times the same batch of 20,000 reading-time calculations 12 times. Will batch 12 take as long as batch 1? Write your guess down.",
-     "Run it from the `labs/` folder with the command below, and note the batch where the time drops.",
-     "Run it again with `-Pargs=int`, which restarts it with `-Xint` (interpreter only), then with `-Pargs=c1` (`-XX:TieredStopAtLevel=1`, C1 only). Compare the last few batches of the three runs."
+     "Write your guess: how much faster is batch 400 than batch 1?",
+     "Run the command of the box from the `labs` folder. Mark the two places where the time falls.",
+     "Run it again with `-Pargs=int`, and then with `-Pargs=c1`. Compare the last batches of the three runs."
     ],
     "code": {
      "lang": "java",
      "title": "WarmupDemo.java",
-     "src": "package workbench.performance.l01;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * Times the same batch of 20,000 reading-time calculations 12 times in a row.\n * No argument: normal tiered JVM. \"int\": interpreter only (-Xint). \"c1\": stop at C1 (-XX:TieredStopAtLevel=1).\n */\npublic class WarmupDemo {\n    static final long[] WORDS = new long[20_000];   // the word counts of 20,000 documents\n\n    // seconds to read a document at 238 words a minute, rounded up\n    static long readingSeconds(long words) {\n        return (words * 60 + 237) / 238;\n    }\n\n    static long batch() {\n        long total = 0;\n        for (long w : WORDS) total += readingSeconds(w);\n        return total;\n    }\n\n    public static void main(String[] args) throws Exception {\n        String mode = args.length > 0 ? args[0] : \"tiered\";\n        if (mode.equals(\"int\")) { relaunch(\"-Xint\"); return; }\n        if (mode.equals(\"c1\")) { relaunch(\"-XX:TieredStopAtLevel=1\"); return; }\n\n        for (int i = 0; i < WORDS.length; i++) WORDS[i] = 50 + (i * 7919L) % 25_000;\n        long check = 0;\n        for (int round = 1; round <= 12; round++) {\n            long t0 = System.nanoTime();\n            check += batch();\n            long micros = (System.nanoTime() - t0) / 1_000;\n            System.out.printf(\"batch %2d: %,6d us%n\", round, micros);\n        }\n        System.out.println(\"(checksum \" + check + \")\");   // use the result, so the JIT can't drop the work\n    }\n\n    // start a second JVM with extra flags and the same classpath, and show its output\n    static void relaunch(String flag) throws Exception {\n        String java = ProcessHandle.current().info().command().orElse(\"java\");\n        List<String> cmd = new ArrayList<>(List.of(java, flag, \"-cp\", System.getProperty(\"java.class.path\"),\n                WarmupDemo.class.getName(), \"tiered\"));\n        System.out.println(\"running with \" + flag);\n        Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();\n        try (var out = p.inputReader()) {\n            out.lines().filter(l -> !l.startsWith(\"Picked up\")).forEach(System.out::println);\n        }\n        p.waitFor();\n    }\n}\n",
-     "run": "./gradlew :performance:demo -Pmain=workbench.performance.l01.WarmupDemo",
+     "src": "package workbench.performance.l01;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * Times the same batch of 20,000 reading-time calculations 400 times in a row, and prints some of the times.\n * No argument: normal tiered JVM. \"int\": interpreter only (-Xint). \"c1\": stop at C1 (-XX:TieredStopAtLevel=1).\n */\npublic class WarmupDemo {\n    static final int[] SHOW = {1, 2, 3, 4, 5, 6, 8, 12, 25, 50, 100, 200, 400};   // the batches that we print\n    static final long[] WORDS = new long[20_000];   // the word counts of 20,000 documents\n\n    // seconds to read a document at 238 words a minute, rounded up\n    static long readingSeconds(long words) {\n        return (words * 60 + 237) / 238;\n    }\n\n    static long batch() {\n        long total = 0;\n        for (long w : WORDS) total += readingSeconds(w);\n        return total;\n    }\n\n    public static void main(String[] args) throws Exception {\n        String mode = args.length > 0 ? args[0] : \"tiered\";\n        if (mode.equals(\"int\")) { relaunch(\"-Xint\"); return; }\n        if (mode.equals(\"c1\")) { relaunch(\"-XX:TieredStopAtLevel=1\"); return; }\n\n        for (int i = 0; i < WORDS.length; i++) WORDS[i] = 50 + (i * 7919L) % 25_000;\n        long check = 0;\n        long[] micros = new long[401];\n        for (int round = 1; round <= 400; round++) {\n            long t0 = System.nanoTime();\n            check += batch();\n            micros[round] = (System.nanoTime() - t0) / 1_000;\n        }\n        for (int round : SHOW) System.out.printf(\"batch %3d: %,6d us%n\", round, micros[round]);   // after the work\n        System.out.println(\"(checksum \" + check + \")\");   // use the result, so the JIT can't drop the work\n    }\n\n    // start a second JVM with extra flags and the same classpath, and show its output\n    static void relaunch(String flag) throws Exception {\n        String java = ProcessHandle.current().info().command().orElse(\"java\");\n        List<String> cmd = new ArrayList<>(List.of(java, flag, \"-cp\", System.getProperty(\"java.class.path\"),\n                WarmupDemo.class.getName(), \"tiered\"));\n        System.out.println(\"running with \" + flag);\n        Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();\n        try (var out = p.inputReader()) {\n            out.lines().filter(l -> !l.startsWith(\"Picked up\")).forEach(System.out::println);\n        }\n        p.waitFor();\n    }\n}\n",
+     "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l01.WarmupDemo --offline",
      "file": "labs/performance/src/demo/java/workbench/performance/l01/WarmupDemo.java",
      "alt": {
       "lang": "kotlin",
       "title": "WarmupDemo.kt",
-      "src": "package workbench.performance.l01\n\n// Kotlin twin of WarmupDemo.java: times the same batch of 20,000 reading-time calculations 12 times in a row.\n// No argument: normal tiered JVM. \"int\": interpreter only (-Xint). \"c1\": stop at C1 (-XX:TieredStopAtLevel=1).\n\nprivate val words = LongArray(20_000)       // the word counts of 20,000 documents\n\n// seconds to read a document at 238 words a minute, rounded up\nfun readingSeconds(words: Long): Long = (words * 60 + 237) / 238\n\nfun batch(): Long {\n    var total = 0L\n    for (w in words) total += readingSeconds(w)\n    return total\n}\n\nfun main(args: Array<String>) {\n    when (args.firstOrNull() ?: \"tiered\") {\n        \"int\" -> return relaunch(\"-Xint\")\n        \"c1\" -> return relaunch(\"-XX:TieredStopAtLevel=1\")\n    }\n    for (i in words.indices) words[i] = 50 + (i * 7919L) % 25_000\n    var check = 0L\n    for (round in 1..12) {\n        val t0 = System.nanoTime()\n        check += batch()\n        val micros = (System.nanoTime() - t0) / 1_000\n        println(\"batch %2d: %,6d us\".format(round, micros))\n    }\n    println(\"(checksum $check)\")             // use the result, so the JIT can't drop the work\n}\n\n// start a second JVM with extra flags and the same classpath, and show its output\nprivate fun relaunch(flag: String) {\n    val java = ProcessHandle.current().info().command().orElse(\"java\")\n    println(\"running with $flag\")\n    val p = ProcessBuilder(java, flag, \"-cp\", System.getProperty(\"java.class.path\"),\n        \"workbench.performance.l01.WarmupDemoKt\", \"tiered\").redirectErrorStream(true).start()\n    p.inputReader().useLines { lines -> lines.filterNot { it.startsWith(\"Picked up\") }.forEach(::println) }\n    p.waitFor()\n}\n",
-      "run": "./gradlew :performance:demo -Pmain=workbench.performance.l01.WarmupDemoKt",
+      "src": "package workbench.performance.l01\n\n// Kotlin twin of WarmupDemo.java: times the same batch of 20,000 reading-time calculations 400 times in a row,\n// and prints some of the times.\n// No argument: normal tiered JVM. \"int\": interpreter only (-Xint). \"c1\": stop at C1 (-XX:TieredStopAtLevel=1).\n\nprivate val show = intArrayOf(1, 2, 3, 4, 5, 6, 8, 12, 25, 50, 100, 200, 400)   // the batches that we print\nprivate val words = LongArray(20_000)       // the word counts of 20,000 documents\n\n// seconds to read a document at 238 words a minute, rounded up\nfun readingSeconds(words: Long): Long = (words * 60 + 237) / 238\n\nfun batch(): Long {\n    var total = 0L\n    for (w in words) total += readingSeconds(w)\n    return total\n}\n\nfun main(args: Array<String>) {\n    when (args.firstOrNull() ?: \"tiered\") {\n        \"int\" -> return relaunch(\"-Xint\")\n        \"c1\" -> return relaunch(\"-XX:TieredStopAtLevel=1\")\n    }\n    for (i in words.indices) words[i] = 50 + (i * 7919L) % 25_000\n    var check = 0L\n    val micros = LongArray(401)\n    for (round in 1..400) {\n        val t0 = System.nanoTime()\n        check += batch()\n        micros[round] = (System.nanoTime() - t0) / 1_000\n    }\n    for (round in show) println(\"batch %3d: %,6d us\".format(round, micros[round]))   // after the work\n    println(\"(checksum $check)\")             // use the result, so the JIT can't drop the work\n}\n\n// start a second JVM with extra flags and the same classpath, and show its output\nprivate fun relaunch(flag: String) {\n    val java = ProcessHandle.current().info().command().orElse(\"java\")\n    println(\"running with $flag\")\n    val p = ProcessBuilder(java, flag, \"-cp\", System.getProperty(\"java.class.path\"),\n        \"workbench.performance.l01.WarmupDemoKt\", \"tiered\").redirectErrorStream(true).start()\n    p.inputReader().useLines { lines -> lines.filterNot { it.startsWith(\"Picked up\") }.forEach(::println) }\n    p.waitFor()\n}\n",
+      "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l01.WarmupDemoKt --offline",
       "file": "labs/performance/src/demo/kotlin/workbench/performance/l01/WarmupDemo.kt"
      }
     },
-    "expect": "With the defaults, the first four batches take several hundred microseconds each, then the time falls below 100 µs once compiled code takes over the loop. On the busy course machine (JDK 25) it went from about 1,000 µs to 78 µs. With `int`, every batch stays near 700 µs. With `c1` it gets fast too, here 69 µs. The drop comes around batch 5, not batch 2: `batch()` is called only 12 times, so it's the loop inside it that gets compiled, as the section on OSR explains. Your numbers will differ; the shape won't. The Gradle command runs the demo on the JDK that runs Gradle, so `java -version` tells you which one you measured."
+    "expect": "With no argument: about 500 to 750 us, then 57 to 89 us from batch 8, then 16 to 25 us from batch 100. With `int`, all batches stay at 625 to 1,200 us. With `c1`, there is only one step, to 17 to 35 us. With much other work on the Mac, all times were about two times as long, with the same two steps. The demo runs on the JDK that runs Gradle."
    }
   },
   {
-   "h": "Reading -XX:+PrintCompilation, one column at a time",
-   "body": "`-XX:+PrintCompilation` makes the JVM print one line each time a compile finishes, and another when it stops using compiled code. To read the log, we need a program with a story. The `Hot` demo is a slice of the report service. A document is a list of blocks, and each kind of block knows how long it takes to read:\n\n```java\ninterface Block { long millis(); }   // one piece of a document: how long to read it?\nrecord Paragraph(long words) implements Block { public long millis() { return words * 250; } }\n\nstatic long readingMillis(Block[] blocks) {\n    long sum = 0;\n    for (Block b : blocks) sum += b.millis();\n    return sum;\n}\n```\n\n```kotlin\ninterface KBlock { fun millis(): Long }   // one piece of a document: how long to read it?\nclass KParagraph(private val words: Long) : KBlock { override fun millis() = words * 250 }\n\nfun readingMillis(blocks: Array<KBlock>): Long {\n    var sum = 0L\n    for (b in blocks) sum += b.millis()\n    return sum\n}\n```\n\n`Hot` does three things. It runs `longLoop`, one method whose loop makes 50 million laps, like one pass over a huge book. Then it adds up the reading time of an article of 1,000 paragraphs, 20,000 times. Finally it switches to a document that mixes paragraphs, headings and quotes. These are real lines from its log on JDK 25, picked from about fifty:\n\n```text\n55   11 %     3       workbench.performance.l01.Hot::longLoop @ 4 (27 bytes)\n56   13 %     4       workbench.performance.l01.Hot::longLoop @ 4 (27 bytes)\n67   11 %     3       workbench.performance.l01.Hot::longLoop @ 4 (27 bytes)   made not entrant: OSR invalidation of lower level\n252   19       2       workbench.performance.l01.Hot$Paragraph::millis (9 bytes)\n252   20       4       workbench.performance.l01.Hot$Paragraph::millis (9 bytes)\n271   24       4       workbench.performance.l01.Hot::readingMillis (42 bytes)\n309   24       4       workbench.performance.l01.Hot::readingMillis (42 bytes)   made not entrant: uncommon trap\n```\n\nRead the second line from left to right, with the figure beside you. It finished 56 ms after the JVM started, and its compile id is 13. The `%` says it's an OSR compile, a loop compiled while it runs, which is the next section's topic. The `4` says C2 did it. `@ 4` says the compiled code is entered at bytecode index 4. And `(27 bytes)` is the size of the method's bytecode, not of the machine code. Lesson 2 shows why that number matters: C2 counts these bytes when it decides what to copy into a caller.\n\nThe five characters after the id are flags. `%` marks OSR, `s` a `synchronized` method and `!` a method with a `try`/`catch`. `b` marks a compile the program had to wait for, and `n` a wrapper around a native method, one written in C outside Java. A line for a synchronized method looks like `58   25  s    3       Flags::syncInc (9 bytes)`.\n\nThe compile id ties lines together. Id 11 shows up twice: once as a compile, and once with `made not entrant`. That means the JVM stopped using that code, and new calls won't enter it. Most of these lines are housekeeping, because lower-tier code retires as soon as better code takes over. Since JDK 25, the JVM prints the reason after a colon. All three of these came from the same run:\n\n```text\nmade not entrant: OSR invalidation of lower level   // C2's OSR code replaced C1's\nmade not entrant: not used                          // a newer compile of the method took over\nmade not entrant: uncommon trap                     // one of C2's bets failed (lesson 2)\n```\n\nJDK 21 prints a bare `made not entrant`, with no reason.\n\nNow look at id 24 again. C2 compiled `readingMillis` at 271 ms and threw its work away at 309 ms, just after the headings and quotes arrived. Keep that line in mind; the next section starts to explain it, and lesson 2 finishes the job.\n\nTwo warnings before you go hunting in logs. First, times and ids change from run to run. In three runs of `Hot` on JDK 25, the first compile of `longLoop` landed at 55, 63 and 165 ms. When the JVM compiles depends on how busy its compiler threads are, so never compare two logs line by line. Second, the JDK compiles its own methods too, such as `String::hashCode`, so filter the log by your package.\n\nThe `%` lines are the strangest ones. `longLoop` is called exactly once, so how did it get compiled at all?",
+   "h": "How many calls a compiler waits for",
+   "body": "Count calls, and not seconds: the JVM compiles a method when it was called often enough. `TierStepsDemo` counts the calls for you.\n\nThe JVM has five levels, the tiers:\n\n| Tier | What runs the method | Notes |\n|---|---|---|\n| 0 | the interpreter | counts calls and loops |\n| 1 | C1 | none: for very small methods |\n| 2 | C1 | counts calls and loops only |\n| 3 | C1 | all notes: branches and types |\n| 4 | C2 | uses the notes of tier 3 |\n\nThe demo starts a JVM that must wait for each compile. So the count is exact. It prints:\n\n```text\nwords     tier 1 at call 128\nseconds   tier 3 at call 256, tier 4 at call 1,280\nchecked   tier 3 at call 256, tier 4 at call 5,376\n```\n\nJDK 21, 25 and 27 gave the same numbers, in Java and in Kotlin. The three methods take three ways:\n\n- `words` only reads a field. C2 cannot make it better, so it gets tier 1, and stays there.\n- `checked` has one `if`. It goes from tier 0 to tier 3, and then to tier 4. That is the usual way.\n- `seconds` has no branch and no call, so there is nothing to note. It goes to C2 early.\n\nWhy 256 and not 200? The limit for tier 3 is 200 calls, and the interpreter looks at its counter only each 128 calls. The limit for tier 4 is 5,000 more calls, and tier 3 looks each 1,024 calls.\n\nIn a real program the compilers work in the background, and your code does not wait. When many methods wait for a compiler, the JVM makes these limits higher. So use the numbers as a size, and not as a promise.\n\nYou can read in old texts that a method gets compiled after 10,000 calls. That is the flag `CompileThreshold`. It counts only when you turn the tiers off. With `-XX:CompileThreshold=3000`, our demo printed the same four lines.\n\nNext action: run the box below, and write how many calls your `if` costs.",
    "figure": {
-    "svg": "<svg viewBox=\"0 0 680 230\" role=\"img\" aria-label=\"One PrintCompilation line split into its columns: time, compile id, OSR flag, tier, method, loop bytecode index and bytecode size\">\n<rect class=\"box\" x=\"30\" y=\"92\" width=\"56\" height=\"38\" rx=\"8\"/><text class=\"t t-code\" x=\"58\" y=\"116\" text-anchor=\"middle\">56</text>\n<rect class=\"box\" x=\"96\" y=\"92\" width=\"56\" height=\"38\" rx=\"8\"/><text class=\"t t-code\" x=\"124\" y=\"116\" text-anchor=\"middle\">13</text>\n<rect class=\"box-b\" x=\"162\" y=\"92\" width=\"44\" height=\"38\" rx=\"8\"/><text class=\"t t-code\" x=\"184\" y=\"116\" text-anchor=\"middle\">%</text>\n<rect class=\"box-a\" x=\"216\" y=\"92\" width=\"44\" height=\"38\" rx=\"8\"/><text class=\"t t-code\" x=\"238\" y=\"116\" text-anchor=\"middle\">4</text>\n<rect class=\"box\" x=\"270\" y=\"92\" width=\"136\" height=\"38\" rx=\"8\"/><text class=\"t t-code\" x=\"338\" y=\"116\" text-anchor=\"middle\">Hot::longLoop</text>\n<rect class=\"box-b\" x=\"416\" y=\"92\" width=\"56\" height=\"38\" rx=\"8\"/><text class=\"t t-code\" x=\"444\" y=\"116\" text-anchor=\"middle\">@ 4</text>\n<rect class=\"box\" x=\"482\" y=\"92\" width=\"112\" height=\"38\" rx=\"8\"/><text class=\"t t-code\" x=\"538\" y=\"116\" text-anchor=\"middle\">(27 bytes)</text>\n<line class=\"ln-d\" x1=\"58\" y1=\"62\" x2=\"58\" y2=\"92\"/><text class=\"t-s\" x=\"58\" y=\"56\" text-anchor=\"middle\">ms since start</text>\n<line class=\"ln-d\" x1=\"124\" y1=\"130\" x2=\"124\" y2=\"166\"/><text class=\"t-s\" x=\"124\" y=\"182\" text-anchor=\"middle\">compile id</text>\n<line class=\"ln-d\" x1=\"184\" y1=\"62\" x2=\"184\" y2=\"92\"/><text class=\"t-s t-b\" x=\"184\" y=\"56\" text-anchor=\"middle\">OSR</text>\n<line class=\"ln-d\" x1=\"238\" y1=\"130\" x2=\"238\" y2=\"166\"/><text class=\"t-s t-a\" x=\"238\" y=\"182\" text-anchor=\"middle\">tier 4 = C2</text>\n<line class=\"ln-d\" x1=\"338\" y1=\"62\" x2=\"338\" y2=\"92\"/><text class=\"t-s\" x=\"338\" y=\"56\" text-anchor=\"middle\">Class::method</text>\n<line class=\"ln-d\" x1=\"444\" y1=\"130\" x2=\"444\" y2=\"166\"/><text class=\"t-s t-b\" x=\"444\" y=\"182\" text-anchor=\"middle\">enters at bytecode 4</text>\n<line class=\"ln-d\" x1=\"538\" y1=\"62\" x2=\"538\" y2=\"92\"/><text class=\"t-s\" x=\"538\" y=\"56\" text-anchor=\"middle\">bytecode size</text>\n<text class=\"t-s t-m\" x=\"340\" y=\"214\" text-anchor=\"middle\">a message such as \"made not entrant: not used\" can follow the size</text>\n</svg>",
-    "caption": "One OSR line from PrintCompilation, column by column. The size is bytecode, not machine code."
+    "title": "A method with one `if` gets to C2 at call 5,376",
+    "lead": "The usual way of a method, with the count of its calls.",
+    "svg": "<svg viewBox=\"0 0 700 72\" role=\"img\" aria-label=\"One method goes through three stages. Calls 1 to 256: the interpreter, which counts. From call 256: C1 at tier 3, which takes notes. From call 5,376: C2 at tier 4, which uses the notes.\"><rect class=\"card stone\" x=\"10\" y=\"8\" width=\"204\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"112\" y=\"34\" text-anchor=\"middle\">Tier 0: interpreter</text><text class=\"cap sm\" x=\"112\" y=\"50\" text-anchor=\"middle\">calls 1 to 255</text><rect class=\"card sky\" x=\"248\" y=\"8\" width=\"204\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"34\" text-anchor=\"middle\">Tier 3: C1 with notes</text><text class=\"cap sm\" x=\"350\" y=\"50\" text-anchor=\"middle\">from call 256</text><line class=\"ln\" x1=\"218\" y1=\"36\" x2=\"242\" y2=\"36\"/><path class=\"ah\" d=\"M242 36L234.0 32.4L234.0 39.6Z\"/><rect class=\"card acc\" x=\"486\" y=\"8\" width=\"204\" height=\"56\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"588\" y=\"34\" text-anchor=\"middle\">Tier 4: C2</text><text class=\"cap sm on-acc\" x=\"588\" y=\"50\" text-anchor=\"middle\">from call 5,376</text><line class=\"ln\" x1=\"456\" y1=\"36\" x2=\"480\" y2=\"36\"/><path class=\"ah\" d=\"M480 36L472.0 32.4L472.0 39.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 220\" role=\"img\" aria-label=\"One method goes through three stages. Calls 1 to 256: the interpreter, which counts. From call 256: C1 at tier 3, which takes notes. From call 5,376: C2 at tier 4, which uses the notes.\"><rect class=\"card stone\" x=\"10\" y=\"4\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"28\" text-anchor=\"middle\">Tier 0: interpreter</text><text class=\"cap sm\" x=\"170\" y=\"44\" text-anchor=\"middle\">calls 1 to 255</text><rect class=\"card sky\" x=\"10\" y=\"82\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"106\" text-anchor=\"middle\">Tier 3: C1 with notes</text><text class=\"cap sm\" x=\"170\" y=\"122\" text-anchor=\"middle\">from call 256</text><line class=\"ln\" x1=\"170\" y1=\"60\" x2=\"170\" y2=\"77\"/><path class=\"ah\" d=\"M170 77L173.6 69.0L166.4 69.0Z\"/><rect class=\"card acc\" x=\"10\" y=\"160\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"184\" text-anchor=\"middle\">Tier 4: C2</text><text class=\"cap sm on-acc\" x=\"170\" y=\"200\" text-anchor=\"middle\">from call 5,376</text><line class=\"ln\" x1=\"170\" y1=\"138\" x2=\"170\" y2=\"155\"/><path class=\"ah\" d=\"M170 155L173.6 147.0L166.4 147.0Z\"/></svg>",
+    "caption": "From `TierStepsDemo`, the method `checked`: the same counts with JDK 21.0.13, 25.0.5 and 27.0.1. The demo makes the program wait for each compile."
    },
+   "refs": [
+    {
+     "title": "compilationPolicy.hpp (JDK 25): the five tiers and their rules",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/compiler/compilationPolicy.hpp",
+     "kind": "read"
+    },
+    {
+     "title": "compilationPolicy.cpp (JDK 25): very small methods, and methods with nothing to note",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/compiler/compilationPolicy.cpp",
+     "kind": "read"
+    },
+    {
+     "title": "compiler_globals.hpp (JDK 25): the limits of each tier",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/compiler/compiler_globals.hpp",
+     "kind": "read"
+    }
+   ],
    "try": {
-    "title": "Read the log of a running program",
+    "title": "Count the calls",
+    "minutes": 4,
+    "steps": [
+     "Read the four methods of the demo. Write which one gets tier 1.",
+     "Run the command of the box.",
+     "Add `&& words > -5` to the `if` of `checked`. Run it again: does the second branch change the count? Then take it out."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "TierStepsDemo.java",
+     "src": "package workbench.performance.l01;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.regex.Matcher;\nimport java.util.regex.Pattern;\n\n/**\n * Counts the calls (or the laps of a loop) before each compile. It starts a second JVM with two flags:\n * -XX:+PrintCompilation prints a line for each compile, and -Xbatch makes the program wait for each compile.\n * The program prints a number before each call, so the last number before a compile line is the call that started it.\n * Each argument is one more flag for the second JVM, for example -XX:CompileThreshold=3000.\n */\npublic class TierStepsDemo {\n    record Doc(long words) { }\n\n    static long seconds(long words) { return (words * 60 + 237) / 238; }                 // no branch, no call\n\n    static long checked(long words) {                                                    // one branch\n        if (words <= 0) return 0;\n        return (words * 60 + 237) / 238;\n    }\n\n    static long scanBook(int lines) {                                                    // one call, one long loop\n        long total = 0;\n        for (int i = 1; i <= lines; i++) {\n            if (i % 1024 == 0) System.out.println(\"#\" + i);\n            total += i ^ (i >>> 3);\n        }\n        return total;\n    }\n\n    static void child() {\n        Doc doc = new Doc(1_234);\n        long sum = 0;\n        for (int i = 1; i <= 8_000; i++) { System.out.println(\"#\" + i); sum += doc.words(); }\n        for (int i = 1; i <= 8_000; i++) { System.out.println(\"#\" + i); sum += seconds(i); }\n        for (int i = 1; i <= 8_000; i++) { System.out.println(\"#\" + i); sum += checked(i); }\n        sum += scanBook(200_000);\n        System.out.println(\"sum \" + sum);\n    }\n\n    public static void main(String[] args) throws Exception {\n        if (args.length > 0 && args[0].equals(\"child\")) { child(); return; }\n        String java = ProcessHandle.current().info().command().orElse(\"java\");\n        List<String> cmd = new ArrayList<>(List.of(java, \"-Xbatch\", \"-XX:+PrintCompilation\"));\n        cmd.addAll(List.of(args));\n        cmd.addAll(List.of(\"-cp\", System.getProperty(\"java.class.path\"), TierStepsDemo.class.getName(), \"child\"));\n        Process p = new ProcessBuilder(cmd).start();\n        Pattern compile = Pattern.compile(\"( |%)....\\\\s(\\\\d)\\\\s+\\\\S*TierStepsDemo\\\\S*::(words|seconds|checked|scanBook) .*bytes\\\\)$\");\n        Map<String, String> steps = new LinkedHashMap<>();\n        String last = \"\";\n        try (var out = p.inputReader()) {\n            for (String line; (line = out.readLine()) != null; ) {\n                if (line.startsWith(\"#\")) { last = line.substring(1); continue; }\n                Matcher m = compile.matcher(line);\n                if (!m.find()) continue;\n                boolean loop = m.group(3).equals(\"scanBook\");\n                if (loop && m.group(1).equals(\" \")) continue;                            // keep the loop compiles only\n                steps.merge(m.group(3), \"tier %s at %s %,d\".formatted(m.group(2), loop ? \"lap\" : \"call\", Long.parseLong(last)),\n                        (a, b) -> a + \", \" + b);\n            }\n        }\n        p.waitFor();\n        steps.forEach((method, text) -> System.out.printf(\"%-9s %s%n\", method, text));\n    }\n}\n",
+     "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l01.TierStepsDemo --offline",
+     "file": "labs/performance/src/demo/java/workbench/performance/l01/TierStepsDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "TierStepsDemo.kt",
+      "src": "package workbench.performance.l01\n\n// Kotlin twin of TierStepsDemo.java: counts the calls (or the laps of a loop) before each compile. It starts a second JVM:\n// -XX:+PrintCompilation prints a line for each compile, and -Xbatch makes the program wait for each compile.\n// The program prints a number before each call, so the last number before a compile line is the call that started it.\n// Each argument is one more flag for the second JVM, for example -XX:CompileThreshold=3000.\n\nprivate object Steps {\n    class Doc(val words: Long)\n\n    @JvmStatic fun seconds(words: Long): Long = (words * 60 + 237) / 238              // no branch, no call\n\n    @JvmStatic fun checked(words: Long): Long {                                       // one branch\n        if (words <= 0) return 0\n        return (words * 60 + 237) / 238\n    }\n\n    @JvmStatic fun scanBook(lines: Int): Long {                                       // one call, one long loop\n        var total = 0L\n        for (i in 1..lines) {\n            if (i % 1024 == 0) println(\"#$i\")\n            total += i xor (i ushr 3)\n        }\n        return total\n    }\n\n    fun child() {\n        val doc = Doc(1_234)\n        var sum = 0L\n        for (i in 1L..8_000L) { println(\"#$i\"); sum += doc.words }\n        for (i in 1L..8_000L) { println(\"#$i\"); sum += seconds(i) }\n        for (i in 1L..8_000L) { println(\"#$i\"); sum += checked(i) }\n        sum += scanBook(200_000)\n        println(\"sum $sum\")\n    }\n}\n\nfun main(args: Array<String>) {\n    if (args.firstOrNull() == \"child\") return Steps.child()\n    val java = ProcessHandle.current().info().command().orElse(\"java\")\n    val p = ProcessBuilder(java, \"-Xbatch\", \"-XX:+PrintCompilation\", *args, \"-cp\", System.getProperty(\"java.class.path\"),\n        \"workbench.performance.l01.TierStepsDemoKt\", \"child\").start()\n    val compile = Regex(\"\"\"( |%)....\\s(\\d)\\s+\\S*l01\\.Steps\\S*::(getWords|seconds|checked|scanBook) .*bytes\\)$\"\"\")\n    val steps = LinkedHashMap<String, String>()\n    var last = \"\"\n    p.inputReader().forEachLine { line ->\n        if (line.startsWith(\"#\")) { last = line.substring(1); return@forEachLine }\n        val (kind, tier, method) = compile.find(line)?.destructured ?: return@forEachLine\n        val loop = method == \"scanBook\"\n        if (loop && kind == \" \") return@forEachLine                                   // keep the loop compiles only\n        val step = \"tier %s at %s %,d\".format(tier, if (loop) \"lap\" else \"call\", last.toLong())\n        steps.merge(method, step) { a, b -> \"$a, $b\" }\n    }\n    p.waitFor()\n    steps.forEach { (method, text) -> println(\"%-9s %s\".format(method, text)) }\n}\n",
+      "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l01.TierStepsDemoKt --offline",
+      "file": "labs/performance/src/demo/kotlin/workbench/performance/l01/TierStepsDemo.kt"
+     }
+    },
+    "expect": "The four lines of the text, with the same counts in each run. A second branch changes nothing: the JVM counts calls, and not branches. The Kotlin twin prints `getWords` in place of `words`, because the property has a getter with that name."
+   }
+  },
+  {
+   "h": "Read one line of `-XX:+PrintCompilation`",
+   "body": "Add `-XX:+PrintCompilation`, and the JVM prints one line when it starts a compile. A second kind of line says that it stopped the use of some code.\n\nThe demo `Hot` adds up the reading time of a document. A document is a list of blocks, and each kind of block knows its own time:\n\n```java\nstatic long readingMillis(Block[] blocks) {\n    long sum = 0;\n    for (Block b : blocks) sum += b.millis();   // one call site: first only paragraphs, later three types\n    return sum;\n}\n```\n\n```kotlin\nfun readingMillis(blocks: Array<KBlock>): Long {\n    var sum = 0L\n    for (b in blocks) sum += b.millis()      // one call site: first only paragraphs, later three types\n    return sum\n}\n```\n\nThese are six of its lines on the test Mac:\n\n```text\n59   23 %     3       workbench.performance.l01.Hot::readingMillis @ 11 (42 bytes)\n59   24       3       workbench.performance.l01.Hot::readingMillis (42 bytes)\n59   25 %     4       workbench.performance.l01.Hot::readingMillis @ 11 (42 bytes)\n61   26       4       workbench.performance.l01.Hot::readingMillis (42 bytes)\n63   24       3       workbench.performance.l01.Hot::readingMillis (42 bytes)   made not entrant: not used\n74   26       4       workbench.performance.l01.Hot::readingMillis (42 bytes)   made not entrant: uncommon trap\n```\n\nRead the third line with the figure. 59 ms after the start of the JVM, compile number 25 started. The `%` says that it is for a loop. The 4 is the tier, so C2 did the work. The method has 42 bytes of bytecode. This is not the size of the machine code.\n\nBetween the number and the tier are five places for flags. `%` is a compile for a loop. `s` is a `synchronized` method, and `!` is a method with a `try`. `b` is a compile that the program waited for. `n` is a method in C, for example `System.arraycopy`.\n\nThe number of the compile connects two lines. Compile 24 started at 59 ms, and the JVM stopped its use at 63 ms.\n\nTwo warnings. The times and the numbers change with each run, so do not compare two logs line by line. And the JVM compiles its own methods too. Keep only the lines with the name of your package.\n\nNext action: run the box below, and find the first line with a 4.",
+   "figure": {
+    "title": "One digit in the line says which compiler works",
+    "lead": "One line of `-XX:+PrintCompilation`, part by part. The package is left out.",
+    "svg": "<svg viewBox=\"0 0 700 144\" role=\"img\" aria-label=\"One line of the log and its seven parts. 59: milliseconds since the start. 25: the number of the compile. A percent sign: it is for a loop. 4: tier 4, so C2. Hot::readingMillis: the method. @ 11: the top of the loop. 42 bytes: the size of the bytecode.\"><rect class=\"card stone\" x=\"42\" y=\"54\" width=\"48\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"66\" y=\"76.5\" text-anchor=\"middle\">59</text><line class=\"axis\" x1=\"66\" y1=\"34\" x2=\"66\" y2=\"50\"/><text class=\"cap\" x=\"66\" y=\"24\" text-anchor=\"middle\">time in ms</text><rect class=\"card stone\" x=\"102\" y=\"54\" width=\"48\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"126\" y=\"76.5\" text-anchor=\"middle\">25</text><line class=\"axis\" x1=\"126\" y1=\"94\" x2=\"126\" y2=\"110\"/><text class=\"cap\" x=\"126\" y=\"126\" text-anchor=\"middle\">compile number</text><rect class=\"card stone\" x=\"162\" y=\"54\" width=\"40\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"182\" y=\"76.5\" text-anchor=\"middle\">%</text><line class=\"axis\" x1=\"182\" y1=\"34\" x2=\"182\" y2=\"50\"/><text class=\"cap\" x=\"182\" y=\"24\" text-anchor=\"middle\">for a loop</text><rect class=\"card acc\" x=\"214\" y=\"54\" width=\"48\" height=\"36\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"238\" y=\"76.5\" text-anchor=\"middle\">4</text><line class=\"axis\" x1=\"238\" y1=\"94\" x2=\"238\" y2=\"110\"/><text class=\"cap\" x=\"238\" y=\"126\" text-anchor=\"middle\">tier 4: C2</text><rect class=\"card stone\" x=\"274\" y=\"54\" width=\"178\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"363\" y=\"76.5\" text-anchor=\"middle\">Hot::readingMillis</text><line class=\"axis\" x1=\"363\" y1=\"34\" x2=\"363\" y2=\"50\"/><text class=\"cap\" x=\"363\" y=\"24\" text-anchor=\"middle\">the method</text><rect class=\"card stone\" x=\"464\" y=\"54\" width=\"66\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"497\" y=\"76.5\" text-anchor=\"middle\">@ 11</text><line class=\"axis\" x1=\"497\" y1=\"94\" x2=\"497\" y2=\"110\"/><text class=\"cap\" x=\"497\" y=\"126\" text-anchor=\"middle\">top of the loop</text><rect class=\"card stone\" x=\"542\" y=\"54\" width=\"116\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"600\" y=\"76.5\" text-anchor=\"middle\">(42 bytes)</text><line class=\"axis\" x1=\"600\" y1=\"34\" x2=\"600\" y2=\"50\"/><text class=\"cap\" x=\"600\" y=\"24\" text-anchor=\"middle\">bytecode size</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 300\" role=\"img\" aria-label=\"One line of the log and its seven parts. 59: milliseconds since the start. 25: the number of the compile. A percent sign: it is for a loop. 4: tier 4, so C2. Hot::readingMillis: the method. @ 11: the top of the loop. 42 bytes: the size of the bytecode.\"><rect class=\"card stone\" x=\"20\" y=\"6\" width=\"170\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"105\" y=\"26.5\" text-anchor=\"middle\">59</text><text class=\"cap\" x=\"202\" y=\"27\">time in ms</text><rect class=\"card stone\" x=\"20\" y=\"48\" width=\"170\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"105\" y=\"68.5\" text-anchor=\"middle\">25</text><text class=\"cap\" x=\"202\" y=\"69\">compile number</text><rect class=\"card stone\" x=\"20\" y=\"90\" width=\"170\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"105\" y=\"110.5\" text-anchor=\"middle\">%</text><text class=\"cap\" x=\"202\" y=\"111\">for a loop</text><rect class=\"card acc\" x=\"20\" y=\"132\" width=\"170\" height=\"32\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"105\" y=\"152.5\" text-anchor=\"middle\">4</text><text class=\"cap\" x=\"202\" y=\"153\">tier 4: C2</text><rect class=\"card stone\" x=\"20\" y=\"174\" width=\"170\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"105\" y=\"194.5\" text-anchor=\"middle\">Hot::readingMillis</text><text class=\"cap\" x=\"202\" y=\"195\">the method</text><rect class=\"card stone\" x=\"20\" y=\"216\" width=\"170\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"105\" y=\"236.5\" text-anchor=\"middle\">@ 11</text><text class=\"cap\" x=\"202\" y=\"237\">top of the loop</text><rect class=\"card stone\" x=\"20\" y=\"258\" width=\"170\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"105\" y=\"278.5\" text-anchor=\"middle\">(42 bytes)</text><text class=\"cap\" x=\"202\" y=\"279\">bytecode size</text></svg>",
+    "caption": "From `Hot` on the test Mac, JDK 25.0.5. A line that ends with `made not entrant` has the same parts."
+   },
+   "refs": [
+    {
+     "title": "compileTask.cpp (JDK 25): the code that prints the line and its flags",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/compiler/compileTask.cpp",
+     "kind": "read"
+    },
+    {
+     "title": "compileBroker.cpp (JDK 25): the line comes before the compile",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/compiler/compileBroker.cpp",
+     "kind": "read"
+    }
+   ],
+   "try": {
+    "title": "Read the log of a small program",
     "minutes": 5,
     "steps": [
-     "Read `Hot`. Predict which of `longLoop`, `readingMillis` and `Paragraph::millis` will reach tier 4, and which will get a `%` line.",
-     "Run it. The demo starts a second JVM with `-XX:+PrintCompilation` and keeps only the lines for this lesson's classes.",
-     "Find the first tier 4 compile of `readingMillis` without a `%`. Then find the later line where its id is made not entrant. What did the program do just before?",
-     "Run the Kotlin twin and compare the `(N bytes)` sizes. Add `-Pargs=all` to either one to see every line the JVM prints."
+     "Run the command of the box. The demo starts a second JVM, and keeps the lines about its own classes.",
+     "Find the first line of `readingMillis` with tier 4 and no `%`. Write its number.",
+     "Find the later line with the same number. What came to the program just before it?"
     ],
     "code": {
      "lang": "java",
      "title": "Hot.java",
      "src": "package workbench.performance.l01;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * Watch HotSpot compile this program. Run without arguments: it starts a second JVM with\n * -XX:+PrintCompilation and prints only the lines about this lesson's classes.\n * Pass \"all\" to see every line, including the JDK's own methods.\n */\npublic class Hot {\n    // a document is a list of blocks, and each kind of block knows how long it takes to read\n    interface Block { long millis(); }\n    record Paragraph(long words) implements Block { public long millis() { return words * 250; } }        // 4 words a second\n    record Heading(long words) implements Block { public long millis() { return 1_000 + words * 400; } }  // a pause, then slower\n    record Quote(long words) implements Block { public long millis() { return words * 300; } }            // a little slower\n\n    static long readingMillis(Block[] blocks) {\n        long sum = 0;\n        for (Block b : blocks) sum += b.millis();   // one call site: first only paragraphs, later three types\n        return sum;\n    }\n\n    static long longLoop() {      // called once, but its loop runs 50 million times, like one pass over a huge book: OSR\n        long acc = 0;\n        for (int i = 0; i < 50_000_000; i++) acc += (i ^ (i >>> 3));\n        return acc;\n    }\n\n    static void work() {\n        System.out.println(longLoop());\n        Block[] article = new Block[1000];\n        for (int i = 0; i < article.length; i++) article[i] = new Paragraph(i);\n        long r = 0;\n        for (int i = 0; i < 20_000; i++) r += readingMillis(article);   // only paragraphs seen so far\n        Block[] mixed = new Block[999];\n        for (int i = 0; i < mixed.length; i++)\n            mixed[i] = switch (i % 3) { case 0 -> new Paragraph(i); case 1 -> new Heading(i); default -> new Quote(i); };\n        for (int i = 0; i < 20_000; i++) r += readingMillis(mixed);     // two new types reach the same call site\n        System.out.println(r);\n    }\n\n    public static void main(String[] args) throws Exception {\n        if (args.length > 0 && args[0].equals(\"child\")) { work(); return; }\n        boolean all = args.length > 0 && args[0].equals(\"all\");\n        // the same as: java -XX:+PrintCompilation -cp <classpath> workbench.performance.l01.Hot child\n        String java = ProcessHandle.current().info().command().orElse(\"java\");\n        List<String> cmd = new ArrayList<>(List.of(java, \"-XX:+PrintCompilation\",\n                \"-cp\", System.getProperty(\"java.class.path\"), Hot.class.getName(), \"child\"));\n        Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();\n        try (var out = p.inputReader()) {\n            out.lines()\n               .filter(line -> all || line.contains(\"l01.Hot\") || !line.contains(\"::\"))\n               .filter(line -> !line.startsWith(\"Picked up\"))\n               .forEach(System.out::println);\n        }\n        p.waitFor();\n    }\n}\n",
-     "run": "./gradlew :performance:demo -Pmain=workbench.performance.l01.Hot",
+     "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l01.Hot --offline",
      "file": "labs/performance/src/demo/java/workbench/performance/l01/Hot.java",
      "alt": {
       "lang": "kotlin",
       "title": "Hot.kt",
       "src": "package workbench.performance.l01\n\n// Kotlin twin of Hot.java: the same program, so you can compare what the JIT does with Kotlin bytecode.\n// Run without arguments: it starts a second JVM with -XX:+PrintCompilation and prints the lines\n// about this file's classes. Pass \"all\" to see every line.\n\n// a document is a list of blocks, and each kind of block knows how long it takes to read\ninterface KBlock { fun millis(): Long }\nclass KParagraph(private val words: Long) : KBlock { override fun millis() = words * 250 }       // 4 words a second\nclass KHeading(private val words: Long) : KBlock { override fun millis() = 1_000 + words * 400 } // a pause, then slower\nclass KQuote(private val words: Long) : KBlock { override fun millis() = words * 300 }           // a little slower\n\nfun readingMillis(blocks: Array<KBlock>): Long {\n    var sum = 0L\n    for (b in blocks) sum += b.millis()      // one call site: first only paragraphs, later three types\n    return sum\n}\n\nfun longLoop(): Long {      // called once, but its loop runs 50 million times, like one pass over a huge book: OSR\n    var acc = 0L\n    for (i in 0 until 50_000_000) acc += (i xor (i ushr 3))\n    return acc\n}\n\nfun work() {\n    println(longLoop())\n    val article = Array<KBlock>(1000) { KParagraph(it.toLong()) }\n    var r = 0L\n    repeat(20_000) { r += readingMillis(article) }   // only KParagraph seen so far\n    val mixed = Array(999) {\n        when (it % 3) { 0 -> KParagraph(it.toLong()); 1 -> KHeading(it.toLong()); else -> KQuote(it.toLong()) }\n    }\n    repeat(20_000) { r += readingMillis(mixed) }     // two new types reach the same call site\n    println(r)\n}\n\nfun main(args: Array<String>) {\n    if (args.firstOrNull() == \"child\") { work(); return }\n    val all = args.firstOrNull() == \"all\"\n    // the same as: java -XX:+PrintCompilation -cp <classpath> workbench.performance.l01.HotKt child\n    val java = ProcessHandle.current().info().command().orElse(\"java\")\n    val p = ProcessBuilder(java, \"-XX:+PrintCompilation\", \"-cp\", System.getProperty(\"java.class.path\"),\n        \"workbench.performance.l01.HotKt\", \"child\").redirectErrorStream(true).start()\n    p.inputReader().useLines { lines ->\n        lines.filter { all || it.contains(\"l01.HotKt\") || it.contains(\"l01.K\") || !it.contains(\"::\") }\n            .filterNot { it.startsWith(\"Picked up\") }\n            .forEach(::println)\n    }\n    p.waitFor()\n}\n",
-      "run": "./gradlew :performance:demo -Pmain=workbench.performance.l01.HotKt",
+      "run": "./gradlew -q :performance:demo -Pmain=workbench.performance.l01.HotKt --offline",
       "file": "labs/performance/src/demo/kotlin/workbench/performance/l01/Hot.kt"
      }
     },
-    "expect": "`longLoop` gets `%` lines at tier 3 and tier 4 before the program prints 1251976370825152. `Paragraph::millis` reaches tier 4 (through tier 2 on JDK 25, through tier 3 on JDK 21). `readingMillis` reaches tier 4, then that compile is made not entrant right after the headings and quotes arrive, and a new tier 4 compile with a higher id follows. On JDK 25 each retirement carries its reason. The Kotlin twin compiles to almost the same bytecode: 27 bytes for `longLoop` and 43 for `readingMillis`, against 42 in Java, and its OSR entry is `@ 14` instead of `@ 11`."
+    "expect": "`readingMillis` gets tier 3, then tier 4, then a `made not entrant: uncommon trap` with the same number, and a new tier 4. The headings and the quotes came just before that. With `-Pargs=all`, you also see the methods of the JDK, for example `String::hashCode`. In Kotlin the method has 43 bytes, and its door is `@ 14`."
    }
   },
   {
-   "h": "OSR: compiling a loop while it is still running",
-   "body": "`longLoop` never gets near 200 calls, yet it was the first of our methods to be compiled. If the JVM only counted calls, a method stuck in one long loop would stay in the interpreter forever. So it counts back-edges too.\n\nPicture the cook making one enormous pot of soup for a wedding, adding the stock one ladle at a time. Halfway through, they work out a faster way to do it. They don't pour the pot away and start again. They switch technique mid-pot, and the soup carries on.\n\nThe JVM does the same. When one loop has jumped back about 60,000 times (`Tier3BackEdgeThreshold` on JDK 25), it compiles a version of the method that starts at the top of the loop. Then it moves the running call, with its local variables, into that code. This is **on-stack replacement** (OSR): the call's stack frame, the record of its local variables, is swapped for a compiled one while the call is still running. C2 does the same at tier 4 after about 40,000 more back-edges (`Tier4BackEdgeThreshold`).\n\nThe `@ 4` points at the loop. `javap -c`, the JDK's class-file printer, shows the bytecode:\n\n```text\nstatic long longLoop();\n   0: lconst_0\n   1: lstore_0\n   2: iconst_0\n   3: istore_2\n   4: iload_2                 // top of the loop: the OSR code is entered here\n   5: ldc     #13             // int 50000000\n   7: if_icmpge 25            // the exit test: leave when i reaches 50 million\n  ...\n  22: goto    4               // the back-edge the JVM counts\n```\n\nHere is the rest of `longLoop`'s story, from the same JDK 25 run:\n\n```text\n55   11 %     3       ...Hot::longLoop @ 4 (27 bytes)\n55   12       3       ...Hot::longLoop (27 bytes)\n56   13 %     4       ...Hot::longLoop @ 4 (27 bytes)\n67   11 %     3       ...Hot::longLoop @ 4 (27 bytes)   made not entrant: OSR invalidation of lower level\n246   13 %     4       ...Hot::longLoop @ 4 (27 bytes)   made not entrant: uncommon trap\n```\n\nThe first retirement is housekeeping: once the C2 OSR code exists, the JVM retires C1's. The second is more interesting. When the loop finishes at 246 ms, the C2 code throws itself away. Running the same program with `-Xlog:deoptimization=debug` says why:\n\n```text\ncid=  13 osr level=4 workbench.performance.l01.Hot.longLoop()J trap_bci=7 osr_bci=4 unstable_if reinterpret\n```\n\n`trap_bci=7` is the exit test. While C1 watched the loop, it never saw the loop end, so C2 didn't compile the exit at all. It put an **uncommon trap** there instead: a small stub that hands the running call back to the interpreter if a branch C2 never saw ever runs. C2 bet that this loop would never end. It lost exactly once, at the very end, and it cost nothing. That's the JIT's betting habit in miniature, and lesson 2 is all about those bets.\n\nThe same log has lines for `readingMillis` with `trap_bci=27 class_check`, printed the moment the headings and quotes arrived. Bytecode 27 is the `b.millis()` call. It's the same event as id 24's retirement in the last section, C2 code thrown away when a new kind of block showed up, and lesson 2 picks it up from there.\n\nOSR matters to you for one practical reason. A benchmark written as one long loop in `main` measures OSR code and its quirks, which may not be the code your program runs after warm-up. JMH, the benchmarking tool in lesson 3, avoids that trap.\n\nSo the JVM compiles loops and methods, and retires code it no longer trusts. All that machine code has to live somewhere, and it doesn't survive a restart.",
+   "h": "OSR: new code in the middle of a loop",
+   "body": "Look for a `%` when one call has a long loop. The JVM can change the code of a method in the middle of its loop.\n\n`Hot` calls `longLoop` one time. The loop in it has 50 million laps. One call is far below 200 calls, but the log has these lines:\n\n```text\n22   15 %     3       ...Hot::longLoop @ 4 (27 bytes)\n22   17 %     4       ...Hot::longLoop @ 4 (27 bytes)\n```\n\nThe JVM counts the laps of a loop too. `TierStepsDemo` has a method with one long loop, and it prints:\n\n```text\nscanBook  tier 3 at lap 60,416, tier 4 at lap 101,376\n```\n\nNormal machine code starts at the first line of the method. That does not help a call that is already at lap 60,416. So the JVM makes a second version, with its door at the top of the loop. It copies the local variables into this version, and the call goes on there. The name is on-stack replacement, OSR.\n\nThe number after the `@` is this door. `javap -c` shows it:\n\n```text\nstatic long longLoop();\n   0: lconst_0\n   ...\n   4: iload_2                 the top of the loop, and the door\n   5: ldc     #13             50,000,000\n   7: if_icmpge 25            leave the loop here\n   ...\n  22: goto    4               one more lap\n  25: lload_0\n  26: lreturn\n```\n\nThe log has one more line for `longLoop`, at the end of the loop:\n\n```text\n57   17 %     4       ...Hot::longLoop @ 4 (27 bytes)   made not entrant: uncommon trap\n```\n\nThe notes of C1 said that the exit at 7 was never used. So C2 made no code for the exit. It put a trap there, and the trap gives the call back to the interpreter.\n\nThis matters when you measure. A long loop in `main` measures the loop version of your code. A service calls its methods many times, so it runs the normal version. The lesson on JMH shows the tool that keeps the two apart.\n\nNext action: run the two commands of the box, and find the door of `longLoop`.",
+   "figure": {
+    "title": "OSR code has its door at the loop, so a call can change over in the middle",
+    "lead": "Two compiled versions of one method, and the place where a call comes in.",
+    "svg": "<svg viewBox=\"0 0 700 192\" role=\"img\" aria-label=\"Two versions of the machine code of one method. In the normal version, a new call comes in at the start of the method. In the version for the loop, the call that is at lap 60,416 comes in at the top of the loop.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">Normal code: in at the start</text><rect class=\"card stone\" x=\"156\" y=\"36\" width=\"168\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"240\" y=\"57.5\" text-anchor=\"middle\">0: the start</text><rect class=\"card sky\" x=\"156\" y=\"88\" width=\"168\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"240\" y=\"109.5\" text-anchor=\"middle\">4: the loop</text><line class=\"ln\" x1=\"240\" y1=\"73\" x2=\"240\" y2=\"84\"/><path class=\"ah\" d=\"M240 84L243.6 76.0L236.4 76.0Z\"/><rect class=\"card stone\" x=\"156\" y=\"140\" width=\"168\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"240\" y=\"161.5\" text-anchor=\"middle\">25: the end</text><line class=\"ln\" x1=\"240\" y1=\"125\" x2=\"240\" y2=\"136\"/><path class=\"ah\" d=\"M240 136L243.6 128.0L236.4 128.0Z\"/><rect class=\"card peach\" x=\"12\" y=\"36\" width=\"108\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"66\" y=\"57.5\" text-anchor=\"middle\">a new call</text><line class=\"ln\" x1=\"124\" y1=\"53\" x2=\"150\" y2=\"53\"/><path class=\"ah\" d=\"M150 53L142.0 49.4L142.0 56.6Z\"/><text class=\"lbl\" x=\"530\" y=\"18\" text-anchor=\"middle\">OSR code: in at the loop</text><rect class=\"card stone\" x=\"516\" y=\"36\" width=\"168\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"600\" y=\"57.5\" text-anchor=\"middle\">0: the start</text><rect class=\"card sky\" x=\"516\" y=\"88\" width=\"168\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"600\" y=\"109.5\" text-anchor=\"middle\">4: the loop</text><line class=\"ln\" x1=\"600\" y1=\"73\" x2=\"600\" y2=\"84\"/><path class=\"ah\" d=\"M600 84L603.6 76.0L596.4 76.0Z\"/><rect class=\"card stone\" x=\"516\" y=\"140\" width=\"168\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"600\" y=\"161.5\" text-anchor=\"middle\">25: the end</text><line class=\"ln\" x1=\"600\" y1=\"125\" x2=\"600\" y2=\"136\"/><path class=\"ah\" d=\"M600 136L603.6 128.0L596.4 128.0Z\"/><rect class=\"card acc\" x=\"372\" y=\"88\" width=\"108\" height=\"34\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"426\" y=\"109.5\" text-anchor=\"middle\">lap 60,416</text><line class=\"ln\" x1=\"484\" y1=\"105\" x2=\"510\" y2=\"105\"/><path class=\"ah\" d=\"M510 105L502.0 101.4L502.0 108.6Z\"/><line class=\"axis\" x1=\"350\" y1=\"8\" x2=\"350\" y2=\"184\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 388\" role=\"img\" aria-label=\"Two versions of the machine code of one method. In the normal version, a new call comes in at the start of the method. In the version for the loop, the call that is at lap 60,416 comes in at the top of the loop.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">Normal code: in at the start</text><rect class=\"card stone\" x=\"156\" y=\"36\" width=\"168\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"240\" y=\"57.5\" text-anchor=\"middle\">0: the start</text><rect class=\"card sky\" x=\"156\" y=\"88\" width=\"168\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"240\" y=\"109.5\" text-anchor=\"middle\">4: the loop</text><line class=\"ln\" x1=\"240\" y1=\"73\" x2=\"240\" y2=\"84\"/><path class=\"ah\" d=\"M240 84L243.6 76.0L236.4 76.0Z\"/><rect class=\"card stone\" x=\"156\" y=\"140\" width=\"168\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"240\" y=\"161.5\" text-anchor=\"middle\">25: the end</text><line class=\"ln\" x1=\"240\" y1=\"125\" x2=\"240\" y2=\"136\"/><path class=\"ah\" d=\"M240 136L243.6 128.0L236.4 128.0Z\"/><rect class=\"card peach\" x=\"12\" y=\"36\" width=\"108\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"66\" y=\"57.5\" text-anchor=\"middle\">a new call</text><line class=\"ln\" x1=\"124\" y1=\"53\" x2=\"150\" y2=\"53\"/><path class=\"ah\" d=\"M150 53L142.0 49.4L142.0 56.6Z\"/><text class=\"lbl\" x=\"170\" y=\"214\" text-anchor=\"middle\">OSR code: in at the loop</text><rect class=\"card stone\" x=\"156\" y=\"232\" width=\"168\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"240\" y=\"253.5\" text-anchor=\"middle\">0: the start</text><rect class=\"card sky\" x=\"156\" y=\"284\" width=\"168\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"240\" y=\"305.5\" text-anchor=\"middle\">4: the loop</text><line class=\"ln\" x1=\"240\" y1=\"269\" x2=\"240\" y2=\"280\"/><path class=\"ah\" d=\"M240 280L243.6 272.0L236.4 272.0Z\"/><rect class=\"card stone\" x=\"156\" y=\"336\" width=\"168\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"240\" y=\"357.5\" text-anchor=\"middle\">25: the end</text><line class=\"ln\" x1=\"240\" y1=\"321\" x2=\"240\" y2=\"332\"/><path class=\"ah\" d=\"M240 332L243.6 324.0L236.4 324.0Z\"/><rect class=\"card acc\" x=\"12\" y=\"284\" width=\"108\" height=\"34\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"66\" y=\"305.5\" text-anchor=\"middle\">lap 60,416</text><line class=\"ln\" x1=\"124\" y1=\"301\" x2=\"150\" y2=\"301\"/><path class=\"ah\" d=\"M150 301L142.0 297.4L142.0 304.6Z\"/><line class=\"axis\" x1=\"10\" y1=\"190\" x2=\"330\" y2=\"190\"/></svg>",
+    "caption": "The numbers on the left of the colon are the places in the bytecode of `longLoop`. Lap 60,416 is from `TierStepsDemo`."
+   },
+   "refs": [
+    {
+     "title": "compilationPolicy.hpp (JDK 25): the five tiers and their rules",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/compiler/compilationPolicy.hpp",
+     "kind": "read"
+    }
+   ],
    "try": {
-    "title": "Find the loop and the trap",
-    "minutes": 4,
-    "steps": [
-     "Run the `Hot` demo once, so Gradle compiles it.",
-     "From `labs/`, print the bytecode of `longLoop` with the first command below. Find index 4 and index 7.",
-     "Run the second command. It starts `Hot` directly with the deoptimization log on. Find the `longLoop` line and the `readingMillis` lines."
-    ],
-    "code": {
-     "lang": "bash",
-     "title": "terminal",
-     "src": "javap -c -p -cp performance/build/classes/java/demo workbench.performance.l01.Hot | grep -A 20 'long longLoop'\n\njava -Xlog:deoptimization=debug -cp performance/build/classes/java/demo workbench.performance.l01.Hot child",
-     "run": ""
-    },
-    "expect": "Index 4 is `iload_2`, the top of the loop, and index 7 is `if_icmpge 25`, the exit test. The log has one line for `longLoop` with `trap_bci=7 osr_bci=4 unstable_if`, printed when the loop ends, and several lines for `readingMillis` with `trap_bci=27 class_check maybe_recompile`. Bytecode 27 in `readingMillis` is the `millis()` call. That second kind of trap is where lesson 2 begins."
-   }
-  },
-  {
-   "h": "The code cache, and why every new JVM starts cold",
-   "body": "Machine code needs a place to live. HotSpot keeps it in the **code cache**, a memory area outside the heap (the heap is where your objects live). It's the cook's shelf of cheat sheets. With tiered compilation the JVM sets aside 240 MB for it (`ReservedCodeCacheSize`), split into three parts. `java -XX:+PrintCodeCache -version` on JDK 25 prints them as the JVM exits:\n\n```text\nCodeHeap 'non-profiled nmethods': size=120032Kb used=2Kb max_used=2Kb free=120029Kb\nCodeHeap 'profiled nmethods': size=120032Kb used=4Kb max_used=4Kb free=120027Kb\nCodeHeap 'non-nmethods': size=5700Kb used=1256Kb max_used=1256Kb free=4443Kb\nCodeCache: size=245764Kb, used=1262Kb, max_used=1262Kb, free=244499Kb\n```\n\nAn nmethod is HotSpot's name for one compiled method. Tier 2 and tier 3 code, which still counts and records, goes in 'profiled nmethods'. Tier 1 and tier 4 code goes in 'non-profiled nmethods'. The third part holds small pieces of glue that the interpreter and compiled code need. After `Hot` has run, the two method parts hold 10 KB and 18 KB. It's a big shelf.\n\nA large program can still fill it. Then the JVM warns `CodeHeap 'non-profiled nmethods' is full. Compiler has been disabled.`, stops starting new compiles and schedules a clean-up so it can start again later. Until then, methods that aren't compiled yet stay in the interpreter. `jcmd <pid> Compiler.codecache` shows the parts on a running JVM. `jcmd` is a JDK tool that sends commands to a running JVM, and `<pid>` is the process id, the number the operating system gives each running program. Look there before you raise the size.\n\nThe bigger cost for a service is that every JVM starts from scratch, and here the picture breaks. A real cook remembers yesterday's dishes. A JVM forgets everything when its process ends, so every restart is the cook's first day again.\n\nAfter the report service restarts, its first thousands of requests (a request is one user asking for one report) run in the interpreter and in C1. The busy paths reach C2 only after thousands of calls each, and the compiler threads share the machine's cores with the threads serving those requests. So a freshly started service answers more slowly for a while, and a test run against it in its first minute measures day one.\n\nThere are two usual answers. You can send it made-up warm-up requests before it takes real ones. Or, on JDK 25, you can hand the cook notes from a training day: an **AOT cache** (ahead-of-time cache), a file recorded during a training run. JEP 514 makes the cache easy to create, and JEP 515 adds method profiles to it:\n\n```bash\njava -XX:AOTCacheOutput=warm.aot -cp warm.jar workbench.performance.l01.WarmupDemo   # training run\njava -XX:AOTCache=warm.aot -cp warm.jar workbench.performance.l01.WarmupDemo         # later runs\n```\n\nOn the course machine, the training run wrote an 11 MB cache. `WarmupDemo` had to be packed into a jar first: given a folder of classes, the JVM refused with `Cannot have non-empty directory in paths`. In the next two runs, the batches were fast from batch 2; without the cache, from batch 5. The startup track covers the AOT cache properly.\n\n**A number from the first seconds of a JVM measures the cook's first day. Measure after warm-up, or say it's a cold start.**\n\nThat rule will follow us through the whole track. Lesson 3 turns it into a tool that does the warm-up for you.",
-   "try": {
-    "title": "Look inside the code cache",
+    "title": "Find the door of the loop",
     "minutes": 3,
     "steps": [
-     "Run the first command from `labs/`. It starts a JVM that does nothing and prints the code cache as it exits.",
-     "Run the second one, which prints the code cache after `Hot` has run. Compare the `used=` numbers.",
-     "Optional: start any demo that runs for a while, find its pid with `jcmd -l`, and run `jcmd <pid> Compiler.codecache` against it."
+     "Run the first command from the `labs` folder. Find the instructions 4, 7 and 22.",
+     "Run the second command. Write the number after the `@` in the lines of `longLoop`.",
+     "Say what is at this number in the first output."
     ],
     "code": {
      "lang": "bash",
      "title": "terminal",
-     "src": "java -XX:+PrintCodeCache -version\n\njava -XX:+PrintCodeCache -cp performance/build/classes/java/demo workbench.performance.l01.Hot child",
+     "src": "javap -c -p -cp performance/build/classes/java/demo workbench.performance.l01.Hot | grep -A 20 'long longLoop()'\njava -XX:+PrintCompilation -cp performance/build/classes/java/demo workbench.performance.l01.Hot child | grep longLoop",
      "run": ""
     },
-    "expect": "Three parts of about 117 MB, 117 MB and 5.6 MB, 240 MB in all. With `-version`, only a few KB of compiled methods are used. After `Hot`, the two method parts hold more (10 KB and 18 KB on the course machine), because `Hot` and the JDK methods it called were compiled. That's still a tiny part of 240 MB."
+    "expect": "The number is 4, and instruction 4 is `iload_2`, the top of the loop. Instruction 22 is `goto 4`. The second command prints five lines. Four of them have a `%`. The line with no `%` is a normal C1 compile that nobody calls, because the method has only one call."
+   }
+  },
+  {
+   "h": "Why the JVM stops the use of compiled code",
+   "body": "Read the words after `made not entrant`. They say why the JVM stopped the use of some machine code.\n\n\"Not entrant\" means that no new call goes in. On the test Mac, the log of `Hot` had three reasons:\n\n| Words in the log | What occurred | Is it normal? |\n|---|---|---|\n| `not used` | a newer compile of the method took over | yes |\n| `OSR invalidation of lower level` | the loop code of C2 took over from C1 | yes |\n| `uncommon trap` | C2 left something out, and then it occurred | look at it |\n\nJDK 21 prints only `made not entrant`, with no reason.\n\nThe third reason is the one to know. In the first half of `Hot`, a document has only paragraphs. The notes of C1 say: one type came to `b.millis()`, 20,000 documents long. So C2 makes code for paragraphs, and a trap for all other types.\n\nThen the second document comes, with headings and quotes. The figure shows what the JVM did at 74 ms. The two versions of C2 ended at the same time. A new compile started at once, with new notes.\n\nThis is called deoptimization. The program gave the correct sum, because the trap gives the call back to the interpreter at the exact instruction. You lose milliseconds, and no result.\n\nThe log has a limit. It says when C2 code ended, and not which instruction had the trap. This flag tells more:\n\n```text\n$ java -Xlog:deoptimization=debug ... Hot child\n... Hot.longLoop()J trap_bci=7 osr_bci=4 unstable_if reinterpret\n... Hot.readingMillis(...)J trap_bci=27 class_check maybe_recompile\n```\n\nInstruction 7 of `longLoop` is the exit of the loop. Instruction 27 of `readingMillis` is the call of `millis()`. The lesson on inlining goes on from here.\n\nNext action: run the box below, and name the instruction of each trap.",
+   "figure": {
+    "title": "Two new types ended both C2 versions of `readingMillis` at 74 ms",
+    "lead": "The five compiled versions of one method. A bar starts with the compile, and ends at `made not entrant`.",
+    "svg": "<svg viewBox=\"0 0 700 244\" role=\"img\" aria-label=\"Five compiled versions of readingMillis on a time line in milliseconds. Number 23, C1 for the loop: 59 to 61. Number 24, C1: 59 to 63. Number 25, C2 for the loop: 59 to 74. Number 26, C2: 61 to 74. At 74, headings and quotes come. Number 31, C2 again: from 74 to the end.\"><rect class=\"card acc\" x=\"436.548\" y=\"4\" width=\"225\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"549.048\" y=\"22.5\" text-anchor=\"middle\">headings and quotes come</text><line class=\"ln-r\" x1=\"549.048\" y1=\"36\" x2=\"549.048\" y2=\"214\"/><line class=\"axis\" x1=\"130\" y1=\"216\" x2=\"680\" y2=\"216\"/><text class=\"lbl\" x=\"8\" y=\"62\">23: C1, loop</text><rect class=\"bar sky\" x=\"156.19\" y=\"48\" width=\"50.381\" height=\"20\" rx=\"3\"/><text class=\"lbl\" x=\"8\" y=\"96\">24: C1</text><rect class=\"bar sky\" x=\"156.19\" y=\"82\" width=\"102.762\" height=\"20\" rx=\"3\"/><text class=\"lbl\" x=\"8\" y=\"130\">25: C2, loop</text><rect class=\"bar mint\" x=\"156.19\" y=\"116\" width=\"390.857\" height=\"20\" rx=\"3\"/><text class=\"lbl\" x=\"8\" y=\"164\">26: C2</text><rect class=\"bar mint\" x=\"208.571\" y=\"150\" width=\"338.476\" height=\"20\" rx=\"3\"/><text class=\"lbl\" x=\"8\" y=\"198\">31: C2 again</text><rect class=\"bar mint\" x=\"549.048\" y=\"184\" width=\"128.952\" height=\"20\" rx=\"3\"/><text class=\"cap sm\" x=\"156.19\" y=\"232\" text-anchor=\"middle\">59 ms</text><text class=\"cap sm\" x=\"260.952\" y=\"232\" text-anchor=\"middle\">63 ms</text><text class=\"cap sm\" x=\"549.048\" y=\"232\" text-anchor=\"middle\">74 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 244\" role=\"img\" aria-label=\"Five compiled versions of readingMillis on a time line in milliseconds. Number 23, C1 for the loop: 59 to 61. Number 24, C1: 59 to 63. Number 25, C2 for the loop: 59 to 74. Number 26, C2: 61 to 74. At 74, headings and quotes come. Number 31, C2 again: from 74 to the end.\"><rect class=\"card acc\" x=\"197.25\" y=\"4\" width=\"138.75\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"266.625\" y=\"22.5\" text-anchor=\"middle\">new types come</text><line class=\"ln-r\" x1=\"279.048\" y1=\"36\" x2=\"279.048\" y2=\"214\"/><line class=\"axis\" x1=\"116\" y1=\"216\" x2=\"330\" y2=\"216\"/><text class=\"lbl\" x=\"8\" y=\"62\">23: C1, loop</text><rect class=\"bar sky\" x=\"126.19\" y=\"48\" width=\"18.381\" height=\"20\" rx=\"3\"/><text class=\"lbl\" x=\"8\" y=\"96\">24: C1</text><rect class=\"bar sky\" x=\"126.19\" y=\"82\" width=\"38.7619\" height=\"20\" rx=\"3\"/><text class=\"lbl\" x=\"8\" y=\"130\">25: C2, loop</text><rect class=\"bar mint\" x=\"126.19\" y=\"116\" width=\"150.857\" height=\"20\" rx=\"3\"/><text class=\"lbl\" x=\"8\" y=\"164\">26: C2</text><rect class=\"bar mint\" x=\"146.571\" y=\"150\" width=\"130.476\" height=\"20\" rx=\"3\"/><text class=\"lbl\" x=\"8\" y=\"198\">31: C2 again</text><rect class=\"bar mint\" x=\"279.048\" y=\"184\" width=\"48.9524\" height=\"20\" rx=\"3\"/><text class=\"cap sm\" x=\"126.19\" y=\"232\" text-anchor=\"middle\">59 ms</text><text class=\"cap sm\" x=\"279.048\" y=\"232\" text-anchor=\"middle\">74 ms</text></svg>",
+    "caption": "From one run of `Hot` on the test Mac, JDK 25.0.5. The number before the name is the number of the compile. Times and numbers change with each run."
+   },
+   "refs": [
+    {
+     "title": "JDK 25 release: `made not entrant` with a reason (nmethod.hpp)",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/code/nmethod.hpp",
+     "kind": "read"
+    }
+   ],
+   "try": {
+    "title": "Name the instruction of each trap",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box from the `labs` folder.",
+     "Write the two values of `trap_bci`, and the word after each one.",
+     "Find the two instructions with the `javap` command of the box before this one. Use the name `readingMillis` for the second."
+    ],
+    "code": {
+     "lang": "bash",
+     "title": "terminal",
+     "src": "java -Xlog:deoptimization=debug -cp performance/build/classes/java/demo workbench.performance.l01.Hot child | grep -o 'Hot.*reinterpret\\|Hot.*maybe_recompile'",
+     "run": ""
+    },
+    "expect": "One line for `longLoop` with `trap_bci=7` and `unstable_if`: a branch that C2 left out. Then lines for `readingMillis` with `trap_bci=27` and `class_check`: a type that C2 did not expect. On the test Mac there were five of them, because some calls came before the new code was ready."
+   }
+  },
+  {
+   "h": "The code cache: where machine code lives",
+   "body": "Compiled code has a place of its own: the code cache. It is memory outside the heap, and you can ask the JVM how full it is.\n\nWith the tiers on, the JVM reserves 240 MB for it, in three parts. One part is for the code of tier 1 and tier 4. One part is for tier 2 and tier 3, the code with counters. A small part is for the code of the JVM itself, such as the interpreter.\n\nHow much does a program need? This command compiles the demos of this lesson with `javac`, and prints the code cache at the end. On the test Mac, it used 5 MB of the 240:\n\n```text\nCodeHeap 'non-profiled nmethods': size=120032Kb used=502Kb ...\nCodeHeap 'profiled nmethods': size=120032Kb used=3164Kb ...\nCodeHeap 'non-nmethods': size=5712Kb used=1264Kb ...\nCodeCache: size=245776Kb, used=4930Kb, max_used=4995Kb, free=240843Kb\n```\n\nAn nmethod is one compiled method. About 2,100 of them were in the cache.\n\nA large service has many more methods, and can fill the cache. To see that with a small program, make the cache small. With 3 MB, the same `javac` worked, and kept only about 850 compiled methods. The JVM threw cold code away, to make room. There was no error and no warning. The methods that it threw away ran in the interpreter again.\n\nWhat if there is no room at all? Not measured on the test Mac. The source code of the JVM has a warning for it: `CodeCache is full` and the compiler stops.\n\nYou can ask a program that runs. The process number comes from `jcmd -l`:\n\n```bash\njcmd <pid> Compiler.codecache\n```\n\nLook at `used` before you change `-XX:ReservedCodeCacheSize`. If it is far below `size`, a larger cache does not help.\n\nNext action: run the box below, and compare the two numbers of compiled methods.",
+   "figure": {
+    "title": "The code of a short `javac` run fills 5 MB of the 240",
+    "lead": "The three parts of the code cache, to scale. The filled piece at the left is in use.",
+    "svg": "<svg viewBox=\"0 0 700 162\" role=\"img\" aria-label=\"The three parts of the code cache, drawn to scale. For C2 and tier 1: 0.5 of 117 MB used. For C1 with counters: 3.1 of 117 MB used. For the JVM itself: 1.2 of 5.6 MB used.\"><text class=\"lbl\" x=\"10\" y=\"27\">C2, and tier 1</text><text class=\"lbl num\" x=\"690\" y=\"27\" text-anchor=\"end\">0.5 of 117 MB</text><rect class=\"bar stone\" x=\"150\" y=\"10\" width=\"400\" height=\"24\" rx=\"3\"/><rect class=\"bar mint\" x=\"150\" y=\"10\" width=\"3\" height=\"24\" rx=\"2\"/><text class=\"lbl\" x=\"10\" y=\"79\">C1 with counters</text><text class=\"lbl num\" x=\"690\" y=\"79\" text-anchor=\"end\">3.1 of 117 MB</text><rect class=\"bar stone\" x=\"150\" y=\"62\" width=\"400\" height=\"24\" rx=\"3\"/><rect class=\"bar acc\" x=\"150\" y=\"62\" width=\"10.5439\" height=\"24\" rx=\"2\"/><text class=\"lbl\" x=\"10\" y=\"131\">the JVM itself</text><text class=\"lbl num\" x=\"690\" y=\"131\" text-anchor=\"end\">1.2 of 5.6 MB</text><rect class=\"bar stone\" x=\"150\" y=\"114\" width=\"19.0349\" height=\"24\" rx=\"3\"/><rect class=\"bar stone\" x=\"150\" y=\"114\" width=\"4.21221\" height=\"24\" rx=\"2\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 162\" role=\"img\" aria-label=\"The three parts of the code cache, drawn to scale. For C2 and tier 1: 0.5 of 117 MB used. For C1 with counters: 3.1 of 117 MB used. For the JVM itself: 1.2 of 5.6 MB used.\"><text class=\"lbl\" x=\"10\" y=\"19\">C2, and tier 1</text><text class=\"lbl num\" x=\"330\" y=\"19\" text-anchor=\"end\">0.5 of 117 MB</text><rect class=\"bar stone\" x=\"10\" y=\"26\" width=\"320\" height=\"24\" rx=\"3\"/><rect class=\"bar mint\" x=\"10\" y=\"26\" width=\"3\" height=\"24\" rx=\"2\"/><text class=\"lbl\" x=\"10\" y=\"71\">C1 with counters</text><text class=\"lbl num\" x=\"330\" y=\"71\" text-anchor=\"end\">3.1 of 117 MB</text><rect class=\"bar stone\" x=\"10\" y=\"78\" width=\"320\" height=\"24\" rx=\"3\"/><rect class=\"bar acc\" x=\"10\" y=\"78\" width=\"8.43508\" height=\"24\" rx=\"2\"/><text class=\"lbl\" x=\"10\" y=\"123\">the JVM itself</text><text class=\"lbl num\" x=\"330\" y=\"123\" text-anchor=\"end\">1.2 of 5.6 MB</text><rect class=\"bar stone\" x=\"10\" y=\"130\" width=\"15.2279\" height=\"24\" rx=\"3\"/><rect class=\"bar stone\" x=\"10\" y=\"130\" width=\"3.36977\" height=\"24\" rx=\"2\"/></svg>",
+    "caption": "From `javac -J-XX:+PrintCodeCache` on the test Mac, JDK 25.0.5. In three runs, the code with counters took 3.1 to 3.2 MB."
+   },
+   "refs": [
+    {
+     "title": "codeCache.cpp (JDK 25): the three parts, and the messages when it is full",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/code/codeCache.cpp",
+     "kind": "read"
+    }
+   ],
+   "try": {
+    "title": "Make the code cache too small",
+    "minutes": 4,
+    "steps": [
+     "Run the first command from the `labs` folder. Write the value of `nmethods`.",
+     "Run the second command. It does the same work with a code cache of 3 MB. Write `nmethods` again.",
+     "Run `jcmd -l`, choose a Java process of your own, and run `jcmd <pid> Compiler.codecache`."
+    ],
+    "code": {
+     "lang": "bash",
+     "title": "terminal",
+     "src": "javac -J-XX:+PrintCodeCache -d performance/build/l01 performance/src/demo/java/workbench/performance/l01/*.java\njavac -J-XX:+PrintCodeCache -J-XX:ReservedCodeCacheSize=3m -d performance/build/l01 performance/src/demo/java/workbench/performance/l01/*.java",
+     "run": ""
+    },
+    "expect": "About 2,100 compiled methods in the first run, and 830 to 880 in the second. With 3 MB there is only one part, so the output has one line for the cache. The second run is slower on most tries, but the time changes much with the other work on the computer."
+   }
+  },
+  {
+   "h": "Why every new JVM starts cold",
+   "body": "Measure after the warm-up, or say that you measured a cold start. All machine code is gone when the process ends.\n\nRun `WarmupDemo` two times. Batch 1 of the second run is as slow as batch 1 of the first. On the test Mac, five starts with the same class gave 458 to 746 us.\n\nFor a service, this is a real cost. After a new version goes live, the first thousands of requests run in the interpreter and in C1. The compilers need processor time too, and they take it from the same machine. A load test in the first minute measures this state.\n\nThere are two answers:\n\n1. Send practice requests to the new copy before real users come. Use the same kinds of requests as your users.\n2. On JDK 25, give the JVM the notes of an earlier run. The file is called an AOT cache. It keeps loaded classes and the profiles of methods. It does not keep the machine code.\n\nThe second answer is easy to try with `WarmupDemo`. The first command makes the file, and the second one uses it:\n\n```bash\njava -XX:AOTCacheOutput=warm.aot -cp warm.jar workbench.performance.l01.WarmupDemo\njava -XX:AOTCache=warm.aot -cp warm.jar workbench.performance.l01.WarmupDemo\n```\n\nOn the test Mac, batch 2 then took 68 to 83 us in place of 404 to 411. The notes were there, so the compilers did not have to wait for 256 calls. Later batches were the same.\n\nThe limits: the program must be in a JAR, and the file fits only this JAR and this JDK. The lesson on the AOT cache has the full method.\n\nNext action: run the box below, and compare batch 2 of the two runs.",
+   "figure": {
+    "title": "With the notes of an earlier run, batch 2 is already fast",
+    "lead": "The time of one batch in microseconds, with no file and with an AOT cache.",
+    "svg": "<svg viewBox=\"0 0 700 224\" role=\"img\" aria-label=\"The time of a batch in microseconds, with no file and with an AOT cache. Batch 1: 462 and 213. Batch 2: 408 and 83. Batch 4: 187 and 84.\"><line class=\"axis\" x1=\"171.25\" y1=\"12\" x2=\"171.25\" y2=\"216\"/><text class=\"lbl\" x=\"10\" y=\"33\">batch 1, no file</text><rect class=\"bar stone\" x=\"171.25\" y=\"17\" width=\"455\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">462 us</text><text class=\"lbl\" x=\"10\" y=\"67\">batch 1, AOT cache</text><rect class=\"bar butter\" x=\"171.25\" y=\"51\" width=\"209.773\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">213 us</text><text class=\"lbl\" x=\"10\" y=\"101\">batch 2, no file</text><rect class=\"bar stone\" x=\"171.25\" y=\"85\" width=\"401.818\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"101\" text-anchor=\"end\">408 us</text><text class=\"lbl\" x=\"10\" y=\"135\">batch 2, AOT cache</text><rect class=\"bar acc\" x=\"171.25\" y=\"119\" width=\"81.7424\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"135\" text-anchor=\"end\">83 us</text><text class=\"lbl\" x=\"10\" y=\"169\">batch 4, no file</text><rect class=\"bar stone\" x=\"171.25\" y=\"153\" width=\"184.167\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"169\" text-anchor=\"end\">187 us</text><text class=\"lbl\" x=\"10\" y=\"203\">batch 4, AOT cache</text><rect class=\"bar butter\" x=\"171.25\" y=\"187\" width=\"82.7273\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"203\" text-anchor=\"end\">84 us</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 286\" role=\"img\" aria-label=\"The time of a batch in microseconds, with no file and with an AOT cache. Batch 1: 462 and 213. Batch 2: 408 and 83. Batch 4: 187 and 84.\"><text class=\"lbl\" x=\"10\" y=\"21\">batch 1, no file</text><rect class=\"bar stone\" x=\"10\" y=\"26\" width=\"256.25\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">462 us</text><text class=\"lbl\" x=\"10\" y=\"67\">batch 1, AOT cache</text><rect class=\"bar butter\" x=\"10\" y=\"72\" width=\"118.141\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">213 us</text><text class=\"lbl\" x=\"10\" y=\"113\">batch 2, no file</text><rect class=\"bar stone\" x=\"10\" y=\"118\" width=\"226.299\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"132\" text-anchor=\"end\">408 us</text><text class=\"lbl\" x=\"10\" y=\"159\">batch 2, AOT cache</text><rect class=\"bar acc\" x=\"10\" y=\"164\" width=\"46.0363\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"178\" text-anchor=\"end\">83 us</text><text class=\"lbl\" x=\"10\" y=\"205\">batch 4, no file</text><rect class=\"bar stone\" x=\"10\" y=\"210\" width=\"103.72\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"224\" text-anchor=\"end\">187 us</text><text class=\"lbl\" x=\"10\" y=\"251\">batch 4, AOT cache</text><rect class=\"bar butter\" x=\"10\" y=\"256\" width=\"46.5909\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"270\" text-anchor=\"end\">84 us</text></svg>",
+    "caption": "From `WarmupDemo` in a JAR on the test Mac, JDK 25.0.5, the first of three runs of each kind. From batch 100 on, both took 14 to 16 us."
    },
    "refs": [
     {
@@ -122,241 +285,253 @@
      "url": "https://openjdk.org/jeps/515",
      "kind": "read"
     }
-   ]
+   ],
+   "try": {
+    "title": "Give the JVM the notes of an earlier run",
+    "minutes": 5,
+    "steps": [
+     "Run the first two commands from the `labs` folder. They make a JAR and the file.",
+     "Run the third command, and then the fourth. The third one uses no file.",
+     "Compare batch 2 of the two outputs. You need JDK 25 or later."
+    ],
+    "code": {
+     "lang": "bash",
+     "title": "terminal",
+     "src": "jar cf performance/build/warm.jar -C performance/build/classes/java/demo workbench/performance/l01/WarmupDemo.class\njava -XX:AOTCacheOutput=performance/build/warm.aot -cp performance/build/warm.jar workbench.performance.l01.WarmupDemo\njava -cp performance/build/warm.jar workbench.performance.l01.WarmupDemo\njava -XX:AOTCache=performance/build/warm.aot -cp performance/build/warm.jar workbench.performance.l01.WarmupDemo",
+     "run": ""
+    },
+    "expect": "The file has about 11 MB. With no file, batch 2 took 404 to 411 us in three runs. With the file, it took 68 to 83 us. From batch 100 on, there is no difference: both took 14 to 16 us."
+   }
   }
  ],
+ "analogy": "Picture a new cook. On the first day, she reads each dish from its recipe card, one line at a time. That is the interpreter.\n\nShe makes a mark for each order. A dish with many marks gets a short note on the wall: the quick way to make it. While she cooks from the note, she writes down what the guests change. That is C1, and what she writes down is the profile.\n\nA dish with very many orders she learns by heart, and she leaves out the steps that nobody asked for. That is C2. If a guest asks for such a step, she goes back to the card. That is a trap.\n\nThe picture breaks at night. The cook remembers the dish tomorrow. The JVM forgets all of it when the process ends.",
+ "in_your_world": "You meet this after each deployment. The first requests take longer, and after some minutes the graph is flat. Compare the graph of two versions only after both are warm.\n\nYou meet it in tests too. A unit test that measures one call measures the interpreter. A short job, such as a command-line tool, can end before C2 is ready.\n\nWhen a person says \"the JIT does something strange\", add `-XX:+PrintCompilation` and look for your method. The log says which compiler worked, and when.",
+ "mistake": "The usual mistake is to measure one call, or one batch, directly after the start. In our demo the first batch took 503 us and batch 100 took 17 us. Both numbers are correct, and they answer two different questions.\n\nThe fix: run the work many times, and look at all times before you use one. If the times still fall, the program is not warm. Then say which state you measured: cold or warm. For a small piece of code, use JMH.",
  "compare": {
-  "title": "The JIT sees bytecode, not Java or Kotlin",
+  "title": "The same notes for Java and for Kotlin",
   "java": {
    "title": "Hot.java",
-   "src": "static long readingMillis(Block[] blocks) {\n    long sum = 0;\n    for (Block b : blocks) sum += b.millis();\n    return sum;\n}\n// PrintCompilation: Hot::readingMillis (42 bytes)\n// OSR entry: @ 11"
+   "src": "interface Block { long millis(); }\nrecord Paragraph(long words) implements Block { public long millis() { return words * 250; } }        // 4 words a second\nrecord Heading(long words) implements Block { public long millis() { return 1_000 + words * 400; } }  // a pause, then slower\nrecord Quote(long words) implements Block { public long millis() { return words * 300; } }            // a little slower"
   },
   "kotlin": {
    "title": "Hot.kt",
-   "src": "fun readingMillis(blocks: Array<KBlock>): Long {\n    var sum = 0L\n    for (b in blocks) sum += b.millis()\n    return sum\n}\n// PrintCompilation: HotKt::readingMillis (43 bytes)\n// OSR entry: @ 14"
+   "src": "interface KBlock { fun millis(): Long }\nclass KParagraph(private val words: Long) : KBlock { override fun millis() = words * 250 }       // 4 words a second\nclass KHeading(private val words: Long) : KBlock { override fun millis() = 1_000 + words * 400 } // a pause, then slower\nclass KQuote(private val words: Long) : KBlock { override fun millis() = words * 300 }           // a little slower"
   },
-  "note": "Both loops compile to an indexed loop over the array with one `invokeinterface`, a call through an interface that is resolved at run time. So HotSpot treats them the same way: same tiers, same OSR, same throw-away when headings and quotes arrive. The only visible differences are one byte of bytecode and a different loop index. A Kotlin top-level function lives in a class named after its file (`HotKt`), and that's the name to search for in logs. Where Kotlin really changes what the JIT sees is in `inline` functions, which come up in lesson 2."
+  "note": "The JIT sees bytecode, and not your language. The two versions of `Hot` took the same steps: an OSR compile of `longLoop`, C2 for `readingMillis`, and a trap when the new types came. The method has 42 bytes in Java and 43 in Kotlin. The names in the log are different: a top-level function of `Hot.kt` is in the class `HotKt`."
  },
  "worked": {
-  "title": "Follow one method through a PrintCompilation log",
+  "title": "Follow one method through the log",
   "steps": [
    {
-    "say": "Start by filtering. The JVM compiles hundreds of its own methods, so keep only the lines for your package and the program's own output.",
-    "code": "java -XX:+PrintCompilation -cp performance/build/classes/java/demo workbench.performance.l01.Hot child | grep 'workbench.performance'",
+    "say": "Keep only the lines of one method. The log of `Hot` had 44 lines about compiles, and nine of them are about `readingMillis`.",
+    "code": "java -XX:+PrintCompilation -cp performance/build/classes/java/demo workbench.performance.l01.Hot child | grep readingMillis",
     "lang": "bash"
    },
    {
-    "say": "Find the OSR lines first. A `%` means a loop got hot enough to compile while it ran. Here `readingMillis` got C1 OSR code (tier 3) and then C2 OSR code (tier 4) within a few milliseconds, and the C1 version retired.",
-    "code": "254   21 %     3       workbench.performance.l01.Hot::readingMillis @ 11 (42 bytes)\n257   23 %     4       workbench.performance.l01.Hot::readingMillis @ 11 (42 bytes)\n260   21 %     3       workbench.performance.l01.Hot::readingMillis @ 11 (42 bytes)   made not entrant: OSR invalidation of lower level",
+    "say": "Find each number two times: one line for its start, and one for its end. Number 24 lived from 59 to 63 ms. The reason is `not used`, so a better version was ready.",
+    "code": "59   24       3       workbench.performance.l01.Hot::readingMillis (42 bytes)\n63   24       3       workbench.performance.l01.Hot::readingMillis (42 bytes)   made not entrant: not used",
     "lang": "text"
    },
    {
-    "say": "Follow one compile id from birth to retirement. Id 24 is the first normal C2 version of `readingMillis`. It's made not entrant at 309 ms, a tier 3 compile follows at once, and tier 4 comes back with id 35. Ask what the program did just before 309 ms: that's when the headings and quotes appeared.",
-    "code": "271   24       4       workbench.performance.l01.Hot::readingMillis (42 bytes)\n309   24       4       workbench.performance.l01.Hot::readingMillis (42 bytes)   made not entrant: uncommon trap\n314   33       3       workbench.performance.l01.Hot::readingMillis (42 bytes)\n327   35       4       workbench.performance.l01.Hot::readingMillis (42 bytes)",
+    "say": "Number 26 is that better version: tier 4, and no `%`. It ended at 74 ms with an `uncommon trap`. Something came that C2 left out. The source code says what: at this time the second document starts, with headings and quotes.",
+    "code": "61   26       4       workbench.performance.l01.Hot::readingMillis (42 bytes)\n74   26       4       workbench.performance.l01.Hot::readingMillis (42 bytes)   made not entrant: uncommon trap",
     "lang": "text"
    },
    {
-    "say": "Self-check: which compile of `readingMillis` is running at the end of the log? Answer: id 35, the last tier 4 compile without a `%` whose id never shows up again with `made not entrant`. That's the rule the lab asks you to code.",
-    "code": "",
-    "lang": ""
-   },
-   {
-    "say": "On JDK 25, read the reason. `not used` and `OSR invalidation of lower level` are routine. `uncommon trap` on a tier 4 line means C2 made a bet and lost. A few of those while a program warms up are normal. The same method trapping again and again, hours after start, is worth a closer look.",
-    "code": "309   24       4       workbench.performance.l01.Hot::readingMillis (42 bytes)   made not entrant: uncommon trap",
+    "say": "Which version runs at the end? It is the last line with tier 4 and no `%` whose number has no `made not entrant`. Here that is 31. The lab asks you to write this rule as code.",
+    "code": "74   31       4       workbench.performance.l01.Hot::readingMillis (42 bytes)",
     "lang": "text"
    }
   ]
  },
  "lab": {
   "title": "Parse PrintCompilation output",
-  "minutes": 14,
+  "minutes": 15,
   "files": [
    "labs/performance/src/main/kotlin/workbench/performance/l01/PrintCompilation.kt"
   ],
   "run": "./gradlew :performance:test --tests 'workbench.performance.l01.*'",
   "steps": [
-   "Run the tests once. All eight fail with `NotImplementedError`. The fixtures in `PrintCompilationTest` are real JDK 21 and JDK 25 output from `Hot`, trimmed to the interesting lines.",
-   "Write `parse(line)`. Return `null` when the line isn't a compile line. Otherwise fill every field of `CompileEvent`: time, id, the five flag characters, tier, method, OSR index, bytes and the message.",
-   "Make it handle `(native)` instead of `(N bytes)`, a missing tier column (`-XX:-TieredCompilation`), and both `made not entrant` and `made not entrant: <reason>`.",
-   "Write `parseAll`, then `deoptimizedFromC2` (tier 4 lines that were made not entrant) and `runningInC2` (normal tier 4 compiles whose id never shows up as made not entrant).",
-   "Run the tests until all eight pass. Then run the `Hot` demo with `-Pargs=all`, paste a few lines into a test of your own, and check your parser on them."
+   "Run the tests from the `labs` folder. All 8 fail with `NotImplementedError`. The text in `PrintCompilationTest` is real output of `Hot` from JDK 21 and JDK 25.",
+   "Write `parse(line)`. Return `null` for a line that is not about a compile.",
+   "Make it accept three special lines: `(native)`, a line with no tier, and `made not entrant` with and without a reason.",
+   "Write `parseAll`, then `deoptimizedFromC2`, then `runningInC2`. Read the comment above each one first.",
+   "Run the tests until all 8 pass."
   ],
   "hints": [
-   "The layout is fixed: time, spaces, id, one space, exactly five flag characters, one space, then the tier digit and a space only when tiered compilation is on. A regex such as `^\\s*(\\d+)\\s+(\\d+) ([%s!bn ]{5}) (?:([0-4-]) )?\\s*(\\S+)...` gets you most of the way.",
-   "Kotlin's `MatchResult.destructured` gives you the groups as strings. `toIntOrNull()` turns an empty optional group into `null` for free.",
-   "For the reason, take what follows `made not entrant`, drop a leading colon and spaces, and use `null` when nothing is left.",
-   "`runningInC2` needs two passes: first collect every compile id that was made not entrant, then keep the tier 4, non-OSR lines whose id isn't in that set."
+   "The places are fixed: the time, the number, one space, then exactly five characters for the flags. After one more space comes the tier, if there is one.",
+   "`MatchResult.destructured` gives the groups of a regex as strings. `toIntOrNull()` makes `null` from an empty group.",
+   "`runningInC2` needs two passes. First collect the numbers of all lines with `made not entrant`. Then keep the lines with tier 4, no `%`, and a number that is not in this set."
   ],
-  "done_when": "All eight tests in `PrintCompilationTest` pass."
+  "done_when": "All 8 tests in `PrintCompilationTest` pass."
  },
  "drill": {
-  "title": "Label a PrintCompilation line from memory",
+  "title": "Name the parts of a line from memory",
   "minutes": 4,
-  "prompt": "Close this page. On paper, label every part of this line, then write one sentence for each of tiers 0 to 4. Then check the answer.\n\n```text\n56   13 %     4       Hot::longLoop @ 4 (27 bytes)\n```",
+  "prompt": "Close this page. Write what each part of this line means. Then write one sentence for each of the tiers 0, 1, 3 and 4.\n\n```text\n57   17 %     4       Hot::longLoop @ 4 (27 bytes)   made not entrant: uncommon trap\n```",
   "answer": {
    "lang": "text",
-   "src": "56            ms since the JVM started\n13            compile id (the same id appears again if this code is retired)\n%             OSR compile (other flags: s synchronized, ! exception handler, b blocking, n native)\n4             tier 4 = C2\nHot::longLoop class and method\n@ 4           OSR entry: bytecode index 4, the top of the loop\n(27 bytes)    size of the method's bytecode, not machine code\n\ntier 0  interpreter, counts calls and back-edges\ntier 1  C1 without profiling, for trivial methods\ntier 2  C1 with counters only, used in some cases such as a C2 backlog\ntier 3  C1 with full profiling (the usual step before C2)\ntier 4  C2, optimized with the tier 3 profile"
+   "src": "57              milliseconds since the start of the JVM\n17              the number of the compile (the line of its start has the same number)\n%               OSR: code for a loop\n4               tier 4: C2 made it\nHot::longLoop   class and method\n@ 4             the door: instruction 4, the top of the loop\n(27 bytes)      the size of the bytecode\nmade not ...    no new call goes in; C2 left something out, and it occurred\n\ntier 0   the interpreter, and it counts\ntier 1   C1 with no notes, for very small methods\ntier 3   C1 with all notes\ntier 4   C2, with the notes of tier 3"
   }
  },
  "recap": [
-  "HotSpot runs every method in the interpreter first, then compiles the busy ones: C1 with profiling (tier 3) after about 200 calls, C2 (tier 4) after about 5,000 more. The thresholds are the same from JDK 21 to 27 and rise when the compile queues are long.",
-  "A `-XX:+PrintCompilation` line reads: time, compile id, flags (`%` OSR, `s`, `!`, `b`, `n`), tier, method, `@ bci` for OSR, bytecode size, then an optional message.",
-  "OSR compiles a loop while it runs and enters it at the top of the loop, so a method called once can still end up in C2.",
-  "`made not entrant` means the JVM retired that compiled code. JDK 25 adds a reason: `not used` and `OSR invalidation of lower level` are routine, `uncommon trap` means a C2 bet failed.",
-  "Compiled code lives in a 240 MB code cache split into three parts. Every new JVM starts cold, so measure after warm-up; on JDK 25 an AOT cache can carry profiles from a training run.",
-  "The limit: PrintCompilation tells you when and at which tier, not why C2 chose what it did. That takes the inlining and deoptimization logs of lesson 2."
+  "The interpreter runs a method first. C1 makes machine code that takes notes, and C2 uses the notes. The batch of the demo went from 503 to 58 to 17 us.",
+  "The JVM counts calls. A method with one `if` got tier 3 at call 256 and tier 4 at call 5,376, on JDK 21, 25 and 27.",
+  "A line of `-XX:+PrintCompilation` has the time, the number, the flags, the tier, the method and the size of its bytecode.",
+  "OSR puts a call into new code in the middle of a loop. The `%` marks it, and the number after `@` is the door.",
+  "`made not entrant` has a reason in JDK 25. `uncommon trap` with tier 4 means that C2 left something out, and then it occurred.",
+  "Machine code lives in the code cache, and is gone at the end of the process. So measure warm, or say that you measured cold."
  ],
- "closing": "We started with a new cook who reads every recipe card on day one and knows the house favourites by heart a week later. The JVM learns the same way: the interpreter reads bytecode, C1 writes the cheat sheet and takes notes, C2 practises with shortcuts, and OSR switches technique in the middle of the pot. Every restart is day one again.\n\nNow find a test or script of yours that wraps one call in `System.nanoTime()` or `System.currentTimeMillis()` and prints the difference. That number measured the first day.\n\nNext, we'll open C2's book of shortcuts: which methods does it copy into their callers, and what happens when one of its bets, an uncommon trap, finally goes off?",
  "quiz": [
   {
-   "q": "The report service's `rebuildIndex()` is called once, and it loops over 3 million lines. What does `-XX:+PrintCompilation` most likely show for it?",
+   "q": "A nightly job calls `rebuildIndex()` one time. Its loop has 3 million laps. What do you expect in the log of `-XX:+PrintCompilation`?",
    "options": [
-    "Nothing, since it is called only once",
-    "One tier 4 line after 10,000 calls",
-    "Lines with `%` and `@ <bci>`: OSR compiles of its loop at tier 3, then tier 4",
-    "A single tier 1 line, because it is called rarely"
+    "Nothing, because it has only one call",
+    "One line with tier 4, after 10,000 laps",
+    "Lines with a `%`, first with tier 3 and then with tier 4",
+    "One line with tier 1, because it runs rarely"
    ],
    "answer": 2,
-   "why": "The JVM counts loop back-edges as well as calls. After about 60,000 back-edges it compiles an OSR version of the method at tier 3, and C2 follows at tier 4. \"Called once\" only rules out the normal compiles that calls trigger."
+   "why": "The JVM counts laps too. At about 60,000 laps C1 starts, and at about 100,000 laps C2 starts. Both compiles are for the loop, so both lines have a `%`."
   },
   {
-   "q": "On JDK 25, which line says that C2 code was thrown away because one of its assumptions failed?",
+   "q": "The log of your service shows this line two hours after the start: `Report::total (64 bytes)   made not entrant: uncommon trap`, with tier 4. What occurred?",
    "options": [
-    "`252   19       2       Hot$Paragraph::millis (9 bytes)   made not entrant: not used`",
-    "`67   11 %     3       Hot::longLoop @ 4 (27 bytes)   made not entrant: OSR invalidation of lower level`",
-    "`271   24       4       Hot::readingMillis (42 bytes)`",
-    "`309   24       4       Hot::readingMillis (42 bytes)   made not entrant: uncommon trap`"
-   ],
-   "answer": 3,
-   "why": "Tier 4 plus `uncommon trap` means C2 hit a case it had compiled as \"never happens\" and handed the call back to the interpreter. `not used` and `OSR invalidation of lower level` are housekeeping: newer or better code replaced older code. The third line is a compile, not a retirement."
-  },
-  {
-   "q": "What does `(42 bytes)` at the end of a PrintCompilation line measure?",
-   "options": [
-    "The size of the machine code C2 produced",
-    "The size of the method's bytecode",
-    "The stack frame size of the method",
-    "How much memory one call allocates"
-   ],
-   "answer": 1,
-   "why": "The JVM prints the length of the method's bytecode. Machine code is usually much larger. The number matters because the inlining limits in lesson 2 are measured in bytecode bytes."
-  },
-  {
-   "q": "A teammate's warm-up script calls the report endpoint exactly 10,000 times \"because HotSpot compiles after 10,000 calls\". On JDK 25 with default flags, what's wrong with that reasoning?",
-   "options": [
-    "Tiered compilation uses about 200 calls for tier 3 and about 5,000 more for tier 4, loops count too, and the thresholds rise when compile queues are long, so no fixed call count guarantees C2",
-    "Nothing, 10,000 is the default threshold",
-    "HotSpot only compiles methods marked `final`",
-    "C2 has been off by default since JDK 21"
+    "C2 left a case out, and now this case came",
+    "The code cache is full",
+    "The garbage collector moved the code",
+    "A newer C2 version took over, as always"
    ],
    "answer": 0,
-   "why": "10,000 is `CompileThreshold`, which is used only with `-XX:-TieredCompilation`. With tiered compilation the triggers are different, and they grow with compiler load. Warm up until the timings settle, not to a magic number."
+   "why": "C2 makes code for that which the notes show, and puts a trap in all other places. A new type or a new branch fires the trap. One such line is normal. The same method again and again is worth a look."
   },
   {
-   "q": "In the memory model track, a loop on a plain `stop` field spun forever, but it stopped when the program ran with `-Xint`. In this lesson's terms, why?",
+   "q": "A test starts a JVM, calls `total()` one time with a short list, and gets 4 ms. The team writes \"total() needs 4 ms\". What did the test measure?",
    "options": [
-    "`-Xint` makes every field volatile",
-    "`-Xint` turns off the CPU caches",
-    "The interpreter re-reads the field on every lap. The hang appears only once C2 (often through OSR) compiles the loop and keeps the value in a register",
-    "The interpreter runs every thread on one core"
+    "The speed of C2 code",
+    "Mostly the interpreter, and the load of the classes",
+    "The speed of C1 code with notes",
+    "The size of the code cache"
+   ],
+   "answer": 1,
+   "why": "One call is far below 256 calls, and the list is too short for OSR. So the interpreter ran the method. The first call also loads classes. Call it many times, and look at the later times."
+  },
+  {
+   "q": "Which tool shows the number `4` in `Hot::longLoop @ 4` as an instruction?",
+   "options": [
+    "`jcmd <pid> Compiler.codecache`",
+    "`javac -g`",
+    "`jps -l`",
+    "`javap -c`"
+   ],
+   "answer": 3,
+   "from": "cls-02",
+   "why": "`javap -c` prints each instruction of a class file with its number. Number 4 of `longLoop` is `iload_2`, the first instruction of the loop. The other tools do not print bytecode."
+  },
+  {
+   "q": "A program has a field with a getter `words()`. It is called a million times, and the log shows it with tier 1 only. Is this a problem?",
+   "options": [
+    "Yes, C2 has too much work and left it out",
+    "Yes, the method is never fast",
+    "No, the method is so small that C2 code is no better",
+    "No, tier 1 code changes to tier 4 later"
    ],
    "answer": 2,
-   "why": "Under `-Xint` the method never leaves tier 0, and the interpreter loads the field each time. The JIT is allowed to read a non-volatile field once and lift it out of the loop. A busy loop reaches C2 through OSR even when its method is called once, which is exactly when the hang starts.",
-   "from": "jmm-01"
+   "why": "Tier 1 is C1 with no notes. The JVM uses it for very small methods, because C2 cannot make them faster. In the demo, the getter got tier 1 at call 128 and stayed there."
   }
  ],
  "flashcards": [
   {
-   "front": "Which compiler runs a method at tier 3, and what does it add?",
-   "back": "C1, with full profiling: call and loop counters plus branch counts and the types seen at each call. C2 uses that profile."
+   "front": "Which three things can run a method in HotSpot?",
+   "back": "The interpreter (tier 0), C1 (tiers 1, 2 and 3) and C2 (tier 4)."
   },
   {
-   "front": "Which compiler runs a method at tier 4?",
-   "back": "C2, compiling with the profile that tier 3 collected."
+   "front": "What is in the profile of a method?",
+   "back": "How often each branch ran, and which types came to each call. C1 code at tier 3 collects it, and C2 uses it."
   },
   {
-   "front": "In a PrintCompilation line, what do `%` and `@ 4` mean?",
-   "back": "`%` marks an OSR compile. `@ 4` is the bytecode index of the loop where the compiled code is entered."
+   "front": "When does a normal method get to C1 and to C2?",
+   "back": "After about 200 calls, and after about 5,000 more. With the exact counter: call 256 and call 5,376."
   },
   {
-   "front": "What is the number in `(27 bytes)` on a PrintCompilation line?",
-   "back": "The method's bytecode size. Inlining limits are measured in these bytes."
+   "front": "What does a `%` in a PrintCompilation line mean?",
+   "back": "OSR: the code is for a loop, and a call that runs now can go into it at the top of the loop."
   },
   {
-   "front": "Roughly when does a method reach tier 3 and tier 4 on JDK 21 to 27?",
-   "back": "About 200 calls for tier 3, then about 5,000 more for tier 4. Loop laps count too, and the bar rises when compile queues are long."
+   "front": "What is `made not entrant`?",
+   "back": "No new call goes into this machine code. JDK 25 adds the reason."
   },
   {
-   "front": "What does `made not entrant` mean?",
-   "back": "The JVM stopped using that compiled version; new calls won't enter it. JDK 25 prints the reason, such as `not used` or `uncommon trap`."
+   "front": "Why can C1 code be slower at tier 3 than at tier 1?",
+   "back": "Tier 3 code counts and takes notes. Tier 1 code does not. In the demo: 57 to 89 us and 17 to 35 us."
   },
   {
-   "front": "How big is the code cache by default, and how do you inspect it on a running JVM?",
-   "back": "240 MB reserved with tiered compilation, in three parts. `jcmd <pid> Compiler.codecache`."
+   "front": "What does an AOT cache of JDK 25 keep, and what not?",
+   "back": "It keeps loaded classes and profiles. It does not keep machine code."
   }
  ],
  "terms": [
   {
-   "term": "Bytecode",
-   "plain": "The JVM's instructions, written by javac or kotlinc into `.class` files."
-  },
-  {
    "term": "Interpreter",
-   "plain": "Tier 0. Runs bytecode one instruction at a time and counts calls and loops."
+   "plain": "The part of the JVM that reads bytecode and does one instruction at a time."
   },
   {
-   "term": "C1",
-   "plain": "The fast, lightly optimizing JIT compiler. At tier 3 it also collects the profile."
+   "term": "JIT",
+   "plain": "Just-in-time compiler: it makes machine code while the program runs. HotSpot has two, C1 and C2."
   },
   {
-   "term": "C2",
-   "plain": "The slow, heavily optimizing JIT compiler (tier 4). It uses the profile to make bets."
+   "term": "Tier",
+   "plain": "A level from 0 to 4 that says what runs a method, and how many notes it takes."
   },
   {
-   "term": "Tiered compilation",
-   "plain": "Using the interpreter, C1 and C2 one after another, on by default."
+   "term": "Profile",
+   "plain": "The notes about a method: which branches ran, and which types came to each call."
   },
   {
-   "term": "OSR (on-stack replacement)",
-   "plain": "Compiling a running loop and moving the live call into the new code mid-loop."
+   "term": "OSR",
+   "plain": "On-stack replacement: a call changes from slow code to fast code in the middle of a loop."
+  },
+  {
+   "term": "Uncommon trap",
+   "plain": "A place in C2 code for a case that the notes never showed. It gives the call back to the interpreter."
   },
   {
    "term": "Code cache",
-   "plain": "Memory outside the heap that holds compiled code, 240 MB reserved by default."
+   "plain": "The memory outside the heap where the JVM keeps machine code."
   },
   {
-   "term": "Made not entrant",
-   "plain": "Compiled code the JVM has retired: new calls no longer enter it."
+   "term": "Warm-up",
+   "plain": "The time when a new JVM still makes machine code, so the program is slower than later."
   }
  ],
  "explain_back": {
-  "prompt": "A teammate asks why the first test run against a freshly started report service gave much worse numbers than a second run five minutes later, with no code change. Explain it in your own words, using the tiers.",
-  "answer": "A new JVM runs every method in the interpreter first. As methods get called and their loops run, the JVM compiles them, first with C1 while it collects a profile, then with C2 using that profile. That takes thousands of calls per busy method, and the compiler threads use the same cores as the threads serving requests while they work. During the first test run, most of the request path was still interpreted or in C1 code. Five minutes later the busy paths were running C2 code. Nothing carries over from one JVM to the next, so every restart goes through this again. Warm the service up before it takes real requests, try the JDK 25 AOT cache, and only compare measurements taken after warm-up."
+  "prompt": "A person on your team says: \"I measured the new method. The first run took 500 microseconds and a later run took 17. The measurement is broken.\" Explain what occurred, and what to write in the report.",
+  "answer": "The measurement is correct. The first run was in the interpreter, which reads one instruction at a time. After some hundred calls, or 60,000 laps of a loop, C1 made machine code, and this code took notes. Then C2 used the notes and made faster code. So the same method has two or three speeds in the life of one process. In the report, I write the state: 500 microseconds cold, and 17 microseconds warm. If the method runs one time for each start, the cold number is the right one. If a service calls it all day, the warm number is."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "PrintCompilation is the summary. For the full story, run with `-XX:+UnlockDiagnosticVMOptions -XX:+LogCompilation`, which writes an XML log of every compile decision, and open it in JITWatch, a log viewer for HotSpot's JIT. Its wiki says to add `-Xlog:class+load=info` so it can build its class model. To see the machine code too, add `-XX:+PrintAssembly`, which needs the hsdis disassembler library.\n\nA few `jcmd` commands help on a running JVM: `Compiler.queue` shows what's waiting to be compiled, `Compiler.codelist` lists the compiled methods, and `Compiler.codecache` shows the parts of the code cache. The JVM picks the number of compiler threads from the CPU count: `-XX:+PrintFlagsFinal` showed `CICompilerCount = 3` on the 4-core course machine.\n\n`-XX:TieredStopAtLevel=1` (C1 only) compiles less and peaks lower on most real code. The HotSpot source describes it as mostly for testing, so keep it out of production.\n\nJDK 25 added two JEPs aimed at warm-up, both used in the last section. JEP 514 makes the AOT cache easier to create, with `-XX:AOTCacheOutput=app.aot` on a training run and `-XX:AOTCache=app.aot` on later runs. JEP 515 stores method profiles in that cache, so a new JVM can start compiling busy methods with C2 sooner. Compiling the code itself ahead of time is a separate, later step: JEP 544 is in the mainline for JDK 28, which isn't released yet. The startup track goes through all of this.\n\nOne more thing you may read about: \"made zombie\". Older JDKs printed that when retired code was finally freed. JDK 25 doesn't print it, so treat articles that show it as describing an older JVM."
+  "minutes": 8,
+  "body": "Which of your own methods does C2 take? Start your program with `-XX:+PrintCompilation`, and count the methods of your package at tier 4:\n\n```bash\njava -XX:+PrintCompilation -jar app.jar > compile.log\ngrep -v 'made not entrant' compile.log | grep -E '^ +[0-9]+ +[0-9]+ .{5} 4 ' | grep -c 'com.example'\n```\n\nThe list is short for most programs. It is the part of your code where a faster algorithm helps.\n\nThe comment at the top of `compilationPolicy.hpp` in the source code of the JVM explains all rules in about one page. It also says why tier 2 is there. Tier 2 code is faster than tier 3 code by about 30%, so a method waits there when C2 has a long queue. In our short demo the difference was larger."
  },
  "sources": [
   {
-   "title": "compilationPolicy.hpp: the tiered policy explained in HotSpot's own comments (JDK 25)",
-   "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/hotspot/share/compiler/compilationPolicy.hpp"
+   "title": "compilationPolicy.hpp (JDK 25): the five tiers and their rules",
+   "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/compiler/compilationPolicy.hpp"
   },
   {
-   "title": "compiler_globals.hpp: tier thresholds and their defaults (JDK 25)",
-   "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/hotspot/share/compiler/compiler_globals.hpp"
+   "title": "compiler_globals.hpp (JDK 25): the limits of each tier",
+   "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/compiler/compiler_globals.hpp"
   },
   {
-   "title": "compileTask.cpp: the code that prints each PrintCompilation line (JDK 25)",
-   "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/hotspot/share/compiler/compileTask.cpp"
+   "title": "compileTask.cpp (JDK 25): the format of a PrintCompilation line",
+   "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/compiler/compileTask.cpp"
   },
   {
-   "title": "The java command, JDK 25 man page",
-   "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html"
+   "title": "codeCache.cpp (JDK 25): the parts of the code cache and the messages when it is full",
+   "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/code/codeCache.cpp"
   },
   {
-   "title": "JITWatch, a log analyser and visualiser for the HotSpot JIT",
-   "url": "https://github.com/AdoptOpenJDK/jitwatch"
+   "title": "JEP 515: Ahead-of-Time Method Profiling",
+   "url": "https://openjdk.org/jeps/515"
   }
  ]
 }
