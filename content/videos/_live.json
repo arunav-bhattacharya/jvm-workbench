@@ -21,7 +21,6 @@
   "conc08-cas-loop",
   "dop03-exhaustive",
   "exec02-pool-rules",
-  "exec06-compose",
   "exec08-work-stealing",
   "gen03-invariance",
   "gen04-out",

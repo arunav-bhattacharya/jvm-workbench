@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>jmm03-volatile: volatile does not make count++ safe</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A volatile counter still loses visitors, because visitors plus plus is three steps." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="volatile does not make count++ safe.">
+<text class="big" x="640" y="316">volatile does not make</text>
+<text class="big" x="640" y="396">count++ safe.</text>
+</svg>
+</section>
+
+<section data-say="The first step reads the count of visitors. The second step adds one. The third step writes the result back.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="visitors++ is three steps: read, add one, write.">
+  <text class="title" x="640" y="130">visitors++ is three steps</text>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="140" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="360">Read</text>
+  <rect class="hl" x="242.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="416">visitors</text>
+</g>
+<g class="part">
+  <line class="line" x1="412" y1="375" x2="474" y2="375"/>
+  <polygon class="head" points="488,375 470,366 470,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="510" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Add</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">+ 1</text>
+</g>
+<g class="part">
+  <line class="line" x1="792" y1="375" x2="854" y2="375"/>
+  <polygon class="head" points="868,375 850,366 850,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-lilac" x="880" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="360">Write</text>
+  <rect class="hl" x="982.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="416">visitors</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Gate one and gate two both read forty-one. Each gate adds one and writes forty-two, so two visitors count as one.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Gate 1 reads 41, gate 2 reads 41, gate 1 writes 42, gate 2 writes 42.">
+  <text class="title" x="640" y="130">Two gates read 41, and both write 42</text>
+<g class="part">
+  <rect class="shape m-mint" x="190" y="200" width="300" height="56" rx="12"/>
+  <text class="name mid" x="340" y="236">Gate 1</text>
+  <rect class="shape m-mint" x="790" y="200" width="300" height="56" rx="12"/>
+  <text class="name mid" x="940" y="236">Gate 2</text>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="190" y="276" width="900" height="70" rx="12"/>
+  <text class="value mid" x="640" y="309.0">step 1</text>
+  <rect class="hl" x="612" y="319.0" width="56" height="6" rx="3"/>
+  <text class="name mid" x="340" y="319.0">reads 41</text>
+  <text class="name mid" x="940" y="319.0">reads 41</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="190" y="388" width="900" height="70" rx="12"/>
+  <text class="value mid" x="640" y="421.0">step 2</text>
+  <rect class="hl" x="612" y="431.0" width="56" height="6" rx="3"/>
+  <text class="name mid" x="340" y="431.0">writes 42</text>
+  <text class="name mid" x="940" y="431.0">writes 42</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Four threads each added one million, so the right count is four million. The volatile counter showed one point three five to one point six million. The plain counter showed one point three two to one point nine two million. Atomic integer and long adder showed exactly four million in each launch.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="VolatileCounterDemo, 4 threads x 1,000,000, three launches: volatile 1,345,540 to 1,600,256; plain 1,319,938 to 1,918,740; AtomicInteger and LongAdder 4,000,000.">
+  <text class="title" x="640" y="130">volatile and plain lost more than half</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="212">Expected</text>
+  <text class="value end" x="1040" y="212">4,000,000</text>
+  <rect class="shape m-stone" x="240" y="230" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="230" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="302">volatile int</text>
+  <text class="value end" x="1040" y="302">1,345,540–1,600,256</text>
+  <rect class="shape m-stone" x="240" y="320" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="509.11" y="320" width="50.94" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="392">plain int</text>
+  <text class="value end" x="1040" y="392">1,319,938–1,918,740</text>
+  <rect class="shape m-stone" x="240" y="410" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="503.99" y="410" width="119.76" height="40" rx="8"/>
+</g>
+<g class="part" data-now="4">
+  <text class="name" x="240" y="482">AtomicInteger, LongAdder</text>
+  <text class="value end" x="1040" y="482">4,000,000</text>
+  <rect class="shape m-stone" x="240" y="500" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="500" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Volatile makes each step visible, but it does not join the steps. Increment and get does the read, the add and the write as one step, like a clicker.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="visitors++ on a volatile field: three visible steps. incrementAndGet(): one atomic step.">
+  <text class="title" x="640" y="130">One atomic step reads, adds and writes</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="150" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="360.0" y="310">volatile visitors++</text>
+  <rect class="hl" x="332.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="366">three steps</text>
+  <text class="value mid" x="360.0" y="408">each one visible</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="920.0" y="310">incrementAndGet()</text>
+  <rect class="hl" x="892.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="366">one atomic step</text>
+  <text class="value mid" x="920.0" y="408">the clicker</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Volatile is enough for the door sign, because the new text does not use the old text. The visitor board needs an atomic class, because each new number uses the old one.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The sign, OPEN or CLOSED: volatile is enough. The visitor count: an atomic class.">
+  <text class="title" x="640" y="130">volatile fits the sign, not the counter</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="150" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="360.0" y="310">Door sign</text>
+  <rect class="hl" x="332.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="366">OPEN or CLOSED</text>
+  <text class="value mid" x="360.0" y="408">volatile is enough</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-lilac" x="710" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="920.0" y="310">Visitor board</text>
+  <rect class="hl" x="892.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="366">new value uses the old</text>
+  <text class="value mid" x="920.0" y="408">AtomicInteger</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Count with an atomic class, and never with plus plus on a volatile field." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Count with an atomic, not with volatile ++.">
+<text class="big" x="640" y="316">Count with an atomic,</text>
+<text class="big" x="640" y="396">not with volatile ++.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

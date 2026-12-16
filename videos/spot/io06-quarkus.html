@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>io06-quarkus: the return type picks the thread</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="In Quarkus, the return type of an endpoint picks the thread that runs its body." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="The return type picks the thread.">
+<text class="big" x="640" y="316">The return type picks</text>
+<text class="big" x="640" y="396">the thread.</text>
+</svg>
+</section>
+
+<section data-say="A method that returns a plain value runs on a worker thread. A method that returns a uni runs on the I O thread.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Price price() runs on vert.x-worker-thread-0. Uni<Price> live() runs on vert.x-eventloop-thread-0.">
+  <text class="title" x="640" y="130">Only the signature picks the thread</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="360.0" y="310">Price price()</text>
+  <rect class="hl" x="332.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="366">plain value</text>
+  <text class="value mid" x="360.0" y="408">runs on a worker</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="710" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="920.0" y="310">Uni&lt;Price&gt; live()</text>
+  <rect class="hl" x="892.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="366">Uni</text>
+  <text class="value mid" x="920.0" y="408">runs on the IO thread</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Four blocking lookups of three hundred milliseconds took three hundred twelve milliseconds on worker threads. With the label uni, they ran in turn on the I O thread, in one thousand two hundred twenty-six. With at blocking, the same body took three hundred ten milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="LabelTrapDemo, four lookups of 300 ms: Price 312 ms on 4 threads; Uni 1,226 ms on 1 thread; @Blocking Uni 310 ms on 4 threads.">
+  <text class="title" x="640" y="130">A Uni label put 4 lookups on one IO thread</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="232">Price price()</text>
+  <text class="value end" x="1040" y="232">312 ms, 4 threads</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="250" width="203.59" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="352">Uni&lt;Price&gt; price()</text>
+  <text class="value end" x="1040" y="352">1,226 ms, 1 thread</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="370" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="472">@Blocking Uni&lt;Price&gt; price()</text>
+  <text class="value end" x="1040" y="472">310 ms, 4 threads</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="490" width="202.28" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Quarkus starts one event loop for each core: twelve on the test Mac, in place of twenty-four. Its checker looks every two seconds, in place of every second. A warning above two seconds carries a stack trace.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Plain Vert.x against the Quarkus settings: event loops 24 and 12, a check each 1 s and each 2 s, a stack trace above 5 s and above 2 s.">
+  <text class="title" x="640" y="130">Quarkus checks each 2 s, with a stack trace</text>
+<g class="part">
+  <rect class="shape m-stone" x="190" y="200" width="300" height="56" rx="12"/>
+  <text class="name mid" x="340" y="236">Plain Vert.x</text>
+  <rect class="shape m-sky" x="790" y="200" width="300" height="56" rx="12"/>
+  <text class="name mid" x="940" y="236">Quarkus</text>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="190" y="276" width="900" height="70" rx="12"/>
+  <text class="value mid" x="640" y="309.0">event loops</text>
+  <rect class="hl" x="612" y="319.0" width="56" height="6" rx="3"/>
+  <text class="name mid" x="340" y="319.0">24</text>
+  <text class="name mid" x="940" y="319.0">12</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="190" y="364" width="900" height="70" rx="12"/>
+  <text class="value mid" x="640" y="397.0">check each</text>
+  <rect class="hl" x="612" y="407.0" width="56" height="6" rx="3"/>
+  <text class="name mid" x="340" y="407.0">1 s</text>
+  <text class="name mid" x="940" y="407.0">2 s</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-stone" x="190" y="452" width="900" height="70" rx="12"/>
+  <text class="value mid" x="640" y="485.0">stack trace above</text>
+  <rect class="hl" x="612" y="495.0" width="56" height="6" rx="3"/>
+  <text class="name mid" x="340" y="495.0">5 s</text>
+  <text class="name mid" x="940" y="495.0">2 s</text>
+</g>
+</svg>
+</section>
+
+<section data-say="One task slept for five seconds on the I O thread. The first warning came at three thousand four hundred eleven milliseconds, with the stack trace. In three runs, it came between three thousand two hundred fifty-six and three thousand four hundred eleven.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="QuarkusLikeLoopDemo: limit 2,000 ms, first warning with stack trace at 3,411 ms (3,256 to 3,411), the task ran 5,016 ms.">
+  <text class="title" x="640" y="130">The first warning came at 3,256 to 3,411 ms</text>
+<g class="part" data-now="">
+  <text class="name" x="240" y="232">Warning limit</text>
+  <text class="value end" x="1040" y="232">2,000 ms</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="250" width="318.98" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2 3">
+  <text class="name" x="240" y="352">First warning, with stack trace</text>
+  <text class="value end" x="1040" y="352">3,256–3,411 ms</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-butter" x="240" y="370" width="544.02" height="40" rx="8"/>
+</g>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="472">The task ran</text>
+  <text class="value end" x="1040" y="472">5,016 ms</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="490" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="A task of three seconds left no warning in three runs. The first check saw a task younger than two seconds, and the next check came after its end. So a clean log does not prove that no endpoint blocks.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="A task of 5 s: a warning at 3,256 to 3,411 ms. A task of 3 s: no warning in three runs.">
+  <text class="title" x="640" y="130">A task of 3 s left no warning</text>
+<g class="part" data-now="">
+  <rect class="shape m-peach" x="150" y="230" width="420" height="240" rx="12"/>
+  <text class="name mid" x="360.0" y="290">Task of 5 s</text>
+  <rect class="hl" x="332.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="346">warning at 3,256–3,411 ms</text>
+</g>
+<g class="part" data-now="1 2 3">
+  <rect class="shape m-stone" x="710" y="230" width="420" height="240" rx="12"/>
+  <text class="name mid" x="920.0" y="290">Task of 3 s</text>
+  <rect class="hl" x="892.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="346">no warning in 3 runs</text>
+  <text class="value mid" x="920.0" y="388">a clean log proves nothing</text>
+</g>
+</svg>
+</section>
+
+<section data-say="On a pool of twenty workers, two hundred calls of one hundred milliseconds took one thousand eighty-five milliseconds. With a virtual thread for each call, they took one hundred fourteen milliseconds. A semaphore of twenty puts the limit back, at one thousand sixty-seven milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="VirtualVsWorkerDemo, 200 calls of 100 ms: worker pool of 20 1,085 ms (1,076 to 1,097); virtual threads 114 ms (109 to 119); virtual threads with Semaphore(20) 1,067 ms (1,057 to 1,074).">
+  <text class="title" x="640" y="130">Virtual threads took 114 ms, not 1,085</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="232">Worker pool, 20 threads</text>
+  <text class="value end" x="1040" y="232">1,085 ms (1,076–1,097)</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-butter" x="240" y="250" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="352">Virtual thread for each call</text>
+  <text class="value end" x="1040" y="352">114 ms (109–119)</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="370" width="84.06" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="472">Virtual threads, Semaphore(20)</text>
+  <text class="value end" x="1040" y="472">1,067 ms (1,057–1,074)</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="490" width="786.73" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Read the return type of each endpoint, and keep a limit before a slow service." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Read the return type, and keep a limit.">
+<text class="big" x="640" y="316">Read the return type,</text>
+<text class="big" x="640" y="396">and keep a limit.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

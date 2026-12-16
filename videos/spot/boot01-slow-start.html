@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>boot01-slow-start: one class of yours, and the JVM loads 804</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A program with one class of its own makes Java load eight hundred four classes." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="One class is yours, and the JVM loads 804.">
+<text class="big" x="640" y="316">One class is yours,</text>
+<text class="big" x="640" y="396">and the JVM loads 804.</text>
+</svg>
+</section>
+
+<section data-say="Seven hundred eighty-two classes come from the archive, already parsed. Sixteen come from the modules file, and Java parses each one at the start. Five are hidden classes, made in memory for lambdas. One class is yours.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="ClassSourcesDemo on JDK 25: 804 classes. 782 from the CDS archive, 16 from jrt:/, 5 hidden, 1 yours.">
+  <text class="title" x="640" y="130">782 of the 804 classes come ready-made</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="200">Archive, already parsed</text>
+  <text class="value end" x="1040" y="200">782</text>
+  <rect class="shape m-stone" x="240" y="216" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240" y="216" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="290">Modules file, jrt:/</text>
+  <text class="value end" x="1040" y="290">16</text>
+  <rect class="shape m-stone" x="240" y="306" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="306" width="16.37" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="380">Hidden: lambdas</text>
+  <text class="value end" x="1040" y="380">5</text>
+  <rect class="shape m-stone" x="240" y="396" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="396" width="6.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="4">
+  <text class="name" x="240" y="470">Your class</text>
+  <text class="value end" x="1040" y="470">1</text>
+  <rect class="shape m-stone" x="240" y="486" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="486" width="6.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Java ships an archive of about fifteen hundred of its own classes, and it maps this file into memory. With the archive turned off, eight hundred two classes come from the modules file, and Java parses each one.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The JDK archive has about 1,500 classes; 782 came from it. With -Xshare:off, 802 classes are parsed from jrt:/.">
+  <text class="title" x="640" y="130">The archive saves the parse of 782 classes</text>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Archive on</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">about 1,500 in the file</text>
+  <text class="value mid" x="360.0" y="378">782 from the archive</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">-Xshare:off</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">no archive</text>
+  <text class="value mid" x="920.0" y="378">802 parsed from jrt:/</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The launcher, a small native program, loads the virtual machine. Create VM makes the heap, the interpreter and the threads. Each class loads at its first use, and Java parses its bytes. Verify makes sure that each instruction is type-safe. The interpreter runs your code, and the compiler comes later.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Each launch: launcher, Create VM, load classes, verify, interpret.">
+  <text class="title" x="640" y="130">Each launch repeats the same five steps</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="90.0" y="300" width="180" height="150" rx="12"/>
+  <text class="name mid" x="180.0" y="360">Launcher</text>
+  <rect class="hl" x="152.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="180.0" y="416">native</text>
+</g>
+<g class="part">
+  <line class="line" x1="278.0" y1="375.0" x2="296.0" y2="375.0"/>
+  <polygon class="head" points="310.0,375.0 292.0,366.0 292.0,384.0"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="320.0" y="300" width="180" height="150" rx="12"/>
+  <text class="name mid" x="410.0" y="360">Create VM</text>
+  <rect class="hl" x="382.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="410.0" y="416">heap, threads</text>
+</g>
+<g class="part">
+  <line class="line" x1="508.0" y1="375.0" x2="526.0" y2="375.0"/>
+  <polygon class="head" points="540.0,375.0 522.0,366.0 522.0,384.0"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-lilac" x="550.0" y="300" width="180" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Load classes</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">parse bytes</text>
+</g>
+<g class="part">
+  <line class="line" x1="738.0" y1="375.0" x2="756.0" y2="375.0"/>
+  <polygon class="head" points="770.0,375.0 752.0,366.0 752.0,384.0"/>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-stone" x="780.0" y="300" width="180" height="150" rx="12"/>
+  <text class="name mid" x="870.0" y="360">Verify</text>
+  <rect class="hl" x="842.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="870.0" y="416">type-safe?</text>
+</g>
+<g class="part">
+  <line class="line" x1="968.0" y1="375.0" x2="986.0" y2="375.0"/>
+  <polygon class="head" points="1000.0,375.0 982.0,366.0 982.0,384.0"/>
+</g>
+<g class="part" data-now="5">
+  <rect class="shape m-sky" x="1010.0" y="300" width="180" height="150" rx="12"/>
+  <text class="name mid" x="1100.0" y="360">Interpret</text>
+  <rect class="hl" x="1072.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1100.0" y="416">your code</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Java trusts its own core classes, so it does not verify them. In this demo, only the demo class and its lambda had the check.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The JVM does not verify the core classes of the JDK. Only the demo class and its lambda were verified.">
+  <text class="title" x="640" y="130">Only your classes are verified</text>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Core classes</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">trusted</text>
+  <text class="value mid" x="360.0" y="378">no verify</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Your classes</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">demo class, lambda</text>
+  <text class="value mid" x="920.0" y="378">verified</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Create VM stops at fifteen milliseconds, before your code runs. Started in prints fifty-eight milliseconds, the middle of fifteen starts. The first two hundred comes at ninety-five milliseconds, and your users wait for this one.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="StartRangeDemo, middle of 15 starts: Create VM 15 ms, started in 58 ms, first 200 at 95 ms.">
+  <text class="title" x="640" y="130">Started in comes before the first 200</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="230">Create VM</text>
+  <text class="value end" x="1040" y="230">15 ms</text>
+  <rect class="shape m-stone" x="240" y="246" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="246" width="126.32" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="340">Started in</text>
+  <text class="value end" x="1040" y="340">58 ms</text>
+  <rect class="shape m-stone" x="240" y="356" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="356" width="488.42" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="450">First 200</text>
+  <text class="value end" x="1040" y="450">95 ms</text>
+  <rect class="shape m-stone" x="240" y="466" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="466" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Measure a start from the launch to the first correct answer." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Measure from the launch to the first answer.">
+<text class="big" x="640" y="316">Measure from the launch</text>
+<text class="big" x="640" y="396">to the first answer.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

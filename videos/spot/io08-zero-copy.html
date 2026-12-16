@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>io08-zero-copy: send a file with no copy through your program</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="Transfer to sends a file to a socket, and no byte of the file passes through your program." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Send a file with no copy through your program.">
+<text class="big" x="640" y="316">Send a file with no copy</text>
+<text class="big" x="640" y="396">through your program.</text>
+</svg>
+</section>
+
+<section data-say="The copy loop reads a piece of the file into a buffer, and then writes it to the socket. Transfer to asks the operating system to move the bytes itself.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Copy loop: read into a buffer, then write. transferTo: one system call, from the file to the socket.">
+  <text class="title" x="640" y="130">The loop carries each piece by hand</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="150" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="360.0" y="310">Copy loop</text>
+  <rect class="hl" x="332.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="366">read into a buffer</text>
+  <text class="value mid" x="360.0" y="408">write to the socket</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="920.0" y="310">transferTo</text>
+  <rect class="hl" x="892.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="366">the system moves the bytes</text>
+  <text class="value mid" x="920.0" y="408">no buffer of yours</text>
+</g>
+</svg>
+</section>
+
+<section data-say="To send the test file, transfer to needed one call. The copy loop needed two thousand forty-eight calls: one thousand twenty-four reads and one thousand twenty-four writes. With transfer to, zero bytes went through a buffer of the program.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="ZeroCopyDemo, 64 MiB over loopback: transferTo 1 call, 0 bytes through the program; copy 2,048 calls, 67,108,864 bytes through the program.">
+  <text class="title" x="640" y="130">64 MiB in 1 call, against 2,048 calls</text>
+<g class="part" data-now="1 3">
+  <rect class="shape m-mint" x="150" y="210" width="420" height="290" rx="12"/>
+  <text class="name mid" x="360.0" y="270">transferTo</text>
+  <rect class="hl" x="332.0" y="282" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="326">64 MiB</text>
+  <text class="value mid" x="360.0" y="368">1 call</text>
+  <text class="value mid" x="360.0" y="410">0 bytes through the program</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="710" y="210" width="420" height="290" rx="12"/>
+  <text class="name mid" x="920.0" y="270">Copy loop</text>
+  <rect class="hl" x="892.0" y="282" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="326">64 MiB</text>
+  <text class="value mid" x="920.0" y="368">2,048 calls: 1,024 + 1,024</text>
+  <text class="value mid" x="920.0" y="410">67,108,864 bytes through it</text>
+</g>
+</svg>
+</section>
+
+<section data-say="In three runs, transfer to took thirty-five to thirty-nine milliseconds. The loop took only twenty-five to thirty. In three other runs, transfer to took eighty-two to one hundred twenty-three. The loop took one hundred eleven to one hundred fifty-six, so the time of one run proves nothing.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Times on the same Mac: runs 1 to 3, transferTo 35 to 39 ms, loop 25 to 30 ms; runs 4 to 6, transferTo 82 to 123 ms, loop 111 to 156 ms.">
+  <text class="title" x="640" y="130">The faster way changed between runs</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="212">transferTo, first three runs</text>
+  <text class="value end" x="1040" y="212">35–39 ms</text>
+  <rect class="shape m-stone" x="240" y="230" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="230" width="200.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="302">Copy loop, first three runs</text>
+  <text class="value end" x="1040" y="302">25–30 ms</text>
+  <rect class="shape m-stone" x="240" y="320" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="320" width="153.85" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="392">transferTo, three other runs</text>
+  <text class="value end" x="1040" y="392">82–123 ms</text>
+  <rect class="shape m-stone" x="240" y="410" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="410" width="630.77" height="40" rx="8"/>
+</g>
+<g class="part" data-now="4">
+  <text class="name" x="240" y="482">Copy loop, three other runs</text>
+  <text class="value end" x="1040" y="482">111–156 ms</text>
+  <rect class="shape m-stone" x="240" y="500" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="500" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Transfer to sends the bytes as they are in the file. To compress them, your program must change them, so the bytes must go through a buffer.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Bytes as in the file: transferTo. Bytes to compress: through a buffer.">
+  <text class="title" x="640" y="130">Changed bytes must pass through a buffer</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="360.0" y="310">Bytes as in the file</text>
+  <rect class="hl" x="332.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="366">transferTo</text>
+  <text class="value mid" x="360.0" y="408">no buffer</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="710" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="920.0" y="310">Bytes to compress</text>
+  <rect class="hl" x="892.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="366">read into a buffer</text>
+  <text class="value mid" x="920.0" y="408">change, then write</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Netty sent the same file on the two transports that run on the test Mac. With the selector of plain Java, three runs took twenty-two to ninety-one milliseconds. With k queue, three runs took seventeen to fifty-eight milliseconds. The ranges overlap, so these runs show no winner.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="TransportsDemo, 32 MiB as a DefaultFileRegion: NIO 22 to 91 ms, kqueue 17 to 58 ms in three runs. epoll and io_uring are not available on macOS.">
+  <text class="title" x="640" y="130">NIO and kqueue overlap: no winner</text>
+<g class="part" data-pair data-now="1 2 4">
+  <text class="name" x="240" y="272">NIO (Selector), 32 MiB</text>
+  <text class="value end" x="1040" y="272">22–91 ms, scale 0–100 ms</text>
+  <rect class="shape m-stone" x="240" y="290" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="416.00" y="290" width="552.00" height="40" rx="8"/>
+</g>
+<g class="part" data-pair data-now="1 3 4">
+  <text class="name" x="240" y="412">kqueue, 32 MiB</text>
+  <text class="value end" x="1040" y="412">17–58 ms</text>
+  <rect class="shape m-stone" x="240" y="430" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="376.00" y="430" width="328.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Count the calls and the bytes, and do not trust the time of one run." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Count calls and bytes, not the time of one run.">
+<text class="big" x="640" y="316">Count calls and bytes,</text>
+<text class="big" x="640" y="396">not the time of one run.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>boot02-aot-cache: one training run makes a cache for each later start</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="One training run makes a cache for each later start." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="One training run makes a cache for each start.">
+<text class="big" x="640" y="316">One training run makes</text>
+<text class="big" x="640" y="396">a cache for each start.</text>
+</svg>
+</section>
+
+<section data-say="In the training, your program runs, and Java writes down what it loads and links. In the assembly, a second Java process makes the cache from these notes, and your program does not run. Each start in production maps the cache into memory.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Three phases: training runs main and writes notes; assembly makes app.aot in a new JVM; production maps the cache.">
+  <text class="title" x="640" y="130">Train, assemble, then run</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="110.0" y="290" width="280" height="160" rx="12"/>
+  <text class="name mid" x="250.0" y="350">Training</text>
+  <rect class="hl" x="222.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="250.0" y="406">runs main</text>
+</g>
+<g class="part">
+  <line class="line" x1="398.0" y1="370.0" x2="476.0" y2="370.0"/>
+  <polygon class="head" points="490.0,370.0 472.0,361.0 472.0,379.0"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="500.0" y="290" width="280" height="160" rx="12"/>
+  <text class="name mid" x="640.0" y="350">Assembly</text>
+  <rect class="hl" x="612.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="406">makes app.aot</text>
+</g>
+<g class="part">
+  <line class="line" x1="788.0" y1="370.0" x2="866.0" y2="370.0"/>
+  <polygon class="head" points="880.0,370.0 862.0,361.0 862.0,379.0"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="890.0" y="290" width="280" height="160" rx="12"/>
+  <text class="name mid" x="1030.0" y="350">Production</text>
+  <rect class="hl" x="1002.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1030.0" y="406">maps the cache</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Linked classes come ready, so each name already points to its method. The classes for lambdas are in the cache too. From Java twenty-five, profiles tell the compiler which methods are hot.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="What the AOT cache holds that AppCDS does not: linked classes, lambdas, and profiles from JDK 25.">
+  <text class="title" x="640" y="130">The cache holds more than an archive</text>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="130.0" y="290" width="300" height="160" rx="12"/>
+  <text class="name mid" x="280.0" y="350">Linked classes</text>
+  <rect class="hl" x="252.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="280.0" y="406">names are pointers</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-lilac" x="490.0" y="290" width="300" height="160" rx="12"/>
+  <text class="name mid" x="640.0" y="350">Lambdas</text>
+  <rect class="hl" x="612.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="406">classes made</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-lilac" x="850.0" y="290" width="300" height="160" rx="12"/>
+  <text class="name mid" x="1000.0" y="350">Profiles</text>
+  <rect class="hl" x="972.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1000.0" y="406">hot methods, JDK 25</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Java twenty-four brought the cache, with two commands. Java twenty-five makes it with one command, and adds the profiles. Java twenty-six lets the cache work with the Z garbage collector. Machine code in the cache comes later, and is not in a release yet.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Project Leyden: JDK 24 the AOT cache in two commands (JEP 483); JDK 25 one command (JEP 514) and profiles (JEP 515); JDK 26 ZGC (JEP 516); later machine code (JEP 544).">
+  <text class="title" x="640" y="130">Leyden adds a step in each JDK</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="110.0" y="280" width="220" height="200" rx="12"/>
+  <text class="name mid" x="220.0" y="340">JDK 24</text>
+  <rect class="hl" x="192.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="220.0" y="396">AOT cache</text>
+  <text class="value mid" x="220.0" y="438">two commands</text>
+</g>
+<g class="part">
+  <line class="line" x1="338.0" y1="380.0" x2="366.0" y2="380.0"/>
+  <polygon class="head" points="380.0,380.0 362.0,371.0 362.0,389.0"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="390.0" y="280" width="220" height="200" rx="12"/>
+  <text class="name mid" x="500.0" y="340">JDK 25</text>
+  <rect class="hl" x="472.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="500.0" y="396">one command</text>
+  <text class="value mid" x="500.0" y="438">profiles</text>
+</g>
+<g class="part">
+  <line class="line" x1="618.0" y1="380.0" x2="646.0" y2="380.0"/>
+  <polygon class="head" points="660.0,380.0 642.0,371.0 642.0,389.0"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-stone" x="670.0" y="280" width="220" height="200" rx="12"/>
+  <text class="name mid" x="780.0" y="340">JDK 26</text>
+  <rect class="hl" x="752.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="780.0" y="396">works with</text>
+  <text class="value mid" x="780.0" y="438">ZGC</text>
+</g>
+<g class="part">
+  <line class="line" x1="898.0" y1="380.0" x2="926.0" y2="380.0"/>
+  <polygon class="head" points="940.0,380.0 922.0,371.0 922.0,389.0"/>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-stone" x="950.0" y="280" width="220" height="200" rx="12"/>
+  <text class="name mid" x="1060.0" y="340">Later</text>
+  <rect class="hl" x="1032.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1060.0" y="396">machine code</text>
+  <text class="value mid" x="1060.0" y="438">not released</text>
+</g>
+</svg>
+</section>
+
+<section data-say="With no sharing, the program loaded eight hundred ninety-five classes, and none came from an archive. With App C D S, eight hundred thirteen of eight hundred fourteen classes came from the archive. The cache loaded nine hundred forty-five classes, more than any other setup, and all came from the cache. Java loads each class of the cache before main runs.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="ArchiveLadder: no sharing 895 loaded, 0 from archive; default CDS 883, 857; AppCDS 814, 813; AOT cache 945, 945.">
+  <text class="title" x="640" y="130">The AOT cache loads the most classes: 945</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="200">No sharing</text>
+  <text class="value end" x="1040" y="200">895 loaded, 0 archived</text>
+  <rect class="shape m-stone" x="240" y="216" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="216" width="757.67" height="40" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="290">Default CDS</text>
+  <text class="value end" x="1040" y="290">883 loaded, 857 archived</text>
+  <rect class="shape m-stone" x="240" y="306" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240" y="306" width="747.51" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="380">AppCDS</text>
+  <text class="value end" x="1040" y="380">814 loaded, 813 archived</text>
+  <rect class="shape m-stone" x="240" y="396" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240" y="396" width="689.10" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3 4">
+  <text class="name" x="240" y="470">AOT cache</text>
+  <text class="value end" x="1040" y="470">945 loaded, all cached</text>
+  <rect class="shape m-stone" x="240" y="486" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="486" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="With no archive, the first answer of the parcel service came at one hundred forty-nine milliseconds. With the cache, it came at eighty-two milliseconds, the middle of fifteen starts.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Time to the first answer of the parcel service, middle of 15 starts: no archive 149 ms, JDK archive 110 ms, AppCDS 92 ms, AOT cache 82 ms.">
+  <text class="title" x="640" y="130">The first answer comes at 82 ms, not 149</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="200">No archive</text>
+  <text class="value end" x="1040" y="200">149 ms</text>
+  <rect class="shape m-stone" x="240" y="216" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="216" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="290">Archive of the JDK</text>
+  <text class="value end" x="1040" y="290">110 ms</text>
+  <rect class="shape m-stone" x="240" y="306" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240" y="306" width="590.60" height="40" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="380">AppCDS</text>
+  <text class="value end" x="1040" y="380">92 ms</text>
+  <rect class="shape m-stone" x="240" y="396" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240" y="396" width="493.96" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="470">AOT cache</text>
+  <text class="value end" x="1040" y="470">82 ms</text>
+  <rect class="shape m-stone" x="240" y="486" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="486" width="440.27" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Train one time, and each later start maps the finished work." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Train one time, and each start maps the work.">
+<text class="big" x="640" y="316">Train one time,</text>
+<text class="big" x="640" y="396">and each start maps the work.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

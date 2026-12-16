@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>exec06-compose: start each call first, then combine</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="Start each call first, and then combine the results." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Start each call first, then combine.">
+<text class="big" x="640" y="316">Start each call first,</text>
+<text class="big" x="640" y="396">then combine.</text>
+</svg>
+</section>
+
+<section data-say="Then apply runs plain code, such as six times seven. Then compose runs a call that returns its own future. Then combine joins two futures with one step, such as a price and a tax.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="thenApply: plain code, 6 x 7 = 42. thenCompose: a call that returns a future, receipt for 42 USD. thenCombine: two futures, price + tax = 108.">
+  <text class="title" x="640" y="130">Choose the method by the step</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="110" y="270" width="300" height="170" rx="12"/>
+  <text class="name mid" x="260.0" y="330">thenApply</text>
+  <rect class="hl" x="232.0" y="342" width="56" height="6" rx="3"/>
+  <text class="value mid" x="260.0" y="386">plain code</text>
+  <text class="value mid" x="260.0" y="428">6 × 7 = 42</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="490" y="270" width="300" height="170" rx="12"/>
+  <text class="name mid" x="640.0" y="330">thenCompose</text>
+  <rect class="hl" x="612.0" y="342" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="386">a call with a future</text>
+  <text class="value mid" x="640.0" y="428">receipt for 42 USD</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="870" y="270" width="300" height="170" rx="12"/>
+  <text class="name mid" x="1020.0" y="330">thenCombine</text>
+  <rect class="hl" x="992.0" y="342" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1020.0" y="386">two futures</text>
+  <text class="value mid" x="1020.0" y="428">price + tax = 108</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Main builds the pipeline, and the price call starts at once and arrives at three hundred twenty-four milliseconds. The rate call starts at the same time, and arrives at three hundred twenty-seven. The charge of one hundred eight dollars forty-two is ready at three hundred thirty-four milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="CombineDemo side by side: the price call runs from 18 to 324 ms, the rate call from 18 to 327 ms, the charge of 108.42 USD at 334 ms.">
+  <text class="title" x="640" y="130">Side by side, the charge came at 334 ms</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="230">Price call, 300 ms</text>
+  <text class="value end" x="1040" y="230">arrived at 324 ms</text>
+  <rect class="shape m-stone" x="240" y="248" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="260.57" y="248" width="349.71" height="40" rx="6"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="335">Rate call, 300 ms</text>
+  <text class="value end" x="1040" y="335">arrived at 327 ms</text>
+  <rect class="shape m-stone" x="240" y="353" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="260.57" y="353" width="353.14" height="40" rx="6"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="440">Charge 108.42 USD</text>
+  <text class="value end" x="1040" y="440">ready at 334 ms</text>
+  <rect class="shape m-stone" x="240" y="458" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="613.71" y="458" width="12.00" height="40" rx="6"/>
+</g>
+</svg>
+</section>
+
+<section data-say="In the chain, the rate call starts only when the price arrives, at three hundred twenty-four. The charge comes at six hundred forty milliseconds, almost twice as long.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="CombineDemo chain: the price call runs from 15 to 324 ms, the rate call from 324 to 638 ms, the charge at 640 ms.">
+  <text class="title" x="640" y="130">In the chain, the charge came at 640 ms</text>
+<g class="part" data-now="">
+  <text class="name" x="240" y="230">Price call, 300 ms</text>
+  <text class="value end" x="1040" y="230">arrived at 324 ms</text>
+  <rect class="shape m-stone" x="240" y="248" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="257.14" y="248" width="353.14" height="40" rx="6"/>
+</g>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="335">Rate call, in thenCompose</text>
+  <text class="value end" x="1040" y="335">arrived at 638 ms</text>
+  <rect class="shape m-stone" x="240" y="353" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="610.29" y="353" width="358.86" height="40" rx="6"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="440">Charge 108.42 USD</text>
+  <text class="value end" x="1040" y="440">ready at 640 ms</text>
+  <rect class="shape m-stone" x="240" y="458" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="969.14" y="458" width="12.00" height="40" rx="6"/>
+</g>
+</svg>
+</section>
+
+<section data-say="In three runs, side by side took three hundred thirty-one to three hundred thirty-four milliseconds. The chain took six hundred thirty-six to six hundred forty-nine, and no error or warning showed it.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Three runs: side by side 331 to 334 ms, chain 636 to 649 ms, the same 108.42 USD.">
+  <text class="title" x="640" y="130">Same amount, twice the time, no warning</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Side by side</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">108.42 USD</text>
+  <text class="value mid" x="360.0" y="378">331–334 ms</text>
+  <text class="value mid" x="360.0" y="420">in three runs</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Chain</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">108.42 USD</text>
+  <text class="value mid" x="920.0" y="378">636–649 ms</text>
+  <text class="value mid" x="920.0" y="420">no error, no warning</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The charge of a card needs the amount, so it belongs in a then compose step. The rate does not need the price, so start the rate call first.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Use thenCompose when the call needs the result, as the charge needs the amount. The rate does not need the price: start it first.">
+  <text class="title" x="640" y="130">Chain a call only when it needs the result</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="150" y="230" width="420" height="240" rx="12"/>
+  <text class="name mid" x="360.0" y="290">thenCompose</text>
+  <rect class="hl" x="332.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="346">the charge</text>
+  <text class="value mid" x="360.0" y="388">needs the amount</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="230" width="420" height="240" rx="12"/>
+  <text class="name mid" x="920.0" y="290">supplyAsync first</text>
+  <rect class="hl" x="892.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="346">the rate</text>
+  <text class="value mid" x="920.0" y="388">needs no price</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Start each independent call first, and chain only the call that needs a result." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Start each call first, and chain only what needs a result.">
+<text class="big" x="640" y="316">Start each call first,</text>
+<text class="big" x="640" y="396">chain only what needs it.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

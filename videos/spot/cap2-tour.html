@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cap2-tour: the event loop never waits</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="The event loop of a server must never wait." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="The event loop never waits.">
+<text class="big" x="640" y="316">The event loop</text>
+<text class="big" x="640" y="396">never waits.</text>
+</svg>
+</section>
+
+<section data-say="The client sends request seven, for Lisbon. Then it sends request eight, for Dublin. The price of Dublin comes back first, so the reply for request eight leaves first. The reply for request seven leaves later, and its id tells the client which question it answers.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="ProtocolDemo: the client sends 7 LISBON and 8 DUBLIN. The server answers 8 OK DUBLIN 9.80 fjord first, then 7 OK LISBON 12.42 northline.">
+  <text class="title" x="640" y="130">Each reply repeats the id of its request</text>
+<g class="part" data-now="">
+  <rect class="shape m-sky" x="230" y="205" width="220" height="70" rx="12"/>
+  <text class="name mid" x="340.0" y="248.0">Client</text>
+  <rect class="hl" x="312.0" y="260.0" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-mint" x="830" y="205" width="220" height="70" rx="12"/>
+  <text class="name mid" x="940.0" y="248.0">Server</text>
+  <rect class="hl" x="912.0" y="260.0" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+  <line class="line" x1="340" y1="275" x2="340" y2="525"/>
+  <line class="line" x1="940" y1="275" x2="940" y2="525"/>
+</g>
+<g class="part" data-now="1">
+  <line class="line" x1="350" y1="330" x2="916" y2="330"/>
+  <polygon class="head" points="930,330 912,321 912,339"/>
+  <text class="cap" x="640" y="300">7 LISBON</text>
+  <rect class="hl" x="612" y="308" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2">
+  <line class="line" x1="350" y1="392" x2="916" y2="392"/>
+  <polygon class="head" points="930,392 912,383 912,401"/>
+  <text class="cap" x="640" y="362">8 DUBLIN</text>
+  <rect class="hl" x="612" y="370" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="3">
+  <line class="line reply" x1="364" y1="454" x2="930" y2="454"/>
+  <polygon class="head" points="350,454 368,445 368,463"/>
+  <text class="cap" x="640" y="424">8 OK DUBLIN 9.80 fjord</text>
+  <rect class="hl" x="612" y="432" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="4">
+  <line class="line reply" x1="364" y1="516" x2="930" y2="516"/>
+  <polygon class="head" points="350,516 368,507 368,525"/>
+  <text class="cap" x="640" y="486">7 OK LISBON 12.42 northline</text>
+  <rect class="hl" x="612" y="494" width="56" height="6" rx="3"/>
+</g>
+</svg>
+</section>
+
+<section data-say="With join, the loop waits for the first price before it reads the second request. With a callback, the loop reads all ten requests, and the ten prices come together.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One event loop, ten clients, a courier that needs 100 ms. With join, one quote waits at a time. With a callback, ten quotes wait at the same time.">
+  <text class="title" x="640" y="130">One join() makes ten clients wait in a line</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">join()</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">loop waits for each price</text>
+  <text class="value mid" x="360.0" y="378">1 quote at a time</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Callback</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">loop reads all 10</text>
+  <text class="value mid" x="920.0" y="378">10 quotes together</text>
+</g>
+</svg>
+</section>
+
+<section data-say="With join on one loop, the ten replies took one thousand one hundred twelve milliseconds or more. Two loops took five hundred sixty to five hundred eighty-one milliseconds, so they only divide the wait. Give the future back, and the ten replies came in one hundred eight to one hundred twelve milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="BlockedLoopDemo, ten clients, three runs: join on one loop 1,112 to 1,151 ms; join on two loops 560 to 581 ms; callback on one loop 108 to 112 ms.">
+  <text class="title" x="640" y="130">Ten replies: 1,112 ms with join(), 112 with a callback</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="220">join(), one loop</text>
+  <text class="value end" x="1040" y="220">1,112–1,151 ms</text>
+  <rect class="shape m-stone" x="240" y="236" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="236" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="330">join(), two loops</text>
+  <text class="value end" x="1040" y="330">560–581 ms</text>
+  <rect class="shape m-stone" x="240" y="346" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="346" width="402.88" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="440">Callback, one loop</text>
+  <text class="value end" x="1040" y="440">108–112 ms</text>
+  <rect class="shape m-stone" x="240" y="456" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="456" width="80.58" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="The test holds back one hundred prices, and with join only one call reached the source. With the callback, all one hundred calls arrived, and a slow computer does not change the count.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The lab test holds 100 prices back and counts the calls at the source. The join draft printed expected: 100 but was: 1.">
+  <text class="title" x="640" y="130">A count, not a clock, proves the loop is free</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">join() draft</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">calls at the source: 1</text>
+  <text class="value mid" x="360.0" y="378">expected: 100</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Callback</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">calls at the source: 100</text>
+  <text class="value mid" x="920.0" y="378">test passes</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Never call join on the event loop: give the future back, and write the reply when the price arrives." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Never join on the loop: give the future back.">
+<text class="big" x="640" y="316">Never join on the loop:</text>
+<text class="big" x="640" y="396">give the future back.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>
