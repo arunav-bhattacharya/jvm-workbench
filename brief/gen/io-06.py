@@ -566,6 +566,9 @@ L = {
   {"title": "TransactionalInterceptorBase at Quarkus 3.40.1", "url": JTA}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/io06_stage.py)
+from io06_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/io-06.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

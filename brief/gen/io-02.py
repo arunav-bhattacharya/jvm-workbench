@@ -637,6 +637,9 @@ L = {
   {"title": "NioIoHandler (Netty 4.2.20 source)", "url": "https://github.com/netty/netty/blob/netty-4.2.20.Final/transport/src/main/java/io/netty/channel/nio/NioIoHandler.java"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/io02_stage.py)
+from io02_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/io-02.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

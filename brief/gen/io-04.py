@@ -704,6 +704,9 @@ L = {
   {"title": "FlowControlHandler (Netty 4.2.20 source and Javadoc)", "url": "https://github.com/netty/netty/blob/netty-4.2.20.Final/handler/src/main/java/io/netty/handler/flow/FlowControlHandler.java"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/io04_stage.py)
+from io04_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/io-04.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

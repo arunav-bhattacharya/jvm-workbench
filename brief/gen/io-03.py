@@ -693,6 +693,9 @@ L = {
   {"title": "runBlocking (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/run-blocking.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/io03_stage.py)
+from io03_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/io-03.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

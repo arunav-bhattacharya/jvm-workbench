@@ -564,6 +564,9 @@ L = {
   {"title": "Dispatchers.IO (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-dispatchers/-i-o.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/io01_stage.py)
+from io01_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/io-01.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
