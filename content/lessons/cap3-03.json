@@ -946,7 +946,7 @@
     "part": 3,
     "title": "A side door with no scale pays for olives that do not exist",
     "chips": [
-     "`JavaEvents.collected(id, grams)`",
+     "`Events.collected(id, grams)`",
      "The facade calls the constructor",
      "A fast door with no check"
     ],

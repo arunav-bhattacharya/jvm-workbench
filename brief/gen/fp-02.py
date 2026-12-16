@@ -126,7 +126,7 @@ Two more types appear in real code. `Int.() -> Boolean` has a receiver: in the l
 Next action: turn on the wrong line in the box below, and read the message."""
 
 # ------------------------------------------------------------------ part 3
-S2 = """Look at what your lambda becomes, because it decides how many objects a loop makes. A lambda that uses nothing from outside its body gave one object for each evaluation of the same line. A lambda that captures a value gave a new object each time.
+S2 = """Look at what your lambda becomes, because it decides how many objects a loop makes. A lambda that uses nothing from outside its body gave one object for all evaluations of the same line. A lambda that captures a value gave a new object each time.
 
 To capture is to use a variable from the code around the lambda. `LambdaShapes` has the four cases:
 

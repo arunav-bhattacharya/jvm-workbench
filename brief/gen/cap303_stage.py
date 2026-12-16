@@ -103,7 +103,7 @@ STAGE = {
         {   # chapter 4, part 4
             "part": 3,
             "title": "A side door with no scale pays for olives that do not exist",
-            "chips": ["`JavaEvents.collected(id, grams)`", "The facade calls the constructor", "A fast door with no check"],
+            "chips": ["`Events.collected(id, grams)`", "The facade calls the constructor", "A fast door with no check"],
             "callout": ["next", "Rule", "Give Java plain values, and call the constructor."],
             "show": ["mir", "press", "wes", "scale", "desk"],
             "beats": [

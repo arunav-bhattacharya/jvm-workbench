@@ -299,12 +299,14 @@ FIRST = pair("""try (var scope = StructuredTaskScope.open(Joiner.<Price>anySucce
 
 S4 = f"""Pass a joiner to `open` to change the policy of the scope. A joiner is an object that decides when `join()` returns, and what `join()` returns or throws.
 
-JDK 25 has four joiners:
+JDK 25 has five ready joiners. Four of them are these:
 
 - `awaitAllSuccessfulOrThrow()` is the default: fail fast, and `join()` returns `null`.
 - `allSuccessfulOrThrow()`: fail fast, and `join()` returns the subtasks as a stream.
 - `anySuccessfulResultOrThrow()`: the first success is the result, and the scope cancels the other subtasks.
 - `awaitAll()`: wait for all subtasks and never throw. You read the `state()` of each subtask.
+
+The fifth, `allUntil(predicate)`, cancels the scope when the predicate is true for a subtask, and `join()` returns the subtasks as a stream.
 
 A second argument of `open` sets a timeout. Here a shop asks two delivery companies for a price. It takes the first answer, and it waits 300 ms at most:
 

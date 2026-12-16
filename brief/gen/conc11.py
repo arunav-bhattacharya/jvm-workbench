@@ -378,7 +378,7 @@ String handle(String user) {
 
 fun handle(user: String?): String {
     if (user != null) USER.set(user)
-    return "request($user) ran as ${{USER.get()}}"
+    return "request($user) ran as ${USER.get()}"
 }''')}
 
 `ThreadLocalBleed` runs six requests on a pool of one thread. On the test Mac, three runs printed the same first lines:
@@ -470,7 +470,7 @@ void handle(String user) {
 }''', '''val USER: ScopedValue<String> = ScopedValue.newInstance()            // JDK 25
 
 fun handle(user: String) {
-    ScopedValue.where(USER, user).run {{ process() }}       // the value is there only in this call
+    ScopedValue.where(USER, user).run { process() }       // the value is there only in this call
 }''')}
 
 The class `ScopedValue` is in the API from JDK 25 on. The labs compile for JDK 21, so the labs use `ThreadLocal`.
