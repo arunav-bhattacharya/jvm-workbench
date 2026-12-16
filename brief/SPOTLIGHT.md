@@ -30,5 +30,7 @@ The model is `videos/spot/conc03-race.html`.
 5. Run `videos/spot/render.sh <slug>`. It stops if the frame check prints a problem.
 6. Look at `videos/spot/stills/<slug>/sheet.png` (each sentence) and `frames.png` (the MP4).
 7. Add the entry to `content/videos/_spotlight.json`. The coordinator builds and deploys.
+   When the Manim video of that section has a wrong spoken line, add `"replaces": true`: the page then shows
+   only the Spotlight version.
 
 No scene says a week, a day, a lesson number or "the last lesson".
