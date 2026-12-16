@@ -571,4 +571,7 @@ L = {
   {"title": "JEP 515: Ahead-of-Time Method Profiling", "url": J515}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/perf01_stage.py)
+from perf01_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.9)
