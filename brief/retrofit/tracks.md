@@ -767,3 +767,150 @@ Each entry gives the old text, the new text and the lesson that has the fact.
 - Old: 470 MB over an hour, and a full GC goes
   New: 470 MB over an hour. Some hours later, a full GC goes
   Lesson: mem-06: the two numbers must fit together
+
+## cap2
+
+- Old: the in-tray, and the full out-tray with two painted marks
+  New: and the customer who does not pick up the replies
+  Lesson: cap2-01, io-03, io-04: the in-tray and the painted marks are gone
+- Old: the bakery's slip "send me 10 more" from the Reactive track, the shelf in the hatch from Kotlin Flow in depth,
+  New: the bakery's note "two loaves, then wait for my next note" from the Reactive track, the full belt from Kotlin Flow in depth,
+  Lesson: rx-01, flow-04: the slip and the shelf are gone
+- Old: | the clerk's in-tray | the same lesson |
+  New: | the clerk who gives each question a number, and calls it when the price comes in | the same lesson |
+  Lesson: cap2-01
+- Old: | the full out-tray with two painted marks |
+  New: | the tray of a customer who collects the replies slowly |
+  Lesson: io-04
+- Old: | the packer's slip, "send me 10 more" |
+  New: | the note on the bakery's door: "two loaves, then wait for my next note" |
+  Lesson: rx-01
+- Old: | the broken oven, baked again |
+  New: | the clerk who asks again, if the question costs nothing |
+  Lesson: cap2-03: no oven
+- Old: | the shelf in the hatch: wait, or bin a dumpling |
+  New: | the full belt: wait, or lose a dumpling |
+  Lesson: flow-04: the belt
+- Old: | a ticket stub matched to its coat |
+  New: | the clerk gives each question a number |
+  Lesson: cap2-01
+- Old: | the note goes into the clerk's in-tray |
+  New: | the same clerk writes each answer |
+  Lesson: cap2-01
+- Old: | the slip "send me 10 more", and the out-tray's two painted marks |
+  New: | a customer who does not pick up the answers gets no new question |
+  Lesson: cap2-01
+- Old: | the oven baked again, but not by every packer in the same second |
+  New: | ask one more time only if the question costs nothing |
+  Lesson: cap2-03
+- Old: after about p95, with its own permit
+  New: after the usual time of a call, with its own permit
+  Lesson: cap2-03: no p95
+- Old: | text a second branch of the same shop |
+  New: | call the second phone line of the courier |
+  Lesson: cap2-03
+- Old: | the full shelf: a loud bin, not a waiting cook |
+  New: | the sign at the door says "full" |
+  Lesson: cap2-03
+- Old: `join()`: 1,163 ms, one price at a time; future handed back: 146 ms, ten at once (one run on a busy machine)
+  New: `join()`: 1,112 ms, one price at a time; future handed back: 112 ms, ten at once (on the test Mac)
+  Lesson: cap2-01: new runs
+- Old: no policy: about 2 MB of replies queued (it varies); auto-read rule: 716,915 bytes; plus `FlowControlHandler`: 67,584
+  New: no policy: 2,512,460 bytes of replies queued; auto-read rule: 659,638 bytes; plus `FlowControlHandler`: 67,584 (on the test Mac)
+  Lesson: cap2-01: new runs
+- Old: the service lives on Netty, Vert.x or Quarkus; connections in the hundreds of thousands; you need auto-read, decoders and flow control;
+  New: the service already uses Netty; you need control of the protocol: auto-read, decoders and flow control;
+  Lesson: cap2-03: Vert.x, Quarkus and the number have no support
+- Old: the packer's slip at the network's level: read
+  New: the customer's note at the network's level: read
+  Lesson: rx-01
+- Old: Hedging after about p95 costs about 5% more calls, not double.
+  New: A hedge after 80 ms cost 5% more calls in the demo, not double.
+  Lesson: cap2-03: 210 calls in place of 200
+- Old: When it already runs on Netty or Vert.x, connections number in the hundreds of thousands, or the courier clients are non-blocking and a cancel must reach them
+  New: When it already runs on Netty, you need control of the protocol, or the courier clients are non-blocking and a cancel must reach them
+  Lesson: cap2-03
+- Old: The event loop pays off for huge numbers of connections, control over the protocol and non-blocking clients.
+  New: The event loop pays off for a service on Netty, control over the protocol and non-blocking clients.
+  Lesson: cap2-03
+
+## cap3
+
+- Old: | order slips on a spike, and a note that something happened |
+  New: | a bell on the counter: something happened, and each listener hears it |
+  Lesson: pat-08: the spike is gone
+- Old: | a printed recipe book: new editions, never crossings-out |
+  New: | a printed page with the menu: a change is a new page |
+  Lesson: fp-08
+- Old: | a note saying what went wrong, not a thrown pan |
+  New: | a note saying what went wrong, not a thrown bowl |
+  Lesson: fp-07
+- Old: | the board of delivery bells by the back door |
+  New: | the board of bells, each with a label |
+  Lesson: cap3-02
+- Old: | the "ring me when the bread arrives" sheet |
+  New: | the list of names at a bell: if one person falls, the clerk goes to the next name |
+  Lesson: cap3-02: the sheet is gone
+- Old: is set aside with its reason, and never retried.
+  New: is set aside with its reason, and not sent again before the bug is repaired.
+  Lesson: cap3-03: a tool sends refused scans again after the repair
+- Old: The sign-up sheet's rules hold: return a handle
+  New: Three rules hold for handlers: return a handle
+  Lesson: cap3-02: the sheet is gone
+
+## cap4
+
+- Old: the costume department, the printing press)
+  New: the costume department)
+  Lesson: cls-06: no printing press
+- Old: the warehouse of *Memory and garbage collection* (the box that never leaves the desk, the cleaning crew's notes)
+  New: the warehouse of *Memory and garbage collection* (the notes that the cleaning crew follows)
+  Lesson: mem-02: the box on the desk is gone
+- Old: Lesson 3's demos start child JVMs and take ten to twenty seconds; its AOT cache commands need JDK 25.0.4 or later and say so.
+  New: Lesson 3's benchmark and its start-up demo start child JVMs, and each takes about 20 seconds; use JDK 25.0.4 or later for the AOT cache.
+  Lesson: cap4-03
+- Old: the fair taste test in a warmed-up kitchen; the box that never leaves the desk
+  New: the fair taste test in a warmed-up kitchen
+  Lesson: mem-02
+- Old: the running order written the afternoon before; one dress rehearsal per holder
+  New: the sheet that the manager writes in the afternoon; one dress rehearsal per holder
+  Lesson: cap4-03
+- Old: yesterday's shelves in the back room, with notes; a pop-up stall that sells only what the factory packed
+  New: yesterday's shelves in the back room, with notes; a shop in a van that sells only what the factory packed
+  Lesson: boot-03
+- Old: This app's numbers (JDK 21, busy machine)
+  New: This app's numbers (JDK 25, test Mac)
+  Lesson: cap4-03: new runs with JDK 25
+- Old: Byte Buddy 64 to 160, JDK proxy 208
+  New: Byte Buddy 160, JDK proxy 208
+  Lesson: cap4-03: new runs with JDK 25
+- Old: reflective 2,207, generated 991
+  New: reflective 2,264, generated 1,021
+  Lesson: cap4-03: new runs with JDK 25
+- Old: 30 proxies, 3 Byte Buddy classes, 123 hidden
+  New: 30 proxies, 3 Byte Buddy classes, 92 hidden
+  Lesson: cap4-03: new runs with JDK 25
+- Old: 13 `SingletonCell`, 1 `ByteArrayClassLoader`, 119 proxy objects
+  New: 13 `SingletonCell`, 1 `ByteArrayClassLoader`, 116 proxy objects
+  Lesson: cap4-03: new runs with JDK 25
+- Old: | `jcmd <pid> GC.heap_dump file.hprof`, MAT path to GC roots | cell, map, container, `main`'s local |
+  New: | `jcmd <pid> GC.heap_dump file.hprof`; or release the container and count again | container, cell, object, its class and its loader: all gone after the release |
+  Lesson: cap4-03: the MAT path was removed
+- Old: factory per prototype, identity checks in `get`, interceptors
+  New: factory per prototype, interceptors
+  Lesson: cap4-03: no identity checks
+- Old: until restart if a constructor throws, and constructors with checked exceptions need wrapping.
+  New: until restart if a constructor throws.
+  Lesson: cap4-03: checked exceptions have no support
+- Old: loaded 2,207 classes against 991 for generated wiring
+  New: loaded 2,264 classes against 1,021 for generated wiring (JDK 25, test Mac)
+  Lesson: cap4-03: new runs with JDK 25
+- Old: On a shared machine, the time error was larger than most scores and the JDK proxy's time ranged from about 110 ns to over 3,000 across runs, while its bytes per call stayed at 208 to 213.
+  New: On the test Mac, the JDK proxy's time ranged from 42 to 588 ns in nine runs, while its bytes per call were 208 in each run.
+  Lesson: cap4-03: new runs with JDK 25
+- Old: With a dynamic AppCDS archive on JDK 21, the reflective
+  New: With an AppCDS archive on JDK 25, the reflective
+  Lesson: cap4-03: new runs with JDK 25
+- Old: At dump time JDK 21 skips each proxy class with `Unsupported location`
+  New: In the training run, the JVM skips each proxy class with `Unsupported location`
+  Lesson: cap4-03
