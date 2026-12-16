@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>co10-mutex: a view with one thread is not a lock for code that pauses</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A view with one thread is not a lock for code that pauses." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A view with one thread is not a lock.">
+<text class="big" x="640" y="316">A view with one thread</text>
+<text class="big" x="640" y="396">is not a lock.</text>
+</svg>
+</section>
+
+<section data-say="One hundred coroutines on Default count a million peas into one pot. A plain variable kept only two hundred fifteen thousand to three hundred seventy-eight thousand of them. Volatile did not help: one hundred fifty-one thousand to three hundred twenty-three thousand. An atomic long counted each pea, in each run.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="100 coroutines count 1,000,000 peas. Plain var 215,532 to 378,793; @Volatile var 150,972 to 323,180; AtomicLong 1,000,000.">
+  <text class="title" x="640" y="130">A plain variable lost over 600,000 peas</text>
+<g class="part" data-now="1 2">
+  <text class="name" x="240" y="225">Plain var</text>
+  <text class="value end" x="1040" y="225">215,532–378,793</text>
+  <rect class="shape m-stone" x="240" y="243" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="243" width="303.03" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="340">@Volatile var</text>
+  <text class="value end" x="1040" y="340">150,972–323,180</text>
+  <rect class="shape m-stone" x="240" y="358" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="358" width="258.54" height="40" rx="8"/>
+</g>
+<g class="part" data-now="4">
+  <text class="name" x="240" y="455">AtomicLong</text>
+  <text class="value end" x="1040" y="455">1,000,000</text>
+  <rect class="shape m-stone" x="240" y="473" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="473" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="The atomic long took thirty-six to fifty-one milliseconds for the million peas. A mutex with lock took two hundred fifteen to two hundred sixty. The view with one thread took four hundred forty-five to five hundred eighty.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Time to count 1,000,000 peas correctly: AtomicLong 36 to 51 ms, Mutex.withLock 215 to 260 ms, view of one thread 445 to 580 ms.">
+  <text class="title" x="640" y="130">The atomic was the fastest correct tool</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="225">AtomicLong</text>
+  <text class="value end" x="1040" y="225">36–51 ms</text>
+  <rect class="shape m-stone" x="240" y="243" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="243" width="70.34" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="340">Mutex.withLock</text>
+  <text class="value end" x="1040" y="340">215–260 ms</text>
+  <rect class="shape m-stone" x="240" y="358" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="358" width="358.62" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="455">View of one thread</text>
+  <text class="value end" x="1040" y="455">445–580 ms</text>
+  <rect class="shape m-stone" x="240" y="473" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="473" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Three helpers each read the list, pause for twenty milliseconds, and write. On the view, a pause frees the thread, so all three read before the first one wrote. With a mutex, each helper reads and writes before the next one starts.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="limitedParallelism(1): helpers 0, 1, 2 read, then 0, 1, 2 write. Mutex: each helper reads and writes before the next.">
+  <text class="title" x="640" y="130">On the view, all three read before one writes</text>
+<g class="part" data-now="1 2">
+  <rect class="shape m-peach" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">View of one thread</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">read 0, read 1, read 2</text>
+  <text class="value mid" x="360.0" y="378">write 0, write 1, write 2</text>
+  <text class="value mid" x="360.0" y="420">two additions lost</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Mutex</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">read 0, write 0</text>
+  <text class="value mid" x="920.0" y="378">read 1, write 1</text>
+  <text class="value mid" x="920.0" y="420">read 2, write 2</text>
+</g>
+</svg>
+</section>
+
+<section data-say="One hundred scoops of one hundred grams should give ten thousand grams. On the view, the list kept one hundred grams: ninety-nine additions were lost. The mutex kept all ten thousand, because it keeps the lock while its holder pauses.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="100 scoops of 100 g with a lookup in the middle: expected 10,000 g; the view kept 100 g; the Mutex kept 10,000 g.">
+  <text class="title" x="640" y="130">The view kept 100 g of 10,000</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="225">Expected</text>
+  <text class="value end" x="1040" y="225">10,000 g</text>
+  <rect class="shape m-stone" x="240" y="243" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240" y="243" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="340">View: lookup in the middle</text>
+  <text class="value end" x="1040" y="340">100 g</text>
+  <rect class="shape m-stone" x="240" y="358" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="358" width="8.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="455">Mutex: lookup in the middle</text>
+  <text class="value end" x="1040" y="455">10,000 g</text>
+  <rect class="shape m-stone" x="240" y="473" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="473" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Run test plays a dinner of three thousand five hundred milliseconds on a virtual clock. Round one took ninety-six to one hundred twenty-nine real milliseconds, with the start of the test library. Round two took zero milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="runTest: a dinner of 3,500 virtual ms. Round 1 took 96 to 129 ms of real time, round 2 took 0 ms.">
+  <text class="title" x="640" y="130">runTest skips each delay</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="225">Virtual dinner</text>
+  <text class="value end" x="1040" y="225">3,500 virtual ms</text>
+  <rect class="shape m-stone" x="240" y="243" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-butter" x="240" y="243" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="340">Round 1, real time</text>
+  <text class="value end" x="1040" y="340">96–129 ms</text>
+  <rect class="shape m-stone" x="240" y="358" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="358" width="29.49" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="455">Round 2, real time</text>
+  <text class="value end" x="1040" y="455">0 ms</text>
+  <rect class="shape m-stone" x="240" y="473" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="473" width="6.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Guard shared state with an atomic or a mutex, not with a view of one thread." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Use an atomic or a Mutex, not a one-thread view.">
+<text class="big" x="640" y="316">Use an atomic or a Mutex,</text>
+<text class="big" x="640" y="396">not a one-thread view.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

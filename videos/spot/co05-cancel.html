@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>co05-cancel: a cancel only sets a mark, and the coroutine must read it</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A cancel only sets a mark, and the coroutine must read it." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A cancel only sets a mark.">
+<text class="big" x="640" y="316">A cancel</text>
+<text class="big" x="640" y="396">only sets a mark.</text>
+</svg>
+</section>
+
+<section data-say="After one hundred milliseconds, the main code cancels the cook. The job is now cancelled, but it is not completed. The delay of the cook reads the mark and throws, and the finally block runs.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The main code calls cancel(); the job has isCancelled true and isCompleted false; the delay of the cook reads the mark, throws, and the finally block runs.">
+  <text class="title" x="640" y="130">cancel() sets a mark, and delay reads it</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="140" y="270" width="260" height="190" rx="12"/>
+  <text class="name mid" x="270.0" y="330">Main code</text>
+  <rect class="hl" x="242.0" y="342" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="386">calls cancel()</text>
+  <text class="value mid" x="270.0" y="428">after 100 ms</text>
+</g>
+<g class="part">
+  <line class="line" x1="414" y1="365" x2="482" y2="365"/>
+  <polygon class="head" points="496,365 478,356 478,374"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-lilac" x="510" y="270" width="260" height="190" rx="12"/>
+  <text class="name mid" x="640.0" y="330">Job</text>
+  <rect class="hl" x="612.0" y="342" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="386">isCancelled = true</text>
+  <text class="value mid" x="640.0" y="428">isCompleted = false</text>
+</g>
+<g class="part">
+  <line class="line" x1="784" y1="365" x2="852" y2="365"/>
+  <polygon class="head" points="866,365 848,356 848,374"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="880" y="270" width="260" height="190" rx="12"/>
+  <text class="name mid" x="1010.0" y="330">Cook in delay</text>
+  <rect class="hl" x="982.0" y="342" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="386">reads the mark</text>
+  <text class="value mid" x="1010.0" y="428">finally runs</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A coroutine that waits in delay stopped one to two milliseconds after the cancel. A loop over sixty million lentils with no check ran nine hundred eleven to one thousand five milliseconds more. With one check for each ten million lentils, it stopped after sixty-seven to ninety-seven. With one check for each thousand lentils, it stopped in zero milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Time from cancel() to the stop: delay 1 to 2 ms; loop with no check 911 to 1,005 ms; a check each 10,000,000 lentils 67 to 97 ms; a check each 1,000 lentils 0 ms.">
+  <text class="title" x="640" y="130">A loop with no check ran to its end</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="200">Waits in delay</text>
+  <text class="value end" x="1040" y="200">1–2 ms</text>
+  <rect class="shape m-stone" x="240" y="218" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="218" width="6.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="290">Loop with no check</text>
+  <text class="value end" x="1040" y="290">911–1,005 ms</text>
+  <rect class="shape m-stone" x="240" y="308" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="308" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="380">Check each 10,000,000</text>
+  <text class="value end" x="1040" y="380">67–97 ms</text>
+  <rect class="shape m-stone" x="240" y="398" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="398" width="77.21" height="40" rx="8"/>
+</g>
+<g class="part" data-now="4">
+  <text class="name" x="240" y="470">Check each 1,000</text>
+  <text class="value end" x="1040" y="470">0 ms</text>
+  <rect class="shape m-stone" x="240" y="488" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="488" width="6.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Ensure active throws a cancellation exception if the job has the mark. Is active is a Boolean, for a loop that ends with no exception. Yield is a suspension point, and it also lets a different coroutine use the thread.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Three checks: ensureActive() throws if cancelled; isActive is a Boolean for while; yield() is a suspension point.">
+  <text class="title" x="640" y="130">Three checks read the mark</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="140" y="290" width="300" height="150" rx="12"/>
+  <text class="name mid" x="290.0" y="350">ensureActive()</text>
+  <rect class="hl" x="262.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="290.0" y="406">throws if cancelled</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="490" y="290" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="350">isActive</text>
+  <rect class="hl" x="612.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="406">a Boolean for while</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="840" y="290" width="300" height="150" rx="12"/>
+  <text class="name mid" x="990.0" y="350">yield()</text>
+  <rect class="hl" x="962.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="990.0" y="406">a suspension point</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A coroutine cancel is a mark on the job, and delay reads it. In Java, cancel true sets the interrupt flag of a thread, and sleep reads it. With no check, the Java loop ran nine hundred eleven to one thousand seventy-four milliseconds more.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Coroutine cancel: a mark on the job, read by delay, no check 911 to 1,005 ms. Java cancel(true): the interrupt flag of the thread, read by Thread.sleep, no check 911 to 1,074 ms.">
+  <text class="title" x="640" y="130">A cancel marks the job, an interrupt the thread</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Coroutine cancel</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">a mark on the job</text>
+  <text class="value mid" x="360.0" y="378">read by delay</text>
+  <text class="value mid" x="360.0" y="420">no check: 911–1,005 ms</text>
+</g>
+<g class="part" data-now="2 3">
+  <rect class="shape m-stone" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Java cancel(true)</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">a flag on the thread</text>
+  <text class="value mid" x="920.0" y="378">read by Thread.sleep</text>
+  <text class="value mid" x="920.0" y="420">no check: 911–1,074 ms</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Put a check in each long loop, so a cancel can stop it." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Put a check in each long loop.">
+<text class="big" x="640" y="316">Put a check</text>
+<text class="big" x="640" y="396">in each long loop.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

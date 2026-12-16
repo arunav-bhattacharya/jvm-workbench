@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>co08-state-shared: a StateFlow keeps one value, and update changes it in one step</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A state flow keeps one value, and update changes it in one step." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A StateFlow keeps one value, and update changes it in one step.">
+<text class="big" x="640" y="316">A StateFlow keeps one value.</text>
+<text class="big" x="640" y="396">update changes it in one step.</text>
+</svg>
+</section>
+
+<section data-say="The hall starts to collect when the board says pea, so it gets pea first. The kitchen starts later, at onion, and it gets onion first. No collector gets tomato or leek, because a state flow keeps no history.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The board had tomato, leek, pea and onion. The hall started at pea and got pea first; the kitchen started at onion and got onion.">
+  <text class="title" x="640" y="130">A new collector gets the value of now first</text>
+<g class="part" data-now="3" data-pair>
+  <rect class="shape m-lilac" x="100" y="330" width="240" height="150" rx="12"/>
+  <text class="name mid" x="220.0" y="390">tomato</text>
+  <rect class="hl" x="192.0" y="402" width="56" height="6" rx="3"/>
+  <text class="value mid" x="220.0" y="446">no collector</text>
+</g>
+<g class="part" data-now="3" data-pair>
+  <rect class="shape m-lilac" x="380" y="330" width="240" height="150" rx="12"/>
+  <text class="name mid" x="500.0" y="390">leek</text>
+  <rect class="hl" x="472.0" y="402" width="56" height="6" rx="3"/>
+  <text class="value mid" x="500.0" y="446">no collector</text>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="660" y="330" width="240" height="150" rx="12"/>
+  <text class="name mid" x="780.0" y="390">pea</text>
+  <rect class="hl" x="752.0" y="402" width="56" height="6" rx="3"/>
+  <text class="value mid" x="780.0" y="446">the hall starts</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-lilac" x="940" y="330" width="240" height="150" rx="12"/>
+  <text class="name mid" x="1060.0" y="390">onion</text>
+  <rect class="hl" x="1032.0" y="402" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1060.0" y="446">the kitchen starts</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Two screens subscribe at two hundred forty-nine milliseconds and leave at five hundred one. With while subscribed of three hundred, the reading started four milliseconds after the screens came. It stopped three hundred two to three hundred eleven milliseconds after they left. With eagerly, the reading started at fourteen to twenty milliseconds, before any screen. Eagerly and lazily read on until the owner scope ends.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One run on a scale of 0 to 1,000 ms: two screens 249 to 501 ms; WhileSubscribed(300) read from 253 to 804 ms; Eagerly from 14 ms and Lazily from 252 ms to the end of the scope.">
+  <text class="title" x="640" y="130">WhileSubscribed(300) stops 300 ms after the exit</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="200">Two screens</text>
+  <text class="value end" x="1040" y="200">249 to 501 ms</text>
+  <rect class="shape m-stone" x="240" y="218" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="437.23" y="218" width="199.60" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2 3">
+  <text class="name" x="240" y="290">WhileSubscribed(300)</text>
+  <text class="value end" x="1040" y="290">253 to 804 ms</text>
+  <rect class="shape m-stone" x="240" y="308" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="440.40" y="308" width="436.44" height="40" rx="8"/>
+</g>
+<g class="part" data-now="4 5" data-pair>
+  <text class="name" x="240" y="380">Eagerly</text>
+  <text class="value end" x="1040" y="380">from 14–20 ms to the end</text>
+  <rect class="shape m-stone" x="240" y="398" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="251.09" y="398" width="788.91" height="40" rx="8"/>
+</g>
+<g class="part" data-now="5" data-pair>
+  <text class="name" x="240" y="470">Lazily</text>
+  <text class="value end" x="1040" y="470">from the screens to the end</text>
+  <rect class="shape m-stone" x="240" y="488" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="439.60" y="488" width="600.40" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Eight helpers each add one plate a hundred thousand times, so the count must be eight hundred thousand. With value equals value plus one, three runs counted only one hundred eight thousand to one hundred eighty-nine thousand. Update counted all eight hundred thousand in each run.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="8 helpers x 100,000 plates. Expected 800,000; value = value + 1 counted 108,404 to 189,265; update counted 800,000.">
+  <text class="title" x="640" y="130">value + 1 counted at most 189,265 of 800,000</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="225">Expected</text>
+  <text class="value end" x="1040" y="225">800,000</text>
+  <rect class="shape m-stone" x="240" y="243" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240" y="243" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="340">value = value + 1</text>
+  <text class="value end" x="1040" y="340">108,404–189,265</text>
+  <rect class="shape m-stone" x="240" y="358" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="358" width="189.26" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="455">update { it + 1 }</text>
+  <text class="value end" x="1040" y="455">800,000</text>
+  <rect class="shape m-stone" x="240" y="473" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="473" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="A check and then a write let two helpers serve the same dish. In three runs, one hundred sixteen thousand to one hundred twenty thousand calls returned true for a hundred thousand dishes. Compare and set returned true exactly one hundred thousand times.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Check then write: 116,881 to 120,540 true for 100,000 dishes. compareAndSet: 100,000 true.">
+  <text class="title" x="640" y="130">compareAndSet serves each dish once</text>
+<g class="part" data-now="1 2">
+  <rect class="shape m-peach" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Check, then write</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">if (value == COOKING)</text>
+  <text class="value mid" x="360.0" y="378">116,881–120,540 true</text>
+  <text class="value mid" x="360.0" y="420">for 100,000 dishes</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">compareAndSet</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">(COOKING, SERVED)</text>
+  <text class="value mid" x="920.0" y="378">100,000 true</text>
+  <text class="value mid" x="920.0" y="420">for 100,000 dishes</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Read the value of now, and change it in one step, with update or compare and set." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Change a StateFlow in one step.">
+<text class="big" x="640" y="316">Change a StateFlow</text>
+<text class="big" x="640" y="396">in one step.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

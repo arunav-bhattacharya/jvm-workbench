@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>perf05-jfr: one log for all that the JVM does</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="A timer gives you one number, and a flight recording shows what else happened." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A timer gives one number. A recording shows the rest.">
+  <text class="big" x="640" y="316">A timer gives one number.</text>
+  <text class="big" x="640" y="396">A recording shows the rest.</text>
+</svg>
+</section>
+
+<!-- Scene 2. Form: compare. Reason: two ways to log the same slow call. -->
+<section data-say="Your own timer writes one number: the fetch took forty-six milliseconds. Flight Recorder writes events, each with a start time, and often a duration, a thread and a stack.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Your timer writes fetch took 46 ms: one number. JDK Flight Recorder writes events with a start time, and often a duration, a thread and a stack trace.">
+  <text class="title" x="640" y="130">One number, or a log of events</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-stone" x="150.0" y="250.0" width="420.0" height="220.0" rx="12"/>
+    <text class="name mid" x="360.0" y="323.0">Your timer</text>
+    <rect class="hl" x="332.0" y="335.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="360.0" y="373.0">fetch took 46 ms</text>
+    <text class="value mid" x="360.0" y="413.0">one number</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-lilac" x="710.0" y="250.0" width="420.0" height="220.0" rx="12"/>
+    <text class="name mid" x="920.0" y="323.0">Flight Recorder</text>
+    <rect class="hl" x="892.0" y="335.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="920.0" y="373.0">events with a start time</text>
+    <text class="value mid" x="920.0" y="413.0">duration, thread, stack</text>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 3. Form: anatomy. Reason: four kinds of event, two pairs about the centre line. -->
+<section data-say="The garbage collector writes an event for each pause. Each wait for a lock is an event too. Compiles and deoptimizations are events. Samples say which method runs, and which method makes new objects.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Events of the JVM: GC pauses, waits for a lock, compiles and deoptimizations, and samples of running and allocating methods.">
+  <text class="title" x="640" y="130">The JVM makes most of the events</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-butter" x="100.0" y="300.0" width="240.0" height="150.0" rx="12"/>
+    <text class="name mid" x="220.0" y="358.0">GC pauses</text>
+    <rect class="hl" x="192.0" y="370.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="220.0" y="408.0">free memory</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-butter" x="380.0" y="300.0" width="240.0" height="150.0" rx="12"/>
+    <text class="name mid" x="500.0" y="358.0">Lock waits</text>
+    <rect class="hl" x="472.0" y="370.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="500.0" y="408.0">one thread in</text>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-butter" x="660.0" y="300.0" width="240.0" height="150.0" rx="12"/>
+    <text class="name mid" x="780.0" y="358.0">Compiles</text>
+    <rect class="hl" x="752.0" y="370.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="780.0" y="408.0">and deopts</text>
+  </g>
+  <g class="part" data-now="4">
+    <rect class="shape m-butter" x="940.0" y="300.0" width="240.0" height="150.0" rx="12"/>
+    <text class="name mid" x="1060.0" y="358.0">Samples</text>
+    <rect class="hl" x="1032.0" y="370.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="1060.0" y="408.0">runs, allocates</text>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 3. Form: anatomy. Reason: the three things that the threads do; the store call on the centre line. -->
+<section data-say="Four threads count words for four seconds, with a recording. They call a document store that only sleeps. Sometimes they hold one shared lock.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="JfrDemo: four threads count words, call a store that only sleeps, and sometimes hold one shared lock, for 4 seconds.">
+  <text class="title" x="640" y="130">JfrDemo runs the report service for 4 s</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-sky" x="140.0" y="290.0" width="300.0" height="160.0" rx="12"/>
+    <text class="name mid" x="290.0" y="353.0">Count words</text>
+    <rect class="hl" x="262.0" y="365.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="290.0" y="403.0">4 threads</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-peach" x="490.0" y="290.0" width="300.0" height="160.0" rx="12"/>
+    <text class="name mid" x="640.0" y="353.0">Call the store</text>
+    <rect class="hl" x="612.0" y="365.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="640.0" y="403.0">the store sleeps</text>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-butter" x="840.0" y="290.0" width="300.0" height="160.0" rx="12"/>
+    <text class="name mid" x="990.0" y="353.0">One shared lock</text>
+    <rect class="hl" x="962.0" y="365.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="990.0" y="403.0">held sometimes</text>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 4. Form: bars. Reason: four counts on one scale, in the order of jfr summary. -->
+<section data-say="The garbage collector phases come first, with one thousand six hundred events. Our own store call event comes next, with one thousand forty-nine. Allocation samples follow, with seven hundred eighty-five. Thread sleeps follow, with six hundred eighteen.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="jfr summary of one JfrDemo recording: jdk.GCPhaseParallel 1,600, workbench.StoreCall 1,049, jdk.ObjectAllocationSample 785, jdk.ThreadSleep 618.">
+  <text class="title" x="640" y="130">GC phases come first in jfr summary</text>
+  <g class="part" data-now="1">
+    <text class="name" x="240" y="201.0">jdk.GCPhaseParallel</text>
+    <text class="value end" x="1040" y="201.0">1,600</text>
+    <rect class="shape m-stone" x="240" y="219.0" width="800" height="36" rx="8"/>
+    <rect class="shape hl m-lilac" x="240" y="219.0" width="800.00" height="36" rx="8"/>
+  </g>
+  <g class="part" data-now="2">
+    <text class="name" x="240" y="296.0">workbench.StoreCall</text>
+    <text class="value end" x="1040" y="296.0">1,049</text>
+    <rect class="shape m-stone" x="240" y="314.0" width="800" height="36" rx="8"/>
+    <rect class="shape hl m-lilac" x="240" y="314.0" width="524.50" height="36" rx="8"/>
+  </g>
+  <g class="part" data-now="3">
+    <text class="name" x="240" y="391.0">jdk.ObjectAllocationSample</text>
+    <text class="value end" x="1040" y="391.0">785</text>
+    <rect class="shape m-stone" x="240" y="409.0" width="800" height="36" rx="8"/>
+    <rect class="shape hl m-lilac" x="240" y="409.0" width="392.50" height="36" rx="8"/>
+  </g>
+  <g class="part" data-now="4">
+    <text class="name" x="240" y="486.0">jdk.ThreadSleep</text>
+    <text class="value end" x="1040" y="486.0">618</text>
+    <rect class="shape m-stone" x="240" y="504.0" width="800" height="36" rx="8"/>
+    <rect class="shape hl m-lilac" x="240" y="504.0" width="309.00" height="36" rx="8"/>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 5. Form: bars. Reason: two counts on one scale; the small one is the point. -->
+<section data-say="Execution samples were only eighty-two to one hundred two, in three runs. The threads sleep most of the time, and Flight Recorder samples only the threads that run.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="jdk.ExecutionSample: 82 to 102 in three runs, against 618 jdk.ThreadSleep events in one run.">
+  <text class="title" x="640" y="130">Only 82 to 102 samples of running code</text>
+  <g class="part" data-now="2">
+    <text class="name" x="240" y="300.0">jdk.ThreadSleep</text>
+    <text class="value end" x="1040" y="300.0">618</text>
+    <rect class="shape m-stone" x="240" y="318.0" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-lilac" x="240" y="318.0" width="800.00" height="40" rx="8"/>
+  </g>
+  <g class="part" data-now="1">
+    <text class="name" x="240" y="420.0">jdk.ExecutionSample</text>
+    <text class="value end" x="1040" y="420.0">82–102</text>
+    <rect class="shape m-stone" x="240" y="438.0" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-sky" x="240" y="438.0" width="132.04" height="40" rx="8"/>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 6. Closing. -->
+<section data-say="Use a log of the whole Java runtime in place of one timer." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Use a log of the whole JVM in place of one timer.">
+  <text class="big" x="640" y="316">Use a log of the whole JVM</text>
+  <text class="big" x="640" y="396">in place of one timer.</text>
+</svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

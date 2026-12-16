@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>rx01-contract: a publisher sends only what request(n) permits</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="A publisher sends an item only after the subscriber asks for it." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A publisher sends only what request(n) permits.">
+  <text class="big" x="640" y="316">A publisher sends only</text>
+  <text class="big" x="640" y="396">what request(n) permits.</text>
+</svg>
+</section>
+
+<!-- Scene 2. Form: bars. Reason: two counts of waiting loaves on one scale (100,000 loaves). -->
+<section data-say="With plain push, the oven finishes one hundred thousand loaves in about ten milliseconds. About ninety-nine thousand loaves then wait in memory for the slow packer. With demand, never more than two hundred fifty-seven loaves waited.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="DrowningDemo, three runs: plain push left 99,054 to 99,105 of 100,000 loaves waiting; with demand, never more than 257.">
+  <text class="title" x="640" y="130">Plain push left 99,000 loaves in memory</text>
+  <g class="part" data-now="1 2">
+    <text class="name" x="240" y="300.0">Plain push: waiting</text>
+    <text class="value end" x="1040" y="300.0">99,054–99,105</text>
+    <rect class="shape m-stone" x="240" y="318.0" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-peach" x="240" y="318.0" width="792.84" height="40" rx="8"/>
+  </g>
+  <g class="part" data-now="3">
+    <text class="name" x="240" y="420.0">With demand: waiting</text>
+    <text class="value end" x="1040" y="420.0">257 at most</text>
+    <rect class="shape m-stone" x="240" y="438.0" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-mint" x="240" y="438.0" width="8.00" height="40" rx="8"/>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 3. Form: anatomy. Reason: four parts of one contract, two pairs. -->
+<section data-say="The publisher is the oven, the source of the items. The subscriber is the packer, which gets the items. The subscription links the two, and carries request and cancel to the publisher. A processor is a subscriber and a publisher in one object.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Reactive Streams: Publisher (the oven), Subscriber (the packer), Subscription (request(n) and cancel()), Processor (both in one object).">
+  <text class="title" x="640" y="130">Four interfaces carry the contract</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-peach" x="150.0" y="200.0" width="420.0" height="120.0" rx="12"/>
+    <text class="name mid" x="360.0" y="243.0">Publisher</text>
+    <rect class="hl" x="332.0" y="255.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="360.0" y="293.0">the oven, the source</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-mint" x="710.0" y="200.0" width="420.0" height="120.0" rx="12"/>
+    <text class="name mid" x="920.0" y="243.0">Subscriber</text>
+    <rect class="hl" x="892.0" y="255.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="920.0" y="293.0">the packer</text>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-stone" x="150.0" y="360.0" width="420.0" height="120.0" rx="12"/>
+    <text class="name mid" x="360.0" y="403.0">Subscription</text>
+    <rect class="hl" x="332.0" y="415.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="360.0" y="453.0">request(n), cancel()</text>
+  </g>
+  <g class="part" data-now="4">
+    <rect class="shape m-stone" x="710.0" y="360.0" width="420.0" height="120.0" rx="12"/>
+    <text class="name mid" x="920.0" y="403.0">Processor</text>
+    <rect class="hl" x="892.0" y="415.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="920.0" y="453.0">subscriber and publisher</text>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 4. Form: sequence. Reason: messages between two parties in time order; each line has the same length and centre. -->
+<section data-say="The packer sends request two to the oven. The oven sends loaf one and loaf two. Loaf three is ready too, and it does not come.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="DemandDemo: the packer sends request(2); the oven sends onNext(loaf-1) and onNext(loaf-2); loaf-3 is ready and waits.">
+  <text class="title" x="640" y="130">Two requested, two sent, loaf-3 waits</text>
+  <g class="part" data-now="">
+    <rect class="shape m-mint" x="160.0" y="180.0" width="240.0" height="70.0" rx="12"/>
+    <text class="name mid" x="280.0" y="217.0">Packer</text>
+    <rect class="hl" x="252.0" y="229.0" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="">
+    <rect class="shape m-peach" x="880.0" y="180.0" width="240.0" height="70.0" rx="12"/>
+    <text class="name mid" x="1000.0" y="217.0">Oven</text>
+    <rect class="hl" x="972.0" y="229.0" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="1">
+    <line class="line" x1="420" y1="290" x2="842" y2="290"/>
+    <polygon class="head" points="860,290 842,281 842,299"/>
+    <text class="cap" x="640" y="274">request(2)</text>
+    <rect class="hl" x="612" y="304" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="2">
+    <line class="line reply" x1="860" y1="355" x2="438" y2="355"/>
+    <polygon class="head" points="420,355 438,346 438,364"/>
+    <text class="cap" x="640" y="339">onNext(loaf-1)</text>
+    <line class="line reply" x1="860" y1="415" x2="438" y2="415"/>
+    <polygon class="head" points="420,415 438,406 438,424"/>
+    <text class="cap" x="640" y="399">onNext(loaf-2)</text>
+    <rect class="hl" x="612" y="429" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-butter" x="490.0" y="468.0" width="300.0" height="60.0" rx="12"/>
+    <text class="name mid" x="640.0" y="500.0">loaf-3 waits</text>
+    <rect class="hl" x="612.0" y="512.0" width="56" height="6" rx="3"/>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 5. Form: sequence. Reason: the same two parties, the next messages. -->
+<section data-say="The packer sends request two again. The oven sends loaf three, and then on complete, because it has no more loaves. Rule one point one says that the on next signals never pass the total that was requested.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The second request(2) gets onNext(loaf-3) and onComplete. Rule 1.1: never more onNext signals than the subscriber requested.">
+  <text class="title" x="640" y="130">Only demand moves loaf-3</text>
+  <g class="part" data-now="">
+    <rect class="shape m-mint" x="160.0" y="180.0" width="240.0" height="70.0" rx="12"/>
+    <text class="name mid" x="280.0" y="217.0">Packer</text>
+    <rect class="hl" x="252.0" y="229.0" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="">
+    <rect class="shape m-peach" x="880.0" y="180.0" width="240.0" height="70.0" rx="12"/>
+    <text class="name mid" x="1000.0" y="217.0">Oven</text>
+    <rect class="hl" x="972.0" y="229.0" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="1">
+    <line class="line" x1="420" y1="290" x2="842" y2="290"/>
+    <polygon class="head" points="860,290 842,281 842,299"/>
+    <text class="cap" x="640" y="274">request(2)</text>
+    <rect class="hl" x="612" y="304" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="2">
+    <line class="line reply" x1="860" y1="355" x2="438" y2="355"/>
+    <polygon class="head" points="420,355 438,346 438,364"/>
+    <text class="cap" x="640" y="339">onNext(loaf-3)</text>
+    <line class="line reply" x1="860" y1="415" x2="438" y2="415"/>
+    <polygon class="head" points="420,415 438,406 438,424"/>
+    <text class="cap" x="640" y="399">onComplete</text>
+    <rect class="hl" x="612" y="429" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-stone" x="400.0" y="468.0" width="480.0" height="60.0" rx="12"/>
+    <text class="name mid" x="640.0" y="500.0" style="font-size:22px">Rule 1.1: onNext ≤ requested</text>
+    <rect class="hl" x="612.0" y="512.0" width="56" height="6" rx="3"/>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 6. Form: compare. Reason: one call, three answers; the silent stall on the centre line. -->
+<section data-say="The publisher of the Java library answers request zero with on error, as rule three point nine asks. Reactor also sends on error to a plain subscriber. A subscriber of Reactor&#x27;s own type gets no signal, and the stream stalls with no error.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="request(0): the JDK SubmissionPublisher sends onError; Reactor sends onError (§3.9 violated) to a plain Subscriber; a Reactor BaseSubscriber gets no signal and stalls.">
+  <text class="title" x="640" y="130">request(0): onError, or a silent stall</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-peach" x="105.0" y="270.0" width="330.0" height="210.0" rx="12"/>
+    <text class="name mid" x="270.0" y="338.0">JDK publisher</text>
+    <rect class="hl" x="242.0" y="350.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="270.0" y="388.0">SubmissionPublisher</text>
+    <text class="value mid" x="270.0" y="428.0">onError</text>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-peach" x="475.0" y="270.0" width="330.0" height="210.0" rx="12"/>
+    <text class="name mid" x="640.0" y="338.0">Reactor, own type</text>
+    <rect class="hl" x="612.0" y="350.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="640.0" y="388.0">BaseSubscriber</text>
+    <text class="value mid" x="640.0" y="428.0">no signal: stalls</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-peach" x="845.0" y="270.0" width="330.0" height="210.0" rx="12"/>
+    <text class="name mid" x="1010.0" y="338.0">Reactor, plain</text>
+    <rect class="hl" x="982.0" y="350.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="1010.0" y="388.0">plain Subscriber</text>
+    <text class="value mid" x="1010.0" y="428.0">onError §3.9</text>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 7. Closing. -->
+<section data-say="An item moves only when the subscriber has asked for it." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="An item moves only when the subscriber asked for it.">
+  <text class="big" x="640" y="316">An item moves only when</text>
+  <text class="big" x="640" y="396">the subscriber asked for it.</text>
+</svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>
