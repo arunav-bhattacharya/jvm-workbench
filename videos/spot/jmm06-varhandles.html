@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>jmm06-varhandles: a weaker mode is not a cheaper volatile</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A weaker mode is not a cheaper volatile." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A weaker mode is not a cheaper volatile.">
+<text class="big" x="640" y="316">A weaker mode is</text>
+<text class="big" x="640" y="396">not a cheaper volatile.</text>
+</svg>
+</section>
+
+<section data-say="Plain promises nothing about other threads. Opaque makes each access happen, in program order, for one variable. Release and acquire also deliver the writes before the release to the reader. Volatile adds one total order of all volatile accesses.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="A ladder of four modes, strongest at the top: volatile, release and acquire, opaque, plain.">
+  <text class="title" x="640" y="130">Each mode keeps the promises below it</text>
+<g class="part" data-now="4">
+  <rect class="shape m-sky" x="340" y="176" width="600" height="76" rx="12"/>
+  <text class="name mid" x="640" y="208">Volatile</text>
+  <rect class="hl" x="612" y="218" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="242">one total order for all threads</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="340" y="264" width="600" height="76" rx="12"/>
+  <text class="name mid" x="640" y="296">Release and acquire</text>
+  <rect class="hl" x="612" y="306" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="330">the writes before the release arrive</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="340" y="352" width="600" height="76" rx="12"/>
+  <text class="name mid" x="640" y="384">Opaque</text>
+  <rect class="hl" x="612" y="394" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="418">each access, in program order</text>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="340" y="440" width="600" height="76" rx="12"/>
+  <text class="name mid" x="640" y="472">Plain</text>
+  <rect class="hl" x="612" y="482" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="506">nothing about other threads</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Thread A writes x, and then reads y. Thread B writes y, and then reads x. In one total order, one read comes after both writes, so it gives one.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="ModesDemo: thread A writes x then reads y, thread B writes y then reads x. In one total order, one read gives 1.">
+  <text class="title" x="640" y="130">In one total order, one read gives 1</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="130" y="250" width="300" height="180" rx="12"/>
+  <text class="name mid" x="280.0" y="310">Thread A</text>
+  <rect class="hl" x="252.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="280.0" y="366">x = 1, then r1 = y</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-butter" x="490" y="250" width="300" height="180" rx="12"/>
+  <text class="name mid" x="640.0" y="310">One total order</text>
+  <rect class="hl" x="612.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="366">one read gives 1</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="850" y="250" width="300" height="180" rx="12"/>
+  <text class="name mid" x="1000.0" y="310">Thread B</text>
+  <rect class="hl" x="972.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1000.0" y="366">y = 1, then r2 = x</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Each run has two hundred sixty-two thousand trials. With plain, both threads read zero in eleven hundred to one hundred thirty-four thousand trials of a run. With opaque, the count was nine thousand to eighty-eight thousand.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Both read 0, in 9 runs of 262,144 trials on the test Mac: plain 1,122 to 134,390, opaque 9,092 to 88,026, release/acquire 1 to 168, volatile 0.">
+  <text class="title" x="640" y="130">Weak modes let both threads read 0</text>
+<g class="part" data-now="1 2">
+  <text class="name" x="240" y="190">Plain</text>
+  <text class="value end" x="1040" y="190">1,122–134,390</text>
+  <rect class="shape m-stone" x="240" y="208" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="208" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="280">Opaque</text>
+  <text class="value end" x="1040" y="280">9,092–88,026</text>
+  <rect class="shape m-stone" x="240" y="298" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="298" width="524.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="370">Release and acquire</text>
+  <text class="value end" x="1040" y="370">1–168</text>
+  <rect class="shape m-stone" x="240" y="388" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="388" width="6.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="460">Volatile</text>
+  <text class="value end" x="1040" y="460">0</text>
+  <rect class="shape m-stone" x="240" y="478" width="800" height="40" rx="8"/>
+  <rect class="hl" x="240" y="467" width="56" height="5" rx="2.5"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Release and acquire still let both threads read zero, in one to one hundred sixty-eight trials of a run. Volatile gave zero in each of the nine runs.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Release and acquire: both read 0 in 1 to 168 of 262,144 trials. Volatile: 0 in 9 runs.">
+  <text class="title" x="640" y="130">Only volatile never read two zeros</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">Release and acquire</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">setRelease, getAcquire</text>
+  <text class="value mid" x="360.0" y="378">1–168 of 262,144</text>
+  <text class="value mid" x="360.0" y="420">in each run</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">Volatile</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">setVolatile, getVolatile</text>
+  <text class="value mid" x="920.0" y="378">0 of 262,144</text>
+  <text class="value mid" x="920.0" y="420">in each of 9 runs</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A release write keeps the earlier writes before it. An acquire read keeps the later reads after it. Neither mode keeps a read after a write to a different variable.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Release keeps earlier writes before it; acquire keeps later reads after it; nothing keeps the read of y after the write of x.">
+  <text class="title" x="640" y="130">Nothing keeps the read after the write</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="130" y="250" width="300" height="180" rx="12"/>
+  <text class="name mid" x="280.0" y="310">Release write</text>
+  <rect class="hl" x="252.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="280.0" y="366">earlier writes stay before</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-peach" x="490" y="250" width="300" height="180" rx="12"/>
+  <text class="name mid" x="640.0" y="310">Write x, read y</text>
+  <rect class="hl" x="612.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="366">the two can swap</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="850" y="250" width="300" height="180" rx="12"/>
+  <text class="name mid" x="1000.0" y="310">Acquire read</text>
+  <rect class="hl" x="972.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1000.0" y="366">later reads stay after</text>
+</g>
+</svg>
+</section>
+
+<section data-say="On the test Mac, one hundred million release writes took sixty to sixty-five milliseconds. The same volatile writes took thirty to thirty-three milliseconds, so the weaker mode was slower.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="100 million writes on the test Mac: setRelease 60 to 65 ms, setVolatile 30 to 33 ms, setOpaque 20 to 45 ms. Bars from run 4: 61, 30, 38.">
+  <text class="title" x="640" y="130">100 million writes: release was slower</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="232">setRelease</text>
+  <text class="value end" x="1040" y="232">60–65 ms</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240" y="250" width="750.77" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="352">setVolatile</text>
+  <text class="value end" x="1040" y="352">30–33 ms</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240" y="370" width="369.23" height="40" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="472">setOpaque</text>
+  <text class="value end" x="1040" y="472">20–45 ms</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240" y="490" width="467.69" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Choose a mode for its promise, and measure its price." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Choose a mode for its promise, and measure its price.">
+<text class="big" x="640" y="316">Choose a mode for its promise,</text>
+<text class="big" x="640" y="396">and measure its price.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mem06-gclog: the last number of a collection line is the time that your users wait</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="The last number of a collection line is the time that your users wait." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="The last number is the time users wait.">
+<text class="big" x="640" y="316">The last number</text>
+<text class="big" x="640" y="396">is the time users wait.</text>
+</svg>
+</section>
+
+<section data-say="Zero point zero five three seconds is the time since the start of the program. The label G C zero is the number of the collection. Pause Young says that all threads stopped, and G one cleaned only the young regions. Forty-eight megabytes were in use before, four after, and two hundred fifty-six were committed. One point zero five eight milliseconds is the stop that your users feel.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="[0.053s][info][gc] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 48M-&gt;4M(256M) 1.058ms, read from left to right.">
+  <text class="title" x="640" y="130">Read one line from left to right</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="87.0" y="290" width="210" height="175" rx="12"/>
+  <text class="name mid" x="192.0" y="350">0.053s</text>
+  <rect class="hl" x="164.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="192.0" y="406">time since start</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="311.0" y="290" width="210" height="175" rx="12"/>
+  <text class="name mid" x="416.0" y="350">GC(0)</text>
+  <rect class="hl" x="388.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="416.0" y="406">collection number</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="535.0" y="290" width="210" height="175" rx="12"/>
+  <text class="name mid" x="640.0" y="350">Pause Young</text>
+  <rect class="hl" x="612.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="406">all threads stopped</text>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-sky" x="759.0" y="290" width="210" height="175" rx="12"/>
+  <text class="name mid" x="864.0" y="350">48M→4M</text>
+  <rect class="hl" x="836.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="864.0" y="406">before → after</text>
+  <text class="value mid" x="864.0" y="448">256M committed</text>
+</g>
+<g class="part" data-now="5">
+  <rect class="shape m-butter" x="983.0" y="290" width="210" height="175" rx="12"/>
+  <text class="name mid" x="1088.0" y="350">1.058ms</text>
+  <rect class="hl" x="1060.0" y="362" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1088.0" y="406">the stop</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Five lines of one cycle start with Pause, and together they stopped your threads for four point two milliseconds. Concurrent Mark Cycle took three point one eight five milliseconds, while your program ran. So add only the lines with Pause.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One G1 cycle: five Pause lines (1.810, 0.290, 0.024, 0.670, 1.424 ms) add up to 4.2 ms. Concurrent Mark Cycle 3.185 ms ran beside the program.">
+  <text class="title" x="640" y="130">Only the Pause lines stop your threads</text>
+<g class="part" data-now="1 3">
+  <rect class="shape m-peach" x="150" y="190" width="420" height="330" rx="12"/>
+  <text class="name mid" x="360.0" y="250">5 Pause lines</text>
+  <rect class="hl" x="332.0" y="262" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="306">Young 1.810 ms</text>
+  <text class="value mid" x="360.0" y="346">Remark 0.290, Cleanup 0.024</text>
+  <text class="value mid" x="360.0" y="386">Prepare Mixed 0.670</text>
+  <text class="value mid" x="360.0" y="426">Mixed 1.424 · sum 4.2 ms</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="190" width="420" height="330" rx="12"/>
+  <text class="name mid" x="920.0" y="250">Concurrent Mark Cycle</text>
+  <rect class="hl" x="892.0" y="262" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="306">3.185 ms</text>
+  <text class="value mid" x="920.0" y="346">your program ran</text>
+  <text class="value mid" x="920.0" y="386">not a stop</text>
+</g>
+</svg>
+</section>
+
+<section data-say="In the full log, one hundred eighteen lines with a time added up to one hundred ninety milliseconds. Only one hundred were pauses, with one hundred forty-three milliseconds, so the simple sum was a third too high.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Full log: 118 lines with a time, 190 ms; 100 pause lines, 143 ms.">
+  <text class="title" x="640" y="130">The simple sum is a third too high</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="282">All 118 lines with a time</text>
+  <text class="value end" x="1040" y="282">190 ms</text>
+  <rect class="shape m-stone" x="240" y="300" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="300" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="402">100 Pause lines</text>
+  <text class="value end" x="1040" y="402">143 ms</text>
+  <rect class="shape m-stone" x="240" y="420" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="420" width="602.11" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="With minus X log G C, each collection writes one line. With the star, one young collection writes fourteen to twenty-three lines.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="-Xlog:gc: one line for each collection. -Xlog:gc*: 14 to 23 lines for one young collection.">
+  <text class="title" x="640" y="130">The star turns one line into 14 to 23</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="150" y="220" width="420" height="240" rx="12"/>
+  <text class="name mid" x="360.0" y="280">-Xlog:gc</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">1 line</text>
+  <text class="value mid" x="360.0" y="378">for each collection</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="710" y="220" width="420" height="240" rx="12"/>
+  <text class="name mid" x="920.0" y="280">-Xlog:gc*</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">14 to 23 lines</text>
+  <text class="value mid" x="920.0" y="378">for one young collection</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Count only the Pause lines, and read the last number." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Count only the Pause lines. Read the last number.">
+<text class="big" x="640" y="316">Count only the Pause lines.</text>
+<text class="big" x="640" y="396">Read the last number.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

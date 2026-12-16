@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>conc11-confine: swap one immutable map, and no read sees half of a change</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="Build a new immutable map for each change, and publish it with one write." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Swap the whole map in one write.">
+<text class="big" x="640" y="316">Swap the whole map</text>
+<text class="big" x="640" y="396">in one write.</text>
+</svg>
+</section>
+
+<section data-say="The refresher writes four new prices into one shared map, one price at a time. A till can read between two puts, and see prices of two versions.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The refresher puts 4 prices one by one into a ConcurrentHashMap. A till reads between the puts.">
+  <text class="title" x="640" y="130">A till can read in the middle of a refresh</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="120.0" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="360">Refresher</text>
+  <rect class="hl" x="242.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="416">puts 4 prices, one by one</text>
+</g>
+<g class="part">
+  <line class="line" x1="432.0" y1="375" x2="464.0" y2="375"/>
+  <polygon class="head" points="478.0,375 460.0,366 460.0,384"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-lilac" x="490.0" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Shared map</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">ConcurrentHashMap</text>
+</g>
+<g class="part">
+  <line class="line" x1="802.0" y1="375" x2="834.0" y2="375"/>
+  <polygon class="head" points="848.0,375 830.0,366 830.0,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="860.0" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="360">Till</text>
+  <rect class="hl" x="982.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="416">reads between puts</text>
+</g>
+</svg>
+</section>
+
+<section data-say="In one second, main read all four prices four million nine hundred sixty thousand times. Seven hundred sixteen thousand of those reads saw two versions, about one in seven. Three runs gave eleven to fourteen percent. With an immutable map swapped in one write, zero reads saw two versions.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Reads of all four prices: 4,960,119. Map changed in place: 716,563 saw two versions. Immutable map, one write: 0.">
+  <text class="title" x="640" y="130">With one immutable map, no read saw two versions</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="232">All reads</text>
+  <text class="value end" x="1040" y="232">4,960,119 reads</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-lilac" x="240" y="250" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2 3">
+  <text class="name" x="240" y="352">Map changed in place</text>
+  <text class="value end" x="1040" y="352">716,563 mixed (11%–14%)</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="370" width="115.57" height="40" rx="8"/>
+</g>
+<g class="part" data-now="4">
+  <text class="name" x="240" y="472">Immutable map, one write</text>
+  <text class="value end" x="1040" y="472">0 mixed</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="490" width="0.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="The refresher builds the full map where no till can see it. One write to the volatile field publishes the new map. A till gets the old map or the new map, and never a mix.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Map.copyOf builds the map, one volatile write publishes it, and a till reads the old or the new map.">
+  <text class="title" x="640" y="130">Build the map first, then publish it in one write</text>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="120.0" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="360">Map.copyOf(fresh)</text>
+  <rect class="hl" x="242.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="416">built out of sight</text>
+</g>
+<g class="part">
+  <line class="line" x1="432.0" y1="375" x2="464.0" y2="375"/>
+  <polygon class="head" points="478.0,375 460.0,366 460.0,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-butter" x="490.0" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">volatile write</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">one write</text>
+</g>
+<g class="part">
+  <line class="line" x1="802.0" y1="375" x2="834.0" y2="375"/>
+  <polygon class="head" points="848.0,375 830.0,366 830.0,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="860.0" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="360">Till</text>
+  <rect class="hl" x="982.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="416">old map or new map</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A waiter who reused one ticket damaged one thousand one hundred thirty-one to two thousand five hundred seventy-eight tickets. A new ticket for each of the five thousand orders gave zero damaged.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One ticket reused: 1,131 to 2,578 of 5,000 tickets damaged in six runs. New ticket each time: 0 damaged.">
+  <text class="title" x="640" y="130">After put(), the ticket belongs to the cook</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="150" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="360.0" y="280">One ticket, reused</text>
+  <rect class="hl" x="332.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="336">1,131–2,578 damaged</text>
+  <text class="value mid" x="360.0" y="378">of 5,000 tickets</text>
+  <text class="value mid" x="360.0" y="420">6 runs</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="220" width="420" height="280" rx="12"/>
+  <text class="name mid" x="920.0" y="280">New ticket each time</text>
+  <rect class="hl" x="892.0" y="292" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="336">0 damaged</text>
+  <text class="value mid" x="920.0" y="378">of 5,000 tickets</text>
+  <text class="value mid" x="920.0" y="420">3 runs</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Share only state that does not change, and do not touch an object after you hand it over." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Share only what does not change.">
+<text class="big" x="640" y="316">Share only what</text>
+<text class="big" x="640" y="396">does not change.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>
