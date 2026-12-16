@@ -522,6 +522,9 @@ L = {
   {"title": "AdaptiveExecutionStrategy at Jetty 12.1.14", "url": AES}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/io07_stage.py)
+from io07_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/io-07.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

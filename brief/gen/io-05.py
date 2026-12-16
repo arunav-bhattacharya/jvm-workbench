@@ -531,6 +531,9 @@ L = {
   {"title": "vertx-junit5 5.2.3 documentation (source)", "url": "https://raw.githubusercontent.com/vert-x3/vertx-junit5/5.2.3/src/main/asciidoc/index.adoc"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/io05_stage.py)
+from io05_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/io-05.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

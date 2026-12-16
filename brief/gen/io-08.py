@@ -689,6 +689,9 @@ L = {
   {"title": "Netty 4.2 Migration Guide", "url": N_MIG}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/io08_stage.py)
+from io08_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/io-08.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
