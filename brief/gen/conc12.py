@@ -712,6 +712,9 @@ L = {
   {"title": "jcstress samples (classic problems)", "url": "https://github.com/openjdk/jcstress/tree/master/jcstress-samples"}
  ]
 }
+# the stage: the lesson in six steps, at the top of the page (brief/gen/conc12_stage.py)
+from conc12_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/conc-12.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

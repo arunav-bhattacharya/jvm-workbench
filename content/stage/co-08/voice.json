@@ -1,0 +1,790 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.48,
+   "sha": "7112ed2f3b",
+   "take": "1190444:1797385848",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.1,
+     "s": [
+      [
+       0.5,
+       2.46
+      ],
+      [
+       3.51,
+       2.09
+      ]
+     ]
+    },
+    {
+     "t": 6.35,
+     "d": 7.26,
+     "s": [
+      [
+       6.35,
+       3.96
+      ],
+      [
+       10.87,
+       2.74
+      ]
+     ]
+    },
+    {
+     "t": 14.36,
+     "d": 4.51,
+     "s": [
+      [
+       14.36,
+       1.22
+      ],
+      [
+       16.33,
+       2.55
+      ]
+     ]
+    },
+    {
+     "t": 19.63,
+     "d": 6.62,
+     "s": [
+      [
+       19.63,
+       2.56
+      ],
+      [
+       22.74,
+       3.51
+      ]
+     ]
+    },
+    {
+     "t": 27.0,
+     "d": 3.18,
+     "s": [
+      [
+       27.0,
+       3.18
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is a hot day, and you lead the beach.",
+     "Far out on the sea, a storm grows."
+    ],
+    [
+     "Tina, the lifeguard, pulls up a green flag, and then a yellow one.",
+     "No guest is there to look, but the flag is up."
+    ],
+    [
+     "Then the swimmers come.",
+     "They see yellow first, and not the old green."
+    ],
+    [
+     "In the code, the flag is a state flow.",
+     "It has one value at each point in time, and no history."
+    ],
+    [
+     "It works so well that you want to use the flag for everything."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.44,
+   "sha": "0d1e75b540",
+   "take": "1155884:1797385864",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.53,
+     "s": [
+      [
+       0.5,
+       3.26
+      ],
+      [
+       4.31,
+       2.71
+      ]
+     ]
+    },
+    {
+     "t": 7.78,
+     "d": 6.3,
+     "s": [
+      [
+       7.78,
+       2.74
+      ],
+      [
+       11.07,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 14.83,
+     "d": 4.35,
+     "s": [
+      [
+       14.83,
+       2.06
+      ],
+      [
+       17.43,
+       1.74
+      ]
+     ]
+    },
+    {
+     "t": 19.92,
+     "d": 5.47,
+     "s": [
+      [
+       19.92,
+       1.47
+      ],
+      [
+       22.15,
+       3.25
+      ]
+     ]
+    },
+    {
+     "t": 26.15,
+     "d": 3.99,
+     "s": [
+      [
+       26.15,
+       2.48
+      ],
+      [
+       29.18,
+       0.96
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So you say: a blue flag means a lost child.",
+     "Chris copies each flag to the board at the car park."
+    ],
+    [
+     "Then three flags go up, one after the other.",
+     "Chris looks up from his board, and sees only the last one."
+    ],
+    [
+     "Tina pulls up the same flag again.",
+     "For Chris, that is no news."
+    ],
+    [
+     "For the weather, that is good.",
+     "But two lost children wait, and nobody at the car park knows it."
+    ],
+    [
+     "So a flag is the wrong tool for something that occurs.",
+     "You need a sound."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.67,
+   "sha": "a0e5d79cf0",
+   "take": "1236524:1797385880",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.16,
+     "s": [
+      [
+       0.5,
+       1.66
+      ],
+      [
+       2.71,
+       2.94
+      ]
+     ]
+    },
+    {
+     "t": 6.41,
+     "d": 7.42,
+     "s": [
+      [
+       6.41,
+       2.97
+      ],
+      [
+       9.93,
+       3.9
+      ]
+     ]
+    },
+    {
+     "t": 14.58,
+     "d": 3.13,
+     "s": [
+      [
+       14.58,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 18.46,
+     "d": 6.37,
+     "s": [
+      [
+       18.46,
+       4.54
+      ],
+      [
+       23.55,
+       1.28
+      ]
+     ]
+    },
+    {
+     "t": 25.58,
+     "d": 5.79,
+     "s": [
+      [
+       25.58,
+       1.88
+      ],
+      [
+       28.21,
+       3.16
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You put a horn on a post.",
+     "Tina calls, and the swimmers and Chris hear each call."
+    ],
+    [
+     "In the code, the horn is a shared flow.",
+     "It has no value of its own, and it keeps no old call."
+    ],
+    [
+     "So a guest who comes late hears only the next call."
+    ],
+    [
+     "If a late guest must know the last call, the horn can repeat it one time for him.",
+     "That is replay."
+    ],
+    [
+     "Now both children are found.",
+     "But Chris writes each call in a log, and he is slow."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.73,
+   "sha": "3c170daf91",
+   "take": "1251884:1797385895",
+   "match": 0.982,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.67,
+     "s": [
+      [
+       0.5,
+       3.28
+      ],
+      [
+       4.53,
+       2.64
+      ]
+     ]
+    },
+    {
+     "t": 7.92,
+     "d": 4.34,
+     "s": [
+      [
+       7.92,
+       1.43
+      ],
+      [
+       9.9,
+       2.36
+      ]
+     ]
+    },
+    {
+     "t": 13.01,
+     "d": 6.51,
+     "s": [
+      [
+       13.01,
+       2.09
+      ],
+      [
+       15.65,
+       3.87
+      ]
+     ]
+    },
+    {
+     "t": 20.27,
+     "d": 5.5,
+     "s": [
+      [
+       20.27,
+       3.05
+      ],
+      [
+       24.08,
+       1.7
+      ]
+     ]
+    },
+    {
+     "t": 26.52,
+     "d": 3.91,
+     "s": [
+      [
+       26.52,
+       1.15
+      ],
+      [
+       28.42,
+       2.0
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The storm comes near, and Tina calls five times.",
+     "Then you read Chris's log, and it is empty."
+    ],
+    [
+     "The horn has no memory.",
+     "Chris was not ready, and it did not wait."
+    ],
+    [
+     "You can let Tina wait for him with emit.",
+     "No call is lost, but she stands at the horn and not at the water."
+    ],
+    [
+     "Or you give the horn a tape with room for sixty-four calls.",
+     "Then Chris writes all five."
+    ],
+    [
+     "So the calls are safe.",
+     "Next, everybody asks about the wind."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.35,
+   "sha": "349c8cf539",
+   "take": "1244204:1797385909",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.59,
+     "s": [
+      [
+       0.5,
+       2.36
+      ],
+      [
+       3.41,
+       2.69
+      ]
+     ]
+    },
+    {
+     "t": 6.84,
+     "d": 6.34,
+     "s": [
+      [
+       6.84,
+       1.91
+      ],
+      [
+       9.5,
+       3.68
+      ]
+     ]
+    },
+    {
+     "t": 13.93,
+     "d": 3.06,
+     "s": [
+      [
+       13.93,
+       3.06
+      ]
+     ]
+    },
+    {
+     "t": 17.74,
+     "d": 6.31,
+     "s": [
+      [
+       17.74,
+       3.79
+      ],
+      [
+       22.07,
+       1.98
+      ]
+     ]
+    },
+    {
+     "t": 24.8,
+     "d": 5.25,
+     "s": [
+      [
+       24.8,
+       2.81
+      ],
+      [
+       28.36,
+       1.69
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Three screens on the beach show the wind.",
+     "For each screen, a different helper runs to the wind meter."
+    ],
+    [
+     "The wind is the same for all.",
+     "But the meter is read twelve times, and four times are sufficient."
+    ],
+    [
+     "That is a cold flow: it starts again for each reader."
+    ],
+    [
+     "So one helper reads the meter, and writes the number on one board for all.",
+     "In the code, that is state in."
+    ],
+    [
+     "And that helper works for the beach, not for one screen.",
+     "But how long must he stand there?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.76,
+   "sha": "87f7df1c32",
+   "take": "1178924:1797385923",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.85,
+     "s": [
+      [
+       0.5,
+       3.59
+      ],
+      [
+       4.84,
+       1.51
+      ]
+     ]
+    },
+    {
+     "t": 7.1,
+     "d": 5.97,
+     "s": [
+      [
+       7.1,
+       1.9
+      ],
+      [
+       9.75,
+       3.32
+      ]
+     ]
+    },
+    {
+     "t": 13.82,
+     "d": 5.8,
+     "s": [
+      [
+       13.82,
+       1.81
+      ],
+      [
+       16.18,
+       3.45
+      ]
+     ]
+    },
+    {
+     "t": 20.38,
+     "d": 4.7,
+     "s": [
+      [
+       20.38,
+       2.31
+      ],
+      [
+       23.24,
+       1.84
+      ]
+     ]
+    },
+    {
+     "t": 25.83,
+     "d": 3.63,
+     "s": [
+      [
+       25.83,
+       1.33
+      ],
+      [
+       27.71,
+       1.75
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You can tell him to start at once, before the first screen is on.",
+     "Then he reads for nobody."
+    ],
+    [
+     "Or he starts with the first screen.",
+     "But when all of them are off, he still reads until the evening."
+    ],
+    [
+     "The third rule is the best one here.",
+     "He starts with the first screen, and stops a little after the last one."
+    ],
+    [
+     "That is for a screen that comes back soon.",
+     "It gets the last number at once."
+    ],
+    [
+     "The wind is strong now.",
+     "And a boy plays with the flag."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 31.44,
+   "sha": "847e31d1f9",
+   "take": "1186604:1797385938",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.6,
+     "s": [
+      [
+       0.5,
+       2.44
+      ],
+      [
+       3.49,
+       2.61
+      ]
+     ]
+    },
+    {
+     "t": 6.85,
+     "d": 7.0,
+     "s": [
+      [
+       6.85,
+       2.34
+      ],
+      [
+       9.74,
+       4.11
+      ]
+     ]
+    },
+    {
+     "t": 14.6,
+     "d": 6.34,
+     "s": [
+      [
+       14.6,
+       2.47
+      ],
+      [
+       17.82,
+       3.12
+      ]
+     ]
+    },
+    {
+     "t": 21.69,
+     "d": 5.97,
+     "s": [
+      [
+       21.69,
+       3.71
+      ],
+      [
+       25.95,
+       1.71
+      ]
+     ]
+    },
+    {
+     "t": 28.42,
+     "d": 1.72,
+     "s": [
+      [
+       28.42,
+       1.72
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The boy pulls the rope, and the flag is green.",
+     "With a storm on the sea, that is dangerous."
+    ],
+    [
+     "So you write on the mast: only to look.",
+     "In the code, callers get the type state flow, and it has no write."
+    ],
+    [
+     "For your own team, that sign is sufficient.",
+     "But the rope is still there, and a clever boy finds it."
+    ],
+    [
+     "For people you do not know, you put the rope in a box with a lock.",
+     "That is as state flow."
+    ],
+    [
+     "Then the first thunder comes."
+    ]
+   ]
+  },
+  {
+   "file": "8.mp3",
+   "dur": 30.32,
+   "sha": "71c74d0069",
+   "take": "1190444:1797385951",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.53,
+     "s": [
+      [
+       0.5,
+       3.04
+      ],
+      [
+       4.09,
+       1.94
+      ]
+     ]
+    },
+    {
+     "t": 6.78,
+     "d": 5.67,
+     "s": [
+      [
+       6.78,
+       2.66
+      ],
+      [
+       10.0,
+       2.46
+      ]
+     ]
+    },
+    {
+     "t": 13.2,
+     "d": 5.36,
+     "s": [
+      [
+       13.2,
+       2.8
+      ],
+      [
+       16.55,
+       2.02
+      ]
+     ]
+    },
+    {
+     "t": 19.32,
+     "d": 5.54,
+     "s": [
+      [
+       19.32,
+       4.22
+      ],
+      [
+       24.09,
+       0.77
+      ]
+     ]
+    },
+    {
+     "t": 25.61,
+     "d": 3.41,
+     "s": [
+      [
+       25.61,
+       3.41
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "First you must know how many people are out of the sea.",
+     "Tina and Chris count at two gates."
+    ],
+    [
+     "Both read forty-one, and both write forty-two.",
+     "Two people are out, and the board counts one."
+    ],
+    [
+     "So each of them reads and writes in one step, with update.",
+     "If the number is new, they try again."
+    ],
+    [
+     "The storm is here: a red flag for all who look, a horn for all who listen.",
+     "The sea is empty."
+    ],
+    [
+     "In your code, which event is in a state, and gets lost?"
+    ]
+   ]
+  }
+ ]
+}

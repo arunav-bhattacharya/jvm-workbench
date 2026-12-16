@@ -1,0 +1,684 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.23,
+   "sha": "347ab212b2",
+   "take": "1278764:1797386225",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.57,
+     "s": [
+      [
+       0.5,
+       2.03
+      ],
+      [
+       3.08,
+       3.99
+      ]
+     ]
+    },
+    {
+     "t": 7.82,
+     "d": 6.25,
+     "s": [
+      [
+       7.82,
+       2.62
+      ],
+      [
+       10.99,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 14.82,
+     "d": 5.17,
+     "s": [
+      [
+       14.82,
+       1.97
+      ],
+      [
+       17.54,
+       2.44
+      ]
+     ]
+    },
+    {
+     "t": 20.73,
+     "d": 4.45,
+     "s": [
+      [
+       20.73,
+       4.45
+      ]
+     ]
+    },
+    {
+     "t": 25.94,
+     "d": 5.99,
+     "s": [
+      [
+       25.94,
+       2.61
+      ],
+      [
+       29.3,
+       2.63
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the night before Mother's Day.",
+     "At sunrise, a van must leave your flower shop for the mothers in the hospital."
+    ],
+    [
+     "Dora cuts the flowers, and Walter ties them.",
+     "He is slow, so Dora waits with flowers in her hand."
+    ],
+    [
+     "So you give the shelf two places.",
+     "Now Dora waits only when the shelf is full."
+    ],
+    [
+     "In the code, the shelf is a channel, and each bunch goes to exactly one person."
+    ],
+    [
+     "That wait is good: no flowers pile up.",
+     "Then Dora cuts the last bunch, and goes home."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.25,
+   "sha": "2f735952df",
+   "take": "1251884:1797386254",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.27,
+     "s": [
+      [
+       0.5,
+       3.76
+      ],
+      [
+       4.81,
+       1.97
+      ]
+     ]
+    },
+    {
+     "t": 7.52,
+     "d": 5.95,
+     "s": [
+      [
+       7.52,
+       3.68
+      ],
+      [
+       11.75,
+       1.72
+      ]
+     ]
+    },
+    {
+     "t": 14.23,
+     "d": 3.68,
+     "s": [
+      [
+       14.23,
+       1.81
+      ],
+      [
+       16.59,
+       1.32
+      ]
+     ]
+    },
+    {
+     "t": 18.66,
+     "d": 5.44,
+     "s": [
+      [
+       18.66,
+       2.78
+      ],
+      [
+       21.99,
+       2.12
+      ]
+     ]
+    },
+    {
+     "t": 24.85,
+     "d": 7.1,
+     "s": [
+      [
+       24.85,
+       3.62
+      ],
+      [
+       29.22,
+       2.73
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Walter ties the last bunch, and he looks at the shelf again.",
+     "It is empty, so he waits."
+    ],
+    [
+     "An empty shelf can mean two things: later, or never.",
+     "He cannot know which one it is."
+    ],
+    [
+     "You find him there by accident.",
+     "No alarm told you."
+    ],
+    [
+     "So Dora gets a card with one word: end.",
+     "She puts it there after her last bunch."
+    ],
+    [
+     "In the code, that is close, and flowers on the shelf are not lost.",
+     "But sunrise is near, and two hands are too few."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.04,
+   "sha": "3780b896e9",
+   "take": "1132844:1797386286",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.67,
+     "s": [
+      [
+       0.5,
+       3.32
+      ],
+      [
+       4.37,
+       2.8
+      ]
+     ]
+    },
+    {
+     "t": 7.92,
+     "d": 2.99,
+     "s": [
+      [
+       7.92,
+       2.99
+      ]
+     ]
+    },
+    {
+     "t": 11.66,
+     "d": 6.76,
+     "s": [
+      [
+       11.66,
+       2.25
+      ],
+      [
+       14.85,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 19.17,
+     "d": 6.54,
+     "s": [
+      [
+       19.17,
+       3.82
+      ],
+      [
+       23.75,
+       1.96
+      ]
+     ]
+    },
+    {
+     "t": 26.46,
+     "d": 2.28,
+     "s": [
+      [
+       26.46,
+       2.28
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You phone your friends, and now four people stand at one shelf.",
+     "Each one takes the next bunch when the hands are free."
+    ],
+    [
+     "Nobody gives out the work, and no bunch goes to two people."
+    ],
+    [
+     "Why not one friend for each bunch?",
+     "That is faster, if you have twenty chairs and twenty pairs of scissors."
+    ],
+    [
+     "But with five thousand orders, a street full of people stands in your shop.",
+     "So the size of the team is the limit."
+    ],
+    [
+     "And all that they tie goes to one table."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 34.26,
+   "sha": "30aeb3de30",
+   "take": "1324844:1797386336",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.89,
+     "s": [
+      [
+       0.5,
+       3.3
+      ],
+      [
+       4.35,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 8.14,
+     "d": 4.82,
+     "s": [
+      [
+       8.14,
+       1.79
+      ],
+      [
+       10.68,
+       2.28
+      ]
+     ]
+    },
+    {
+     "t": 13.71,
+     "d": 7.11,
+     "s": [
+      [
+       13.71,
+       1.22
+      ],
+      [
+       15.68,
+       5.14
+      ]
+     ]
+    },
+    {
+     "t": 21.57,
+     "d": 6.1,
+     "s": [
+      [
+       21.57,
+       1.59
+      ],
+      [
+       23.71,
+       3.96
+      ]
+     ]
+    },
+    {
+     "t": 28.42,
+     "d": 4.54,
+     "s": [
+      [
+       28.42,
+       0.73
+      ],
+      [
+       30.1,
+       2.86
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The van stands at the table, and takes each bunch.",
+     "All the flowers are in it, but it does not leave."
+    ],
+    [
+     "You know why: no card.",
+     "So the first friend who is done hangs it up."
+    ],
+    [
+     "That is too early.",
+     "The others come with flowers in their hands, the table is closed, and the flowers fall on the floor."
+    ],
+    [
+     "So Walter ties nothing now.",
+     "He waits until the last friend is done, and only then he hangs up the card."
+    ],
+    [
+     "Good.",
+     "But for the last bunches, there are no roses."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.04,
+   "sha": "39cba5dbb0",
+   "take": "1236524:1797386670",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.76,
+     "s": [
+      [
+       0.5,
+       2.77
+      ],
+      [
+       3.82,
+       2.44
+      ]
+     ]
+    },
+    {
+     "t": 7.01,
+     "d": 7.68,
+     "s": [
+      [
+       7.01,
+       3.1
+      ],
+      [
+       10.67,
+       4.03
+      ]
+     ]
+    },
+    {
+     "t": 15.45,
+     "d": 6.46,
+     "s": [
+      [
+       15.45,
+       3.45
+      ],
+      [
+       19.64,
+       2.26
+      ]
+     ]
+    },
+    {
+     "t": 22.65,
+     "d": 4.29,
+     "s": [
+      [
+       22.65,
+       4.29
+      ]
+     ]
+    },
+    {
+     "t": 27.69,
+     "d": 4.04,
+     "s": [
+      [
+       27.69,
+       1.06
+      ],
+      [
+       29.7,
+       2.03
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Walter phones two farms at the same time.",
+     "He does not need the best answer, only the first one."
+    ],
+    [
+     "The river farm answers first: yes, we have roses.",
+     "In the code, that is select, and the other farm is not asked again."
+    ],
+    [
+     "But at the hill farm, a man still looks for roses in the dark.",
+     "So Walter must also tell him to stop."
+    ],
+    [
+     "And if no farm answers before the clock rings, he takes the flowers from the garden."
+    ],
+    [
+     "The roses come.",
+     "Now they must stay cold until sunrise."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.86,
+   "sha": "cc9881cacc",
+   "take": "1186604:1797386452",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.73,
+     "s": [
+      [
+       0.5,
+       2.04
+      ],
+      [
+       3.09,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 6.98,
+     "d": 3.37,
+     "s": [
+      [
+       6.98,
+       3.37
+      ]
+     ]
+    },
+    {
+     "t": 11.1,
+     "d": 5.77,
+     "s": [
+      [
+       11.1,
+       3.54
+      ],
+      [
+       15.19,
+       1.68
+      ]
+     ]
+    },
+    {
+     "t": 17.61,
+     "d": 6.25,
+     "s": [
+      [
+       17.61,
+       3.0
+      ],
+      [
+       21.36,
+       2.5
+      ]
+     ]
+    },
+    {
+     "t": 24.62,
+     "d": 5.94,
+     "s": [
+      [
+       24.62,
+       3.88
+      ],
+      [
+       29.04,
+       1.51
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The cold room has an old meter.",
+     "You give it your number, and it calls you with each new value."
+    ],
+    [
+     "But Walter wants the values one after the other, when he is ready."
+    ],
+    [
+     "So the meter speaks on a tape, and Walter listens to the tape.",
+     "That is callback flow."
+    ],
+    [
+     "Then Walter has all that he needs, and he goes away.",
+     "But his number is still on the list of the meter."
+    ],
+    [
+     "So the last line takes the number off the list: await close.",
+     "One slow job is left."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 32.8,
+   "sha": "5a47ca95ea",
+   "take": "1301804:1797386514",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.14,
+     "s": [
+      [
+       0.5,
+       2.49
+      ],
+      [
+       3.54,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 7.39,
+     "d": 6.29,
+     "s": [
+      [
+       7.39,
+       3.75
+      ],
+      [
+       11.7,
+       1.99
+      ]
+     ]
+    },
+    {
+     "t": 14.44,
+     "d": 6.21,
+     "s": [
+      [
+       14.44,
+       2.99
+      ],
+      [
+       18.18,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 21.4,
+     "d": 6.63,
+     "s": [
+      [
+       21.4,
+       1.27
+      ],
+      [
+       23.22,
+       4.8
+      ]
+     ]
+    },
+    {
+     "t": 28.78,
+     "d": 2.73,
+     "s": [
+      [
+       28.78,
+       2.73
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Walter paints each value on a card for the van.",
+     "The next value comes before his paint is dry."
+    ],
+    [
+     "You can keep all the values in a tray, or you can keep only the newest.",
+     "For a temperature, that is sufficient."
+    ],
+    [
+     "Or he throws a half-painted card away, and starts again.",
+     "But never do that with the order of a customer."
+    ],
+    [
+     "Then the sun comes up.",
+     "The last friend is done, Walter hangs up the card, and the van leaves full."
+    ],
+    [
+     "Which channel in your code does nobody close?"
+    ]
+   ]
+  }
+ ]
+}

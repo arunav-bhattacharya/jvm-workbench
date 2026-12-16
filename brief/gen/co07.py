@@ -729,6 +729,9 @@ L = {
   {"title": "onCompletion (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/on-completion.html"}
  ]
 }
+# the stage: the lesson in seven steps, at the top of the page (brief/gen/co07_stage.py)
+from co07_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/co-07.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

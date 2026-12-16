@@ -190,7 +190,7 @@ STAGE = {
                  "mark": ["bills"], "set": {"bills": {"clerk": False, "bad": True, "sign": "closed"}}, "move": [["lw", "kill", 3000]]},
                 {"say": "So six customers pay nothing. The order was wrong: the washing gives work to the bills.",
                  "mark": ["bills"],
-                 "notes": [["low", "cooked 6, billed 0", "danger"]]},
+                 "notes": [["low", "washed 6, billed 0", "danger"]]},
                 {"say": "The next evening, you close the entrance first, then the washing, and then the bills.",
                  "mark": ["nick"], "set": {"bills": {"clerk": True, "bad": False, "sign": "Bills"}}, "move": [["lb", "req", 600], ["lw", "req", 2600]],
                  "notes": [["low", "the right order: 6 of 6 have a bill", "mint"]]},

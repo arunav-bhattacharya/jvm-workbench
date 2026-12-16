@@ -1,0 +1,487 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.66,
+   "sha": "d577f17f8c",
+   "take": "1332524:1797387885",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.08,
+     "s": [
+      [
+       0.5,
+       3.97
+      ],
+      [
+       5.02,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 9.33,
+     "d": 5.07,
+     "s": [
+      [
+       9.33,
+       1.99
+      ],
+      [
+       12.07,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 15.16,
+     "d": 7.05,
+     "s": [
+      [
+       15.16,
+       3.47
+      ],
+      [
+       19.38,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 22.95,
+     "d": 5.57,
+     "s": [
+      [
+       22.95,
+       3.27
+      ],
+      [
+       26.78,
+       1.75
+      ]
+     ]
+    },
+    {
+     "t": 29.28,
+     "d": 3.08,
+     "s": [
+      [
+       29.28,
+       3.08
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tomorrow is the race, and Lola's bicycle has no front wheel.",
+     "Kurt orders one at the parts shop, and gets only a ticket."
+    ],
+    [
+     "So his helper stands there with the ticket.",
+     "Now Kurt is free, and it looks clever."
+    ],
+    [
+     "Then Lola calls: stop, that is the wrong wheel!",
+     "But the helper waits, and nobody stops the order."
+    ],
+    [
+     "So Kurt puts the ticket on a nail and goes on with his work.",
+     "In the code, that is await."
+    ],
+    [
+     "Lola says stop, and Kurt tells the parts shop at once."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.16,
+   "sha": "52ee29f6a6",
+   "take": "1182764:1797387922",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.35,
+     "s": [
+      [
+       0.5,
+       1.34
+      ],
+      [
+       2.59,
+       3.26
+      ]
+     ]
+    },
+    {
+     "t": 6.6,
+     "d": 6.33,
+     "s": [
+      [
+       6.6,
+       2.86
+      ],
+      [
+       10.01,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 13.68,
+     "d": 5.27,
+     "s": [
+      [
+       13.68,
+       2.14
+      ],
+      [
+       16.37,
+       2.58
+      ]
+     ]
+    },
+    {
+     "t": 19.7,
+     "d": 4.83,
+     "s": [
+      [
+       19.7,
+       2.51
+      ],
+      [
+       22.76,
+       1.77
+      ]
+     ]
+    },
+    {
+     "t": 25.28,
+     "d": 5.59,
+     "s": [
+      [
+       25.28,
+       2.89
+      ],
+      [
+       28.92,
+       1.95
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The correct wheel comes.",
+     "And the parts shop asks: can Kurt repair some wheels for them?"
+    ],
+    [
+     "They know only tickets, so Kurt gives them one.",
+     "In the code, that is future, for a caller in Java."
+    ],
+    [
+     "At noon, they throw the ticket away.",
+     "With a usual ticket, Kurt works on until the evening."
+    ],
+    [
+     "But a string goes from this ticket to his bench.",
+     "They cut it, and Kurt stops."
+    ],
+    [
+     "And when he closes the shop, all open orders stop.",
+     "Next, look at the card in his window."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.8,
+   "sha": "f238b5000f",
+   "take": "1259564:1797387960",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.2,
+     "s": [
+      [
+       0.5,
+       3.33
+      ],
+      [
+       4.38,
+       2.32
+      ]
+     ]
+    },
+    {
+     "t": 7.45,
+     "d": 3.49,
+     "s": [
+      [
+       7.45,
+       3.49
+      ]
+     ]
+    },
+    {
+     "t": 11.69,
+     "d": 6.9,
+     "s": [
+      [
+       11.69,
+       4.38
+      ],
+      [
+       16.62,
+       1.97
+      ]
+     ]
+    },
+    {
+     "t": 19.35,
+     "d": 6.33,
+     "s": [
+      [
+       19.35,
+       3.22
+      ],
+      [
+       23.12,
+       2.56
+      ]
+     ]
+    },
+    {
+     "t": 26.43,
+     "d": 4.07,
+     "s": [
+      [
+       26.43,
+       2.7
+      ],
+      [
+       29.68,
+       0.82
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On the card, Kurt wrote: a full check before the race.",
+     "The card hangs there, and he checks nothing."
+    ],
+    [
+     "Then a guest comes with the card, and Kurt does one check."
+    ],
+    [
+     "A second guest comes with the same card, and Kurt does the full check again.",
+     "In the code, the card is a mono."
+    ],
+    [
+     "That is good for a check, because each bicycle is different.",
+     "It is bad for work that you want one time only."
+    ],
+    [
+     "And some guests do not know cards or tickets.",
+     "How do they come in?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.1,
+   "sha": "cf7728c988",
+   "take": "1209644:1797387996",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.22,
+     "s": [
+      [
+       0.5,
+       2.54
+      ],
+      [
+       3.59,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 7.47,
+     "d": 2.96,
+     "s": [
+      [
+       7.47,
+       2.96
+      ]
+     ]
+    },
+    {
+     "t": 11.18,
+     "d": 5.69,
+     "s": [
+      [
+       11.18,
+       2.59
+      ],
+      [
+       14.32,
+       2.56
+      ]
+     ]
+    },
+    {
+     "t": 17.62,
+     "d": 5.76,
+     "s": [
+      [
+       17.62,
+       3.36
+      ],
+      [
+       21.53,
+       1.85
+      ]
+     ]
+    },
+    {
+     "t": 24.13,
+     "d": 5.67,
+     "s": [
+      [
+       24.13,
+       2.83
+      ],
+      [
+       27.71,
+       2.09
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Kurt's shop has one bench and two doors.",
+     "At the first door, you stand and wait until your bicycle is ready."
+    ],
+    [
+     "At the second door, you get a ticket and go home."
+    ],
+    [
+     "Now a guest must go away in the middle of the work.",
+     "At the first door, Kurt sees it and stops."
+    ],
+    [
+     "At the second door, the guest goes away, but nobody tells Kurt.",
+     "He repairs the bicycle to the end."
+    ],
+    [
+     "So at that door, you must say it: cancel the ticket.",
+     "Then Lola asks a last question."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.09,
+   "sha": "67d7cee17f",
+   "take": "1213486:1797388034",
+   "match": 0.982,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.28,
+     "s": [
+      [
+       0.5,
+       2.73
+      ],
+      [
+       4.18,
+       3.6
+      ]
+     ]
+    },
+    {
+     "t": 8.53,
+     "d": 3.18,
+     "s": [
+      [
+       8.53,
+       3.18
+      ]
+     ]
+    },
+    {
+     "t": 12.46,
+     "d": 6.31,
+     "s": [
+      [
+       12.46,
+       1.04
+      ],
+      [
+       14.05,
+       4.72
+      ]
+     ]
+    },
+    {
+     "t": 19.51,
+     "d": 6.03,
+     "s": [
+      [
+       19.51,
+       2.15
+      ],
+      [
+       22.42,
+       3.12
+      ]
+     ]
+    },
+    {
+     "t": 26.29,
+     "d": 3.49,
+     "s": [
+      [
+       26.29,
+       3.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Lola asks: which team is the fastest?",
+     "Kurt laughs, because he tried it with three teams and three jobs."
+    ],
+    [
+     "Each team needed the time of the slowest job, and no more."
+    ],
+    [
+     "So look at the work.",
+     "For plain calls that block, take virtual threads; for one limit and a clean stop, take coroutines."
+    ],
+    [
+     "Then it is morning.",
+     "Lola stands at the start, and her bicycle has two good wheels."
+    ],
+    [
+     "In your code, where does a thread stand with a ticket and wait?"
+    ]
+   ]
+  }
+ ]
+}
