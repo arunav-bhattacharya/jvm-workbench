@@ -438,4 +438,8 @@ L = {
   {"title": "KotlinPoet: use with KSP", "url": "https://square.github.io/kotlinpoet/interop-ksp/"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/ksp05_stage.py)
+from ksp05_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)

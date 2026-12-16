@@ -465,4 +465,8 @@ L = {
   {"title": "Koin Annotations with KSP (Koin)", "url": KOIN}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/ksp09_stage.py)
+from ksp09_stage import STAGE
+L["stage"] = STAGE
 save(L, 5)

@@ -411,4 +411,8 @@ L = {
   {"title": "JavaPoet from Palantir", "url": "https://github.com/palantir/javapoet"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/ksp04_stage.py)
+from ksp04_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)

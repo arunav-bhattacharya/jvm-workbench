@@ -458,4 +458,8 @@ L = {
   {"title": "KSP2 introduction (KSP, GitHub)", "url": KSP2}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/ksp08_stage.py)
+from ksp08_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)
