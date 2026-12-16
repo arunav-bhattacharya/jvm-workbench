@@ -497,4 +497,7 @@ L = {
   {"title": "Inline value classes (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-classes.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/dop04_stage.py)
+from dop04_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.2)

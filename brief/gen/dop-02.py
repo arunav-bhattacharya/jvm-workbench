@@ -460,4 +460,7 @@ L = {
   {"title": "Source.java of JDK 25: which version has which feature", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/jdk.compiler/share/classes/com/sun/tools/javac/code/Source.java"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/dop02_stage.py)
+from dop02_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.3)

@@ -477,4 +477,7 @@ L = {
   {"title": "Preparing for Change: Safe Switching over Sealed APIs (Bimpoudis, Buckley, Goetz, 2026)", "url": "https://github.com/openjdk/amber-docs/blob/master/site/guides/exhaustiveness-guide.md"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/dop03_stage.py)
+from dop03_stage import STAGE
+L["stage"] = STAGE
 save(L, 4.8)
