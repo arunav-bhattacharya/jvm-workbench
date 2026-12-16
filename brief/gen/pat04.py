@@ -443,4 +443,7 @@ L = {
   {"title": "InputStreamReader (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStreamReader.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/pat04_stage.py)
+from pat04_stage import STAGE
+L["stage"] = STAGE
 save(L, 5)

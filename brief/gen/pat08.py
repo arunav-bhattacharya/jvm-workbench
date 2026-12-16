@@ -550,4 +550,7 @@ L = {
   {"title": "Pattern: Transactional outbox (microservices.io)", "url": "https://microservices.io/patterns/data/transactional-outbox.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/pat08_stage.py)
+from pat08_stage import STAGE
+L["stage"] = STAGE
 save(L, 5)

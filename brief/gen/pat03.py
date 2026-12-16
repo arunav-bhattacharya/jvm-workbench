@@ -641,4 +641,7 @@ L = {
   {"title": "JEP 468: Derived Record Creation (Preview)", "url": "https://openjdk.org/jeps/468"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/pat03_stage.py)
+from pat03_stage import STAGE
+L["stage"] = STAGE
 save(L, 5)

@@ -504,4 +504,7 @@ L = {
   {"title": "Interceptor.kt (OkHttp)", "url": "https://raw.githubusercontent.com/square/okhttp/master/okhttp/src/commonJvmAndroid/kotlin/okhttp3/Interceptor.kt"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/pat09_stage.py)
+from pat09_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)

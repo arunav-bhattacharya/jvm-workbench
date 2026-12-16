@@ -537,4 +537,7 @@ L = {
   {"title": "iterator (Kotlin API)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.sequences/iterator.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/pat10_stage.py)
+from pat10_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)

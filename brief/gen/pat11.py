@@ -488,4 +488,7 @@ L = {
   {"title": "StructuredTaskScope (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/StructuredTaskScope.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/pat11_stage.py)
+from pat11_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)

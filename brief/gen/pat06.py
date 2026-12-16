@@ -561,4 +561,7 @@ L = {
   {"title": "Functional (SAM) interfaces (Kotlin documentation)", "url": "https://kotlinlang.org/docs/fun-interfaces.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/pat06_stage.py)
+from pat06_stage import STAGE
+L["stage"] = STAGE
 save(L, 5)
