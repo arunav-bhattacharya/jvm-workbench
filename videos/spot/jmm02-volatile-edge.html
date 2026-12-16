@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>jmm02-volatile-edge: only the same lock or the same volatile field links two threads</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title: the claim. -->
+<section data-say="A lock links two threads only when both threads use the same lock. A lock on a different object links nothing." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A lock links two threads only when both threads use the same lock. A lock on a different object links nothing.">
+  <text class="big" x="640" y="290">Same lock, or same volatile:</text>
+  <text class="big" x="640" y="370">only that links two threads.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Flow: the cashier, the cabinet and the night manager of the lesson story. -->
+<section data-say="The cashier writes the balance, and locks the ledger in the cabinet: the release. The night manager opens that cabinet with that key: the acquire. So she can trust each line that the cashier wrote before the lock.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The cashier writes the balance, and locks the ledger in the cabinet: the release. The night manager opens that cabinet with that key: the acquire. So she can trust each line that the cashier wrote before the lock.">
+  <text class="title" x="640" y="130">The same cabinet links two people</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-sky" x="90" y="270" width="320" height="180" rx="12"/>
+    <text class="name mid" x="250" y="326.5">Cashier</text>
+    <rect class="hl" x="222" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="250" y="372.5">writes, then locks</text>
+    <text class="value mid" x="250" y="406.5">release</text>
+  </g>
+  <g class="part">
+    <line class="line" x1="422" y1="360" x2="452" y2="360"/>
+    <polygon class="head" points="466,360 448,351 448,369"/>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-lilac" x="480" y="270" width="320" height="180" rx="12"/>
+    <text class="name mid" x="640" y="326.5">Cabinet</text>
+    <rect class="hl" x="612" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="640" y="372.5">the ledger</text>
+    <text class="value mid" x="640" y="406.5">one lock</text>
+  </g>
+  <g class="part">
+    <line class="line" x1="814" y1="360" x2="844" y2="360"/>
+    <polygon class="head" points="858,360 840,351 840,369"/>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-sky" x="870" y="270" width="320" height="180" rx="12"/>
+    <text class="name mid" x="1030" y="326.5">Night manager</text>
+    <rect class="hl" x="1002" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="1030" y="372.5">opens the same lock</text>
+    <text class="value mid" x="1030" y="406.5">acquire</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 3. Compare: the lock rule and the volatile rule, the same rows. -->
+<section data-say="The release of a lock happens before each later take of the same lock. A write of a volatile field happens before each later read of the same field.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The release of a lock happens before each later take of the same lock. A write of a volatile field happens before each later read of the same field.">
+  <text class="title" x="640" y="130">Two rules, one word: same</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-sky" x="140" y="250" width="460" height="220" rx="12"/>
+    <text class="name mid" x="370" y="309.5">Lock rule</text>
+    <rect class="hl" x="342" y="321.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="370" y="355.5">release of a lock</text>
+    <text class="value mid" x="370" y="389.5">before each later take</text>
+    <text class="value mid" x="370" y="423.5">of the same lock</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-sky" x="680" y="250" width="460" height="220" rx="12"/>
+    <text class="name mid" x="910" y="309.5">Volatile rule</text>
+    <rect class="hl" x="882" y="321.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="910" y="355.5">write of a volatile field</text>
+    <text class="value mid" x="910" y="389.5">before each later read</text>
+    <text class="value mid" x="910" y="423.5">of the same field</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 4. Anatomy: the three blocks of LockScopeDemo. -->
+<section data-say="The writer sets the balance to twelve thousand inside the ledger lock. Reader one takes a new lock in each pass. Reader two takes the lock of the writer.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The writer sets the balance to twelve thousand inside the ledger lock. Reader one takes a new lock in each pass. Reader two takes the lock of the writer.">
+  <text class="title" x="640" y="130">One writer, two readers, two locks</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-peach" x="360" y="185" width="560" height="110" rx="12"/>
+    <text class="name mid" x="640" y="223.5">Writer</text>
+    <rect class="hl" x="612" y="235.5" width="56" height="6" rx="3"/>
+    <text class="code mid" x="640" y="269.5" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 19px;">synchronized (LEDGER_LOCK)</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-sky" x="140" y="365" width="460" height="130" rx="12"/>
+    <text class="name mid" x="370" y="413.5">Reader 1</text>
+    <rect class="hl" x="342" y="425.5" width="56" height="6" rx="3"/>
+    <text class="code mid" x="370" y="459.5" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 19px;">synchronized (new Object())</text>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-sky" x="680" y="365" width="460" height="130" rx="12"/>
+    <text class="name mid" x="910" y="413.5">Reader 2</text>
+    <rect class="hl" x="882" y="425.5" width="56" height="6" rx="3"/>
+    <text class="code mid" x="910" y="459.5" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 19px;">synchronized (LEDGER_LOCK)</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 5. Anatomy: the three results, three runs of each case on the test Mac. -->
+<section data-say="Reader one still ran three seconds after the write, and never printed the balance. Reader two printed twelve thousand, and stopped. With a volatile balance, reader one also printed it.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Reader one still ran three seconds after the write, and never printed the balance. Reader two printed twelve thousand, and stopped. With a volatile balance, reader one also printed it.">
+  <text class="title" x="640" y="130">Three runs each: only one reader failed</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-stone" x="140" y="190" width="460" height="140" rx="12"/>
+    <text class="name mid" x="370" y="243.5">Reader 1</text>
+    <rect class="hl" x="342" y="255.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="370" y="289.5">still spinning 3 s later</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-mint" x="680" y="190" width="460" height="140" rx="12"/>
+    <text class="name mid" x="910" y="243.5">Reader 2</text>
+    <rect class="hl" x="882" y="255.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="910" y="289.5">balance = 12000, stopped</text>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-mint" x="360" y="380" width="560" height="120" rx="12"/>
+    <text class="name mid" x="640" y="423.5">Volatile balance</text>
+    <rect class="hl" x="612" y="435.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="640" y="469.5">reader 1 also saw 12000</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 6. Flow: why reader 1 fails. -->
+<section data-say="No other thread can get the new object of reader one. So nobody releases its lock, and the pair of release and acquire does not exist. The just-in-time compiler can then remove the lock, and read the balance one time.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="No other thread can get the new object of reader one. So nobody releases its lock, and the pair of release and acquire does not exist. The just-in-time compiler can then remove the lock, and read the balance one time.">
+  <text class="title" x="640" y="130">A private lock makes no link</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-sky" x="90" y="270" width="320" height="180" rx="12"/>
+    <text class="code mid" x="250" y="326.5" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 22px;">new Object()</text>
+    <rect class="hl" x="222" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="250" y="372.5">no other thread</text>
+    <text class="value mid" x="250" y="406.5">can get it</text>
+  </g>
+  <g class="part">
+    <line class="line" x1="422" y1="360" x2="452" y2="360"/>
+    <polygon class="head" points="466,360 448,351 448,369"/>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-stone" x="480" y="270" width="320" height="180" rx="12"/>
+    <text class="name mid" x="640" y="326.5">No pair</text>
+    <rect class="hl" x="612" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="640" y="372.5">no release</text>
+    <text class="value mid" x="640" y="406.5">no acquire</text>
+  </g>
+  <g class="part">
+    <line class="line" x1="814" y1="360" x2="844" y2="360"/>
+    <polygon class="head" points="858,360 840,351 840,369"/>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-stone" x="870" y="270" width="320" height="180" rx="12"/>
+    <text class="name mid" x="1030" y="326.5">JIT compiler</text>
+    <rect class="hl" x="1002" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="1030" y="372.5">removes the lock</text>
+    <text class="value mid" x="1030" y="406.5">reads balance once</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 7. Anatomy: the two flags and the race that stays. -->
+<section data-say="With the flag that keeps each lock, reader one saw the balance. With the interpreter only, reader one saw it too. Neither run makes the code correct, because each one still has a data race.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="With the flag that keeps each lock, reader one saw the balance. With the interpreter only, reader one saw it too. Neither run makes the code correct, because each one still has a data race.">
+  <text class="title" x="640" y="130">A flag hides the race, and does not fix it</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-stone" x="140" y="190" width="460" height="140" rx="12"/>
+    <text class="code mid" x="370" y="243.5" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 22px;">-XX:-EliminateLocks</text>
+    <rect class="hl" x="342" y="255.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="370" y="289.5">reader 1 saw it</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-stone" x="680" y="190" width="460" height="140" rx="12"/>
+    <text class="code mid" x="910" y="243.5" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 22px;">-Xint</text>
+    <rect class="hl" x="882" y="255.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="910" y="289.5">reader 1 saw it</text>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-peach" x="360" y="380" width="560" height="120" rx="12"/>
+    <text class="name mid" x="640" y="423.5">Still a data race</text>
+    <rect class="hl" x="612" y="435.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="640" y="469.5">no link in either run</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 8. Compare: the setter and the getter. -->
+<section data-say="The same mistake has a more usual form: a synchronized setter with a plain getter. The writer releases the lock, and the reader never takes it.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The same mistake has a more usual form: a synchronized setter with a plain getter. The writer releases the lock, and the reader never takes it.">
+  <text class="title" x="640" y="130">The usual form: a locked setter</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-sky" x="140" y="260" width="460" height="200" rx="12"/>
+    <text class="name mid" x="370" y="343.5">synchronized setter</text>
+    <rect class="hl" x="342" y="355.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="370" y="389.5">releases the lock</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-stone" x="680" y="260" width="460" height="200" rx="12"/>
+    <text class="name mid" x="910" y="343.5">plain getter</text>
+    <rect class="hl" x="882" y="355.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="910" y="389.5">never takes the lock</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 9. Closing rule. -->
+<section data-say="Use the same lock, or the same volatile field, on the write side and on the read side." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Use the same lock, or the same volatile field, on the write side and on the read side.">
+  <text class="big" x="640" y="290">Same lock or same volatile,</text>
+  <text class="big" x="640" y="370">on both sides.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

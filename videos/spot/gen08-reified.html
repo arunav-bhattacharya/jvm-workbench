@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>gen08-reified: inline copies the body, reified puts the class in</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title: the claim. -->
+<section data-say="A generic function cannot ask for the class of T, because the compiler erases it. Two words in Kotlin put the class back." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A generic function cannot ask for the class of T, because the compiler erases it. Two words in Kotlin put the class back.">
+  <text class="big" x="640" y="290">inline copies the body.</text>
+  <text class="big" x="640" y="370">reified puts the class in.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Compare: the two clerks of the lesson story. -->
+<section data-say="The first clerk reads the label of each box, and takes it off. The second clerk copies the label onto a note, and pins the note to the job.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The first clerk reads the label of each box, and takes it off. The second clerk copies the label onto a note, and pins the note to the job.">
+  <text class="title" x="640" y="130">The second clerk pins a note to the job</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-stone" x="160" y="255" width="420" height="210" rx="12"/>
+    <text class="name mid" x="370" y="326.5">First clerk</text>
+    <rect class="hl" x="342" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="370" y="372.5">label: Box of apples</text>
+    <text class="value mid" x="370" y="406.5">takes the label off</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-mint" x="700" y="255" width="420" height="210" rx="12"/>
+    <text class="name mid" x="910" y="326.5">Second clerk</text>
+    <rect class="hl" x="882" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="910" y="372.5">note: this job: apples</text>
+    <text class="value mid" x="910" y="406.5">pins it to the job</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 3. Compare: the two words, the same rows. -->
+<section data-say="The word inline copies the body of the function to each place that calls it. The word reified puts the class of that call in the place of T.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The word inline copies the body of the function to each place that calls it. The word reified puts the class of that call in the place of T.">
+  <text class="title" x="640" y="130">Two words: inline and reified</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-sky" x="160" y="255" width="420" height="210" rx="12"/>
+    <text class="name mid" x="370" y="326.5">inline</text>
+    <rect class="hl" x="342" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="370" y="372.5">copies the body</text>
+    <text class="value mid" x="370" y="406.5">to each call</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-sky" x="700" y="255" width="420" height="210" rx="12"/>
+    <text class="name mid" x="910" y="326.5">reified</text>
+    <rect class="hl" x="882" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="910" y="372.5">puts the class of the call</text>
+    <text class="value mid" x="910" y="406.5">in the place of T</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 4. Flow: two calls and two copies, as in the figure of the section (javap -c). -->
+<section data-say="The call with Apple gets its own copy, with the check instance of Apple. The call with Lemon gets a second copy, with instance of Lemon.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The call with Apple gets its own copy, with the check instance of Apple. The call with Lemon gets a second copy, with instance of Lemon.">
+  <text class="title" x="640" y="130">Each call gets its own copy</text>
+  <g class="part">
+    <rect class="shape m-peach" x="160" y="190" width="420" height="90" rx="12"/>
+    <text class="code mid" x="370" y="243" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 22px;">isA&lt;Apple&gt;()</text>
+    <rect class="hl" x="342" y="255" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part">
+    <rect class="shape m-peach" x="700" y="190" width="420" height="90" rx="12"/>
+    <text class="code mid" x="910" y="243" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 22px;">filterIsInstance&lt;Lemon&gt;()</text>
+    <rect class="hl" x="882" y="255" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part">
+    <line class="line" x1="370" y1="290" x2="370" y2="348"/>
+    <polygon class="head" points="370,362 361,344 379,344"/>
+  </g>
+  <g class="part">
+    <line class="line" x1="910" y1="290" x2="910" y2="348"/>
+    <polygon class="head" points="910,362 901,344 919,344"/>
+  </g>
+  <g class="part" data-now="1">
+    <rect class="shape m-sky" x="160" y="375" width="420" height="130" rx="12"/>
+    <text class="name mid" x="370" y="423.5">Copy 1</text>
+    <rect class="hl" x="342" y="435.5" width="56" height="6" rx="3"/>
+    <text class="code mid" x="370" y="469.5" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 19px;">instanceof Apple</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-sky" x="700" y="375" width="420" height="130" rx="12"/>
+    <text class="name mid" x="910" y="423.5">Copy 2</text>
+    <rect class="hl" x="882" y="435.5" width="56" height="6" rx="3"/>
+    <text class="code mid" x="910" y="469.5" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 19px;">instanceof Lemon</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 5. Anatomy: the input and two output lines of ReifiedDemo. -->
+<section data-say="The delivery holds two apples, a lemon, a paper bag and a null. Filter is instance of Apple keeps Gala and Fuji. Filter is instance of Lemon keeps only Eureka.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The delivery holds two apples, a lemon, a paper bag and a null. Filter is instance of Apple keeps Gala and Fuji. Filter is instance of Lemon keeps only Eureka.">
+  <text class="title" x="640" y="130">The demo sorted the delivery</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-stone" x="200" y="210" width="880" height="60" rx="10"/>
+    <text class="code" x="228" y="247" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 22px;">delivery: Gala, Fuji, Eureka, bag, null</text>
+    <rect class="hl" x="228" y="257" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-stone" x="200" y="320" width="880" height="60" rx="10"/>
+    <text class="code" x="228" y="357" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 22px;">apples: [Gala, Fuji]</text>
+    <rect class="hl" x="228" y="367" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-stone" x="200" y="430" width="880" height="60" rx="10"/>
+    <text class="code" x="228" y="467" style="font-family: Menlo, ui-monospace, monospace; font-weight: 500; font-size: 22px;">lemons: [Eureka]</text>
+    <rect class="hl" x="228" y="477" width="56" height="6" rx="3"/>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 6. Compare: wrong line 1 and wrong line 2, with their messages. -->
+<section data-say="With inline and no reified, the compiler cannot check for an instance of an erased type. With reified and no inline, one body serves all callers, so the class has no place.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="With inline and no reified, the compiler cannot check for an instance of an erased type. With reified and no inline, one body serves all callers, so the class has no place.">
+  <text class="title" x="640" y="130">One word alone does not compile</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-stone" x="150" y="250" width="440" height="230" rx="12"/>
+    <text class="name mid" x="370" y="331.5">inline only</text>
+    <rect class="hl" x="342" y="343.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="370" y="377.5">Cannot check for instance</text>
+    <text class="value mid" x="370" y="411.5">of erased type</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-stone" x="690" y="250" width="440" height="230" rx="12"/>
+    <text class="name mid" x="910" y="331.5">reified only</text>
+    <rect class="hl" x="882" y="343.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="910" y="377.5">Only type parameters of inline</text>
+    <text class="value mid" x="910" y="411.5">functions can be reified.</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 7. Compare: the Kotlin call and the Java twin. -->
+<section data-say="Kotlin writes the class into each copy. Java has no such word, so the caller passes the Class object, and the method calls is instance.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Kotlin writes the class into each copy. Java has no such word, so the caller passes the Class object, and the method calls is instance.">
+  <text class="title" x="640" y="130">Java passes the class as an argument</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-sky" x="150" y="255" width="440" height="210" rx="12"/>
+    <text class="name mid" x="370" y="326.5">Kotlin</text>
+    <rect class="hl" x="342" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="370" y="372.5">isA&lt;Apple&gt;()</text>
+    <text class="value mid" x="370" y="406.5">class in the copy</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-sky" x="690" y="255" width="440" height="210" rx="12"/>
+    <text class="name mid" x="910" y="326.5">Java</text>
+    <rect class="hl" x="882" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="910" y="372.5">isA(x, Apple.class)</text>
+    <text class="value mid" x="910" y="406.5">type.isInstance(x)</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 8. Closing rule. -->
+<section data-say="Make a function inline, and its type parameter reified, when the function needs the class of T." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Make a function inline, and its type parameter reified, when the function needs the class of T.">
+  <text class="big" x="640" y="290">Need the class of T?</text>
+  <text class="big" x="640" y="370">Use inline and reified.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cap4-tour: Ten lines of reflection built two seating plans</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<!-- Scene 1. Title. -->
+<section data-say="Ten lines of reflection can build your objects, and they built two seating plans for one theatre." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Ten lines of reflection built two seating plans.">
+<text class="big" x="640" y="330">Ten lines of reflection</text>
+<text class="big" x="640" y="410">built two seating plans.</text>
+</svg>
+</section>
+
+<!-- Scene 2. Form: flow. Reason: three steps in order. -->
+<section data-say="The container reads the constructor of the box office. It builds each part that the constructor needs first. Then it calls the constructor with those parts.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Three steps: read the constructor, build what it needs, call the constructor.">
+  <text class="title" x="640" y="130">The recipe of a part is its constructor</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="130.0" y="300" width="280" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="354">Read</text>
+  <rect class="hl" x="242.0" y="366" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="412">getConstructors</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="500.0" y="300" width="280" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="354">Build needs</text>
+  <rect class="hl" x="612.0" y="366" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="412">build(each type)</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="870.0" y="300" width="280" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="354">Call</text>
+  <rect class="hl" x="982.0" y="366" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="412">newInstance</text>
+</g>
+<g class="part">
+  <line class="line" x1="424.0" y1="375.0" x2="472.0" y2="375.0"/>
+  <polygon class="head" points="486.0,375.0 468.0,366.0 468.0,384.0"/>
+</g>
+<g class="part">
+  <line class="line" x1="794.0" y1="375.0" x2="842.0" y2="375.0"/>
+  <polygon class="head" points="856.0,375.0 838.0,366.0 838.0,384.0"/>
+</g>
+</svg>
+</section>
+
+<!-- Scene 3. Form: anatomy (a tree). Reason: the parts and what each needs. -->
+<section data-say="The box office needs a price list and a seat finder. The price list and the seat finder each need a seating plan. Built by hand, both helpers get the same seating plan.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="By hand: BoxOffice needs PriceList and SeatFinder, and both point to one SeatingPlan.">
+  <text class="title" x="640" y="130">By hand: one seating plan for all</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="520" y="180" width="240" height="84" rx="12"/>
+  <text class="name mid" x="640.0" y="230">BoxOffice</text>
+  <rect class="hl" x="612.0" y="242" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+  <line class="line" x1="560.0" y1="268.0" x2="433.5" y2="301.4"/>
+  <polygon class="head" points="420.0,305.0 435.1,291.7 439.7,309.1"/>
+</g>
+<g class="part">
+  <line class="line" x1="720.0" y1="268.0" x2="846.5" y2="301.4"/>
+  <polygon class="head" points="860.0,305.0 840.3,309.1 844.9,291.7"/>
+</g>
+<g class="part" data-now="2" data-pair>
+  <rect class="shape m-sky" x="240" y="316" width="240" height="84" rx="12"/>
+  <text class="name mid" x="360.0" y="366">PriceList</text>
+  <rect class="hl" x="332.0" y="378" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2" data-pair>
+  <rect class="shape m-sky" x="800" y="316" width="240" height="84" rx="12"/>
+  <text class="name mid" x="920.0" y="366">SeatFinder</text>
+  <rect class="hl" x="892.0" y="378" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+  <line class="line" x1="420.0" y1="404.0" x2="546.5" y2="437.4"/>
+  <polygon class="head" points="560.0,441.0 540.3,445.1 544.9,427.7"/>
+</g>
+<g class="part">
+  <line class="line" x1="860.0" y1="404.0" x2="733.5" y2="437.4"/>
+  <polygon class="head" points="720.0,441.0 735.1,427.7 739.7,445.1"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-lilac" x="520" y="452" width="240" height="84" rx="12"/>
+  <text class="name mid" x="640.0" y="502">SeatingPlan</text>
+  <rect class="hl" x="612.0" y="514" width="56" height="6" rx="3"/>
+</g>
+</svg>
+</section>
+
+<!-- Scene 4. The same tree. The ten lines remember nothing, so the shared part is built two times. -->
+<section data-say="The ten lines build a seating plan for the price list. They build a second seating plan for the seat finder. Seat C twelve is sold in one plan, and the other plan does not know it.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="By reflection: PriceList points to SeatingPlan 1, and SeatFinder points to SeatingPlan 2.">
+  <text class="title" x="640" y="130">By reflection: two seating plans</text>
+<g class="part" data-now="0">
+  <rect class="shape m-sky" x="520" y="180" width="240" height="84" rx="12"/>
+  <text class="name mid" x="640.0" y="230">BoxOffice</text>
+  <rect class="hl" x="612.0" y="242" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+  <line class="line" x1="560.0" y1="268.0" x2="433.5" y2="301.4"/>
+  <polygon class="head" points="420.0,305.0 435.1,291.7 439.7,309.1"/>
+</g>
+<g class="part">
+  <line class="line" x1="720.0" y1="268.0" x2="846.5" y2="301.4"/>
+  <polygon class="head" points="860.0,305.0 840.3,309.1 844.9,291.7"/>
+</g>
+<g class="part" data-now="0" data-pair>
+  <rect class="shape m-sky" x="240" y="316" width="240" height="84" rx="12"/>
+  <text class="name mid" x="360.0" y="366">PriceList</text>
+  <rect class="hl" x="332.0" y="378" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="0" data-pair>
+  <rect class="shape m-sky" x="800" y="316" width="240" height="84" rx="12"/>
+  <text class="name mid" x="920.0" y="366">SeatFinder</text>
+  <rect class="hl" x="892.0" y="378" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+  <line class="line" x1="360" y1="404" x2="360" y2="427"/>
+  <polygon class="head" points="360,441 351,423 369,423"/>
+</g>
+<g class="part">
+  <line class="line" x1="920" y1="404" x2="920" y2="427"/>
+  <polygon class="head" points="920,441 911,423 929,423"/>
+</g>
+<g class="part" data-now="1 3" data-pair>
+  <rect class="shape m-lilac" x="240" y="452" width="240" height="84" rx="12"/>
+  <text class="name mid" x="360.0" y="502">SeatingPlan 1</text>
+  <rect class="hl" x="332.0" y="514" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2 3" data-pair>
+  <rect class="shape m-lilac" x="800" y="452" width="240" height="84" rx="12"/>
+  <text class="name mid" x="920.0" y="502">SeatingPlan 2</text>
+  <rect class="hl" x="892.0" y="514" width="56" height="6" rx="3"/>
+</g>
+</svg>
+</section>
+
+<!-- Scene 5. Form: bars. Reason: two counts on one scale. Source: SingletonRaceDemo, three runs of three. -->
+<section data-say="Eight threads ask a plain map for one seating plan, and the constructor runs eight times. A cell with its own lock and a second look runs the constructor one time.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Eight threads ask for one SeatingPlan. A plain map built 8. A cell built 1.">
+  <text class="title" x="640" y="130">Eight threads: a plain map built eight plans</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="303">Plain map</text>
+  <text class="value end" x="1040" y="303">8 plans</text>
+  <rect class="shape m-stone" x="240" y="321" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="321" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="423">Cell with two looks</text>
+  <text class="value end" x="1040" y="423">1 plan</text>
+  <rect class="shape m-stone" x="240" y="441" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="441" width="100.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<!-- Scene 6. Form: bars. Reason: two counts of one total. Source: MapGraphDemo. -->
+<section data-say="The atomic method of the map wired one thousand fresh copies, and seven hundred thirteen copies worked. The other two hundred eighty-seven copies stopped with a recursive update.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="computeIfAbsent in 1,000 copies: 713 worked, 287 stopped with Recursive update.">
+  <text class="title" x="640" y="130">computeIfAbsent failed in 287 of 1,000</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="303">Worked</text>
+  <text class="value end" x="1040" y="303">713 copies</text>
+  <rect class="shape m-stone" x="240" y="321" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="321" width="570.40" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="423">Recursive update</text>
+  <text class="value end" x="1040" y="423">287 copies</text>
+  <rect class="shape m-stone" x="240" y="441" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="441" width="229.60" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<!-- Scene 7. Closing. -->
+<section data-say="So build each part after the parts that it needs, and build a shared part one time." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Build each part after its needs, and a shared part one time.">
+<text class="big" x="640" y="330">Build each part after its needs,</text>
+<text class="big" x="640" y="410">and a shared part one time.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

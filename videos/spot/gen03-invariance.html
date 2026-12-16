@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>gen03-invariance: A list that you can write to takes one exact type argument</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<section data-say="An Apple is a Fruit. A mutable list of Apple is still not a mutable list of Fruit." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A crate of apples is not a crate of fruit">
+    <text class="big" x="640" y="316">A crate of apples is not</text>
+    <text class="big" x="640" y="396">a crate of fruit</text>
+  </svg>
+</section>
+
+<!-- Compare: the substitution test, two rows of the same shape. Source: the figure of gen-03 section 1. -->
+<section data-say="A function that expects a mutable list of Fruit may read an item as a Fruit. Each apple is a fruit, so the read is safe. The same function may also add a lemon. In a crate of apples, the lemon lands among the apples.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Reading is safe, adding a lemon is not">
+    <text class="title" x="640" y="130">Reading is safe, adding a lemon is not</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-sky" x="160" y="250" width="400" height="90" rx="12"/>
+      <text class="name mid" x="360" y="303">read an item as a Fruit</text>
+      <rect class="hl" x="332" y="315" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part">
+      <line class="line" x1="570" y1="295" x2="696" y2="295"/>
+      <polygon class="head" points="710,295 692,304 692,286"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-mint" x="720" y="250" width="400" height="90" rx="12"/>
+      <text class="name mid" x="920" y="303">safe: an Apple is a Fruit</text>
+      <rect class="hl" x="892" y="315" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-sky" x="160" y="400" width="400" height="90" rx="12"/>
+      <text class="name mid" x="360" y="453">add(Lemon("Eureka"))</text>
+      <rect class="hl" x="332" y="465" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part">
+      <line class="line" x1="570" y1="445" x2="696" y2="445"/>
+      <polygon class="head" points="710,445 692,454 692,436"/>
+    </g>
+    <g class="part" data-now="4">
+      <rect class="shape m-peach" x="720" y="400" width="400" height="90" rx="12"/>
+      <text class="name mid" x="920" y="453">a lemon among the apples</text>
+      <rect class="hl" x="892" y="465" width="56" height="6" rx="3"/>
+    </g>
+  </svg>
+</section>
+
+<!-- Anatomy: the one list on the centre line, its two labels as a mirrored pair. -->
+<section data-say="Suppose that the assignment compiles: one list object then has two names. Through the label view, adding a lemon is correct. Through the label apples, a reader gets that lemon as an Apple.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="One list with two labels lets a lemon in">
+    <text class="title" x="640" y="130">One list with two labels lets a lemon in</text>
+    <g class="part" data-now="3">
+      <rect class="shape m-lilac" x="120" y="300" width="340" height="150" rx="12"/>
+      <text class="name mid" x="290" y="358">apples</text>
+      <rect class="hl" x="262" y="370" width="56" height="6" rx="3"/>
+      <text class="value mid" x="290" y="408">MutableList&lt;Apple&gt;</text>
+    </g>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="510" y="300" width="260" height="150" rx="12"/>
+      <text class="name mid" x="640" y="358">one list</text>
+      <rect class="hl" x="612" y="370" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="408">Gala</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-lilac" x="820" y="300" width="340" height="150" rx="12"/>
+      <text class="name mid" x="990" y="358">view</text>
+      <rect class="hl" x="962" y="370" width="56" height="6" rx="3"/>
+      <text class="value mid" x="990" y="408">MutableList&lt;Fruit&gt;</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Compare: the two compilers, the same rows. -->
+<section data-say="So Kotlin refuses the line, with initializer type mismatch. The Java compiler refuses it with incompatible types.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Both compilers refuse the second label">
+    <text class="title" x="640" y="130">Both compilers refuse the second label</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-sky" x="150" y="250" width="460" height="220" rx="12"/>
+      <text class="name mid" x="380" y="325">Kotlin</text>
+      <rect class="hl" x="352" y="337" width="56" height="6" rx="3"/>
+      <text class="value mid" x="380" y="375">Initializer type mismatch</text>
+      <text class="value mid" x="380" y="411">expected MutableList&lt;Fruit&gt;</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-sky" x="670" y="250" width="460" height="220" rx="12"/>
+      <text class="name mid" x="900" y="325">Java</text>
+      <rect class="hl" x="872" y="337" width="56" height="6" rx="3"/>
+      <text class="value mid" x="900" y="375">incompatible types</text>
+      <text class="value mid" x="900" y="411">List&lt;Apple&gt; to List&lt;Fruit&gt;</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Flow: three steps in order. Source: InvarianceDemo, gen-03 section 2. -->
+<section data-say="An unchecked cast forces the two labels, with only a warning. The lemon goes in, and the crate holds two items with no failure. The read of the second apple then throws a class cast exception.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A forced cast fails at a later read">
+    <text class="title" x="640" y="130">A forced cast fails at a later read</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-peach" x="110" y="290" width="300" height="170" rx="12"/>
+      <text class="name mid" x="260" y="340">Unchecked cast</text>
+      <rect class="hl" x="232" y="352" width="56" height="6" rx="3"/>
+      <text class="value mid" x="260" y="390">it compiles</text>
+      <text class="value mid" x="260" y="426">a warning only</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="418" y1="375" x2="466" y2="375"/>
+      <polygon class="head" points="480,375 462,384 462,366"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-lilac" x="490" y="290" width="300" height="170" rx="12"/>
+      <text class="name mid" x="640" y="340">Add a lemon</text>
+      <rect class="hl" x="612" y="352" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="390">2 items</text>
+      <text class="value mid" x="640" y="426">nothing failed yet</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="798" y1="375" x2="846" y2="375"/>
+      <polygon class="head" points="860,375 842,384 842,366"/>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-sky" x="870" y="290" width="300" height="170" rx="12"/>
+      <text class="name mid" x="1020" y="340">Read apples[1]</text>
+      <rect class="hl" x="992" y="352" width="56" height="6" rx="3"/>
+      <text class="value mid" x="1020" y="390">ClassCastException</text>
+      <text class="value mid" x="1020" y="426">Lemon, not Apple</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Compare: the two languages with the widest types. -->
+<section data-say="Put String in the place of Apple, and Any in the place of Fruit. Kotlin refuses a mutable list of String as a mutable list of Any. Java refuses a list of String as a list of Object.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The same rule with the widest types">
+    <text class="title" x="640" y="130">The same rule with the widest types</text>
+    <g class="part" data-now="1 2">
+      <rect class="shape m-stone" x="150" y="250" width="460" height="220" rx="12"/>
+      <text class="name mid" x="380" y="325">Kotlin</text>
+      <rect class="hl" x="352" y="337" width="56" height="6" rx="3"/>
+      <text class="value mid" x="380" y="375">MutableList&lt;String&gt;</text>
+      <text class="value mid" x="380" y="411">is not a MutableList&lt;Any&gt;</text>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-stone" x="670" y="250" width="460" height="220" rx="12"/>
+      <text class="name mid" x="900" y="325">Java</text>
+      <rect class="hl" x="872" y="337" width="56" height="6" rx="3"/>
+      <text class="value mid" x="900" y="375">List&lt;String&gt;</text>
+      <text class="value mid" x="900" y="411">is not a List&lt;Object&gt;</text>
+    </g>
+  </svg>
+</section>
+
+<section data-say="A list that you can write to takes one exact type argument." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A list you can write to takes one exact type argument">
+    <text class="big" x="640" y="316">A list you can write to takes</text>
+    <text class="big" x="640" y="396">one exact type argument</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

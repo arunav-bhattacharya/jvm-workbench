@@ -59,7 +59,37 @@ def gap_after_sentence(s, nxt=None):
 ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
 TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
 SAME = {"ok": ["okay"], "ms": ["milliseconds"], "putifabsent": ["put", "if", "absent"], "atomicinteger": ["atomic", "integer"],
-        "tyre": ["tire"], "tyres": ["tires"]}   # British and American spelling of one spoken word
+        # British and American spelling of one spoken word, and words that sound the same (the listener cannot tell them apart)
+        "tyre": ["tire"], "tyres": ["tires"], "grey": ["gray"], "colour": ["color"], "colours": ["colors"],
+        "traveller": ["traveler"], "travellers": ["travelers"], "theatre": ["theater"], "programme": ["program"],
+        "neighbour": ["neighbor"], "neighbours": ["neighbors"], "inn": ["in"], "sonny": ["sunny"], "too": ["to"], "two": ["to"]}
+
+
+def joined_letters(ts):
+    """Letters said one by one ("J D K", "A O T") and an acronym that the listener writes as one word ("JDK") are the
+    same. A run of two or more one-letter words is joined."""
+    out, run = [], []
+    for w in ts + [""]:
+        if len(w) == 1: run.append(w); continue
+        out += ["".join(run)] if len(run) > 1 else run; run = []
+        if w: out.append(w)
+    return out
+
+
+# Words that sound the same. The check does not count one heard for the other; the build and the alignment do not use this.
+SOUND = [("write", "right"), ("wait", "weight"), ("cache", "cash"), ("seen", "scene"), ("sync", "sink"), ("byte", "bite"),
+         ("flo", "flow"), ("erica", "erika"), ("catalogue", "catalog"), ("main", "maine"), ("whole", "hole"), ("knew", "new"),
+         ("their", "there"), ("for", "four"), ("by", "buy"), ("no", "know"), ("pair", "pear"), ("peek", "peak")]
+SOUND = {frozenset(p) for p in SOUND}
+
+
+def noise(a, b, at_end):
+    """True when a difference between the script words a and the heard words b is the listener's spelling, not a wrong
+    word: the same letters with other spaces ("for ever" and "forever", "a JDK" and "ajdk"), words that sound the same,
+    or words added after the last word of the step (a listener writes "thank you" into the silence at the end)."""
+    if not a and at_end: return True
+    if "".join(a) == "".join(b): return True
+    return len(a) == len(b) and all(x == y or frozenset((x, y)) in SOUND for x, y in zip(a, b))
 
 
 def words_of(n):
@@ -314,14 +344,14 @@ def hear_files(work, out):
         f = out / t["file"]
         if not f.exists():
             print(f"step {n + 1}: no audio"); total += 1; continue
-        want = [x for b in t["beats"] for s in b for x in tokens(s)]
+        want = joined_letters([x for b in t["beats"] for s in b for x in tokens(s)])
         dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)], capture_output=True, text=True).stdout)
         miss, lines = None, []
         for name, model in models:
-            _, got = hear(model, f); sm, _ = compare(want, got); mine = set()
+            _, got = hear(model, f); got = joined_letters(got); sm, _ = compare(want, got); mine = set()
             lines.append(f"    {name}: {len(got)} words heard, match {sm.ratio():.3f}")
             for op, i1, i2, j1, j2 in sm.get_opcodes():
-                if op == "equal": continue
+                if op == "equal" or noise(want[i1:i2], got[j1:j2], i1 == len(want)): continue
                 mine |= {("ins", i1)} if op == "insert" else set(range(i1, i2))
                 lines.append(f"    {name} differs: script '{' '.join(want[i1:i2]) or '-'}' / heard '{' '.join(got[j1:j2]) or '-'}'")
             miss = mine if miss is None else miss & mine

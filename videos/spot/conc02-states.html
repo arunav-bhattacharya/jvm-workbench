@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>conc02-states: A thread is in one of six states</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<!-- Scene 1. Title. -->
+<section data-say="At each moment, a thread is in one of six states, and get state tells you which one." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A thread is in one of six states.">
+<text class="big" x="640" y="330">A thread is in one</text>
+<text class="big" x="640" y="410">of six states.</text>
+</svg>
+</section>
+
+<!-- Scene 2. Form: flow. Reason: three states in time order. -->
+<section data-say="After new thread, the relay is in the new state, and no thread of the operating system exists. Start makes the relay runnable: it runs on a core, or it waits for a free core. When run returns, the thread is terminated, and this state is final.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="NEW after new Thread(), RUNNABLE after start(), TERMINATED after run() returns.">
+  <text class="title" x="640" y="130">Three states: made, running, ended</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="125.0" y="300" width="290" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="354">NEW</text>
+  <rect class="hl" x="242.0" y="366" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="412">new Thread(...)</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="495.0" y="300" width="290" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="354">RUNNABLE</text>
+  <rect class="hl" x="612.0" y="366" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="412">start()</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-stone" x="865.0" y="300" width="290" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="354">TERMINATED</text>
+  <rect class="hl" x="982.0" y="366" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="412">run() returned</text>
+</g>
+<g class="part">
+  <line class="line" x1="429.0" y1="375.0" x2="467.0" y2="375.0"/>
+  <polygon class="head" points="481.0,375.0 463.0,366.0 463.0,384.0"/>
+</g>
+<g class="part">
+  <line class="line" x1="799.0" y1="375.0" x2="837.0" y2="375.0"/>
+  <polygon class="head" points="851.0,375.0 833.0,366.0 833.0,384.0"/>
+</g>
+</svg>
+</section>
+
+<!-- Scene 3. Form: anatomy. Reason: RUNNABLE and the three waiting states around it. -->
+<section data-say="The relay sleeps for two hundred milliseconds when the tray is empty, so it is timed waiting. A thread in join or wait has no time limit, so it is waiting. A thread at a synchronized block that a second thread holds is blocked.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="From RUNNABLE a thread can go to BLOCKED at a held lock, WAITING in join() or wait(), and TIMED_WAITING in sleep(200).">
+  <text class="title" x="640" y="130">Three ways to wait</text>
+<g class="part">
+  <rect class="shape m-mint" x="500" y="210" width="280" height="90" rx="12"/>
+  <text class="name mid" x="640.0" y="263">RUNNABLE</text>
+  <rect class="hl" x="612.0" y="275" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+  <line class="line" x1="560.0" y1="304.0" x2="343.6" y2="356.7"/>
+  <polygon class="head" points="330.0,360.0 345.4,347.0 349.6,364.5"/>
+</g>
+<g class="part">
+  <line class="line" x1="640" y1="304" x2="640" y2="346"/>
+  <polygon class="head" points="640,360 631,342 649,342"/>
+</g>
+<g class="part">
+  <line class="line" x1="720.0" y1="304.0" x2="936.4" y2="356.7"/>
+  <polygon class="head" points="950.0,360.0 930.4,364.5 934.6,347.0"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-butter" x="160" y="372" width="300" height="150" rx="12"/>
+  <text class="name mid" x="310.0" y="426">BLOCKED</text>
+  <rect class="hl" x="282.0" y="438" width="56" height="6" rx="3"/>
+  <text class="value mid" x="310.0" y="484">a held lock</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-butter" x="490" y="372" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="426">WAITING</text>
+  <rect class="hl" x="612.0" y="438" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="484">join() or wait()</text>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-butter" x="820" y="372" width="300" height="150" rx="12"/>
+  <text class="name mid" x="970.0" y="426">TIMED_WAITING</text>
+  <rect class="hl" x="942.0" y="438" width="56" height="6" rx="3"/>
+  <text class="value mid" x="970.0" y="484">sleep(200)</text>
+</g>
+</svg>
+</section>
+
+<!-- Scene 4. The same drawing; the value of each card is now the thing that ends the wait. -->
+<section data-say="A free lock ends blocked. A second thread ends waiting. A second thread or the clock ends timed waiting, and each wait goes back to runnable.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="A free lock ends BLOCKED. A second thread ends WAITING. A second thread or the clock ends TIMED_WAITING.">
+  <text class="title" x="640" y="130">Each wait ends in a different way</text>
+<g class="part">
+  <rect class="shape m-mint" x="500" y="210" width="280" height="90" rx="12"/>
+  <text class="name mid" x="640.0" y="263">RUNNABLE</text>
+  <rect class="hl" x="612.0" y="275" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+  <line class="line" x1="560.0" y1="304.0" x2="343.6" y2="356.7"/>
+  <polygon class="head" points="330.0,360.0 345.4,347.0 349.6,364.5"/>
+</g>
+<g class="part">
+  <line class="line" x1="640" y1="304" x2="640" y2="346"/>
+  <polygon class="head" points="640,360 631,342 649,342"/>
+</g>
+<g class="part">
+  <line class="line" x1="720.0" y1="304.0" x2="936.4" y2="356.7"/>
+  <polygon class="head" points="950.0,360.0 930.4,364.5 934.6,347.0"/>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-butter" x="160" y="372" width="300" height="150" rx="12"/>
+  <text class="name mid" x="310.0" y="426">BLOCKED</text>
+  <rect class="hl" x="282.0" y="438" width="56" height="6" rx="3"/>
+  <text class="value mid" x="310.0" y="484">ends: a free lock</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-butter" x="490" y="372" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="426">WAITING</text>
+  <rect class="hl" x="612.0" y="438" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="484">ends: a second thread</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-butter" x="820" y="372" width="300" height="150" rx="12"/>
+  <text class="name mid" x="970.0" y="426">TIMED_WAITING</text>
+  <rect class="hl" x="942.0" y="438" width="56" height="6" rx="3"/>
+  <text class="value mid" x="970.0" y="484">ends: thread or clock</text>
+</g>
+</svg>
+</section>
+
+<!-- Scene 5. Form: bars. Reason: three times on one scale. Source: StopRequest. -->
+<section data-say="Main interrupts three threads, and the sleeper wakes eighteen milliseconds later. The thread that looks at the flag after each batch also stops after eighteen milliseconds. The deaf thread never reads the flag, and it runs one point two six seconds more.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="After interrupt(): sleeper stopped after 18 ms, looks stopped after 18 ms, deaf ran 1.26 s more.">
+  <text class="title" x="640" y="130">Interrupt asks, and a busy thread must look</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="253">sleeper</text>
+  <text class="value end" x="1040" y="253">18 ms</text>
+  <rect class="shape m-stone" x="240" y="271" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="271" width="11.43" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="363">looks</text>
+  <text class="value end" x="1040" y="363">18 ms</text>
+  <rect class="shape m-stone" x="240" y="381" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="381" width="11.43" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="473">deaf</text>
+  <text class="value end" x="1040" y="473">1.26 s</text>
+  <rect class="shape m-stone" x="240" y="491" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="491" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<!-- Scene 6. Form: flow. Reason: the flag after three calls, in time order. Source: InterruptFlag. -->
+<section data-say="Interrupt sets the flag of the relay to true. Sleep clears the flag, and then it throws an interrupted exception. So the catch block calls interrupt again, and the request is back.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="interrupt(): flag true. sleep() throws: flag false. interrupt() in the catch block: flag true.">
+  <text class="title" x="640" y="130">The exception clears the flag</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="120.0" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="354">interrupt()</text>
+  <rect class="hl" x="242.0" y="366" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="412">flag: true</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="490.0" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="354">sleep() throws</text>
+  <rect class="hl" x="612.0" y="366" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="412">flag: false</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="860.0" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="354">interrupt() again</text>
+  <rect class="hl" x="982.0" y="366" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="412">flag: true</text>
+</g>
+<g class="part">
+  <line class="line" x1="434.0" y1="375.0" x2="462.0" y2="375.0"/>
+  <polygon class="head" points="476.0,375.0 458.0,366.0 458.0,384.0"/>
+</g>
+<g class="part">
+  <line class="line" x1="804.0" y1="375.0" x2="832.0" y2="375.0"/>
+  <polygon class="head" points="846.0,375.0 828.0,366.0 828.0,384.0"/>
+</g>
+</svg>
+</section>
+
+<!-- Scene 7. Closing. -->
+<section data-say="So each wait ends back in runnable, and only terminated is final." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Each wait ends in RUNNABLE, and only TERMINATED is final.">
+<text class="big" x="640" y="330">Each wait ends in RUNNABLE,</text>
+<text class="big" x="640" y="410">and only TERMINATED is final.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

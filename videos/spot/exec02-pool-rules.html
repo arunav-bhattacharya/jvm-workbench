@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>exec02-pool-rules: A pool fills its queue before it adds a thread</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<!-- Scene 1. Title. -->
+<section data-say="A thread pool fills its queue first, and it starts an extra thread only when the queue is full." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A pool fills its queue before it adds a thread.">
+<text class="big" x="640" y="330">A pool fills its queue</text>
+<text class="big" x="640" y="410">before it adds a thread.</text>
+</svg>
+</section>
+
+<!-- Scene 2. Form: flow as two pairs. Reason: four rules in a fixed order. -->
+<section data-say="First, with fewer threads than the core size, the pool starts a new thread. Second, it offers the task to the queue. Third, with a full queue, it starts a new thread, up to the maximum. Fourth, at the maximum, the rejection handler gets the task.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The four rules of execute: core thread, then the queue, then a new thread up to the maximum, then the rejection handler.">
+  <text class="title" x="640" y="130">Each execute goes through four rules</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="150" y="200" width="440" height="130" rx="12"/>
+  <text class="name mid" x="370.0" y="244">1. Core thread</text>
+  <rect class="hl" x="342.0" y="256" width="56" height="6" rx="3"/>
+  <text class="value mid" x="370.0" y="302">fewer threads than core</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="690" y="200" width="440" height="130" rx="12"/>
+  <text class="name mid" x="910.0" y="244">2. Queue</text>
+  <rect class="hl" x="882.0" y="256" width="56" height="6" rx="3"/>
+  <text class="value mid" x="910.0" y="302">offer the task</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="150" y="370" width="440" height="130" rx="12"/>
+  <text class="name mid" x="370.0" y="414">3. New thread</text>
+  <rect class="hl" x="342.0" y="426" width="56" height="6" rx="3"/>
+  <text class="value mid" x="370.0" y="472">queue full: up to max</text>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-stone" x="690" y="370" width="440" height="130" rx="12"/>
+  <text class="name mid" x="910.0" y="414">4. Reject</text>
+  <rect class="hl" x="882.0" y="426" width="56" height="6" rx="3"/>
+  <text class="value mid" x="910.0" y="472">at max: the handler</text>
+</g>
+</svg>
+</section>
+
+<!-- Scene 3. Form: anatomy. Reason: where each of the seven tasks goes; the rail on the centre line, the two kinds of cook as a pair. Source: PoolPuzzleDemo, three runs. -->
+<section data-say="Tasks one and two start the two core cooks, Dan and Clara. Tasks three and four wait on the rail, the queue with room for two. Only with a full rail do tasks five and six get the temporary cooks, Eric and Noah. Task seven finds four cooks and a full rail, so the pool rejects it.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Core 2, maximum 4, a queue of 2. Tasks 1 and 2 start the core cooks, 3 and 4 wait on the rail, 5 and 6 get temporary cooks, and task 7 is rejected.">
+  <text class="title" x="640" y="130">Seven tasks: the rail before the temps</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="200" width="280" height="170" rx="12"/>
+  <text class="name mid" x="290.0" y="244">Core cooks</text>
+  <rect class="hl" x="262.0" y="256" width="56" height="6" rx="3"/>
+  <text class="value mid" x="290.0" y="302">Dan, Clara</text>
+  <text class="value mid" x="290.0" y="342">tasks 1, 2</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="500" y="200" width="280" height="170" rx="12"/>
+  <text class="name mid" x="640.0" y="244">Rail of 2</text>
+  <rect class="hl" x="612.0" y="256" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="302">the queue</text>
+  <text class="value mid" x="640.0" y="342">tasks 3, 4</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="850" y="200" width="280" height="170" rx="12"/>
+  <text class="name mid" x="990.0" y="244">Temp cooks</text>
+  <rect class="hl" x="962.0" y="256" width="56" height="6" rx="3"/>
+  <text class="value mid" x="990.0" y="302">Eric, Noah</text>
+  <text class="value mid" x="990.0" y="342">tasks 5, 6</text>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-stone" x="500" y="420" width="280" height="90" rx="12"/>
+  <text class="name mid" x="640.0" y="473">Task 7: rejected</text>
+  <rect class="hl" x="612.0" y="485" width="56" height="6" rx="3"/>
+</g>
+</svg>
+</section>
+
+<!-- Scene 4. Form: bars. Reason: two end times on one scale. Source: PoolPuzzleDemo, three runs. -->
+<section data-say="Tasks one, two, five and six end at five hundred ten to five hundred twenty-seven milliseconds. Tasks three and four wait on the rail, and they end at one thousand thirteen to one thousand thirty-five milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Tasks 1, 2, 5 and 6 ended at 510 to 527 ms. Tasks 3 and 4 ended at 1,013 to 1,035 ms.">
+  <text class="title" x="640" y="130">Task 3 came third and ended fifth</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="303">Tasks 1, 2, 5, 6</text>
+  <text class="value end" x="1040" y="303">510–527 ms</text>
+  <rect class="shape m-stone" x="240" y="321" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="321" width="407.34" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="423">Tasks 3, 4</text>
+  <text class="value end" x="1040" y="423">1,013–1,035 ms</text>
+  <rect class="shape m-stone" x="240" y="441" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="441" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<!-- Scene 5. Form: compare. Reason: two queues for the same seven tasks, same rows. -->
+<section data-say="With a rail of two, the pool grows to four threads and rejects one task. With no limit on the rail, the pool stays at two threads and rejects nothing. The last task then ends at two thousand thirty-six to two thousand forty-seven milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Rail of 2: 4 threads, 1 rejected. Rail with no limit: 2 threads, 0 rejected, the last task ends at 2,036 to 2,047 ms.">
+  <text class="title" x="640" y="130">A rail with no limit keeps two cooks</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="150" y="250" width="420" height="230" rx="12"/>
+  <text class="name mid" x="360.0" y="324">Rail of 2</text>
+  <rect class="hl" x="332.0" y="336" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="382">4 threads, 1 rejected</text>
+  <text class="value mid" x="360.0" y="422">last task: 1,013–1,035 ms</text>
+</g>
+<g class="part" data-now="2 3">
+  <rect class="shape m-peach" x="710" y="250" width="420" height="230" rx="12"/>
+  <text class="name mid" x="920.0" y="324">Rail with no limit</text>
+  <rect class="hl" x="892.0" y="336" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="382">2 threads, 0 rejected</text>
+  <text class="value mid" x="920.0" y="422">last task: 2,036–2,047 ms</text>
+</g>
+</svg>
+</section>
+
+<!-- Scene 6. Form: anatomy. Reason: in, out and the queue between; the queue on the centre line. Round numbers from the lesson. -->
+<section data-say="In round numbers, four hundred tasks arrive each second. The pool ends three hundred of them each second. After ten minutes, sixty thousand tasks wait, and a new task waits two hundred seconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="400 tasks arrive each second and 300 end. After 10 minutes, 60,000 tasks wait, and a new task waits 200 seconds.">
+  <text class="title" x="640" y="130">A rail with no limit hides an overload</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="110.0" y="250" width="320" height="200" rx="12"/>
+  <text class="name mid" x="270.0" y="329">Arrive</text>
+  <rect class="hl" x="242.0" y="341" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="387">400 a second</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-peach" x="480.0" y="250" width="320" height="200" rx="12"/>
+  <text class="name mid" x="640.0" y="309">Waiting at 10 min</text>
+  <rect class="hl" x="612.0" y="321" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="367">60,000 tasks</text>
+  <text class="value mid" x="640.0" y="407">new task waits 200 s</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="850.0" y="250" width="320" height="200" rx="12"/>
+  <text class="name mid" x="1010.0" y="329">Done</text>
+  <rect class="hl" x="982.0" y="341" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="387">300 a second</text>
+</g>
+</svg>
+</section>
+
+<!-- Scene 7. Closing. -->
+<section data-say="So give the queue a limit, and the maximum and the rejection handler can do their work." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Give the queue a limit, so the maximum can work.">
+<text class="big" x="640" y="330">Give the queue a limit,</text>
+<text class="big" x="640" y="410">so the maximum can work.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

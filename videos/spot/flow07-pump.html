@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>flow07-pump: One slow subscriber decides what the fast one gets</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- 1 title -->
+<section data-say="One slow listener decides what the fast listener gets from a shared flow." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="One slow listener decides what the fast one gets.">
+<text class="big" x="640" y="316">One slow listener decides</text>
+<text class="big" x="640" y="396">what the fast one gets.</text>
+</svg>
+</section>
+
+<!-- 2 anatomy: three parties, bell on the centre line -->
+<section data-say="The house bell sends six announcements, ten milliseconds apart. The waiter takes each announcement at once. The diary keeper needs one second for each line.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The house bell sends 6 announcements 10 ms apart to a fast waiter and a diary keeper who needs 1 s for each line.">
+<text class="title" x="640" y="120">One bell, a fast listener and a slow one</text><g class="part" data-now="2">
+<rect class="shape m-mint" x="140" y="250" width="260" height="160" rx="12"/>
+<text class="name mid" x="270" y="320">Waiter</text>
+<rect class="hl" x="242" y="332" width="56" height="6" rx="3"/>
+<text class="value mid" x="270" y="362">fast</text>
+</g><g class="part" data-now="1">
+<rect class="shape m-peach" x="510" y="250" width="260" height="160" rx="12"/>
+<text class="name mid" x="640" y="302">House bell</text>
+<rect class="hl" x="612" y="314" width="56" height="6" rx="3"/>
+<text class="value mid" x="640" y="344">6 announcements</text>
+<text class="value mid" x="640" y="380">10 ms apart</text>
+</g><g class="part" data-now="3">
+<rect class="shape m-mint" x="880" y="250" width="260" height="160" rx="12"/>
+<text class="name mid" x="1010" y="320">Diary keeper</text>
+<rect class="hl" x="982" y="332" width="56" height="6" rx="3"/>
+<text class="value mid" x="1010" y="362">1 s for each line</text>
+</g><g class="part">
+<line class="line" x1="500" y1="330" x2="426" y2="330"/>
+<polygon class="head" points="412,330 430,321 430,339"/><line class="line" x1="780" y1="330" x2="854" y2="330"/>
+<polygon class="head" points="868,330 850,321 850,339"/>
+</g>
+</svg>
+</section>
+
+<!-- 3 anatomy: the slate on the centre line, listeners mirrored -->
+<section data-say="The bell has one slate with two lines for all its listeners. A line is free only when every listener took it, and the diary keeper still needs two and three. So announcement four finds no free line.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One slate with two lines holds 2 and 3. The diary keeper still needs them, so announcement 4 has no line.">
+<text class="title" x="640" y="120">Announcement 4 finds no free line</text><g class="part">
+<rect class="shape m-mint" x="140" y="190" width="260" height="170" rx="12"/>
+<text class="name mid" x="270" y="265">Waiter</text>
+<rect class="hl" x="242" y="277" width="56" height="6" rx="3"/>
+<text class="value mid" x="270" y="307">took 2 and 3</text>
+</g><g class="part" data-now="1">
+<rect class="shape m-lilac" x="510" y="190" width="260" height="170" rx="12"/>
+<text class="name mid" x="640" y="247">Slate</text>
+<rect class="hl" x="612" y="259" width="56" height="6" rx="3"/>
+<text class="value mid" x="640" y="289">line 1: 2</text>
+<text class="value mid" x="640" y="325">line 2: 3</text>
+</g><g class="part" data-now="2">
+<rect class="shape m-mint" x="880" y="190" width="260" height="170" rx="12"/>
+<text class="name mid" x="1010" y="265">Diary keeper</text>
+<rect class="hl" x="982" y="277" width="56" height="6" rx="3"/>
+<text class="value mid" x="1010" y="307">still needs 2, 3</text>
+</g><g class="part" data-now="3">
+<rect class="shape m-peach" x="490" y="400" width="300" height="110" rx="12"/>
+<text class="name mid" x="640" y="445">Announcement 4</text>
+<rect class="hl" x="612" y="457" width="56" height="6" rx="3"/>
+<text class="value mid" x="640" y="487">no free line</text>
+</g>
+</svg>
+</section>
+
+<!-- 4 table rows: three policies, same columns -->
+<section data-say="With drop latest, announcement four goes nowhere, and the waiter also gets only one, two and three. With suspend, both listeners get all six, but emit waits one second for each of the last three. With drop oldest, the waiter gets all six, and only the diary keeper misses values.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="DROP_LATEST: both got 1, 2, 3. SUSPEND: both got 1 to 6. DROP_OLDEST: waiter 1 to 6, diary keeper 1, 5, 6.">
+<text class="title" x="640" y="120">The policy decides for all listeners</text><g class="part">
+<text class="value mid" x="330" y="216">Policy, 2 lines</text><text class="value mid" x="640" y="216">Waiter got</text><text class="value mid" x="950" y="216">Diary keeper got</text>
+</g><g class="part" data-now="1">
+<rect class="shape m-stone" x="160" y="240" width="960" height="76" rx="12"/><text class="name mid" x="330" y="286">DROP_LATEST</text><rect class="hl" x="302" y="296" width="56" height="6" rx="3"/><text class="value mid" x="640" y="285">1, 2, 3</text><text class="value mid" x="950" y="285">1, 2, 3</text>
+</g><g class="part" data-now="2">
+<rect class="shape m-stone" x="160" y="336" width="960" height="76" rx="12"/><text class="name mid" x="330" y="382">SUSPEND</text><rect class="hl" x="302" y="392" width="56" height="6" rx="3"/><text class="value mid" x="640" y="381">1 to 6</text><text class="value mid" x="950" y="381">1 to 6</text>
+</g><g class="part" data-now="3">
+<rect class="shape m-stone" x="160" y="432" width="960" height="76" rx="12"/><text class="name mid" x="330" y="478">DROP_OLDEST</text><rect class="hl" x="302" y="488" width="56" height="6" rx="3"/><text class="value mid" x="640" y="477">1 to 6</text><text class="value mid" x="950" y="477">1, 5, 6</text>
+</g>
+</svg>
+</section>
+
+<!-- 5 timeline: the return times of emit, to scale -->
+<section data-say="Under suspend, emit four returned at one thousand milliseconds. Emit six returned at three thousand milliseconds, so the fast waiter waited too.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Under SUSPEND, emit(4), emit(5) and emit(6) returned at 1,000, 2,000 and 3,000 ms.">
+<text class="title" x="640" y="120">Under SUSPEND, the bell waits for the slow one</text><g class="part">
+<line class="line" x1="200" y1="360" x2="1080" y2="360"/>
+</g><g class="part">
+<line class="line" x1="280" y1="340" x2="280" y2="380"/><text class="name mid" x="280" y="310">emit(1)</text><rect class="hl" x="252" y="396" width="56" height="6" rx="3"/><text class="value mid" x="280" y="436">0 ms</text>
+</g><g class="part" data-now="1">
+<line class="line" x1="520" y1="340" x2="520" y2="380"/><text class="name mid" x="520" y="310">emit(4)</text><rect class="hl" x="492" y="396" width="56" height="6" rx="3"/><text class="value mid" x="520" y="436">1,000 ms</text>
+</g><g class="part">
+<line class="line" x1="760" y1="340" x2="760" y2="380"/><text class="name mid" x="760" y="310">emit(5)</text><rect class="hl" x="732" y="396" width="56" height="6" rx="3"/><text class="value mid" x="760" y="436">2,000 ms</text>
+</g><g class="part" data-now="2">
+<line class="line" x1="1000" y1="340" x2="1000" y2="380"/><text class="name mid" x="1000" y="310">emit(6)</text><rect class="hl" x="972" y="396" width="56" height="6" rx="3"/><text class="value mid" x="1000" y="436">3,000 ms</text>
+</g>
+</svg>
+</section>
+
+<!-- 6 compare: shared slate and own buffer -->
+<section data-say="With one shared slate, the slowest listener decides for both. With buffer sixty-four on the diary side, both listeners got all six announcements. Each emit returned by fifty milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One shared slate: the slowest decides. With buffer(64) on the diary side, both got all 6, and each emit returned by 50 ms.">
+<text class="title" x="640" y="120">A buffer for the slow listener frees the bell</text><g class="part" data-now="1">
+<rect class="shape m-stone" x="160" y="220" width="400" height="220" rx="12"/>
+<text class="name mid" x="360" y="302">One shared slate</text>
+<rect class="hl" x="332" y="314" width="56" height="6" rx="3"/>
+<text class="value mid" x="360" y="344">2 lines for both</text>
+<text class="value mid" x="360" y="380">the slowest decides</text>
+</g><g class="part" data-now="2 3">
+<rect class="shape m-mint" x="720" y="220" width="400" height="220" rx="12"/>
+<text class="name mid" x="920" y="302">Diary with buffer(64)</text>
+<rect class="hl" x="892" y="314" width="56" height="6" rx="3"/>
+<text class="value mid" x="920" y="344">both got all 6</text>
+<text class="value mid" x="920" y="380">each emit by 50 ms</text>
+</g>
+</svg>
+</section>
+
+<!-- 7 closing -->
+<section data-say="Give the slow listener its own buffer, so the fast listener never pays for it." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Give the slow listener its own buffer.">
+<text class="big" x="640" y="316">Give the slow listener</text>
+<text class="big" x="640" y="396">its own buffer.</text>
+</svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

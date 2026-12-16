@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>fp01-pure: A pure function reads only its arguments, and changes nothing</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- 1 title -->
+<section data-say="A pure function reads only its arguments, and the call changes nothing outside it." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A pure function reads only its arguments and changes nothing.">
+<text class="big" x="640" y="316">Only its arguments in,</text>
+<text class="big" x="640" y="396">nothing changed outside.</text>
+</svg>
+</section>
+
+<!-- 2 compare: two cooks, the same two rows -->
+<section data-say="Cook A reads only the recipe card, and changes nothing, so the same card gives the same pancakes. Cook B also reads the clock, a hidden input, and makes half a batch when it is late. Cook B also eats a spoon of batter, and that is a side effect.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Cook A reads only the recipe card and changes nothing. Cook B reads the clock, a hidden input, and eats batter, a side effect.">
+<text class="title" x="640" y="120">Cook B has a hidden input and a side effect</text><g class="part" data-now="1" data-pair>
+<rect class="shape m-mint" x="140" y="180" width="440" height="150" rx="12"/>
+<text class="name mid" x="360" y="245">Cook A reads</text>
+<rect class="hl" x="332" y="257" width="56" height="6" rx="3"/>
+<text class="value mid" x="360" y="287">the recipe card only</text>
+</g><g class="part" data-now="1" data-pair>
+<rect class="shape m-mint" x="140" y="360" width="440" height="150" rx="12"/>
+<text class="name mid" x="360" y="425">Cook A changes</text>
+<rect class="hl" x="332" y="437" width="56" height="6" rx="3"/>
+<text class="value mid" x="360" y="467">nothing</text>
+</g><g class="part" data-now="2">
+<rect class="shape m-peach" x="700" y="180" width="440" height="150" rx="12"/>
+<text class="name mid" x="920" y="227">Cook B reads</text>
+<rect class="hl" x="892" y="239" width="56" height="6" rx="3"/>
+<text class="value mid" x="920" y="269">the card and the clock</text>
+<text class="value mid" x="920" y="305">hidden input</text>
+</g><g class="part" data-now="3">
+<rect class="shape m-peach" x="700" y="360" width="440" height="150" rx="12"/>
+<text class="name mid" x="920" y="407">Cook B eats</text>
+<rect class="hl" x="892" y="419" width="56" height="6" rx="3"/>
+<text class="value mid" x="920" y="449">a spoon of batter</text>
+<text class="value mid" x="920" y="485">side effect</text>
+</g>
+</svg>
+</section>
+
+<!-- 3 anatomy: three parameters in from the top, one result out -->
+<section data-say="Grams to buy gets each input as a parameter, and today is one of them. So grams to buy for fifteen hundred grams gives two thousand grams on each day of the year.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="gramsToBuy(neededGrams = 1500, bag, today = April 1) returns 2,000 g on each day of the year.">
+<text class="title" x="640" y="120">Each input is a parameter, the date too</text><g class="part">
+<rect class="shape m-peach" x="200" y="170" width="280" height="72" rx="12"/>
+<text class="name mid" x="340" y="215">neededGrams = 1500</text>
+</g><g class="part">
+<rect class="shape m-peach" x="500" y="170" width="280" height="72" rx="12"/>
+<text class="name mid" x="640" y="215">bag</text>
+</g><g class="part" data-now="1">
+<rect class="shape m-peach" x="800" y="170" width="280" height="72" rx="12"/>
+<text class="name mid" x="940" y="215">today = April 1</text>
+<rect class="hl" x="912" y="227" width="56" height="6" rx="3"/>
+</g><g class="part">
+<line class="line" x1="340" y1="252" x2="340" y2="280"/>
+<polygon class="head" points="340,294 331,276 349,276"/><line class="line" x1="640" y1="252" x2="640" y2="280"/>
+<polygon class="head" points="640,294 631,276 649,276"/><line class="line" x1="940" y1="252" x2="940" y2="280"/>
+<polygon class="head" points="940,294 931,276 949,276"/>
+</g><g class="part">
+<rect class="shape m-sky" x="260" y="304" width="760" height="90" rx="12"/>
+<text class="name mid" x="640" y="358">gramsToBuy</text>
+</g><g class="part">
+<line class="line" x1="640" y1="404" x2="640" y2="432"/>
+<polygon class="head" points="640,446 631,428 649,428"/>
+</g><g class="part" data-now="2">
+<rect class="shape m-lilac" x="480" y="456" width="320" height="72" rx="12"/>
+<text class="name mid" x="640" y="499">2,000 g, each day</text>
+<rect class="hl" x="612" y="511" width="56" height="6" rx="3"/>
+</g>
+</svg>
+</section>
+
+<!-- 4 anatomy: six results in two mirrored columns -->
+<section data-say="Called two times, grams for and short name gave the same answer and changed nothing. Is fresh and new jar label read hidden inputs: the date and a random source. Total grams and portion gave the same number two times, and they are still impure.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="PureOrNot: gramsFor and shortName are pure. isFresh reads the date, newJarLabel a random source. totalGrams and portion repeat a number and are impure.">
+<text class="title" x="640" y="120">Only 2 of 6 functions are pure</text><g class="part" data-now="1" data-pair>
+<rect class="shape m-mint" x="110" y="175" width="500" height="92" rx="12"/>
+<text class="name mid" x="360" y="213">1 gramsFor</text>
+<rect class="hl" x="332" y="225" width="56" height="6" rx="3"/>
+<text class="value mid" x="360" y="253">240, 240</text>
+</g><g class="part" data-now="1" data-pair>
+<rect class="shape m-mint" x="670" y="280" width="500" height="92" rx="12"/>
+<text class="name mid" x="920" y="318">5 shortName</text>
+<rect class="hl" x="892" y="330" width="56" height="6" rx="3"/>
+<text class="value mid" x="920" y="358">Sunday panca, two times</text>
+</g><g class="part" data-now="2" data-pair>
+<rect class="shape m-peach" x="110" y="280" width="500" height="92" rx="12"/>
+<text class="name mid" x="360" y="318">2 isFresh</text>
+<rect class="hl" x="332" y="330" width="56" height="6" rx="3"/>
+<text class="value mid" x="360" y="358">true, then false</text>
+</g><g class="part" data-now="2" data-pair>
+<rect class="shape m-peach" x="670" y="175" width="500" height="92" rx="12"/>
+<text class="name mid" x="920" y="213">4 newJarLabel</text>
+<rect class="hl" x="892" y="225" width="56" height="6" rx="3"/>
+<text class="value mid" x="920" y="253">two different labels</text>
+</g><g class="part" data-now="3" data-pair>
+<rect class="shape m-stone" x="110" y="385" width="500" height="92" rx="12"/>
+<text class="name mid" x="360" y="423">3 totalGrams</text>
+<rect class="hl" x="332" y="435" width="56" height="6" rx="3"/>
+<text class="value mid" x="360" y="463">330, 330</text>
+</g><g class="part" data-now="3" data-pair>
+<rect class="shape m-stone" x="670" y="385" width="500" height="92" rx="12"/>
+<text class="name mid" x="920" y="423">6 portion</text>
+<rect class="hl" x="892" y="435" width="56" height="6" rx="3"/>
+<text class="value mid" x="920" y="463">150, 150</text>
+</g>
+</svg>
+</section>
+
+<!-- 5 compare: two impure functions with equal answers -->
+<section data-say="Total grams gave three hundred thirty two times, and it sorted the list of the caller. Portion gave one hundred fifty two times, and it added one to a shared counter each time.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="totalGrams printed 330, 330 and sorted the caller&#x27;s list. portion printed 150, 150 and Stats.portions went from 0 to 2.">
+<text class="title" x="640" y="120">Two equal answers are not a proof</text><g class="part" data-now="1">
+<rect class="shape m-stone" x="140" y="220" width="440" height="210" rx="12"/>
+<text class="name mid" x="360" y="297">totalGrams</text>
+<rect class="hl" x="332" y="309" width="56" height="6" rx="3"/>
+<text class="value mid" x="360" y="339">330, 330</text>
+<text class="value mid" x="360" y="375">sorts the caller&#x27;s list</text>
+</g><g class="part" data-now="2">
+<rect class="shape m-stone" x="700" y="220" width="440" height="210" rx="12"/>
+<text class="name mid" x="920" y="297">portion</text>
+<rect class="hl" x="892" y="309" width="56" height="6" rx="3"/>
+<text class="value mid" x="920" y="339">150, 150</text>
+<text class="value mid" x="920" y="375">Stats.portions: 0 to 2</text>
+</g>
+</svg>
+</section>
+
+<!-- 6 closing -->
+<section data-say="Read the body, because two equal answers do not prove that a function is pure." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Read the body: equal answers are no proof.">
+<text class="big" x="640" y="316">Read the body:</text>
+<text class="big" x="640" y="396">equal answers are no proof.</text>
+</svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

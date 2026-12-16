@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>fp06-scope: Two questions pick the scope function</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- 1 title -->
+<section data-say="Two questions pick the scope function: what the call gives back, and how the block uses the value." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Two questions pick the scope function.">
+<text class="big" x="640" y="316">Two questions</text>
+<text class="big" x="640" y="396">pick the scope function.</text>
+</svg>
+</section>
+
+<!-- 2 grid: rows are this and it, columns are same value and new result -->
+<section data-say="Apply sets members of a new object, and gives the same object back. Also does a side step, such as a log line, and the value goes on. Let gives the value to other code, mostly after a safe call, and returns a new result. Run and with calculate a new result from the members.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="apply: this, same value. also: it, same value. let: it, new result. run and with: this, new result.">
+<text class="title" x="640" y="120">Two answers leave one function</text><g class="part" data-now="1">
+<rect class="shape m-sky" x="180" y="180" width="440" height="160" rx="12"/>
+<text class="name mid" x="400" y="232">apply</text>
+<rect class="hl" x="372" y="244" width="56" height="6" rx="3"/>
+<text class="value mid" x="400" y="274">sets up a new object</text>
+<text class="value mid" x="400" y="310">this, same value</text>
+</g><g class="part" data-now="4">
+<rect class="shape m-mint" x="660" y="180" width="440" height="160" rx="12"/>
+<text class="name mid" x="880" y="232">run, with</text>
+<rect class="hl" x="852" y="244" width="56" height="6" rx="3"/>
+<text class="value mid" x="880" y="274">result from the members</text>
+<text class="value mid" x="880" y="310">this, new result</text>
+</g><g class="part" data-now="2">
+<rect class="shape m-sky" x="180" y="360" width="440" height="160" rx="12"/>
+<text class="name mid" x="400" y="412">also</text>
+<rect class="hl" x="372" y="424" width="56" height="6" rx="3"/>
+<text class="value mid" x="400" y="454">a side step, like a log</text>
+<text class="value mid" x="400" y="490">it, same value</text>
+</g><g class="part" data-now="3">
+<rect class="shape m-mint" x="660" y="360" width="440" height="160" rx="12"/>
+<text class="name mid" x="880" y="412">let</text>
+<rect class="hl" x="852" y="424" width="56" height="6" rx="3"/>
+<text class="value mid" x="880" y="454">value to other code</text>
+<text class="value mid" x="880" y="490">it, new result</text>
+</g>
+</svg>
+</section>
+
+<!-- 3 compare: two functions with one job -->
+<section data-say="Run goes in a chain, and it also works after a safe call. With takes the value as an argument, so it cannot do that.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="run goes in a chain and after ?. ; with takes the value as an argument.">
+<text class="title" x="640" y="120">run and with do the same job</text><g class="part" data-now="1">
+<rect class="shape m-mint" x="140" y="230" width="440" height="200" rx="12"/>
+<text class="name mid" x="360" y="302">run</text>
+<rect class="hl" x="332" y="314" width="56" height="6" rx="3"/>
+<text class="value mid" x="360" y="344">goes in a chain</text>
+<text class="value mid" x="360" y="380">works after ?.</text>
+</g><g class="part" data-now="2">
+<rect class="shape m-mint" x="700" y="230" width="440" height="200" rx="12"/>
+<text class="name mid" x="920" y="302">with</text>
+<rect class="hl" x="892" y="314" width="56" height="6" rx="3"/>
+<text class="value mid" x="920" y="344">takes the value as argument</text>
+<text class="value mid" x="920" y="380">no chain, no ?.</text>
+</g>
+</svg>
+</section>
+
+<!-- 4 code walk: one line, then what it gives -->
+<section data-say="Soup dot also, with a copy at stage cooking, compiles with no warning. Also gives the first object back, so the copy is lost. The stage of the soup is still planned.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="soup.also { it.copy(stage = COOKING) } compiles with no warning. also gives the first object back, and soup.stage is still PLANNED.">
+<text class="title" x="640" y="120">The compiler checks only the types</text><g class="part" data-now="1">
+<rect class="shape m-stone" x="260" y="180" width="760" height="90" rx="12"/><g class="code"><text x="640" y="234" text-anchor="middle" style="font-family: ui-monospace, Menlo, monospace; font-size: 24px; font-weight: 500">soup.also { it.copy(stage = COOKING) }</text></g><rect class="hl" x="612" y="252" width="56" height="6" rx="3"/>
+</g><g class="part">
+<line class="line" x1="420" y1="280" x2="420" y2="320"/>
+<polygon class="head" points="420,334 411,316 429,316"/><line class="line" x1="860" y1="280" x2="860" y2="320"/>
+<polygon class="head" points="860,334 851,316 869,316"/>
+</g><g class="part" data-now="2">
+<rect class="shape m-sky" x="240" y="344" width="360" height="150" rx="12"/>
+<text class="name mid" x="420" y="391">also gives back</text>
+<rect class="hl" x="392" y="403" width="56" height="6" rx="3"/>
+<text class="value mid" x="420" y="433">the first object</text>
+<text class="value mid" x="420" y="469">the copy is lost</text>
+</g><g class="part" data-now="3">
+<rect class="shape m-lilac" x="680" y="344" width="360" height="150" rx="12"/>
+<text class="name mid" x="860" y="409">soup.stage</text>
+<rect class="hl" x="832" y="421" width="56" height="6" rx="3"/>
+<text class="value mid" x="860" y="451">still PLANNED</text>
+</g>
+</svg>
+</section>
+
+<!-- 5 anatomy: two plain options mirrored, the warning on the centre line -->
+<section data-say="A plain call with a safe call operator is frequently easier to read. A local val with a good name is frequently easier to read too. Do not put one scope function inside a different one, because two this or two it confuse the reader.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="A plain call such as a?.b() or a val with a good name is often easier to read. Do not nest scope functions.">
+<text class="title" x="640" y="120">First ask: is a scope function needed?</text><g class="part" data-now="1">
+<rect class="shape m-sky" x="140" y="180" width="440" height="150" rx="12"/>
+<text class="name mid" x="360" y="245">a?.b()</text>
+<rect class="hl" x="332" y="257" width="56" height="6" rx="3"/>
+<text class="value mid" x="360" y="287">a plain call</text>
+</g><g class="part" data-now="2">
+<rect class="shape m-sky" x="700" y="180" width="440" height="150" rx="12"/>
+<text class="name mid" x="920" y="245">named val</text>
+<rect class="hl" x="892" y="257" width="56" height="6" rx="3"/>
+<text class="value mid" x="920" y="287">a val with a good name</text>
+</g><g class="part" data-now="3">
+<rect class="shape m-peach" x="420" y="370" width="440" height="140" rx="12"/>
+<text class="name mid" x="640" y="430">No nesting</text>
+<rect class="hl" x="612" y="442" width="56" height="6" rx="3"/>
+<text class="value mid" x="640" y="472">two this, or two it</text>
+</g>
+</svg>
+</section>
+
+<!-- 6 closing -->
+<section data-say="Ask what the call gives back and how the block uses the value, and one function is left." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="What comes back? How is the value used?">
+<text class="big" x="640" y="316">What comes back?</text>
+<text class="big" x="640" y="396">How is the value used?</text>
+</svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

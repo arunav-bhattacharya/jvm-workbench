@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>kt02-value-class: A type for the compiler, a number for the JVM</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="The parcel desk of a print shop keeps a weight in grams and a count of sheets. A value class makes the weight a type for the compiler and a plain long for the running program." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A type for the compiler, a number for the JVM.">
+<text class="big" x="640" y="316">A type for the compiler,</text>
+<text class="big" x="640" y="396">a number for the JVM.</text>
+</svg>
+</section>
+
+<section data-say="With a Long for each number, ship of sheets compiles, and a parcel weighs five hundred sheets. With the value class Grams, the same call gives a type mismatch.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="With Long, ship(sheets) compiles and the weight is 500 sheets. With the value class Grams, ship(sheets) gives Argument type mismatch.">
+  <text class="title" x="640" y="130">Grams stops the sheets at compile time</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="150" y="270" width="420" height="210" rx="12"/>
+  <text class="name mid" x="360.0" y="328">Long</text>
+  <rect class="hl" x="332.0" y="340" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="382">ship(sheets) compiles</text>
+  <text class="value mid" x="360.0" y="420">weight: 500 sheets</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="710" y="270" width="420" height="210" rx="12"/>
+  <text class="name mid" x="920.0" y="328">Grams, a value class</text>
+  <rect class="hl" x="892.0" y="340" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="382">ship(sheets)</text>
+  <text class="value mid" x="920.0" y="420">Argument type mismatch</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Your code calls ship with one hundred fifty grams. The compiler checks the unit. At run time, ship gets one hundred fifty as a plain long, with no object.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Your code: ship(Grams(150)). The compiler checks the unit. At run time: ship(150), a plain long.">
+  <text class="title" x="640" y="130">The compiler checks the unit, then a long is left</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="120" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="358">Your code</text>
+  <rect class="hl" x="242.0" y="370" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="412">ship(Grams(150))</text>
+</g>
+<g class="part">
+  <line class="line" x1="432" y1="375" x2="464" y2="375"/>
+  <polygon class="head" points="478,375 460,366 460,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="490" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="358">Compiler</text>
+  <rect class="hl" x="612.0" y="370" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="412">checks the unit</text>
+</g>
+<g class="part">
+  <line class="line" x1="802" y1="375" x2="834" y2="375"/>
+  <polygon class="head" points="848,375 830,366 830,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="860" y="300" width="300" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="358">Run time</text>
+  <rect class="hl" x="982.0" y="370" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="412">ship(150): a long</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The class file shows that ship takes a plain long. The constructor impl runs your init block and gives the same long back. Plus adds two long numbers, and no object is made. Box impl stays for the places where an object is necessary.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="javap of Grams: String ship-P0HeBCA(long), long constructor-impl(long), long plus-vak4SgM(long, long), Grams box-impl(long).">
+  <text class="title" x="640" y="130">In the class file, Grams is a long</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="290" y="220" width="700" height="56" rx="8"/>
+  <text class="code" x="320.0" y="254" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">String ship-P0HeBCA(long)</text>
+  <rect class="hl" x="320.0" y="262" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="290" y="292" width="700" height="56" rx="8"/>
+  <text class="code" x="320.0" y="326" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">long constructor-impl(long)</text>
+  <rect class="hl" x="320.0" y="334" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-stone" x="290" y="364" width="700" height="56" rx="8"/>
+  <text class="code" x="320.0" y="398" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">long plus-vak4SgM(long, long)</text>
+  <rect class="hl" x="320.0" y="406" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-stone" x="290" y="436" width="700" height="56" rx="8"/>
+  <text class="code" x="320.0" y="470" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">Grams box-impl(long)</text>
+  <rect class="hl" x="320.0" y="478" width="56" height="6" rx="3"/>
+</g>
+</svg>
+</section>
+
+<section data-say="One hundred fifty grams plus forty-nine grams shipped as one hundred ninety-nine grams. The check in the init block still runs: Grams of minus one gave negative weight.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Grams(150) + Grams(49) shipped 199 g. Grams(-1) gave negative weight: -1.">
+  <text class="title" x="640" y="130">The sum and the check still work</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="150" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="360.0" y="300">Grams(150) + Grams(49)</text>
+  <rect class="hl" x="332.0" y="312" width="56" height="6" rx="3"/>
+  <text class="mid" x="360.0" y="382" style="font-size:52px;font-weight:600">199 g</text>
+  <text class="value mid" x="360.0" y="426">shipped 199 g</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="710" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="920.0" y="300">Grams(-1)</text>
+  <rect class="hl" x="892.0" y="312" width="56" height="6" rx="3"/>
+  <text class="mid" x="920.0" y="382" style="font-size:52px;font-weight:600">rejected</text>
+  <text class="value mid" x="920.0" y="426">negative weight: -1</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A type alias is only a second name for Long. So ship alias took the five hundred sheets and printed five hundred grams. The value class Grams stopped the same call.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="typealias GramsAlias = Long accepts the sheets and printed shipped 500 g (alias). The value class Grams gives a type mismatch.">
+  <text class="title" x="640" y="130">A type alias lets the sheets through</text>
+<g class="part" data-now="1 2">
+  <rect class="shape m-peach" x="150" y="270" width="420" height="210" rx="12"/>
+  <text class="name mid" x="360.0" y="328">typealias GramsAlias</text>
+  <rect class="hl" x="332.0" y="340" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="382">only a second name</text>
+  <text class="value mid" x="360.0" y="420">shipped 500 g (alias)</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="710" y="270" width="420" height="210" rx="12"/>
+  <text class="name mid" x="920.0" y="328">value class Grams</text>
+  <rect class="hl" x="892.0" y="340" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="382">a new type</text>
+  <text class="value mid" x="920.0" y="420">Argument type mismatch</text>
+</g>
+</svg>
+</section>
+
+<section data-say="So give each kind of number its own value class." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Give each kind of number its own value class.">
+<text class="big" x="640" y="316">Give each kind of number</text>
+<text class="big" x="640" y="396">its own value class.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

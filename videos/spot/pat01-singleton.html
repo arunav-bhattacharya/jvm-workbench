@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pat01-singleton: A null check builds eight price lists</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="The shop wants one price list, built at the first request. A plain null check built eight of them." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A null check builds eight price lists.">
+<text class="big" x="640" y="316">A null check builds</text>
+<text class="big" x="640" y="396">eight price lists.</text>
+</svg>
+</section>
+
+<section data-say="The getter checks the field for null, and only then builds a price list. Then it returns the list that it finds in the field.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="static PriceList racyGet() { if (racy == null) racy = new PriceList(); return racy; }">
+  <text class="title" x="640" y="130">The lazy getter checks, then builds</text>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="200" y="236" width="880" height="52" rx="8"/>
+  <text class="code" x="230.0" y="270" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">static PriceList racyGet() {</text>
+  <rect class="hl" x="230.0" y="278" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="200" y="302" width="880" height="52" rx="8"/>
+  <text class="code" x="256.6" y="336" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">if (racy == null) racy = new PriceList();</text>
+  <rect class="hl" x="256.6" y="344" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="200" y="368" width="880" height="52" rx="8"/>
+  <text class="code" x="256.6" y="402" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">return racy;</text>
+  <rect class="hl" x="256.6" y="410" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="200" y="434" width="880" height="52" rx="8"/>
+  <text class="code" x="230.0" y="468" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">}</text>
+  <rect class="hl" x="230.0" y="476" width="56" height="6" rx="3"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Thread A reads the field, sees null, and starts a load of twenty milliseconds. Before A stores its list, thread B reads the field and sees null too. Each thread stores its own list, so two lists exist.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Thread A reads null, thread B reads null. A stores list 1, B stores list 2. The field: two lists built.">
+  <text class="title" x="640" y="130">Two threads both see null</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="130" y="230" width="350" height="100" rx="12"/>
+  <text class="name mid" x="305.0" y="272">Thread A reads null</text>
+  <rect class="hl" x="277.0" y="282" width="56" height="6" rx="3"/>
+  <text class="value mid" x="305.0" y="316">starts a 20 ms load</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="800" y="230" width="350" height="100" rx="12"/>
+  <text class="name mid" x="975.0" y="272">Thread B reads null</text>
+  <rect class="hl" x="947.0" y="282" width="56" height="6" rx="3"/>
+  <text class="value mid" x="975.0" y="316">A has not stored yet</text>
+</g>
+<g class="part" data-now="3" data-pair>
+  <rect class="shape m-sky" x="130" y="380" width="350" height="100" rx="12"/>
+  <text class="name mid" x="305.0" y="438.0">A stores list 1</text>
+  <rect class="hl" x="277.0" y="448.0" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="3" data-pair>
+  <rect class="shape m-sky" x="800" y="380" width="350" height="100" rx="12"/>
+  <text class="name mid" x="975.0" y="438.0">B stores list 2</text>
+  <rect class="hl" x="947.0" y="448.0" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-lilac" x="530" y="230" width="220" height="250" rx="12"/>
+  <text class="name mid" x="640.0" y="272">The field</text>
+  <rect class="hl" x="612.0" y="282" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="316">racy</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Eight threads asked at the same moment, and the null check built eight price lists. The holder idiom built one, in each of four runs.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="8 threads, load of 20 ms: null check built 8 price lists, holder idiom built 1.">
+  <text class="title" x="640" y="130">8 threads, 8 price lists</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="270">Null check</text>
+  <text class="value end" x="1040" y="270">8 built</text>
+  <rect class="shape m-stone" x="240" y="288" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="288" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="390">Holder idiom</text>
+  <text class="value end" x="1040" y="390">1 built</text>
+  <rect class="shape m-stone" x="240" y="408" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="408" width="100.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="With a fast load, the first run had one hundred thirty wrong rounds of one thousand. The second run had one hundred forty-one. The third run had one hundred seventy-six, so a test with one round usually passes.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Fast load, 1,000 rounds per run: 130, 141 and 176 rounds built more than one price list.">
+  <text class="title" x="640" y="130">Fast load: 130 to 176 of 1,000 rounds fail</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="220">Run 1</text>
+  <text class="value end" x="1040" y="220">130 of 1,000</text>
+  <rect class="shape m-stone" x="240" y="238" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="238" width="104.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="330">Run 2</text>
+  <text class="value end" x="1040" y="330">141 of 1,000</text>
+  <rect class="shape m-stone" x="240" y="348" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="348" width="112.80" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="440">Run 3</text>
+  <text class="value end" x="1040" y="440">176 of 1,000</text>
+  <rect class="shape m-stone" x="240" y="458" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="458" width="140.80" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="A null check is a room with no door, so each thread writes its own list. The holder class is a room whose door the virtual machine keeps. One thread writes the list, and the others wait at the door.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Null check: no door, each thread writes a list. Holder class: the JVM keeps the door, one list, the others wait.">
+  <text class="title" x="640" y="130">In the holder, the JVM keeps the door</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="150" y="270" width="420" height="210" rx="12"/>
+  <text class="name mid" x="360.0" y="328">Null check</text>
+  <rect class="hl" x="332.0" y="340" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="382">no door</text>
+  <text class="value mid" x="360.0" y="420">each thread writes a list</text>
+</g>
+<g class="part" data-now="2 3">
+  <rect class="shape m-mint" x="710" y="270" width="420" height="210" rx="12"/>
+  <text class="name mid" x="920.0" y="328">Holder class</text>
+  <rect class="hl" x="892.0" y="340" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="382">the JVM keeps the door</text>
+  <text class="value mid" x="920.0" y="420">one list, the others wait</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A null check cannot promise one instance, so let the virtual machine or a lock promise it." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A null check cannot promise one instance.">
+<text class="big" x="640" y="316">A null check cannot</text>
+<text class="big" x="640" y="396">promise one instance.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>
