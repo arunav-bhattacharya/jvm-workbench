@@ -1,0 +1,679 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 34.21,
+   "sha": "25d0a3a973",
+   "take": "1317164:1797387489",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.32,
+     "s": [
+      [
+       0.5,
+       1.96
+      ],
+      [
+       3.01,
+       3.82
+      ]
+     ]
+    },
+    {
+     "t": 7.57,
+     "d": 6.75,
+     "s": [
+      [
+       7.57,
+       3.67
+      ],
+      [
+       11.79,
+       2.53
+      ]
+     ]
+    },
+    {
+     "t": 15.07,
+     "d": 5.72,
+     "s": [
+      [
+       15.07,
+       1.36
+      ],
+      [
+       17.19,
+       3.6
+      ]
+     ]
+    },
+    {
+     "t": 21.54,
+     "d": 3.97,
+     "s": [
+      [
+       21.54,
+       1.99
+      ],
+      [
+       24.08,
+       1.43
+      ]
+     ]
+    },
+    {
+     "t": 26.26,
+     "d": 6.65,
+     "s": [
+      [
+       26.26,
+       3.31
+      ],
+      [
+       30.32,
+       2.59
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the big dinner of your camp.",
+     "George cooks at the fire, and the children at table four are hungry."
+    ],
+    [
+     "Three helpers pass the food on: sauce, plate, table.",
+     "Each helper is a step in a pipeline."
+    ],
+    [
+     "Then the steak burns.",
+     "George sends a note down the line, and each helper only passes it on."
+    ],
+    [
+     "At the end, Lucy reads the note.",
+     "She can only give an apology."
+    ],
+    [
+     "So Lucy moves next to the fire, with a spare steak.",
+     "Now all three helpers work, and table four eats."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.37,
+   "sha": "8b6a9aee59",
+   "take": "1286444:1797387760",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.37,
+     "s": [
+      [
+       0.5,
+       2.53
+      ],
+      [
+       3.58,
+       2.29
+      ]
+     ]
+    },
+    {
+     "t": 6.62,
+     "d": 8.29,
+     "s": [
+      [
+       6.62,
+       4.49
+      ],
+      [
+       11.66,
+       3.26
+      ]
+     ]
+    },
+    {
+     "t": 15.66,
+     "d": 5.48,
+     "s": [
+      [
+       15.66,
+       3.27
+      ],
+      [
+       19.48,
+       1.66
+      ]
+     ]
+    },
+    {
+     "t": 21.89,
+     "d": 5.22,
+     "s": [
+      [
+       21.89,
+       5.22
+      ]
+     ]
+    },
+    {
+     "t": 27.86,
+     "d": 4.21,
+     "s": [
+      [
+       27.86,
+       1.15
+      ],
+      [
+       29.97,
+       2.1
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "From this place, Lucy can do four different things.",
+     "In the code, she is a handler."
+    ],
+    [
+     "With exceptionally, she gives a spare steak, and only after a failure.",
+     "With handle, she acts on each steak, good or burned."
+    ],
+    [
+     "With when complete, she only writes a line in the camp book.",
+     "The burned steak goes on."
+    ],
+    [
+     "And with exceptionally compose, she asks for a new steak from fire two, and that takes time."
+    ],
+    [
+     "Which one is correct?",
+     "First, Lucy must read the note."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.64,
+   "sha": "ca6b861edb",
+   "take": "1290284:1797387881",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.33,
+     "s": [
+      [
+       0.5,
+       3.9
+      ],
+      [
+       4.95,
+       1.87
+      ]
+     ]
+    },
+    {
+     "t": 7.58,
+     "d": 3.11,
+     "s": [
+      [
+       7.58,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 11.44,
+     "d": 6.85,
+     "s": [
+      [
+       11.44,
+       3.58
+      ],
+      [
+       15.57,
+       2.72
+      ]
+     ]
+    },
+    {
+     "t": 19.04,
+     "d": 6.64,
+     "s": [
+      [
+       19.04,
+       3.76
+      ],
+      [
+       23.55,
+       2.13
+      ]
+     ]
+    },
+    {
+     "t": 26.44,
+     "d": 5.9,
+     "s": [
+      [
+       26.44,
+       2.36
+      ],
+      [
+       29.34,
+       2.99
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Lucy has a rule: if a steak is only late, serve cheese.",
+     "If it burned, call George."
+    ],
+    [
+     "The timer rings, and she gets the bare note: too late."
+    ],
+    [
+     "But after one helper, the same note comes in an envelope.",
+     "She reads only the envelope, and does not know it."
+    ],
+    [
+     "That is a completion exception, and the real failure is its cause.",
+     "So Lucy opens the envelope first."
+    ],
+    [
+     "If she does not know a note, it goes on.",
+     "The dinner is over, and there is no flour for pancakes."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 34.72,
+   "sha": "8b413e0527",
+   "take": "1367084:1797388010",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.13,
+     "s": [
+      [
+       0.5,
+       2.26
+      ],
+      [
+       3.51,
+       4.11
+      ]
+     ]
+    },
+    {
+     "t": 8.38,
+     "d": 6.9,
+     "s": [
+      [
+       8.38,
+       2.05
+      ],
+      [
+       10.98,
+       4.3
+      ]
+     ]
+    },
+    {
+     "t": 16.03,
+     "d": 3.7,
+     "s": [
+      [
+       16.03,
+       2.04
+      ],
+      [
+       18.61,
+       1.12
+      ]
+     ]
+    },
+    {
+     "t": 20.48,
+     "d": 5.89,
+     "s": [
+      [
+       20.48,
+       3.93
+      ],
+      [
+       24.96,
+       1.41
+      ]
+     ]
+    },
+    {
+     "t": 27.12,
+     "d": 6.29,
+     "s": [
+      [
+       27.12,
+       4.29
+      ],
+      [
+       31.97,
+       1.45
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The children want pancakes in the morning.",
+     "So George phones the mill, and the mill is slow with its answer."
+    ],
+    [
+     "Lucy cannot wait so long.",
+     "She sets a timer to two hundred milliseconds: that is or timeout."
+    ],
+    [
+     "The timer rings, and Lucy goes on.",
+     "It looks correct."
+    ],
+    [
+     "But George still holds the phone, until the mill answers at last.",
+     "Nobody listens to him."
+    ],
+    [
+     "And a cancel does not help: it does not know which person makes the call.",
+     "Does one held phone matter?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.71,
+   "sha": "975fcb2c08",
+   "take": "1171244:1797388129",
+   "match": 0.974,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.71,
+     "s": [
+      [
+       0.5,
+       3.7
+      ],
+      [
+       4.75,
+       2.46
+      ]
+     ]
+    },
+    {
+     "t": 7.96,
+     "d": 6.86,
+     "s": [
+      [
+       7.96,
+       3.45
+      ],
+      [
+       11.96,
+       2.86
+      ]
+     ]
+    },
+    {
+     "t": 15.57,
+     "d": 5.74,
+     "s": [
+      [
+       15.57,
+       1.78
+      ],
+      [
+       17.9,
+       3.41
+      ]
+     ]
+    },
+    {
+     "t": 22.06,
+     "d": 2.62,
+     "s": [
+      [
+       22.06,
+       2.62
+      ]
+     ]
+    },
+    {
+     "t": 25.43,
+     "d": 3.97,
+     "s": [
+      [
+       25.43,
+       1.19
+      ],
+      [
+       27.57,
+       1.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The camp has two phones, and that is a pool of two threads.",
+     "The two helpers call the mill, and wait."
+    ],
+    [
+     "The market answers at once, but there is no free phone.",
+     "Its call fails too, and nobody asked the market."
+    ],
+    [
+     "So the limit goes into the call.",
+     "After a hundred fifty milliseconds, George puts the phone down."
+    ],
+    [
+     "Now he phones the market, and he gets a price."
+    ],
+    [
+     "One price is good.",
+     "But is it the best price?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 29.76,
+   "sha": "46224d2cab",
+   "take": "1155884:1797388194",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.2,
+     "s": [
+      [
+       0.5,
+       5.2
+      ]
+     ]
+    },
+    {
+     "t": 6.45,
+     "d": 5.19,
+     "s": [
+      [
+       6.45,
+       3.07
+      ],
+      [
+       10.07,
+       1.57
+      ]
+     ]
+    },
+    {
+     "t": 12.39,
+     "d": 6.76,
+     "s": [
+      [
+       12.39,
+       2.44
+      ],
+      [
+       15.58,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 19.9,
+     "d": 4.76,
+     "s": [
+      [
+       19.9,
+       2.01
+      ],
+      [
+       22.45,
+       2.2
+      ]
+     ]
+    },
+    {
+     "t": 25.4,
+     "d": 3.06,
+     "s": [
+      [
+       25.4,
+       3.06
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So Lucy asks three shops at the same time: the corner shop, the market and the mill."
+    ],
+    [
+     "The corner shop is closed today, and that call fails.",
+     "The two others give a price."
+    ],
+    [
+     "With all of, Lucy waits for all three.",
+     "Then she gets only the failure, and two good prices are lost."
+    ],
+    [
+     "With any of, she takes the first answer.",
+     "And the first answer is: we are closed."
+    ],
+    [
+     "One closed shop, and no pancakes for table four."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 32.85,
+   "sha": "4d3f9fcafe",
+   "take": "1301804:1797388258",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.57,
+     "s": [
+      [
+       0.5,
+       2.3
+      ],
+      [
+       3.35,
+       3.72
+      ]
+     ]
+    },
+    {
+     "t": 7.82,
+     "d": 4.08,
+     "s": [
+      [
+       7.82,
+       4.08
+      ]
+     ]
+    },
+    {
+     "t": 12.65,
+     "d": 6.65,
+     "s": [
+      [
+       12.65,
+       1.53
+      ],
+      [
+       15.14,
+       4.17
+      ]
+     ]
+    },
+    {
+     "t": 20.06,
+     "d": 2.9,
+     "s": [
+      [
+       20.06,
+       2.9
+      ]
+     ]
+    },
+    {
+     "t": 23.71,
+     "d": 7.84,
+     "s": [
+      [
+       23.71,
+       3.03
+      ],
+      [
+       27.29,
+       4.26
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So each call gets its own handler.",
+     "A closed shop is not a failure now: it is only no answer."
+    ],
+    [
+     "Lucy waits for all three, and takes the lowest price, from the mill."
+    ],
+    [
+     "Is the mill too slow?",
+     "A limit on each call drops only the mill, and the market gives the price."
+    ],
+    [
+     "One limit for all the calls loses that price too."
+    ],
+    [
+     "In the morning, table four has pancakes.",
+     "In your code, which or timeout ends only the wait, and not the call?"
+    ]
+   ]
+  }
+ ]
+}
