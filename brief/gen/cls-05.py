@@ -557,4 +557,7 @@ L = {
   {"title": "kotlin-spring compiler plugin", "url": KSP}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cls05_stage.py)
+from cls05_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.9)

@@ -573,4 +573,7 @@ L = {
   {"title": "Byte Buddy README", "url": BBR}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cls06_stage.py)
+from cls06_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.8)

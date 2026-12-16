@@ -1,0 +1,502 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.1,
+   "sha": "6a631385b2",
+   "take": "1286444:1797397308",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.82,
+     "s": [
+      [
+       0.5,
+       1.89
+      ],
+      [
+       2.94,
+       3.38
+      ]
+     ]
+    },
+    {
+     "t": 7.07,
+     "d": 6.48,
+     "s": [
+      [
+       7.07,
+       2.84
+      ],
+      [
+       10.46,
+       3.09
+      ]
+     ]
+    },
+    {
+     "t": 14.3,
+     "d": 5.3,
+     "s": [
+      [
+       14.3,
+       2.1
+      ],
+      [
+       16.95,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 20.35,
+     "d": 4.93,
+     "s": [
+      [
+       20.35,
+       2.5
+      ],
+      [
+       23.39,
+       1.88
+      ]
+     ]
+    },
+    {
+     "t": 26.03,
+     "d": 5.77,
+     "s": [
+      [
+       26.03,
+       3.83
+      ],
+      [
+       30.41,
+       1.39
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is late at your railway station.",
+     "Ralph has a new daughter, and the last train to her leaves soon."
+    ],
+    [
+     "Becky writes each message on a slate with two lines.",
+     "Ralph reads fast, and Ernie copies it slowly."
+    ],
+    [
+     "A line is free when both have read it.",
+     "If no line is free, she drops the new message."
+    ],
+    [
+     "Ernie is slow, and Ralph loses messages too.",
+     "One of them says: new platform."
+    ],
+    [
+     "In the code, the slate is a shared flow, with one buffer for all.",
+     "Give Ernie his own tray."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 34.7,
+   "sha": "a13077ae6b",
+   "take": "1355564:1797397371",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.12,
+     "s": [
+      [
+       0.5,
+       3.23
+      ],
+      [
+       4.28,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 7.37,
+     "d": 7.21,
+     "s": [
+      [
+       7.37,
+       2.38
+      ],
+      [
+       10.7,
+       3.88
+      ]
+     ]
+    },
+    {
+     "t": 15.33,
+     "d": 7.86,
+     "s": [
+      [
+       15.33,
+       3.4
+      ],
+      [
+       19.27,
+       3.92
+      ]
+     ]
+    },
+    {
+     "t": 23.94,
+     "d": 5.75,
+     "s": [
+      [
+       23.94,
+       3.05
+      ],
+      [
+       27.54,
+       2.15
+      ]
+     ]
+    },
+    {
+     "t": 30.44,
+     "d": 2.95,
+     "s": [
+      [
+       30.44,
+       2.95
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Ernie has his tray, and now Becky is in a hurry.",
+     "She cannot wait next to a full slate."
+    ],
+    [
+     "So she asks: is a line free?",
+     "In the code, that is try emit, and it says yes or no."
+    ],
+    [
+     "The answer counts what the slowest reader did not take.",
+     "A slate with two lines takes two messages, and then it says no."
+    ],
+    [
+     "With the drop rule, it always says yes.",
+     "That does not mean that Ralph got the message."
+    ],
+    [
+     "What he needs is a thing that always shows his platform."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 34.07,
+   "sha": "1b1363e64a",
+   "take": "1297964:1797397432",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.92,
+     "s": [
+      [
+       0.5,
+       3.58
+      ],
+      [
+       4.63,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 8.17,
+     "d": 6.4,
+     "s": [
+      [
+       8.17,
+       2.2
+      ],
+      [
+       10.92,
+       3.65
+      ]
+     ]
+    },
+    {
+     "t": 15.32,
+     "d": 4.41,
+     "s": [
+      [
+       15.32,
+       1.96
+      ],
+      [
+       17.83,
+       1.9
+      ]
+     ]
+    },
+    {
+     "t": 20.48,
+     "d": 5.88,
+     "s": [
+      [
+       20.48,
+       3.08
+      ],
+      [
+       24.11,
+       2.24
+      ]
+     ]
+    },
+    {
+     "t": 27.11,
+     "d": 5.67,
+     "s": [
+      [
+       27.11,
+       3.03
+      ],
+      [
+       30.89,
+       1.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So you hang up a board with one number: his platform.",
+     "Each person sees the number of this moment."
+    ],
+    [
+     "In the code, that is a state flow.",
+     "Ralph ties his shoe, and the number changes from one to two, and back."
+    ],
+    [
+     "He looks up, and he sees a one.",
+     "For him, nothing changed."
+    ],
+    [
+     "Ernie wants the two in his diary, and it is not there.",
+     "For each change, he needs the slate."
+    ],
+    [
+     "The board also compares: an equal number is no news.",
+     "But who watches the track for it?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.37,
+   "sha": "9e0a4a8fe3",
+   "take": "1321004:1797397485",
+   "match": 0.965,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.71,
+     "s": [
+      [
+       0.5,
+       1.87
+      ],
+      [
+       2.92,
+       4.28
+      ]
+     ]
+    },
+    {
+     "t": 7.96,
+     "d": 7.93,
+     "s": [
+      [
+       7.96,
+       4.29
+      ],
+      [
+       12.8,
+       3.09
+      ]
+     ]
+    },
+    {
+     "t": 16.64,
+     "d": 6.38,
+     "s": [
+      [
+       16.64,
+       3.2
+      ],
+      [
+       20.39,
+       2.63
+      ]
+     ]
+    },
+    {
+     "t": 23.77,
+     "d": 2.59,
+     "s": [
+      [
+       23.77,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 27.11,
+     "d": 4.95,
+     "s": [
+      [
+       27.11,
+       3.19
+      ],
+      [
+       30.85,
+       1.21
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Becky does, in the cold.",
+     "She starts when the first traveller looks, and she stops after the last one."
+    ],
+    [
+     "She waits five more seconds, because a traveller often comes back soon.",
+     "In the code, this is state in with a start rule."
+    ],
+    [
+     "Ralph goes for a coffee, and she stops.",
+     "He comes back, and the board has an old number."
+    ],
+    [
+     "He runs to that platform, and it is empty."
+    ],
+    [
+     "So let the old number expire, and show an empty board.",
+     "What else can go wrong?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.45,
+   "sha": "db535443ae",
+   "take": "1328684:1797397542",
+   "match": 0.948,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.84,
+     "s": [
+      [
+       0.5,
+       0.85
+      ],
+      [
+       2.1,
+       5.25
+      ]
+     ]
+    },
+    {
+     "t": 8.09,
+     "d": 5.23,
+     "s": [
+      [
+       8.09,
+       1.55
+      ],
+      [
+       10.19,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 14.08,
+     "d": 5.84,
+     "s": [
+      [
+       14.08,
+       2.66
+      ],
+      [
+       17.29,
+       2.63
+      ]
+     ]
+    },
+    {
+     "t": 20.66,
+     "d": 5.44,
+     "s": [
+      [
+       20.66,
+       3.25
+      ],
+      [
+       24.47,
+       1.64
+      ]
+     ]
+    },
+    {
+     "t": 26.86,
+     "d": 5.3,
+     "s": [
+      [
+       26.86,
+       1.25
+      ],
+      [
+       28.85,
+       3.3
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Three things.",
+     "A guard only takes a photo of the board, so he is no reader, and Becky never starts."
+    ],
+    [
+     "Then she falls on the ice.",
+     "The board stands still, and no traveller hears why."
+    ],
+    [
+     "In the code, the sharing coroutine failed.",
+     "Put a retry above the share, and she gets up again."
+    ],
+    [
+     "If each traveller hires his own Becky, you pay fifty.",
+     "Share one time, in a field."
+    ],
+    [
+     "Ralph holds his daughter.",
+     "In your code, who reads the shared flow, and who hears its failure?"
+    ]
+   ]
+  }
+ ]
+}

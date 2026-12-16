@@ -540,4 +540,7 @@ L = {
   {"title": "What's new in Kotlin 2.0.0", "url": KT20}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cls03_stage.py)
+from cls03_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.9)

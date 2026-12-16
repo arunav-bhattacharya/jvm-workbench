@@ -617,4 +617,7 @@ L = {
   {"title": "ProxyGenerator.java of JDK 25 (OpenJDK source)", "url": GEN}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cls04_stage.py)
+from cls04_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.8)
