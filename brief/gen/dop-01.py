@@ -488,4 +488,7 @@ L = {
   {"title": "Brian Goetz: Functional Transformation of Immutable Objects (August 2020)", "url": "https://github.com/openjdk/amber-docs/blob/master/eg-drafts/reconstruction-records-and-classes.md"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/dop01_stage.py)
+from dop01_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.6)
