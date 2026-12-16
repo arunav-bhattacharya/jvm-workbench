@@ -1,0 +1,492 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.92,
+   "sha": "f0a29df0f4",
+   "take": "1178924:1797395652",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.17,
+     "s": [
+      [
+       0.5,
+       1.97
+      ],
+      [
+       3.02,
+       4.64
+      ]
+     ]
+    },
+    {
+     "t": 8.42,
+     "d": 3.71,
+     "s": [
+      [
+       8.42,
+       3.71
+      ]
+     ]
+    },
+    {
+     "t": 12.88,
+     "d": 4.41,
+     "s": [
+      [
+       12.88,
+       1.18
+      ],
+      [
+       14.61,
+       2.68
+      ]
+     ]
+    },
+    {
+     "t": 18.04,
+     "d": 5.95,
+     "s": [
+      [
+       18.04,
+       3.27
+      ],
+      [
+       21.86,
+       2.13
+      ]
+     ]
+    },
+    {
+     "t": 24.74,
+     "d": 4.88,
+     "s": [
+      [
+       24.74,
+       1.86
+      ],
+      [
+       27.15,
+       2.47
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the first day of the holidays.",
+     "Ten families want to drive to the sea, and ten cars stand at your garage."
+    ],
+    [
+     "You buy four lifts for Keith, but the day is as long as before."
+    ],
+    [
+     "You find him at the door.",
+     "He repairs each car there, and then he looks for a lift."
+    ],
+    [
+     "In the code, Keith is the lambda of flat map merge.",
+     "It runs for one value at a time."
+    ],
+    [
+     "Now he only gives out a key.",
+     "The repair is on the lift, four cars together."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.87,
+   "sha": "137059edc1",
+   "take": "1305644:1797395711",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.07,
+     "s": [
+      [
+       0.5,
+       2.36
+      ],
+      [
+       3.81,
+       1.75
+      ]
+     ]
+    },
+    {
+     "t": 6.32,
+     "d": 7.19,
+     "s": [
+      [
+       6.32,
+       4.38
+      ],
+      [
+       11.25,
+       2.26
+      ]
+     ]
+    },
+    {
+     "t": 14.26,
+     "d": 5.88,
+     "s": [
+      [
+       14.26,
+       2.66
+      ],
+      [
+       17.47,
+       2.66
+      ]
+     ]
+    },
+    {
+     "t": 20.88,
+     "d": 6.05,
+     "s": [
+      [
+       20.88,
+       4.2
+      ],
+      [
+       25.63,
+       1.31
+      ]
+     ]
+    },
+    {
+     "t": 27.69,
+     "d": 4.89,
+     "s": [
+      [
+       27.69,
+       1.56
+      ],
+      [
+       29.8,
+       2.78
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Must each car go on a lift at once?",
+     "Keith can work in three ways."
+    ],
+    [
+     "With flat map concat, the next car waits at the door until this one is done.",
+     "That is slow, and the order stays."
+    ],
+    [
+     "With flat map merge, each car has a lift.",
+     "Quick repairs leave first, so the order changes."
+    ],
+    [
+     "With flat map latest, a new car pushes the old one out, half repaired.",
+     "No family likes that."
+    ],
+    [
+     "That way is for a search box.",
+     "Keith takes the lifts, and the tyres now need air."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.6,
+   "sha": "b523005790",
+   "take": "1374764:1797395783",
+   "match": 0.942,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.6,
+     "s": [
+      [
+       0.5,
+       2.05
+      ],
+      [
+       3.1,
+       4.0
+      ]
+     ]
+    },
+    {
+     "t": 7.85,
+     "d": 6.88,
+     "s": [
+      [
+       7.85,
+       4.06
+      ],
+      [
+       12.46,
+       2.27
+      ]
+     ]
+    },
+    {
+     "t": 15.48,
+     "d": 6.28,
+     "s": [
+      [
+       15.48,
+       2.81
+      ],
+      [
+       18.84,
+       2.91
+      ]
+     ]
+    },
+    {
+     "t": 22.5,
+     "d": 7.03,
+     "s": [
+      [
+       22.5,
+       2.65
+      ],
+      [
+       25.7,
+       3.83
+      ]
+     ]
+    },
+    {
+     "t": 30.28,
+     "d": 2.02,
+     "s": [
+      [
+       30.28,
+       2.02
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The air is the work of Janet.",
+     "A gauge sends the air in the tyre, and a board has the target."
+    ],
+    [
+     "Her first screen makes pairs: the first with the first, the second with the second.",
+     "In the code, that is zip."
+    ],
+    [
+     "So the gauge must wait until the board changes.",
+     "Janet sees two lines, and the tyre gets hard."
+    ],
+    [
+     "A new screen uses the newest value of each side.",
+     "In the code, that is combine, and now she sees six lines."
+    ],
+    [
+     "But Janet types slowly."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.37,
+   "sha": "c8ca7fdb75",
+   "take": "1297964:1797395850",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.99,
+     "s": [
+      [
+       0.5,
+       4.99
+      ]
+     ]
+    },
+    {
+     "t": 6.24,
+     "d": 6.31,
+     "s": [
+      [
+       6.24,
+       2.87
+      ],
+      [
+       9.66,
+       2.89
+      ]
+     ]
+    },
+    {
+     "t": 13.3,
+     "d": 7.31,
+     "s": [
+      [
+       13.3,
+       2.75
+      ],
+      [
+       16.79,
+       3.82
+      ]
+     ]
+    },
+    {
+     "t": 21.36,
+     "d": 6.33,
+     "s": [
+      [
+       21.36,
+       2.15
+      ],
+      [
+       24.06,
+       3.63
+      ]
+     ]
+    },
+    {
+     "t": 28.44,
+     "d": 3.63,
+     "s": [
+      [
+       28.44,
+       1.17
+      ],
+      [
+       30.56,
+       1.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She types each line for her book, and during one line the gauge sends many values."
+    ],
+    [
+     "The gauge sent ten values, and the book has six.",
+     "She looks for value two, and it is not there."
+    ],
+    [
+     "In the code, combine has only a small channel.",
+     "So a slow collector skips values, and it also slows the gauge."
+    ],
+    [
+     "For a screen, that is no loss.",
+     "For a book, put a buffer after it, and all ten values come."
+    ],
+    [
+     "The book is complete.",
+     "Then the telephone line breaks."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.62,
+   "sha": "2fff5474be",
+   "take": "1297964:1797395922",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.0,
+     "s": [
+      [
+       0.5,
+       3.07
+      ],
+      [
+       4.12,
+       3.37
+      ]
+     ]
+    },
+    {
+     "t": 8.25,
+     "d": 5.91,
+     "s": [
+      [
+       8.25,
+       3.46
+      ],
+      [
+       12.25,
+       1.9
+      ]
+     ]
+    },
+    {
+     "t": 14.9,
+     "d": 3.69,
+     "s": [
+      [
+       14.9,
+       3.69
+      ]
+     ]
+    },
+    {
+     "t": 19.35,
+     "d": 5.21,
+     "s": [
+      [
+       19.35,
+       1.92
+      ],
+      [
+       21.82,
+       2.74
+      ]
+     ]
+    },
+    {
+     "t": 25.31,
+     "d": 7.02,
+     "s": [
+      [
+       25.31,
+       2.37
+      ],
+      [
+       28.23,
+       4.1
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Cars come to you from the street and by telephone.",
+     "In the code, that is merge: each one when it comes."
+    ],
+    [
+     "Now the line is down, and the street door closes too.",
+     "The last family stands outside."
+    ],
+    [
+     "The two share one scope, and a failure in it cancels them all."
+    ],
+    [
+     "So you put a catch at each lift.",
+     "A bad car stops one lift, and three go on."
+    ],
+    [
+     "At noon, ten families are at the sea.",
+     "In your code, is the slow call in the lambda, or in its flow?"
+    ]
+   ]
+  }
+ ]
+}

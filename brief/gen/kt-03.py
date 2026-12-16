@@ -431,4 +431,8 @@ L = {
   {"title": "Delegated properties (Kotlin documentation)", "url": "https://kotlinlang.org/docs/delegated-properties.html"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/kt03_stage.py)
+from kt03_stage import STAGE
+L["stage"] = STAGE
 save(L, 5)

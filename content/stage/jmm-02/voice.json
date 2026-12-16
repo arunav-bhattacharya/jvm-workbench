@@ -1,0 +1,507 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.14,
+   "sha": "2aea06de36",
+   "take": "1244204:1797395705",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.45,
+     "s": [
+      [
+       0.5,
+       1.91
+      ],
+      [
+       2.96,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 6.7,
+     "d": 6.93,
+     "s": [
+      [
+       6.7,
+       4.04
+      ],
+      [
+       11.29,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 14.38,
+     "d": 4.91,
+     "s": [
+      [
+       14.38,
+       1.26
+      ],
+      [
+       16.59,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 20.04,
+     "d": 7.11,
+     "s": [
+      [
+       20.04,
+       3.83
+      ],
+      [
+       24.42,
+       2.74
+      ]
+     ]
+    },
+    {
+     "t": 27.9,
+     "d": 2.94,
+     "s": [
+      [
+       27.9,
+       1.17
+      ],
+      [
+       29.62,
+       1.22
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is evening in the children's ward.",
+     "Wendy, the day nurse, goes home, and Victor comes for the night."
+    ],
+    [
+     "A child has a fever, so Wendy writes a new dose on her sheet.",
+     "Later, Victor reads the old dose on his sheet."
+    ],
+    [
+     "Her write came first.",
+     "But the two never met, and the clock gives no promise."
+    ],
+    [
+     "In the code, the nurses are threads, and the dose is a plain field.",
+     "A read needs a link to the write: happens-before."
+    ],
+    [
+     "So you want a link.",
+     "Is a lock sufficient?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.28,
+   "sha": "18b2af2af7",
+   "take": "1194284:1797395826",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.16,
+     "s": [
+      [
+       0.5,
+       1.85
+      ],
+      [
+       2.9,
+       2.76
+      ]
+     ]
+    },
+    {
+     "t": 6.41,
+     "d": 6.07,
+     "s": [
+      [
+       6.41,
+       1.48
+      ],
+      [
+       8.64,
+       3.84
+      ]
+     ]
+    },
+    {
+     "t": 13.24,
+     "d": 5.38,
+     "s": [
+      [
+       13.24,
+       1.65
+      ],
+      [
+       15.64,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 19.37,
+     "d": 4.79,
+     "s": [
+      [
+       19.37,
+       2.54
+      ],
+      [
+       22.66,
+       1.5
+      ]
+     ]
+    },
+    {
+     "t": 24.91,
+     "d": 6.08,
+     "s": [
+      [
+       24.91,
+       3.12
+      ],
+      [
+       28.78,
+       2.21
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You buy steel cabinets with a lock.",
+     "Wendy puts her sheet into her cabinet, and she locks it."
+    ],
+    [
+     "Victor is careful too.",
+     "He opens his own cabinet with his own key, and finds nothing new."
+    ],
+    [
+     "Two locks, and no link.",
+     "So you sell his cabinet, and the two nurses use one."
+    ],
+    [
+     "Wendy locks it, and Victor opens the same one.",
+     "Now he reads the new dose."
+    ],
+    [
+     "In the code, she releases the lock, and he acquires it.",
+     "But the night is long, and Victor needs help."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.66,
+   "sha": "0c4cbbfc76",
+   "take": "1190444:1797395954",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.92,
+     "s": [
+      [
+       0.5,
+       3.32
+      ],
+      [
+       4.37,
+       2.05
+      ]
+     ]
+    },
+    {
+     "t": 7.17,
+     "d": 4.98,
+     "s": [
+      [
+       7.17,
+       2.93
+      ],
+      [
+       10.65,
+       1.51
+      ]
+     ]
+    },
+    {
+     "t": 12.91,
+     "d": 4.01,
+     "s": [
+      [
+       12.91,
+       2.42
+      ],
+      [
+       15.88,
+       1.04
+      ]
+     ]
+    },
+    {
+     "t": 17.66,
+     "d": 5.08,
+     "s": [
+      [
+       17.66,
+       3.1
+      ],
+      [
+       21.32,
+       1.42
+      ]
+     ]
+    },
+    {
+     "t": 23.49,
+     "d": 6.87,
+     "s": [
+      [
+       23.49,
+       4.23
+      ],
+      [
+       28.47,
+       1.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Victor gives Jill, a student, a list with twenty rooms.",
+     "She must count the pills in all of them."
+    ],
+    [
+     "All that he wrote on the list before she left, she knows.",
+     "That is the rule of start."
+    ],
+    [
+     "Then he drinks a coffee, and looks for the total.",
+     "It is zero."
+    ],
+    [
+     "A longer coffee gives the correct total, but no promise.",
+     "A coffee links nobody."
+    ],
+    [
+     "So he waits until Jill stands in front of him with her list: that is join.",
+     "But what about the many sheets of Wendy?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.24,
+   "sha": "0bbe44bc98",
+   "take": "1217324:1797396014",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.85,
+     "s": [
+      [
+       0.5,
+       1.43
+      ],
+      [
+       2.48,
+       3.87
+      ]
+     ]
+    },
+    {
+     "t": 7.1,
+     "d": 5.93,
+     "s": [
+      [
+       7.1,
+       3.1
+      ],
+      [
+       10.76,
+       2.27
+      ]
+     ]
+    },
+    {
+     "t": 13.78,
+     "d": 6.06,
+     "s": [
+      [
+       13.78,
+       1.86
+      ],
+      [
+       16.19,
+       3.65
+      ]
+     ]
+    },
+    {
+     "t": 20.59,
+     "d": 6.02,
+     "s": [
+      [
+       20.59,
+       3.05
+      ],
+      [
+       24.2,
+       2.41
+      ]
+     ]
+    },
+    {
+     "t": 27.36,
+     "d": 2.58,
+     "s": [
+      [
+       27.36,
+       2.58
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You put a lamp on the cabinet.",
+     "In the code, the lamp is a volatile flag, and the sheets are plain fields."
+    ],
+    [
+     "Wendy puts in all her sheets, and then she turns on the lamp.",
+     "When Victor sees the light, each sheet is there."
+    ],
+    [
+     "One evening, she is in a hurry.",
+     "She turns on the lamp first, and Victor opens an empty cabinet."
+    ],
+    [
+     "The next evening, the same mistake does no harm.",
+     "That is the worst part: nobody sees it."
+    ],
+    [
+     "And all night, Victor only stares at a lamp."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 35.41,
+   "sha": "73e85fdfeb",
+   "take": "1374764:1797396195",
+   "match": 0.994,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.54,
+     "s": [
+      [
+       0.5,
+       2.25
+      ],
+      [
+       3.5,
+       2.54
+      ]
+     ]
+    },
+    {
+     "t": 6.79,
+     "d": 5.92,
+     "s": [
+      [
+       6.79,
+       1.29
+      ],
+      [
+       8.83,
+       3.87
+      ]
+     ]
+    },
+    {
+     "t": 13.46,
+     "d": 6.64,
+     "s": [
+      [
+       13.46,
+       4.36
+      ],
+      [
+       18.36,
+       1.73
+      ]
+     ]
+    },
+    {
+     "t": 20.85,
+     "d": 7.32,
+     "s": [
+      [
+       20.85,
+       3.94
+      ],
+      [
+       25.34,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 28.92,
+     "d": 5.19,
+     "s": [
+      [
+       28.92,
+       3.2
+      ],
+      [
+       32.67,
+       1.44
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A man who stares helps no child.",
+     "So you replace the lamp with a bell."
+    ],
+    [
+     "Now Victor can rest.",
+     "In the code, the bell is a countdown latch, and his thread sleeps."
+    ],
+    [
+     "Java has more of these ready links: a queue, an executor, a future.",
+     "Each one names its two sides."
+    ],
+    [
+     "The next evening, Wendy writes the new dose, and only then she rings.",
+     "Victor wakes up, reads it, and the child sleeps."
+    ],
+    [
+     "In your code, two threads share a field.",
+     "Can you name the link between them?"
+    ]
+   ]
+  }
+ ]
+}

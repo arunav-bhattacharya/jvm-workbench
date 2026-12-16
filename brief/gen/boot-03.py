@@ -518,4 +518,7 @@ L = {
   {"title": "Quarkus: Tips for writing native applications", "url": QTIPS}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/boot03_stage.py)
+from boot03_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)

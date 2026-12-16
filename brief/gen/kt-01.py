@@ -488,4 +488,8 @@ L = {
   {"title": "What's new in Kotlin 2.2.0 (non-local break and continue)", "url": "https://kotlinlang.org/docs/whatsnew22.html"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/kt01_stage.py)
+from kt01_stage import STAGE
+L["stage"] = STAGE
 save(L, 8)
