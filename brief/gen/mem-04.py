@@ -403,4 +403,7 @@ L = {
   {"title": "gcConfig.cpp of JDK 27: G1 is the default on each computer", "url": CONFIG27}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/mem04_stage.py)
+from mem04_stage import STAGE
+L["stage"] = STAGE
 save(L, 11)

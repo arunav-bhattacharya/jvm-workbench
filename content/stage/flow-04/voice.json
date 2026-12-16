@@ -1,0 +1,593 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.62,
+   "sha": "64c821e3d8",
+   "take": "1290284:1797394327",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.21,
+     "s": [
+      [
+       0.5,
+       2.34
+      ],
+      [
+       3.39,
+       3.31
+      ]
+     ]
+    },
+    {
+     "t": 7.46,
+     "d": 5.91,
+     "s": [
+      [
+       7.46,
+       1.85
+      ],
+      [
+       9.86,
+       3.5
+      ]
+     ]
+    },
+    {
+     "t": 14.11,
+     "d": 5.12,
+     "s": [
+      [
+       14.11,
+       1.25
+      ],
+      [
+       15.91,
+       3.32
+      ]
+     ]
+    },
+    {
+     "t": 19.98,
+     "d": 7.07,
+     "s": [
+      [
+       19.98,
+       4.83
+      ],
+      [
+       25.37,
+       1.69
+      ]
+     ]
+    },
+    {
+     "t": 27.8,
+     "d": 3.52,
+     "s": [
+      [
+       27.8,
+       2.53
+      ],
+      [
+       30.88,
+       0.44
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is a full evening in your sushi bar.",
+     "Warren paid for two hundred plates, and now his telephone rings."
+    ],
+    [
+     "He talks, and he holds plate one.",
+     "Naomi stands next to him, and cannot make the next one."
+    ],
+    [
+     "So you buy a belt.",
+     "She puts each plate on it, and goes back to her board."
+    ],
+    [
+     "In the code, the belt is a buffer: a second coroutine, and a channel with ten places.",
+     "She goes eleven plates ahead."
+    ],
+    [
+     "Ten are on the belt, and one is in his hand.",
+     "And then?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.94,
+   "sha": "0179d2aaba",
+   "take": "1228844:1797394388",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.32,
+     "s": [
+      [
+       0.5,
+       3.91
+      ],
+      [
+       4.96,
+       2.86
+      ]
+     ]
+    },
+    {
+     "t": 8.57,
+     "d": 4.98,
+     "s": [
+      [
+       8.57,
+       2.99
+      ],
+      [
+       12.31,
+       1.25
+      ]
+     ]
+    },
+    {
+     "t": 14.3,
+     "d": 5.62,
+     "s": [
+      [
+       14.3,
+       2.65
+      ],
+      [
+       17.51,
+       2.42
+      ]
+     ]
+    },
+    {
+     "t": 20.67,
+     "d": 7.24,
+     "s": [
+      [
+       20.67,
+       2.84
+      ],
+      [
+       24.06,
+       3.85
+      ]
+     ]
+    },
+    {
+     "t": 28.66,
+     "d": 1.98,
+     "s": [
+      [
+       28.66,
+       1.98
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Then the belt is full, and Naomi stands still again.",
+     "You do not want that, so you write a new rule."
+    ],
+    [
+     "When the belt is full, the oldest plate goes into the bin.",
+     "Now she never waits."
+    ],
+    [
+     "Warren puts the telephone away, and he counts.",
+     "He paid for two hundred plates, and he gets eleven."
+    ],
+    [
+     "In the code, the rule is the overflow policy.",
+     "A paid plate needs suspend: the cook waits, and nothing is lost."
+    ],
+    [
+     "But is a lost plate always bad?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.12,
+   "sha": "e6b719bc35",
+   "take": "1274924:1797394501",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.72,
+     "s": [
+      [
+       0.5,
+       1.05
+      ],
+      [
+       2.3,
+       3.92
+      ]
+     ]
+    },
+    {
+     "t": 6.97,
+     "d": 5.78,
+     "s": [
+      [
+       6.97,
+       2.46
+      ],
+      [
+       9.98,
+       2.77
+      ]
+     ]
+    },
+    {
+     "t": 13.51,
+     "d": 6.26,
+     "s": [
+      [
+       13.51,
+       1.78
+      ],
+      [
+       15.83,
+       3.93
+      ]
+     ]
+    },
+    {
+     "t": 20.51,
+     "d": 6.28,
+     "s": [
+      [
+       20.51,
+       1.72
+      ],
+      [
+       22.78,
+       4.01
+      ]
+     ]
+    },
+    {
+     "t": 27.54,
+     "d": 4.28,
+     "s": [
+      [
+       27.54,
+       2.2
+      ],
+      [
+       30.29,
+       1.53
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is not.",
+     "Naomi also makes free plates to taste, and nobody wants an old one."
+    ],
+    [
+     "For these, you buy a belt with one place.",
+     "A new plate replaces the plate that waits there."
+    ],
+    [
+     "In the code, this is conflate.",
+     "Warren is on the telephone, so he tastes only the first plate and the last one."
+    ],
+    [
+     "Your order form has a trap.",
+     "A rule that loses plates, with no number, also gives one place."
+    ],
+    [
+     "So always write the number of places.",
+     "Do two belts give you more?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.45,
+   "sha": "b2faa4c234",
+   "take": "1271084:1797394626",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.68,
+     "s": [
+      [
+       0.5,
+       6.68
+      ]
+     ]
+    },
+    {
+     "t": 7.93,
+     "d": 6.83,
+     "s": [
+      [
+       7.93,
+       2.15
+      ],
+      [
+       10.63,
+       4.13
+      ]
+     ]
+    },
+    {
+     "t": 15.51,
+     "d": 5.82,
+     "s": [
+      [
+       15.51,
+       3.14
+      ],
+      [
+       19.39,
+       1.93
+      ]
+     ]
+    },
+    {
+     "t": 22.07,
+     "d": 3.59,
+     "s": [
+      [
+       22.07,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 26.41,
+     "d": 4.74,
+     "s": [
+      [
+       26.41,
+       2.46
+      ],
+      [
+       29.42,
+       1.73
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "For the next party, you order a belt with ten places, and directly after it a belt with twenty."
+    ],
+    [
+     "The builder brings one belt with thirty.",
+     "In the code, this is fusion: buffers in sequence use one channel."
+    ],
+    [
+     "Then a helper writes the rule for the free plates at the end.",
+     "Now it counts for the full belt."
+    ],
+    [
+     "Warren gets two of his paid plates, and the bin gets all the others."
+    ],
+    [
+     "So write the size and the rule in one call.",
+     "And then Warren gets impatient."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 34.35,
+   "sha": "28a609060e",
+   "take": "1401644:1797394719",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.66,
+     "s": [
+      [
+       0.5,
+       2.43
+      ],
+      [
+       3.48,
+       3.68
+      ]
+     ]
+    },
+    {
+     "t": 7.91,
+     "d": 5.46,
+     "s": [
+      [
+       7.91,
+       5.46
+      ]
+     ]
+    },
+    {
+     "t": 14.12,
+     "d": 7.38,
+     "s": [
+      [
+       14.12,
+       2.83
+      ],
+      [
+       17.5,
+       4.0
+      ]
+     ]
+    },
+    {
+     "t": 22.25,
+     "d": 4.85,
+     "s": [
+      [
+       22.25,
+       1.9
+      ],
+      [
+       24.7,
+       2.4
+      ]
+     ]
+    },
+    {
+     "t": 27.85,
+     "d": 5.2,
+     "s": [
+      [
+       27.85,
+       2.09
+      ],
+      [
+       30.69,
+       2.36
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He sits next to Naomi now, with no belt.",
+     "When a new plate comes, he leaves the old one half eaten."
+    ],
+    [
+     "But first he must wipe his place, and Naomi holds the new plate until it is clean."
+    ],
+    [
+     "In the code, this is collect latest.",
+     "A new value cancels the old block, and then it waits for the cleanup."
+    ],
+    [
+     "So the third plate comes late.",
+     "A long cleanup makes each plate late."
+    ],
+    [
+     "Use this only for food that he can leave.",
+     "Then Warren lifts his hand: stop."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 35.65,
+   "sha": "c5f318c558",
+   "take": "1390124:1797394848",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.09,
+     "s": [
+      [
+       0.5,
+       3.08
+      ],
+      [
+       4.13,
+       3.46
+      ]
+     ]
+    },
+    {
+     "t": 8.34,
+     "d": 6.81,
+     "s": [
+      [
+       8.34,
+       2.39
+      ],
+      [
+       11.28,
+       3.87
+      ]
+     ]
+    },
+    {
+     "t": 15.9,
+     "d": 5.78,
+     "s": [
+      [
+       15.9,
+       3.03
+      ],
+      [
+       19.68,
+       2.0
+      ]
+     ]
+    },
+    {
+     "t": 22.43,
+     "d": 6.22,
+     "s": [
+      [
+       22.43,
+       2.25
+      ],
+      [
+       25.23,
+       3.42
+      ]
+     ]
+    },
+    {
+     "t": 29.4,
+     "d": 4.95,
+     "s": [
+      [
+       29.4,
+       2.56
+      ],
+      [
+       32.91,
+       1.44
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "At the belt, he does the same at plate three.",
+     "Naomi stops, but the belt brings him nine more plates."
+    ],
+    [
+     "In the code, a cancel is a mark on the job.",
+     "The loop at the belt does not look at it, and Warren makes no pause."
+    ],
+    [
+     "With cancellable, somebody looks before each plate.",
+     "Then no plate comes after the stop."
+    ],
+    [
+     "The next evening, his telephone rings again.",
+     "Naomi works, the belt holds, and each paid plate comes."
+    ],
+    [
+     "In your code, which value can you lose?",
+     "The answer selects the rule."
+    ]
+   ]
+  }
+ ]
+}

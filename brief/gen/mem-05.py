@@ -527,4 +527,7 @@ L = {
   {"title": "JEP 521: Generational Shenandoah", "url": J521}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/mem05_stage.py)
+from mem05_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.9)

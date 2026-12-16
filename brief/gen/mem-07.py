@@ -519,4 +519,7 @@ L = {
   {"title": "Java Language Specification, chapter 12.7: unloading of classes", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.7"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/mem07_stage.py)
+from mem07_stage import STAGE
+L["stage"] = STAGE
 save(L, 4.5)

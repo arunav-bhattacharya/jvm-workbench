@@ -395,4 +395,7 @@ L = {
   {"title": "JOL (Java Object Layout)", "url": "https://github.com/openjdk/jol"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/mem01_stage.py)
+from mem01_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.7)
