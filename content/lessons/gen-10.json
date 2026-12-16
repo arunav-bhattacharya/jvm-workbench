@@ -507,5 +507,788 @@
    "title": "What's new in Kotlin 2.3.0 (Kotlin documentation)",
    "url": "https://kotlinlang.org/docs/whatsnew23.html"
   }
- ]
+ ],
+ "stage": {
+  "labels": [
+   "Which code?",
+   "What occurs?",
+   "What can go wrong?"
+  ],
+  "alt": "An isometric order desk. A large printed form stands in the middle. A woman fills it in at the left, a man packs at the right, and a gift box is at the back.",
+  "legend": [
+   [
+    "a form or a fruit",
+    "req"
+   ],
+   [
+    "a thing goes wrong",
+    "kill"
+   ],
+   [
+    "a question",
+    "ping"
+   ],
+   [
+    "an answer",
+    "back"
+   ]
+  ],
+  "view": {
+   "wide": [
+    -350,
+    -206,
+    700,
+    424
+   ],
+   "phone": [
+    -170,
+    -220,
+    340,
+    442
+   ]
+  },
+  "slots": {
+   "left": {
+    "wide": [
+     -196,
+     -186
+    ],
+    "phone": [
+     0,
+     -202
+    ]
+   },
+   "right": {
+    "wide": [
+     196,
+     -186
+    ],
+    "phone": [
+     0,
+     -171
+    ]
+   },
+   "low": {
+    "wide": [
+     0,
+     196
+    ],
+    "phone": [
+     0,
+     206
+    ]
+   }
+  },
+  "things": {
+   "sabrina": {
+    "kind": "Person",
+    "at": [
+     -13,
+     0
+    ],
+    "phone": [
+     -9,
+     1
+    ],
+    "name": "Sabrina",
+    "opts": {
+     "shirt": "blue",
+     "skin": "mid",
+     "hair": "#2a211b",
+     "bun": true,
+     "face": "right"
+    }
+   },
+   "form": {
+    "kind": "RuleCard",
+    "at": [
+     0,
+     0
+    ],
+    "phone": [
+     0,
+     0
+    ],
+    "name": "Form",
+    "opts": {
+     "word": "gift",
+     "tone": "red",
+     "lines": 3
+    }
+   },
+   "gift": {
+    "kind": "GiftBox",
+    "at": [
+     0,
+     13
+    ],
+    "phone": [
+     -1,
+     9
+    ],
+    "name": "Gift box",
+    "tag": "over",
+    "opts": {
+     "ribbon": "",
+     "label": "1200 g"
+    }
+   },
+   "case": {
+    "kind": "GlassCase",
+    "at": [
+     0,
+     13
+    ],
+    "phone": [
+     -1,
+     9
+    ],
+    "name": "Glass case",
+    "tag": "over",
+    "opts": {
+     "label": "apples",
+     "goods": [
+      "apple",
+      "apple",
+      "apple"
+     ]
+    }
+   },
+   "erwin": {
+    "kind": "Person",
+    "at": [
+     13,
+     0
+    ],
+    "phone": [
+     9,
+     0
+    ],
+    "name": "Erwin",
+    "opts": {
+     "shirt": "green",
+     "skin": "light",
+     "hair": "#a5632f",
+     "glasses": true,
+     "face": "left"
+    }
+   },
+   "copy": {
+    "kind": "RuleCard",
+    "at": [
+     0,
+     -13
+    ],
+    "phone": [
+     1,
+     -9
+    ],
+    "name": "Paper",
+    "opts": {
+     "word": "order",
+     "tone": "grey",
+     "lines": 2
+    }
+   },
+   "none": {
+    "kind": "FruitCrate",
+    "at": [
+     0,
+     -13
+    ],
+    "phone": [
+     1,
+     -9
+    ],
+    "name": "Empty crate",
+    "opts": {
+     "label": "nothing",
+     "goods": []
+    }
+   },
+   "lemon": {
+    "kind": "FruitCrate",
+    "at": [
+     0,
+     -13
+    ],
+    "phone": [
+     1,
+     -9
+    ],
+    "name": "Lemon",
+    "opts": {
+     "label": null,
+     "goods": [
+      "lemon"
+     ]
+    }
+   }
+  },
+  "links": {
+   "sf": [
+    "sabrina",
+    "form"
+   ],
+   "fe": [
+    "form",
+    "erwin"
+   ],
+   "gf": [
+    "gift",
+    "form",
+    {
+     "variant": "dashed"
+    }
+   ],
+   "kf": [
+    "case",
+    "form",
+    {
+     "variant": "dashed"
+    }
+   ],
+   "cf": [
+    "copy",
+    "form",
+    {
+     "variant": "dashed"
+    }
+   ],
+   "nf": [
+    "none",
+    "form",
+    {
+     "variant": "dashed"
+    }
+   ],
+   "lf": [
+    "lemon",
+    "form",
+    {
+     "variant": "dashed"
+    }
+   ]
+  },
+  "steps": [
+   {
+    "part": 0,
+    "title": "The form comes back from the scales, and the ribbon is gone",
+    "chips": [
+     "`Builder<B extends Builder<B>>`",
+     "Each form writes its own name",
+     "The chain loses ribbon"
+    ],
+    "show": [
+     "sabrina",
+     "form",
+     "gift",
+     "erwin",
+     "copy"
+    ],
+    "beats": [
+     {
+      "say": "A grandmother has her birthday, and she loves a red ribbon. Sabrina fills in a gift form.",
+      "mark": [
+       "sabrina",
+       "gift"
+      ]
+     },
+     {
+      "say": "The boy at the scales adds the weight. He hands it back and says: your order form.",
+      "mark": [
+       "form"
+      ],
+      "set": {
+       "form": {
+        "word": "order",
+        "tone": "grey",
+        "lines": 2
+       }
+      },
+      "move": [
+       [
+        "sf",
+        "req",
+        300
+       ],
+       [
+        "sf",
+        "back",
+        3600,
+        "back"
+       ]
+      ]
+     },
+     {
+      "say": "An order form has no line for a ribbon! He does not know its real name.",
+      "mark": [
+       "form"
+      ],
+      "notes": [
+       [
+        "left",
+        "Unresolved reference 'ribbon'",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So you print a gap at the top, and each form writes its own name there.",
+      "mark": [
+       "form"
+      ],
+      "set": {
+       "form": {
+        "word": "gift",
+        "tone": "red",
+        "lines": 3
+       }
+      },
+      "notes": [
+       [
+        "right",
+        "gift box, 1200 g, red ribbon",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "In the code, the form is a builder, and the gap is the type parameter `B`. Each setter returns that name.",
+      "voice": "In the code, the form is a builder, and the gap is the type parameter B. Each setter returns that name.",
+      "mark": [
+       "form"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 1,
+    "title": "A copied form with the old name, and who finds it",
+    "chips": [
+     "`protected abstract B self();`",
+     "this and the name side by side",
+     "A cast hides the mistake"
+    ],
+    "callout": [
+     "next",
+     "Rule",
+     "Write self as an abstract function. Let each subclass return this."
+    ],
+    "show": [
+     "sabrina",
+     "form",
+     "gift",
+     "erwin",
+     "copy"
+    ],
+    "set": {
+     "copy": {
+      "word": "gift",
+      "tone": "grey",
+      "lines": 2
+     }
+    },
+    "beats": [
+     {
+      "say": "Then somebody needs a form for boxes that people fetch. He copies the gift form, and forgets to change the name.",
+      "mark": [
+       "copy"
+      ],
+      "move": [
+       [
+        "cf",
+        "ping",
+        1800
+       ]
+      ]
+     },
+     {
+      "say": "The desk only looks at the weight, and lets it through. At the table, Erwin looks for a ribbon on a paper bag.",
+      "mark": [
+       "erwin"
+      ],
+      "move": [
+       [
+        "fe",
+        "kill",
+        2700
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "with the cast: ClassCastException",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "What if each form must say itself who it is? Then the wrong name and the right form stand next to each other.",
+      "mark": [
+       "form",
+       "copy"
+      ]
+     },
+     {
+      "say": "In the code, an abstract self returns this, and the compiler compares it with the name in the gap. A cast compares nothing.",
+      "mark": [
+       "copy"
+      ],
+      "notes": [
+       [
+        "right",
+        "expected GiftBoxBuilder: refused",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 2,
+    "title": "No note from the family, so the box gets a kind word",
+    "chips": [
+     "`elvis(null, \"no note\")`",
+     "T with null taken out",
+     "A plain T can be null"
+    ],
+    "show": [
+     "sabrina",
+     "form",
+     "gift",
+     "erwin",
+     "copy"
+    ],
+    "set": {
+     "copy": {
+      "word": "",
+      "tone": "blue",
+      "lines": 0
+     },
+     "gift": {
+      "ribbon": "red"
+     }
+    },
+    "beats": [
+     {
+      "say": "Now the box has its ribbon. But the note for the grandmother is empty, and Erwin cannot print an empty note.",
+      "mark": [
+       "gift",
+       "copy"
+      ]
+     },
+     {
+      "say": "So Sabrina makes a rule: take the note of the family, or a second one that is never empty.",
+      "mark": [
+       "sabrina"
+      ],
+      "move": [
+       [
+        "cf",
+        "ping",
+        900
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "first = Gala, shown = no note",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "With that rule, Erwin has something to print each time, and he does not ask.",
+      "mark": [
+       "erwin"
+      ],
+      "move": [
+       [
+        "fe",
+        "req",
+        900
+       ]
+      ]
+     },
+     {
+      "say": "In the code, this result has the type `T & Any`. Read it as: T, with null taken out.",
+      "voice": "In the code, this result has the type T and Any. Read it as: T, with null taken out.",
+      "mark": [
+       "copy"
+      ]
+     },
+     {
+      "say": "Java does not check it, so a Java neighbour can still send you two empty notes.",
+      "mark": [
+       "erwin"
+      ],
+      "notes": [
+       [
+        "right",
+        "Java elvis(null, null): NPE",
+        "danger"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 3,
+    "title": "You may point at the glass, but do not cut a slot into it",
+    "chips": [
+     "`@UnsafeVariance E`",
+     "contains only compares",
+     "add keeps the lemon"
+    ],
+    "show": [
+     "sabrina",
+     "form",
+     "case",
+     "erwin",
+     "lemon"
+    ],
+    "beats": [
+     {
+      "say": "Sabrina stands at the glass case, points, and asks: do you have this one?",
+      "mark": [
+       "sabrina",
+       "case"
+      ],
+      "move": [
+       [
+        "kf",
+        "ping",
+        3200,
+        "back"
+       ]
+      ]
+     },
+     {
+      "say": "She holds her own fruit against the glass. Somebody compares, says yes or no, and nothing goes in.",
+      "mark": [
+       "case"
+      ],
+      "notes": [
+       [
+        "left",
+        "contains(2.5): false",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Then a man with a saw wants to be helpful. He cuts a slot, and now a lemon lies between the apples.",
+      "mark": [
+       "case",
+       "lemon"
+      ],
+      "set": {
+       "case": {
+        "goods": [
+         "apple",
+         "lemon",
+         "apple"
+        ]
+       }
+      },
+      "move": [
+       [
+        "lf",
+        "kill",
+        2900
+       ]
+      ],
+      "notes": [
+       [
+        "right",
+        "apples.last(): ClassCastException",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "In the code, unsafe variance turns the check off at one place. Use it for a value that you compare, never for one that you keep.",
+      "mark": [
+       "case"
+      ]
+     },
+     {
+      "say": "Nobody checks it for you.",
+      "mark": [
+       "erwin"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 4,
+    "title": "Two helpers in a row, and the second one takes everything",
+    "chips": [
+     "`Function<? super B, C>`",
+     "Wide in, exact out",
+     "The reverse is refused"
+    ],
+    "show": [
+     "sabrina",
+     "form",
+     "gift",
+     "erwin",
+     "copy"
+    ],
+    "set": {
+     "gift": {
+      "ribbon": "red"
+     },
+     "copy": {
+      "word": "grams",
+      "tone": "blue",
+      "lines": 1
+     }
+    },
+    "beats": [
+     {
+      "say": "Two things are left: weigh the box, and print the weight. The scales give a whole number.",
+      "mark": [
+       "gift",
+       "copy"
+      ],
+      "move": [
+       [
+        "gf",
+        "req",
+        1900
+       ]
+      ]
+     },
+     {
+      "say": "Who can print it? Erwin's printer takes anything, so it also takes a whole number.",
+      "mark": [
+       "erwin"
+      ],
+      "move": [
+       [
+        "fe",
+        "req",
+        1600
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "pipeline(\"1.25\") = <1250>",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "So you put the two in a row, and nothing must change.",
+      "mark": [
+       "form"
+      ]
+     },
+     {
+      "say": "In the code, a function type has in on its parameter, and out on its result. Java writes wildcards.",
+      "mark": [
+       "form"
+      ],
+      "notes": [
+       [
+        "right",
+        "(String) for (Any): refused",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "Is the type too long? Give it a second name, an alias, and it is still the same type.",
+      "mark": [
+       "copy"
+      ],
+      "set": {
+       "copy": {
+        "word": "alias",
+        "tone": "green"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "part": 5,
+    "title": "An empty crate with the label nothing fits on each shelf",
+    "chips": [
+     "`Collections.emptyList()`",
+     "Nothing is below each type",
+     "Unit does not fit"
+    ],
+    "show": [
+     "sabrina",
+     "form",
+     "gift",
+     "erwin",
+     "none"
+    ],
+    "set": {
+     "gift": {
+      "ribbon": "red"
+     }
+    },
+    "beats": [
+     {
+      "say": "Erwin clears his table. One crate is left, and its label says: nothing.",
+      "mark": [
+       "erwin",
+       "none"
+      ]
+     },
+     {
+      "say": "Is it right with the apples? Yes, and with the lemons too.",
+      "mark": [
+       "none"
+      ],
+      "move": [
+       [
+        "nf",
+        "req",
+        600
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "List<Nothing> is a List<Apple>",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "In the code, Nothing is a type with no values, and it fits in the place of each type. One empty list is enough for all.",
+      "mark": [
+       "none"
+      ]
+     },
+     {
+      "say": "A function that only throws has this type too.",
+      "mark": [
+       "form"
+      ],
+      "notes": [
+       [
+        "right",
+        "fail(...) gives Nothing, so grams is a Long",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "At four, a small box with a red ribbon stands on a birthday table. Which builder of yours forgets its own name?",
+      "mark": [
+       "gift"
+      ]
+     }
+    ]
+   }
+  ]
+ }
 }

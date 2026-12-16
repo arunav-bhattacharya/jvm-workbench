@@ -530,6 +530,9 @@ L = {
   {"title": "Interface Comparable (Java SE 21 API)", "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Comparable.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/gen02_stage.py)
+from gen02_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/gen-02.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

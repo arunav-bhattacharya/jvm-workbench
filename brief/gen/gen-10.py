@@ -575,6 +575,9 @@ The annotation of part 4 is on more functions of the standard library. In the so
   {"title": "What's new in Kotlin 2.3.0 (Kotlin documentation)", "url": "https://kotlinlang.org/docs/whatsnew23.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/gen10_stage.py)
+from gen10_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/gen-10.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

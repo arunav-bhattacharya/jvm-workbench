@@ -564,6 +564,9 @@ The container of this lab has a name: a typesafe heterogeneous container. The na
   {"title": "TypeReference (Jackson API)", "url": "https://fasterxml.github.io/jackson-core/javadoc/2.13/com/fasterxml/jackson/core/type/TypeReference.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/gen09_stage.py)
+from gen09_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/gen-09.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

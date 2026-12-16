@@ -495,6 +495,9 @@ The star is a part of the type in Kotlin reflection too: `typeOf<List<*>>().argu
   {"title": "Sources of the Kotlin standard library: Maps.kt, with the extension get", "url": "https://github.com/JetBrains/kotlin/blob/master/libraries/stdlib/src/kotlin/collections/Maps.kt"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/gen07_stage.py)
+from gen07_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/gen-07.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
