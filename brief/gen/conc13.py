@@ -836,6 +836,9 @@ L = {
   {"title": "JEP 349: JFR Event Streaming", "url": "https://openjdk.org/jeps/349"}
  ]
 }
+# the stage: the lesson in seven steps, at the top of the page (brief/gen/conc13_stage.py)
+from conc13_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/conc-13.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

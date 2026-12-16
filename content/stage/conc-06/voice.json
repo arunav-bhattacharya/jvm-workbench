@@ -1,0 +1,684 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.91,
+   "sha": "aa2ca46da0",
+   "take": "1367084:1797381878",
+   "match": 0.955,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.66,
+     "s": [
+      [
+       0.5,
+       3.72
+      ],
+      [
+       4.77,
+       1.39
+      ]
+     ]
+    },
+    {
+     "t": 6.91,
+     "d": 6.39,
+     "s": [
+      [
+       6.91,
+       4.17
+      ],
+      [
+       11.63,
+       1.67
+      ]
+     ]
+    },
+    {
+     "t": 14.05,
+     "d": 5.96,
+     "s": [
+      [
+       14.05,
+       4.04
+      ],
+      [
+       18.64,
+       1.37
+      ]
+     ]
+    },
+    {
+     "t": 20.76,
+     "d": 5.73,
+     "s": [
+      [
+       20.76,
+       3.94
+      ],
+      [
+       25.25,
+       1.24
+      ]
+     ]
+    },
+    {
+     "t": 27.24,
+     "d": 5.37,
+     "s": [
+      [
+       27.24,
+       2.56
+      ],
+      [
+       30.35,
+       2.26
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your village has one old bridge, with room for one car.",
+     "The market opens at noon."
+    ],
+    [
+     "Adam brings the bread from the north, and Sara brings the fish from the south.",
+     "Each driver is a thread."
+    ],
+    [
+     "Adam takes the first half of the bridge, and Sara takes the second half.",
+     "Each half is a lock."
+    ],
+    [
+     "Now Adam needs the half of Sara, and Sara needs the half of Adam.",
+     "Nobody goes back."
+    ],
+    [
+     "That is a deadlock, and no alarm rings.",
+     "The market gets no bread and no fish."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.11,
+   "sha": "7269e017e6",
+   "take": "1194284:1797381928",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.39,
+     "s": [
+      [
+       0.5,
+       1.94
+      ],
+      [
+       2.99,
+       2.9
+      ]
+     ]
+    },
+    {
+     "t": 6.64,
+     "d": 6.3,
+     "s": [
+      [
+       6.64,
+       1.41
+      ],
+      [
+       8.6,
+       4.34
+      ]
+     ]
+    },
+    {
+     "t": 13.68,
+     "d": 4.41,
+     "s": [
+      [
+       13.68,
+       4.41
+      ]
+     ]
+    },
+    {
+     "t": 18.85,
+     "d": 4.87,
+     "s": [
+      [
+       18.85,
+       1.45
+      ],
+      [
+       20.85,
+       2.88
+      ]
+     ]
+    },
+    {
+     "t": 24.47,
+     "d": 5.34,
+     "s": [
+      [
+       24.47,
+       3.11
+      ],
+      [
+       28.33,
+       1.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You can pull the two cars off the bridge.",
+     "That is a restart, and tomorrow they meet again."
+    ],
+    [
+     "So first, you take a photo.",
+     "In the code, the photo is a thread dump, from the tool J command."
+    ],
+    [
+     "The photo shows the half that each driver has, and the half that each driver wants."
+    ],
+    [
+     "It also gives the place.",
+     "The two threads stopped at line forty-two of the demo."
+    ],
+    [
+     "The photo names the circle, but it does not open the circle.",
+     "So what can you change?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.24,
+   "sha": "576df2ee78",
+   "take": "1271084:1797381973",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.57,
+     "s": [
+      [
+       0.5,
+       3.04
+      ],
+      [
+       4.09,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 7.82,
+     "d": 4.35,
+     "s": [
+      [
+       7.82,
+       4.35
+      ]
+     ]
+    },
+    {
+     "t": 12.92,
+     "d": 7.76,
+     "s": [
+      [
+       12.92,
+       2.86
+      ],
+      [
+       16.32,
+       4.35
+      ]
+     ]
+    },
+    {
+     "t": 21.42,
+     "d": 4.52,
+     "s": [
+      [
+       21.42,
+       1.95
+      ],
+      [
+       23.93,
+       2.01
+      ]
+     ]
+    },
+    {
+     "t": 26.69,
+     "d": 4.25,
+     "s": [
+      [
+       26.69,
+       1.89
+      ],
+      [
+       29.13,
+       1.81
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You look at the photo again, and you find four facts.",
+     "The first fact: one half has room for one car."
+    ],
+    [
+     "The second fact: each driver keeps one half, and waits for the other half."
+    ],
+    [
+     "The third fact: nobody can take a half from a driver.",
+     "And the fourth fact is the circle: Adam waits for Sara, and Sara waits for Adam."
+    ],
+    [
+     "A deadlock needs all four facts.",
+     "Remove one, and it cannot form."
+    ],
+    [
+     "The circle costs the least to remove.",
+     "You need one rule, and two keys."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.17,
+   "sha": "2a1871229d",
+   "take": "1186604:1797382016",
+   "match": 0.966,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.23,
+     "s": [
+      [
+       0.5,
+       3.23
+      ]
+     ]
+    },
+    {
+     "t": 4.48,
+     "d": 5.99,
+     "s": [
+      [
+       4.48,
+       2.04
+      ],
+      [
+       7.07,
+       3.39
+      ]
+     ]
+    },
+    {
+     "t": 11.22,
+     "d": 6.16,
+     "s": [
+      [
+       11.22,
+       1.49
+      ],
+      [
+       13.46,
+       3.92
+      ]
+     ]
+    },
+    {
+     "t": 18.13,
+     "d": 6.04,
+     "s": [
+      [
+       18.13,
+       2.36
+      ],
+      [
+       21.04,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 24.92,
+     "d": 3.95,
+     "s": [
+      [
+       24.92,
+       3.95
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You give each half a number, and you hang two keys at the road."
+    ],
+    [
+     "The rule is the same for north and south.",
+     "Take key one first, then key two, and then drive."
+    ],
+    [
+     "Adam takes key one.",
+     "Sara also wants key one, so she waits on the road, with no key in her hand."
+    ],
+    [
+     "Adam crosses, and then Sara crosses.",
+     "In the code, that is one lock order, by the account number."
+    ],
+    [
+     "But a driver must know both keys before the start, and Sara does not always know."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 35.14,
+   "sha": "eef03c7a81",
+   "take": "1363244:1797382069",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.91,
+     "s": [
+      [
+       0.5,
+       3.03
+      ],
+      [
+       4.28,
+       2.13
+      ]
+     ]
+    },
+    {
+     "t": 7.16,
+     "d": 5.95,
+     "s": [
+      [
+       7.16,
+       3.24
+      ],
+      [
+       10.95,
+       2.16
+      ]
+     ]
+    },
+    {
+     "t": 13.86,
+     "d": 6.75,
+     "s": [
+      [
+       13.86,
+       3.81
+      ],
+      [
+       18.22,
+       2.39
+      ]
+     ]
+    },
+    {
+     "t": 21.36,
+     "d": 6.17,
+     "s": [
+      [
+       21.36,
+       1.24
+      ],
+      [
+       23.55,
+       3.98
+      ]
+     ]
+    },
+    {
+     "t": 28.28,
+     "d": 5.56,
+     "s": [
+      [
+       28.28,
+       2.58
+      ],
+      [
+       31.61,
+       2.23
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Sara takes key two, to bring fish to a boat.",
+     "Then the boat sends her to the market."
+    ],
+    [
+     "But Adam has key one, and he waits for key two.",
+     "Without a new rule, they freeze again."
+    ],
+    [
+     "The new rule: ask for the second key, and do not wait for it.",
+     "In the code, that is try lock."
+    ],
+    [
+     "Sara hears no.",
+     "So she gives key two back, rests at the road, and tries again later."
+    ],
+    [
+     "Then both cross, in about fifty milliseconds.",
+     "But what if both drivers are so polite?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 34.63,
+   "sha": "078a5f0299",
+   "take": "1347884:1797382122",
+   "match": 0.972,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.13,
+     "s": [
+      [
+       0.5,
+       3.17
+      ],
+      [
+       4.22,
+       2.41
+      ]
+     ]
+    },
+    {
+     "t": 7.38,
+     "d": 6.33,
+     "s": [
+      [
+       7.38,
+       3.59
+      ],
+      [
+       11.52,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 14.46,
+     "d": 6.34,
+     "s": [
+      [
+       14.46,
+       1.11
+      ],
+      [
+       16.31,
+       4.48
+      ]
+     ]
+    },
+    {
+     "t": 21.54,
+     "d": 5.2,
+     "s": [
+      [
+       21.54,
+       3.3
+      ],
+      [
+       25.39,
+       1.35
+      ]
+     ]
+    },
+    {
+     "t": 27.5,
+     "d": 5.83,
+     "s": [
+      [
+       27.5,
+       2.34
+      ],
+      [
+       30.59,
+       2.74
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Adam and Sara each take one key, and each hears no.",
+     "Both go back, and try again at once."
+    ],
+    [
+     "They take a key, hear no, and go back, again and again.",
+     "The cars move, and nobody crosses."
+    ],
+    [
+     "That is a livelock.",
+     "In one run, six hundred fifteen attempts gave up, and no transfer ended."
+    ],
+    [
+     "A photo does not help here, because each driver looks healthy.",
+     "Count the cars that cross."
+    ],
+    [
+     "So give each driver a random rest.",
+     "Now they cross, but the road from the north is full."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 33.07,
+   "sha": "5b3283eebc",
+   "take": "1351724:1797382192",
+   "match": 0.972,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.65,
+     "s": [
+      [
+       0.5,
+       4.65
+      ]
+     ]
+    },
+    {
+     "t": 5.9,
+     "d": 7.83,
+     "s": [
+      [
+       5.9,
+       3.01
+      ],
+      [
+       9.46,
+       4.26
+      ]
+     ]
+    },
+    {
+     "t": 14.48,
+     "d": 5.47,
+     "s": [
+      [
+       14.48,
+       2.75
+      ],
+      [
+       17.77,
+       2.17
+      ]
+     ]
+    },
+    {
+     "t": 20.7,
+     "d": 3.97,
+     "s": [
+      [
+       20.7,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 25.42,
+     "d": 6.35,
+     "s": [
+      [
+       25.42,
+       2.55
+      ],
+      [
+       28.92,
+       2.85
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A long row of cars comes from the north, and each one is faster than Sara."
+    ],
+    [
+     "The bridge works all the time, and Sara waits.",
+     "That is starvation: one thread got only twenty-four turns in two seconds."
+    ],
+    [
+     "So now the car that waited longest goes first.",
+     "In the code, that is a fair lock."
+    ],
+    [
+     "At noon, the bread and the fish are on the market, and the bridge is empty."
+    ],
+    [
+     "In your code, which method takes two locks?",
+     "And can two callers give them in opposite orders?"
+    ]
+   ]
+  }
+ ]
+}

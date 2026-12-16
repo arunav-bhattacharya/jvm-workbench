@@ -1,0 +1,231 @@
+"""The stage of lesson conc-13: one story in seven chapters, at the top of the page (see brief/LESSON2.md, "The stage").
+
+brief/gen/conc13.py reads STAGE and writes it as the key "stage" of the record.
+
+The story, in seven lines:
+  The place       the refund desk of your football stadium, on the evening when the match is off.
+  The people      Alex, who pays the money back, and Rachel, who tests the desk before such an evening.
+  The stake       a ticket cost 100.00, and the desk paid 160.00 for it. The club loses money, and each test was green.
+  The search      why did the test of Rachel not find the error?
+  The first fix   a test with two people. The first one leaves before the second one comes, so they never meet.
+  The turn        a crowd behind a gate. It opens for all of them together, and the error comes each time.
+  The return      the next match is off, the crowd comes, and the desk balances. Where do your tests sleep before a check?
+
+What each object is in code: a person in the crowd is a thread, the gate is a `CountDownLatch`, the desk is the code under test,
+the board is the invariant, the bell is the event, the telephone is the loader of a cache, the machine is jcstress, the photo is
+a thread dump, the camera is a JFR recording. Each number in the text below is a number of the lesson text.
+
+How code is said: `join()` is "join", `Thread.sleep` is "sleep", `CountDownLatch` is "latch", jcstress is "J C stress", JFR is
+"flight recorder", ms is "milliseconds".
+
+The gate, the book or the machine is in the middle. The crowd comes from the left front and goes to the desk at the right back.
+"""
+
+# "req" is a person who goes to the desk, "ping" is a look, "poison" is a wrong payment, "msg" is an event, "kill" is a wait
+
+STAGE = {
+    "labels": ["Which code?", "What occurs?", "What can go wrong?"],
+    "alt": "An isometric stadium. A gate stands in the middle. People stand in front of it, and the refund desk is behind it. A "
+           "tester stands at the right, and a board with a result stands at the left.",
+    "legend": [["a person", "req"], ["a look", "ping"], ["an event", "msg"], ["a wrong payment", "poison"]],
+    "view": {"wide": [-350, -214, 700, 428], "phone": [-170, -214, 340, 448]},
+    "slots": {
+        "left": {"wide": [-196, -192], "phone": [0, -196]},
+        "right": {"wide": [196, -192], "phone": [0, -165]},
+        "low": {"wide": [0, 190], "phone": [0, 216]},
+    },
+    "things": {
+        "gate": {"kind": "CountGate", "at": [0, 0], "phone": [0, 0], "name": "Gate", "opts": {"open": True}},
+        "crowd": {"kind": "Crowd", "at": [0, -13], "phone": [0, -8], "name": "Customers", "opts": {"people": 2, "face": "right"}},
+        "alex": {"kind": "ServiceDesk", "at": [0, 13], "phone": [-2, 10], "name": "Alex", "opts": {"sign": "Refund", "shirt": "blue", "skin": "light", "hair": "#a5632f"}},
+        "rachel": {"kind": "Person", "at": [13, 0], "phone": [8, 0], "name": "Rachel", "opts": {"face": "left", "shirt": "orange", "skin": "deep", "hair": "#1f1a17", "bun": True, "glasses": True}},
+        "res": {"kind": "BidBoard", "at": [-13, 0], "phone": [-12, 4], "name": "Failed tests", "opts": {"value": ""}},
+        "book": {"kind": "Ledger", "at": [0, 0], "phone": [0, 0], "name": "Refund book", "tag": "over", "opts": {"rows": 4}},
+        "clock": {"kind": "AlarmClock", "at": [-13, 0], "phone": [-10, 2], "name": "3 ms"},
+        "bell": {"kind": "Bell", "at": [0, -13], "phone": [0, -8], "name": "Bell of Alex"},
+        "tel": {"kind": "Telephone", "at": [0, 0], "phone": [0, 0], "name": "Main office", "opts": {"state": "down"}},
+        "mach": {"kind": "Adder", "at": [0, 0], "phone": [0, 0], "name": "Test machine", "tag": "over"},
+        "lost": {"kind": "BidBoard", "at": [0, -13], "phone": [0, -8], "name": "Lost refunds", "opts": {"value": ""}},
+        "t0": {"kind": "ServiceDesk", "at": [0, 0], "phone": [0, 0], "name": "Desk 0: Alex", "opts": {"sign": "Refund", "shirt": "blue", "skin": "light", "hair": "#a5632f"}},
+        "t1": {"kind": "ServiceDesk", "at": [0, -13], "phone": [0, -8], "name": "Desk 1", "opts": {"sign": "Refund", "shirt": "green", "skin": "mid"}},
+        "t2": {"kind": "ServiceDesk", "at": [13, 0], "phone": [8, 0], "name": "Desk 2", "opts": {"sign": "Refund", "shirt": "orange", "skin": "deep", "hair": "#1f1a17"}},
+        "t3": {"kind": "ServiceDesk", "at": [-13, 0], "phone": [-10, 2], "name": "Desk 3", "opts": {"sign": "Refund", "shirt": "purple", "skin": "light", "hair": "#5a3a24"}},
+        "photo": {"kind": "Photo", "at": [0, 13], "phone": [-2, 10], "name": "Photo", "tag": "over"},
+        "cam": {"kind": "Camera", "at": [0, 13], "phone": [-2, 10], "name": "Camera", "tag": "over"},
+    },
+    "links": {
+        "cg": ["crowd", "gate"],
+        "ga": ["gate", "alex"],
+        "rg": ["rachel", "gate", {"variant": "dashed"}],
+        "ab": ["alex", "book"],
+        "rb": ["rachel", "book"],
+        "bb": ["bell", "book", {"variant": "dashed"}],
+        "ct": ["crowd", "tel"],
+        "ta": ["alex", "tel"],
+        "rt": ["rachel", "tel", {"variant": "dashed"}],
+        "rm": ["rachel", "mach"],
+        "ml": ["mach", "lost", {"variant": "dashed"}],
+        "k1": ["t1", "t0"],
+        "k2": ["t2", "t0"],
+        "k3": ["t3", "t0"],
+        "kp": ["photo", "t0", {"variant": "dashed"}],
+        "kc": ["cam", "t0", {"variant": "dashed"}],
+    },
+    "steps": [
+        {   # chapter 1, part 1: the first fix (a test with two people) fails, and the crowd behind the gate is the turn
+            "part": 0,
+            "title": "Two people never meet, and a crowd behind a gate always does",
+            "chips": ["`start.await()` in each thread", "All threads start together", "Two threads and little work"],
+            "show": ["gate", "crowd", "alex", "rachel", "res"],
+            "beats": [
+                {"say": "The match is off this evening, and a crowd wants its money back. Alex works at the refund desk, and his total is wrong.",
+                 "mark": ["alex"], "set": {"crowd": {"people": 8}}, "move": [["cg", "req", 2500], ["ga", "req", 3300], ["ga", "poison", 5200]]},
+                {"say": "But Rachel tested that desk with two people. The first one was done before the second one came.",
+                 "mark": ["rachel"], "set": {"crowd": {"people": 2}, "res": {"value": "2"}}, "move": [["cg", "req", 1800], ["ga", "req", 2500], ["cg", "req", 3900], ["ga", "req", 4600]],
+                 "notes": [["low", "2 threads: failed 0, 6 and 2 of 20", "danger"]]},
+                {"say": "So now she uses eight people, and a gate holds them. It opens for all of them at the same moment.",
+                 "mark": ["gate", "crowd"], "set": {"crowd": {"people": 8}}, "move": [["cg", "req", 3600], ["cg", "req", 3750], ["cg", "req", 3900], ["ga", "req", 4500], ["ga", "req", 4650]],
+                 "notes": [["left", "the gate is a CountDownLatch", "sand"]]},
+                {"say": "She repeats that twenty times, and the error comes each time. That is a stress test.",
+                 "mark": ["res"], "set": {"res": {"value": "20"}},
+                 "notes": [["low", "8 threads: failed 20 of 20", "mint"]]},
+                {"say": "But how does she see that a refund was wrong?",
+                 "mark": ["rachel"]},
+            ],
+        },
+        {   # chapter 2, part 2: the invariant
+            "part": 1,
+            "title": "The ticket cost 100.00, and the desk paid 160.00 for it",
+            "chips": ["`refunded <= sale`", "True for each possible timing", "A test with no time limit"],
+            "callout": ["warn", "Rule", "A green test means: no failure in this run. It is not a proof."],
+            "show": ["gate", "crowd", "alex", "rachel", "res"],
+            "set": {"crowd": {"people": 8}, "res": {"name": "Paid, in cents"}},
+            "beats": [
+                {"say": "Rachel checks one fact that is always true: the desk pays the price of the ticket at most. That is an invariant.",
+                 "voice": "Rachel checks one fact that is always true: the desk pays the price of the ticket at most. That is an invariant.",
+                 "mark": ["rachel"]},
+                {"say": "Alex looks at the sum, and then he pays. Between the two steps, a second customer comes.",
+                 "mark": ["alex"], "move": [["cg", "req", 300], ["ga", "req", 1000], ["cg", "req", 2600], ["ga", "poison", 3400]]},
+                {"say": "When all are gone, Rachel looks. The desk paid 160.00 for a ticket of 100.00.",
+                 "voice": "When all are gone, Rachel looks. The desk paid one hundred sixty for a ticket of one hundred.",
+                 "mark": ["res"], "set": {"res": {"value": "16,000", "bad": True}},
+                 "notes": [["low", "after join(): 16,000 of 10,000 cents", "danger"]]},
+                {"say": "Her test also has a time limit. If the desk hangs, the test fails.",
+                 "mark": ["rachel"],
+                 "notes": [["right", "@Timeout", "plain"]]},
+                {"say": "Now Alex looks and pays in one step, and the test is green. But he writes his book later.",
+                 "mark": ["alex"], "set": {"res": {"value": "10,000", "bad": False}},
+                 "notes": [["low", "compute(): 10,000 cents at most", "mint"]]},
+            ],
+        },
+        {   # chapter 3, part 3: wait for the event
+            "part": 2,
+            "title": "Rachel waits for the bell, and not for the clock",
+            "chips": ["`done.await(10, SECONDS)`", "The test is as fast as the code", "`Thread.sleep` and a check"],
+            "callout": ["next", "Rule", "Wait for the event, and not for a time."],
+            "show": ["book", "alex", "rachel", "clock", "bell"],
+            "beats": [
+                {"say": "After each refund, Alex writes a line in a book. Rachel wants to check that line.",
+                 "mark": ["book"], "move": [["ab", "req", 600], ["rb", "ping", 3400, "back"]]},
+                {"say": "She sets a clock to 3 ms, and then she looks. But on a busy evening, the line is not there.",
+                 "voice": "She sets a clock to three milliseconds, and then she looks. But on a busy evening, the line is not there.",
+                 "mark": ["clock"], "set": {"clock": {"ringing": True}, "book": {"rows": 3}}, "move": [["rb", "ping", 2200, "back"]],
+                 "notes": [["low", "sleep 3 ms: failed 1, 1, 0 of 100", "danger"]]},
+                {"say": "The test is red, and the code is correct. A longer sleep makes the hundred tests slow: 1,381 ms.",
+                 "voice": "The test is red, and the code is correct. A longer sleep makes the tests six times slower.",
+                 "mark": ["rachel"], "set": {"clock": {"ringing": False}},
+                 "notes": [["low", "sleep 10 ms: 1,381 ms", "danger"]]},
+                {"say": "So Alex rings a bell when the line is in the book. Rachel waits for the bell, and then she looks.",
+                 "mark": ["bell"], "set": {"bell": {"ringing": True}, "book": {"rows": 4}}, "move": [["ab", "req", 0], ["bb", "msg", 1200, "back"], ["rb", "ping", 3800, "back"]],
+                 "notes": [["low", "a latch: 212 to 221 ms, 0 failures", "mint"]]},
+                {"say": "A bell can do more: it can hold a person at the correct place.",
+                 "mark": ["bell"]},
+            ],
+        },
+        {   # chapter 4, part 4: hold a thread at a known point
+            "part": 3,
+            "title": "Rachel holds the first call until all eight people wait",
+            "chips": ["`release.await()` in a fake", "The race comes in each run", "A test that needs luck"],
+            "show": ["tel", "crowd", "alex", "rachel", "res"],
+            "set": {"crowd": {"people": 8}, "res": {"name": "Calls"}},
+            "beats": [
+                {"say": "Eight people ask for the price of one ticket. Alex must call the main office one time, and not eight times.",
+                 "mark": ["tel"], "move": [["ct", "req", 500], ["ta", "req", 3200]]},
+                {"say": "Most of the time, the first call is done before the second person asks. So a usual test sees no error.",
+                 "mark": ["alex"], "set": {"res": {"value": "1"}},
+                 "notes": [["low", "a sleep test: green in 19 of 20 runs", "danger"]]},
+                {"say": "So Rachel plays the main office. She takes the first call, and she gives no answer until all eight people wait.",
+                 "mark": ["rachel", "tel"], "set": {"tel": {"state": "up"}}, "move": [["rt", "msg", 600], ["ct", "req", 3000], ["ct", "req", 3500], ["ct", "req", 4000]],
+                 "notes": [["left", "the fake waits on a latch", "sand"]]},
+                {"say": "Now the old desk makes eight calls, in each test. The test needs no luck.",
+                 "mark": ["res"], "set": {"res": {"value": "8", "bad": True}},
+                 "notes": [["low", "the held test: red in 20 of 20 runs", "mint"]]},
+                {"say": "But some errors are so small that no person can hold them.",
+                 "mark": ["rachel"], "set": {"tel": {"state": "down"}}},
+            ],
+        },
+        {   # chapter 5, part 5: jcstress
+            "part": 4,
+            "title": "A machine plays two customers more than three billion times",
+            "chips": ["`@JCStressTest`, two `@Actor`", "It counts each result", "The share changes each run"],
+            "show": ["mach", "rachel", "lost"],
+            "beats": [
+                {"say": "So Rachel gives the work to a machine. It plays two customers at one desk, again and again.",
+                 "mark": ["mach"], "move": [["rm", "req", 600]]},
+                {"say": "The machine is J C stress, a tool of the OpenJDK project. It counts each result.",
+                 "mark": ["mach"],
+                 "notes": [["left", "jcstress: one test, many samples", "sand"]]},
+                {"say": "In 37 seconds, it plays the scene 3,194,811,014 times. One of the two refunds is lost in 43.80% of them.",
+                 "voice": "In thirty-seven seconds, it plays the scene more than three billion times. One of the two refunds is lost in almost half of them.",
+                 "mark": ["lost"], "set": {"lost": {"value": "43.80%", "bad": True}}, "move": [["ml", "poison", 3000]],
+                 "notes": [["low", "3,194,811,014 samples", "danger"]]},
+                {"say": "Rachel marks that result as forbidden. Now one such result makes the test red.",
+                 "mark": ["rachel"],
+                 "notes": [["right", "FORBIDDEN: one sample fails", "mint"]]},
+                {"say": "So she finds errors before the evening. But what if the desks stop while the crowd is there?",
+                 "mark": ["rachel"]},
+            ],
+        },
+        {   # chapter 6, part 6: the thread dump
+            "part": 5,
+            "title": "The photo shows who has the key, and that he sleeps",
+            "chips": ["`jcmd <pid> Thread.print -l`", "Each thread and its lock", "A restart with no dump"],
+            "show": ["t0", "t1", "t2", "t3", "photo"],
+            "beats": [
+                {"say": "The stadium has four refund desks, and one key for the money box. In the middle of the evening, nothing moves.",
+                 "mark": ["t0"], "move": [["k1", "kill", 3500, "back"], ["k2", "kill", 3700, "back"], ["k3", "kill", 3900, "back"]]},
+                {"say": "Do not send them home. That is a restart, and it deletes the evidence.",
+                 "mark": ["t1", "t2"]},
+                {"say": "Take a photo: a thread dump. Desks one, two and three all wait for the same key.",
+                 "mark": ["photo"], "move": [["kp", "ping", 600, "back"]],
+                 "notes": [["left", "till-1: WAITING (parking)", "plain"]]},
+                {"say": "And desk zero has the key. Alex waits there for a slow call, with the key in his hand.",
+                 "mark": ["t0"], "set": {"t0": {"sleep": True}},
+                 "notes": [["low", "till-0: owns the lock, in slowCall", "danger"]]},
+                {"say": "Take three photos, some seconds apart. Who stands still in all three is stuck, and not only slow.",
+                 "mark": ["photo"]},
+            ],
+        },
+        {   # chapter 7, part 7: the JFR recording, and the return
+            "part": 6,
+            "title": "The film shows one desk that waits for almost a full second",
+            "chips": ["`jdk.JavaMonitorEnter`", "Who waited, and for how long", "One dump shows one moment"],
+            "show": ["t0", "t1", "t2", "t3", "cam"],
+            "beats": [
+                {"say": "For a slow evening, one photo is not sufficient, so you make a film. In the JDK, that is the flight recorder.",
+                 "mark": ["cam"], "move": [["kc", "ping", 2200, "back"]]},
+                {"say": "The film shows who waited for the key, and for how long. Desk one waited 997 ms.",
+                 "voice": "The film shows who waited for the key, and for how long. Desk one waited almost one full second.",
+                 "mark": ["t1"], "move": [["k1", "kill", 3600, "back"]],
+                 "notes": [["low", "3 waits, 1,996 ms in total", "danger"]]},
+                {"say": "It also shows the reason: desk zero put the key down and took it again at once, each time.",
+                 "mark": ["t0"], "set": {"t0": {"sleep": False}}},
+                {"say": "The next match is off, and the crowd runs to the desk. Alex pays, and the total is correct.",
+                 "mark": ["alex"], "remove": ["t0", "t1", "t2", "t3", "cam"], "add": ["gate", "crowd", "alex", "rachel", "res"], "set": {"crowd": {"people": 8}, "res": {"name": "Paid, in cents", "value": "10,000"}}, "move": [["cg", "req", 1500], ["ga", "req", 2300]],
+                 "notes": [["low", "10,000 of 10,000 cents", "mint"]]},
+                {"say": "In your tests, where does a sleep stand before a check?",
+                 "mark": ["rachel"]},
+            ],
+        },
+    ],
+}

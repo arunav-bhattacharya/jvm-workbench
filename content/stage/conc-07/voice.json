@@ -1,0 +1,593 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 37.46,
+   "sha": "5c810d300c",
+   "take": "1459244:1797382697",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.86,
+     "s": [
+      [
+       0.5,
+       3.27
+      ],
+      [
+       4.32,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 8.11,
+     "d": 7.3,
+     "s": [
+      [
+       8.11,
+       2.48
+      ],
+      [
+       11.34,
+       4.07
+      ]
+     ]
+    },
+    {
+     "t": 16.16,
+     "d": 7.15,
+     "s": [
+      [
+       16.16,
+       2.0
+      ],
+      [
+       18.91,
+       4.4
+      ]
+     ]
+    },
+    {
+     "t": 24.06,
+     "d": 6.83,
+     "s": [
+      [
+       24.06,
+       2.91
+      ],
+      [
+       27.51,
+       3.38
+      ]
+     ]
+    },
+    {
+     "t": 31.64,
+     "d": 4.52,
+     "s": [
+      [
+       31.64,
+       1.28
+      ],
+      [
+       33.87,
+       2.28
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your library has one reading room, and the exam is near.",
+     "Grace counts the books, with the only key."
+    ],
+    [
+     "Peter wants to read, and he has a bus to catch.",
+     "So he waits two hundred milliseconds at most: that is try lock."
+    ],
+    [
+     "Reader two waits with no limit.",
+     "But the closing bell rings, and he stops: that is lock interruptibly."
+    ],
+    [
+     "Reader three stands at the old door, synchronized.",
+     "She hears no bell, and waits almost one second more."
+    ],
+    [
+     "Peter gets his bus.",
+     "But the new key needs a careful hand."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.51,
+   "sha": "2905e30e78",
+   "take": "1271084:1797382730",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.09,
+     "s": [
+      [
+       0.5,
+       3.3
+      ],
+      [
+       4.35,
+       2.23
+      ]
+     ]
+    },
+    {
+     "t": 7.34,
+     "d": 6.53,
+     "s": [
+      [
+       7.34,
+       3.74
+      ],
+      [
+       11.63,
+       2.24
+      ]
+     ]
+    },
+    {
+     "t": 14.62,
+     "d": 6.05,
+     "s": [
+      [
+       14.62,
+       1.83
+      ],
+      [
+       17.01,
+       3.67
+      ]
+     ]
+    },
+    {
+     "t": 21.42,
+     "d": 5.01,
+     "s": [
+      [
+       21.42,
+       1.57
+      ],
+      [
+       23.54,
+       2.89
+      ]
+     ]
+    },
+    {
+     "t": 27.18,
+     "d": 5.03,
+     "s": [
+      [
+       27.18,
+       1.6
+      ],
+      [
+       29.73,
+       2.48
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One evening, a lamp breaks while Grace works in the room.",
+     "In the code, that is an exception."
+    ],
+    [
+     "Grace runs home, and the key is still in her pocket.",
+     "The room is empty, and the door is closed."
+    ],
+    [
+     "Each later reader waits without end.",
+     "The old door always took its key back, and the new one does not."
+    ],
+    [
+     "So Grace makes a rule.",
+     "The key always goes back on its hook: that is finally."
+    ],
+    [
+     "The door opens again.",
+     "But in front of it, the readers now wait for a cart."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.75,
+   "sha": "013b107fc6",
+   "take": "1286444:1797382768",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.65,
+     "s": [
+      [
+       0.5,
+       2.15
+      ],
+      [
+       3.2,
+       2.95
+      ]
+     ]
+    },
+    {
+     "t": 6.9,
+     "d": 5.29,
+     "s": [
+      [
+       6.9,
+       1.44
+      ],
+      [
+       8.88,
+       3.31
+      ]
+     ]
+    },
+    {
+     "t": 12.94,
+     "d": 3.75,
+     "s": [
+      [
+       12.94,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 17.44,
+     "d": 6.56,
+     "s": [
+      [
+       17.44,
+       2.08
+      ],
+      [
+       20.07,
+       3.93
+      ]
+     ]
+    },
+    {
+     "t": 24.75,
+     "d": 6.7,
+     "s": [
+      [
+       24.75,
+       4.07
+      ],
+      [
+       29.57,
+       1.88
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The cart has room for one book.",
+     "Some readers bring a book, and some readers want one."
+    ],
+    [
+     "They sit on one bench.",
+     "Each bell wakes all of them, and most sit down again."
+    ],
+    [
+     "In the test, more than forty-two thousand wake-ups were for nothing."
+    ],
+    [
+     "So Grace puts a second bench there.",
+     "One is for readers who wait for room, and one for readers who wait for a book."
+    ],
+    [
+     "Each bench is a condition, and one small bell wakes one correct reader.",
+     "But the line for the room is long."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.4,
+   "sha": "ec670505c7",
+   "take": "1282604:1797382801",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.47,
+     "s": [
+      [
+       0.5,
+       5.47
+      ]
+     ]
+    },
+    {
+     "t": 6.72,
+     "d": 6.32,
+     "s": [
+      [
+       6.72,
+       2.05
+      ],
+      [
+       9.52,
+       3.52
+      ]
+     ]
+    },
+    {
+     "t": 13.79,
+     "d": 6.6,
+     "s": [
+      [
+       13.79,
+       1.54
+      ],
+      [
+       15.88,
+       4.51
+      ]
+     ]
+    },
+    {
+     "t": 21.14,
+     "d": 5.91,
+     "s": [
+      [
+       21.14,
+       5.91
+      ]
+     ]
+    },
+    {
+     "t": 27.8,
+     "d": 4.31,
+     "s": [
+      [
+       27.8,
+       1.36
+      ],
+      [
+       29.91,
+       2.19
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Eight students want the room, and each one takes the key alone: more than two and a half seconds."
+    ],
+    [
+     "But a reader changes nothing.",
+     "So all eight read together, in about one third of a second."
+    ],
+    [
+     "That is the read lock.",
+     "Grace needs the room alone to move the books: that is the write lock."
+    ],
+    [
+     "For a very short read, the door costs more than the read: at least twenty-five times fewer reads."
+    ],
+    [
+     "Peter is one of the eight.",
+     "Then he finds that a page is missing."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.46,
+   "sha": "853a0fe316",
+   "take": "1167404:1797382821",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.39,
+     "s": [
+      [
+       0.5,
+       1.27
+      ],
+      [
+       2.52,
+       4.36
+      ]
+     ]
+    },
+    {
+     "t": 7.64,
+     "d": 4.46,
+     "s": [
+      [
+       7.64,
+       2.8
+      ],
+      [
+       10.99,
+       1.11
+      ]
+     ]
+    },
+    {
+     "t": 12.84,
+     "d": 5.26,
+     "s": [
+      [
+       12.84,
+       2.16
+      ],
+      [
+       15.55,
+       2.55
+      ]
+     ]
+    },
+    {
+     "t": 18.86,
+     "d": 5.51,
+     "s": [
+      [
+       18.86,
+       2.04
+      ],
+      [
+       21.65,
+       2.71
+      ]
+     ]
+    },
+    {
+     "t": 25.11,
+     "d": 5.05,
+     "s": [
+      [
+       25.11,
+       2.19
+      ],
+      [
+       27.85,
+       2.31
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Peter has the page.",
+     "To put it in, he needs the room alone, so he asks for the write lock."
+    ],
+    [
+     "He stays at the table, and he waits until the room is empty.",
+     "Seven others leave."
+    ],
+    [
+     "One reader is still in the room: Peter.",
+     "He waits for Peter, and no tool reports a deadlock."
+    ],
+    [
+     "So Peter must leave the room first.",
+     "Then he comes in alone, and he looks for the page again."
+    ],
+    [
+     "A second student can bring the page first.",
+     "And what if Peter needs only one fast look?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.66,
+   "sha": "ba77d121e2",
+   "take": "1232684:1797382839",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.74,
+     "s": [
+      [
+       0.5,
+       3.74
+      ]
+     ]
+    },
+    {
+     "t": 4.99,
+     "d": 5.45,
+     "s": [
+      [
+       4.99,
+       3.76
+      ],
+      [
+       9.29,
+       1.14
+      ]
+     ]
+    },
+    {
+     "t": 11.19,
+     "d": 5.23,
+     "s": [
+      [
+       11.19,
+       2.26
+      ],
+      [
+       14.2,
+       2.22
+      ]
+     ]
+    },
+    {
+     "t": 17.17,
+     "d": 6.9,
+     "s": [
+      [
+       17.17,
+       1.47
+      ],
+      [
+       19.18,
+       4.88
+      ]
+     ]
+    },
+    {
+     "t": 24.81,
+     "d": 6.55,
+     "s": [
+      [
+       24.81,
+       2.7
+      ],
+      [
+       28.07,
+       3.29
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Grace puts a number on the door, and she changes it each time that she works."
+    ],
+    [
+     "Peter reads the number, two lines of a page, and the number again.",
+     "He takes no key."
+    ],
+    [
+     "If the number is different, Grace was there.",
+     "So he reads again, with the key."
+    ],
+    [
+     "That is a stamped lock.",
+     "In one run, it caught more than thirty-eight thousand wrong pairs, and none passed."
+    ],
+    [
+     "On the morning of the exam, the key is on its hook.",
+     "In your code, does each lock have its unlock in finally?"
+    ]
+   ]
+  }
+ ]
+}

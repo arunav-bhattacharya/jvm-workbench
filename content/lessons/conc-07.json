@@ -514,5 +514,1031 @@
    "title": "Kotlin standard library: ReentrantReadWriteLock.write",
    "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.concurrent/write.html"
   }
- ]
+ ],
+ "stage": {
+  "labels": [
+   "Which code?",
+   "What occurs?",
+   "What can go wrong?"
+  ],
+  "alt": "An isometric reading room of a library with bookshelves, a door and a long table. Readers stand at its sides, and one key hangs on a board behind it.",
+  "legend": [
+   [
+    "a reader asks for the key",
+    "req"
+   ],
+   [
+    "the key",
+    "mine"
+   ],
+   [
+    "the answer no",
+    "kill"
+   ],
+   [
+    "a bell",
+    "ping"
+   ]
+  ],
+  "view": {
+   "wide": [
+    -350,
+    -190,
+    700,
+    366
+   ],
+   "phone": [
+    -170,
+    -208,
+    340,
+    416
+   ]
+  },
+  "slots": {
+   "left": {
+    "wide": [
+     -200,
+     -166
+    ],
+    "phone": [
+     0,
+     -190
+    ]
+   },
+   "right": {
+    "wide": [
+     200,
+     -166
+    ],
+    "phone": [
+     0,
+     -159
+    ]
+   },
+   "low": {
+    "wide": [
+     0,
+     152
+    ],
+    "phone": [
+     0,
+     180
+    ]
+   }
+  },
+  "things": {
+   "room": {
+    "kind": "ReadingRoom",
+    "at": [
+     0,
+     0
+    ],
+    "phone": [
+     0,
+     0
+    ],
+    "name": "Reading room"
+   },
+   "cart": {
+    "kind": "BookCart",
+    "at": [
+     0,
+     0
+    ],
+    "phone": [
+     0,
+     0
+    ],
+    "name": "Cart for one book",
+    "tag": "over",
+    "opts": {
+     "slots": 1
+    }
+   },
+   "peter": {
+    "kind": "Person",
+    "at": [
+     0,
+     -13
+    ],
+    "phone": [
+     0,
+     -9
+    ],
+    "name": "Peter",
+    "opts": {
+     "face": "right",
+     "shirt": "blue",
+     "skin": "mid",
+     "hair": "#3b2a20"
+    }
+   },
+   "second": {
+    "kind": "Person",
+    "at": [
+     13,
+     0
+    ],
+    "phone": [
+     9,
+     0
+    ],
+    "name": "Reader 2",
+    "opts": {
+     "face": "left",
+     "shirt": "orange",
+     "skin": "deep",
+     "hair": "#1f1a17"
+    }
+   },
+   "third": {
+    "kind": "Person",
+    "at": [
+     -13,
+     0
+    ],
+    "phone": [
+     -9,
+     0
+    ],
+    "name": "Reader 3",
+    "opts": {
+     "face": "right",
+     "shirt": "purple",
+     "skin": "mid",
+     "hair": "#3b2a20",
+     "bun": true
+    }
+   },
+   "key": {
+    "kind": "KeyRack",
+    "at": [
+     0,
+     13
+    ],
+    "phone": [
+     0,
+     9
+    ],
+    "name": "Key",
+    "tag": "over",
+    "opts": {
+     "keys": [
+      "*"
+     ]
+    }
+   },
+   "clock": {
+    "kind": "AlarmClock",
+    "at": [
+     -13,
+     0
+    ],
+    "phone": [
+     -9,
+     0
+    ],
+    "name": "Exam"
+   },
+   "grace": {
+    "kind": "Person",
+    "at": [
+     13,
+     0
+    ],
+    "phone": [
+     9,
+     0
+    ],
+    "name": "Grace",
+    "opts": {
+     "role": "librarian",
+     "skin": "light",
+     "face": "left"
+    }
+   },
+   "ba": {
+    "kind": "HelperRow",
+    "at": [
+     0,
+     -13
+    ],
+    "phone": [
+     0,
+     -8
+    ],
+    "name": "Bench",
+    "opts": {
+     "place": "bench"
+    }
+   },
+   "bb": {
+    "kind": "HelperRow",
+    "at": [
+     13,
+     0
+    ],
+    "phone": [
+     8,
+     0
+    ],
+    "name": "Bench for a book",
+    "opts": {
+     "place": "bench"
+    }
+   }
+  },
+  "links": {
+   "l1": [
+    "peter",
+    "room"
+   ],
+   "l2": [
+    "second",
+    "room"
+   ],
+   "l3": [
+    "third",
+    "room"
+   ],
+   "lk": [
+    "key",
+    "room",
+    {
+     "variant": "dashed"
+    }
+   ],
+   "b1": [
+    "cart",
+    "ba",
+    {
+     "variant": "dashed"
+    }
+   ],
+   "b2": [
+    "cart",
+    "bb",
+    {
+     "variant": "dashed"
+    }
+   ]
+  },
+  "steps": [
+   {
+    "part": 0,
+    "title": "Peter stops after 200 ms, and the reader at the old door cannot",
+    "chips": [
+     "`tryLock(200, MILLISECONDS)`",
+     "The thread gets an answer",
+     "`synchronized` has no way out"
+    ],
+    "show": [
+     "room",
+     "peter",
+     "second",
+     "third",
+     "key"
+    ],
+    "set": {
+     "room": {
+      "keeper": true,
+      "closed": true
+     },
+     "key": {
+      "keys": [
+       ""
+      ]
+     }
+    },
+    "beats": [
+     {
+      "say": "Your library has one reading room, and the exam is near. Grace counts the books, with the only key.",
+      "mark": [
+       "room"
+      ],
+      "notes": [
+       [
+        "left",
+        "the key is a lock",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "Peter wants to read, and he has a bus to catch. So he waits 200 ms at most: that is `tryLock`.",
+      "voice": "Peter wants to read, and he has a bus to catch. So he waits two hundred milliseconds at most: that is try lock.",
+      "mark": [
+       "peter"
+      ],
+      "move": [
+       [
+        "l1",
+        "req",
+        400
+       ],
+       [
+        "l1",
+        "kill",
+        4200,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "Peter: no key after 201 ms, and he goes",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Reader 2 waits with no limit. But the closing bell rings, and he stops: `lockInterruptibly`.",
+      "voice": "Reader two waits with no limit. But the closing bell rings, and he stops: that is lock interruptibly.",
+      "mark": [
+       "second"
+      ],
+      "move": [
+       [
+        "l2",
+        "req",
+        0
+       ],
+       [
+        "l2",
+        "ping",
+        2400,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "right",
+        "the bell is an interrupt",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "Reader 3 stands at the old door, `synchronized`. She hears no bell, and waits 992 ms more.",
+      "voice": "Reader three stands at the old door, synchronized. She hears no bell, and waits almost one second more.",
+      "mark": [
+       "third"
+      ],
+      "move": [
+       [
+        "l3",
+        "req",
+        0
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "synchronized: 992 ms after the bell",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "Peter gets his bus. But the new key needs a careful hand.",
+      "mark": [
+       "peter"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 1,
+    "title": "Grace runs home with the key, and the door stays closed",
+    "chips": [
+     "`finally { lock.unlock(); }`",
+     "The key goes back each time",
+     "An exception skips `unlock()`"
+    ],
+    "callout": [
+     "next",
+     "Rule",
+     "Call `lock()` directly before `try`, and `unlock()` first in `finally`."
+    ],
+    "show": [
+     "room",
+     "peter",
+     "key"
+    ],
+    "set": {
+     "room": {
+      "closed": true,
+      "keeper": true
+     },
+     "key": {
+      "keys": [
+       ""
+      ]
+     }
+    },
+    "beats": [
+     {
+      "say": "One evening, a lamp breaks while Grace works in the room. In the code, that is an exception.",
+      "mark": [
+       "room"
+      ],
+      "notes": [
+       [
+        "left",
+        "an exception in the locked code",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "Grace runs home, and the key is still in her pocket. The room is empty, and the door is closed.",
+      "mark": [
+       "key"
+      ],
+      "set": {
+       "room": {
+        "keeper": false
+       }
+      },
+      "notes": [
+       [
+        "right",
+        "lock held: true",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "Each later reader waits without end. The old door always took its key back, and the new one does not.",
+      "mark": [
+       "peter"
+      ],
+      "move": [
+       [
+        "l1",
+        "req",
+        0
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "nobody can release it now",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So Grace makes a rule. The key always goes back on its hook: that is `finally`.",
+      "voice": "So Grace makes a rule. The key always goes back on its hook: that is finally.",
+      "mark": [
+       "key"
+      ],
+      "set": {
+       "key": {
+        "keys": [
+         "*"
+        ]
+       },
+       "room": {
+        "closed": false
+       }
+      },
+      "move": [
+       [
+        "lk",
+        "mine",
+        0,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "finally { lock.unlock(); }",
+        "mint"
+       ],
+       [
+        "right",
+        "lock held: false",
+        "mint"
+       ],
+       [
+        "low",
+        "the next reader gets the key",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "The door opens again. But in front of it, the readers now wait for a cart.",
+      "mark": [
+       "room"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 2,
+    "title": "A bench for each reason to wait, and the bell wakes one person",
+    "chips": [
+     "`lock.newCondition()`",
+     "One signal, the correct thread",
+     "One bench wakes everybody"
+    ],
+    "show": [
+     "cart",
+     "ba",
+     "bb",
+     "key"
+    ],
+    "set": {
+     "bb": {
+      "people": []
+     },
+     "ba": {
+      "people": [
+       "idle",
+       "idle",
+       "idle"
+      ],
+      "name": "One bench for all"
+     }
+    },
+    "beats": [
+     {
+      "say": "The cart has room for one book. Some readers bring a book, and some readers want one.",
+      "mark": [
+       "cart"
+      ],
+      "set": {
+       "cart": {
+        "books": 1
+       },
+       "bb": {
+        "name": "Empty bench"
+       }
+      }
+     },
+     {
+      "say": "They sit on one bench. Each bell wakes all of them, and most sit down again.",
+      "mark": [
+       "ba"
+      ],
+      "move": [
+       [
+        "b1",
+        "ping",
+        1500
+       ],
+       [
+        "b1",
+        "ping",
+        1900
+       ],
+       [
+        "b1",
+        "ping",
+        2300
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "one condition, signalAll()",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "In the test, 42,360 wake-ups or more were for nothing.",
+      "voice": "In the test, more than forty-two thousand wake-ups were for nothing.",
+      "mark": [
+       "ba"
+      ],
+      "notes": [
+       [
+        "low",
+        "42,360 to 82,026 wasted wake-ups",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So Grace puts a second bench there. One is for readers who wait for room, and one for readers who wait for a book.",
+      "mark": [
+       "ba",
+       "bb"
+      ],
+      "set": {
+       "ba": {
+        "people": [
+         "idle",
+         "idle"
+        ],
+        "name": "Bench for room"
+       },
+       "bb": {
+        "people": [
+         "idle",
+         "idle"
+        ],
+        "name": "Bench for a book"
+       }
+      },
+      "notes": [
+       [
+        "left",
+        "notFull",
+        "mint"
+       ],
+       [
+        "right",
+        "notEmpty",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Each bench is a `Condition`, and one small bell wakes one correct reader. But the line for the room is long.",
+      "voice": "Each bench is a condition, and one small bell wakes one correct reader. But the line for the room is long.",
+      "mark": [
+       "bb"
+      ],
+      "move": [
+       [
+        "b2",
+        "ping",
+        1800
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "27 to 35 wasted wake-ups",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 3,
+    "title": "Eight students read together, and Grace still works alone",
+    "chips": [
+     "`ReentrantReadWriteLock`",
+     "Readers share, a writer is alone",
+     "Slower for a very short read"
+    ],
+    "show": [
+     "room",
+     "peter",
+     "grace",
+     "key",
+     "clock"
+    ],
+    "set": {
+     "room": {
+      "readers": 1
+     },
+     "key": {
+      "keys": [
+       ""
+      ]
+     }
+    },
+    "beats": [
+     {
+      "say": "Eight students want the room, and each one takes the key alone: 2,642 ms.",
+      "voice": "Eight students want the room, and each one takes the key alone: more than two and a half seconds.",
+      "mark": [
+       "room"
+      ],
+      "move": [
+       [
+        "l1",
+        "req",
+        2000
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "one key for each reader: 2,642 ms",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "But a reader changes nothing. So all eight read together, in 339 ms.",
+      "voice": "But a reader changes nothing. So all eight read together, in about one third of a second.",
+      "mark": [
+       "room"
+      ],
+      "set": {
+       "room": {
+        "readers": 8
+       }
+      },
+      "remove": [
+       "peter"
+      ],
+      "notes": [
+       [
+        "left",
+        "a read lock: 339 ms",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "That is the read lock. Grace needs the room alone to move the books: that is the write lock.",
+      "mark": [
+       "grace"
+      ],
+      "notes": [
+       [
+        "right",
+        "readLock() and writeLock()",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "For a very short read, the door costs more than the read: 25 to 30 times fewer reads.",
+      "voice": "For a very short read, the door costs more than the read: at least twenty-five times fewer reads.",
+      "mark": [
+       "room"
+      ],
+      "notes": [
+       [
+        "low",
+        "one field: 25 to 30 times fewer reads",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "Peter is one of the eight. Then he finds that a page is missing.",
+      "mark": [
+       "room"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 4,
+    "title": "Peter waits for an empty room, and he is the one who sits in it",
+    "chips": [
+     "`writeLock().lock()`",
+     "It waits until no reader is in",
+     "The thread waits for itself"
+    ],
+    "callout": [
+     "warn",
+     "Rule",
+     "Release the read lock before you ask for the write lock."
+    ],
+    "show": [
+     "room",
+     "grace",
+     "key",
+     "clock"
+    ],
+    "set": {
+     "room": {
+      "readers": 8
+     },
+     "key": {
+      "keys": [
+       ""
+      ]
+     },
+     "grace": {
+      "name": "Grace"
+     }
+    },
+    "beats": [
+     {
+      "say": "Peter has the page. To put it in, he needs the room alone, so he asks for the write lock.",
+      "mark": [
+       "room"
+      ],
+      "notes": [
+       [
+        "left",
+        "Peter has the read lock",
+        "plain"
+       ],
+       [
+        "right",
+        "Peter wants the write lock",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "He stays at the table, and he waits until the room is empty. Seven others leave.",
+      "mark": [
+       "room"
+      ],
+      "set": {
+       "room": {
+        "readers": 1,
+        "closed": true
+       }
+      }
+     },
+     {
+      "say": "One reader is still in the room: Peter. He waits for Peter, and the JVM reports no deadlock.",
+      "voice": "One reader is still in the room: Peter. He waits for Peter, and no tool reports a deadlock.",
+      "mark": [
+       "room"
+      ],
+      "notes": [
+       [
+        "low",
+        "tryLock for 1 second: false",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So Peter must leave the room first. Then he comes in alone, and he looks for the page again.",
+      "mark": [
+       "peter"
+      ],
+      "add": [
+       "peter"
+      ],
+      "set": {
+       "room": {
+        "readers": 0,
+        "closed": false
+       }
+      },
+      "move": [
+       [
+        "l1",
+        "req",
+        2200
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "1. release the read lock",
+        "mint"
+       ],
+       [
+        "right",
+        "2. take the write lock",
+        "mint"
+       ],
+       [
+        "low",
+        "3. read again",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "A second student can bring the page first. And what if Peter needs only one fast look?",
+      "mark": [
+       "peter"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 5,
+    "title": "Peter looks with no key, and checks the number on the door",
+    "chips": [
+     "`lock.validate(stamp)`",
+     "Read with no lock, then check",
+     "A copy is used too early"
+    ],
+    "show": [
+     "room",
+     "peter",
+     "grace",
+     "key",
+     "clock"
+    ],
+    "set": {
+     "room": {
+      "sign": "7"
+     }
+    },
+    "beats": [
+     {
+      "say": "Grace puts a number on the door, and she changes it each time that she works.",
+      "mark": [
+       "grace"
+      ],
+      "set": {
+       "room": {
+        "sign": "1"
+       }
+      },
+      "notes": [
+       [
+        "right",
+        "the number is the stamp",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "Peter reads the number, two lines of a page, and the number again. He takes no key.",
+      "mark": [
+       "peter"
+      ],
+      "move": [
+       [
+        "l1",
+        "back",
+        600,
+        "back"
+       ],
+       [
+        "l1",
+        "back",
+        2200,
+        "back"
+       ],
+       [
+        "l1",
+        "back",
+        3800,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "tryOptimisticRead()",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "If the number is different, Grace was there. So he reads again, with the key.",
+      "mark": [
+       "room"
+      ],
+      "set": {
+       "room": {
+        "sign": "2"
+       }
+      },
+      "notes": [
+       [
+        "left",
+        "validate(stamp): false",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "That is a `StampedLock`. In one run, it caught 38,667 wrong pairs, and 0 passed.",
+      "voice": "That is a stamped lock. In one run, it caught more than thirty-eight thousand wrong pairs, and none passed.",
+      "mark": [
+       "room"
+      ],
+      "notes": [
+       [
+        "low",
+        "38,667 torn pairs caught, 0 passed",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "On the morning of the exam, the key is on its hook. In your code, does each `lock()` have its `unlock()` in `finally`?",
+      "voice": "On the morning of the exam, the key is on its hook. In your code, does each lock have its unlock in finally?",
+      "mark": [
+       "key"
+      ],
+      "set": {
+       "room": {
+        "readers": 8,
+        "sign": "2"
+       }
+      },
+      "remove": [
+       "peter"
+      ],
+      "notes": [
+       [
+        "left",
+        "the readers share the room",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
 }

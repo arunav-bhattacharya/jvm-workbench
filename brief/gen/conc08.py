@@ -720,6 +720,9 @@ class MaxTracker {
   {"title": "Kotlin standard library: kotlin.concurrent.atomics", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.concurrent.atomics/"}
  ]
 }
+# the stage: the lesson in seven steps, at the top of the page (brief/gen/conc08_stage.py)
+from conc08_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/conc-08.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
