@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>flow08-mailbox: collect starts, and the listener comes later</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- 1 title -->
+<section data-say="The collector starts first, and the listener comes later, so the first reading of the probe is lost." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="collect starts first, and the listener comes later.">
+<text class="big" x="640" y="316">collect starts first,</text>
+<text class="big" x="640" y="396">and the listener comes later.</text>
+</svg>
+</section>
+
+<!-- 2 flow: four steps in order, two pairs about the centre line -->
+<section data-say="Collect starts one more coroutine, and the block of the callback flow runs in that coroutine. One yield started the collector, but the block did not run yet. So the probe fired reading zero with no listener there. The block registered the listener after that, too late for the first reading.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="collect starts a coroutine, yield() gives one turn, the probe fires with listeners=0, then the block registers: listeners=1.">
+<text class="title" x="640" y="120">The reading came before the listener</text><g class="part" data-now="1">
+<rect class="shape m-sky" x="75" y="260" width="230" height="150" rx="12"/>
+<text class="name mid" x="190" y="325">collect</text>
+<rect class="hl" x="162" y="337" width="56" height="6" rx="3"/>
+<text class="value mid" x="190" y="367">starts a coroutine</text>
+</g><g class="part" data-now="2">
+<rect class="shape m-sky" x="375" y="260" width="230" height="150" rx="12"/>
+<text class="name mid" x="490" y="325">yield()</text>
+<rect class="hl" x="462" y="337" width="56" height="6" rx="3"/>
+<text class="value mid" x="490" y="367">gives one turn</text>
+</g><g class="part" data-now="3">
+<rect class="shape m-peach" x="675" y="260" width="230" height="150" rx="12"/>
+<text class="name mid" x="790" y="325">probe.fire(0)</text>
+<rect class="hl" x="762" y="337" width="56" height="6" rx="3"/>
+<text class="value mid" x="790" y="367">listeners=0</text>
+</g><g class="part" data-now="4">
+<rect class="shape m-sky" x="975" y="260" width="230" height="150" rx="12"/>
+<text class="name mid" x="1090" y="325">register</text>
+<rect class="hl" x="1062" y="337" width="56" height="6" rx="3"/>
+<text class="value mid" x="1090" y="367">listeners=1</text>
+</g><g class="part">
+<line class="line" x1="310" y1="335" x2="356" y2="335"/>
+<polygon class="head" points="370,335 352,326 352,344"/><line class="line" x1="610" y1="335" x2="656" y2="335"/>
+<polygon class="head" points="670,335 652,326 652,344"/><line class="line" x1="910" y1="335" x2="956" y2="335"/>
+<polygon class="head" points="970,335 952,326 952,344"/>
+</g>
+</svg>
+</section>
+
+<!-- 3 compare: the same demo with and without the wait -->
+<section data-say="Without a wait, the probe fired with no listener, and the collector got nothing. When the demo first waited for the registration, the collector got the reading.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Block 0 fired with listeners=0 and the collector got nothing. Block 0b waited for the registration and got reading 0.">
+<text class="title" x="640" y="120">A wait for the registration saved the reading</text><g class="part" data-now="1">
+<rect class="shape m-stone" x="150" y="230" width="420" height="200" rx="12"/>
+<text class="name mid" x="360" y="302">Block 0: no wait</text>
+<rect class="hl" x="332" y="314" width="56" height="6" rx="3"/>
+<text class="value mid" x="360" y="344">fired with listeners=0</text>
+<text class="value mid" x="360" y="380">collector got nothing</text>
+</g><g class="part" data-now="2">
+<rect class="shape m-mint" x="710" y="230" width="420" height="200" rx="12"/>
+<text class="name mid" x="920" y="302">Block 0b: wait first</text>
+<rect class="hl" x="892" y="314" width="56" height="6" rx="3"/>
+<text class="value mid" x="920" y="344">registered, then fired</text>
+<text class="value mid" x="920" y="380">collector got reading 0</text>
+</g>
+</svg>
+</section>
+
+<!-- 4 anatomy: three rules of the bridge, the middle one on the centre line -->
+<section data-say="Try send puts a value on the shelf, and it never waits. Close with an error fails the flow, and a plain close ends it. Await close waits for the end, and then removes the listener.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="trySend never waits. close(error) fails the flow, close() ends it. awaitClose waits for the end and removes the listener.">
+<text class="title" x="640" y="120">The hatch has three rules</text><g class="part" data-now="1">
+<rect class="shape m-peach" x="120" y="240" width="300" height="170" rx="12"/>
+<text class="name mid" x="270" y="297">trySend</text>
+<rect class="hl" x="242" y="309" width="56" height="6" rx="3"/>
+<text class="value mid" x="270" y="339">puts it on the shelf</text>
+<text class="value mid" x="270" y="375">never waits</text>
+</g><g class="part" data-now="2">
+<rect class="shape m-sky" x="490" y="240" width="300" height="170" rx="12"/>
+<text class="name mid" x="640" y="297">close</text>
+<rect class="hl" x="612" y="309" width="56" height="6" rx="3"/>
+<text class="value mid" x="640" y="339">close(error): fails</text>
+<text class="value mid" x="640" y="375">close(): ends</text>
+</g><g class="part" data-now="3">
+<rect class="shape m-mint" x="860" y="240" width="300" height="170" rx="12"/>
+<text class="name mid" x="1010" y="297">awaitClose</text>
+<rect class="hl" x="982" y="309" width="56" height="6" rx="3"/>
+<text class="value mid" x="1010" y="339">waits for the end</text>
+<text class="value mid" x="1010" y="375">removes the listener</text>
+</g>
+</svg>
+</section>
+
+<!-- 5 anatomy: four ends in two pairs, the result on the centre line -->
+<section data-say="Take two and a cancel each ended the flow. An error and a close each ended it too. Each time, the probe printed unregistered.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="take(2), a cancel, an error and a close each ended the flow, and each time the probe printed unregistered.">
+<text class="title" x="640" y="120">Four ends, and the listener left each time</text><g class="part" data-now="1" data-pair>
+<rect class="shape m-stone" x="75" y="200" width="230" height="110" rx="12"/>
+<text class="name mid" x="190" y="245">take(2)</text>
+<rect class="hl" x="162" y="257" width="56" height="6" rx="3"/>
+<text class="value mid" x="190" y="287">ends the flow</text>
+</g><g class="part" data-now="1" data-pair>
+<rect class="shape m-stone" x="375" y="200" width="230" height="110" rx="12"/>
+<text class="name mid" x="490" y="245">cancel</text>
+<rect class="hl" x="462" y="257" width="56" height="6" rx="3"/>
+<text class="value mid" x="490" y="287">ends the flow</text>
+</g><g class="part" data-now="2" data-pair>
+<rect class="shape m-stone" x="675" y="200" width="230" height="110" rx="12"/>
+<text class="name mid" x="790" y="245">error</text>
+<rect class="hl" x="762" y="257" width="56" height="6" rx="3"/>
+<text class="value mid" x="790" y="287">ends the flow</text>
+</g><g class="part" data-now="2" data-pair>
+<rect class="shape m-stone" x="975" y="200" width="230" height="110" rx="12"/>
+<text class="name mid" x="1090" y="245">close</text>
+<rect class="hl" x="1062" y="257" width="56" height="6" rx="3"/>
+<text class="value mid" x="1090" y="287">ends the flow</text>
+</g><g class="part" data-now="3">
+<rect class="shape m-lilac" x="490" y="380" width="300" height="110" rx="12"/>
+<text class="name mid" x="640" y="425">unregistered</text>
+<rect class="hl" x="612" y="437" width="56" height="6" rx="3"/>
+<text class="value mid" x="640" y="467">printed by the probe</text>
+</g>
+</svg>
+</section>
+
+<!-- 6 compare: two languages, the same mistake -->
+<section data-say="Without await close, the Kotlin collector gets an illegal state exception, and its text names the repair. Reactor has no such check, so after take one the probe still had one listener.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Without awaitClose, Kotlin throws IllegalStateException that names awaitClose. Reactor Flux.create with no onDispose still had listeners=1 after take(1).">
+<text class="title" x="640" y="120">Only Kotlin checks for awaitClose</text><g class="part" data-now="1">
+<rect class="shape m-sky" x="140" y="230" width="440" height="200" rx="12"/>
+<text class="name mid" x="360" y="302">Kotlin callbackFlow</text>
+<rect class="hl" x="332" y="314" width="56" height="6" rx="3"/>
+<text class="value mid" x="360" y="344">IllegalStateException</text>
+<text class="value mid" x="360" y="380">its text names awaitClose</text>
+</g><g class="part" data-now="2">
+<rect class="shape m-stone" x="700" y="230" width="440" height="200" rx="12"/>
+<text class="name mid" x="920" y="302">Reactor Flux.create</text>
+<rect class="hl" x="892" y="314" width="56" height="6" rx="3"/>
+<text class="value mid" x="920" y="344">after take(1): listeners=1</text>
+<text class="value mid" x="920" y="380">no message</text>
+</g>
+</svg>
+</section>
+
+<!-- 7 closing -->
+<section data-say="Register the listener in the block, and always end the block with await close." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Register in the block, and end it with awaitClose.">
+<text class="big" x="640" y="316">Register in the block,</text>
+<text class="big" x="640" y="396">end it with awaitClose.</text>
+</svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

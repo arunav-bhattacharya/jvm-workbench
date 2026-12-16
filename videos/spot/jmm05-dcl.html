@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>jmm05-dcl: A double check on a plain field can give out a half-built table</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A shop program builds its card table at the first call. A double check on a plain field can give out that table half built." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A double check on a plain field can give out a half-built table.">
+<text class="big" x="640" y="316">A double check on a plain field</text>
+<text class="big" x="640" y="396">can give out a half-built table.</text>
+</svg>
+</section>
+
+<section data-say="The second check runs under the lock, so only one thread builds the table. The first check takes no lock. A caller that finds a table there returns it with no link to the builder.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Double-checked locking: the first check takes no lock, the second check is under the lock, then return table.">
+  <text class="title" x="640" y="130">Only the second check holds the lock</text>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="200" y="196" width="880" height="52" rx="8"/>
+  <text class="code" x="230.0" y="230" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">if (table == null) {   // first check, no lock</text>
+  <rect class="hl" x="230.0" y="238" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="200" y="260" width="880" height="52" rx="8"/>
+  <text class="code" x="256.6" y="294" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">synchronized (this) {</text>
+  <rect class="hl" x="256.6" y="302" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="200" y="324" width="880" height="52" rx="8"/>
+  <text class="code" x="283.2" y="358" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">if (table == null) {   // second check</text>
+  <rect class="hl" x="283.2" y="366" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="200" y="388" width="880" height="52" rx="8"/>
+  <text class="code" x="309.8" y="422" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">table = new IssuerTable();</text>
+  <rect class="hl" x="309.8" y="430" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-stone" x="200" y="452" width="880" height="52" rx="8"/>
+  <text class="code" x="230.0" y="486" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">return table;</text>
+  <rect class="hl" x="230.0" y="494" width="56" height="6" rx="3"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Thread one, under the lock, writes the reference and the rows of the table. Thread two can see the reference first, while the rows are still zero. So thread two looks up cards in a table with zero rows.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="T1 under the lock writes table = t and t.rows = 3. The field shows table not null, rows 0. T2 with no lock passes the first check and uses 0 rows.">
+  <text class="title" x="640" y="130">T2 can see the reference before the rows</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="120" y="280" width="360" height="200" rx="12"/>
+  <text class="name mid" x="300.0" y="338">T1, under the lock</text>
+  <rect class="hl" x="272.0" y="350" width="56" height="6" rx="3"/>
+  <text class="value mid" x="300.0" y="392">table = t</text>
+  <text class="value mid" x="300.0" y="430">t.rows = 3</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-lilac" x="540" y="280" width="200" height="200" rx="12"/>
+  <text class="name mid" x="640.0" y="338">table</text>
+  <rect class="hl" x="612.0" y="350" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="392">not null</text>
+  <text class="value mid" x="640.0" y="430">rows: 0</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="800" y="280" width="360" height="200" rx="12"/>
+  <text class="name mid" x="980.0" y="338">T2, no lock</text>
+  <rect class="hl" x="952.0" y="350" width="56" height="6" rx="3"/>
+  <text class="value mid" x="980.0" y="392">first check passes</text>
+  <text class="value mid" x="980.0" y="430">uses 0 rows</text>
+</g>
+</svg>
+</section>
+
+<section data-say="With only the C one compiler, each round gave seventy-seven to four hundred ninety-two half-built tables. The default setting gave none in fifteen rounds. The C two compiler alone gave none too, and the data race is still there.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Half-built tables in a round of 2,097,152: only C1 77 to 492, default 0 in 15 rounds, only C2 0 in 15 rounds.">
+  <text class="title" x="640" y="130">Only the C1 compiler showed the fault</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="140" y="250" width="320" height="220" rx="12"/>
+  <text class="name mid" x="300.0" y="300">Only C1</text>
+  <rect class="hl" x="272.0" y="312" width="56" height="6" rx="3"/>
+  <text class="mid" x="300.0" y="382" style="font-size:52px;font-weight:600">77 to 492</text>
+  <text class="value mid" x="300.0" y="426">in each round</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="480" y="250" width="320" height="220" rx="12"/>
+  <text class="name mid" x="640.0" y="300">Default</text>
+  <rect class="hl" x="612.0" y="312" width="56" height="6" rx="3"/>
+  <text class="mid" x="640.0" y="382" style="font-size:52px;font-weight:600">0</text>
+  <text class="value mid" x="640.0" y="426">in 15 rounds</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-stone" x="820" y="250" width="320" height="220" rx="12"/>
+  <text class="name mid" x="980.0" y="300">Only C2</text>
+  <rect class="hl" x="952.0" y="312" width="56" height="6" rx="3"/>
+  <text class="mid" x="980.0" y="382" style="font-size:52px;font-weight:600">0</text>
+  <text class="value mid" x="980.0" y="426">in 15 rounds</text>
+</g>
+</svg>
+</section>
+
+<section data-say="A test of the same code on an Arm computer recorded about two point three three billion samples. With a plain field, about one point eight million of them gave an object with no data. With a final data field, the test recorded no such object.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="jcstress Singleton_07 on 64-bit ARM: plain field 1,789,381 of about 2.33 billion samples gave an object with no data; final data field 0.">
+  <text class="title" x="640" y="130">A second computer shows the fault too</text>
+<g class="part" data-now="1 2">
+  <rect class="shape m-stone" x="150" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="360.0" y="300">Plain field</text>
+  <rect class="hl" x="332.0" y="312" width="56" height="6" rx="3"/>
+  <text class="mid" x="360.0" y="382" style="font-size:52px;font-weight:600">1,789,381</text>
+  <text class="value mid" x="360.0" y="426">of about 2.33 billion samples</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="710" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="920.0" y="300">Final data field</text>
+  <rect class="hl" x="892.0" y="312" width="56" height="6" rx="3"/>
+  <text class="mid" x="920.0" y="382" style="font-size:52px;font-weight:600">0</text>
+  <text class="value mid" x="920.0" y="426">objects with no data</text>
+</g>
+</svg>
+</section>
+
+<section data-say="So never write the double check on a plain field." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Never write a double check on a plain field.">
+<text class="big" x="640" y="316">Never write a double check</text>
+<text class="big" x="640" y="396">on a plain field.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>rx08-hot-cold: cold and hot publishers</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<!-- Scene 1. Title: the claim. -->
+<section data-say="A cold Flux connects again for each subscriber, and a hot Flux has one connection." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A cold Flux connects again for each subscriber. A hot Flux has one connection.">
+    
+    <text class="big" x="640" y="316">A cold Flux connects again.</text><text class="big" x="640" y="396">A hot Flux has one connection.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: anatomy. Reason: one source on the centre line, the two screens as a pair. Source: HotColdDemo, rx-08 section 0. -->
+<section data-say="The oven thermometer sends five readings, two hundred to two hundred four, one each hundred milliseconds. Screen A subscribes at once. Screen B subscribes two hundred fifty milliseconds later.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The thermometer sends 200 to 204, one each 100 ms. Screen A subscribes at 0 ms, and screen B at 250 ms.">
+    <text class="title" x="640" y="120">Two screens read one oven thermometer</text>
+    <g class="part" data-now="2"><rect class="shape m-sky" x="120" y="280" width="320" height="170" rx="12"/><text class="name mid" x="280" y="349">Screen A</text><rect class="hl" x="252" y="361" width="56" height="6" rx="3"/><text class="value mid" x="280" y="399">subscribes at 0 ms</text></g><g class="part" data-now="1"><rect class="shape m-butter" x="480" y="280" width="320" height="170" rx="12"/><text class="name mid" x="640" y="332">Thermometer</text><rect class="hl" x="612" y="344" width="56" height="6" rx="3"/><text class="value mid" x="640" y="382">200 to 204</text><text class="value mid" x="640" y="416">one each 100 ms</text></g><g class="part" data-now="3"><rect class="shape m-sky" x="840" y="280" width="320" height="170" rx="12"/><text class="name mid" x="1000" y="349">Screen B</text><rect class="hl" x="972" y="361" width="56" height="6" rx="3"/><text class="value mid" x="1000" y="399">subscribes at 250 ms</text></g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: bars. Reason: two counts on one scale. Source: the HotColdDemo run. -->
+<section data-say="The cold chain opened two connections to the thermometer, one for each screen. Each of the four hot operators opened one connection.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Cold: 2 connections. share(), replay(1).refCount(), cache() and publish().autoConnect(2): 1 connection each.">
+    <text class="title" x="640" y="120">A cold Flux opened one connection for each screen</text>
+    <g class="part" data-now="1"><text class="name" x="240" y="250">Cold Flux</text><text class="value end" x="1040" y="250">2 connections</text><rect class="shape m-stone" x="240" y="268" width="800" height="40" rx="8"/><rect class="shape hl m-peach" x="240" y="268" width="800" height="40" rx="8"/></g><g class="part" data-now="2"><text class="name" x="240" y="380">Each of the 4 hot operators</text><text class="value end" x="1040" y="380">1 connection</text><rect class="shape m-stone" x="240" y="398" width="800" height="40" rx="8"/><rect class="shape hl m-mint" x="240" y="398" width="400" height="40" rx="8"/></g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: two centred rows of output. Reason: the first reading of screen B is the claim. -->
+<section data-say="With share, screen B got only the new readings, from two hundred two. Replay one with ref count also keeps the last reading, so screen B got two hundred one first.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="With share(), screen B got 202, 203, 204. With replay(1).refCount(), screen B got 201, 202, 203, 204.">
+    <text class="title" x="640" y="120">A hot Flux gives a late subscriber the new readings</text>
+    <g class="part" data-now="1"><rect class="shape m-stone" x="290" y="200" width="700" height="128" rx="12"/><text class="name mid" x="640" y="238">share(): screen B got</text><rect class="hl" x="612" y="250" width="56" height="6" rx="3"/><rect class="shape m-butter" x="476" y="268" width="100" height="44" rx="8"/><text class="value mid" x="526" y="297">202</text><rect class="shape m-butter" x="590" y="268" width="100" height="44" rx="8"/><text class="value mid" x="640" y="297">203</text><rect class="shape m-butter" x="704" y="268" width="100" height="44" rx="8"/><text class="value mid" x="754" y="297">204</text></g><g class="part" data-now="2"><rect class="shape m-stone" x="290" y="372" width="700" height="128" rx="12"/><text class="name mid" x="640" y="410">replay(1).refCount(): screen B got</text><rect class="hl" x="612" y="422" width="56" height="6" rx="3"/><rect class="shape m-butter" x="419" y="440" width="100" height="44" rx="8"/><text class="value mid" x="469" y="469">201</text><rect class="shape m-butter" x="533" y="440" width="100" height="44" rx="8"/><text class="value mid" x="583" y="469">202</text><rect class="shape m-butter" x="647" y="440" width="100" height="44" rx="8"/><text class="value mid" x="697" y="469">203</text><rect class="shape m-butter" x="761" y="440" width="100" height="44" rx="8"/><text class="value mid" x="811" y="469">204</text></g>
+  </svg>
+</section>
+
+<!-- Scene 5. The same rows for the other two operators. -->
+<section data-say="Cache keeps each reading, so screen B got all five. Publish with auto connect two connects when the second subscriber arrives, so both screens got all five.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="With cache(), screen B got 200 to 204. With publish().autoConnect(2), screen B got 200 to 204.">
+    <text class="title" x="640" y="120">Two operators gave screen B all five readings</text>
+    <g class="part" data-now="1"><rect class="shape m-stone" x="290" y="200" width="700" height="128" rx="12"/><text class="name mid" x="640" y="238">cache(): screen B got</text><rect class="hl" x="612" y="250" width="56" height="6" rx="3"/><rect class="shape m-butter" x="362" y="268" width="100" height="44" rx="8"/><text class="value mid" x="412" y="297">200</text><rect class="shape m-butter" x="476" y="268" width="100" height="44" rx="8"/><text class="value mid" x="526" y="297">201</text><rect class="shape m-butter" x="590" y="268" width="100" height="44" rx="8"/><text class="value mid" x="640" y="297">202</text><rect class="shape m-butter" x="704" y="268" width="100" height="44" rx="8"/><text class="value mid" x="754" y="297">203</text><rect class="shape m-butter" x="818" y="268" width="100" height="44" rx="8"/><text class="value mid" x="868" y="297">204</text></g><g class="part" data-now="2"><rect class="shape m-stone" x="290" y="372" width="700" height="128" rx="12"/><text class="name mid" x="640" y="410">publish().autoConnect(2): screen B got</text><rect class="hl" x="612" y="422" width="56" height="6" rx="3"/><rect class="shape m-butter" x="362" y="440" width="100" height="44" rx="8"/><text class="value mid" x="412" y="469">200</text><rect class="shape m-butter" x="476" y="440" width="100" height="44" rx="8"/><text class="value mid" x="526" y="469">201</text><rect class="shape m-butter" x="590" y="440" width="100" height="44" rx="8"/><text class="value mid" x="640" y="469">202</text><rect class="shape m-butter" x="704" y="440" width="100" height="44" rx="8"/><text class="value mid" x="754" y="469">203</text><rect class="shape m-butter" x="818" y="440" width="100" height="44" rx="8"/><text class="value mid" x="868" y="469">204</text></g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: compare. Reason: two behaviours with the same rows. -->
+<section data-say="When each subscriber leaves, ref count closes the connection, and the next subscriber opens a new one. Cache and auto connect keep the connection open, and cache keeps each item with no limit.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="refCount closes the connection when each subscriber leaves. cache() and autoConnect keep it open, and cache() keeps items with no limit.">
+    <text class="title" x="640" y="120">refCount closes the connection, cache() keeps it</text>
+    <g class="part" data-now="1"><rect class="shape m-mint" x="170" y="230" width="440" height="230" rx="12"/><text class="name mid" x="390" y="312">refCount</text><rect class="hl" x="362" y="324" width="56" height="6" rx="3"/><text class="value mid" x="390" y="362">closes the connection</text><text class="value mid" x="390" y="396">when each subscriber leaves</text></g><g class="part" data-now="2"><rect class="shape m-stone" x="670" y="230" width="440" height="230" rx="12"/><text class="name mid" x="890" y="312">cache(), autoConnect</text><rect class="hl" x="862" y="324" width="56" height="6" rx="3"/><text class="value mid" x="890" y="362">keep the connection open</text><text class="value mid" x="890" y="396">cache(): no limit on items</text></g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing: the rule. -->
+<section data-say="So make a Flux hot when many subscribers need one connection." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Make a Flux hot when many subscribers need one connection.">
+    
+    <text class="big" x="640" y="316">Make a Flux hot when many</text><text class="big" x="640" y="396">subscribers need one connection.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

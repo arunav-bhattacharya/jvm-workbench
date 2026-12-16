@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cap2-hedge: a slow call gets a second call</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title: the claim. -->
+<section data-say="When a call is slower than usual, send the same call one more time, and take the first answer." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A slow call gets a second call.">
+    <text class="big" x="640" y="336">A slow call gets</text>
+    <text class="big" x="640" y="416">a second call.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: bars. Reason: two times on one scale. Source: cap2-03 section 2. -->
+<section data-say="Half of the calls to Northline take forty milliseconds or less. One call in twenty takes six hundred milliseconds, and nothing fails, so a retry does not help.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Northline: p50 40 ms, p99 600 ms. One call in twenty takes 600 ms.">
+    <text class="title" x="640" y="130">Northline is fast, with a slow tail</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="290">p50: half of the calls</text>
+  <text class="value end" x="1040" y="290">40 ms</text>
+  <rect class="shape m-stone" x="240" y="306" width="800" height="38" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="306" width="53.3333" height="38" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="430">p99: the slow tail</text>
+  <text class="value end" x="1040" y="430">600 ms</text>
+  <rect class="shape m-stone" x="240" y="446" width="800" height="38" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="446" width="800" height="38" rx="8"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: timeline as two spans on one scale. Reason: events at known times. -->
+<section data-say="The first call goes out at zero and would answer at six hundred milliseconds. At eighty milliseconds the hedge goes out, and it answers forty milliseconds later, at one hundred twenty. The hedge wins, and the code cancels the slow first call.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="On one time scale of 600 ms: the first call runs from 0 to 600 ms, the hedge from 80 to 120 ms.">
+    <text class="title" x="640" y="130">The hedge answers at 120 ms</text>
+<g class="part" data-now="1 3">
+  <text class="name" x="240" y="270">First call</text>
+  <text class="value end" x="1040" y="270">0 to 600 ms</text>
+  <rect class="shape m-stone" x="240" y="286" width="800" height="38" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="286" width="800" height="38" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="420">Hedge</text>
+  <text class="value end" x="1040" y="420">80 to 120 ms</text>
+  <rect class="shape m-stone" x="240" y="436" width="800" height="38" rx="8"/>
+  <rect class="shape hl m-mint" x="346.667" y="436" width="53.3333" height="38" rx="8"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: bars. Reason: two numbers on one scale. -->
+<section data-say="With no hedge, ninety-nine requests in a hundred finished within six hundred milliseconds. With a hedge at eighty milliseconds, they finished within one hundred twenty milliseconds.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="HedgeDemo, 200 prices: p99 600 ms with no hedge, 120 ms with a hedge at 80 ms.">
+    <text class="title" x="640" y="130">The p99 falls from 600 to 120 ms</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="290">No hedge</text>
+  <text class="value end" x="1040" y="290">p99 600 ms</text>
+  <rect class="shape m-stone" x="240" y="306" width="800" height="38" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="306" width="800" height="38" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="430">Hedge at 80 ms</text>
+  <text class="value end" x="1040" y="430">p99 120 ms</text>
+  <rect class="shape m-stone" x="240" y="446" width="800" height="38" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="446" width="160" height="38" rx="8"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: bars. Reason: three counts on one scale. -->
+<section data-say="With no hedge, two hundred prices need two hundred calls to Northline. A hedge at eighty milliseconds adds ten calls, five percent more. A hedge at thirty milliseconds made four hundred calls, because each request asked two times.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Calls to Northline for 200 prices: 200 with no hedge, 210 with a hedge at 80 ms, 400 with a hedge at 30 ms.">
+    <text class="title" x="640" y="130">The price: 10 more calls in 200</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="240">No hedge</text>
+  <text class="value end" x="1040" y="240">200 calls</text>
+  <rect class="shape m-stone" x="240" y="256" width="800" height="38" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="256" width="400" height="38" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="360">Hedge at 80 ms</text>
+  <text class="value end" x="1040" y="360">210 calls</text>
+  <rect class="shape m-stone" x="240" y="376" width="800" height="38" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="376" width="420" height="38" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="480">Hedge at 30 ms</text>
+  <text class="value end" x="1040" y="480">400 calls</text>
+  <rect class="shape m-stone" x="240" y="496" width="800" height="38" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="496" width="800" height="38" rx="8"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: code walk. Reason: what five lines do; the highlight is the current line. -->
+<section data-say="Select gives the result that comes first. Cancel children stops the other call. With no cancel, the lab test takes one thousand milliseconds, not one hundred thirty.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The hedged function: first call, wait until the hedge time, second call, select, cancelChildren.">
+    <text class="title" x="640" y="130">Take the first answer, cancel the other</text>
+<g class="part">
+  <rect class="shape m-stone" x="130" y="210" width="1020" height="52" rx="8"/>
+  <text class="code" x="158" y="243" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">val first = async { call() }</text>
+  <rect class="hl" x="158" y="251" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+  <rect class="shape m-stone" x="130" y="272" width="1020" height="52" rx="8"/>
+  <text class="code" x="158" y="305" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">val early = withTimeoutOrNull(after) { first.await() }</text>
+  <rect class="hl" x="158" y="313" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+  <rect class="shape m-stone" x="130" y="334" width="1020" height="52" rx="8"/>
+  <text class="code" x="158" y="367" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">val second = async { call() }</text>
+  <rect class="hl" x="158" y="375" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="130" y="396" width="1020" height="52" rx="8"/>
+  <text class="code" x="158" y="429" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">val winner = select { first.onAwait { it }; second.onAwait { it } }</text>
+  <rect class="hl" x="158" y="437" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2 3">
+  <rect class="shape m-stone" x="130" y="458" width="1020" height="52" rx="8"/>
+  <text class="code" x="158" y="491" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">coroutineContext.cancelChildren()</text>
+  <rect class="hl" x="158" y="499" width="56" height="6" rx="3"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 7. Form: three cards. Reason: three rules of equal weight. -->
+<section data-say="Hedge only a call that is safe to repeat, because a hedge of Fjord books two places. Hedge only a courier with a slow tail, at a time above its usual time. Unlike a second phone line, the hedge goes to the same courier, so it takes one of its ten permits.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A hedge only for a call that is safe to repeat, only for a slow tail, and with its own permit of the 10.">
+    <text class="title" x="640" y="130">Hedge only where a repeat is safe</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="120" y="270" width="320" height="170" rx="12"/>
+  <text class="name mid" x="280" y="323">Safe to repeat</text>
+  <rect class="hl" x="252" y="335" width="56" height="6" rx="3"/>
+  <text class="value mid" x="280" y="371">Northline: yes</text>
+  <text class="value mid" x="280" y="409">Fjord books: no</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="480" y="270" width="320" height="170" rx="12"/>
+  <text class="name mid" x="640" y="323">Slow tail only</text>
+  <rect class="hl" x="612" y="335" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="371">above the usual</text>
+  <text class="value mid" x="640" y="409">measured time</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-butter" x="840" y="270" width="320" height="170" rx="12"/>
+  <text class="name mid" x="1000" y="323">Its own permit</text>
+  <rect class="hl" x="972" y="335" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1000" y="371">one of the</text>
+  <text class="value mid" x="1000" y="409">same 10 places</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 8. Closing: the rule. -->
+<section data-say="Wait for the usual time, ask once more, take the first answer, and cancel the other call." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Wait for the usual time, then ask once more.">
+    <text class="big" x="640" y="336">Wait for the usual time,</text>
+    <text class="big" x="640" y="416">then ask once more.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

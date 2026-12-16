@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>flow01-inside-emit: emit is a call into the collector</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title: the claim, no object. -->
+<section data-say="One fact gives the three rules of a flow: emit is a call into the collector." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="emit is a call into the collector.">
+    <text class="big" x="640" y="316">emit is a call</text>
+    <text class="big" x="640" y="396">into the collector.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: flow. Reason: three objects in call order; emit on the centre line. -->
+<section data-say="The cook runs the flow block and calls emit for each dish. Emit is a plain call into the code of the diner. So emit returns only when the diner has eaten the dish.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The cook calls emit, and emit calls the diner, your collector.">
+    <text class="title" x="640" y="130">emit returns after the diner is done</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-mint" x="140" y="290" width="260" height="150" rx="12"/>
+      <text class="name mid" x="270" y="349">Cook</text>
+      <rect class="hl" x="242" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="270" y="397">flow { } block</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="414" y1="365" x2="482" y2="365"/>
+      <polygon class="head" points="496,365 478,356 478,374"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-peach" x="510" y="290" width="260" height="150" rx="12"/>
+      <text class="name mid" x="640" y="349">emit</text>
+      <rect class="hl" x="612" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="397">a plain call</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="784" y1="365" x2="852" y2="365"/>
+      <polygon class="head" points="866,365 848,356 848,374"/>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-sky" x="880" y="290" width="260" height="150" rx="12"/>
+      <text class="name mid" x="1010" y="349">Diner</text>
+      <rect class="hl" x="982" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="1010" y="397">your collector</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: compare (three cards). Reason: three rules of equal weight; the middle rule on the centre line. -->
+<section data-say="A flow is cold: with no collect call nothing runs, and two collect calls are two runs. A flow is sequential: the cook cannot start the salad while the diner eats the soup. A slow diner makes the cook slow, because the cook waits inside emit.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Three rules: cold, one at a time, backpressure.">
+    <text class="title" x="640" y="130">One call gives three rules</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="120" y="270" width="320" height="180" rx="12"/>
+      <text class="name mid" x="280" y="328">Cold</text>
+      <rect class="hl" x="252" y="339" width="56" height="6" rx="3"/>
+      <text class="value mid" x="280" y="376">no collect, no run</text>
+      <text class="value mid" x="280" y="408">2 collects, 2 runs</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-stone" x="480" y="270" width="320" height="180" rx="12"/>
+      <text class="name mid" x="640" y="344">One at a time</text>
+      <rect class="hl" x="612" y="355" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="392">salad waits for soup</text>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-stone" x="840" y="270" width="320" height="180" rx="12"/>
+      <text class="name mid" x="1000" y="328">Backpressure</text>
+      <rect class="hl" x="972" y="339" width="56" height="6" rx="3"/>
+      <text class="value mid" x="1000" y="376">slow diner, slow cook</text>
+      <text class="value mid" x="1000" y="408">cook waits in emit</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: timeline. Reason: events at known times on one virtual clock; each row spans the full scale, so it sits on the centre line. -->
+<section data-say="The cook needs one hundred milliseconds for each dish. The diner needs three hundred milliseconds to eat it, and the cook waits inside emit all that time.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Virtual time from 0 to 1,200 ms. The cook works 0 to 100, 400 to 500 and 800 to 900. The diner eats 100 to 400, 500 to 800 and 900 to 1,200.">
+    <text class="title" x="640" y="130">The cook stands inside emit while the diner eats</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="160" y="256" width="960" height="50" rx="6"/>
+      <rect class="shape m-mint" x="160" y="256" width="80" height="50" rx="6"/>
+      <rect class="shape m-mint" x="480" y="256" width="80" height="50" rx="6"/>
+      <rect class="shape m-mint" x="800" y="256" width="80" height="50" rx="6"/>
+      <text class="name" x="160" y="236">Cook: 100 ms for each dish</text>
+      <rect class="hl" x="160" y="244" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-stone" x="160" y="386" width="960" height="50" rx="6"/>
+      <rect class="shape m-sky" x="240" y="386" width="240" height="50" rx="6"/>
+      <text class="value mid" x="360" y="418">eats dish 1</text>
+      <rect class="shape m-sky" x="560" y="386" width="240" height="50" rx="6"/>
+      <text class="value mid" x="680" y="418">eats dish 2</text>
+      <rect class="shape m-sky" x="880" y="386" width="240" height="50" rx="6"/>
+      <text class="value mid" x="1000" y="418">eats dish 3</text>
+      <text class="name" x="160" y="366">Diner: 300 ms for each dish</text>
+      <rect class="hl" x="160" y="374" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part">
+      <line class="line" x1="160" y1="466" x2="1120" y2="466"/>
+      <line class="line" x1="160" y1="460" x2="160" y2="472"/>
+      <text class="value" x="160" y="498">0</text>
+      <line class="line" x1="480" y1="460" x2="480" y2="472"/>
+      <text class="value mid" x="480" y="498">400</text>
+      <line class="line" x1="800" y1="460" x2="800" y2="472"/>
+      <text class="value mid" x="800" y="498">800</text>
+      <line class="line" x1="1120" y1="460" x2="1120" y2="472"/>
+      <text class="value end" x="1120" y="498">1,200</text>
+      <text class="value mid" x="640" y="530">virtual time in ms</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: bars. Reason: three times on one scale, 0 to 1,200 ms. -->
+<section data-say="The first emit comes at one hundred milliseconds. The cook waits inside emit one while the diner eats, so emit two comes at five hundred milliseconds. Emit three comes at nine hundred milliseconds.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="emit 1 at 100 ms, emit 2 at 500 ms, emit 3 at 900 ms, from Backpressure in virtual time.">
+    <text class="title" x="640" y="130">The second emit came at 500 ms</text>
+    <g class="part" data-now="1">
+      <text class="name" x="240" y="210">emit 1</text>
+      <text class="value end" x="1040" y="210">100 ms</text>
+      <rect class="shape m-stone" x="240" y="228" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-mint" x="240" y="228" width="66.6667" height="40" rx="8"/>
+    </g>
+    <g class="part" data-now="2">
+      <text class="name" x="240" y="330">emit 2</text>
+      <text class="value end" x="1040" y="330">500 ms</text>
+      <rect class="shape m-stone" x="240" y="348" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-mint" x="240" y="348" width="333.333" height="40" rx="8"/>
+    </g>
+    <g class="part" data-now="3">
+      <text class="name" x="240" y="450">emit 3</text>
+      <text class="value end" x="1040" y="450">900 ms</text>
+      <rect class="shape m-stone" x="240" y="468" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-mint" x="240" y="468" width="600" height="40" rx="8"/>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: bars. Reason: two totals on one scale. -->
+<section data-say="Three dishes took one thousand two hundred milliseconds, because each dish costs the cook plus the diner. The diner alone needs only nine hundred milliseconds.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Three dishes took 1,200 ms. The diner alone needs 900 ms.">
+    <text class="title" x="640" y="130">Three dishes took 1,200 ms; the diner needs 900</text>
+    <g class="part" data-now="1">
+      <text class="name" x="240" y="270">Cook + diner, 3 dishes</text>
+      <text class="value end" x="1040" y="270">1,200 ms</text>
+      <rect class="shape m-stone" x="240" y="288" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="288" width="800" height="40" rx="8"/>
+    </g>
+    <g class="part" data-now="2">
+      <text class="name" x="240" y="400">Diner alone</text>
+      <text class="value end" x="1040" y="400">900 ms</text>
+      <rect class="shape m-stone" x="240" y="418" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="418" width="600" height="40" rx="8"/>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 7. Form: compare. Reason: the same demo on two clocks, the same rows in each column. -->
+<section data-say="The virtual clock of run test gives the same numbers in each run. The Java twin sleeps in real time: its second emit came at five hundred seventeen to five hundred thirty-two milliseconds. Its total was one thousand two hundred thirty to one thousand two hundred forty-six milliseconds.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="runTest: emit 2 at 500 ms, total 1,200 ms, each run. Java twin in real time: emit 2 at 517 to 532 ms, total 1,230 to 1,246 ms in three runs.">
+    <text class="title" x="640" y="130">A test clock gives the same numbers each run</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-butter" x="150" y="250" width="420" height="230" rx="12"/>
+      <text class="name mid" x="360" y="317">Virtual clock</text>
+      <rect class="hl" x="332" y="328" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="365">runTest</text>
+      <text class="value mid" x="360" y="397">emit 2: 500 ms</text>
+      <text class="value mid" x="360" y="429">total: 1,200 ms</text>
+    </g>
+    <g class="part" data-now="2 3">
+      <rect class="shape m-stone" x="710" y="250" width="420" height="230" rx="12"/>
+      <text class="name mid" x="920" y="317">Java twin</text>
+      <rect class="hl" x="892" y="328" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="365">Thread.sleep, real time</text>
+      <text class="value mid" x="920" y="397">emit 2: 517–532 ms</text>
+      <text class="value mid" x="920" y="429">total: 1,230–1,246 ms</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 8. Closing: the one rule. -->
+<section data-say="Emit returns only when the collector returns, so a slow collector makes the producer slow." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A slow collector makes the producer slow.">
+    <text class="big" x="640" y="316">A slow collector makes</text>
+    <text class="big" x="640" y="396">the producer slow.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

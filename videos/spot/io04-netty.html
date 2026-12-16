@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>io04-netty: a frame decoder waits for a complete frame</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title: the problem and the claim. -->
+<section data-say="The network gives a stream of bytes, so one read can hold half a letter, or two letters. A frame decoder waits for each complete letter." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The network gives a stream of bytes, so one read can hold half a letter, or two letters. A frame decoder waits for each complete letter.">
+  <text class="big" x="640" y="290">A read can hold half a letter.</text>
+  <text class="big" x="640" y="370">A frame decoder waits.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Anatomy as bars on one scale: the 11 bytes of the letter note-1 (figure of the section). -->
+<section data-say="On the letter link of the post office, the length comes first, in four bytes. The type takes one byte, and letter one has type one. The body is the text note one, in six bytes.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="On the letter link of the post office, the length comes first, in four bytes. The type takes one byte, and letter one has type one. The body is the text note one, in six bytes.">
+  <text class="title" x="640" y="130">A letter is a length, a type and a body</text>
+  <g class="part" data-now="1">
+    <text class="name" x="240" y="230">Length</text>
+    <text class="value end" x="1040" y="230">7 (4 bytes)</text>
+    <rect class="shape m-stone" x="240" y="248" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-peach" x="240" y="248" width="290.909" height="40" rx="8"/>
+  </g>
+  <g class="part" data-now="2">
+    <text class="name" x="240" y="340">Type</text>
+    <text class="value end" x="1040" y="340">1 (1 byte)</text>
+    <rect class="shape m-stone" x="240" y="358" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-peach" x="530.909" y="358" width="72.7273" height="40" rx="8"/>
+  </g>
+  <g class="part" data-now="3">
+    <text class="name" x="240" y="450">Body</text>
+    <text class="value end" x="1040" y="450">note-1 (6 bytes)</text>
+    <rect class="shape m-stone" x="240" y="468" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-peach" x="603.636" y="468" width="436.364" height="40" rx="8"/>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 3. Anatomy: new LengthFieldBasedFrameDecoder(1024, 0, 4, 0, 4). -->
+<section data-say="The first number says that a frame has one thousand twenty-four bytes at the most. The length field starts at byte zero, and has four bytes. The last number removes those four bytes, so the next handler gets the type and the body.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The first number says that a frame has one thousand twenty-four bytes at the most. The length field starts at byte zero, and has four bytes. The last number removes those four bytes, so the next handler gets the type and the body.">
+  <text class="title" x="640" y="130">The frame decoder reads five numbers</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-sky" x="150" y="275" width="180" height="170" rx="12"/>
+    <text class="name mid" x="240" y="343.5">1024</text>
+    <rect class="hl" x="212" y="355.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="240" y="389.5">max frame</text>
+  </g>
+  <g class="part">
+    <rect class="shape m-sky" x="350" y="275" width="180" height="170" rx="12"/>
+    <text class="name mid" x="440" y="343.5">0</text>
+    <rect class="hl" x="412" y="355.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="440" y="389.5">field offset</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-sky" x="550" y="275" width="180" height="170" rx="12"/>
+    <text class="name mid" x="640" y="343.5">4</text>
+    <rect class="hl" x="612" y="355.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="640" y="389.5">field length</text>
+  </g>
+  <g class="part">
+    <rect class="shape m-sky" x="750" y="275" width="180" height="170" rx="12"/>
+    <text class="name mid" x="840" y="343.5">0</text>
+    <rect class="hl" x="812" y="355.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="840" y="389.5">adjustment</text>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-sky" x="950" y="275" width="180" height="170" rx="12"/>
+    <text class="name mid" x="1040" y="343.5">4</text>
+    <rect class="hl" x="1012" y="355.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="1040" y="389.5">bytes to strip</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 4. Bars on one scale: the 24 bytes of CodecDemo, cut at 3, 9 and 14, and the replies. -->
+<section data-say="The demo cuts twenty-four bytes into four pieces, and the first piece holds only part of the length field. The second piece completes no letter, so no reply comes back. The third piece completes letter one, and note one comes back with type two. The fourth piece completes letter two: parcel one, with type eight.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The demo cuts twenty-four bytes into four pieces, and the first piece holds only part of the length field. The second piece completes no letter, so no reply comes back. The third piece completes letter one, and note one comes back with type two. The fourth piece completes letter two: parcel one, with type eight.">
+  <text class="title" x="640" y="130">A reply comes when a letter is complete</text>
+  <g class="part" data-now="1">
+    <text class="name" x="240" y="204">Bytes 0 to 3</text>
+    <text class="value end" x="1040" y="204">no reply</text>
+    <rect class="shape m-stone" x="240" y="222" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-sky" x="240" y="222" width="100" height="40" rx="8"/>
+  </g>
+  <g class="part" data-now="2">
+    <text class="name" x="240" y="292">Bytes 3 to 9</text>
+    <text class="value end" x="1040" y="292">no reply</text>
+    <rect class="shape m-stone" x="240" y="310" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-sky" x="340" y="310" width="200" height="40" rx="8"/>
+  </g>
+  <g class="part" data-now="3">
+    <text class="name" x="240" y="380">Bytes 9 to 14</text>
+    <text class="value end" x="1040" y="380">type=2 NOTE-1</text>
+    <rect class="shape m-stone" x="240" y="398" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-mint" x="540" y="398" width="166.667" height="40" rx="8"/>
+  </g>
+  <g class="part" data-now="4">
+    <text class="name" x="240" y="468">Bytes 14 to 24</text>
+    <text class="value end" x="1040" y="468">type=8 PARCEL-1</text>
+    <rect class="shape m-stone" x="240" y="486" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-mint" x="706.667" y="486" width="333.333" height="40" rx="8"/>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 5. Compare: where the post office picture breaks. -->
+<section data-say="A real envelope arrives complete. On the wire, the length field of letter one arrived in two pieces.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A real envelope arrives complete. On the wire, the length field of letter one arrived in two pieces.">
+  <text class="title" x="640" y="130">The length field came in two pieces</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-peach" x="150" y="260" width="440" height="200" rx="12"/>
+    <text class="name mid" x="370" y="343.5">Envelope</text>
+    <rect class="hl" x="342" y="355.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="370" y="389.5">arrives complete</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-peach" x="690" y="260" width="440" height="200" rx="12"/>
+    <text class="name mid" x="910" y="343.5">Length field</text>
+    <rect class="hl" x="882" y="355.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="910" y="389.5">3 bytes, then 1 byte</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 6. Compare: no limit and the limit of 1,024 (TooLongFrameException: 5004). -->
+<section data-say="A length field of four bytes can claim over two point one billion bytes. A decoder with no limit keeps each byte while it waits for the rest. With the maximum, a length of five thousand was refused before its body arrived.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A length field of four bytes can claim over two point one billion bytes. A decoder with no limit keeps each byte while it waits for the rest. With the maximum, a length of five thousand was refused before its body arrived.">
+  <text class="title" x="640" y="130">A maximum refuses a huge length early</text>
+  <g class="part" data-now="1 2">
+    <rect class="shape m-stone" x="140" y="245" width="460" height="230" rx="12"/>
+    <text class="name mid" x="370" y="326.5">No maximum</text>
+    <rect class="hl" x="342" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="370" y="372.5">claim: 2,147,483,647 bytes</text>
+    <text class="value mid" x="370" y="406.5">keeps each byte, waits</text>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-mint" x="680" y="245" width="460" height="230" rx="12"/>
+    <text class="name mid" x="910" y="326.5">Maximum 1,024</text>
+    <rect class="hl" x="882" y="338.5" width="56" height="6" rx="3"/>
+    <text class="value mid" x="910" y="372.5">length 5,000: refused</text>
+    <text class="value mid" x="910" y="406.5">5,004 = 5,000 + 4</text>
+  </g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing rule. -->
+<section data-say="Put a frame decoder first in the pipeline, and give it a maximum." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Put a frame decoder first in the pipeline, and give it a maximum.">
+  <text class="big" x="640" y="290">Frame decoder first,</text>
+  <text class="big" x="640" y="370">with a maximum.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>flow02-inspector: three checks for each emit</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title: the claim, no object. -->
+<section data-say="In a flow block, each emit goes past an inspector before it gets to your collector." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Each emit goes past an inspector first.">
+    <text class="big" x="640" y="316">Each emit goes past</text>
+    <text class="big" x="640" y="396">an inspector first.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: flow. Reason: three objects in call order; the checker on the centre line. -->
+<section data-say="Your block calls emit for each plate. The flow builder gives your block a safe collector, the inspector in the kitchen door. Only after three checks does the plate get to your collector.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Your block calls emit on a SafeCollector, which checks and then calls your collector.">
+    <text class="title" x="640" y="130">flow { } puts a checker before your collector</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-mint" x="120" y="290" width="300" height="150" rx="12"/>
+      <text class="name mid" x="270" y="349">Your block</text>
+      <rect class="hl" x="242" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="270" y="397">the cook</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="434" y1="365" x2="462" y2="365"/>
+      <polygon class="head" points="476,365 458,356 458,374"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-lilac" x="490" y="290" width="300" height="150" rx="12"/>
+      <text class="name mid" x="640" y="349">SafeCollector</text>
+      <rect class="hl" x="612" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="397">the inspector</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="804" y1="365" x2="832" y2="365"/>
+      <polygon class="head" points="846,365 828,356 828,374"/>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-sky" x="860" y="290" width="300" height="150" rx="12"/>
+      <text class="name mid" x="1010" y="349">Your collector</text>
+      <rect class="hl" x="982" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="1010" y="397">the diner</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: anatomy. Reason: the parts of one emit call, stacked in order on the centre line. -->
+<section data-say="Check one asks if the coroutine of the collector is still active. Check two asks if an earlier emit threw. Check three asks if this emit runs in the context of collect.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="SafeCollector.emit checks: 1, is the collector active; 2, did an earlier emit throw; 3, is the context the context of collect.">
+    <text class="title" x="640" y="130">Three checks, in the order of the source</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-lilac" x="330" y="180" width="620" height="94" rx="12"/>
+      <text class="name mid" x="640" y="211">1. Is the collector still active?</text>
+      <rect class="hl" x="612" y="222" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="259">throws: CancellationException</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-lilac" x="330" y="290" width="620" height="94" rx="12"/>
+      <text class="name mid" x="640" y="321">2. Did an earlier emit throw?</text>
+      <rect class="hl" x="612" y="332" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="369">throws: transparency is violated</text>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-lilac" x="330" y="400" width="620" height="94" rx="12"/>
+      <text class="name mid" x="640" y="431">3. Same context as collect?</text>
+      <rect class="hl" x="612" y="442" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="479">throws: invariant is violated</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: compare (three cards). Reason: three results with the same rows; check 2 on the centre line. -->
+<section data-say="With a cancelled collector, emit threw a job cancellation exception. After the diner threw for the soup, the next emit threw: exception transparency is violated. An emit in a different context threw: flow invariant is violated.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="ThreeChecks printed JobCancellationException for check 1, transparency is violated for check 2, invariant is violated for check 3.">
+    <text class="title" x="640" y="130">ThreeChecks: each block broke one rule</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="100" y="270" width="340" height="180" rx="12"/>
+      <text class="name mid" x="270" y="328">Check 1</text>
+      <rect class="hl" x="242" y="339" width="56" height="6" rx="3"/>
+      <text class="value mid" x="270" y="376">collector cancelled</text>
+      <text class="value mid" x="270" y="408">JobCancellationException</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-stone" x="470" y="270" width="340" height="180" rx="12"/>
+      <text class="name mid" x="640" y="328">Check 2</text>
+      <rect class="hl" x="612" y="339" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="376">diner threw for soup</text>
+      <text class="value mid" x="640" y="408">transparency is violated</text>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-stone" x="840" y="270" width="340" height="180" rx="12"/>
+      <text class="name mid" x="1010" y="328">Check 3</text>
+      <rect class="hl" x="982" y="339" width="56" height="6" rx="3"/>
+      <text class="value mid" x="1010" y="376">emit in another context</text>
+      <text class="value mid" x="1010" y="408">invariant is violated</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: compare. Reason: the two contexts as a mirrored pair, the check that compares them on the centre line. -->
+<section data-say="The collector runs on the thread main. Emit also runs on main, but inside with context of a coroutine name, tasting. The name is an element of the context, so the context check throws.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="collect runs on thread main. emit runs on main with the name tasting. The context check throws.">
+    <text class="title" x="640" y="130">Same thread, different context</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-sky" x="110" y="290" width="310" height="160" rx="12"/>
+      <text class="name mid" x="265" y="354">collect</text>
+      <rect class="hl" x="237" y="365" width="56" height="6" rx="3"/>
+      <text class="value mid" x="265" y="402">thread main</text>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-lilac" x="485" y="290" width="310" height="160" rx="12"/>
+      <text class="name mid" x="640" y="354">Context check</text>
+      <rect class="hl" x="612" y="365" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="402">throws</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-mint" x="860" y="290" width="310" height="160" rx="12"/>
+      <text class="name mid" x="1015" y="338">emit</text>
+      <rect class="hl" x="987" y="349" width="56" height="6" rx="3"/>
+      <text class="value mid" x="1015" y="386">thread main</text>
+      <text class="value mid" x="1015" y="418">name: tasting</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: compare. Reason: one emit that breaks two rules; the two checks as a pair. -->
+<section data-say="The last block breaks rules two and three in one emit. It printed the message of check two, as the order of the source says.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="One emit broke rules 2 and 3. The demo printed the message of check 2.">
+    <text class="title" x="640" y="130">Check 2 runs before check 3</text>
+    <g class="part" data-now="1 2" data-pair>
+      <rect class="shape m-lilac" x="150" y="270" width="420" height="190" rx="12"/>
+      <text class="name mid" x="360" y="333">Check 2</text>
+      <rect class="hl" x="332" y="344" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="381">transparency is violated</text>
+      <text class="value mid" x="360" y="413">printed</text>
+    </g>
+    <g class="part" data-now="1" data-pair>
+      <rect class="shape m-lilac" x="710" y="270" width="420" height="190" rx="12"/>
+      <text class="name mid" x="920" y="333">Check 3</text>
+      <rect class="hl" x="892" y="344" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="381">invariant is violated</text>
+      <text class="value mid" x="920" y="413">not reached</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing: the one rule. -->
+<section data-say="The inspector makes three checks for each emit, and never tastes the food." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Three checks for each emit, and no taste.">
+    <text class="big" x="640" y="316">Three checks for each emit,</text>
+    <text class="big" x="640" y="396">and no taste.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

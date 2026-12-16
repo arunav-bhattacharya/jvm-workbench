@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cap3-java-surface: Java sees the class files, not your Kotlin source</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title: the claim. -->
+<section data-say="The Java compiler reads only the class files of your library, and never its Kotlin source." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Java sees the class files, not your Kotlin source.">
+    <text class="big" x="640" y="336">Java sees the class files,</text>
+    <text class="big" x="640" y="416">not your Kotlin source.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: code walk. Reason: what four lines do; the highlight is the current line. Source: cap3-03 section 2. -->
+<section data-say="The first line finds no constructor, because Java has no default values. The second line finds no method, because Java cannot see a reified function. The third line cannot find the constructors of the value classes. The fourth line cannot find describe, because its parameter is a value class.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Four lines of JavaViewDemo.java: new PlainBus, Registry.subscribe, new ParcelCollected with value classes, Registry.INSTANCE.describe. None compiles.">
+    <text class="title" x="640" y="130">Four normal lines, four Java errors</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="130" y="240" width="1020" height="52" rx="8"/>
+  <text class="code" x="158" y="273" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">new PlainBus("deliveries");</text>
+  <rect class="hl" x="158" y="281" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="130" y="306" width="1020" height="52" rx="8"/>
+  <text class="code" x="158" y="339" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">Registry.subscribe(e -&gt; { });</text>
+  <rect class="hl" x="158" y="347" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-stone" x="130" y="372" width="1020" height="52" rx="8"/>
+  <text class="code" x="158" y="405" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">new ParcelCollected(new ParcelId("PP-7781"), new Weight(2_500));</text>
+  <rect class="hl" x="158" y="413" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-stone" x="130" y="438" width="1020" height="52" rx="8"/>
+  <text class="code" x="158" y="471" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">Registry.INSTANCE.describe("PP-7781");</text>
+  <rect class="hl" x="158" y="479" width="56" height="6" rx="3"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: flow. Reason: three steps in an order; the class files are on the centre line. -->
+<section data-say="Your Kotlin source has default values, reified types and value classes. The Kotlin compiler writes class files with the rules of the virtual machine, and those rules have none of these. The Java compiler sees only those class files.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Kotlin source goes through kotlinc to class files with the rules of the JVM. javac reads only the class files.">
+    <text class="title" x="640" y="130">javac reads only the class files</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="120" y="270" width="300" height="170" rx="12"/>
+  <text class="name mid" x="270" y="323">Kotlin source</text>
+  <rect class="hl" x="242" y="335" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270" y="371">defaults, reified,</text>
+  <text class="value mid" x="270" y="409">value classes</text>
+</g>
+<g class="part">
+  <line class="line" x1="432" y1="355" x2="464" y2="355"/>
+  <polygon class="head" points="478,355 460,346 460,364"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-lilac" x="490" y="270" width="300" height="170" rx="12"/>
+  <text class="name mid" x="640" y="323">Class files</text>
+  <rect class="hl" x="612" y="335" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="371">kotlinc output</text>
+  <text class="value mid" x="640" y="409">JVM rules</text>
+</g>
+<g class="part">
+  <line class="line" x1="802" y1="355" x2="834" y2="355"/>
+  <polygon class="head" points="848,355 830,346 830,364"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-butter" x="860" y="270" width="300" height="170" rx="12"/>
+  <text class="name mid" x="1010" y="323">javac</text>
+  <rect class="hl" x="982" y="335" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010" y="371">reads only</text>
+  <text class="value mid" x="1010" y="409">the class files</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: compare. Reason: two columns with the same rows, as in the table of the lesson. -->
+<section data-say="A reified function gets an overload that takes a class. A constructor with default values gets the overloads annotation. A function of an object gets the static annotation, so Java calls it as a static method.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A reified function: an overload with Class&lt;E&gt;. Default values: @JvmOverloads. A function of an object: @JvmStatic.">
+    <text class="title" x="640" y="130">One addition for each gap</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="180" y="222" width="380" height="76" rx="12"/>
+  <text class="name mid" x="370" y="268">Reified function</text>
+  <rect class="hl" x="342" y="280" width="56" height="6" rx="3"/>
+  <rect class="shape m-mint" x="720" y="222" width="380" height="76" rx="12"/>
+  <text class="name mid" x="910" y="268">Overload with Class&lt;E&gt;</text>
+  <rect class="hl" x="882" y="280" width="56" height="6" rx="3"/>
+  <line class="line" x1="574" y1="260" x2="692" y2="260"/>
+  <polygon class="head" points="706,260 688,251 688,269"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="180" y="322" width="380" height="76" rx="12"/>
+  <text class="name mid" x="370" y="368">Default values</text>
+  <rect class="hl" x="342" y="380" width="56" height="6" rx="3"/>
+  <rect class="shape m-mint" x="720" y="322" width="380" height="76" rx="12"/>
+  <text class="name mid" x="910" y="368">@JvmOverloads</text>
+  <rect class="hl" x="882" y="380" width="56" height="6" rx="3"/>
+  <line class="line" x1="574" y1="360" x2="692" y2="360"/>
+  <polygon class="head" points="706,360 688,351 688,369"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="180" y="422" width="380" height="76" rx="12"/>
+  <text class="name mid" x="370" y="468">Function of an object</text>
+  <rect class="hl" x="342" y="480" width="56" height="6" rx="3"/>
+  <rect class="shape m-mint" x="720" y="422" width="380" height="76" rx="12"/>
+  <text class="name mid" x="910" y="468">@JvmStatic</text>
+  <rect class="hl" x="882" y="480" width="56" height="6" rx="3"/>
+  <line class="line" x1="574" y1="460" x2="692" y2="460"/>
+  <polygon class="head" points="706,460 688,451 688,469"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: compare. Reason: the same two columns, the second half of the table. -->
+<section data-say="A value in a companion object gets the field annotation. Functions of a file get a class name that you choose, with the name annotation. A getter of a value class needs a facade.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A val in a companion: @JvmField. Functions of a file: @file:JvmName. A getter of a value class: a facade.">
+    <text class="title" x="640" y="130">Three more gaps, three more additions</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="180" y="222" width="380" height="76" rx="12"/>
+  <text class="name mid" x="370" y="268">A val in a companion</text>
+  <rect class="hl" x="342" y="280" width="56" height="6" rx="3"/>
+  <rect class="shape m-mint" x="720" y="222" width="380" height="76" rx="12"/>
+  <text class="name mid" x="910" y="268">@JvmField</text>
+  <rect class="hl" x="882" y="280" width="56" height="6" rx="3"/>
+  <line class="line" x1="574" y1="260" x2="692" y2="260"/>
+  <polygon class="head" points="706,260 688,251 688,269"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="180" y="322" width="380" height="76" rx="12"/>
+  <text class="name mid" x="370" y="368">Functions of Timing.kt</text>
+  <rect class="hl" x="342" y="380" width="56" height="6" rx="3"/>
+  <rect class="shape m-mint" x="720" y="322" width="380" height="76" rx="12"/>
+  <text class="name mid" x="910" y="368">@file:JvmName</text>
+  <rect class="hl" x="882" y="380" width="56" height="6" rx="3"/>
+  <line class="line" x1="574" y1="360" x2="692" y2="360"/>
+  <polygon class="head" points="706,360 688,351 688,369"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="180" y="422" width="380" height="76" rx="12"/>
+  <text class="name mid" x="370" y="468">Getter of a value class</text>
+  <rect class="hl" x="342" y="480" width="56" height="6" rx="3"/>
+  <rect class="shape m-mint" x="720" y="422" width="380" height="76" rx="12"/>
+  <text class="name mid" x="910" y="468">A facade</text>
+  <rect class="hl" x="882" y="480" width="56" height="6" rx="3"/>
+  <line class="line" x1="574" y1="460" x2="692" y2="460"/>
+  <polygon class="head" points="706,460 688,451 688,469"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: anatomy. Reason: one name and the part that makes it illegal, on the centre line. -->
+<section data-say="The weight getter has a name with a hyphen, and Java source cannot have a hyphen in a name. The Kotlin compiler makes the end of the name from the type of the value.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The getter of the value class is getWeight-r_icjgU. The hyphen is not legal in Java source.">
+    <text class="title" x="640" y="130">A name that Java source cannot write</text>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="380" y="220" width="520" height="110" rx="12"/>
+  <text class="name mid" x="640" y="263">getWeight-r_icjgU</text>
+  <rect class="hl" x="612" y="275" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="311">the getter as Java sees it</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="380" y="380" width="520" height="110" rx="12"/>
+  <text class="name mid" x="640" y="423">The suffix</text>
+  <rect class="hl" x="612" y="435" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="471">made from the value type</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 7. Form: compare. Reason: two things that need no addition. -->
+<section data-say="Java sees a wildcard in the handler type, because you wrote the word in. A Java switch over the sealed events needs no default branch.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Java sees Handler&lt;? super E&gt; because of in. A Java switch over the sealed events needs no default.">
+    <text class="title" x="640" y="130">Some parts are already good</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="130" y="280" width="460" height="150" rx="12"/>
+  <text class="name mid" x="360" y="343">Handler&lt;? super E&gt;</text>
+  <rect class="hl" x="332" y="355" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360" y="391">because you wrote in</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="690" y="280" width="460" height="150" rx="12"/>
+  <text class="name mid" x="920" y="343">switch on sealed events</text>
+  <rect class="hl" x="892" y="355" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920" y="391">needs no default</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 8. Closing: the rule. -->
+<section data-say="So read your library as the Java compiler reads it, and add one annotation or one overload for each gap." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Read it as javac does. Add one fix for each gap.">
+    <text class="big" x="640" y="336">Read it as javac does.</text>
+    <text class="big" x="640" y="416">Add one fix for each gap.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

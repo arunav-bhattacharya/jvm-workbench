@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cap3-bus: deliver to the class, then to the wider types</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title: the claim. -->
+<section data-say="A bus that looks only at the class of an event forgets most of its handlers." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Deliver to the class, then to each wider type.">
+    <text class="big" x="640" y="336">Deliver to the class,</text>
+    <text class="big" x="640" y="416">then to each wider type.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: anatomy. Reason: one event and three subscriptions; the middle one is on the centre line. Source: cap3-02 section 0. -->
+<section data-say="A rider scans a parcel as collected. The load board subscribes to each parcel collected event. The insurance log subscribes to each handover. The tracking page subscribes to each parcel event.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A scan of PP-7781 as collected. The load board subscribes to ParcelCollected, the insurance log to Handover, the tracking page to ParcelEvent.">
+    <text class="title" x="640" y="130">Three handlers wait for one scan</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="420" y="180" width="440" height="100" rx="12"/>
+  <text class="name mid" x="640" y="218">Scan: PP-7781</text>
+  <rect class="hl" x="612" y="230" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="266">ParcelCollected</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="120" y="360" width="320" height="130" rx="12"/>
+  <text class="name mid" x="280" y="413">Load board</text>
+  <rect class="hl" x="252" y="425" width="56" height="6" rx="3"/>
+  <text class="value mid" x="280" y="461">ParcelCollected</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="480" y="360" width="320" height="130" rx="12"/>
+  <text class="name mid" x="640" y="413">Insurance log</text>
+  <rect class="hl" x="612" y="425" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="461">Handover</text>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-mint" x="840" y="360" width="320" height="130" rx="12"/>
+  <text class="name mid" x="1000" y="413">Tracking page</text>
+  <rect class="hl" x="972" y="425" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1000" y="461">ParcelEvent</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: compare. Reason: two buses, the same scan, the printed lines of DispatchDemo. -->
+<section data-say="A bus that looks up only the exact class calls one handler, the load board. A bus that walks the supertypes calls all three handlers.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="DispatchDemo: exact class only prints [load]. Walking supertypes prints [load, handovers, tracking].">
+    <text class="title" x="640" y="130">The exact class reaches one handler of three</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="130" y="280" width="460" height="150" rx="12"/>
+  <text class="name mid" x="360" y="343">Exact class only</text>
+  <rect class="hl" x="332" y="355" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360" y="391">[load]</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="690" y="280" width="460" height="150" rx="12"/>
+  <text class="name mid" x="920" y="343">Walking supertypes</text>
+  <rect class="hl" x="892" y="355" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920" y="391">[load, handovers, tracking]</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: anatomy. Reason: the types of one event, stacked from wide to narrow on the centre line. -->
+<section data-say="The scan is an object of the class parcel collected. Parcel event is an interface, so no object has that class. The list of the tracking page is never used, and nothing fails.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Types from wide to narrow: ParcelEvent, an interface; Handover; ParcelCollected, the class of the scan.">
+    <text class="title" x="640" y="130">No object has the class ParcelEvent</text>
+<g class="part" data-now="2 3">
+  <rect class="shape m-lilac" x="410" y="190" width="460" height="100" rx="12"/>
+  <text class="name mid" x="640" y="228">ParcelEvent</text>
+  <rect class="hl" x="612" y="240" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="276">an interface</text>
+</g>
+<g class="part">
+  <rect class="shape m-lilac" x="410" y="310" width="460" height="100" rx="12"/>
+  <text class="name mid" x="640" y="348">Handover</text>
+  <rect class="hl" x="612" y="360" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="396">a wider type</text>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="410" y="430" width="460" height="100" rx="12"/>
+  <text class="name mid" x="640" y="468">ParcelCollected</text>
+  <rect class="hl" x="612" y="480" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="516">the class of the scan</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: flow. Reason: three keys in an order; the cache on the centre line. -->
+<section data-say="The first dispatch key is the class itself, parcel collected. Then comes the nearest supertype, handover. Then comes parcel event, the widest type. The keys depend only on the class, so the bus finds them one time and keeps them in a map.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Dispatch keys of ParcelCollected: ParcelCollected, Handover, ParcelEvent. The bus finds them one time for each class and keeps them in a map.">
+    <text class="title" x="640" y="130">The dispatch keys: the class, then the supertypes</text>
+<g class="part" data-now="1">
+  <rect class="shape m-lilac" x="120" y="230" width="300" height="120" rx="12"/>
+  <text class="name mid" x="270" y="278">ParcelCollected</text>
+  <rect class="hl" x="242" y="290" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270" y="326">key 1</text>
+</g>
+<g class="part">
+  <line class="line" x1="432" y1="290" x2="464" y2="290"/>
+  <polygon class="head" points="478,290 460,281 460,299"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-lilac" x="490" y="230" width="300" height="120" rx="12"/>
+  <text class="name mid" x="640" y="278">Handover</text>
+  <rect class="hl" x="612" y="290" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="326">key 2</text>
+</g>
+<g class="part">
+  <line class="line" x1="802" y1="290" x2="834" y2="290"/>
+  <polygon class="head" points="848,290 830,281 830,299"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-lilac" x="860" y="230" width="300" height="120" rx="12"/>
+  <text class="name mid" x="1010" y="278">ParcelEvent</text>
+  <rect class="hl" x="982" y="290" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010" y="326">key 3</text>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-butter" x="380" y="420" width="520" height="100" rx="12"/>
+  <text class="name mid" x="640" y="458">Kept in a map</text>
+  <rect class="hl" x="612" y="470" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640" y="506">found one time for each class</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: flow. Reason: four handlers in the order of the calls; an even number puts the gap on the centre line. -->
+<section data-say="The load board runs first, under the class itself. A handler that subscribes later under handover runs after the first handover handler. It still runs before the tracking page, under the wider key.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The order: load, handovers, insurance, tracking. A new handler is last in its key, but before the wider key.">
+    <text class="title" x="640" y="130">The most specific handlers run first</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="105" y="300" width="245" height="130" rx="12"/>
+  <text class="name mid" x="227.5" y="353">load</text>
+  <rect class="hl" x="199.5" y="365" width="56" height="6" rx="3"/>
+  <text class="value mid" x="227.5" y="401">ParcelCollected</text>
+</g>
+<g class="part">
+  <rect class="shape m-mint" x="380" y="300" width="245" height="130" rx="12"/>
+  <text class="name mid" x="502.5" y="353">handovers</text>
+  <rect class="hl" x="474.5" y="365" width="56" height="6" rx="3"/>
+  <text class="value mid" x="502.5" y="401">Handover</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-mint" x="655" y="300" width="245" height="130" rx="12"/>
+  <text class="name mid" x="777.5" y="353">insurance</text>
+  <rect class="hl" x="749.5" y="365" width="56" height="6" rx="3"/>
+  <text class="value mid" x="777.5" y="401">Handover, later</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="930" y="300" width="245" height="130" rx="12"/>
+  <text class="name mid" x="1052.5" y="353">tracking</text>
+  <rect class="hl" x="1024.5" y="365" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1052.5" y="401">ParcelEvent</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing: the rule. -->
+<section data-say="So deliver each event to its class first, and then to each wider type, nearest first." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The class first, then each wider type.">
+    <text class="big" x="640" y="336">The class first,</text>
+    <text class="big" x="640" y="416">then each wider type.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

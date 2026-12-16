@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>rx06-schedulers: publishOn and subscribeOn</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<!-- Scene 1. Title: the claim. -->
+<section data-say="Publish on moves the steps below it, and subscribe on moves the source." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="publishOn moves the steps below it. subscribeOn moves the source.">
+    
+    <text class="big" x="640" y="316">publishOn moves the steps below it.</text><text class="big" x="640" y="396">subscribeOn moves the source.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: anatomy. Reason: one chain, with its two paths as a mirrored pair. Source: rx-06 section 1. -->
+<section data-say="The items travel down the chain, and publish on sits on the path of the items. The subscription travels up the chain to the source, and subscribe on sits on its path.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The chain: Flux.range, publishOn(single()), doOnNext, subscribeOn(boundedElastic()). Items go down the chain. The subscription goes up to the source.">
+    <text class="title" x="640" y="120">Items go down, and the subscription goes up</text>
+    <g class="part"><rect class="shape m-sky" x="410" y="170" width="460" height="76" rx="12"/><text class="name mid" x="640" y="209">Flux.range(1, 1)</text><rect class="hl" x="612" y="221" width="56" height="6" rx="3"/></g><g class="part"><rect class="shape m-sky" x="410" y="262" width="460" height="76" rx="12"/><text class="name mid" x="640" y="301">publishOn(single())</text><rect class="hl" x="612" y="313" width="56" height="6" rx="3"/></g><g class="part"><rect class="shape m-sky" x="410" y="354" width="460" height="76" rx="12"/><text class="name mid" x="640" y="393">doOnNext(...)</text><rect class="hl" x="612" y="405" width="56" height="6" rx="3"/></g><g class="part"><rect class="shape m-sky" x="410" y="446" width="460" height="76" rx="12"/><text class="name mid" x="640" y="485">subscribeOn(boundedElastic())</text><rect class="hl" x="612" y="497" width="56" height="6" rx="3"/></g><g class="part" data-now="1"><line class="line" x1="290" y1="180" x2="290" y2="430"/><polygon class="head" points="290,444 281,426 299,426"/><rect class="card" x="190" y="458" width="200" height="66" rx="8"/><text class="name mid" x="290" y="490">items</text><rect class="hl" x="262" y="502" width="56" height="6" rx="3"/></g><g class="part" data-now="2"><line class="line" x1="990" y1="444" x2="990" y2="194"/><polygon class="head" points="990,180 981,198 999,198"/><rect class="card" x="890" y="458" width="200" height="66" rx="8"/><text class="name mid" x="990" y="490">subscription</text><rect class="hl" x="962" y="502" width="56" height="6" rx="3"/></g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: anatomy, rows of step and thread. Reason: each step with the thread that ran it. Source: run 1 of PublishSubscribeDemo. -->
+<section data-say="In the first run, with no subscribe on, the source ran on the main thread. The step below publish on ran on single one.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Run 1, with no subscribeOn: the source ran on main, and the step after publishOn ran on single-1.">
+    <text class="title" x="640" y="120">Only the step below publishOn moved</text>
+    <g class="part"><rect class="shape m-lilac" x="330" y="180" width="620" height="90" rx="12"/><text class="name mid" x="640" y="226">Run 1: no subscribeOn</text><rect class="hl" x="612" y="238" width="56" height="6" rx="3"/></g><g class="part" data-now="1"><rect class="shape m-stone" x="330" y="300" width="300" height="90" rx="12"/><text class="name mid" x="480" y="346">source</text><rect class="hl" x="452" y="358" width="56" height="6" rx="3"/><rect class="shape m-mint" x="650" y="300" width="300" height="90" rx="12"/><text class="name mid" x="800" y="346">main</text><rect class="hl" x="772" y="358" width="56" height="6" rx="3"/></g><g class="part" data-now="2"><rect class="shape m-stone" x="330" y="410" width="300" height="90" rx="12"/><text class="name mid" x="480" y="456">after publishOn</text><rect class="hl" x="452" y="468" width="56" height="6" rx="3"/><rect class="shape m-mint" x="650" y="410" width="300" height="90" rx="12"/><text class="name mid" x="800" y="456">single-1</text><rect class="hl" x="772" y="468" width="56" height="6" rx="3"/></g>
+  </svg>
+</section>
+
+<!-- Scene 4. The same rows for run 2. -->
+<section data-say="The second run adds subscribe on bounded elastic as the last line of the chain. The source then ran on bounded elastic one. Below publish on, the item was on single one again.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Run 2, with subscribeOn(boundedElastic()) as the last line: the source ran on boundedElastic-1, and the step after publishOn ran on single-1.">
+    <text class="title" x="640" y="120">subscribeOn moved the source from the last line</text>
+    <g class="part" data-now="1"><rect class="shape m-lilac" x="330" y="180" width="620" height="90" rx="12"/><text class="name mid" x="640" y="226">Run 2: subscribeOn written last</text><rect class="hl" x="612" y="238" width="56" height="6" rx="3"/></g><g class="part" data-now="2"><rect class="shape m-stone" x="330" y="300" width="300" height="90" rx="12"/><text class="name mid" x="480" y="346">source</text><rect class="hl" x="452" y="358" width="56" height="6" rx="3"/><rect class="shape m-mint" x="650" y="300" width="300" height="90" rx="12"/><text class="name mid" x="800" y="346">boundedElastic-1</text><rect class="hl" x="772" y="358" width="56" height="6" rx="3"/></g><g class="part" data-now="3"><rect class="shape m-stone" x="330" y="410" width="300" height="90" rx="12"/><text class="name mid" x="480" y="456">after publishOn</text><rect class="hl" x="452" y="468" width="56" height="6" rx="3"/><rect class="shape m-mint" x="650" y="410" width="300" height="90" rx="12"/><text class="name mid" x="800" y="456">single-1</text><rect class="hl" x="772" y="468" width="56" height="6" rx="3"/></g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: flow, right to left. Reason: the trip of the subscription has an order. -->
+<section data-say="The subscription starts at the subscriber, at the bottom of the chain. On its way up, the subscription passes subscribe on, and the trip moves to bounded elastic. So the place of subscribe on in the chain does not matter.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The subscription goes from the subscriber, through subscribeOn, to the source. subscribeOn moves the trip to boundedElastic before the source starts.">
+    <text class="title" x="640" y="120">The subscription passes subscribeOn first</text>
+    <g class="part"><rect class="shape m-peach" x="130" y="290" width="300" height="140" rx="12"/><text class="name mid" x="280" y="344">Source</text><rect class="hl" x="252" y="356" width="56" height="6" rx="3"/><text class="value mid" x="280" y="394">Flux.range</text></g><g class="part"><line class="line" x1="844" y1="360" x2="814" y2="360"/><polygon class="head" points="800,360 818,351 818,369"/><line class="line" x1="484" y1="360" x2="454" y2="360"/><polygon class="head" points="440,360 458,351 458,369"/></g><g class="part" data-now="2 3"><rect class="shape m-lilac" x="490" y="290" width="300" height="140" rx="12"/><text class="name mid" x="640" y="344">subscribeOn</text><rect class="hl" x="612" y="356" width="56" height="6" rx="3"/><text class="value mid" x="640" y="394">to boundedElastic</text></g><g class="part" data-now="1"><rect class="shape m-sky" x="850" y="290" width="300" height="140" rx="12"/><text class="name mid" x="1000" y="344">Subscriber</text><rect class="hl" x="972" y="356" width="56" height="6" rx="3"/><text class="value mid" x="1000" y="394">blockLast()</text></g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: compare. Reason: two limits with the same rows. Source: runs 3 and 4 of PublishSubscribeDemo. -->
+<section data-say="With two subscribe on calls, the call nearest to the source decides, and the source ran on single one. A Mono delay has its own thread, so its item came on parallel one.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Two subscribeOn calls: the call nearest to the source decides, and the source ran on single-1. Mono.delay has its own thread: the item came on parallel-1.">
+    <text class="title" x="640" y="120">subscribeOn has two limits</text>
+    <g class="part" data-now="1"><rect class="shape m-stone" x="170" y="230" width="440" height="220" rx="12"/><text class="name mid" x="390" y="307">Two subscribeOn calls</text><rect class="hl" x="362" y="319" width="56" height="6" rx="3"/><text class="value mid" x="390" y="357">nearest to the source decides</text><text class="value mid" x="390" y="391">source on single-1</text></g><g class="part" data-now="2"><rect class="shape m-stone" x="670" y="230" width="440" height="220" rx="12"/><text class="name mid" x="890" y="307">Mono.delay</text><rect class="hl" x="862" y="319" width="56" height="6" rx="3"/><text class="value mid" x="890" y="357">has its own thread</text><text class="value mid" x="890" y="391">item on parallel-1</text></g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing: the rule. -->
+<section data-say="So write subscribe on one time, on the line after the source." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Write subscribeOn one time, on the line after the source.">
+    
+    <text class="big" x="640" y="316">Write subscribeOn one time,</text><text class="big" x="640" y="396">on the line after the source.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

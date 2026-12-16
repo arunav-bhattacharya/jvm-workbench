@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>kt04-dsl: A line in the wrong block can change the wrong object</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A Kotlin builder block can compile a line that belongs to another block. That line then changes the wrong object." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A line in the wrong block can change the wrong object.">
+<text class="big" x="640" y="316">A line in the wrong block</text>
+<text class="big" x="640" y="396">can change the wrong object.</text>
+</svg>
+</section>
+
+<section data-say="The order form asks for two hundred fifty copies. The customer section has no copies and no deliver to. Still, the two lines inside it compile.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="openForm ord-18: copies = 250, deliverTo Back door, customer { name Corner Bakery, copies = 5, deliverTo oops }.">
+  <text class="title" x="640" y="130">The customer block has no copies</text>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="290" y="168" width="700" height="42" rx="8"/>
+  <text class="code" x="320.0" y="197" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">openForm(&quot;ord-18&quot;) {</text>
+  <rect class="hl" x="320.0" y="202" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="290" y="214" width="700" height="42" rx="8"/>
+  <text class="code" x="346.6" y="243" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">copies = 250</text>
+  <rect class="hl" x="346.6" y="248" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="290" y="260" width="700" height="42" rx="8"/>
+  <text class="code" x="346.6" y="289" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">deliverTo { name = &quot;Back door&quot; }</text>
+  <rect class="hl" x="346.6" y="294" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="290" y="306" width="700" height="42" rx="8"/>
+  <text class="code" x="346.6" y="335" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">customer {</text>
+  <rect class="hl" x="346.6" y="340" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="290" y="352" width="700" height="42" rx="8"/>
+  <text class="code" x="373.2" y="381" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">name = &quot;Corner Bakery&quot;</text>
+  <rect class="hl" x="373.2" y="386" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="3" data-pair>
+  <rect class="shape m-stone" x="290" y="398" width="700" height="42" rx="8"/>
+  <text class="code" x="373.2" y="427" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">copies = 5</text>
+  <rect class="hl" x="373.2" y="432" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="3" data-pair>
+  <rect class="shape m-stone" x="290" y="444" width="700" height="42" rx="8"/>
+  <text class="code" x="373.2" y="473" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">deliverTo { name = &quot;oops&quot; }</text>
+  <rect class="hl" x="373.2" y="478" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-stone" x="290" y="490" width="700" height="42" rx="8"/>
+  <text class="code" x="346.6" y="519" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">}</text>
+  <rect class="hl" x="346.6" y="524" width="56" height="6" rx="3"/>
+</g>
+</svg>
+</section>
+
+<section data-say="The shop wanted two hundred fifty copies for the back door. The demo printed five copies for Corner Bakery, sent to oops, with no error.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Wanted: 250 copies, deliver to Back door. Printed: ord-18: 5 copies for Corner Bakery, deliver to oops.">
+  <text class="title" x="640" y="130">The demo printed 5 copies, sent to oops</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="150" y="270" width="420" height="210" rx="12"/>
+  <text class="name mid" x="360.0" y="328">Wanted</text>
+  <rect class="hl" x="332.0" y="340" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="382">250 copies</text>
+  <text class="value mid" x="360.0" y="420">deliver to Back door</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="710" y="270" width="420" height="210" rx="12"/>
+  <text class="name mid" x="920.0" y="328">Printed</text>
+  <rect class="hl" x="892.0" y="340" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="382">5 copies</text>
+  <text class="value mid" x="920.0" y="420">deliver to oops</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The line copies equals five has no object in front of it. Kotlin tries the nearest builder, the customer section, and it has no copies. So Kotlin looks in the order form, which has copies, and changes the form.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="copies = 5 goes to the customer section, which has no copies, and on to the order form, where copies is now 5.">
+  <text class="title" x="640" y="130">With no marker, the line falls through</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="470" y="168" width="340" height="60" rx="12"/>
+  <text class="name mid" x="640.0" y="206.0">copies = 5</text>
+  <rect class="hl" x="612.0" y="216.0" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+  <line class="line" x1="640" y1="236" x2="640" y2="258"/>
+  <polygon class="head" points="640,272 631,254 649,254"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="440" y="282" width="400" height="106" rx="12"/>
+  <text class="name mid" x="640.0" y="324">Customer section</text>
+  <rect class="hl" x="612.0" y="334" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="368">has no copies</text>
+</g>
+<g class="part">
+  <line class="line" x1="640" y1="396" x2="640" y2="418"/>
+  <polygon class="head" points="640,432 631,414 649,414"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="440" y="442" width="400" height="96" rx="12"/>
+  <text class="name mid" x="640.0" y="484">Order form</text>
+  <rect class="hl" x="612.0" y="494" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="528">copies is now 5</text>
+</g>
+</svg>
+</section>
+
+<section data-say="With no marker, two builders can take the line, and the outer one changes. With a marker on each builder, only the nearest builder takes a name. The wrong line then stops at the build with a compiler error.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="No marker: copies = 5 compiles and changes the form. With @FormDsl: only the nearest builder, and a compiler error.">
+  <text class="title" x="640" y="130">A marker stops the line at the build</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="150" y="270" width="420" height="210" rx="12"/>
+  <text class="name mid" x="360.0" y="328">No marker</text>
+  <rect class="hl" x="332.0" y="340" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="382">copies = 5 compiles</text>
+  <text class="value mid" x="360.0" y="420">changes the form</text>
+</g>
+<g class="part" data-now="2 3">
+  <rect class="shape m-mint" x="710" y="270" width="420" height="210" rx="12"/>
+  <text class="name mid" x="920.0" y="328">@FormDsl marker</text>
+  <rect class="hl" x="892.0" y="340" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="382">only the nearest builder</text>
+  <text class="value mid" x="920.0" y="420">compiler error</text>
+</g>
+</svg>
+</section>
+
+<section data-say="To change the form on purpose, name it in front of copies. The word after the at sign is the function that got the block. Then copies changes the form, and each reader sees it.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="this@orderForm.copies = 250. this@orderForm: the function that got the block. copies = 250: changes the form.">
+  <text class="title" x="640" y="130">Name the form when you want the form</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="390" y="200" width="500" height="56" rx="8"/>
+  <text class="code" text-anchor="start" x="461.1" y="234" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">this@orderForm.copies = 250</text>
+  <rect class="hl" x="461.1" y="242" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="150" y="290" width="420" height="160" rx="12"/>
+  <text class="name mid" x="360.0" y="348">this@orderForm</text>
+  <rect class="hl" x="332.0" y="360" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="402">the function that got the block</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="710" y="290" width="420" height="160" rx="12"/>
+  <text class="name mid" x="920.0" y="348">copies = 250</text>
+  <rect class="hl" x="892.0" y="360" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="402">changes the form</text>
+</g>
+</svg>
+</section>
+
+<section data-say="So put a marker annotation on each builder class." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Put a marker on each builder class.">
+<text class="big" x="640" y="316">Put a marker on</text>
+<text class="big" x="640" y="396">each builder class.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>flow05-lanes: one at a time, in lanes, or only the newest</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title: the question, no object. -->
+<section data-say="A table sends three orders, one hundred milliseconds apart. With flat map concat, when does order two come in?" data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="One at a time, in lanes, or only the newest?">
+    <text class="big" x="640" y="316">One at a time, in lanes,</text>
+    <text class="big" x="640" y="396">or only the newest?</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: compare. Reason: the outer flow and the inner flow as a mirrored pair. -->
+<section data-say="The outer flow sends three orders, one hundred milliseconds apart. Each order opens an inner flow: part a after fifty milliseconds, and part b one hundred fifty later.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Three orders, 100 ms apart. Each inner flow: part a after 50 ms, part b 150 ms later.">
+    <text class="title" x="640" y="130">Three orders; each dish takes 200 ms</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-peach" x="150" y="270" width="420" height="190" rx="12"/>
+      <text class="name mid" x="360" y="333">Orders</text>
+      <rect class="hl" x="332" y="344" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="381">3 orders</text>
+      <text class="value mid" x="360" y="413">100 ms apart</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-mint" x="710" y="270" width="420" height="190" rx="12"/>
+      <text class="name mid" x="920" y="333">Each dish</text>
+      <rect class="hl" x="892" y="344" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="381">part a: after 50 ms</text>
+      <text class="value mid" x="920" y="413">part b: 150 ms later</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: bars. Reason: four end times on one scale, 0 to 800 ms. -->
+<section data-say="Flat map concat ended at eight hundred milliseconds. With a buffer before it, the run ended at six hundred. Flat map merge gives each order its own lane, and ended at four hundred. Flat map latest also ended at four hundred.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="End of the run in FlatMapTrio: flatMapConcat 800 ms, buffer() + flatMapConcat 600 ms, flatMapMerge 400 ms, flatMapLatest 400 ms.">
+    <text class="title" x="640" y="130">Concat took 800 ms; lanes took 400</text>
+    <g class="part" data-now="1">
+      <text class="name" x="240" y="205">flatMapConcat</text>
+      <text class="value end" x="1040" y="205">800 ms</text>
+      <rect class="shape m-stone" x="240" y="223" width="800" height="34" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="223" width="800" height="34" rx="8"/>
+    </g>
+    <g class="part" data-now="2">
+      <text class="name" x="240" y="290">buffer() + flatMapConcat</text>
+      <text class="value end" x="1040" y="290">600 ms</text>
+      <rect class="shape m-stone" x="240" y="308" width="800" height="34" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="308" width="600" height="34" rx="8"/>
+    </g>
+    <g class="part" data-now="3">
+      <text class="name" x="240" y="375">flatMapMerge</text>
+      <text class="value end" x="1040" y="375">400 ms</text>
+      <rect class="shape m-stone" x="240" y="393" width="800" height="34" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="393" width="400" height="34" rx="8"/>
+    </g>
+    <g class="part" data-now="4">
+      <text class="name" x="240" y="460">flatMapLatest</text>
+      <text class="value end" x="1040" y="460">400 ms</text>
+      <rect class="shape m-stone" x="240" y="478" width="800" height="34" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="478" width="400" height="34" rx="8"/>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: compare. Reason: the guess and the measurement, with the same row. -->
+<section data-say="Most persons say that order two comes at one hundred milliseconds. Flat map concat sent it at three hundred milliseconds. The inner flow runs inside the emit of the outer flow, so the next order waits for both parts.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The guess: order 2 at 100 ms. flatMapConcat: order 2 at 300 ms, order 3 at 600 ms.">
+    <text class="title" x="640" y="130">Order 2 came at 300 ms, not 100</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="150" y="270" width="420" height="190" rx="12"/>
+      <text class="name mid" x="360" y="349">Most persons say</text>
+      <rect class="hl" x="332" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="397">order 2 at 100 ms</text>
+    </g>
+    <g class="part" data-now="2 3">
+      <rect class="shape m-sky" x="710" y="270" width="420" height="190" rx="12"/>
+      <text class="name mid" x="920" y="333">flatMapConcat</text>
+      <rect class="hl" x="892" y="344" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="381">order 2 at 300 ms</text>
+      <text class="value mid" x="920" y="413">order 3 at 600 ms</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: compare. Reason: two parts in the order of completion, as a mirrored pair. -->
+<section data-say="In lanes, part two a came at one hundred fifty milliseconds. Part one b came later, at two hundred, because parts come in the order they finish.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="With flatMapMerge, part 2-a came at 150 ms, before part 1-b at 200 ms.">
+    <text class="title" x="640" y="130">flatMapMerge: parts come as they finish</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-mint" x="150" y="270" width="420" height="190" rx="12"/>
+      <text class="name mid" x="360" y="349">Part 2-a</text>
+      <rect class="hl" x="332" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="397">at 150 ms</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-mint" x="710" y="270" width="420" height="190" rx="12"/>
+      <text class="name mid" x="920" y="349">Part 1-b</text>
+      <rect class="hl" x="892" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="397">at 200 ms</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: compare. Reason: the cancel and its result as a mirrored pair. -->
+<section data-say="With flat map latest, order two at one hundred milliseconds cancels inner flow one. Parts one b and two b never came, and the run ended at four hundred.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="flatMapLatest: inner 1 cancelled at 100 ms with ChildCancelledException. Parts 1-b and 2-b never came.">
+    <text class="title" x="640" y="130">flatMapLatest cancels the old inner flow</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-mint" x="150" y="270" width="420" height="190" rx="12"/>
+      <text class="name mid" x="360" y="333">Inner 1</text>
+      <rect class="hl" x="332" y="344" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="381">cancelled at 100 ms</text>
+      <text class="value mid" x="360" y="413">ChildCancelledException</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-mint" x="710" y="270" width="420" height="190" rx="12"/>
+      <text class="name mid" x="920" y="349">Parts 1-b and 2-b</text>
+      <rect class="hl" x="892" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="397">never came</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 7. Form: compare. Reason: the same operator in two libraries, with the same rows. -->
+<section data-say="In a flow, concat waits inside emit, so order two comes at three hundred milliseconds. The Reactor concat map sent order two at two hundred eight to two hundred eighteen milliseconds. Its timer ran while the first dish cooked.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Flow flatMapConcat: order 2 at 300 ms, end at 800 ms. Reactor concatMap in real time: order 2 at 208 to 218 ms, end after 631 to 641 ms.">
+    <text class="title" x="640" y="130">Reactor’s concatMap does not wait inside emit</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-sky" x="150" y="270" width="420" height="190" rx="12"/>
+      <text class="name mid" x="360" y="333">Flow: flatMapConcat</text>
+      <rect class="hl" x="332" y="344" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="381">order 2 at 300 ms</text>
+      <text class="value mid" x="360" y="413">end at 800 ms</text>
+    </g>
+    <g class="part" data-now="2 3">
+      <rect class="shape m-stone" x="710" y="270" width="420" height="190" rx="12"/>
+      <text class="name mid" x="920" y="333">Reactor: concatMap</text>
+      <rect class="hl" x="892" y="344" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="381">order 2 at 208–218 ms</text>
+      <text class="value mid" x="920" y="413">end after 631–641 ms</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 8. Closing: the one rule. -->
+<section data-say="Concat waits inside emit, merge opens a lane for each order, and latest keeps only the newest order." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Concat waits, merge opens lanes, latest keeps the newest.">
+    <text class="big" x="640" y="316">Concat waits, merge opens lanes,</text>
+    <text class="big" x="640" y="396">latest keeps the newest.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>
