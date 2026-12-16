@@ -724,6 +724,9 @@ L = {
   {"title": "HttpRequest.Builder (Java SE 25 API): timeout", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.net.http/java/net/http/HttpRequest.Builder.html"}
  ]
 }
+# the stage: the lesson in seven steps, at the top of the page (brief/gen/exec07_stage.py)
+from exec07_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/exec-07.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
