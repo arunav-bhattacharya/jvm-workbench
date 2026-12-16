@@ -547,4 +547,7 @@ L = {
   {"title": "Pattern Matching for Java (Bierman and Goetz, design note)", "url": "https://raw.githubusercontent.com/openjdk/amber-docs/master/site/design-notes/patterns/pattern-matching-for-java.md"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/pat01_stage.py)
+from pat01_stage import STAGE
+L["stage"] = STAGE
 save(L, 6.0)

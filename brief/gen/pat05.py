@@ -501,4 +501,7 @@ L = {
   {"title": "Resilience4j README", "url": "https://raw.githubusercontent.com/resilience4j/resilience4j/master/README.adoc"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/pat05_stage.py)
+from pat05_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)

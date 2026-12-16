@@ -530,4 +530,7 @@ L = {
   {"title": "AbstractList.java, tag jdk-25-ga (OpenJDK)", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/util/AbstractList.java"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/pat07_stage.py)
+from pat07_stage import STAGE
+L["stage"] = STAGE
 save(L, 5)

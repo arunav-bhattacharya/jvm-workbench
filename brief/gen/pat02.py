@@ -562,4 +562,7 @@ L = {
   {"title": "Using the @Bean annotation (Spring Framework documentation)", "url": "https://docs.spring.io/spring-framework/reference/core/beans/java/bean-annotation.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/pat02_stage.py)
+from pat02_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.5)
