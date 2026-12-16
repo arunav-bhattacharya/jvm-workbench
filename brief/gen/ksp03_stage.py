@@ -71,7 +71,8 @@ STAGE = {
             "chips": ["`param.type.resolve()`", "The name, arguments, null mark", "The name only loses the mark"],
             "show": ["truck", "dean", "larry", "bar", "words"],
             "beats": [
-                {"say": "It says: litres. Dean does not guess, he looks into his thick word book.",
+                {"say": "One crate says: litres. Dean does not guess, he looks into his thick word book.",
+                 "voice": "One crate says: liters. Dean does not guess, he looks into his thick word book.",
                  "mark": ["words"], "move": [["dw", "ping", 2200]]},
                 {"say": "That takes time, so he does it only when he must, and one time for each word.", "mark": ["dean"], "notes": [["right", "resolve(): an expensive call", "plain"]]},
                 {"say": "Some words have a small mark behind them: this crate can be empty. His colleague writes the word, and forgets the mark.",

@@ -1,0 +1,563 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.85,
+   "sha": "8c0122b4bc",
+   "take": "1267244:1797449842",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.25,
+     "s": [
+      [
+       0.5,
+       1.81
+      ],
+      [
+       2.86,
+       2.89
+      ]
+     ]
+    },
+    {
+     "t": 6.5,
+     "d": 7.08,
+     "s": [
+      [
+       6.5,
+       3.81
+      ],
+      [
+       10.86,
+       2.72
+      ]
+     ]
+    },
+    {
+     "t": 14.32,
+     "d": 4.71,
+     "s": [
+      [
+       14.32,
+       3.2
+      ],
+      [
+       18.07,
+       0.96
+      ]
+     ]
+    },
+    {
+     "t": 19.78,
+     "d": 5.25,
+     "s": [
+      [
+       19.78,
+       5.25
+      ]
+     ]
+    },
+    {
+     "t": 25.78,
+     "d": 4.77,
+     "s": [
+      [
+       25.78,
+       3.41
+      ],
+      [
+       29.74,
+       0.81
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "People live in boats on your canal.",
+     "If one burns, the fire boat reads the list at the gate."
+    ],
+    [
+     "Ned writes one card for each boat, and the list of all boats.",
+     "Each morning, he walks only to boats that changed."
+    ],
+    [
+     "The blue boat has a new lamp, so he writes one new card.",
+     "The others sleep."
+    ],
+    [
+     "In the code, these are the dirty files, and K S P gives your processor only those."
+    ],
+    [
+     "Each card says from which boat it comes, and nobody checks that.",
+     "And the list?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.41,
+   "sha": "e2add0c877",
+   "take": "1171244:1797449853",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.58,
+     "s": [
+      [
+       0.5,
+       2.6
+      ],
+      [
+       3.85,
+       2.23
+      ]
+     ]
+    },
+    {
+     "t": 6.83,
+     "d": 3.77,
+     "s": [
+      [
+       6.83,
+       3.77
+      ]
+     ]
+    },
+    {
+     "t": 11.34,
+     "d": 6.1,
+     "s": [
+      [
+       11.34,
+       1.91
+      ],
+      [
+       14.0,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 18.2,
+     "d": 7.49,
+     "s": [
+      [
+       18.2,
+       4.92
+      ],
+      [
+       23.67,
+       2.02
+      ]
+     ]
+    },
+    {
+     "t": 26.44,
+     "d": 2.67,
+     "s": [
+      [
+       26.44,
+       2.67
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The list is different, because it comes from everybody.",
+     "So Ned writes on it: from all boats."
+    ],
+    [
+     "When one boat changes, he walks to all of them, and writes the full list again."
+    ],
+    [
+     "That is a long walk for one lamp.",
+     "But the list is always full, and a new boat is on it at once."
+    ],
+    [
+     "In the code, the list is an aggregating output, and a card is an isolating one.",
+     "The two can come from the same processor."
+    ],
+    [
+     "Then summer comes, and Ned wants to walk less."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.22,
+   "sha": "48c039c465",
+   "take": "1182764:1797449864",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.61,
+     "s": [
+      [
+       0.5,
+       2.67
+      ],
+      [
+       3.72,
+       1.39
+      ]
+     ]
+    },
+    {
+     "t": 5.86,
+     "d": 6.52,
+     "s": [
+      [
+       5.86,
+       2.25
+      ],
+      [
+       8.66,
+       3.72
+      ]
+     ]
+    },
+    {
+     "t": 13.13,
+     "d": 4.06,
+     "s": [
+      [
+       13.13,
+       4.06
+      ]
+     ]
+    },
+    {
+     "t": 17.94,
+     "d": 4.11,
+     "s": [
+      [
+       17.94,
+       4.11
+      ]
+     ]
+    },
+    {
+     "t": 22.8,
+     "d": 6.12,
+     "s": [
+      [
+       22.8,
+       2.23
+      ],
+      [
+       25.58,
+       3.34
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He writes on the list only the boats that he knows.",
+     "At first, that works."
+    ],
+    [
+     "Then Viola comes with a new boat.",
+     "Nothing sends Ned to the others, so he walks to her boat only."
+    ],
+    [
+     "And he writes a new list with all boats that he saw today: one."
+    ],
+    [
+     "Nobody sees it, until a different boat burns and is not on the list."
+    ],
+    [
+     "In the code, the build is green.",
+     "A clean build writes the full list again, and that hides the mistake."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.76,
+   "sha": "268abd71de",
+   "take": "1167404:1797449874",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.99,
+     "s": [
+      [
+       0.5,
+       1.05
+      ],
+      [
+       2.3,
+       5.2
+      ]
+     ]
+    },
+    {
+     "t": 8.24,
+     "d": 3.18,
+     "s": [
+      [
+       8.24,
+       3.18
+      ]
+     ]
+    },
+    {
+     "t": 12.17,
+     "d": 7.34,
+     "s": [
+      [
+       12.17,
+       2.52
+      ],
+      [
+       15.44,
+       4.07
+      ]
+     ]
+    },
+    {
+     "t": 20.26,
+     "d": 6.75,
+     "s": [
+      [
+       20.26,
+       2.0
+      ],
+      [
+       22.81,
+       4.2
+      ]
+     ]
+    },
+    {
+     "t": 27.76,
+     "d": 1.69,
+     "s": [
+      [
+       27.76,
+       1.69
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It can be worse.",
+     "Ned writes no boat at all on the list, so for the office it belongs to nobody."
+    ],
+    [
+     "Then somebody paints the bridge, and the list is gone."
+    ],
+    [
+     "Or he writes: from everything.",
+     "Now he walks the full canal each day, and the list is always correct."
+    ],
+    [
+     "In the code, you have four choices.",
+     "A test with one edit does not see the difference, so add a new file too."
+    ],
+    [
+     "And what is the name of this list?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.62,
+   "sha": "6a303a9723",
+   "take": "1190444:1797449885",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.5,
+     "s": [
+      [
+       0.5,
+       1.29
+      ],
+      [
+       2.54,
+       4.47
+      ]
+     ]
+    },
+    {
+     "t": 7.75,
+     "d": 3.23,
+     "s": [
+      [
+       7.75,
+       3.23
+      ]
+     ]
+    },
+    {
+     "t": 11.73,
+     "d": 6.06,
+     "s": [
+      [
+       11.73,
+       2.45
+      ],
+      [
+       14.74,
+       3.05
+      ]
+     ]
+    },
+    {
+     "t": 18.54,
+     "d": 6.73,
+     "s": [
+      [
+       18.54,
+       3.97
+      ],
+      [
+       23.06,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 26.02,
+     "d": 3.3,
+     "s": [
+      [
+       26.02,
+       3.3
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Ned cannot know it.",
+     "One canal calls it the moving list, and the next one calls it the packing list."
+    ],
+    [
+     "So you give him a small paper in the morning, with the name on it."
+    ],
+    [
+     "If the paper is missing, he does not guess.",
+     "He tells you which paper he needs, and where you put it."
+    ],
+    [
+     "In the code, this is a processor option: a key and a text.",
+     "Start the key with the name of your project."
+    ],
+    [
+     "One day, you change the name on the paper, and nothing occurs."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.97,
+   "sha": "c8ef6cdc1a",
+   "take": "1178924:1797449896",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.41,
+     "s": [
+      [
+       0.5,
+       2.35
+      ],
+      [
+       3.4,
+       2.5
+      ]
+     ]
+    },
+    {
+     "t": 6.66,
+     "d": 4.3,
+     "s": [
+      [
+       6.66,
+       1.94
+      ],
+      [
+       9.14,
+       1.81
+      ]
+     ]
+    },
+    {
+     "t": 11.7,
+     "d": 6.96,
+     "s": [
+      [
+       11.7,
+       4.36
+      ],
+      [
+       16.61,
+       2.04
+      ]
+     ]
+    },
+    {
+     "t": 19.41,
+     "d": 5.62,
+     "s": [
+      [
+       19.41,
+       2.23
+      ],
+      [
+       22.19,
+       2.84
+      ]
+     ]
+    },
+    {
+     "t": 25.78,
+     "d": 3.89,
+     "s": [
+      [
+       25.78,
+       3.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The new paper was in a closed envelope.",
+     "Ned saw the same envelope, and stayed in bed."
+    ],
+    [
+     "So put the paper open on his table.",
+     "He sees the new word, and he walks."
+    ],
+    [
+     "In the code, an option must be an input of the task.",
+     "Gradle cannot look into a lambda."
+    ],
+    [
+     "That night, the boat of Viola burns.",
+     "Her name is on the list, and the fire boat comes in time."
+    ],
+    [
+     "In your project, what occurs to a list of all classes when you add one new file?"
+    ]
+   ]
+  }
+ ]
+}

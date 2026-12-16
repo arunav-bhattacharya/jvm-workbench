@@ -1,0 +1,568 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.79,
+   "sha": "89a2dc0748",
+   "take": "1263404:1797449388",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.08,
+     "s": [
+      [
+       0.5,
+       3.72
+      ],
+      [
+       4.77,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 8.33,
+     "d": 5.53,
+     "s": [
+      [
+       8.33,
+       1.25
+      ],
+      [
+       10.33,
+       3.52
+      ]
+     ]
+    },
+    {
+     "t": 14.61,
+     "d": 5.56,
+     "s": [
+      [
+       14.61,
+       2.77
+      ],
+      [
+       17.92,
+       2.25
+      ]
+     ]
+    },
+    {
+     "t": 20.92,
+     "d": 5.7,
+     "s": [
+      [
+       20.92,
+       5.7
+      ]
+     ]
+    },
+    {
+     "t": 27.37,
+     "d": 3.12,
+     "s": [
+      [
+       27.37,
+       1.25
+      ],
+      [
+       29.17,
+       1.32
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The first cold night comes, and all chimneys of your town are black.",
+     "No house can light a fire before the sweep was there."
+    ],
+    [
+     "Otis is the sweep.",
+     "Nobody calls him directly: Mona gives him his brush, and sends him."
+    ],
+    [
+     "And you find Mona only with one line in the phone book.",
+     "One wrong letter, and nobody comes."
+    ],
+    [
+     "In the code, Otis is the processor, Mona is the provider, and the phone book is the services file."
+    ],
+    [
+     "Now he is on his way.",
+     "To which houses?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 29.87,
+   "sha": "671c83d91a",
+   "take": "1144364:1797449398",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.67,
+     "s": [
+      [
+       0.5,
+       2.53
+      ],
+      [
+       3.58,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 6.92,
+     "d": 6.15,
+     "s": [
+      [
+       6.92,
+       2.06
+      ],
+      [
+       9.53,
+       3.54
+      ]
+     ]
+    },
+    {
+     "t": 13.82,
+     "d": 4.63,
+     "s": [
+      [
+       13.82,
+       2.8
+      ],
+      [
+       17.17,
+       1.28
+      ]
+     ]
+    },
+    {
+     "t": 19.2,
+     "d": 2.89,
+     "s": [
+      [
+       19.2,
+       2.89
+      ]
+     ]
+    },
+    {
+     "t": 22.84,
+     "d": 5.73,
+     "s": [
+      [
+       22.84,
+       3.08
+      ],
+      [
+       26.47,
+       2.09
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Each house that wants him has a note at the door.",
+     "Mona tells him which words he must look for."
+    ],
+    [
+     "But she says only the last word.",
+     "Otis finds no such note, and comes back: nothing to do."
+    ],
+    [
+     "That is no error, so nobody looks for one.",
+     "The town stays cold."
+    ],
+    [
+     "With the full words, he finds each house that has the note."
+    ],
+    [
+     "In the code, ask for the annotation with its package.",
+     "And what does Otis leave at each door?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.26,
+   "sha": "d38addd5e5",
+   "take": "1194284:1797449408",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.91,
+     "s": [
+      [
+       0.5,
+       3.89
+      ],
+      [
+       4.94,
+       1.47
+      ]
+     ]
+    },
+    {
+     "t": 7.16,
+     "d": 5.81,
+     "s": [
+      [
+       7.16,
+       1.97
+      ],
+      [
+       9.67,
+       3.3
+      ]
+     ]
+    },
+    {
+     "t": 13.72,
+     "d": 5.09,
+     "s": [
+      [
+       13.72,
+       5.09
+      ]
+     ]
+    },
+    {
+     "t": 19.56,
+     "d": 6.63,
+     "s": [
+      [
+       19.56,
+       3.29
+      ],
+      [
+       23.6,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 26.94,
+     "d": 2.02,
+     "s": [
+      [
+       26.94,
+       2.02
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He cleans the chimney, and then he writes one paper for this house.",
+     "Its address is on it."
+    ],
+    [
+     "The next house gets its own paper.",
+     "If one house changes later, only one paper is old."
+    ],
+    [
+     "In the code, create one new file for each class, and name the source file that it comes from."
+    ],
+    [
+     "The text is Kotlin, and Otis is Kotlin too.",
+     "So a dollar sign for the new file needs a backslash."
+    ],
+    [
+     "After the last door, can he go home?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.34,
+   "sha": "b076dd655e",
+   "take": "1132844:1797460329",
+   "match": 0.981,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.58,
+     "s": [
+      [
+       0.5,
+       1.0
+      ],
+      [
+       2.25,
+       4.83
+      ]
+     ]
+    },
+    {
+     "t": 7.83,
+     "d": 3.35,
+     "s": [
+      [
+       7.83,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 11.93,
+     "d": 6.4,
+     "s": [
+      [
+       11.93,
+       1.9
+      ],
+      [
+       14.38,
+       3.95
+      ]
+     ]
+    },
+    {
+     "t": 19.08,
+     "d": 6.49,
+     "s": [
+      [
+       19.08,
+       2.22
+      ],
+      [
+       21.85,
+       3.73
+      ]
+     ]
+    },
+    {
+     "t": 26.32,
+     "d": 1.72,
+     "s": [
+      [
+       26.32,
+       1.72
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Not yet.",
+     "A new paper can be a new job, so after each walk with papers he walks again."
+    ],
+    [
+     "On the second walk he finds nothing new, and he goes home."
+    ],
+    [
+     "His cousin does not read the notes.",
+     "He cleans all houses again, and writes the same paper a second time."
+    ],
+    [
+     "In the code, each walk is a round.",
+     "Write each file one time, also when the round comes again."
+    ],
+    [
+     "And what about a house with no chimney?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.67,
+   "sha": "d7182d7257",
+   "take": "1324844:1797449430",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.23,
+     "s": [
+      [
+       0.5,
+       4.09
+      ],
+      [
+       5.14,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 9.48,
+     "d": 5.55,
+     "s": [
+      [
+       9.48,
+       0.93
+      ],
+      [
+       11.15,
+       3.88
+      ]
+     ]
+    },
+    {
+     "t": 15.78,
+     "d": 6.08,
+     "s": [
+      [
+       15.78,
+       3.38
+      ],
+      [
+       19.91,
+       1.95
+      ]
+     ]
+    },
+    {
+     "t": 22.61,
+     "d": 6.16,
+     "s": [
+      [
+       22.61,
+       3.59
+      ],
+      [
+       26.76,
+       2.02
+      ]
+     ]
+    },
+    {
+     "t": 29.53,
+     "d": 2.84,
+     "s": [
+      [
+       29.53,
+       2.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The last house has the note at its door, and no chimney.",
+     "Otis can throw his brush away, but then nobody knows why."
+    ],
+    [
+     "He does it better.",
+     "He writes the street, the house and the reason, and goes on to the next one."
+    ],
+    [
+     "In the code, report it with the logger, and give it the symbol.",
+     "Then you see the file and the line."
+    ],
+    [
+     "Many messages come after it, and they all come from the missing paper.",
+     "Correct only the first one."
+    ],
+    [
+     "One question is left: where does Otis live?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.86,
+   "sha": "fc69ae3d6a",
+   "take": "1209644:1797449441",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.47,
+     "s": [
+      [
+       0.5,
+       1.72
+      ],
+      [
+       2.77,
+       4.2
+      ]
+     ]
+    },
+    {
+     "t": 7.72,
+     "d": 3.63,
+     "s": [
+      [
+       7.72,
+       3.63
+      ]
+     ]
+    },
+    {
+     "t": 12.09,
+     "d": 7.86,
+     "s": [
+      [
+       12.09,
+       3.12
+      ],
+      [
+       15.76,
+       4.19
+      ]
+     ]
+    },
+    {
+     "t": 20.71,
+     "d": 4.93,
+     "s": [
+      [
+       20.71,
+       0.92
+      ],
+      [
+       22.38,
+       3.26
+      ]
+     ]
+    },
+    {
+     "t": 26.39,
+     "d": 3.17,
+     "s": [
+      [
+       26.39,
+       3.17
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Not in the house that he cleans.",
+     "He comes out only when it is ready, and it is ready only after he came."
+    ],
+    [
+     "So he has his own house, and somebody builds that one first."
+    ],
+    [
+     "In the code, the processor has its own module.",
+     "Your app names it for the build only, so it is not in your program."
+    ],
+    [
+     "It is night.",
+     "Smoke goes up from each roof, and your feet are warm."
+    ],
+    [
+     "In your build, which single line finds your processor?"
+    ]
+   ]
+  }
+ ]
+}

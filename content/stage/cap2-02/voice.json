@@ -1,0 +1,669 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.41,
+   "sha": "7c0e3c1c4c",
+   "take": "1228844:1797440734",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.41,
+     "s": [
+      [
+       0.5,
+       2.96
+      ],
+      [
+       4.01,
+       2.9
+      ]
+     ]
+    },
+    {
+     "t": 7.66,
+     "d": 5.32,
+     "s": [
+      [
+       7.66,
+       1.36
+      ],
+      [
+       9.57,
+       3.4
+      ]
+     ]
+    },
+    {
+     "t": 13.73,
+     "d": 6.54,
+     "s": [
+      [
+       13.73,
+       3.11
+      ],
+      [
+       17.39,
+       2.88
+      ]
+     ]
+    },
+    {
+     "t": 21.02,
+     "d": 6.49,
+     "s": [
+      [
+       21.02,
+       4.81
+      ],
+      [
+       26.38,
+       1.13
+      ]
+     ]
+    },
+    {
+     "t": 28.26,
+     "d": 1.85,
+     "s": [
+      [
+       28.26,
+       1.85
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It snows, and Norman comes into your guest office.",
+     "He is cold, and he needs a bed at a good price."
+    ],
+    [
+     "The village has three inns.",
+     "Opal can call the first one, wait, and then call the next one."
+    ],
+    [
+     "But she has three lines, so she calls all of them together.",
+     "The slowest inn decides how long Norman waits."
+    ],
+    [
+     "In the code, each line is an a sync, and an inn is a courier with a price.",
+     "This is a fan-out."
+    ],
+    [
+     "And if one inn does not answer tonight?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.63,
+   "sha": "0454525db8",
+   "take": "1217324:1797440747",
+   "match": 0.966,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.78,
+     "s": [
+      [
+       0.5,
+       2.48
+      ],
+      [
+       3.53,
+       2.74
+      ]
+     ]
+    },
+    {
+     "t": 7.03,
+     "d": 6.82,
+     "s": [
+      [
+       7.03,
+       2.97
+      ],
+      [
+       10.55,
+       3.3
+      ]
+     ]
+    },
+    {
+     "t": 14.6,
+     "d": 6.22,
+     "s": [
+      [
+       14.6,
+       2.23
+      ],
+      [
+       17.38,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 21.57,
+     "d": 4.56,
+     "s": [
+      [
+       21.57,
+       4.56
+      ]
+     ]
+    },
+    {
+     "t": 26.87,
+     "d": 3.46,
+     "s": [
+      [
+       26.87,
+       1.77
+      ],
+      [
+       29.19,
+       1.14
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Opal promises Norman an answer in time.",
+     "She puts one clock on the desk, for all the calls."
+    ],
+    [
+     "It rings while the slow inn still looks for its book.",
+     "She puts down all the telephones, and two good prices are gone."
+    ],
+    [
+     "So now each call gets its own clock.",
+     "The slow inn loses its place, and the two others stay."
+    ],
+    [
+     "In the code, the clock is a timer around one call, and a late price is null."
+    ],
+    [
+     "The next inn is not slow.",
+     "Its line is broken."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.01,
+   "sha": "15595d585a",
+   "take": "1255724:1797440761",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.26,
+     "s": [
+      [
+       0.5,
+       2.56
+      ],
+      [
+       3.61,
+       4.16
+      ]
+     ]
+    },
+    {
+     "t": 8.51,
+     "d": 5.22,
+     "s": [
+      [
+       8.51,
+       2.46
+      ],
+      [
+       11.72,
+       2.01
+      ]
+     ]
+    },
+    {
+     "t": 14.48,
+     "d": 4.02,
+     "s": [
+      [
+       14.48,
+       4.02
+      ]
+     ]
+    },
+    {
+     "t": 19.25,
+     "d": 6.67,
+     "s": [
+      [
+       19.25,
+       2.32
+      ],
+      [
+       22.12,
+       3.8
+      ]
+     ]
+    },
+    {
+     "t": 26.67,
+     "d": 3.04,
+     "s": [
+      [
+       26.67,
+       3.04
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The snow breaks the line of the first inn.",
+     "With the old rule, Opal throws all the telephones down and says sorry."
+    ],
+    [
+     "That rule is good when you need all the answers.",
+     "But Norman needs only one bed."
+    ],
+    [
+     "So one broken line counts as no answer, and she still listens to the others."
+    ],
+    [
+     "In the code, that is a supervisor scope.",
+     "Each call fails alone, and you catch its error at its own await."
+    ],
+    [
+     "Then Opal hears the word stop in one of her lines."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.3,
+   "sha": "a32bde25d1",
+   "take": "1228844:1797440774",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.52,
+     "s": [
+      [
+       0.5,
+       2.36
+      ],
+      [
+       3.61,
+       3.41
+      ]
+     ]
+    },
+    {
+     "t": 7.77,
+     "d": 4.55,
+     "s": [
+      [
+       7.77,
+       1.82
+      ],
+      [
+       10.14,
+       2.18
+      ]
+     ]
+    },
+    {
+     "t": 13.07,
+     "d": 6.88,
+     "s": [
+      [
+       13.07,
+       2.66
+      ],
+      [
+       16.68,
+       3.27
+      ]
+     ]
+    },
+    {
+     "t": 20.7,
+     "d": 7.37,
+     "s": [
+      [
+       20.7,
+       4.51
+      ],
+      [
+       25.77,
+       2.31
+      ]
+     ]
+    },
+    {
+     "t": 28.83,
+     "d": 2.17,
+     "s": [
+      [
+       28.83,
+       2.17
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "If Norman leaves, she must stop.",
+     "So her rule was: when I hear stop, I stop all."
+    ],
+    [
+     "But this stop came from the third inn.",
+     "Its own clock rang, and it gave up."
+    ],
+    [
+     "So she looks up first: is Norman still there?",
+     "Yes, so she goes on, and the slow inn has a bed."
+    ],
+    [
+     "In the code, a timer and a real cancel throw the same cancellation exception.",
+     "Call ensure active, and you know."
+    ],
+    [
+     "But on some evenings, no inn answers."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.82,
+   "sha": "cb7f0cb4ad",
+   "take": "1148204:1797440787",
+   "match": 0.971,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.24,
+     "s": [
+      [
+       0.5,
+       1.75
+      ],
+      [
+       2.8,
+       3.94
+      ]
+     ]
+    },
+    {
+     "t": 7.49,
+     "d": 5.64,
+     "s": [
+      [
+       7.49,
+       2.34
+      ],
+      [
+       10.38,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 13.88,
+     "d": 4.87,
+     "s": [
+      [
+       13.88,
+       2.07
+      ],
+      [
+       16.5,
+       2.25
+      ]
+     ]
+    },
+    {
+     "t": 19.5,
+     "d": 7.3,
+     "s": [
+      [
+       19.5,
+       2.63
+      ],
+      [
+       22.68,
+       4.11
+      ]
+     ]
+    },
+    {
+     "t": 27.55,
+     "d": 1.98,
+     "s": [
+      [
+       27.55,
+       1.98
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "All lines are dead tonight.",
+     "A longer wait does not help Norman, and a sorry does not help him."
+    ],
+    [
+     "On the wall is the last good price.",
+     "She reads it to him, and she says: this one is old."
+    ],
+    [
+     "He knows that, so he can decide.",
+     "If no old price is there, she says so."
+    ],
+    [
+     "In the code, the wall is a cache.",
+     "Only a live price goes on it, or an old one can live with no end."
+    ],
+    [
+     "And what if he does not want to wait?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 29.51,
+   "sha": "1583d0b437",
+   "take": "1159726:1797455694",
+   "match": 0.982,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.0,
+     "s": [
+      [
+       0.5,
+       2.08
+      ],
+      [
+       3.13,
+       2.37
+      ]
+     ]
+    },
+    {
+     "t": 6.25,
+     "d": 5.56,
+     "s": [
+      [
+       6.25,
+       2.59
+      ],
+      [
+       9.39,
+       2.42
+      ]
+     ]
+    },
+    {
+     "t": 12.56,
+     "d": 4.49,
+     "s": [
+      [
+       12.56,
+       4.49
+      ]
+     ]
+    },
+    {
+     "t": 17.8,
+     "d": 7.61,
+     "s": [
+      [
+       17.8,
+       4.08
+      ],
+      [
+       22.43,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 26.16,
+     "d": 2.05,
+     "s": [
+      [
+       26.16,
+       2.06
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A friend calls Norman: come to us.",
+     "He waves, and he goes out into the snow."
+    ],
+    [
+     "A bad office lets the three inns search on.",
+     "They look in their books, and nobody listens."
+    ],
+    [
+     "Opal says never mind on each line, and the inns close their books at once."
+    ],
+    [
+     "In the code, Norman has a future, and Opal is the coroutine behind it.",
+     "With future on the scope, his cancel goes down to each call."
+    ],
+    [
+     "The next guests are in the office already."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 33.65,
+   "sha": "2a1eeb69e7",
+   "take": "1294124:1797440813",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.37,
+     "s": [
+      [
+       0.5,
+       2.38
+      ],
+      [
+       3.43,
+       2.44
+      ]
+     ]
+    },
+    {
+     "t": 6.62,
+     "d": 7.28,
+     "s": [
+      [
+       6.62,
+       3.18
+      ],
+      [
+       10.35,
+       3.55
+      ]
+     ]
+    },
+    {
+     "t": 14.64,
+     "d": 6.39,
+     "s": [
+      [
+       14.64,
+       3.36
+      ],
+      [
+       18.55,
+       2.48
+      ]
+     ]
+    },
+    {
+     "t": 21.78,
+     "d": 7.41,
+     "s": [
+      [
+       21.78,
+       2.97
+      ],
+      [
+       25.5,
+       3.7
+      ]
+     ]
+    },
+    {
+     "t": 29.94,
+     "d": 2.4,
+     "s": [
+      [
+       29.94,
+       2.4
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "For one guest, Opal finds nothing.",
+     "That is sad, but the forty others still need her."
+    ],
+    [
+     "With a plain job, the office closes at that moment.",
+     "All the calls stop, and each later guest finds a dark room."
+    ],
+    [
+     "With a supervisor job, one sorry is one sorry.",
+     "In the code, the office is the scope of the service."
+    ],
+    [
+     "Norman's friend had no bed, so he came back.",
+     "Now he sleeps in a warm room, and Opal answers the next call."
+    ],
+    [
+     "In your code, which failure stops its neighbours?"
+    ]
+   ]
+  }
+ ]
+}

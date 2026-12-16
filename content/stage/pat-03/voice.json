@@ -1,0 +1,588 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.53,
+   "sha": "9330df7b2b",
+   "take": "1263404:1797451483",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.82,
+     "s": [
+      [
+       0.5,
+       2.64
+      ],
+      [
+       3.69,
+       2.64
+      ]
+     ]
+    },
+    {
+     "t": 7.07,
+     "d": 7.4,
+     "s": [
+      [
+       7.07,
+       4.28
+      ],
+      [
+       11.91,
+       2.57
+      ]
+     ]
+    },
+    {
+     "t": 15.22,
+     "d": 6.39,
+     "s": [
+      [
+       15.22,
+       2.69
+      ],
+      [
+       18.46,
+       3.15
+      ]
+     ]
+    },
+    {
+     "t": 22.36,
+     "d": 5.43,
+     "s": [
+      [
+       22.36,
+       3.14
+      ],
+      [
+       26.05,
+       1.74
+      ]
+     ]
+    },
+    {
+     "t": 28.54,
+     "d": 1.69,
+     "s": [
+      [
+       28.54,
+       1.69
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your company lends tables, chairs and glasses.",
+     "A box of glasses must be at a party today."
+    ],
+    [
+     "Bridget wants two ticks on the form: fragile, and fast.",
+     "The form has a row of empty boxes, and no words."
+    ],
+    [
+     "She puts the second tick one box too early.",
+     "Greg reads fragile, this way up, and he drives there last."
+    ],
+    [
+     "In the code, a tick is a true in a row of arguments.",
+     "In Kotlin, you write its name."
+    ],
+    [
+     "And what can a Java team do?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.71,
+   "sha": "8bc159df0c",
+   "take": "1217324:1797451494",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.86,
+     "s": [
+      [
+       0.5,
+       1.12
+      ],
+      [
+       2.37,
+       4.99
+      ]
+     ]
+    },
+    {
+     "t": 8.11,
+     "d": 4.89,
+     "s": [
+      [
+       8.11,
+       1.84
+      ],
+      [
+       10.5,
+       2.5
+      ]
+     ]
+    },
+    {
+     "t": 13.75,
+     "d": 5.34,
+     "s": [
+      [
+       13.75,
+       1.39
+      ],
+      [
+       16.09,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 19.84,
+     "d": 7.08,
+     "s": [
+      [
+       19.84,
+       3.21
+      ],
+      [
+       23.6,
+       3.32
+      ]
+     ]
+    },
+    {
+     "t": 27.68,
+     "d": 2.73,
+     "s": [
+      [
+       27.68,
+       2.73
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She takes a pad.",
+     "On the telephone, a customer tells her one wish after the other, and she writes them down."
+    ],
+    [
+     "At the end, she makes one form from the pad.",
+     "In the code, the pad is a builder."
+    ],
+    [
+     "Where does the check go?",
+     "Not on the pad, because some forms come by a different way."
+    ],
+    [
+     "So each form gets its stamp when it is made.",
+     "In the code, the stamp is the compact constructor of a record."
+    ],
+    [
+     "Then Greg comes with a list that has a list in it."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 34.06,
+   "sha": "16c01eb5b2",
+   "take": "1324844:1797451506",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.41,
+     "s": [
+      [
+       0.5,
+       2.5
+      ],
+      [
+       3.55,
+       3.37
+      ]
+     ]
+    },
+    {
+     "t": 7.66,
+     "d": 7.17,
+     "s": [
+      [
+       7.66,
+       2.59
+      ],
+      [
+       11.0,
+       3.83
+      ]
+     ]
+    },
+    {
+     "t": 15.58,
+     "d": 6.17,
+     "s": [
+      [
+       15.58,
+       3.37
+      ],
+      [
+       19.51,
+       2.25
+      ]
+     ]
+    },
+    {
+     "t": 22.5,
+     "d": 5.3,
+     "s": [
+      [
+       22.5,
+       2.98
+      ],
+      [
+       26.03,
+       1.78
+      ]
+     ]
+    },
+    {
+     "t": 28.56,
+     "d": 4.2,
+     "s": [
+      [
+       28.56,
+       1.45
+      ],
+      [
+       30.56,
+       2.21
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "His round has one driver and many stops.",
+     "Each stop has its own small form, inside the large one."
+    ],
+    [
+     "Bridget writes a note in the block of a stop.",
+     "But the pen goes to the large form, and the driver changes."
+    ],
+    [
+     "In the code, the round is a small language of lambdas.",
+     "In the inner block, both builders listen."
+    ],
+    [
+     "With D S L marker, only the nearest one listens.",
+     "The same line stops the build."
+    ],
+    [
+     "The round is correct now.",
+     "And the next customer wants the same party."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.86,
+   "sha": "390e8106c1",
+   "take": "1332524:1797451518",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.53,
+     "s": [
+      [
+       0.5,
+       4.53
+      ]
+     ]
+    },
+    {
+     "t": 5.78,
+     "d": 8.16,
+     "s": [
+      [
+       5.78,
+       3.67
+      ],
+      [
+       10.0,
+       3.94
+      ]
+     ]
+    },
+    {
+     "t": 14.69,
+     "d": 4.08,
+     "s": [
+      [
+       14.69,
+       2.31
+      ],
+      [
+       17.55,
+       1.21
+      ]
+     ]
+    },
+    {
+     "t": 19.52,
+     "d": 7.52,
+     "s": [
+      [
+       19.52,
+       2.92
+      ],
+      [
+       23.18,
+       3.86
+      ]
+     ]
+    },
+    {
+     "t": 27.79,
+     "d": 3.77,
+     "s": [
+      [
+       27.79,
+       1.38
+      ],
+      [
+       29.72,
+       1.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So she puts the form into the copy machine, and she writes a new name on the copy."
+    ],
+    [
+     "On the form is the line: the list is on the board.",
+     "The second customer also wants glasses, so she writes them there."
+    ],
+    [
+     "Now the first party gets glasses too.",
+     "Nobody asked for them."
+    ],
+    [
+     "In the code, a copy has its own fields.",
+     "But a field has only the address of the list, so the two share it."
+    ],
+    [
+     "That is a shallow copy.",
+     "How can she copy a form safely?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.64,
+   "sha": "3efd0a00ed",
+   "take": "1148204:1797451529",
+   "match": 0.994,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.95,
+     "s": [
+      [
+       0.5,
+       2.99
+      ],
+      [
+       4.04,
+       1.41
+      ]
+     ]
+    },
+    {
+     "t": 6.2,
+     "d": 3.11,
+     "s": [
+      [
+       6.2,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 10.05,
+     "d": 4.87,
+     "s": [
+      [
+       10.05,
+       2.59
+      ],
+      [
+       13.19,
+       1.74
+      ]
+     ]
+    },
+    {
+     "t": 15.68,
+     "d": 6.91,
+     "s": [
+      [
+       15.68,
+       4.05
+      ],
+      [
+       20.28,
+       2.3
+      ]
+     ]
+    },
+    {
+     "t": 23.33,
+     "d": 5.0,
+     "s": [
+      [
+       23.33,
+       1.04
+      ],
+      [
+       25.13,
+       3.21
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She makes one model form, with a printed list on it.",
+     "Nobody can write on that one."
+    ],
+    [
+     "Each copy can share the print, and that costs nothing."
+    ],
+    [
+     "A customer with an extra wish gets a new print.",
+     "The model stays as it was."
+    ],
+    [
+     "In the code, the print is an unmodifiable copy of the list.",
+     "The old list of the caller is not in it."
+    ],
+    [
+     "It is a good week.",
+     "But one copy comes out of the machine, and it has no stamp."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.99,
+   "sha": "7f3edc77e1",
+   "take": "1225004:1797451540",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.77,
+     "s": [
+      [
+       0.5,
+       2.28
+      ],
+      [
+       3.33,
+       2.93
+      ]
+     ]
+    },
+    {
+     "t": 7.02,
+     "d": 6.37,
+     "s": [
+      [
+       7.02,
+       3.17
+      ],
+      [
+       10.74,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 14.14,
+     "d": 6.23,
+     "s": [
+      [
+       14.14,
+       1.98
+      ],
+      [
+       16.68,
+       3.7
+      ]
+     ]
+    },
+    {
+     "t": 21.12,
+     "d": 6.29,
+     "s": [
+      [
+       21.12,
+       1.52
+      ],
+      [
+       23.19,
+       4.22
+      ]
+     ]
+    },
+    {
+     "t": 28.16,
+     "d": 2.53,
+     "s": [
+      [
+       28.16,
+       2.53
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Bridget checked each form at her desk.",
+     "The machine is behind the desk, and it asks nobody."
+    ],
+    [
+     "In the code, the desk is a factory with a check.",
+     "The method copy of a data class goes around it."
+    ],
+    [
+     "So the check goes into the paper.",
+     "In the code, that is the block init, and each copy runs it."
+    ],
+    [
+     "The next glasses go out.",
+     "Each box has its word, the list is in print, and they come in time."
+    ],
+    [
+     "In your code, which copy goes around the check?"
+    ]
+   ]
+  }
+ ]
+}

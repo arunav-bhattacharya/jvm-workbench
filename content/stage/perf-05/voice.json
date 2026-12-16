@@ -1,0 +1,674 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.15,
+   "sha": "5abccddfef",
+   "take": "1259564:1797452814",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.19,
+     "s": [
+      [
+       0.5,
+       2.39
+      ],
+      [
+       3.44,
+       3.25
+      ]
+     ]
+    },
+    {
+     "t": 7.44,
+     "d": 5.79,
+     "s": [
+      [
+       7.44,
+       1.88
+      ],
+      [
+       9.87,
+       3.36
+      ]
+     ]
+    },
+    {
+     "t": 13.98,
+     "d": 5.58,
+     "s": [
+      [
+       13.98,
+       2.17
+      ],
+      [
+       16.7,
+       2.86
+      ]
+     ]
+    },
+    {
+     "t": 20.31,
+     "d": 6.39,
+     "s": [
+      [
+       20.31,
+       2.34
+      ],
+      [
+       23.2,
+       3.5
+      ]
+     ]
+    },
+    {
+     "t": 27.45,
+     "d": 4.4,
+     "s": [
+      [
+       27.45,
+       1.76
+      ],
+      [
+       29.76,
+       2.09
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Byron gets a cold soup on your river boat.",
+     "He waited forty minutes, and at the next pier he leaves."
+    ],
+    [
+     "Doreen made it in six.",
+     "You take the time again, and it is six."
+    ],
+    [
+     "So you put one book under one clock.",
+     "Each person writes a line: who, when, and how long."
+    ],
+    [
+     "In the code, this is Flight Recorder.",
+     "The JVM writes its own lines too, for each pause and each wait."
+    ],
+    [
+     "The boat does not stop for you.",
+     "How do you read a book that all people use?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 28.99,
+   "sha": "b576cac92a",
+   "take": "1067564:1797452823",
+   "match": 0.987,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.01,
+     "s": [
+      [
+       0.5,
+       1.51
+      ],
+      [
+       2.56,
+       1.95
+      ]
+     ]
+    },
+    {
+     "t": 5.26,
+     "d": 5.65,
+     "s": [
+      [
+       5.26,
+       2.48
+      ],
+      [
+       8.29,
+       2.62
+      ]
+     ]
+    },
+    {
+     "t": 11.66,
+     "d": 4.63,
+     "s": [
+      [
+       11.66,
+       1.35
+      ],
+      [
+       13.56,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 17.04,
+     "d": 6.58,
+     "s": [
+      [
+       17.04,
+       2.14
+      ],
+      [
+       19.73,
+       3.89
+      ]
+     ]
+    },
+    {
+     "t": 24.37,
+     "d": 3.32,
+     "s": [
+      [
+       24.37,
+       3.32
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You take a photo of the pages.",
+     "Nobody puts a spoon down for that."
+    ],
+    [
+     "In the code, that is a dump.",
+     "The service lives on, and you have a file."
+    ],
+    [
+     "The book has a limit.",
+     "When it is full, the oldest page goes away."
+    ],
+    [
+     "So do not start it after the trouble.",
+     "Leave it on all the time, because you never know which soup gets cold."
+    ],
+    [
+     "Now you have a photo with a thousand lines, and one pier less."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 28.22,
+   "sha": "7639c06b9f",
+   "take": "1006124:1797452832",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.95,
+     "s": [
+      [
+       0.5,
+       1.92
+      ],
+      [
+       2.97,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 6.2,
+     "d": 7.03,
+     "s": [
+      [
+       6.2,
+       3.19
+      ],
+      [
+       10.34,
+       2.89
+      ]
+     ]
+    },
+    {
+     "t": 13.98,
+     "d": 4.32,
+     "s": [
+      [
+       13.98,
+       1.72
+      ],
+      [
+       16.65,
+       1.65
+      ]
+     ]
+    },
+    {
+     "t": 19.05,
+     "d": 3.41,
+     "s": [
+      [
+       19.05,
+       3.41
+      ]
+     ]
+    },
+    {
+     "t": 23.21,
+     "d": 3.71,
+     "s": [
+      [
+       23.21,
+       1.39
+      ],
+      [
+       25.15,
+       1.77
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You do not read a thousand lines.",
+     "You ask: did the cleaning stop all people?"
+    ],
+    [
+     "It did not, so you ask: was the stove too slow?",
+     "That is not it, and Doreen smiles."
+    ],
+    [
+     "You ask: what did they wait for?",
+     "The answer has one name in it."
+    ],
+    [
+     "In the code, each question is a view, and the lift is a lock."
+    ],
+    [
+     "But the lift is new.",
+     "It goes up at once, when it goes."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.8,
+   "sha": "701ec21923",
+   "take": "1240364:1797461718",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.44,
+     "s": [
+      [
+       0.5,
+       2.13
+      ],
+      [
+       3.18,
+       1.76
+      ]
+     ]
+    },
+    {
+     "t": 5.69,
+     "d": 4.22,
+     "s": [
+      [
+       5.69,
+       4.22
+      ]
+     ]
+    },
+    {
+     "t": 10.66,
+     "d": 4.64,
+     "s": [
+      [
+       10.66,
+       4.64
+      ]
+     ]
+    },
+    {
+     "t": 16.05,
+     "d": 5.44,
+     "s": [
+      [
+       16.05,
+       2.54
+      ],
+      [
+       19.14,
+       2.35
+      ]
+     ]
+    },
+    {
+     "t": 22.24,
+     "d": 7.26,
+     "s": [
+      [
+       22.24,
+       3.05
+      ],
+      [
+       26.04,
+       3.46
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You look for two lines at the same time.",
+     "This is what your watch cannot do."
+    ],
+    [
+     "The first line: a waiter with Byron's soup waits in front of the lift."
+    ],
+    [
+     "The second line, at the same minute: his colleague sits in the lift, and sleeps."
+    ],
+    [
+     "In the code, a thread sleeps and keeps the lock.",
+     "A faster processor changes nothing here."
+    ],
+    [
+     "So the rule is: rest first, and then take the lift.",
+     "But yesterday's fish was late too, and the book has no line for that."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.28,
+   "sha": "8ff401db05",
+   "take": "1132844:1797452852",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.01,
+     "s": [
+      [
+       0.5,
+       1.71
+      ],
+      [
+       2.76,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 6.26,
+     "d": 3.64,
+     "s": [
+      [
+       6.26,
+       3.64
+      ]
+     ]
+    },
+    {
+     "t": 10.64,
+     "d": 5.38,
+     "s": [
+      [
+       10.64,
+       2.37
+      ],
+      [
+       13.57,
+       2.46
+      ]
+     ]
+    },
+    {
+     "t": 16.77,
+     "d": 5.83,
+     "s": [
+      [
+       16.77,
+       2.16
+      ],
+      [
+       19.49,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 23.35,
+     "d": 4.63,
+     "s": [
+      [
+       23.35,
+       1.91
+      ],
+      [
+       25.81,
+       2.17
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The fish comes from a market boat.",
+     "The book knows your kitchen only, and not the river."
+    ],
+    [
+     "So you write the line yourself: at the call the start, at the fish the end."
+    ],
+    [
+     "In the code, this is an event of your own.",
+     "Fill in the details only when somebody reads."
+    ],
+    [
+     "It tells you how long, and not why.",
+     "For the reason, the market boat needs a book of its own."
+    ],
+    [
+     "The boat is near the pier.",
+     "Can you hear it at once when a soup is late?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 26.82,
+   "sha": "2240d6c0a4",
+   "take": "1033004:1797461730",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.45,
+     "s": [
+      [
+       0.5,
+       1.58
+      ],
+      [
+       2.63,
+       2.32
+      ]
+     ]
+    },
+    {
+     "t": 5.7,
+     "d": 5.76,
+     "s": [
+      [
+       5.7,
+       2.27
+      ],
+      [
+       8.52,
+       2.93
+      ]
+     ]
+    },
+    {
+     "t": 12.2,
+     "d": 2.83,
+     "s": [
+      [
+       12.2,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 15.78,
+     "d": 5.53,
+     "s": [
+      [
+       15.78,
+       2.93
+      ],
+      [
+       19.26,
+       2.05
+      ]
+     ]
+    },
+    {
+     "t": 22.07,
+     "d": 3.45,
+     "s": [
+      [
+       22.07,
+       3.45
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You hang a bell next to the book.",
+     "It rings for each line that is too long."
+    ],
+    [
+     "In the code, that is a recording stream.",
+     "You name the events, and you give a method for each."
+    ],
+    [
+     "The lines come in groups, about one group in each second."
+    ],
+    [
+     "So it is good for you, and for a light on the wall.",
+     "It is too late to save the plate in your hand."
+    ],
+    [
+     "Doreen asks for one more number: how many soups did she make?"
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 29.45,
+   "sha": "b91ac87cdb",
+   "take": "1117484:1797452921",
+   "match": 0.963,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.7,
+     "s": [
+      [
+       0.5,
+       2.2
+      ],
+      [
+       3.25,
+       1.95
+      ]
+     ]
+    },
+    {
+     "t": 5.95,
+     "d": 7.2,
+     "s": [
+      [
+       5.95,
+       4.53
+      ],
+      [
+       11.03,
+       2.12
+      ]
+     ]
+    },
+    {
+     "t": 13.9,
+     "d": 5.6,
+     "s": [
+      [
+       13.9,
+       1.89
+      ],
+      [
+       16.34,
+       3.16
+      ]
+     ]
+    },
+    {
+     "t": 20.25,
+     "d": 4.31,
+     "s": [
+      [
+       20.25,
+       2.66
+      ],
+      [
+       23.45,
+       1.1
+      ]
+     ]
+    },
+    {
+     "t": 25.31,
+     "d": 2.85,
+     "s": [
+      [
+       25.31,
+       2.85
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A photo says: at this minute, she stirs.",
+     "It does not say how many times."
+    ],
+    [
+     "In the code, J D K twenty-five can count and time each call of one method.",
+     "You name it at the start, and change no code."
+    ],
+    [
+     "The waiter rests first now.",
+     "The lift comes up, and the next soup still has its steam."
+    ],
+    [
+     "The pier comes, and Byron orders a second one.",
+     "He stays on the boat."
+    ],
+    [
+     "Which two logs of your service have two different clocks?"
+    ]
+   ]
+  }
+ ]
+}

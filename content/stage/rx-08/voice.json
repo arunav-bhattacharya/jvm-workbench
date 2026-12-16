@@ -1,0 +1,578 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.58,
+   "sha": "7f394612ee",
+   "take": "1144364:1797453903",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.97,
+     "s": [
+      [
+       0.5,
+       3.16
+      ],
+      [
+       4.21,
+       2.26
+      ]
+     ]
+    },
+    {
+     "t": 7.22,
+     "d": 7.01,
+     "s": [
+      [
+       7.22,
+       0.9
+      ],
+      [
+       8.87,
+       5.36
+      ]
+     ]
+    },
+    {
+     "t": 14.98,
+     "d": 6.07,
+     "s": [
+      [
+       14.98,
+       1.99
+      ],
+      [
+       17.72,
+       3.34
+      ]
+     ]
+    },
+    {
+     "t": 21.81,
+     "d": 5.85,
+     "s": [
+      [
+       21.81,
+       2.81
+      ],
+      [
+       25.17,
+       2.49
+      ]
+     ]
+    },
+    {
+     "t": 28.41,
+     "d": 1.87,
+     "s": [
+      [
+       28.41,
+       1.87
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Holly's dog is lost in the snow, and the night comes.",
+     "She runs to your radio station, to Dennis."
+    ],
+    [
+     "He records it.",
+     "Each person who presses play gets it from the first word, and the machine starts again for each one."
+    ],
+    [
+     "In the code, that is a cold flux.",
+     "But the dog runs on, and an old message does not help."
+    ],
+    [
+     "So Dennis goes live: one show for everybody.",
+     "With share, the flux is hot, and it has one connection."
+    ],
+    [
+     "But Floyd, a farmer, switches on late."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.01,
+   "sha": "de458b9625",
+   "take": "1232684:1797453914",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.97,
+     "s": [
+      [
+       0.5,
+       2.05
+      ],
+      [
+       3.1,
+       4.36
+      ]
+     ]
+    },
+    {
+     "t": 8.22,
+     "d": 5.48,
+     "s": [
+      [
+       8.22,
+       3.03
+      ],
+      [
+       11.8,
+       1.9
+      ]
+     ]
+    },
+    {
+     "t": 14.45,
+     "d": 6.37,
+     "s": [
+      [
+       14.45,
+       2.3
+      ],
+      [
+       17.3,
+       3.52
+      ]
+     ]
+    },
+    {
+     "t": 21.57,
+     "d": 4.38,
+     "s": [
+      [
+       21.57,
+       4.38
+      ]
+     ]
+    },
+    {
+     "t": 26.7,
+     "d": 4.02,
+     "s": [
+      [
+       26.7,
+       1.48
+      ],
+      [
+       28.93,
+       1.78
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Dennis speaks into the microphone.",
+     "In the code, the microphone is a sink: your own code sends the values."
+    ],
+    [
+     "When nobody is there, some sinks throw the words away.",
+     "The result of the call tells you."
+    ],
+    [
+     "So Dennis selects a sink with replay.",
+     "It keeps the last message, and it repeats it for each new listener."
+    ],
+    [
+     "Floyd switches on, and he hears it at once: a brown dog with a red collar."
+    ],
+    [
+     "Then the telephones ring.",
+     "Many people think that they saw the dog."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.67,
+   "sha": "1cdd3acf64",
+   "take": "1290284:1797453926",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.5,
+     "s": [
+      [
+       0.5,
+       1.97
+      ],
+      [
+       3.02,
+       3.98
+      ]
+     ]
+    },
+    {
+     "t": 7.75,
+     "d": 4.55,
+     "s": [
+      [
+       7.75,
+       4.55
+      ]
+     ]
+    },
+    {
+     "t": 13.05,
+     "d": 4.51,
+     "s": [
+      [
+       13.05,
+       4.51
+      ]
+     ]
+    },
+    {
+     "t": 18.31,
+     "d": 6.19,
+     "s": [
+      [
+       18.31,
+       2.37
+      ],
+      [
+       21.22,
+       3.27
+      ]
+     ]
+    },
+    {
+     "t": 25.25,
+     "d": 5.12,
+     "s": [
+      [
+       25.25,
+       2.13
+      ],
+      [
+       28.12,
+       2.24
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Dennis opens all the lines.",
+     "Eight people speak at the same time, and the radios make only noise."
+    ],
+    [
+     "In the code, two threads call the sink at the same moment, and it refuses one of them."
+    ],
+    [
+     "If nobody reads the result, the one good report is lost, with no error."
+    ],
+    [
+     "So Dennis takes one caller after the other.",
+     "In the code, use a lock, or try again until the sink is free."
+    ],
+    [
+     "One caller saw the dog near the river.",
+     "Now a new message must go out in the morning."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.3,
+   "sha": "1511123f5b",
+   "take": "1290284:1797453937",
+   "match": 0.964,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.54,
+     "s": [
+      [
+       0.5,
+       2.74
+      ],
+      [
+       3.79,
+       3.25
+      ]
+     ]
+    },
+    {
+     "t": 7.79,
+     "d": 5.0,
+     "s": [
+      [
+       7.79,
+       1.7
+      ],
+      [
+       10.03,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 13.54,
+     "d": 6.17,
+     "s": [
+      [
+       13.54,
+       3.46
+      ],
+      [
+       17.55,
+       2.16
+      ]
+     ]
+    },
+    {
+     "t": 20.46,
+     "d": 6.55,
+     "s": [
+      [
+       20.46,
+       1.52
+      ],
+      [
+       22.52,
+       4.49
+      ]
+     ]
+    },
+    {
+     "t": 27.76,
+     "d": 4.24,
+     "s": [
+      [
+       27.76,
+       2.35
+      ],
+      [
+       30.86,
+       1.14
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It must play when nobody is in the studio.",
+     "Dennis wants to test it now, and he cannot wait until morning."
+    ],
+    [
+     "So he turns the clock by hand.",
+     "The morning comes at once, and the message plays."
+    ],
+    [
+     "In the code, this is step verifier with virtual time.",
+     "It checks each signal, in sequence."
+    ],
+    [
+     "But somebody must press start.",
+     "With no verify at the end, the test checks nothing, and it is green."
+    ],
+    [
+     "The test is good, and the message is ready.",
+     "Then the sound breaks."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.17,
+   "sha": "e66f944263",
+   "take": "1228844:1797453949",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.26,
+     "s": [
+      [
+       0.5,
+       1.58
+      ],
+      [
+       2.83,
+       2.93
+      ]
+     ]
+    },
+    {
+     "t": 6.51,
+     "d": 8.69,
+     "s": [
+      [
+       6.51,
+       4.62
+      ],
+      [
+       11.67,
+       3.52
+      ]
+     ]
+    },
+    {
+     "t": 15.94,
+     "d": 6.42,
+     "s": [
+      [
+       15.94,
+       2.49
+      ],
+      [
+       18.99,
+       3.38
+      ]
+     ]
+    },
+    {
+     "t": 23.11,
+     "d": 5.56,
+     "s": [
+      [
+       23.11,
+       2.83
+      ],
+      [
+       26.5,
+       2.17
+      ]
+     ]
+    },
+    {
+     "t": 29.42,
+     "d": 1.45,
+     "s": [
+      [
+       29.42,
+       1.45
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Dennis opens the wall.",
+     "He sees many cables, and no cable has a name."
+    ],
+    [
+     "In the code, the stack trace shows lines of Reactor, and no line of your method.",
+     "Your method only built the chain, and it returned before the error came."
+    ],
+    [
+     "So he puts a name tag on each cable.",
+     "That is checkpoint: the error now brings the name of its place."
+    ],
+    [
+     "And log prints each signal that passes one place.",
+     "He changes one cable, and the voice is back."
+    ],
+    [
+     "Then one telephone rings."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 35.46,
+   "sha": "ebe3fbd06d",
+   "take": "1413164:1797453962",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.15,
+     "s": [
+      [
+       0.5,
+       2.68
+      ],
+      [
+       3.73,
+       3.93
+      ]
+     ]
+    },
+    {
+     "t": 8.4,
+     "d": 7.59,
+     "s": [
+      [
+       8.4,
+       4.89
+      ],
+      [
+       13.84,
+       2.16
+      ]
+     ]
+    },
+    {
+     "t": 16.75,
+     "d": 5.18,
+     "s": [
+      [
+       16.75,
+       5.18
+      ]
+     ]
+    },
+    {
+     "t": 22.68,
+     "d": 4.31,
+     "s": [
+      [
+       22.68,
+       4.31
+      ]
+     ]
+    },
+    {
+     "t": 27.73,
+     "d": 6.43,
+     "s": [
+      [
+       27.73,
+       1.88
+      ],
+      [
+       30.16,
+       4.0
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is Floyd: the dog sleeps in his barn.",
+     "For one question and one answer, nobody needs a radio show."
+    ],
+    [
+     "In the code, use plain code on a virtual thread for one request and one reply.",
+     "Reactor does not make it faster."
+    ],
+    [
+     "Use Reactor for a show: many listeners, different speeds, a cancel, a time limit."
+    ],
+    [
+     "So ask first: is it a telephone call, or is it a radio show?"
+    ],
+    [
+     "Holly holds her dog, and the snow falls.",
+     "In your code, which subscriber comes late, and what does it get?"
+    ]
+   ]
+  }
+ ]
+}

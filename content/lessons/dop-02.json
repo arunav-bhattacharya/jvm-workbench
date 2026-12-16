@@ -769,7 +769,7 @@
       ]
      },
      {
-      "say": "In the code, the shelf is a sealed type. But your friend from the next town has games too.",
+      "say": "In the code, the shelf is a type that is sealed. But your friend from the next town has games too.",
       "mark": [
        "wall"
       ]

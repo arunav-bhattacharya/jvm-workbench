@@ -1,0 +1,492 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.58,
+   "sha": "c3998c7605",
+   "take": "1290284:1797459789",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.99,
+     "s": [
+      [
+       0.5,
+       2.61
+      ],
+      [
+       3.86,
+       2.63
+      ]
+     ]
+    },
+    {
+     "t": 7.24,
+     "d": 6.9,
+     "s": [
+      [
+       7.24,
+       1.89
+      ],
+      [
+       9.67,
+       4.47
+      ]
+     ]
+    },
+    {
+     "t": 14.89,
+     "d": 5.73,
+     "s": [
+      [
+       14.89,
+       3.19
+      ],
+      [
+       19.03,
+       1.59
+      ]
+     ]
+    },
+    {
+     "t": 21.37,
+     "d": 2.51,
+     "s": [
+      [
+       21.37,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 24.63,
+     "d": 7.66,
+     "s": [
+      [
+       24.63,
+       3.82
+      ],
+      [
+       29.0,
+       3.28
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Lloyd loves apples, but a lemon makes him ill.",
+     "So he takes only from the crate of apples."
+    ],
+    [
+     "All your crates are the same wood.",
+     "Only the labels are different, and one says: an apple, or nothing."
+    ],
+    [
+     "Can you give a full crate to somebody who expects an apple or nothing?",
+     "Yes, nothing can go wrong."
+    ],
+    [
+     "The other way, the crate is perhaps empty."
+    ],
+    [
+     "In the code, the wood is the class, and the label is the type.",
+     "Before you lend a crate, ask: can an allowed use go wrong?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 29.44,
+   "sha": "3e38966be8",
+   "take": "1121324:1797459802",
+   "match": 0.942,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.99,
+     "s": [
+      [
+       0.5,
+       2.62
+      ],
+      [
+       3.67,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 7.24,
+     "d": 3.14,
+     "s": [
+      [
+       7.24,
+       1.69
+      ],
+      [
+       9.47,
+       0.91
+      ]
+     ]
+    },
+    {
+     "t": 11.13,
+     "d": 4.78,
+     "s": [
+      [
+       11.13,
+       2.76
+      ],
+      [
+       14.44,
+       1.47
+      ]
+     ]
+    },
+    {
+     "t": 16.66,
+     "d": 7.92,
+     "s": [
+      [
+       16.66,
+       3.98
+      ],
+      [
+       21.2,
+       3.38
+      ]
+     ]
+    },
+    {
+     "t": 25.33,
+     "d": 2.81,
+     "s": [
+      [
+       25.33,
+       2.81
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Minnie needs a crate of fruit for one hour.",
+     "You want to lend her yours: each apple is a fruit."
+    ],
+    [
+     "She looks into it and sees fruit.",
+     "All is well."
+    ],
+    [
+     "Then she finds a lemon on the floor, and puts it in.",
+     "And a lemon is a fruit."
+    ],
+    [
+     "In the code, a mutable list of apples is not a mutable list of fruit.",
+     "This rule is invariance, and the guard stops it at the door."
+    ],
+    [
+     "Minnie looks at the guard, and then at a pot of glue."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.24,
+   "sha": "8913498ba3",
+   "take": "1152044:1797447726",
+   "match": 0.987,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.27,
+     "s": [
+      [
+       0.5,
+       2.01
+      ],
+      [
+       3.06,
+       2.71
+      ]
+     ]
+    },
+    {
+     "t": 6.52,
+     "d": 4.04,
+     "s": [
+      [
+       6.52,
+       1.13
+      ],
+      [
+       8.4,
+       2.17
+      ]
+     ]
+    },
+    {
+     "t": 11.32,
+     "d": 6.15,
+     "s": [
+      [
+       11.32,
+       1.74
+      ],
+      [
+       13.61,
+       3.86
+      ]
+     ]
+    },
+    {
+     "t": 18.22,
+     "d": 7.3,
+     "s": [
+      [
+       18.22,
+       2.55
+      ],
+      [
+       21.32,
+       4.19
+      ]
+     ]
+    },
+    {
+     "t": 26.26,
+     "d": 1.68,
+     "s": [
+      [
+       26.26,
+       1.68
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She glues fruit over your label.",
+     "The guard frowns, but he lets it through with a warning."
+    ],
+    [
+     "The lemon goes in.",
+     "No bell, no noise, nothing."
+    ],
+    [
+     "In the evening, the light is off.",
+     "Lloyd puts his hand into his crate, as each day, and he bites."
+    ],
+    [
+     "In the code, it is one list with two names.",
+     "The add is silent, and the read fails, in a line with no mistake."
+    ],
+    [
+     "Can a crate not notice it itself?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.27,
+   "sha": "a0d15049ba",
+   "take": "1113644:1797447736",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.43,
+     "s": [
+      [
+       0.5,
+       1.7
+      ],
+      [
+       2.95,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 6.68,
+     "d": 5.72,
+     "s": [
+      [
+       6.68,
+       2.26
+      ],
+      [
+       9.49,
+       2.91
+      ]
+     ]
+    },
+    {
+     "t": 13.15,
+     "d": 4.08,
+     "s": [
+      [
+       13.15,
+       2.01
+      ],
+      [
+       15.91,
+       1.32
+      ]
+     ]
+    },
+    {
+     "t": 17.98,
+     "d": 7.09,
+     "s": [
+      [
+       17.98,
+       2.61
+      ],
+      [
+       21.14,
+       3.93
+      ]
+     ]
+    },
+    {
+     "t": 25.82,
+     "d": 2.15,
+     "s": [
+      [
+       25.82,
+       2.15
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Some old boxes can.",
+     "They are steel, and each one knows what it was made for."
+    ],
+    [
+     "The guard lets you lend it as a box of fruit.",
+     "Minnie drops the lemon, and the box rings and throws it back."
+    ],
+    [
+     "That is better, because Lloyd is safe.",
+     "But it rings in front of the customers."
+    ],
+    [
+     "In the code, this is a Java array.",
+     "It keeps its element type, so the JVM can check late, and a list cannot."
+    ],
+    [
+     "So is there a crate that you can always lend?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.55,
+   "sha": "443338d0e8",
+   "take": "1301804:1797459816",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.65,
+     "s": [
+      [
+       0.5,
+       1.16
+      ],
+      [
+       2.21,
+       3.94
+      ]
+     ]
+    },
+    {
+     "t": 6.9,
+     "d": 5.32,
+     "s": [
+      [
+       6.9,
+       2.01
+      ],
+      [
+       9.45,
+       2.76
+      ]
+     ]
+    },
+    {
+     "t": 12.97,
+     "d": 4.44,
+     "s": [
+      [
+       12.97,
+       2.06
+      ],
+      [
+       15.58,
+       1.83
+      ]
+     ]
+    },
+    {
+     "t": 18.16,
+     "d": 7.9,
+     "s": [
+      [
+       18.16,
+       5.62
+      ],
+      [
+       24.33,
+       1.73
+      ]
+     ]
+    },
+    {
+     "t": 26.8,
+     "d": 5.44,
+     "s": [
+      [
+       26.8,
+       2.3
+      ],
+      [
+       29.65,
+       2.6
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Look at the lemon again.",
+     "The look into the crate did no harm, only the hand that put something in."
+    ],
+    [
+     "So you put glass around the apples.",
+     "Everybody can look, and nobody can add."
+    ],
+    [
+     "Now write fruit on the case.",
+     "It is true for as long as you like."
+    ],
+    [
+     "In the code, a Kotlin list has no add, so a list of apples is also a list of fruit.",
+     "Java uses a wildcard."
+    ],
+    [
+     "Lloyd eats his apple with closed eyes.",
+     "Which function of yours takes a crate, and only looks?"
+    ]
+   ]
+  }
+ ]
+}

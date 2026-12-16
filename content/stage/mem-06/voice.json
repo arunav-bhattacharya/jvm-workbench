@@ -1,0 +1,585 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 34.0,
+   "sha": "917dc4caf6",
+   "take": "1382444:1797451153",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.63,
+     "s": [
+      [
+       0.5,
+       2.9
+      ],
+      [
+       3.95,
+       3.18
+      ]
+     ]
+    },
+    {
+     "t": 7.88,
+     "d": 8.02,
+     "s": [
+      [
+       7.88,
+       3.68
+      ],
+      [
+       12.11,
+       3.79
+      ]
+     ]
+    },
+    {
+     "t": 16.65,
+     "d": 8.81,
+     "s": [
+      [
+       16.65,
+       1.63
+      ],
+      [
+       18.83,
+       6.63
+      ]
+     ]
+    },
+    {
+     "t": 26.21,
+     "d": 6.49,
+     "s": [
+      [
+       26.21,
+       4.46
+      ],
+      [
+       31.42,
+       1.28
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the last evening of your circus in this town.",
+     "Tonight's show pays the hay of the horses for the winter."
+    ],
+    [
+     "But this afternoon, the show stopped again and again.",
+     "Pamela, who runs the circus, sees that the guests are angry."
+    ],
+    [
+     "She opens the book of the cleaners.",
+     "For each round, it has one line: when, why, how full, and how long the stop was."
+    ],
+    [
+     "In the code, the tent is the heap, and the book is the GC log.",
+     "But which line is a stop?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 33.33,
+   "sha": "390914677e",
+   "take": "1328684:1797460606",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.33,
+     "s": [
+      [
+       0.5,
+       1.66
+      ],
+      [
+       2.71,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 6.58,
+     "d": 6.67,
+     "s": [
+      [
+       6.58,
+       1.72
+      ],
+      [
+       8.84,
+       4.4
+      ]
+     ]
+    },
+    {
+     "t": 13.99,
+     "d": 5.93,
+     "s": [
+      [
+       13.99,
+       1.59
+      ],
+      [
+       16.34,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 20.68,
+     "d": 6.34,
+     "s": [
+      [
+       20.68,
+       3.29
+      ],
+      [
+       24.52,
+       2.5
+      ]
+     ]
+    },
+    {
+     "t": 27.77,
+     "d": 4.26,
+     "s": [
+      [
+       27.77,
+       2.81
+      ],
+      [
+       31.13,
+       0.9
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Oliver, the clown, helps her.",
+     "He adds each time in the book, and he is shocked."
+    ],
+    [
+     "But Pamela knows her cleaners.",
+     "Some of them work behind the curtain while the horses run, and no guest sees them."
+    ],
+    [
+     "Only one word counts.",
+     "If the line says pause, the light goes out, and the guests wait."
+    ],
+    [
+     "In the code, a concurrent line is work beside your program.",
+     "Add the pauses, and look for the longest one."
+    ],
+    [
+     "It is still too much, and the tent is very full.",
+     "What is in there?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.82,
+   "sha": "5254077e53",
+   "take": "1098284:1797451174",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.58,
+     "s": [
+      [
+       0.5,
+       2.23
+      ],
+      [
+       3.28,
+       2.8
+      ]
+     ]
+    },
+    {
+     "t": 6.83,
+     "d": 5.26,
+     "s": [
+      [
+       6.83,
+       1.31
+      ],
+      [
+       8.69,
+       3.4
+      ]
+     ]
+    },
+    {
+     "t": 12.84,
+     "d": 5.83,
+     "s": [
+      [
+       12.84,
+       3.29
+      ],
+      [
+       16.69,
+       1.99
+      ]
+     ]
+    },
+    {
+     "t": 19.43,
+     "d": 4.95,
+     "s": [
+      [
+       19.43,
+       1.97
+      ],
+      [
+       21.95,
+       2.43
+      ]
+     ]
+    },
+    {
+     "t": 25.13,
+     "d": 3.4,
+     "s": [
+      [
+       25.13,
+       3.4
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "We need a larger tent, says Oliver!",
+     "They put it up, and for some hours it looks good."
+    ],
+    [
+     "Then it is full again.",
+     "After each round of the cleaners, more boxes stay than before."
+    ],
+    [
+     "In the code, that is a leak: a cache with no limit.",
+     "More heap only gives you more hours."
+    ],
+    [
+     "So they keep a fixed number of boxes.",
+     "The tent still fills, but then it falls back."
+    ],
+    [
+     "Pamela found that only because the book goes back for days."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.26,
+   "sha": "c8a9de776a",
+   "take": "1255724:1797451185",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.25,
+     "s": [
+      [
+       0.5,
+       1.47
+      ],
+      [
+       2.72,
+       3.03
+      ]
+     ]
+    },
+    {
+     "t": 6.5,
+     "d": 4.94,
+     "s": [
+      [
+       6.5,
+       1.8
+      ],
+      [
+       8.85,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 12.19,
+     "d": 6.47,
+     "s": [
+      [
+       12.19,
+       2.85
+      ],
+      [
+       15.6,
+       3.06
+      ]
+     ]
+    },
+    {
+     "t": 19.41,
+     "d": 6.19,
+     "s": [
+      [
+       19.41,
+       1.38
+      ],
+      [
+       21.34,
+       4.26
+      ]
+     ]
+    },
+    {
+     "t": 26.35,
+     "d": 4.61,
+     "s": [
+      [
+       26.35,
+       1.5
+      ],
+      [
+       28.6,
+       2.36
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A book is full one day.",
+     "Then Pamela puts it on the pile, and she opens a new one."
+    ],
+    [
+     "The pile has room for five.",
+     "After that, she writes over the oldest one."
+    ],
+    [
+     "In the code, the JVM does this for you.",
+     "The log rotates, and the disk stays free."
+    ],
+    [
+     "Two things help her later.",
+     "Each line has the date, and she looks at the date, not at the number on the book."
+    ],
+    [
+     "Now the tent is clean.",
+     "But half of the guests still stand outside!"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.66,
+   "sha": "955f66db2f",
+   "take": "1132844:1797451195",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.85,
+     "s": [
+      [
+       0.5,
+       3.35
+      ],
+      [
+       4.4,
+       1.96
+      ]
+     ]
+    },
+    {
+     "t": 7.1,
+     "d": 6.76,
+     "s": [
+      [
+       7.1,
+       1.15
+      ],
+      [
+       9.01,
+       4.86
+      ]
+     ]
+    },
+    {
+     "t": 14.62,
+     "d": 3.59,
+     "s": [
+      [
+       14.62,
+       1.82
+      ],
+      [
+       16.99,
+       1.22
+      ]
+     ]
+    },
+    {
+     "t": 18.96,
+     "d": 5.83,
+     "s": [
+      [
+       18.96,
+       2.9
+      ],
+      [
+       22.41,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 25.54,
+     "d": 2.82,
+     "s": [
+      [
+       25.54,
+       2.82
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Pamela walks around the field, and she cannot believe it.",
+     "The tent has only one quarter of it."
+    ],
+    [
+     "Nobody chose that.",
+     "In the code, the field is the container, and the JVM takes one quarter if you say nothing."
+    ],
+    [
+     "So she gives the tent three quarters.",
+     "All the guests come in."
+    ],
+    [
+     "She writes it as a part of the field, and not in metres.",
+     "If the next field is larger, the tent grows too."
+    ],
+    [
+     "Oliver looks at the last free quarter, and his eyes shine."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 33.26,
+   "sha": "69cee84a3a",
+   "take": "1271084:1797460644",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.01,
+     "s": [
+      [
+       0.5,
+       1.75
+      ],
+      [
+       3.0,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 6.26,
+     "d": 4.91,
+     "s": [
+      [
+       6.26,
+       2.37
+      ],
+      [
+       9.18,
+       1.99
+      ]
+     ]
+    },
+    {
+     "t": 11.92,
+     "d": 6.54,
+     "s": [
+      [
+       11.92,
+       2.09
+      ],
+      [
+       14.56,
+       3.91
+      ]
+     ]
+    },
+    {
+     "t": 19.22,
+     "d": 5.08,
+     "s": [
+      [
+       19.22,
+       3.54
+      ],
+      [
+       23.31,
+       0.99
+      ]
+     ]
+    },
+    {
+     "t": 25.05,
+     "d": 6.91,
+     "s": [
+      [
+       25.05,
+       3.02
+      ],
+      [
+       28.61,
+       3.34
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Oliver takes it all for the tent.",
+     "Now the kitchen wagon stands across the fence."
+    ],
+    [
+     "The guard comes, and he closes the circus.",
+     "He gives no warning, and no reason."
+    ],
+    [
+     "In the code, the guard is the kernel.",
+     "It counts the full process: threads and buffers outside the heap, too."
+    ],
+    [
+     "So they make the tent smaller, and each wagon gets its place.",
+     "The guard nods."
+    ],
+    [
+     "The show runs to the end, and the horses have their hay.",
+     "In your container, what is left for all that is not the heap?"
+    ]
+   ]
+  }
+ ]
+}

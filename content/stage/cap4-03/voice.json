@@ -1,0 +1,573 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.0,
+   "sha": "1f4625a5f1",
+   "take": "1198124:1797442833",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.96,
+     "s": [
+      [
+       0.5,
+       2.23
+      ],
+      [
+       3.28,
+       3.18
+      ]
+     ]
+    },
+    {
+     "t": 7.21,
+     "d": 5.77,
+     "s": [
+      [
+       7.21,
+       1.45
+      ],
+      [
+       9.62,
+       3.37
+      ]
+     ]
+    },
+    {
+     "t": 13.74,
+     "d": 5.77,
+     "s": [
+      [
+       13.74,
+       1.85
+      ],
+      [
+       16.13,
+       3.37
+      ]
+     ]
+    },
+    {
+     "t": 20.25,
+     "d": 6.21,
+     "s": [
+      [
+       20.25,
+       2.55
+      ],
+      [
+       23.36,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 27.21,
+     "d": 3.49,
+     "s": [
+      [
+       27.21,
+       1.62
+      ],
+      [
+       29.38,
+       1.32
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Each evening, you build up a night market.",
+     "Delia is the first in the line, and she is hungry."
+    ],
+    [
+     "Is the sale too slow?",
+     "Each order goes through a helper, and he leaves a few bits of paper."
+    ],
+    [
+     "For a soup, that is nothing.",
+     "If he counts ten thousand chairs one by one, you see the paper."
+    ],
+    [
+     "In the code, the helper is a proxy.",
+     "Put it in front of a remote service, and not in front of arithmetic."
+    ],
+    [
+     "So the sales are fast.",
+     "Why does the line not move?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.4,
+   "sha": "e4e7a92a89",
+   "take": "1236524:1797442846",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.09,
+     "s": [
+      [
+       0.5,
+       1.56
+      ],
+      [
+       2.61,
+       4.98
+      ]
+     ]
+    },
+    {
+     "t": 8.34,
+     "d": 6.33,
+     "s": [
+      [
+       8.34,
+       2.16
+      ],
+      [
+       11.25,
+       3.42
+      ]
+     ]
+    },
+    {
+     "t": 15.42,
+     "d": 3.32,
+     "s": [
+      [
+       15.42,
+       3.32
+      ]
+     ]
+    },
+    {
+     "t": 19.49,
+     "d": 7.6,
+     "s": [
+      [
+       19.49,
+       3.68
+      ],
+      [
+       23.72,
+       3.37
+      ]
+     ]
+    },
+    {
+     "t": 27.84,
+     "d": 2.26,
+     "s": [
+      [
+       27.84,
+       2.26
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The line waits for the start.",
+     "Conrad reads the card of each stall, each evening, and finds out who needs whom."
+    ],
+    [
+     "The soup stall needs one small door.",
+     "So a carpenter comes, and unpacks his full truck to make it."
+    ],
+    [
+     "Most of the time goes into that truck, and not into the door."
+    ],
+    [
+     "In the code, he is a library that writes a subclass at run time.",
+     "He is not slow, but he does one job again each evening."
+    ],
+    [
+     "And the stalls are the same each evening."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.92,
+   "sha": "836f91023c",
+   "take": "1213486:1797442859",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.82,
+     "s": [
+      [
+       0.5,
+       3.27
+      ],
+      [
+       4.32,
+       4.0
+      ]
+     ]
+    },
+    {
+     "t": 9.07,
+     "d": 5.15,
+     "s": [
+      [
+       9.07,
+       2.13
+      ],
+      [
+       11.74,
+       2.48
+      ]
+     ]
+    },
+    {
+     "t": 14.97,
+     "d": 5.15,
+     "s": [
+      [
+       14.97,
+       5.15
+      ]
+     ]
+    },
+    {
+     "t": 20.87,
+     "d": 5.86,
+     "s": [
+      [
+       20.87,
+       3.0
+      ],
+      [
+       24.42,
+       2.31
+      ]
+     ]
+    },
+    {
+     "t": 27.48,
+     "d": 1.15,
+     "s": [
+      [
+       27.48,
+       1.15
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So he does all of it one time, in spring.",
+     "He reads the cards, finds the order, and writes it on one sheet."
+    ],
+    [
+     "The carpenter comes in spring too.",
+     "He makes the door, and it stays in the stall."
+    ],
+    [
+     "If two stalls need each other first, Conrad sees it in spring, and not with the line outside."
+    ],
+    [
+     "In the code, the sheet is a generated registry.",
+     "At the start, it only creates the objects."
+    ],
+    [
+     "What do you give up for that?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.95,
+   "sha": "5341e58067",
+   "take": "1236524:1797442872",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.14,
+     "s": [
+      [
+       0.5,
+       3.15
+      ],
+      [
+       4.2,
+       2.43
+      ]
+     ]
+    },
+    {
+     "t": 7.39,
+     "d": 5.73,
+     "s": [
+      [
+       7.39,
+       2.67
+      ],
+      [
+       10.6,
+       2.52
+      ]
+     ]
+    },
+    {
+     "t": 13.87,
+     "d": 5.45,
+     "s": [
+      [
+       13.87,
+       3.39
+      ],
+      [
+       17.81,
+       1.51
+      ]
+     ]
+    },
+    {
+     "t": 20.07,
+     "d": 7.33,
+     "s": [
+      [
+       20.07,
+       4.16
+      ],
+      [
+       24.98,
+       2.42
+      ]
+     ]
+    },
+    {
+     "t": 28.14,
+     "d": 2.51,
+     "s": [
+      [
+       28.14,
+       2.51
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A man comes with a cake stall, and he is not on the sheet.",
+     "Conrad must say no until the next spring."
+    ],
+    [
+     "And one evening, the gas for the soup is missing.",
+     "The old Conrad tried again when the gas came."
+    ],
+    [
+     "With the sheet, the stall has a red seal after one failure.",
+     "It stays shut all night."
+    ],
+    [
+     "In the code, the seal is a class that failed in its static initializer.",
+     "So a constructor must only store its parameters."
+    ],
+    [
+     "Then the night is over, and you take all down."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.21,
+   "sha": "f15c616fb8",
+   "take": "1190444:1797454899",
+   "match": 0.976,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.63,
+     "s": [
+      [
+       0.5,
+       1.31
+      ],
+      [
+       2.56,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 6.88,
+     "d": 4.38,
+     "s": [
+      [
+       6.88,
+       4.38
+      ]
+     ]
+    },
+    {
+     "t": 12.01,
+     "d": 5.68,
+     "s": [
+      [
+       12.01,
+       2.76
+      ],
+      [
+       15.32,
+       2.37
+      ]
+     ]
+    },
+    {
+     "t": 18.44,
+     "d": 7.33,
+     "s": [
+      [
+       18.44,
+       2.64
+      ],
+      [
+       21.63,
+       4.14
+      ]
+     ]
+    },
+    {
+     "t": 26.52,
+     "d": 2.39,
+     "s": [
+      [
+       26.52,
+       2.39
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The people go home.",
+     "Conrad walks over the field with a list, and he counts what is there."
+    ],
+    [
+     "The truck of the carpenter goes away with all its tools, because nobody holds it."
+    ],
+    [
+     "One thing stays: the sign at the entrance.",
+     "It belongs to the town, and not to you."
+    ],
+    [
+     "In the code, that is the class of the J D K proxy.",
+     "And a registry has its objects in static fields, so they stay too."
+    ],
+    [
+     "Can the old way start faster, with a trick?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 29.23,
+   "sha": "e93f295869",
+   "take": "1129004:1797442897",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.78,
+     "s": [
+      [
+       0.5,
+       4.42
+      ],
+      [
+       5.47,
+       0.82
+      ]
+     ]
+    },
+    {
+     "t": 7.03,
+     "d": 4.04,
+     "s": [
+      [
+       7.03,
+       2.03
+      ],
+      [
+       9.61,
+       1.46
+      ]
+     ]
+    },
+    {
+     "t": 11.82,
+     "d": 6.97,
+     "s": [
+      [
+       11.82,
+       3.1
+      ],
+      [
+       15.48,
+       3.32
+      ]
+     ]
+    },
+    {
+     "t": 19.55,
+     "d": 5.46,
+     "s": [
+      [
+       19.55,
+       2.78
+      ],
+      [
+       22.88,
+       2.13
+      ]
+     ]
+    },
+    {
+     "t": 25.76,
+     "d": 2.17,
+     "s": [
+      [
+       25.76,
+       2.17
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Another market takes photos of all its tools, so each one is in its place at once.",
+     "That helps."
+    ],
+    [
+     "But the small door is new each evening.",
+     "Nobody can have a photo of it."
+    ],
+    [
+     "In the code, the photos are an archive of classes.",
+     "A class that the program makes as it runs is not in it."
+    ],
+    [
+     "Your market has the sheet, and it opens even sooner.",
+     "Delia sits under the lamps with her soup."
+    ],
+    [
+     "What does your program find out again at each start?"
+    ]
+   ]
+  }
+ ]
+}

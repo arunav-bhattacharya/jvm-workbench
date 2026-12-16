@@ -1,0 +1,544 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 27.19,
+   "sha": "ab460615d9",
+   "take": "1059884:1797453049",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.39,
+     "s": [
+      [
+       0.5,
+       2.39
+      ],
+      [
+       3.44,
+       2.45
+      ]
+     ]
+    },
+    {
+     "t": 6.64,
+     "d": 6.32,
+     "s": [
+      [
+       6.64,
+       3.6
+      ],
+      [
+       10.79,
+       2.18
+      ]
+     ]
+    },
+    {
+     "t": 13.71,
+     "d": 6.74,
+     "s": [
+      [
+       13.71,
+       2.88
+      ],
+      [
+       17.14,
+       3.31
+      ]
+     ]
+    },
+    {
+     "t": 21.2,
+     "d": 4.69,
+     "s": [
+      [
+       21.2,
+       2.05
+      ],
+      [
+       23.8,
+       2.09
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is a wedding, and the barn is full.",
+     "Dinner after dinner leaves the kitchen, quick and warm."
+    ],
+    [
+     "Only table nine waits, and the mother of the bride sits there.",
+     "She does not care about the other tables."
+    ],
+    [
+     "In the code, the middle call is the p fifty.",
+     "The slowest of ten thousand calls is the one that people remember."
+    ],
+    [
+     "Lorna tells the cooks to go faster.",
+     "They do, and table nine waits again."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 28.32,
+   "sha": "4b4db59ec8",
+   "take": "1098284:1797453059",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.82,
+     "s": [
+      [
+       0.5,
+       2.91
+      ],
+      [
+       3.96,
+       2.36
+      ]
+     ]
+    },
+    {
+     "t": 7.07,
+     "d": 6.27,
+     "s": [
+      [
+       7.07,
+       1.46
+      ],
+      [
+       9.08,
+       4.26
+      ]
+     ]
+    },
+    {
+     "t": 14.09,
+     "d": 8.0,
+     "s": [
+      [
+       14.09,
+       4.89
+      ],
+      [
+       19.52,
+       2.56
+      ]
+     ]
+    },
+    {
+     "t": 22.84,
+     "d": 4.18,
+     "s": [
+      [
+       22.84,
+       1.78
+      ],
+      [
+       25.37,
+       1.65
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So Lorna writes down the time of each late dinner.",
+     "And next to it, what the kitchen did then."
+    ],
+    [
+     "Each time it is the same.",
+     "The clean plates are gone, Stuart washes, and all the others stand still."
+    ],
+    [
+     "In the code, Stuart is the garbage collector, and this is a pause.",
+     "Nearly all the slow calls met one."
+    ],
+    [
+     "So the cooks are not slow.",
+     "But who uses so many plates?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.61,
+   "sha": "719f473fd0",
+   "take": "1167404:1797453070",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.38,
+     "s": [
+      [
+       0.5,
+       2.72
+      ],
+      [
+       3.77,
+       2.11
+      ]
+     ]
+    },
+    {
+     "t": 6.63,
+     "d": 3.85,
+     "s": [
+      [
+       6.63,
+       1.73
+      ],
+      [
+       8.91,
+       1.57
+      ]
+     ]
+    },
+    {
+     "t": 11.23,
+     "d": 5.45,
+     "s": [
+      [
+       11.23,
+       1.59
+      ],
+      [
+       13.37,
+       3.31
+      ]
+     ]
+    },
+    {
+     "t": 17.43,
+     "d": 5.44,
+     "s": [
+      [
+       17.43,
+       3.34
+      ],
+      [
+       21.32,
+       1.55
+      ]
+     ]
+    },
+    {
+     "t": 23.62,
+     "d": 5.7,
+     "s": [
+      [
+       23.62,
+       2.19
+      ],
+      [
+       26.36,
+       2.95
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The list on the wall says: the cupboard gave the plates.",
+     "That is true, and it helps nobody."
+    ],
+    [
+     "She asks one step further.",
+     "Who sent the boy to the cupboard?"
+    ],
+    [
+     "Now there are three names.",
+     "One cook takes a plate for a card that nobody reads."
+    ],
+    [
+     "In the code, you go down the stack to the first line of your own.",
+     "That line you can change."
+    ],
+    [
+     "She wants to change all three at one time.",
+     "Stuart shakes his head: then you never know which one helped."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 26.5,
+   "sha": "1793f6cdb6",
+   "take": "1029164:1797453079",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.42,
+     "s": [
+      [
+       0.5,
+       1.38
+      ],
+      [
+       2.43,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 6.67,
+     "d": 5.75,
+     "s": [
+      [
+       6.67,
+       1.87
+      ],
+      [
+       9.09,
+       3.33
+      ]
+     ]
+    },
+    {
+     "t": 13.16,
+     "d": 5.77,
+     "s": [
+      [
+       13.16,
+       2.42
+      ],
+      [
+       16.13,
+       2.8
+      ]
+     ]
+    },
+    {
+     "t": 19.68,
+     "d": 5.52,
+     "s": [
+      [
+       19.68,
+       2.63
+      ],
+      [
+       22.85,
+       2.35
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The first thing is waste.",
+     "A card for each dinner goes from the pen to the bin, and nobody reads it."
+    ],
+    [
+     "So nobody writes it now.",
+     "And the cook makes his stamp one time, and not for each dinner."
+    ],
+    [
+     "In the code, people call this hoisting.",
+     "The work moves out of the part that runs each time."
+    ],
+    [
+     "She looks at the list again, and the order is new.",
+     "The smallest of the three is now the largest."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.12,
+   "sha": "d5f1ee69ba",
+   "take": "1129004:1797453090",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.73,
+     "s": [
+      [
+       0.5,
+       4.57
+      ],
+      [
+       5.82,
+       1.41
+      ]
+     ]
+    },
+    {
+     "t": 7.98,
+     "d": 6.23,
+     "s": [
+      [
+       7.98,
+       2.57
+      ],
+      [
+       11.1,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 14.96,
+     "d": 3.7,
+     "s": [
+      [
+       14.96,
+       1.56
+      ],
+      [
+       17.07,
+       1.6
+      ]
+     ]
+    },
+    {
+     "t": 19.42,
+     "d": 6.31,
+     "s": [
+      [
+       19.42,
+       1.82
+      ],
+      [
+       21.79,
+       3.94
+      ]
+     ]
+    },
+    {
+     "t": 26.48,
+     "d": 2.35,
+     "s": [
+      [
+       26.48,
+       2.35
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A cook puts each word of an order on a plate of its own, only to count the words.",
+     "Now he counts with a finger."
+    ],
+    [
+     "Stuart has a full stack of clean plates.",
+     "He washes a few times in the evening, and nobody notices."
+    ],
+    [
+     "One small plate is left.",
+     "Lorna wants that one too."
+    ],
+    [
+     "Her own sign says no.",
+     "In the code, the budget was set before the work, and this step is under it."
+    ],
+    [
+     "But how does she prove it to the owner of the barn?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 26.66,
+   "sha": "81974d6853",
+   "take": "998444:1797453099",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.95,
+     "s": [
+      [
+       0.5,
+       2.05
+      ],
+      [
+       3.1,
+       2.35
+      ]
+     ]
+    },
+    {
+     "t": 6.2,
+     "d": 6.68,
+     "s": [
+      [
+       6.2,
+       2.4
+      ],
+      [
+       9.15,
+       3.73
+      ]
+     ]
+    },
+    {
+     "t": 13.63,
+     "d": 5.38,
+     "s": [
+      [
+       13.63,
+       2.16
+      ],
+      [
+       16.35,
+       2.67
+      ]
+     ]
+    },
+    {
+     "t": 19.77,
+     "d": 2.26,
+     "s": [
+      [
+       19.77,
+       2.26
+      ]
+     ]
+    },
+    {
+     "t": 22.78,
+     "d": 2.58,
+     "s": [
+      [
+       22.78,
+       2.58
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A watch says something else each evening.",
+     "The number of plates for one dinner does not change."
+    ],
+    [
+     "In the code, bytes are the proof.",
+     "A test counts them, and it fails when somebody brings the cards back."
+    ],
+    [
+     "Table nine gets its dinner, hot.",
+     "The mother of the bride asks for the name of the cook."
+    ],
+    [
+     "Stuart dries his hands, and goes to dance."
+    ],
+    [
+     "What is the budget of your own hot step?"
+    ]
+   ]
+  }
+ ]
+}

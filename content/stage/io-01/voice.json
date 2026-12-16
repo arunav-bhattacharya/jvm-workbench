@@ -1,0 +1,557 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.25,
+   "sha": "b7d1dd7dc4",
+   "take": "1175084:1797448486",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.57,
+     "s": [
+      [
+       0.5,
+       2.09
+      ],
+      [
+       3.14,
+       3.92
+      ]
+     ]
+    },
+    {
+     "t": 7.82,
+     "d": 6.8,
+     "s": [
+      [
+       7.82,
+       3.6
+      ],
+      [
+       12.17,
+       2.44
+      ]
+     ]
+    },
+    {
+     "t": 15.36,
+     "d": 5.04,
+     "s": [
+      [
+       15.36,
+       1.07
+      ],
+      [
+       17.19,
+       3.22
+      ]
+     ]
+    },
+    {
+     "t": 21.16,
+     "d": 6.07,
+     "s": [
+      [
+       21.16,
+       4.43
+      ],
+      [
+       26.14,
+       1.09
+      ]
+     ]
+    },
+    {
+     "t": 27.98,
+     "d": 0.97,
+     "s": [
+      [
+       27.98,
+       0.97
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the last day before the holiday.",
+     "Percy has medicine for his sister, and the last bus leaves at noon."
+    ],
+    [
+     "Your rule is kind: each customer gets a clerk for the full visit.",
+     "So Alma waits while a man writes his form."
+    ],
+    [
+     "He writes slowly.",
+     "The other clerks also wait, and nobody is free for Percy."
+    ],
+    [
+     "In the code, a clerk is a thread, and the form is a line that did not arrive.",
+     "The read waits for it."
+    ],
+    [
+     "But does one of them work?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.32,
+   "sha": "fa9f9f062a",
+   "take": "1201964:1797448497",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.18,
+     "s": [
+      [
+       0.5,
+       1.85
+      ],
+      [
+       3.1,
+       2.58
+      ]
+     ]
+    },
+    {
+     "t": 6.43,
+     "d": 4.94,
+     "s": [
+      [
+       6.43,
+       1.69
+      ],
+      [
+       8.67,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 12.11,
+     "d": 8.46,
+     "s": [
+      [
+       12.11,
+       4.29
+      ],
+      [
+       16.95,
+       3.62
+      ]
+     ]
+    },
+    {
+     "t": 21.32,
+     "d": 3.85,
+     "s": [
+      [
+       21.32,
+       3.85
+      ]
+     ]
+    },
+    {
+     "t": 25.92,
+     "d": 3.1,
+     "s": [
+      [
+       25.92,
+       1.31
+      ],
+      [
+       27.78,
+       1.24
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You ask for the list of the clerks.",
+     "Next to each name, it says: busy."
+    ],
+    [
+     "Then you look at the hands.",
+     "Alma looks at the ceiling, and eight clerks do the same."
+    ],
+    [
+     "In the code, the list is a thread dump, and busy is the state runnable.",
+     "The thread waits in native code, and the JVM cannot see that."
+    ],
+    [
+     "So count the threads that stand in a read, and look at the load of the processor."
+    ],
+    [
+     "Percy looks at the clock.",
+     "How many clerks do you need?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.97,
+   "sha": "dc689a90a7",
+   "take": "1213486:1797448508",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.97,
+     "s": [
+      [
+       0.5,
+       1.34
+      ],
+      [
+       2.59,
+       4.88
+      ]
+     ]
+    },
+    {
+     "t": 8.22,
+     "d": 7.11,
+     "s": [
+      [
+       8.22,
+       3.04
+      ],
+      [
+       11.81,
+       3.53
+      ]
+     ]
+    },
+    {
+     "t": 16.08,
+     "d": 7.44,
+     "s": [
+      [
+       16.08,
+       2.36
+      ],
+      [
+       18.99,
+       4.54
+      ]
+     ]
+    },
+    {
+     "t": 24.28,
+     "d": 5.39,
+     "s": [
+      [
+       24.28,
+       2.14
+      ],
+      [
+       27.17,
+       2.5
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You can calculate it.",
+     "Take the customers of each second, and multiply by the seconds that one customer stays."
+    ],
+    [
+     "Then the pens freeze, and each form takes longer.",
+     "The same number of people come, and you need four times the clerks."
+    ],
+    [
+     "In the code, this is Little's law.",
+     "A pool of two hundred threads was full, and the other requests stood in a line."
+    ],
+    [
+     "The snow falls on Percy's hat.",
+     "So you do the thing that each office does: you hire."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.05,
+   "sha": "1a6b0375a0",
+   "take": "1152044:1797448518",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.55,
+     "s": [
+      [
+       0.5,
+       2.99
+      ],
+      [
+       4.04,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 7.8,
+     "d": 3.75,
+     "s": [
+      [
+       7.8,
+       1.89
+      ],
+      [
+       10.24,
+       1.31
+      ]
+     ]
+    },
+    {
+     "t": 12.3,
+     "d": 5.72,
+     "s": [
+      [
+       12.3,
+       3.29
+      ],
+      [
+       16.13,
+       1.89
+      ]
+     ]
+    },
+    {
+     "t": 18.77,
+     "d": 5.4,
+     "s": [
+      [
+       18.77,
+       5.4
+      ]
+     ]
+    },
+    {
+     "t": 24.93,
+     "d": 4.83,
+     "s": [
+      [
+       24.93,
+       1.85
+      ],
+      [
+       27.52,
+       2.23
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Ten more clerks come, then a hundred, then a thousand.",
+     "Each one stands at a counter, and each one waits."
+    ],
+    [
+     "Then the door does not open again.",
+     "The house has a limit for people."
+    ],
+    [
+     "In the code, the error says: out of memory.",
+     "The true cause is a limit for threads."
+    ],
+    [
+     "This problem is old, and it has a name: C ten K, ten thousand clients at one time."
+    ],
+    [
+     "Percy is still outside.",
+     "What if a clerk does not wait at all?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.81,
+   "sha": "b8346b4827",
+   "take": "1244204:1797448529",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.47,
+     "s": [
+      [
+       0.5,
+       3.61
+      ],
+      [
+       4.66,
+       3.32
+      ]
+     ]
+    },
+    {
+     "t": 8.72,
+     "d": 6.72,
+     "s": [
+      [
+       8.72,
+       3.75
+      ],
+      [
+       13.02,
+       2.42
+      ]
+     ]
+    },
+    {
+     "t": 16.19,
+     "d": 5.87,
+     "s": [
+      [
+       16.19,
+       2.69
+      ],
+      [
+       19.43,
+       2.63
+      ]
+     ]
+    },
+    {
+     "t": 22.81,
+     "d": 7.7,
+     "s": [
+      [
+       22.81,
+       4.75
+      ],
+      [
+       28.11,
+       2.4
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You send the clerks home, and you build a wall of boxes.",
+     "Each customer gets one box, and each box has a lamp."
+    ],
+    [
+     "A customer writes in peace, and he puts the completed form into his box.",
+     "The lamp goes on, and Alma goes there."
+    ],
+    [
+     "In the code, the wall is a selector.",
+     "It tells one thread which connections have data."
+    ],
+    [
+     "The price: Alma must never stop to talk, because each lamp waits for her.",
+     "And who remembers where each customer was?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 33.16,
+   "sha": "6bfe2823b1",
+   "take": "1321004:1797448541",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.75,
+     "s": [
+      [
+       0.5,
+       3.07
+      ],
+      [
+       4.12,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 8.0,
+     "d": 6.59,
+     "s": [
+      [
+       8.0,
+       3.12
+      ],
+      [
+       11.67,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 15.34,
+     "d": 7.17,
+     "s": [
+      [
+       15.34,
+       2.74
+      ],
+      [
+       18.62,
+       3.88
+      ]
+     ]
+    },
+    {
+     "t": 23.26,
+     "d": 5.6,
+     "s": [
+      [
+       23.26,
+       1.81
+      ],
+      [
+       25.81,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 29.6,
+     "d": 2.26,
+     "s": [
+      [
+       29.6,
+       2.26
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So you take the old rule back, with a change.",
+     "Each customer has a clerk again, but this clerk is cheap."
+    ],
+    [
+     "While Percy writes, his clerk leaves the counter free.",
+     "The wall calls the clerk back when Percy is ready."
+    ],
+    [
+     "In the code, this is a virtual thread.",
+     "You keep the simple code that waits, and the JVM watches the wall for you."
+    ],
+    [
+     "Nobody writes faster than before.",
+     "But nobody stands in the snow, and the medicine is on the bus."
+    ],
+    [
+     "In your server, how many threads only wait?"
+    ]
+   ]
+  }
+ ]
+}

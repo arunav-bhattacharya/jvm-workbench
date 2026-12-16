@@ -1,0 +1,386 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.47,
+   "sha": "e98fea9c52",
+   "take": "1332524:1797450735",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.2,
+     "s": [
+      [
+       0.5,
+       1.42
+      ],
+      [
+       2.67,
+       4.03
+      ]
+     ]
+    },
+    {
+     "t": 7.45,
+     "d": 6.48,
+     "s": [
+      [
+       7.45,
+       2.13
+      ],
+      [
+       10.13,
+       3.8
+      ]
+     ]
+    },
+    {
+     "t": 14.68,
+     "d": 8.6,
+     "s": [
+      [
+       14.68,
+       3.21
+      ],
+      [
+       18.44,
+       4.84
+      ]
+     ]
+    },
+    {
+     "t": 24.03,
+     "d": 3.16,
+     "s": [
+      [
+       24.03,
+       3.16
+      ]
+     ]
+    },
+    {
+     "t": 27.94,
+     "d": 4.24,
+     "s": [
+      [
+       27.94,
+       2.08
+      ],
+      [
+       30.57,
+       1.61
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A flood comes tonight.",
+     "The families bring their things to your warehouse, and Norma must find a place for them."
+    ],
+    [
+     "Each box goes to the hall.",
+     "In the code, the hall is the heap, and each new object goes there."
+    ],
+    [
+     "On her desk, Norma has only a list of shelf numbers.",
+     "The desk is the stack of a thread, and a number is a reference."
+    ],
+    [
+     "The plans are metaspace: one for each kind of box."
+    ],
+    [
+     "So the warehouse is larger than its hall.",
+     "And the hall fills fast."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 34.69,
+   "sha": "c15e6b3761",
+   "take": "1420844:1797459635",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.91,
+     "s": [
+      [
+       0.5,
+       3.76
+      ],
+      [
+       4.81,
+       1.6
+      ]
+     ]
+    },
+    {
+     "t": 7.16,
+     "d": 6.4,
+     "s": [
+      [
+       7.16,
+       2.89
+      ],
+      [
+       10.6,
+       2.96
+      ]
+     ]
+    },
+    {
+     "t": 14.31,
+     "d": 8.75,
+     "s": [
+      [
+       14.31,
+       2.83
+      ],
+      [
+       17.69,
+       5.37
+      ]
+     ]
+    },
+    {
+     "t": 23.81,
+     "d": 5.91,
+     "s": [
+      [
+       23.81,
+       2.16
+      ],
+      [
+       26.52,
+       3.2
+      ]
+     ]
+    },
+    {
+     "t": 30.47,
+     "d": 2.93,
+     "s": [
+      [
+       30.47,
+       2.93
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Liam packs the boxes, so Norma opens one of them.",
+     "First she sees the label."
+    ],
+    [
+     "In the code, the label is the header of the object.",
+     "It has twelve bytes, also when the box is empty."
+    ],
+    [
+     "Then come the things of the family: the fields.",
+     "And then white paper, because each box must fill full shelf places of eight bytes."
+    ],
+    [
+     "For one box, that is nothing.",
+     "For a list of small numbers, it is most of the hall."
+    ],
+    [
+     "Norma has an easy answer: a larger hall."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.1,
+   "sha": "69a049d9d7",
+   "take": "1282604:1797450758",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.2,
+     "s": [
+      [
+       0.5,
+       3.17
+      ],
+      [
+       4.42,
+       4.28
+      ]
+     ]
+    },
+    {
+     "t": 9.45,
+     "d": 6.81,
+     "s": [
+      [
+       9.45,
+       4.13
+      ],
+      [
+       14.13,
+       2.13
+      ]
+     ]
+    },
+    {
+     "t": 17.01,
+     "d": 2.99,
+     "s": [
+      [
+       17.01,
+       2.99
+      ]
+     ]
+    },
+    {
+     "t": 20.76,
+     "d": 6.69,
+     "s": [
+      [
+       20.76,
+       2.79
+      ],
+      [
+       24.1,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 28.2,
+     "d": 2.6,
+     "s": [
+      [
+       28.2,
+       2.6
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She opens the wall, and the hall is larger.",
+     "But now the old short shelf numbers cannot reach the last shelves."
+    ],
+    [
+     "So each number must be two times as long, also in the boxes.",
+     "They grow, and the hall is full again."
+    ],
+    [
+     "The families still wait in the rain, and the money is gone."
+    ],
+    [
+     "In the code, the step is at thirty-two gigabytes.",
+     "Under it, a reference has four bytes, and above it, it has eight."
+    ],
+    [
+     "So she closes the wall, and she looks at the label again."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.28,
+   "sha": "61c168e81f",
+   "take": "1351724:1797450770",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.24,
+     "s": [
+      [
+       0.5,
+       3.57
+      ],
+      [
+       4.62,
+       2.13
+      ]
+     ]
+    },
+    {
+     "t": 7.49,
+     "d": 5.73,
+     "s": [
+      [
+       7.49,
+       2.95
+      ],
+      [
+       10.99,
+       2.23
+      ]
+     ]
+    },
+    {
+     "t": 13.97,
+     "d": 6.09,
+     "s": [
+      [
+       13.97,
+       1.69
+      ],
+      [
+       16.2,
+       3.85
+      ]
+     ]
+    },
+    {
+     "t": 20.81,
+     "d": 4.55,
+     "s": [
+      [
+       20.81,
+       4.55
+      ]
+     ]
+    },
+    {
+     "t": 26.11,
+     "d": 5.87,
+     "s": [
+      [
+       26.11,
+       2.92
+      ],
+      [
+       29.58,
+       2.4
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The label has two parts: notes, and the number of the plan.",
+     "Norma writes the two on one small card."
+    ],
+    [
+     "In the code, these are compact object headers.",
+     "One flag makes the header eight bytes."
+    ],
+    [
+     "Many boxes are smaller now.",
+     "Some stay as they are, because a box always fills full shelf places."
+    ],
+    [
+     "So it helps when you have many small objects, and it does little for one large array."
+    ],
+    [
+     "Liam carries in the last box, and the rain can come.",
+     "Which small objects fill the hall in your program?"
+    ]
+   ]
+  }
+ ]
+}

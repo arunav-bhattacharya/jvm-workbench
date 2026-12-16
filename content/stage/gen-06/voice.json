@@ -1,0 +1,464 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 29.64,
+   "sha": "ebbf327455",
+   "take": "1094444:1797447952",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.59,
+     "s": [
+      [
+       0.5,
+       3.91
+      ],
+      [
+       4.96,
+       1.12
+      ]
+     ]
+    },
+    {
+     "t": 6.84,
+     "d": 8.5,
+     "s": [
+      [
+       6.84,
+       3.87
+      ],
+      [
+       11.46,
+       3.88
+      ]
+     ]
+    },
+    {
+     "t": 16.09,
+     "d": 5.86,
+     "s": [
+      [
+       16.09,
+       1.35
+      ],
+      [
+       18.19,
+       3.76
+      ]
+     ]
+    },
+    {
+     "t": 22.7,
+     "d": 5.64,
+     "s": [
+      [
+       22.7,
+       3.39
+      ],
+      [
+       26.64,
+       1.69
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Delia packs a box of fruit for the hospital, and the visiting hour starts soon.",
+     "The box is empty."
+    ],
+    [
+     "Your crate says apples, and her job says: a crate of fruit.",
+     "So Jerome stops her at the door, because she can put a lemon in."
+    ],
+    [
+     "But I only take, she says.",
+     "So he writes it on a card for this one job: take only."
+    ],
+    [
+     "In the code, this is a projection: out on one use of the type.",
+     "The crate itself does not change."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.86,
+   "sha": "d0de2d3cef",
+   "take": "1236524:1797447963",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.02,
+     "s": [
+      [
+       0.5,
+       2.96
+      ],
+      [
+       4.01,
+       3.5
+      ]
+     ]
+    },
+    {
+     "t": 8.27,
+     "d": 5.75,
+     "s": [
+      [
+       8.27,
+       2.56
+      ],
+      [
+       11.58,
+       2.43
+      ]
+     ]
+    },
+    {
+     "t": 14.76,
+     "d": 6.24,
+     "s": [
+      [
+       14.76,
+       1.95
+      ],
+      [
+       17.26,
+       3.74
+      ]
+     ]
+    },
+    {
+     "t": 21.75,
+     "d": 7.64,
+     "s": [
+      [
+       21.75,
+       3.42
+      ],
+      [
+       25.92,
+       3.47
+      ]
+     ]
+    },
+    {
+     "t": 30.14,
+     "d": 1.43,
+     "s": [
+      [
+       30.14,
+       1.43
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is dark in the cold room, and she cannot read the label.",
+     "It is one kind of fruit, she knows no more."
+    ],
+    [
+     "Taking is easy: each thing is a fruit.",
+     "But she may not put one apple back."
+    ],
+    [
+     "Perhaps she stands in front of the lemons.",
+     "Jerome cannot see it, so he closes that way for all."
+    ],
+    [
+     "In the code, add is closed, because a T goes in.",
+     "But clear takes nothing, so she can still empty the crate on the floor."
+    ],
+    [
+     "Then who fills it again?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.75,
+   "sha": "e3e33bf2a1",
+   "take": "1144364:1797447973",
+   "match": 0.976,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.86,
+     "s": [
+      [
+       0.5,
+       3.86
+      ]
+     ]
+    },
+    {
+     "t": 5.11,
+     "d": 6.76,
+     "s": [
+      [
+       5.11,
+       1.39
+      ],
+      [
+       7.45,
+       4.42
+      ]
+     ]
+    },
+    {
+     "t": 12.62,
+     "d": 2.86,
+     "s": [
+      [
+       12.62,
+       2.86
+      ]
+     ]
+    },
+    {
+     "t": 16.23,
+     "d": 6.31,
+     "s": [
+      [
+       16.23,
+       2.08
+      ],
+      [
+       18.87,
+       3.67
+      ]
+     ]
+    },
+    {
+     "t": 23.29,
+     "d": 5.16,
+     "s": [
+      [
+       23.29,
+       1.79
+      ],
+      [
+       25.63,
+       2.81
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Delia does, with a new card: put only, and only apples."
+    ],
+    [
+     "Which crate is right now?",
+     "The one for apples, the one for fruit, and also the one for anything."
+    ],
+    [
+     "Only the crate of lemons is wrong, because it takes no apple."
+    ],
+    [
+     "In the code, this is an in projection.",
+     "The add is open, and a read gives you only Any, with a question mark."
+    ],
+    [
+     "She looks at the first thing in the crate.",
+     "It can be a paper bag, so she learns almost nothing."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.22,
+   "sha": "a7904cb72f",
+   "take": "1251884:1797448029",
+   "match": 0.975,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.61,
+     "s": [
+      [
+       0.5,
+       4.61
+      ]
+     ]
+    },
+    {
+     "t": 5.86,
+     "d": 6.16,
+     "s": [
+      [
+       5.86,
+       2.0
+      ],
+      [
+       8.4,
+       3.61
+      ]
+     ]
+    },
+    {
+     "t": 12.77,
+     "d": 4.19,
+     "s": [
+      [
+       12.77,
+       4.19
+      ]
+     ]
+    },
+    {
+     "t": 17.7,
+     "d": 5.23,
+     "s": [
+      [
+       17.7,
+       5.23
+      ]
+     ]
+    },
+    {
+     "t": 23.69,
+     "d": 6.23,
+     "s": [
+      [
+       23.69,
+       2.85
+      ],
+      [
+       27.09,
+       2.83
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The next helper comes from the Java shop, and she has her own words for the cards."
+    ],
+    [
+     "Jerome has a small list on the wall.",
+     "Take only is extends, and put only is super."
+    ],
+    [
+     "So he reads her card, she reads his, and nobody stops at the door."
+    ],
+    [
+     "In the code, the two compilers do this translation for you, in each direction."
+    ],
+    [
+     "One crate gets no card in Java: the array.",
+     "There, the word is lost, and only Kotlin keeps it."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.23,
+   "sha": "6e73f48092",
+   "take": "1274924:1797447995",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.04,
+     "s": [
+      [
+       0.5,
+       1.43
+      ],
+      [
+       2.68,
+       2.85
+      ]
+     ]
+    },
+    {
+     "t": 6.29,
+     "d": 5.12,
+     "s": [
+      [
+       6.29,
+       2.18
+      ],
+      [
+       9.02,
+       2.39
+      ]
+     ]
+    },
+    {
+     "t": 12.16,
+     "d": 5.47,
+     "s": [
+      [
+       12.16,
+       1.9
+      ],
+      [
+       14.61,
+       3.02
+      ]
+     ]
+    },
+    {
+     "t": 18.38,
+     "d": 7.47,
+     "s": [
+      [
+       18.38,
+       3.62
+      ],
+      [
+       22.55,
+       3.3
+      ]
+     ]
+    },
+    {
+     "t": 26.6,
+     "d": 5.33,
+     "s": [
+      [
+       26.6,
+       2.96
+      ],
+      [
+       30.11,
+       1.82
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Jerome's hand hurts.",
+     "Why not paint take only on the crate, for all?"
+    ],
+    [
+     "Because in the morning, somebody must fill it.",
+     "A crate with that paint is never filled again."
+    ],
+    [
+     "The glass case is different.",
+     "Nobody puts anything in, so it has the word for good."
+    ],
+    [
+     "In the code, the word on the class is for types that go one way.",
+     "For a type that does the two, write it at each use."
+    ],
+    [
+     "The hospital box is full, and Delia is in time.",
+     "Which function of yours only takes?"
+    ]
+   ]
+  }
+ ]
+}

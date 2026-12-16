@@ -1,0 +1,454 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.48,
+   "sha": "022a46b272",
+   "take": "1255724:1797448408",
+   "match": 0.971,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.57,
+     "s": [
+      [
+       0.5,
+       4.31
+      ],
+      [
+       5.36,
+       1.71
+      ]
+     ]
+    },
+    {
+     "t": 7.82,
+     "d": 5.15,
+     "s": [
+      [
+       7.82,
+       5.15
+      ]
+     ]
+    },
+    {
+     "t": 13.72,
+     "d": 5.58,
+     "s": [
+      [
+       13.72,
+       2.2
+      ],
+      [
+       16.47,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 20.05,
+     "d": 8.07,
+     "s": [
+      [
+       20.05,
+       4.93
+      ],
+      [
+       25.54,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 28.87,
+     "d": 1.31,
+     "s": [
+      [
+       28.87,
+       1.31
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tomorrow is the market, and Wilf paints the apple signs on a high ladder.",
+     "Petra takes in a delivery."
+    ],
+    [
+     "For each crate, she writes a note with one of two things: a problem, or the weight."
+    ],
+    [
+     "The office wants the problems in other words.",
+     "The good notes have no problem on them, so she keeps them."
+    ],
+    [
+     "In the code, the note is an either, and the good side has the type Nothing for the problem.",
+     "With out, the same object fits each type."
+    ],
+    [
+     "The crate may go in."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.9,
+   "sha": "427bc718d9",
+   "take": "1186604:1797448419",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.35,
+     "s": [
+      [
+       0.5,
+       2.26
+      ],
+      [
+       3.31,
+       1.55
+      ]
+     ]
+    },
+    {
+     "t": 5.6,
+     "d": 7.05,
+     "s": [
+      [
+       5.6,
+       1.62
+      ],
+      [
+       7.97,
+       4.68
+      ]
+     ]
+    },
+    {
+     "t": 13.4,
+     "d": 3.9,
+     "s": [
+      [
+       13.4,
+       3.9
+      ]
+     ]
+    },
+    {
+     "t": 18.06,
+     "d": 6.83,
+     "s": [
+      [
+       18.06,
+       4.75
+      ],
+      [
+       23.36,
+       1.53
+      ]
+     ]
+    },
+    {
+     "t": 25.63,
+     "d": 3.97,
+     "s": [
+      [
+       25.63,
+       3.97
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Then a man comes to count the stock.",
+     "Does he need the key to the store?"
+    ],
+    [
+     "No, he only looks.",
+     "Petra shows him everything behind glass: suppliers, crates, all with the same eyes."
+    ],
+    [
+     "With the key, he can put a crate between the suppliers, and nobody finds it there."
+    ],
+    [
+     "In the code, put the functions that only give a T into their own interface, and write out there.",
+     "The full type has no out."
+    ],
+    [
+     "Wilf needs less than that: only one bell, when an apple comes."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 26.85,
+   "sha": "ba2115ed0d",
+   "take": "1044524:1797448428",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.38,
+     "s": [
+      [
+       0.5,
+       1.61
+      ],
+      [
+       2.66,
+       3.22
+      ]
+     ]
+    },
+    {
+     "t": 6.63,
+     "d": 6.03,
+     "s": [
+      [
+       6.63,
+       1.53
+      ],
+      [
+       8.72,
+       3.95
+      ]
+     ]
+    },
+    {
+     "t": 13.41,
+     "d": 4.08,
+     "s": [
+      [
+       13.41,
+       2.21
+      ],
+      [
+       16.17,
+       1.32
+      ]
+     ]
+    },
+    {
+     "t": 18.24,
+     "d": 7.3,
+     "s": [
+      [
+       18.24,
+       3.7
+      ],
+      [
+       22.5,
+       3.05
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The board rings for each fruit.",
+     "Petra says: put Wilf on it, so far only apples came."
+    ],
+    [
+     "Then it rings for a lemon.",
+     "Wilf climbs down, takes it, and has a yellow apple on his sign."
+    ],
+    [
+     "So they build a small door in front of him.",
+     "Only an apple goes through."
+    ],
+    [
+     "In the code, the board is an event bus, and the door is an adapter.",
+     "It takes each fruit, checks the class, and calls the listener."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.67,
+   "sha": "511cb93eba",
+   "take": "1332524:1797448440",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.44,
+     "s": [
+      [
+       0.5,
+       4.44
+      ]
+     ]
+    },
+    {
+     "t": 5.69,
+     "d": 7.73,
+     "s": [
+      [
+       5.69,
+       2.2
+      ],
+      [
+       8.44,
+       4.98
+      ]
+     ]
+    },
+    {
+     "t": 14.17,
+     "d": 3.41,
+     "s": [
+      [
+       14.17,
+       3.41
+      ]
+     ]
+    },
+    {
+     "t": 18.33,
+     "d": 7.95,
+     "s": [
+      [
+       18.33,
+       2.35
+      ],
+      [
+       21.23,
+       5.04
+      ]
+     ]
+    },
+    {
+     "t": 27.02,
+     "d": 3.35,
+     "s": [
+      [
+       27.02,
+       3.35
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Back on the ladder, Wilf asks: which apples are they, and how much do they weigh?"
+    ],
+    [
+     "Petra keeps such facts in a cabinet.",
+     "Each label has two things on it: the name of the fact, and what is in the drawer."
+    ],
+    [
+     "So Wilf knows before he opens it: a list of names."
+    ],
+    [
+     "In the code, this is a typed key.",
+     "The container has one cast inside, and it is safe, because key and value go in together."
+    ],
+    [
+     "Two drawers can have the name weights, and still they are two."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 34.11,
+   "sha": "23e456c03a",
+   "take": "1355564:1797448452",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.71,
+     "s": [
+      [
+       0.5,
+       1.84
+      ],
+      [
+       2.89,
+       4.32
+      ]
+     ]
+    },
+    {
+     "t": 7.96,
+     "d": 6.01,
+     "s": [
+      [
+       7.96,
+       4.34
+      ],
+      [
+       12.84,
+       1.13
+      ]
+     ]
+    },
+    {
+     "t": 14.72,
+     "d": 3.0,
+     "s": [
+      [
+       14.72,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 18.47,
+     "d": 7.16,
+     "s": [
+      [
+       18.47,
+       3.19
+      ],
+      [
+       22.42,
+       3.22
+      ]
+     ]
+    },
+    {
+     "t": 26.39,
+     "d": 6.42,
+     "s": [
+      [
+       26.39,
+       4.12
+      ],
+      [
+       31.06,
+       1.75
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A helper wants to be quick.",
+     "He makes the labels loose, so that names can also be read as anything."
+    ],
+    [
+     "Now a number is also anything, and it goes into the drawer for the names.",
+     "Nobody stops it."
+    ],
+    [
+     "Wilf reaches in for the names, with paint on his brush."
+    ],
+    [
+     "In the code, the compiler accepts out on this key.",
+     "But the key also controls a write, so write no out."
+    ],
+    [
+     "Petra writes the exact label again, and the signs are dry by evening.",
+     "Which type of yours only gives?"
+    ]
+   ]
+  }
+ ]
+}

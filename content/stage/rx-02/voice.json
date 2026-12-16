@@ -1,0 +1,578 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.41,
+   "sha": "11f1d09ace",
+   "take": "1248044:1797453358",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.69,
+     "s": [
+      [
+       0.5,
+       3.36
+      ],
+      [
+       4.41,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 7.94,
+     "d": 6.87,
+     "s": [
+      [
+       7.94,
+       2.14
+      ],
+      [
+       10.62,
+       4.19
+      ]
+     ]
+    },
+    {
+     "t": 15.56,
+     "d": 5.78,
+     "s": [
+      [
+       15.56,
+       3.72
+      ],
+      [
+       19.83,
+       1.51
+      ]
+     ]
+    },
+    {
+     "t": 22.09,
+     "d": 5.12,
+     "s": [
+      [
+       22.09,
+       2.54
+      ],
+      [
+       25.18,
+       2.03
+      ]
+     ]
+    },
+    {
+     "t": 27.96,
+     "d": 3.15,
+     "s": [
+      [
+       27.96,
+       1.04
+      ],
+      [
+       29.75,
+       1.36
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Howard plays the violin, and his first concert comes soon.",
+     "At your tailor's shop, he orders a black suit."
+    ],
+    [
+     "Greta has two kinds of forms.",
+     "The short one is for one suit or none, and the long one is for many shirts."
+    ],
+    [
+     "In the code, the short form is a mono, and the long one is a flux.",
+     "Howard takes the short one."
+    ],
+    [
+     "Each order ends with complete, or with a failure.",
+     "No suit is empty, and never null."
+    ],
+    [
+     "He starts to write.",
+     "When does she start to work?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.56,
+   "sha": "cf4cc6d911",
+   "take": "1236524:1797453369",
+   "match": 0.975,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.25,
+     "s": [
+      [
+       0.5,
+       3.67
+      ],
+      [
+       4.92,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 8.5,
+     "d": 6.21,
+     "s": [
+      [
+       8.5,
+       0.98
+      ],
+      [
+       10.42,
+       4.28
+      ]
+     ]
+    },
+    {
+     "t": 15.45,
+     "d": 5.24,
+     "s": [
+      [
+       15.45,
+       1.71
+      ],
+      [
+       17.71,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 21.45,
+     "d": 3.16,
+     "s": [
+      [
+       21.45,
+       3.16
+      ]
+     ]
+    },
+    {
+     "t": 25.36,
+     "d": 4.9,
+     "s": [
+      [
+       25.36,
+       1.55
+      ],
+      [
+       27.66,
+       2.6
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Howard writes: black cloth, long sleeves, a white lining.",
+     "Then he goes home, and for days nothing occurs."
+    ],
+    [
+     "Is Greta lazy?",
+     "No, the form has no signature, and for her it is only a plan."
+    ],
+    [
+     "He comes back, and he signs.",
+     "She reads the form from the last line up to the first one."
+    ],
+    [
+     "Then the cloth comes down through each step, and the suit is there."
+    ],
+    [
+     "In the code, the signature is subscribe.",
+     "Now he wants gold buttons too."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.72,
+   "sha": "dc0352389e",
+   "take": "1113644:1797453379",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.12,
+     "s": [
+      [
+       0.5,
+       1.7
+      ],
+      [
+       2.75,
+       3.87
+      ]
+     ]
+    },
+    {
+     "t": 7.37,
+     "d": 5.37,
+     "s": [
+      [
+       7.37,
+       2.63
+      ],
+      [
+       10.55,
+       2.18
+      ]
+     ]
+    },
+    {
+     "t": 13.48,
+     "d": 2.83,
+     "s": [
+      [
+       13.48,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 17.06,
+     "d": 4.91,
+     "s": [
+      [
+       17.06,
+       2.75
+      ],
+      [
+       20.36,
+       1.61
+      ]
+     ]
+    },
+    {
+     "t": 22.72,
+     "d": 5.7,
+     "s": [
+      [
+       22.72,
+       2.67
+      ],
+      [
+       25.94,
+       2.48
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Greta never changes a form.",
+     "She copies it, adds the gold buttons, and puts the new form behind the old one."
+    ],
+    [
+     "Howard is in a hurry, and he signs the old form.",
+     "It is in front of him, and it looks correct."
+    ],
+    [
+     "The suit comes with plain buttons, and nobody gave a warning."
+    ],
+    [
+     "In the code, each operator returns a new object.",
+     "The old one stays as it was."
+    ],
+    [
+     "So build one chain, and sign the last form.",
+     "This time, he signs with much care, and two times."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.78,
+   "sha": "a07302fc15",
+   "take": "1255724:1797453390",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.72,
+     "s": [
+      [
+       0.5,
+       3.76
+      ],
+      [
+       4.81,
+       1.41
+      ]
+     ]
+    },
+    {
+     "t": 6.97,
+     "d": 5.21,
+     "s": [
+      [
+       6.97,
+       1.67
+      ],
+      [
+       9.39,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 12.93,
+     "d": 6.83,
+     "s": [
+      [
+       12.93,
+       4.65
+      ],
+      [
+       18.13,
+       1.64
+      ]
+     ]
+    },
+    {
+     "t": 20.52,
+     "d": 6.68,
+     "s": [
+      [
+       20.52,
+       3.8
+      ],
+      [
+       24.87,
+       2.33
+      ]
+     ]
+    },
+    {
+     "t": 27.95,
+     "d": 1.53,
+     "s": [
+      [
+       27.95,
+       1.53
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He signs one time for the book of the shop, and one time for himself.",
+     "It is the same form."
+    ],
+    [
+     "Greta makes two suits.",
+     "He must pay for two, and he has one body."
+    ],
+    [
+     "In the code, this is a cold publisher: it does its work again for each subscriber.",
+     "Also block is a signature."
+    ],
+    [
+     "For a retry, that is good, because a new try needs new work.",
+     "For the book, put a note in the one chain."
+    ],
+    [
+     "And when does she buy the cloth?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.43,
+   "sha": "491c0257bc",
+   "take": "1305644:1797453402",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.65,
+     "s": [
+      [
+       0.5,
+       2.5
+      ],
+      [
+       3.55,
+       3.6
+      ]
+     ]
+    },
+    {
+     "t": 7.9,
+     "d": 4.84,
+     "s": [
+      [
+       7.9,
+       4.84
+      ]
+     ]
+    },
+    {
+     "t": 13.49,
+     "d": 5.78,
+     "s": [
+      [
+       13.49,
+       3.18
+      ],
+      [
+       17.22,
+       2.06
+      ]
+     ]
+    },
+    {
+     "t": 20.03,
+     "d": 6.3,
+     "s": [
+      [
+       20.03,
+       2.76
+      ],
+      [
+       23.34,
+       2.99
+      ]
+     ]
+    },
+    {
+     "t": 27.08,
+     "d": 3.05,
+     "s": [
+      [
+       27.08,
+       3.05
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Her helper runs to the market while Howard writes.",
+     "The form shows the price of today, and he signs days later."
+    ],
+    [
+     "Then the price is old, and if he never signs, the cloth is in the shop for nothing."
+    ],
+    [
+     "In the code, this is mono just around a call.",
+     "The call runs while you build the form."
+    ],
+    [
+     "So write a job on the form, and not its result.",
+     "From callable and defer buy the cloth after the signature."
+    ],
+    [
+     "One problem stays: what if the market has no cloth?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.99,
+   "sha": "ef0ffec259",
+   "take": "1255724:1797453413",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.74,
+     "s": [
+      [
+       0.5,
+       2.53
+      ],
+      [
+       3.58,
+       2.66
+      ]
+     ]
+    },
+    {
+     "t": 6.99,
+     "d": 7.87,
+     "s": [
+      [
+       6.99,
+       3.34
+      ],
+      [
+       11.07,
+       3.78
+      ]
+     ]
+    },
+    {
+     "t": 15.61,
+     "d": 4.0,
+     "s": [
+      [
+       15.61,
+       4.0
+      ]
+     ]
+    },
+    {
+     "t": 20.36,
+     "d": 6.1,
+     "s": [
+      [
+       20.36,
+       2.68
+      ],
+      [
+       23.59,
+       2.87
+      ]
+     ]
+    },
+    {
+     "t": 27.21,
+     "d": 3.48,
+     "s": [
+      [
+       27.21,
+       3.48
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Then Greta writes it in a book in the back room.",
+     "Howard hears nothing, and he waits with his violin."
+    ],
+    [
+     "In the code, he gave subscribe no error lambda.",
+     "So the failure is a line in the log, and the program goes on."
+    ],
+    [
+     "So he writes a telephone number on the form: call me when it fails."
+    ],
+    [
+     "Greta calls, and he brings cloth from his uncle.",
+     "At the concert he stands in black, with gold buttons."
+    ],
+    [
+     "In your code, which line builds a form that nobody signs?"
+    ]
+   ]
+  }
+ ]
+}

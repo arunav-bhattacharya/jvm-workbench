@@ -1,0 +1,477 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.06,
+   "sha": "7833bda67f",
+   "take": "1232684:1797447370",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.74,
+     "s": [
+      [
+       0.5,
+       2.66
+      ],
+      [
+       3.71,
+       4.53
+      ]
+     ]
+    },
+    {
+     "t": 8.99,
+     "d": 4.54,
+     "s": [
+      [
+       8.99,
+       1.62
+      ],
+      [
+       11.36,
+       2.17
+      ]
+     ]
+    },
+    {
+     "t": 14.28,
+     "d": 6.68,
+     "s": [
+      [
+       14.28,
+       2.83
+      ],
+      [
+       17.86,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 21.7,
+     "d": 6.91,
+     "s": [
+      [
+       21.7,
+       2.61
+      ],
+      [
+       24.86,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 29.36,
+     "d": 1.4,
+     "s": [
+      [
+       29.36,
+       1.4
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A museum wants a glass vase from you tomorrow.",
+     "Boris mixes the sand, the oven melts it, and Lydia blows the glass."
+    ],
+    [
+     "Sometimes the sand is bad.",
+     "Then Boris shouts, and goes home."
+    ],
+    [
+     "So you give him a list of the bad cases that can occur.",
+     "Now he writes one of them on a red note, and gives it on."
+    ],
+    [
+     "In the code, the list is a sealed type.",
+     "If you add a case, each when without it stops the build."
+    ],
+    [
+     "And where does the red note go?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 28.8,
+   "sha": "14f88e27ca",
+   "take": "1121324:1797447380",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.56,
+     "s": [
+      [
+       0.5,
+       2.0
+      ],
+      [
+       3.25,
+       3.8
+      ]
+     ]
+    },
+    {
+     "t": 7.81,
+     "d": 3.07,
+     "s": [
+      [
+       7.81,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 11.62,
+     "d": 6.01,
+     "s": [
+      [
+       11.62,
+       3.06
+      ],
+      [
+       15.24,
+       2.4
+      ]
+     ]
+    },
+    {
+     "t": 18.39,
+     "d": 4.43,
+     "s": [
+      [
+       18.39,
+       4.43
+      ]
+     ]
+    },
+    {
+     "t": 23.57,
+     "d": 3.93,
+     "s": [
+      [
+       23.57,
+       1.77
+      ],
+      [
+       25.89,
+       1.61
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It goes along the same line as the glass.",
+     "But the oven does not touch a red note, and the note comes out at the end."
+    ],
+    [
+     "Good sand takes the same way, and comes out as a vase."
+    ],
+    [
+     "In the code, the function and then joins the steps.",
+     "After the first error, no later step runs."
+    ],
+    [
+     "So you read the line once, from left to right, and not one if is in it."
+    ],
+    [
+     "But some machines still shout.",
+     "Lydia wants to catch that too."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.58,
+   "sha": "cbaac93ae0",
+   "take": "1274924:1797447392",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.66,
+     "s": [
+      [
+       0.5,
+       2.58
+      ],
+      [
+       3.63,
+       2.53
+      ]
+     ]
+    },
+    {
+     "t": 6.91,
+     "d": 5.35,
+     "s": [
+      [
+       6.91,
+       3.01
+      ],
+      [
+       10.47,
+       1.78
+      ]
+     ]
+    },
+    {
+     "t": 13.0,
+     "d": 5.8,
+     "s": [
+      [
+       13.0,
+       1.7
+      ],
+      [
+       15.25,
+       3.56
+      ]
+     ]
+    },
+    {
+     "t": 19.56,
+     "d": 7.85,
+     "s": [
+      [
+       19.56,
+       3.33
+      ],
+      [
+       23.44,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 28.16,
+     "d": 3.12,
+     "s": [
+      [
+       28.16,
+       3.12
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She puts a net at the door of the oven room.",
+     "Each shout falls into it, and becomes a note."
+    ],
+    [
+     "Then the museum calls: we do not want the vase.",
+     "You shout: stop the work."
+    ],
+    [
+     "That falls into the net too.",
+     "Lydia puts the note on the heap, and blows the next vase."
+    ],
+    [
+     "In the code, the net is run catching, and it catches all.",
+     "The order to stop is a cancellation exception, so throw that one again."
+    ],
+    [
+     "The museum calls again, and wants two things on the vase."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.59,
+   "sha": "c0e90573b4",
+   "take": "1259564:1797447403",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.45,
+     "s": [
+      [
+       0.5,
+       3.45
+      ]
+     ]
+    },
+    {
+     "t": 4.7,
+     "d": 6.13,
+     "s": [
+      [
+       4.7,
+       2.16
+      ],
+      [
+       7.41,
+       3.42
+      ]
+     ]
+    },
+    {
+     "t": 11.58,
+     "d": 6.07,
+     "s": [
+      [
+       11.58,
+       2.18
+      ],
+      [
+       14.51,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 18.4,
+     "d": 7.79,
+     "s": [
+      [
+       18.4,
+       4.14
+      ],
+      [
+       23.09,
+       3.09
+      ]
+     ]
+    },
+    {
+     "t": 26.93,
+     "d": 3.36,
+     "s": [
+      [
+       26.93,
+       3.36
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He sends a form with a size and a unit, and the two are wrong."
+    ],
+    [
+     "You write back: the size is wrong.",
+     "He corrects it, and the next day you write: the unit is wrong too."
+    ],
+    [
+     "The third time, he does not write at all.",
+     "So check the full form, and send one letter."
+    ],
+    [
+     "In the code, zip or accumulate runs all checks and collects the errors.",
+     "For steps that need each other, stop at the first one."
+    ],
+    [
+     "One helper still shouts, and it is not yours."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.71,
+   "sha": "d7fb289bba",
+   "take": "1263404:1797447414",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.33,
+     "s": [
+      [
+       0.5,
+       1.23
+      ],
+      [
+       2.28,
+       4.55
+      ]
+     ]
+    },
+    {
+     "t": 7.58,
+     "d": 4.48,
+     "s": [
+      [
+       7.58,
+       4.48
+      ]
+     ]
+    },
+    {
+     "t": 12.82,
+     "d": 4.14,
+     "s": [
+      [
+       12.82,
+       2.12
+      ],
+      [
+       15.48,
+       1.47
+      ]
+     ]
+    },
+    {
+     "t": 17.71,
+     "d": 7.06,
+     "s": [
+      [
+       17.71,
+       3.95
+      ],
+      [
+       22.21,
+       2.56
+      ]
+     ]
+    },
+    {
+     "t": 25.52,
+     "d": 5.89,
+     "s": [
+      [
+       25.52,
+       1.84
+      ],
+      [
+       27.91,
+       3.5
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the sand shop.",
+     "When it is closed, its telephone shouts at you, and that you expect."
+    ],
+    [
+     "So at your door, this one shout becomes a note: shop closed, try later."
+    ],
+    [
+     "A fire alarm stays a fire alarm.",
+     "Do not write it on a note."
+    ],
+    [
+     "In the code, change only the exception that you expect into a value.",
+     "All others go on, because they are bugs."
+    ],
+    [
+     "The vase stands in the museum now.",
+     "In your code, which function can fail, and does not say it?"
+    ]
+   ]
+  }
+ ]
+}

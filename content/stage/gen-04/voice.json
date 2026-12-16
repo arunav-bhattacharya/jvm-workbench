@@ -1,0 +1,373 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.69,
+   "sha": "c1939ce349",
+   "take": "1201964:1797447810",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.72,
+     "s": [
+      [
+       0.5,
+       3.83
+      ],
+      [
+       4.88,
+       1.34
+      ]
+     ]
+    },
+    {
+     "t": 6.97,
+     "d": 6.73,
+     "s": [
+      [
+       6.97,
+       1.64
+      ],
+      [
+       9.56,
+       4.14
+      ]
+     ]
+    },
+    {
+     "t": 14.44,
+     "d": 7.13,
+     "s": [
+      [
+       14.44,
+       3.47
+      ],
+      [
+       18.66,
+       2.91
+      ]
+     ]
+    },
+    {
+     "t": 22.32,
+     "d": 7.06,
+     "s": [
+      [
+       22.32,
+       2.05
+      ],
+      [
+       24.92,
+       4.47
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Zelda has one coin, and she looks for a fruit machine on her way to school.",
+     "Yours says apples."
+    ],
+    [
+     "Can Homer write fruit on it?",
+     "Think of all that she can do: she pulls the lever, and something drops out."
+    ],
+    [
+     "It is always an apple, and each apple is a fruit.",
+     "So the new sign is true, and nothing can go wrong."
+    ],
+    [
+     "In the code, this is a producer.",
+     "You write out before T, and a dispenser of apples passes as a dispenser of fruit."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 34.85,
+   "sha": "20163081ea",
+   "take": "1367084:1797447821",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.09,
+     "s": [
+      [
+       0.5,
+       3.11
+      ],
+      [
+       4.56,
+       4.03
+      ]
+     ]
+    },
+    {
+     "t": 9.34,
+     "d": 4.66,
+     "s": [
+      [
+       9.34,
+       2.85
+      ],
+      [
+       12.74,
+       1.26
+      ]
+     ]
+    },
+    {
+     "t": 14.75,
+     "d": 7.18,
+     "s": [
+      [
+       14.75,
+       2.54
+      ],
+      [
+       17.84,
+       4.09
+      ]
+     ]
+    },
+    {
+     "t": 22.68,
+     "d": 8.56,
+     "s": [
+      [
+       22.68,
+       3.82
+      ],
+      [
+       27.04,
+       4.2
+      ]
+     ]
+    },
+    {
+     "t": 31.99,
+     "d": 1.55,
+     "s": [
+      [
+       31.99,
+       1.55
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Then a man asks: can I also give fruit back?",
+     "Homer is a kind man, so he cuts a slot into the front."
+    ],
+    [
+     "The sign says fruit, so the man puts a lemon in.",
+     "He did nothing wrong."
+    ],
+    [
+     "But inside, this is still the apple machine.",
+     "The next child pulls the lever for an apple, and makes a very sour face."
+    ],
+    [
+     "In the code, out is a promise: lever only, no slot.",
+     "The compiler stops each parameter of type T that outside code can reach."
+    ],
+    [
+     "Homer closes the slot."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.37,
+   "sha": "03716f3c3b",
+   "take": "1178924:1797447832",
+   "match": 0.982,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.32,
+     "s": [
+      [
+       0.5,
+       2.5
+      ],
+      [
+       3.95,
+       1.87
+      ]
+     ]
+    },
+    {
+     "t": 6.57,
+     "d": 5.61,
+     "s": [
+      [
+       6.57,
+       2.03
+      ],
+      [
+       9.35,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 12.93,
+     "d": 7.2,
+     "s": [
+      [
+       12.93,
+       3.22
+      ],
+      [
+       16.9,
+       3.22
+      ]
+     ]
+    },
+    {
+     "t": 20.87,
+     "d": 3.81,
+     "s": [
+      [
+       20.87,
+       3.81
+      ]
+     ]
+    },
+    {
+     "t": 25.43,
+     "d": 4.64,
+     "s": [
+      [
+       25.43,
+       2.29
+      ],
+      [
+       28.27,
+       1.8
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Where else is there a lever and no slot?",
+     "Look at the price list on your wall."
+    ],
+    [
+     "People read it, and nobody writes on it.",
+     "So a list of apples can hang at the place for fruit."
+    ],
+    [
+     "In the code, the Kotlin list is declared with out.",
+     "So a function that only reads takes your apples too."
+    ],
+    [
+     "The mutable list has a slot, so it wants the exact word."
+    ],
+    [
+     "A Java neighbour reads your sign too.",
+     "Kotlin writes a wildcard for him."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.66,
+   "sha": "76b0d43683",
+   "take": "1178924:1797447842",
+   "match": 0.972,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.99,
+     "s": [
+      [
+       0.5,
+       3.99
+      ]
+     ]
+    },
+    {
+     "t": 5.24,
+     "d": 6.25,
+     "s": [
+      [
+       5.24,
+       1.73
+      ],
+      [
+       7.92,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 12.24,
+     "d": 4.61,
+     "s": [
+      [
+       12.24,
+       4.61
+      ]
+     ]
+    },
+    {
+     "t": 17.6,
+     "d": 4.51,
+     "s": [
+      [
+       17.6,
+       2.06
+      ],
+      [
+       20.21,
+       1.9
+      ]
+     ]
+    },
+    {
+     "t": 22.86,
+     "d": 6.5,
+     "s": [
+      [
+       22.86,
+       2.69
+      ],
+      [
+       26.1,
+       3.26
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On Friday, Zelda comes with her coin, pulls the lever, and nothing drops."
+    ],
+    [
+     "How can that be, with no slot?",
+     "Homer has a key to the side door, and he took the apples out to clean it."
+    ],
+    [
+     "In the code, clear uses no T, so it is correct in a class with out."
+    ],
+    [
+     "Out keeps the wrong fruit away.",
+     "It does not keep the right fruit in."
+    ],
+    [
+     "Homer fills it, and she runs to school with an apple.",
+     "In your code, which type has a lever and no slot?"
+    ]
+   ]
+  }
+ ]
+}

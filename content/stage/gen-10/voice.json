@@ -1,0 +1,555 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.12,
+   "sha": "93b8745102",
+   "take": "1240364:1797448313",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.48,
+     "s": [
+      [
+       0.5,
+       4.05
+      ],
+      [
+       5.1,
+       1.88
+      ]
+     ]
+    },
+    {
+     "t": 7.73,
+     "d": 5.84,
+     "s": [
+      [
+       7.73,
+       2.47
+      ],
+      [
+       10.75,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 14.32,
+     "d": 4.28,
+     "s": [
+      [
+       14.32,
+       2.17
+      ],
+      [
+       17.04,
+       1.56
+      ]
+     ]
+    },
+    {
+     "t": 19.35,
+     "d": 3.78,
+     "s": [
+      [
+       19.35,
+       3.78
+      ]
+     ]
+    },
+    {
+     "t": 23.87,
+     "d": 5.95,
+     "s": [
+      [
+       23.87,
+       3.88
+      ],
+      [
+       28.3,
+       1.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A grandmother has her birthday, and she loves a red ribbon.",
+     "Sabrina fills in a gift form."
+    ],
+    [
+     "The boy at the scales adds the weight.",
+     "He hands it back and says: your order form."
+    ],
+    [
+     "An order form has no line for a ribbon!",
+     "He does not know its real name."
+    ],
+    [
+     "So you print a gap at the top, and each form writes its own name there."
+    ],
+    [
+     "In the code, the form is a builder, and the gap is the type parameter B.",
+     "Each setter returns that name."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.73,
+   "sha": "a93f20db2e",
+   "take": "1297964:1797448324",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.57,
+     "s": [
+      [
+       0.5,
+       2.99
+      ],
+      [
+       4.04,
+       3.03
+      ]
+     ]
+    },
+    {
+     "t": 7.82,
+     "d": 7.35,
+     "s": [
+      [
+       7.82,
+       3.72
+      ],
+      [
+       12.09,
+       3.08
+      ]
+     ]
+    },
+    {
+     "t": 15.91,
+     "d": 7.36,
+     "s": [
+      [
+       15.91,
+       2.86
+      ],
+      [
+       19.92,
+       3.36
+      ]
+     ]
+    },
+    {
+     "t": 24.03,
+     "d": 7.4,
+     "s": [
+      [
+       24.03,
+       5.44
+      ],
+      [
+       30.02,
+       1.41
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Then somebody needs a form for boxes that people fetch.",
+     "He copies the gift form, and forgets to change the name."
+    ],
+    [
+     "The desk only looks at the weight, and lets it through.",
+     "At the table, Erwin looks for a ribbon on a paper bag."
+    ],
+    [
+     "What if each form must say itself who it is?",
+     "Then the wrong name and the right form stand next to each other."
+    ],
+    [
+     "In the code, an abstract self returns this, and the compiler compares it with the name in the gap.",
+     "A cast compares nothing."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.81,
+   "sha": "d90fb54ecd",
+   "take": "1347884:1797448336",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.77,
+     "s": [
+      [
+       0.5,
+       1.82
+      ],
+      [
+       3.07,
+       5.2
+      ]
+     ]
+    },
+    {
+     "t": 9.02,
+     "d": 5.57,
+     "s": [
+      [
+       9.02,
+       5.57
+      ]
+     ]
+    },
+    {
+     "t": 15.35,
+     "d": 3.99,
+     "s": [
+      [
+       15.35,
+       3.99
+      ]
+     ]
+    },
+    {
+     "t": 20.09,
+     "d": 7.29,
+     "s": [
+      [
+       20.09,
+       4.15
+      ],
+      [
+       24.79,
+       2.58
+      ]
+     ]
+    },
+    {
+     "t": 28.13,
+     "d": 4.38,
+     "s": [
+      [
+       28.13,
+       4.38
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now the box has its ribbon.",
+     "But the note for the grandmother is empty, and Erwin cannot print an empty note."
+    ],
+    [
+     "So Sabrina makes a rule: take the note of the family, or a second one that is never empty."
+    ],
+    [
+     "With that rule, Erwin has something to print each time, and he does not ask."
+    ],
+    [
+     "In the code, this result has the type T and Any.",
+     "Read it as: T, with null taken out."
+    ],
+    [
+     "Java does not check it, so a Java neighbour can still send you two empty notes."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.44,
+   "sha": "5fcaec55ba",
+   "take": "1201964:1797448346",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.28,
+     "s": [
+      [
+       0.5,
+       4.28
+      ]
+     ]
+    },
+    {
+     "t": 5.53,
+     "d": 6.25,
+     "s": [
+      [
+       5.53,
+       2.13
+      ],
+      [
+       8.22,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 12.54,
+     "d": 6.13,
+     "s": [
+      [
+       12.54,
+       2.48
+      ],
+      [
+       15.57,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 19.41,
+     "d": 7.7,
+     "s": [
+      [
+       19.41,
+       3.47
+      ],
+      [
+       23.43,
+       3.69
+      ]
+     ]
+    },
+    {
+     "t": 27.87,
+     "d": 1.28,
+     "s": [
+      [
+       27.87,
+       1.28
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Sabrina stands at the glass case, points, and asks: do you have this one?"
+    ],
+    [
+     "She holds her own fruit against the glass.",
+     "Somebody compares, says yes or no, and nothing goes in."
+    ],
+    [
+     "Then a man with a saw wants to be helpful.",
+     "He cuts a slot, and now a lemon lies between the apples."
+    ],
+    [
+     "In the code, unsafe variance turns the check off at one place.",
+     "Use it for a value that you compare, never for one that you keep."
+    ],
+    [
+     "Nobody checks it for you."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.51,
+   "sha": "a10cc93939",
+   "take": "1236524:1797448357",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.63,
+     "s": [
+      [
+       0.5,
+       3.12
+      ],
+      [
+       4.17,
+       1.96
+      ]
+     ]
+    },
+    {
+     "t": 6.88,
+     "d": 5.68,
+     "s": [
+      [
+       6.88,
+       1.02
+      ],
+      [
+       8.85,
+       3.71
+      ]
+     ]
+    },
+    {
+     "t": 13.31,
+     "d": 3.11,
+     "s": [
+      [
+       13.31,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 17.17,
+     "d": 7.19,
+     "s": [
+      [
+       17.17,
+       4.89
+      ],
+      [
+       22.61,
+       1.75
+      ]
+     ]
+    },
+    {
+     "t": 25.11,
+     "d": 6.1,
+     "s": [
+      [
+       25.11,
+       1.52
+      ],
+      [
+       27.57,
+       3.64
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Two things are left: weigh the box, and print the weight.",
+     "The scales give a whole number."
+    ],
+    [
+     "Who can print it?",
+     "Erwin's printer takes anything, so it also takes a whole number."
+    ],
+    [
+     "So you put the two in a row, and nothing must change."
+    ],
+    [
+     "In the code, a function type has in on its parameter, and out on its result.",
+     "Java writes wildcards."
+    ],
+    [
+     "Is the type too long?",
+     "Give it a second name, an alias, and it is still the same type."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 33.59,
+   "sha": "de5dc11802",
+   "take": "1313324:1797448369",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.2,
+     "s": [
+      [
+       0.5,
+       1.73
+      ],
+      [
+       2.98,
+       3.72
+      ]
+     ]
+    },
+    {
+     "t": 7.45,
+     "d": 4.88,
+     "s": [
+      [
+       7.45,
+       1.66
+      ],
+      [
+       10.06,
+       2.27
+      ]
+     ]
+    },
+    {
+     "t": 13.08,
+     "d": 8.04,
+     "s": [
+      [
+       13.08,
+       5.34
+      ],
+      [
+       18.97,
+       2.16
+      ]
+     ]
+    },
+    {
+     "t": 21.88,
+     "d": 2.73,
+     "s": [
+      [
+       21.88,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 25.36,
+     "d": 6.94,
+     "s": [
+      [
+       25.36,
+       3.76
+      ],
+      [
+       29.67,
+       2.62
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Erwin clears his table.",
+     "One crate is left, and its label says: nothing."
+    ],
+    [
+     "Is it right with the apples?",
+     "Yes, and with the lemons too."
+    ],
+    [
+     "In the code, Nothing is a type with no values, and it fits in the place of each type.",
+     "One empty list is enough for all."
+    ],
+    [
+     "A function that only throws has this type too."
+    ],
+    [
+     "At four, a small box with a red ribbon stands on a birthday table.",
+     "Which builder of yours forgets its own name?"
+    ]
+   ]
+  }
+ ]
+}

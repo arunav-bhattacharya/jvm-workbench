@@ -1,0 +1,661 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.21,
+   "sha": "f8bb688552",
+   "take": "1278764:1797450121",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.63,
+     "s": [
+      [
+       0.5,
+       4.2
+      ],
+      [
+       5.25,
+       2.88
+      ]
+     ]
+    },
+    {
+     "t": 8.88,
+     "d": 6.83,
+     "s": [
+      [
+       8.88,
+       2.49
+      ],
+      [
+       11.92,
+       3.79
+      ]
+     ]
+    },
+    {
+     "t": 16.46,
+     "d": 1.4,
+     "s": [
+      [
+       16.46,
+       1.4
+      ]
+     ]
+    },
+    {
+     "t": 18.61,
+     "d": 6.12,
+     "s": [
+      [
+       18.61,
+       3.79
+      ],
+      [
+       22.95,
+       1.77
+      ]
+     ]
+    },
+    {
+     "t": 25.47,
+     "d": 5.43,
+     "s": [
+      [
+       25.47,
+       3.76
+      ],
+      [
+       29.79,
+       1.12
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tonight is the big concert of your choir, and Gloria sings the solo.",
+     "Each refrain is in one master book, at the back."
+    ],
+    [
+     "So at each refrain, she walks there.",
+     "She takes a slip, the lambda object, because one line is her own."
+    ],
+    [
+     "The hall hears her shoes."
+    ],
+    [
+     "You copy the refrain into her folder, with her own line in the middle.",
+     "No walk, no slip."
+    ],
+    [
+     "In the code, this is inline: function and lambda are in the caller.",
+     "Is that always faster?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 29.82,
+   "sha": "37722760b2",
+   "take": "1159726:1797450131",
+   "match": 0.976,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.27,
+     "s": [
+      [
+       0.5,
+       0.76
+      ],
+      [
+       2.01,
+       3.76
+      ]
+     ]
+    },
+    {
+     "t": 6.52,
+     "d": 7.18,
+     "s": [
+      [
+       6.52,
+       2.02
+      ],
+      [
+       9.09,
+       4.61
+      ]
+     ]
+    },
+    {
+     "t": 14.45,
+     "d": 6.22,
+     "s": [
+      [
+       14.45,
+       1.69
+      ],
+      [
+       16.7,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 21.42,
+     "d": 7.1,
+     "s": [
+      [
+       21.42,
+       4.19
+      ],
+      [
+       26.36,
+       2.15
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You take the time.",
+     "With one slip, all the evening, Gloria soon knows the refrain by heart."
+    ],
+    [
+     "She stays at her place, and you copied nothing.",
+     "In the code, the J I T compiler makes this copy while the program runs."
+    ],
+    [
+     "Then she gets four different slips.",
+     "She mixes them, and walks to the book again, about ten times as slow."
+    ],
+    [
+     "So copy a small refrain that many singers use, each with a different line.",
+     "Then Gloria writes a word into her folder."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.05,
+   "sha": "539e02b947",
+   "take": "1221166:1797450142",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.69,
+     "s": [
+      [
+       0.5,
+       3.29
+      ],
+      [
+       4.34,
+       3.85
+      ]
+     ]
+    },
+    {
+     "t": 8.94,
+     "d": 3.63,
+     "s": [
+      [
+       8.94,
+       1.8
+      ],
+      [
+       11.29,
+       1.29
+      ]
+     ]
+    },
+    {
+     "t": 13.32,
+     "d": 6.23,
+     "s": [
+      [
+       13.32,
+       2.67
+      ],
+      [
+       16.74,
+       2.81
+      ]
+     ]
+    },
+    {
+     "t": 20.3,
+     "d": 7.24,
+     "s": [
+      [
+       20.3,
+       4.49
+      ],
+      [
+       25.34,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 28.28,
+     "d": 3.47,
+     "s": [
+      [
+       28.28,
+       0.96
+      ],
+      [
+       29.99,
+       1.76
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She wants to leave out one line, so she writes: stop.",
+     "In the rehearsal, she reads stop, and the song is at its end."
+    ],
+    [
+     "Edgar looks up from his organ.",
+     "Nobody sings the rest."
+    ],
+    [
+     "On a slip, such a word ends only the slip.",
+     "But this is her own folder, so her stop ends the song."
+    ],
+    [
+     "In the code, return in an inlined lambda leaves the full function.",
+     "Return at for each goes on with the next line."
+    ],
+    [
+     "She corrects it.",
+     "And then somebody asks for her line."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.07,
+   "sha": "0c52e54999",
+   "take": "1117484:1797450153",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.13,
+     "s": [
+      [
+       0.5,
+       1.42
+      ],
+      [
+       2.47,
+       3.16
+      ]
+     ]
+    },
+    {
+     "t": 6.38,
+     "d": 5.51,
+     "s": [
+      [
+       6.38,
+       2.6
+      ],
+      [
+       9.53,
+       2.37
+      ]
+     ]
+    },
+    {
+     "t": 12.65,
+     "d": 4.2,
+     "s": [
+      [
+       12.65,
+       4.2
+      ]
+     ]
+    },
+    {
+     "t": 17.6,
+     "d": 5.95,
+     "s": [
+      [
+       17.6,
+       2.09
+      ],
+      [
+       20.24,
+       3.31
+      ]
+     ]
+    },
+    {
+     "t": 24.3,
+     "d": 3.47,
+     "s": [
+      [
+       24.3,
+       3.47
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is for the encore.",
+     "You want to hang the line on the notice board, and use it later."
+    ],
+    [
+     "But her line is ink in her folder now.",
+     "You cannot hang ink on a nail."
+    ],
+    [
+     "So this one line stays a slip, and all the others go into the folder."
+    ],
+    [
+     "In the code, this is noinline.",
+     "You need it to keep a lambda in a list or in a field."
+    ],
+    [
+     "One more line is for a boy, and he sings it when Gloria is gone."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.52,
+   "sha": "e3b15ee776",
+   "take": "1194284:1797450164",
+   "match": 0.982,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.3,
+     "s": [
+      [
+       0.5,
+       1.64
+      ],
+      [
+       2.69,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 6.55,
+     "d": 6.29,
+     "s": [
+      [
+       6.55,
+       2.67
+      ],
+      [
+       10.17,
+       2.66
+      ]
+     ]
+    },
+    {
+     "t": 13.58,
+     "d": 3.65,
+     "s": [
+      [
+       13.58,
+       3.65
+      ]
+     ]
+    },
+    {
+     "t": 17.99,
+     "d": 6.89,
+     "s": [
+      [
+       17.99,
+       2.08
+      ],
+      [
+       20.61,
+       4.27
+      ]
+     ]
+    },
+    {
+     "t": 25.63,
+     "d": 4.59,
+     "s": [
+      [
+       25.63,
+       1.17
+      ],
+      [
+       27.55,
+       2.67
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The boy stands in the tower.",
+     "He sings the echo, some moments after the song."
+    ],
+    [
+     "What if his line says: stop the song?",
+     "The song is over, and Gloria drinks her tea."
+    ],
+    [
+     "So you permit his line only with a promise: it has no stop in it."
+    ],
+    [
+     "In the code, this is crossinline.",
+     "A different object or thread calls the lambda, and the compiler forbids the return."
+    ],
+    [
+     "All papers are ready.",
+     "One hour before the concert, you find a wrong note."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.18,
+   "sha": "ce5c696c59",
+   "take": "1132844:1797450174",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.77,
+     "s": [
+      [
+       0.5,
+       1.94
+      ],
+      [
+       2.99,
+       3.28
+      ]
+     ]
+    },
+    {
+     "t": 7.02,
+     "d": 3.04,
+     "s": [
+      [
+       7.02,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 10.82,
+     "d": 8.09,
+     "s": [
+      [
+       10.82,
+       3.93
+      ],
+      [
+       15.3,
+       3.61
+      ]
+     ]
+    },
+    {
+     "t": 19.66,
+     "d": 7.05,
+     "s": [
+      [
+       19.66,
+       2.64
+      ],
+      [
+       22.85,
+       3.86
+      ]
+     ]
+    },
+    {
+     "t": 27.46,
+     "d": 1.42,
+     "s": [
+      [
+       27.46,
+       1.42
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You correct it in the master book.",
+     "The singers of the choir look into the book, so they sing it right."
+    ],
+    [
+     "Gloria opens her folder, and sings the old note."
+    ],
+    [
+     "In the code, a caller has the copy from the day of its build.",
+     "A new library does not reach it, until you build the caller again."
+    ],
+    [
+     "So you take a pen, and you correct her folder too.",
+     "With long pages and many folders, that is a long evening."
+    ],
+    [
+     "Can the copy be shorter?"
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 33.03,
+   "sha": "330987d824",
+   "take": "1259564:1797450185",
+   "match": 0.975,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.17,
+     "s": [
+      [
+       0.5,
+       0.83
+      ],
+      [
+       2.08,
+       4.59
+      ]
+     ]
+    },
+    {
+     "t": 7.42,
+     "d": 6.76,
+     "s": [
+      [
+       7.42,
+       1.94
+      ],
+      [
+       9.91,
+       4.26
+      ]
+     ]
+    },
+    {
+     "t": 14.93,
+     "d": 7.23,
+     "s": [
+      [
+       14.93,
+       3.87
+      ],
+      [
+       19.35,
+       2.81
+      ]
+     ]
+    },
+    {
+     "t": 22.91,
+     "d": 5.57,
+     "s": [
+      [
+       22.91,
+       1.19
+      ],
+      [
+       24.85,
+       3.63
+      ]
+     ]
+    },
+    {
+     "t": 29.23,
+     "d": 2.5,
+     "s": [
+      [
+       29.23,
+       2.5
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It can.",
+     "You leave three lines in the folder: the start, her own line and the end."
+    ],
+    [
+     "For the rest, she nods to Edgar.",
+     "The notes are in his book, so a correction there changes no folder."
+    ],
+    [
+     "In the code, Edgar is a helper with published A P I internal.",
+     "Each copy can call him, and other code cannot."
+    ],
+    [
+     "The concert starts.",
+     "The refrain comes, Gloria stands still, and nobody hears a shoe."
+    ],
+    [
+     "In your code, which inline function is long?"
+    ]
+   ]
+  }
+ ]
+}

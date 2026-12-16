@@ -79,7 +79,8 @@ def joined_letters(ts):
 # Words that sound the same. The check does not count one heard for the other; the build and the alignment do not use this.
 SOUND = [("write", "right"), ("wait", "weight"), ("cache", "cash"), ("seen", "scene"), ("sync", "sink"), ("byte", "bite"),
          ("flo", "flow"), ("erica", "erika"), ("catalogue", "catalog"), ("main", "maine"), ("whole", "hole"), ("knew", "new"),
-         ("their", "there"), ("for", "four"), ("by", "buy"), ("no", "know"), ("pair", "pear"), ("peek", "peak")]
+         ("their", "there"), ("tea", "t"), ("add", "ad"), ("minnie", "mini"), ("parlour", "parlor"), ("harbour", "harbor"),
+         ("cathy", "kathy"), ("zack", "zach"), ("ferry", "fairy"), ("sweet", "suite"), ("hall", "haul"), ("vicky", "vicki"), ("for", "four"), ("by", "buy"), ("no", "know"), ("pair", "pear"), ("peek", "peak")]
 SOUND = {frozenset(p) for p in SOUND}
 
 

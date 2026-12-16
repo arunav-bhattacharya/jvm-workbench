@@ -1,0 +1,588 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.05,
+   "sha": "d677f81cfa",
+   "take": "1321004:1797443034",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.05,
+     "s": [
+      [
+       0.5,
+       1.73
+      ],
+      [
+       2.98,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 7.3,
+     "d": 6.13,
+     "s": [
+      [
+       7.3,
+       3.56
+      ],
+      [
+       11.4,
+       2.02
+      ]
+     ]
+    },
+    {
+     "t": 14.17,
+     "d": 6.74,
+     "s": [
+      [
+       14.17,
+       3.67
+      ],
+      [
+       18.39,
+       2.52
+      ]
+     ]
+    },
+    {
+     "t": 21.66,
+     "d": 7.6,
+     "s": [
+      [
+       21.66,
+       3.85
+      ],
+      [
+       26.06,
+       3.2
+      ]
+     ]
+    },
+    {
+     "t": 30.01,
+     "d": 1.74,
+     "s": [
+      [
+       30.01,
+       1.74
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tomorrow your family moves.",
+     "This evening, you sit at the kitchen table, and you write the plan on one sheet."
+    ],
+    [
+     "Uncle Grant's truck needs a driver, and the driver needs the route.",
+     "One truck is sufficient for all."
+    ],
+    [
+     "Felicity packs, and each packer needs a tape roll of her own.",
+     "If two share one, somebody always waits."
+    ],
+    [
+     "In the code, each class says in its constructor what it needs.",
+     "The truck has the word singleton, and the tape has not."
+    ],
+    [
+     "And how do you get one driver?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.97,
+   "sha": "80ec3910d6",
+   "take": "1217324:1797443047",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.84,
+     "s": [
+      [
+       0.5,
+       1.83
+      ],
+      [
+       2.88,
+       4.46
+      ]
+     ]
+    },
+    {
+     "t": 8.09,
+     "d": 4.51,
+     "s": [
+      [
+       8.09,
+       1.18
+      ],
+      [
+       9.82,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 13.35,
+     "d": 5.84,
+     "s": [
+      [
+       13.35,
+       3.48
+      ],
+      [
+       17.38,
+       1.81
+      ]
+     ]
+    },
+    {
+     "t": 19.94,
+     "d": 6.31,
+     "s": [
+      [
+       19.94,
+       2.66
+      ],
+      [
+       23.14,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 26.99,
+     "d": 3.67,
+     "s": [
+      [
+       26.99,
+       1.54
+      ],
+      [
+       29.09,
+       1.58
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You write a card for each of them.",
+     "The card of the driver says: give me a route, and I give you a driver."
+    ],
+    [
+     "Nothing more is on it.",
+     "Where the route comes from is not its problem."
+    ],
+    [
+     "For a person who does not open the door, you cannot write a card.",
+     "You note it at once."
+    ],
+    [
+     "In the code, the card is a factory.",
+     "A processor writes it in the build, from the constructor."
+    ],
+    [
+     "Seven cards are on the table.",
+     "Which one do you use first?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.42,
+   "sha": "733006f838",
+   "take": "1355564:1797443062",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.1,
+     "s": [
+      [
+       0.5,
+       2.74
+      ],
+      [
+       3.79,
+       2.81
+      ]
+     ]
+    },
+    {
+     "t": 7.35,
+     "d": 5.22,
+     "s": [
+      [
+       7.35,
+       3.29
+      ],
+      [
+       11.19,
+       1.39
+      ]
+     ]
+    },
+    {
+     "t": 13.32,
+     "d": 7.61,
+     "s": [
+      [
+       13.32,
+       2.3
+      ],
+      [
+       16.17,
+       4.76
+      ]
+     ]
+    },
+    {
+     "t": 21.68,
+     "d": 8.17,
+     "s": [
+      [
+       21.68,
+       5.02
+      ],
+      [
+       27.26,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 30.61,
+     "d": 1.52,
+     "s": [
+      [
+       30.61,
+       1.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You start with the full day, and you ask what it needs.",
+     "It needs the crew, and the crew needs the truck."
+    ],
+    [
+     "The truck needs the driver, and the driver needs the route.",
+     "The route needs nothing."
+    ],
+    [
+     "So you write the route on line one.",
+     "On the way back, you write the driver, then the truck, and the day is last."
+    ],
+    [
+     "In the code, this walk is a depth-first walk, and the sheet is the component.",
+     "It is a normal file that you can read."
+    ],
+    [
+     "Is the order so important?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.31,
+   "sha": "9f9911901c",
+   "take": "1121324:1797443074",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.26,
+     "s": [
+      [
+       0.5,
+       2.06
+      ],
+      [
+       3.11,
+       3.64
+      ]
+     ]
+    },
+    {
+     "t": 7.51,
+     "d": 6.65,
+     "s": [
+      [
+       7.51,
+       3.01
+      ],
+      [
+       11.46,
+       2.69
+      ]
+     ]
+    },
+    {
+     "t": 14.9,
+     "d": 6.24,
+     "s": [
+      [
+       14.9,
+       2.26
+      ],
+      [
+       17.91,
+       3.23
+      ]
+     ]
+    },
+    {
+     "t": 21.89,
+     "d": 5.59,
+     "s": [
+      [
+       21.89,
+       3.96
+      ],
+      [
+       26.6,
+       0.88
+      ]
+     ]
+    },
+    {
+     "t": 28.24,
+     "d": 1.77,
+     "s": [
+      [
+       28.24,
+       1.77
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Felicity writes her own plan.",
+     "The driver is on line one, and the route is on line two."
+    ],
+    [
+     "At seven, the driver asks: where do I go?",
+     "The compiler sees that, and it stops the build."
+    ],
+    [
+     "But she can hide it: ask me in the morning.",
+     "Then nobody sees the problem before the driver stands there."
+    ],
+    [
+     "In the code, the order of the walk is also the order of the lines.",
+     "So keep it."
+    ],
+    [
+     "At nine, your mother changes something."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.6,
+   "sha": "a985039ab5",
+   "take": "1102124:1797443087",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.57,
+     "s": [
+      [
+       0.5,
+       2.12
+      ],
+      [
+       3.17,
+       1.9
+      ]
+     ]
+    },
+    {
+     "t": 5.82,
+     "d": 5.64,
+     "s": [
+      [
+       5.82,
+       3.19
+      ],
+      [
+       9.56,
+       1.91
+      ]
+     ]
+    },
+    {
+     "t": 12.22,
+     "d": 5.16,
+     "s": [
+      [
+       12.22,
+       1.29
+      ],
+      [
+       14.25,
+       3.12
+      ]
+     ]
+    },
+    {
+     "t": 18.13,
+     "d": 6.76,
+     "s": [
+      [
+       18.13,
+       3.39
+      ],
+      [
+       22.06,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 25.63,
+     "d": 3.67,
+     "s": [
+      [
+       25.63,
+       1.13
+      ],
+      [
+       27.51,
+       1.79
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The driver must also bring a ladder.",
+     "Do you write all seven cards again?"
+    ],
+    [
+     "No, only the card of the driver, and the cards that look at him.",
+     "The card for the tape stays."
+    ],
+    [
+     "The sheet is different.",
+     "Each change can add a line to it, so you write it again each time."
+    ],
+    [
+     "In the code, you tell K S P where each file comes from.",
+     "If a new file can change the output, say that too."
+    ],
+    [
+     "It is ten o'clock.",
+     "One last look at the sheet."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.62,
+   "sha": "2e272362fe",
+   "take": "1236524:1797443101",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.38,
+     "s": [
+      [
+       0.5,
+       2.47
+      ],
+      [
+       3.52,
+       3.36
+      ]
+     ]
+    },
+    {
+     "t": 7.63,
+     "d": 3.92,
+     "s": [
+      [
+       7.63,
+       3.92
+      ]
+     ]
+    },
+    {
+     "t": 12.29,
+     "d": 4.99,
+     "s": [
+      [
+       12.29,
+       1.97
+      ],
+      [
+       14.81,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 18.03,
+     "d": 7.4,
+     "s": [
+      [
+       18.03,
+       3.86
+      ],
+      [
+       22.44,
+       2.99
+      ]
+     ]
+    },
+    {
+     "t": 26.18,
+     "d": 3.14,
+     "s": [
+      [
+       26.18,
+       3.14
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You read the sheet from the top, and you stop.",
+     "The truck needs a driver, and nobody said that he comes."
+    ],
+    [
+     "With no sheet, you see that in the street, with the crew around you."
+    ],
+    [
+     "Now it is only a telephone call.",
+     "Uncle Grant laughs, and he says yes."
+    ],
+    [
+     "In the code, the build finds the missing class, and gives the line.",
+     "The price: in the morning, the plan cannot change."
+    ],
+    [
+     "Which mistake does your program find only when it starts?"
+    ]
+   ]
+  }
+ ]
+}

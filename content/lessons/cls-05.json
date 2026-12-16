@@ -1218,7 +1218,7 @@
       ]
      },
      {
-      "say": "In the code, this is Quarkus. The bean is the subclass, so a call on this does start the transaction.",
+      "say": "In the code, this is Quarkus. The subclass is the bean, so a call on this does start the transaction.",
       "mark": [
        "lion"
       ]
@@ -1230,7 +1230,7 @@
       ]
      },
      {
-      "say": "The drum rolls on, and the children eat. When your own bean calls itself, who hears it?",
+      "say": "The drum rolls on, and the children eat. When your own class calls itself, who hears it?",
       "mark": [
        "kids"
       ]

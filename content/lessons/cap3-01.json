@@ -927,7 +927,7 @@
       }
      },
      {
-      "say": "Two desks have a line for each kind of form. They call at once: we have no line for a fire!",
+      "say": "Two desks have a line for each kind of form. They all call together: we have no line for a fire!",
       "mark": [
        "map"
       ],
@@ -999,7 +999,7 @@
     "beats": [
      {
       "say": "Kit writes two numbers for a box of food: 2500 and 40.",
-      "voice": "Kit writes two numbers for a box of food: two thousand five hundred and forty.",
+      "voice": "Kit writes two numbers for a box of food: two thousand five hundred forty.",
       "mark": [
        "kit"
       ],
@@ -1134,7 +1134,7 @@
       ]
      },
      {
-      "say": "In the code, she is one function at the edge. It returns an event or a reason, and it does not throw.",
+      "say": "In the code, Yvonne is one function at the edge. It returns an event or a reason, and it does not throw.",
       "mark": [
        "yv"
       ]

@@ -135,7 +135,7 @@ STAGE = {
                  "mark": ["wal"], "set": {"hatch": {"shut": True}}, "notes": [["left", "fewer than 16: read", "mint"]]},
                 {"say": "The leader must hold his paper himself. He can send more when he takes his answers.",
                  "mark": ["mimi"], "move": [["mw", "back", 2600, "back"]]},
-                {"say": "In the code, the hatch is auto-read. When it is off, the loop reads nothing, and the client waits.",
+                {"say": "In the code, auto-read is that hatch. When it is off, the loop reads nothing, and the client waits.",
                  "mark": ["hatch"], "notes": [["right", "backpressure: the client waits", "mint"]]},
                 {"say": "But one long strip was inside the hatch already.",
                  "mark": ["hatch"]},

@@ -1,0 +1,573 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.69,
+   "sha": "554c595f7b",
+   "take": "1297964:1797442557",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.25,
+     "s": [
+      [
+       0.5,
+       2.78
+      ],
+      [
+       3.83,
+       3.92
+      ]
+     ]
+    },
+    {
+     "t": 8.5,
+     "d": 6.03,
+     "s": [
+      [
+       8.5,
+       2.77
+      ],
+      [
+       11.82,
+       2.71
+      ]
+     ]
+    },
+    {
+     "t": 15.28,
+     "d": 6.35,
+     "s": [
+      [
+       15.28,
+       3.54
+      ],
+      [
+       19.37,
+       2.26
+      ]
+     ]
+    },
+    {
+     "t": 22.38,
+     "d": 4.48,
+     "s": [
+      [
+       22.38,
+       4.48
+      ]
+     ]
+    },
+    {
+     "t": 27.61,
+     "d": 2.79,
+     "s": [
+      [
+       27.61,
+       2.79
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Priya needs a visa, and her plane leaves tonight.",
+     "Godfrey, the ambassador, must call the capital, and the line is bad."
+    ],
+    [
+     "He does not write down the time, and he does not call again.",
+     "Dina, his secretary, does that for each call."
+    ],
+    [
+     "If her clock is outside, she has one time for all the attempts.",
+     "If it is inside, she has one for each."
+    ],
+    [
+     "In the code, each of her jobs is an interceptor, and proceed passes the call on."
+    ],
+    [
+     "But some questions are for Dina, and not for Godfrey."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 28.77,
+   "sha": "c3fa6a7460",
+   "take": "1159726:1797442571",
+   "match": 0.975,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.73,
+     "s": [
+      [
+       0.5,
+       3.22
+      ],
+      [
+       4.67,
+       3.56
+      ]
+     ]
+    },
+    {
+     "t": 8.98,
+     "d": 3.59,
+     "s": [
+      [
+       8.98,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 13.32,
+     "d": 3.45,
+     "s": [
+      [
+       13.32,
+       3.45
+      ]
+     ]
+    },
+    {
+     "t": 17.52,
+     "d": 7.67,
+     "s": [
+      [
+       17.52,
+       4.29
+      ],
+      [
+       22.35,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 25.93,
+     "d": 1.54,
+     "s": [
+      [
+       25.93,
+       1.54
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The guard comes with his list and asks: are you Dina?",
+     "The first Dina passes on each question, so Godfrey says no."
+    ],
+    [
+     "So the guard cannot take her off his list, and nobody sees an error."
+    ],
+    [
+     "Now she says yes herself, and passes on only the real work."
+    ],
+    [
+     "And when Godfrey has bad news, she gives his own words, and not an envelope.",
+     "In the code, she is a J D K proxy."
+    ],
+    [
+     "What does the sign at the door say?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.34,
+   "sha": "c1b54546de",
+   "take": "1248044:1797442672",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.34,
+     "s": [
+      [
+       0.5,
+       2.83
+      ],
+      [
+       3.88,
+       2.97
+      ]
+     ]
+    },
+    {
+     "t": 7.59,
+     "d": 7.19,
+     "s": [
+      [
+       7.59,
+       2.54
+      ],
+      [
+       10.68,
+       4.1
+      ]
+     ]
+    },
+    {
+     "t": 15.54,
+     "d": 5.79,
+     "s": [
+      [
+       15.54,
+       3.9
+      ],
+      [
+       19.99,
+       1.34
+      ]
+     ]
+    },
+    {
+     "t": 22.07,
+     "d": 5.64,
+     "s": [
+      [
+       22.07,
+       1.5
+      ],
+      [
+       24.12,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 28.46,
+     "d": 1.58,
+     "s": [
+      [
+       28.46,
+       1.58
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "At the door sits Dina, and she is not Godfrey.",
+     "Who asks for him by name does not find him."
+    ],
+    [
+     "On the door is a sign: visas.",
+     "Dina and Godfrey both do what it says, and that is all they share."
+    ],
+    [
+     "And a note on Godfrey's own desk, please write the time, does not help.",
+     "Dina never sees it."
+    ],
+    [
+     "So write it on the sign.",
+     "In the code, the sign is the interface, and the note is an annotation."
+    ],
+    [
+     "Then Godfrey talks to himself."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.74,
+   "sha": "2d9d7269c9",
+   "take": "1244204:1797442600",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.58,
+     "s": [
+      [
+       0.5,
+       3.24
+      ],
+      [
+       4.29,
+       3.79
+      ]
+     ]
+    },
+    {
+     "t": 8.83,
+     "d": 5.95,
+     "s": [
+      [
+       8.83,
+       2.42
+      ],
+      [
+       11.8,
+       2.98
+      ]
+     ]
+    },
+    {
+     "t": 15.53,
+     "d": 6.0,
+     "s": [
+      [
+       15.53,
+       2.31
+      ],
+      [
+       18.39,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 22.28,
+     "d": 6.72,
+     "s": [
+      [
+       22.28,
+       1.03
+      ],
+      [
+       24.05,
+       4.94
+      ]
+     ]
+    },
+    {
+     "t": 29.75,
+     "d": 1.69,
+     "s": [
+      [
+       29.75,
+       1.69
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He says: now check the passport, Godfrey.",
+     "Dina sits at the door, so she hears nothing and writes nothing."
+    ],
+    [
+     "So you give him a coat with a small microphone.",
+     "He wears it, and it hears each word that he says."
+    ],
+    [
+     "In the code, the coat is a subclass.",
+     "Coat and man are one object, and this is the coat."
+    ],
+    [
+     "But be careful.",
+     "If each of three attempts starts three attempts of the next job, that is nine calls."
+    ],
+    [
+     "And what if the coat does not fit?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.59,
+   "sha": "cd6d15006e",
+   "take": "1305644:1797442614",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.61,
+     "s": [
+      [
+       0.5,
+       3.57
+      ],
+      [
+       4.62,
+       2.49
+      ]
+     ]
+    },
+    {
+     "t": 7.86,
+     "d": 5.26,
+     "s": [
+      [
+       7.86,
+       1.49
+      ],
+      [
+       9.9,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 13.87,
+     "d": 5.93,
+     "s": [
+      [
+       13.87,
+       4.18
+      ],
+      [
+       18.6,
+       1.19
+      ]
+     ]
+    },
+    {
+     "t": 20.54,
+     "d": 7.72,
+     "s": [
+      [
+       20.54,
+       4.24
+      ],
+      [
+       25.53,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 29.01,
+     "d": 3.28,
+     "s": [
+      [
+       29.01,
+       1.15
+      ],
+      [
+       30.91,
+       1.38
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One jacket is sewn shut, so no coat goes over it.",
+     "That is good, because you see it at once."
+    ],
+    [
+     "The next one is worse.",
+     "The coat goes on, but the pocket for the microphone is sewn shut."
+    ],
+    [
+     "Godfrey works, the answers are correct, and the book of the times is empty.",
+     "Nobody gets an error."
+    ],
+    [
+     "In the code, that is a final method, and in Kotlin each method is final.",
+     "So check all coats in the morning, or write open."
+    ],
+    [
+     "All is ready now.",
+     "Priya waits for her visa."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.65,
+   "sha": "84269b80c6",
+   "take": "1240364:1797442683",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.29,
+     "s": [
+      [
+       0.5,
+       3.14
+      ],
+      [
+       4.19,
+       1.6
+      ]
+     ]
+    },
+    {
+     "t": 6.54,
+     "d": 6.5,
+     "s": [
+      [
+       6.54,
+       1.95
+      ],
+      [
+       9.25,
+       3.79
+      ]
+     ]
+    },
+    {
+     "t": 13.79,
+     "d": 6.53,
+     "s": [
+      [
+       13.79,
+       1.98
+      ],
+      [
+       16.32,
+       4.0
+      ]
+     ]
+    },
+    {
+     "t": 21.07,
+     "d": 5.86,
+     "s": [
+      [
+       21.07,
+       2.87
+      ],
+      [
+       24.49,
+       2.44
+      ]
+     ]
+    },
+    {
+     "t": 27.67,
+     "d": 2.67,
+     "s": [
+      [
+       27.67,
+       2.67
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A visa needs two calls: hold a place, and then confirm it.",
+     "The second call gets no answer."
+    ],
+    [
+     "The first Dina starts again from the top.",
+     "Now Priya has two places, and another person has none."
+    ],
+    [
+     "The new Dina repeats only the second call.",
+     "And she says the same number again, so the capital does the work one time."
+    ],
+    [
+     "In the code, put retry on the smallest call that is safe.",
+     "Priya has her visa, and runs to the airport."
+    ],
+    [
+     "In your code, which call must not run two times?"
+    ]
+   ]
+  }
+ ]
+}

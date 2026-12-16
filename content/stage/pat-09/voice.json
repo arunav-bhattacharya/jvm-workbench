@@ -1,0 +1,598 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.18,
+   "sha": "43fb8c5ec7",
+   "take": "1221166:1797452113",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.76,
+     "s": [
+      [
+       0.5,
+       2.82
+      ],
+      [
+       3.87,
+       2.39
+      ]
+     ]
+    },
+    {
+     "t": 7.01,
+     "d": 5.54,
+     "s": [
+      [
+       7.01,
+       2.22
+      ],
+      [
+       9.78,
+       2.77
+      ]
+     ]
+    },
+    {
+     "t": 13.3,
+     "d": 7.13,
+     "s": [
+      [
+       13.3,
+       3.05
+      ],
+      [
+       17.1,
+       3.33
+      ]
+     ]
+    },
+    {
+     "t": 21.18,
+     "d": 6.64,
+     "s": [
+      [
+       21.18,
+       2.49
+      ],
+      [
+       24.23,
+       3.6
+      ]
+     ]
+    },
+    {
+     "t": 28.57,
+     "d": 2.31,
+     "s": [
+      [
+       28.57,
+       2.31
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Edna ordered a teapot, and then she cancels it.",
+     "Nathan moves her card to the last column."
+    ],
+    [
+     "But the teapot was in the van already.",
+     "The driver delivers it, and the card moves again."
+    ],
+    [
+     "Each button of the shop knew only its own rule.",
+     "So you hang one card over the board, with all the moves."
+    ],
+    [
+     "In the code, the card is one function.",
+     "It takes the state and the event, and it gives the next state."
+    ],
+    [
+     "Now the shop gets a sixth place for a card."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.81,
+   "sha": "2d1a284a53",
+   "take": "1267244:1797452032",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.92,
+     "s": [
+      [
+       0.5,
+       3.72
+      ],
+      [
+       4.77,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 8.17,
+     "d": 7.11,
+     "s": [
+      [
+       8.17,
+       3.63
+      ],
+      [
+       12.56,
+       2.72
+      ]
+     ]
+    },
+    {
+     "t": 16.03,
+     "d": 5.11,
+     "s": [
+      [
+       16.03,
+       2.22
+      ],
+      [
+       18.8,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 21.89,
+     "d": 5.75,
+     "s": [
+      [
+       21.89,
+       2.0
+      ],
+      [
+       24.44,
+       3.2
+      ]
+     ]
+    },
+    {
+     "t": 28.39,
+     "d": 3.12,
+     "s": [
+      [
+       28.39,
+       3.12
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Some returns must wait, so you add the column: on hold.",
+     "Which labels and rules must change now?"
+    ],
+    [
+     "Nathan has a label for all that he does not know: it is in the bin.",
+     "So the board says that of Edna's parcel."
+    ],
+    [
+     "She reads it, and she is not pleased.",
+     "Her parcel is on a shelf, and it waits."
+    ],
+    [
+     "In the code, his label is a default.",
+     "Without it, the build stops at each place that needs a rule."
+    ],
+    [
+     "Then Edna opens the parcel, and the teapot has a crack."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.46,
+   "sha": "fdd172327d",
+   "take": "1259564:1797452043",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.52,
+     "s": [
+      [
+       0.5,
+       1.4
+      ],
+      [
+       2.45,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 6.77,
+     "d": 7.82,
+     "s": [
+      [
+       6.77,
+       4.27
+      ],
+      [
+       11.59,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 15.34,
+     "d": 4.22,
+     "s": [
+      [
+       15.34,
+       1.88
+      ],
+      [
+       17.78,
+       1.79
+      ]
+     ]
+    },
+    {
+     "t": 20.32,
+     "d": 6.69,
+     "s": [
+      [
+       20.32,
+       2.6
+      ],
+      [
+       23.47,
+       3.54
+      ]
+     ]
+    },
+    {
+     "t": 27.76,
+     "d": 3.4,
+     "s": [
+      [
+       27.76,
+       1.55
+      ],
+      [
+       29.87,
+       1.29
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She comes to the counter.",
+     "Nathan can settle five or less, and this teapot cost more."
+    ],
+    [
+     "So he says: one moment, and he passes it on to Vivian, the manager.",
+     "She can go up to fifty, and she says yes."
+    ],
+    [
+     "The answer comes back through Nathan.",
+     "On its way, it goes into the book."
+    ],
+    [
+     "In the code, this is a chain of handlers.",
+     "Each one gives an answer, or it calls next, the rest of the chain."
+    ],
+    [
+     "More people join this line.",
+     "Does their order count?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.58,
+   "sha": "9e8d0baa64",
+   "take": "1228844:1797462338",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.8,
+     "s": [
+      [
+       0.5,
+       0.71
+      ],
+      [
+       1.96,
+       4.34
+      ]
+     ]
+    },
+    {
+     "t": 7.05,
+     "d": 5.55,
+     "s": [
+      [
+       7.05,
+       1.47
+      ],
+      [
+       9.27,
+       3.33
+      ]
+     ]
+    },
+    {
+     "t": 13.35,
+     "d": 5.69,
+     "s": [
+      [
+       13.35,
+       4.15
+      ],
+      [
+       18.05,
+       0.99
+      ]
+     ]
+    },
+    {
+     "t": 19.79,
+     "d": 5.95,
+     "s": [
+      [
+       19.79,
+       3.25
+      ],
+      [
+       23.59,
+       2.15
+      ]
+     ]
+    },
+    {
+     "t": 26.49,
+     "d": 4.79,
+     "s": [
+      [
+       26.49,
+       3.14
+      ],
+      [
+       30.18,
+       1.1
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It does.",
+     "One check wants a receipt, and one check permits one complaint for each order."
+    ],
+    [
+     "Edna forgot her receipt.",
+     "The first check wrote down her number, and the second one sent her home."
+    ],
+    [
+     "She comes back with the receipt, and she hears: we sorted this already.",
+     "Nobody did."
+    ],
+    [
+     "So first the checks that only read, and then the checks that write.",
+     "No compiler finds this error."
+    ],
+    [
+     "Now Vivian says yes, and she calls the head office.",
+     "The line is busy."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.09,
+   "sha": "474aa45039",
+   "take": "1175084:1797452065",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.47,
+     "s": [
+      [
+       0.5,
+       2.21
+      ],
+      [
+       3.46,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 6.72,
+     "d": 5.8,
+     "s": [
+      [
+       6.72,
+       3.69
+      ],
+      [
+       11.16,
+       1.36
+      ]
+     ]
+    },
+    {
+     "t": 13.27,
+     "d": 4.79,
+     "s": [
+      [
+       13.27,
+       2.66
+      ],
+      [
+       16.48,
+       1.58
+      ]
+     ]
+    },
+    {
+     "t": 18.81,
+     "d": 5.76,
+     "s": [
+      [
+       18.81,
+       3.13
+      ],
+      [
+       22.49,
+       2.08
+      ]
+     ]
+    },
+    {
+     "t": 25.31,
+     "d": 4.47,
+     "s": [
+      [
+       25.31,
+       2.54
+      ],
+      [
+       28.41,
+       1.38
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nathan is kind, so he tries again.",
+     "But he starts the full line again, from the front."
+    ],
+    [
+     "Each time, a person in the line puts a new teapot in the post.",
+     "So Edna gets two."
+    ],
+    [
+     "In the code, next is not the next person.",
+     "It is the full rest of the chain."
+    ],
+    [
+     "Put the retry directly in front of the one call that it repeats.",
+     "And a handler never answers with nothing."
+    ],
+    [
+     "Then one morning, Vivian finds no answer at all.",
+     "The cash box is locked."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 33.41,
+   "sha": "bdf3014838",
+   "take": "1278764:1797452077",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.04,
+     "s": [
+      [
+       0.5,
+       3.7
+      ],
+      [
+       4.75,
+       1.8
+      ]
+     ]
+    },
+    {
+     "t": 7.29,
+     "d": 4.72,
+     "s": [
+      [
+       7.29,
+       2.21
+      ],
+      [
+       10.05,
+       1.96
+      ]
+     ]
+    },
+    {
+     "t": 12.76,
+     "d": 7.11,
+     "s": [
+      [
+       12.76,
+       4.59
+      ],
+      [
+       18.1,
+       1.77
+      ]
+     ]
+    },
+    {
+     "t": 20.62,
+     "d": 7.03,
+     "s": [
+      [
+       20.62,
+       2.36
+      ],
+      [
+       23.53,
+       4.12
+      ]
+     ]
+    },
+    {
+     "t": 28.4,
+     "d": 3.71,
+     "s": [
+      [
+       28.4,
+       3.71
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The bad news goes back through the line, and it goes past the book.",
+     "The page stays empty."
+    ],
+    [
+     "Nobody knows that Edna was there.",
+     "And you want to read about that visit."
+    ],
+    [
+     "In the code, the bad news is an exception, and it skips the lines after next.",
+     "So write in a finally block."
+    ],
+    [
+     "The next day, the box is open.",
+     "Edna drinks her tea from one good teapot, and the book has each visit."
+    ],
+    [
+     "In your code, which default gives an answer for a state that is new?"
+    ]
+   ]
+  }
+ ]
+}

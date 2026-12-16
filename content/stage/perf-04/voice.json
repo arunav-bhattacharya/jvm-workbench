@@ -1,0 +1,593 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.48,
+   "sha": "ffa7c1b103",
+   "take": "1182764:1797461858",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.12,
+     "s": [
+      [
+       0.5,
+       2.92
+      ],
+      [
+       3.97,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 7.38,
+     "d": 6.12,
+     "s": [
+      [
+       7.38,
+       1.38
+      ],
+      [
+       9.71,
+       3.79
+      ]
+     ]
+    },
+    {
+     "t": 14.24,
+     "d": 5.6,
+     "s": [
+      [
+       14.24,
+       2.21
+      ],
+      [
+       17.0,
+       2.84
+      ]
+     ]
+    },
+    {
+     "t": 20.6,
+     "d": 6.46,
+     "s": [
+      [
+       20.6,
+       2.38
+      ],
+      [
+       23.53,
+       3.53
+      ]
+     ]
+    },
+    {
+     "t": 27.8,
+     "d": 3.38,
+     "s": [
+      [
+       27.8,
+       1.02
+      ],
+      [
+       29.77,
+       1.41
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is noon, and the builders stand at your door.",
+     "Their break is short, so each minute counts."
+    ],
+    [
+     "The pantry is far.",
+     "So nobody brings one onion, you always bring a full board."
+    ],
+    [
+     "For Josie alone, that is good.",
+     "She takes the onion, and the pepper is there too."
+    ],
+    [
+     "In the code, a board is a cache line.",
+     "The memory moves in blocks, and all the fields of a block travel together."
+    ],
+    [
+     "The queue gets longer.",
+     "So you call a second cook."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.93,
+   "sha": "b246132228",
+   "take": "1159726:1797452702",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.14,
+     "s": [
+      [
+       0.5,
+       2.53
+      ],
+      [
+       3.58,
+       3.06
+      ]
+     ]
+    },
+    {
+     "t": 7.39,
+     "d": 5.27,
+     "s": [
+      [
+       7.39,
+       1.39
+      ],
+      [
+       9.34,
+       3.33
+      ]
+     ]
+    },
+    {
+     "t": 13.41,
+     "d": 6.41,
+     "s": [
+      [
+       13.41,
+       2.26
+      ],
+      [
+       16.23,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 20.57,
+     "d": 5.2,
+     "s": [
+      [
+       20.57,
+       2.57
+      ],
+      [
+       23.69,
+       2.08
+      ]
+     ]
+    },
+    {
+     "t": 26.52,
+     "d": 4.11,
+     "s": [
+      [
+       26.52,
+       1.83
+      ],
+      [
+       29.1,
+       1.53
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Josie cuts onions, and Archie cuts peppers.",
+     "They share no food, so you expect two times the speed."
+    ],
+    [
+     "But both need the board.",
+     "Josie takes it, Archie takes it back, and then Josie again."
+    ],
+    [
+     "In the code, this is false sharing.",
+     "The program shares nothing, and the hardware shares the line."
+    ],
+    [
+     "No sandwich is wrong, and no error comes.",
+     "It only takes seven times as long."
+    ],
+    [
+     "Two builders look at the clock, and go.",
+     "So you buy a second board."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.48,
+   "sha": "94767bcce2",
+   "take": "1148204:1797461871",
+   "match": 0.987,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.67,
+     "s": [
+      [
+       0.5,
+       2.24
+      ],
+      [
+       3.29,
+       3.87
+      ]
+     ]
+    },
+    {
+     "t": 7.92,
+     "d": 4.3,
+     "s": [
+      [
+       7.92,
+       2.8
+      ],
+      [
+       11.26,
+       0.95
+      ]
+     ]
+    },
+    {
+     "t": 12.97,
+     "d": 3.0,
+     "s": [
+      [
+       12.97,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 16.72,
+     "d": 6.26,
+     "s": [
+      [
+       16.72,
+       3.11
+      ],
+      [
+       20.39,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 23.74,
+     "d": 4.45,
+     "s": [
+      [
+       23.74,
+       1.82
+      ],
+      [
+       26.11,
+       2.08
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You put it directly next to the first one.",
+     "It is better, but Archie's elbow still hits Josie's onion."
+    ],
+    [
+     "So you move it, and you take the time again.",
+     "And again."
+    ],
+    [
+     "Then, at two hands of space, both cooks are quick."
+    ],
+    [
+     "In the code, the space is the distance between two fields.",
+     "Each chip has its own rule, so measure it."
+    ],
+    [
+     "You are happy, and you go home.",
+     "In the night, somebody cleans the kitchen."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.19,
+   "sha": "eeac7b1ab5",
+   "take": "1152044:1797452721",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.62,
+     "s": [
+      [
+       0.5,
+       1.77
+      ],
+      [
+       2.82,
+       2.3
+      ]
+     ]
+    },
+    {
+     "t": 5.87,
+     "d": 5.57,
+     "s": [
+      [
+       5.87,
+       2.38
+      ],
+      [
+       8.8,
+       2.64
+      ]
+     ]
+    },
+    {
+     "t": 12.19,
+     "d": 4.57,
+     "s": [
+      [
+       12.19,
+       4.57
+      ]
+     ]
+    },
+    {
+     "t": 17.51,
+     "d": 5.07,
+     "s": [
+      [
+       17.51,
+       2.36
+      ],
+      [
+       20.42,
+       2.16
+      ]
+     ]
+    },
+    {
+     "t": 23.33,
+     "d": 5.56,
+     "s": [
+      [
+       23.33,
+       2.86
+      ],
+      [
+       26.94,
+       1.96
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The cleaner likes a tidy table.",
+     "In the morning, the boards are in a new order."
+    ],
+    [
+     "In the code, that is the JVM.",
+     "It can change the order of the fields in one class."
+    ],
+    [
+     "So you build three layers: a board, then empty trays, then the second board."
+    ],
+    [
+     "In the code, each layer is a class of its own.",
+     "The fields of the parent always come first."
+    ],
+    [
+     "It costs room, so do it only for these two.",
+     "Then a man comes to sell you a sign."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 34.02,
+   "sha": "13fadbd0f6",
+   "take": "1290284:1797452732",
+   "match": 0.976,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.78,
+     "s": [
+      [
+       0.5,
+       3.8
+      ],
+      [
+       4.85,
+       1.43
+      ]
+     ]
+    },
+    {
+     "t": 7.03,
+     "d": 7.27,
+     "s": [
+      [
+       7.03,
+       2.47
+      ],
+      [
+       10.06,
+       4.24
+      ]
+     ]
+    },
+    {
+     "t": 15.05,
+     "d": 6.97,
+     "s": [
+      [
+       15.05,
+       3.14
+      ],
+      [
+       18.73,
+       3.29
+      ]
+     ]
+    },
+    {
+     "t": 22.77,
+     "d": 5.04,
+     "s": [
+      [
+       22.77,
+       2.28
+      ],
+      [
+       25.6,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 28.56,
+     "d": 4.16,
+     "s": [
+      [
+       28.56,
+       1.41
+      ],
+      [
+       30.72,
+       2.0
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Put this sign on a board, he says, and all others keep away.",
+     "That is easier than trays."
+    ],
+    [
+     "You put it up, and the elbows meet again.",
+     "Nobody is angry, and nobody says a word."
+    ],
+    [
+     "In the code, the sign is an annotation of the J D K.",
+     "For your own classes, the JVM ignores it."
+    ],
+    [
+     "It works in the kitchens of the man who made it.",
+     "There, it holds a lot of space free."
+    ],
+    [
+     "You bring the trays back.",
+     "Now only the paper is left."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 29.98,
+   "sha": "8687f8f187",
+   "take": "1109804:1797452742",
+   "match": 0.971,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.73,
+     "s": [
+      [
+       0.5,
+       3.0
+      ],
+      [
+       4.25,
+       1.98
+      ]
+     ]
+    },
+    {
+     "t": 6.98,
+     "d": 6.74,
+     "s": [
+      [
+       6.98,
+       2.83
+      ],
+      [
+       10.56,
+       3.16
+      ]
+     ]
+    },
+    {
+     "t": 14.47,
+     "d": 6.05,
+     "s": [
+      [
+       14.47,
+       2.07
+      ],
+      [
+       17.09,
+       3.43
+      ]
+     ]
+    },
+    {
+     "t": 21.27,
+     "d": 4.2,
+     "s": [
+      [
+       21.27,
+       4.2
+      ]
+     ]
+    },
+    {
+     "t": 26.22,
+     "d": 2.45,
+     "s": [
+      [
+       26.22,
+       2.45
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "For each sandwich, a cook makes a mark on one paper.",
+     "So both of them wait for the pen."
+    ],
+    [
+     "No tray helps here, because it is the same paper.",
+     "So each cook gets one, and you add them when you close."
+    ],
+    [
+     "In the code, that is a LongAdder.",
+     "The cells stand far apart, and the sum comes at the end."
+    ],
+    [
+     "The last builder takes his sandwich, and he is back on the site in time."
+    ],
+    [
+     "Which two threads of yours write next to each other?"
+    ]
+   ]
+  }
+ ]
+}

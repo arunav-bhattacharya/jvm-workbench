@@ -1,0 +1,598 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 34.57,
+   "sha": "e0855966d1",
+   "take": "1336364:1797450413",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.95,
+     "s": [
+      [
+       0.5,
+       1.96
+      ],
+      [
+       3.01,
+       4.44
+      ]
+     ]
+    },
+    {
+     "t": 8.2,
+     "d": 7.4,
+     "s": [
+      [
+       8.2,
+       2.94
+      ],
+      [
+       11.69,
+       3.9
+      ]
+     ]
+    },
+    {
+     "t": 16.34,
+     "d": 3.72,
+     "s": [
+      [
+       16.34,
+       1.5
+      ],
+      [
+       18.6,
+       1.46
+      ]
+     ]
+    },
+    {
+     "t": 20.81,
+     "d": 4.44,
+     "s": [
+      [
+       20.81,
+       2.6
+      ],
+      [
+       23.96,
+       1.29
+      ]
+     ]
+    },
+    {
+     "t": 26.01,
+     "d": 7.26,
+     "s": [
+      [
+       26.01,
+       3.87
+      ],
+      [
+       30.63,
+       2.64
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Guests come to dinner in your castle.",
+     "Cecil, your butler, takes each order, and he gives it to Doris, the cook."
+    ],
+    [
+     "Today Doris stops, and Trudy starts.",
+     "You write Trudy on the kitchen door, and the first guest orders soup."
+    ],
+    [
+     "Cecil goes to Doris.",
+     "She sits on her suitcase."
+    ],
+    [
+     "On his first day, he wrote her name in his book, in ink.",
+     "He never reads the door."
+    ],
+    [
+     "In the code, the word by writes a hidden field, and it is final.",
+     "So write private val, and nobody tries a swap."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.96,
+   "sha": "19f9c53e0c",
+   "take": "1182764:1797450328",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.22,
+     "s": [
+      [
+       0.5,
+       1.67
+      ],
+      [
+       2.92,
+       3.8
+      ]
+     ]
+    },
+    {
+     "t": 7.47,
+     "d": 6.89,
+     "s": [
+      [
+       7.47,
+       2.48
+      ],
+      [
+       10.51,
+       3.85
+      ]
+     ]
+    },
+    {
+     "t": 15.11,
+     "d": 1.47,
+     "s": [
+      [
+       15.11,
+       1.47
+      ]
+     ]
+    },
+    {
+     "t": 17.33,
+     "d": 6.16,
+     "s": [
+      [
+       17.33,
+       2.74
+      ],
+      [
+       20.62,
+       2.86
+      ]
+     ]
+    },
+    {
+     "t": 24.24,
+     "d": 5.42,
+     "s": [
+      [
+       24.24,
+       2.38
+      ],
+      [
+       27.17,
+       2.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "For tonight, Doris stays.",
+     "You ask Cecil to count the plates, and he counts each plate that he carries."
+    ],
+    [
+     "One guest orders a full menu of three plates.",
+     "Cecil gives the menu to Doris, and she hands out all three at her own window."
+    ],
+    [
+     "The count of Cecil is zero."
+    ],
+    [
+     "In the code, the inner object calls its own method.",
+     "It does not know your class, so your override does not run."
+    ],
+    [
+     "So Cecil must count the menus too.",
+     "And who looks after the small things, such as a lamp?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.5,
+   "sha": "39a4019a13",
+   "take": "1267244:1797450339",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.47,
+     "s": [
+      [
+       0.5,
+       2.7
+      ],
+      [
+       3.75,
+       3.22
+      ]
+     ]
+    },
+    {
+     "t": 7.72,
+     "d": 6.36,
+     "s": [
+      [
+       7.72,
+       1.79
+      ],
+      [
+       10.06,
+       4.02
+      ]
+     ]
+    },
+    {
+     "t": 14.83,
+     "d": 4.84,
+     "s": [
+      [
+       14.83,
+       2.18
+      ],
+      [
+       17.56,
+       2.11
+      ]
+     ]
+    },
+    {
+     "t": 20.42,
+     "d": 7.52,
+     "s": [
+      [
+       20.42,
+       3.24
+      ],
+      [
+       24.21,
+       3.73
+      ]
+     ]
+    },
+    {
+     "t": 28.69,
+     "d": 2.5,
+     "s": [
+      [
+       28.69,
+       2.5
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "In your castle, each small thing has a keeper.",
+     "This one has the lamp of the hall, and a book."
+    ],
+    [
+     "A guest wants the lamp on.",
+     "The keeper writes the old state and the new state, and then he does it."
+    ],
+    [
+     "A guest asks how the lamp is.",
+     "The answer comes from the keeper."
+    ],
+    [
+     "In the code, this is the word by after a property.",
+     "The keeper is the delegate, and each read and each write calls it."
+    ],
+    [
+     "Not each keeper has work from the morning on."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.63,
+   "sha": "0194c5779d",
+   "take": "1213486:1797450350",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.51,
+     "s": [
+      [
+       0.5,
+       3.0
+      ],
+      [
+       4.05,
+       2.96
+      ]
+     ]
+    },
+    {
+     "t": 7.76,
+     "d": 4.79,
+     "s": [
+      [
+       7.76,
+       1.1
+      ],
+      [
+       9.61,
+       2.93
+      ]
+     ]
+    },
+    {
+     "t": 13.3,
+     "d": 5.35,
+     "s": [
+      [
+       13.3,
+       2.08
+      ],
+      [
+       15.92,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 19.4,
+     "d": 7.63,
+     "s": [
+      [
+       19.4,
+       2.85
+      ],
+      [
+       22.8,
+       4.23
+      ]
+     ]
+    },
+    {
+     "t": 27.78,
+     "d": 3.55,
+     "s": [
+      [
+       27.78,
+       1.08
+      ],
+      [
+       29.61,
+       1.72
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The wine keeper, for example, only sits there.",
+     "When a guest asks for wine, he goes down to the cellar."
+    ],
+    [
+     "He goes one time.",
+     "After that, the bottle is on his desk."
+    ],
+    [
+     "In the code, this is by lazy.",
+     "For one cellar, such a keeper is very good."
+    ],
+    [
+     "But give a keeper to each of a hundred thousand candles.",
+     "Each one wants a desk and a lamp, also when nobody asks him."
+    ],
+    [
+     "Use a getter there.",
+     "And do you train each keeper yourself?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.19,
+   "sha": "59f4c33715",
+   "take": "1186604:1797450361",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.58,
+     "s": [
+      [
+       0.5,
+       2.69
+      ],
+      [
+       3.74,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 6.83,
+     "d": 6.42,
+     "s": [
+      [
+       6.83,
+       2.75
+      ],
+      [
+       10.53,
+       2.72
+      ]
+     ]
+    },
+    {
+     "t": 14.0,
+     "d": 4.66,
+     "s": [
+      [
+       14.0,
+       1.35
+      ],
+      [
+       15.89,
+       2.76
+      ]
+     ]
+    },
+    {
+     "t": 19.41,
+     "d": 7.46,
+     "s": [
+      [
+       19.41,
+       3.91
+      ],
+      [
+       23.86,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 27.62,
+     "d": 2.28,
+     "s": [
+      [
+       27.62,
+       2.28
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "No, because a good house sends you trained ones.",
+     "One of them rings a bell after each change."
+    ],
+    [
+     "The plate keeper asks first: is this number permitted?",
+     "You want five hundred plates, and he shakes his head."
+    ],
+    [
+     "He says nothing to you.",
+     "One plate is on the table, and the hall is full."
+    ],
+    [
+     "In the code, vetoable keeps the old value, with no exception.",
+     "If the caller must know, write a setter that throws."
+    ],
+    [
+     "One keeper is still there, and he has the keys."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.16,
+   "sha": "cde63b5827",
+   "take": "1201964:1797460909",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.91,
+     "s": [
+      [
+       0.5,
+       1.66
+      ],
+      [
+       2.71,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 6.16,
+     "d": 4.15,
+     "s": [
+      [
+       6.16,
+       1.31
+      ],
+      [
+       8.02,
+       2.3
+      ]
+     ]
+    },
+    {
+     "t": 11.06,
+     "d": 6.62,
+     "s": [
+      [
+       11.06,
+       3.47
+      ],
+      [
+       15.09,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 18.43,
+     "d": 5.93,
+     "s": [
+      [
+       18.43,
+       1.62
+      ],
+      [
+       20.6,
+       3.76
+      ]
+     ]
+    },
+    {
+     "t": 25.11,
+     "d": 4.75,
+     "s": [
+      [
+       25.11,
+       2.85
+      ],
+      [
+       28.92,
+       0.94
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The key of the kitchen is missing.",
+     "He finds out at dinner, when Cecil wants to go in."
+    ],
+    [
+     "So he gets one rule.",
+     "He looks at his board in the morning, before he sits down."
+    ],
+    [
+     "In the code, provide delegate runs in the constructor.",
+     "A wrong setting stops the program at its start."
+    ],
+    [
+     "Then the guests come again.",
+     "Cecil has a new book with the name Trudy, and the soup is hot."
+    ],
+    [
+     "Where does your code change an object behind the word by?",
+     "That name is in ink."
+    ]
+   ]
+  }
+ ]
+}

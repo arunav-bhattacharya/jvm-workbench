@@ -1,0 +1,487 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.36,
+   "sha": "1f20bd71e2",
+   "take": "1232684:1797450944",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.26,
+     "s": [
+      [
+       0.5,
+       3.29
+      ],
+      [
+       4.54,
+       3.23
+      ]
+     ]
+    },
+    {
+     "t": 8.51,
+     "d": 5.19,
+     "s": [
+      [
+       8.51,
+       2.23
+      ],
+      [
+       11.29,
+       2.41
+      ]
+     ]
+    },
+    {
+     "t": 14.45,
+     "d": 5.55,
+     "s": [
+      [
+       14.45,
+       2.28
+      ],
+      [
+       17.48,
+       2.52
+      ]
+     ]
+    },
+    {
+     "t": 20.75,
+     "d": 6.63,
+     "s": [
+      [
+       20.75,
+       4.19
+      ],
+      [
+       25.49,
+       1.89
+      ]
+     ]
+    },
+    {
+     "t": 28.13,
+     "d": 2.93,
+     "s": [
+      [
+       28.13,
+       2.93
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is spring in your plant nursery, and the shop is full.",
+     "But each time Flora cleans a tray, the shop stops."
+    ],
+    [
+     "Doug, who pays the bills, is afraid.",
+     "If the customers go, the nursery closes."
+    ],
+    [
+     "Most of the young plants die soon.",
+     "So Flora does not pick out the dead ones."
+    ],
+    [
+     "She moves the few that live into a fresh tray, and the old tray is free.",
+     "The old ones go to the glass house."
+    ],
+    [
+     "The tray is eden, and the glass house is the old generation."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 27.82,
+   "sha": "42aaf9379a",
+   "take": "1094444:1797450954",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.57,
+     "s": [
+      [
+       0.5,
+       2.53
+      ],
+      [
+       3.58,
+       2.49
+      ]
+     ]
+    },
+    {
+     "t": 6.82,
+     "d": 2.89,
+     "s": [
+      [
+       6.82,
+       2.89
+      ]
+     ]
+    },
+    {
+     "t": 10.46,
+     "d": 5.07,
+     "s": [
+      [
+       10.46,
+       5.07
+      ]
+     ]
+    },
+    {
+     "t": 16.27,
+     "d": 7.01,
+     "s": [
+      [
+       16.27,
+       2.82
+      ],
+      [
+       19.64,
+       3.64
+      ]
+     ]
+    },
+    {
+     "t": 24.03,
+     "d": 2.49,
+     "s": [
+      [
+       24.03,
+       2.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Doug thinks that the dead plants make the work.",
+     "Flora laughs: she does not touch one of them."
+    ],
+    [
+     "With three living plants in the tray, the stop is short."
+    ],
+    [
+     "With a tray full of living plants, she walks and walks, and the customers look at the clock."
+    ],
+    [
+     "In the code, a collection copies the live objects.",
+     "All threads stop, because a copy changes the address of an object."
+    ],
+    [
+     "Does she also look through the glass house each time?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.65,
+   "sha": "cff7bec081",
+   "take": "1274924:1797450965",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.74,
+     "s": [
+      [
+       0.5,
+       2.71
+      ],
+      [
+       3.76,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 7.99,
+     "d": 5.77,
+     "s": [
+      [
+       7.99,
+       2.64
+      ],
+      [
+       11.38,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 14.51,
+     "d": 3.19,
+     "s": [
+      [
+       14.51,
+       3.19
+      ]
+     ]
+    },
+    {
+     "t": 18.45,
+     "d": 6.51,
+     "s": [
+      [
+       18.45,
+       4.53
+      ],
+      [
+       23.53,
+       1.43
+      ]
+     ]
+    },
+    {
+     "t": 25.71,
+     "d": 5.65,
+     "s": [
+      [
+       25.71,
+       3.06
+      ],
+      [
+       29.52,
+       1.83
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Some old plants hold a young one with a string.",
+     "If Flora forgets it, she throws away a plant that lives."
+    ],
+    [
+     "To look at each old plant takes all day.",
+     "So she puts a flag there when she ties a string."
+    ],
+    [
+     "When she cleans a tray, she goes only to the flags."
+    ],
+    [
+     "In the code, the flag is a marked card, and each store of a reference sets it.",
+     "This is the write barrier."
+    ],
+    [
+     "It costs a little each time, in all of your code.",
+     "Then a large tree arrives."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.13,
+   "sha": "9b7f21bb8b",
+   "take": "1297964:1797450977",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.43,
+     "s": [
+      [
+       0.5,
+       2.14
+      ],
+      [
+       3.19,
+       2.74
+      ]
+     ]
+    },
+    {
+     "t": 6.68,
+     "d": 6.34,
+     "s": [
+      [
+       6.68,
+       4.04
+      ],
+      [
+       11.28,
+       1.75
+      ]
+     ]
+    },
+    {
+     "t": 13.77,
+     "d": 6.43,
+     "s": [
+      [
+       13.77,
+       2.81
+      ],
+      [
+       17.13,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 20.95,
+     "d": 5.9,
+     "s": [
+      [
+       20.95,
+       2.24
+      ],
+      [
+       23.74,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 27.6,
+     "d": 4.23,
+     "s": [
+      [
+       27.6,
+       2.03
+      ],
+      [
+       30.38,
+       1.45
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Flora paints squares on the floor.",
+     "Each square is for young plants, or for old ones."
+    ],
+    [
+     "In the code, this is the collector gee one, and a square is a region.",
+     "It can clean only some of them."
+    ],
+    [
+     "But the large tree does not fit into one square.",
+     "It takes a full row, and nobody can use the rest of it."
+    ],
+    [
+     "In the code, such an object is humongous.",
+     "Read a large file in pieces, or make the squares larger."
+    ],
+    [
+     "More plants come, and more.",
+     "Then no square is free."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.33,
+   "sha": "a1229f24b0",
+   "take": "1178924:1797450988",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.05,
+     "s": [
+      [
+       0.5,
+       3.44
+      ],
+      [
+       4.49,
+       1.05
+      ]
+     ]
+    },
+    {
+     "t": 6.3,
+     "d": 6.26,
+     "s": [
+      [
+       6.3,
+       3.33
+      ],
+      [
+       10.18,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 13.31,
+     "d": 4.52,
+     "s": [
+      [
+       13.31,
+       2.47
+      ],
+      [
+       16.33,
+       1.5
+      ]
+     ]
+    },
+    {
+     "t": 18.58,
+     "d": 5.31,
+     "s": [
+      [
+       18.58,
+       2.54
+      ],
+      [
+       21.66,
+       2.22
+      ]
+     ]
+    },
+    {
+     "t": 24.64,
+     "d": 5.39,
+     "s": [
+      [
+       24.64,
+       1.75
+      ],
+      [
+       26.94,
+       3.09
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Flora has a living plant in her hand, and she finds no place for it.",
+     "The shop stops."
+    ],
+    [
+     "So Doug gives an order: each stop must be shorter!",
+     "Flora runs, and the floor is still full."
+    ],
+    [
+     "In the code, that is a shorter pause goal.",
+     "It makes no free region."
+    ],
+    [
+     "Then they open the wall, and the floor has more squares.",
+     "Each plant that moves finds a place."
+    ],
+    [
+     "The customers go home with flowers.",
+     "In your log, which line says that no square was free?"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,568 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 29.47,
+   "sha": "e4ef31d110",
+   "take": "1079084:1797449934",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.45,
+     "s": [
+      [
+       0.5,
+       3.54
+      ],
+      [
+       4.59,
+       1.36
+      ]
+     ]
+    },
+    {
+     "t": 6.7,
+     "d": 5.39,
+     "s": [
+      [
+       6.7,
+       1.65
+      ],
+      [
+       8.9,
+       3.19
+      ]
+     ]
+    },
+    {
+     "t": 12.84,
+     "d": 6.14,
+     "s": [
+      [
+       12.84,
+       4.33
+      ],
+      [
+       17.72,
+       1.27
+      ]
+     ]
+    },
+    {
+     "t": 19.73,
+     "d": 6.44,
+     "s": [
+      [
+       19.73,
+       3.52
+      ],
+      [
+       24.0,
+       2.17
+      ]
+     ]
+    },
+    {
+     "t": 26.92,
+     "d": 1.25,
+     "s": [
+      [
+       26.92,
+       1.25
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Beth walks to work in all weather, with an umbrella from your factory.",
+     "Phil must know today if it is good."
+    ],
+    [
+     "He does not wait for rain.",
+     "He builds a small test room, with one stand and a shower."
+    ],
+    [
+     "In the code, a library compiles some lines of source code in memory, with your processor.",
+     "It needs no project."
+    ],
+    [
+     "It gives you a result, the messages, the new files, and the classes.",
+     "So a test can call the new class."
+    ],
+    [
+     "Which of them shows a hole?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.73,
+   "sha": "b8b0ddbb82",
+   "take": "1221166:1797449945",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.77,
+     "s": [
+      [
+       0.5,
+       4.08
+      ],
+      [
+       5.13,
+       1.14
+      ]
+     ]
+    },
+    {
+     "t": 7.02,
+     "d": 4.0,
+     "s": [
+      [
+       7.02,
+       1.04
+      ],
+      [
+       8.61,
+       2.41
+      ]
+     ]
+    },
+    {
+     "t": 11.77,
+     "d": 4.03,
+     "s": [
+      [
+       11.77,
+       4.03
+      ]
+     ]
+    },
+    {
+     "t": 16.55,
+     "d": 7.45,
+     "s": [
+      [
+       16.55,
+       4.12
+      ],
+      [
+       21.22,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 24.75,
+     "d": 5.68,
+     "s": [
+      [
+       24.75,
+       2.87
+      ],
+      [
+       28.18,
+       2.26
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The light of the machine is green, and the umbrella has the correct name.",
+     "Two checks pass."
+    ],
+    [
+     "But it has a hole.",
+     "Phil sees it when he puts it next to a good one."
+    ],
+    [
+     "And Beth finds it in a different way: she stands under it in the shower."
+    ],
+    [
+     "In the code, a builder that lost a question mark is still correct Kotlin.",
+     "Only the comparison and a real call find it."
+    ],
+    [
+     "So call it with difficult values, such as null.",
+     "On a dry day, each umbrella is good."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.55,
+   "sha": "56db94486e",
+   "take": "1125164:1797449955",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.07,
+     "s": [
+      [
+       0.5,
+       3.29
+      ],
+      [
+       4.34,
+       3.22
+      ]
+     ]
+    },
+    {
+     "t": 8.32,
+     "d": 5.47,
+     "s": [
+      [
+       8.32,
+       2.62
+      ],
+      [
+       11.48,
+       2.3
+      ]
+     ]
+    },
+    {
+     "t": 14.53,
+     "d": 4.58,
+     "s": [
+      [
+       14.53,
+       1.43
+      ],
+      [
+       16.51,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 19.86,
+     "d": 5.84,
+     "s": [
+      [
+       19.86,
+       3.44
+      ],
+      [
+       23.85,
+       1.85
+      ]
+     ]
+    },
+    {
+     "t": 26.45,
+     "d": 1.8,
+     "s": [
+      [
+       26.45,
+       1.8
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The good one stands in the test room, and nobody sells it.",
+     "Phil compares each new umbrella with it, line for line."
+    ],
+    [
+     "One day you move a button, and the test fails.",
+     "The umbrella is good, and only different."
+    ],
+    [
+     "Phil looks at the difference.",
+     "If you wanted it, he makes a new golden one."
+    ],
+    [
+     "In the code, the golden file tells you that something changed.",
+     "The call tells you if it is important."
+    ],
+    [
+     "And what if the machine must say no?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.55,
+   "sha": "e1d7ee1a8b",
+   "take": "1240364:1797449966",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.46,
+     "s": [
+      [
+       0.5,
+       2.74
+      ],
+      [
+       3.79,
+       2.17
+      ]
+     ]
+    },
+    {
+     "t": 6.71,
+     "d": 5.42,
+     "s": [
+      [
+       6.71,
+       5.42
+      ]
+     ]
+    },
+    {
+     "t": 12.88,
+     "d": 4.58,
+     "s": [
+      [
+       12.88,
+       1.62
+      ],
+      [
+       15.05,
+       2.41
+      ]
+     ]
+    },
+    {
+     "t": 18.21,
+     "d": 8.33,
+     "s": [
+      [
+       18.21,
+       4.64
+      ],
+      [
+       23.4,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 27.29,
+     "d": 2.96,
+     "s": [
+      [
+       27.29,
+       2.96
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Somebody puts a stick with no cloth into the machine.",
+     "It must stop, and tell you why."
+    ],
+    [
+     "Phil checks three things: it stopped, the reason is right, and it names the correct shelf."
+    ],
+    [
+     "Most people forget the shelf.",
+     "Without it, you look through the full store."
+    ],
+    [
+     "In the code, check the exit code, the text, and the file with its line.",
+     "An exception gives a different code, so you see that too."
+    ],
+    [
+     "Now all ten tests are green, and the telephone rings."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.3,
+   "sha": "962c9421b7",
+   "take": "1155884:1797460794",
+   "match": 0.975,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.82,
+     "s": [
+      [
+       0.5,
+       2.48
+      ],
+      [
+       3.53,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 7.07,
+     "d": 3.1,
+     "s": [
+      [
+       7.07,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 10.92,
+     "d": 8.36,
+     "s": [
+      [
+       10.92,
+       4.9
+      ],
+      [
+       16.37,
+       2.91
+      ]
+     ]
+    },
+    {
+     "t": 20.03,
+     "d": 4.42,
+     "s": [
+      [
+       20.03,
+       4.42
+      ]
+     ]
+    },
+    {
+     "t": 25.2,
+     "d": 2.8,
+     "s": [
+      [
+       25.2,
+       2.8
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the shop: no umbrella came.",
+     "The address on the truck had one wrong word."
+    ],
+    [
+     "The test room has no truck, so no test finds it."
+    ],
+    [
+     "In the code, the test gets the provider directly, and nobody reads the services file.",
+     "A second build after an edit is not there too."
+    ],
+    [
+     "So keep many quick tests in the room, and add a small number with the real truck."
+    ],
+    [
+     "And when a test is red, where does Phil look first?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.5,
+   "sha": "4a438edd28",
+   "take": "1159726:1797449987",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.95,
+     "s": [
+      [
+       0.5,
+       1.25
+      ],
+      [
+       2.5,
+       2.95
+      ]
+     ]
+    },
+    {
+     "t": 6.2,
+     "d": 6.66,
+     "s": [
+      [
+       6.2,
+       2.74
+      ],
+      [
+       9.68,
+       3.18
+      ]
+     ]
+    },
+    {
+     "t": 13.61,
+     "d": 7.05,
+     "s": [
+      [
+       13.61,
+       3.98
+      ],
+      [
+       18.14,
+       2.52
+      ]
+     ]
+    },
+    {
+     "t": 21.41,
+     "d": 3.93,
+     "s": [
+      [
+       21.41,
+       0.81
+      ],
+      [
+       22.97,
+       2.37
+      ]
+     ]
+    },
+    {
+     "t": 26.09,
+     "d": 3.11,
+     "s": [
+      [
+       26.09,
+       3.11
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Not into the machine.",
+     "He picks up the umbrella, and you can see the hole from the door."
+    ],
+    [
+     "In the code, read the generated file first.",
+     "Then write a message from the processor, and use the debugger last."
+    ],
+    [
+     "Before he repairs the machine, he writes a test, and he looks at it fail.",
+     "A test that never failed does not prove much."
+    ],
+    [
+     "It rains.",
+     "Beth stands under your umbrella, and her hair is dry."
+    ],
+    [
+     "In your project, which test calls the code that the build wrote?"
+    ]
+   ]
+  }
+ ]
+}

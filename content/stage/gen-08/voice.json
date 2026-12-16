@@ -1,0 +1,477 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.76,
+   "sha": "4fdcc3824d",
+   "take": "1228844:1797448143",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.47,
+     "s": [
+      [
+       0.5,
+       1.51
+      ],
+      [
+       2.56,
+       4.41
+      ]
+     ]
+    },
+    {
+     "t": 7.72,
+     "d": 6.97,
+     "s": [
+      [
+       7.72,
+       2.98
+      ],
+      [
+       11.26,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 15.45,
+     "d": 5.76,
+     "s": [
+      [
+       15.45,
+       2.72
+      ],
+      [
+       19.12,
+       2.09
+      ]
+     ]
+    },
+    {
+     "t": 21.96,
+     "d": 2.68,
+     "s": [
+      [
+       21.96,
+       2.68
+      ]
+     ]
+    },
+    {
+     "t": 25.39,
+     "d": 6.07,
+     "s": [
+      [
+       25.39,
+       3.74
+      ],
+      [
+       29.68,
+       1.78
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Each crate comes with a label.",
+     "Inga reads it, checks the fruit, and takes the label off before it goes to the shelf."
+    ],
+    [
+     "That saves space, and by day nobody minds.",
+     "At night, Clement comes for a horse that eats only apples."
+    ],
+    [
+     "He asks the shelf: which crate is for apples?",
+     "The shelf says: they are all crates."
+    ],
+    [
+     "He takes one and hopes, and the horse spits out a lemon."
+    ],
+    [
+     "In the code, the label is the type argument, and Inga is the compiler.",
+     "This is type erasure."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.46,
+   "sha": "f791a5356e",
+   "take": "1340204:1797448155",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.88,
+     "s": [
+      [
+       0.5,
+       2.35
+      ],
+      [
+       3.4,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 8.13,
+     "d": 4.89,
+     "s": [
+      [
+       8.13,
+       4.89
+      ]
+     ]
+    },
+    {
+     "t": 13.77,
+     "d": 6.13,
+     "s": [
+      [
+       13.77,
+       2.22
+      ],
+      [
+       16.54,
+       3.36
+      ]
+     ]
+    },
+    {
+     "t": 20.65,
+     "d": 7.61,
+     "s": [
+      [
+       20.65,
+       4.23
+      ],
+      [
+       25.43,
+       2.84
+      ]
+     ]
+    },
+    {
+     "t": 29.01,
+     "d": 1.15,
+     "s": [
+      [
+       29.01,
+       1.15
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The next night, Inga has an idea.",
+     "The word is still there for one moment, before she pulls the label off."
+    ],
+    [
+     "So she stamps it on a note, and pins the note to Clement's job: apple."
+    ],
+    [
+     "Now the crate can be as bare as it likes.",
+     "He holds the note next to each fruit, and keeps the apples."
+    ],
+    [
+     "In the code, inline copies the function to the call, where the type is still known.",
+     "Reified puts the class into that copy."
+    ],
+    [
+     "You need the two words."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.7,
+   "sha": "089424c694",
+   "take": "1205804:1797448166",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.91,
+     "s": [
+      [
+       0.5,
+       4.63
+      ],
+      [
+       5.88,
+       1.53
+      ]
+     ]
+    },
+    {
+     "t": 8.16,
+     "d": 5.01,
+     "s": [
+      [
+       8.16,
+       3.43
+      ],
+      [
+       12.14,
+       1.02
+      ]
+     ]
+    },
+    {
+     "t": 13.91,
+     "d": 7.2,
+     "s": [
+      [
+       13.91,
+       4.35
+      ],
+      [
+       18.81,
+       2.3
+      ]
+     ]
+    },
+    {
+     "t": 21.86,
+     "d": 5.54,
+     "s": [
+      [
+       21.86,
+       1.12
+      ],
+      [
+       23.73,
+       3.67
+      ]
+     ]
+    },
+    {
+     "t": 28.15,
+     "d": 2.25,
+     "s": [
+      [
+       28.15,
+       2.25
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "On another night, a new helper is at the door, and he pulls the label off first.",
+     "Then he runs to the stamp."
+    ],
+    [
+     "The stamp comes down on the note, and the note is empty.",
+     "What can it copy?"
+    ],
+    [
+     "In the code, a function with an ordinary T lost the class already.",
+     "It cannot call a reified function with it."
+    ],
+    [
+     "Two ways are open.",
+     "Each helper keeps the stamp, or somebody writes the word by hand."
+    ],
+    [
+     "The second way also works for a guest."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.53,
+   "sha": "2a9b8413be",
+   "take": "1201964:1797448176",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.78,
+     "s": [
+      [
+       0.5,
+       2.15
+      ],
+      [
+       3.2,
+       3.08
+      ]
+     ]
+    },
+    {
+     "t": 7.03,
+     "d": 4.37,
+     "s": [
+      [
+       7.03,
+       4.37
+      ]
+     ]
+    },
+    {
+     "t": 12.15,
+     "d": 5.33,
+     "s": [
+      [
+       12.15,
+       2.27
+      ],
+      [
+       14.98,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 18.23,
+     "d": 8.25,
+     "s": [
+      [
+       18.23,
+       2.62
+      ],
+      [
+       21.4,
+       5.08
+      ]
+     ]
+    },
+    {
+     "t": 27.23,
+     "d": 3.01,
+     "s": [
+      [
+       27.23,
+       1.07
+      ],
+      [
+       29.25,
+       0.98
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A driver from the Java shop comes in.",
+     "He has no stamp, and he cannot see yours."
+    ],
+    [
+     "So Inga does the work at the counter, for everybody who brings a card with a word."
+    ],
+    [
+     "Your own people still use the stamp.",
+     "It writes the card, and goes to the same counter."
+    ],
+    [
+     "In the code, the card is a class object.",
+     "The core takes it as a parameter, and the reified function is a wrapper of one line."
+    ],
+    [
+     "The card looks good.",
+     "But how much fits on it?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.99,
+   "sha": "8edfc44690",
+   "take": "1248044:1797448187",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.66,
+     "s": [
+      [
+       0.5,
+       3.2
+      ],
+      [
+       4.25,
+       1.9
+      ]
+     ]
+    },
+    {
+     "t": 6.91,
+     "d": 4.59,
+     "s": [
+      [
+       6.91,
+       4.59
+      ]
+     ]
+    },
+    {
+     "t": 12.24,
+     "d": 7.56,
+     "s": [
+      [
+       12.24,
+       3.56
+      ],
+      [
+       16.36,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 20.55,
+     "d": 2.26,
+     "s": [
+      [
+       20.55,
+       2.26
+      ]
+     ]
+    },
+    {
+     "t": 23.56,
+     "d": 7.13,
+     "s": [
+      [
+       23.56,
+       2.41
+      ],
+      [
+       26.52,
+       4.17
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Clement wants more now: bring me a list of names.",
+     "The note says only: list."
+    ],
+    [
+     "He gets each list in the room, the names and the numbers, and nobody warns him."
+    ],
+    [
+     "In the code, a reified type is the outer class only.",
+     "The word inside is gone, so it fails at the read."
+    ],
+    [
+     "For the full label, you need a better note."
+    ],
+    [
+     "For apples, one word is enough.",
+     "The horse eats from Clement's hand: in your code, who still knows the class?"
+    ]
+   ]
+  }
+ ]
+}

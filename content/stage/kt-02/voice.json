@@ -1,0 +1,573 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.63,
+   "sha": "56ca383ef9",
+   "take": "1236524:1797450224",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.68,
+     "s": [
+      [
+       0.5,
+       3.42
+      ],
+      [
+       4.67,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 7.93,
+     "d": 5.49,
+     "s": [
+      [
+       7.93,
+       2.96
+      ],
+      [
+       11.44,
+       1.97
+      ]
+     ]
+    },
+    {
+     "t": 14.17,
+     "d": 6.72,
+     "s": [
+      [
+       14.17,
+       2.69
+      ],
+      [
+       17.4,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 21.64,
+     "d": 7.62,
+     "s": [
+      [
+       21.64,
+       4.09
+      ],
+      [
+       26.27,
+       2.99
+      ]
+     ]
+    },
+    {
+     "t": 30.01,
+     "d": 1.32,
+     "s": [
+      [
+       30.01,
+       1.32
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A school class orders five hundred slices of cheese for a hike.",
+     "But the order slip shows only a number."
+    ],
+    [
+     "Stan reads it, and he cuts five hundred grams.",
+     "The children get a cheese for a mouse."
+    ],
+    [
+     "So Olive sits at the order desk now.",
+     "She reads the unit, and only then the number goes to Stan."
+    ],
+    [
+     "In the code, Olive is the compiler, and the unit is a value class.",
+     "Stan is the JVM, and he sees a plain number."
+    ],
+    [
+     "What does the unit cost?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.64,
+   "sha": "bd21fd9dfc",
+   "take": "1163564:1797450233",
+   "match": 0.964,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.21,
+     "s": [
+      [
+       0.5,
+       5.21
+      ]
+     ]
+    },
+    {
+     "t": 6.46,
+     "d": 6.94,
+     "s": [
+      [
+       6.46,
+       1.9
+      ],
+      [
+       8.91,
+       4.49
+      ]
+     ]
+    },
+    {
+     "t": 14.14,
+     "d": 4.91,
+     "s": [
+      [
+       14.14,
+       2.75
+      ],
+      [
+       17.45,
+       1.6
+      ]
+     ]
+    },
+    {
+     "t": 19.8,
+     "d": 3.68,
+     "s": [
+      [
+       19.8,
+       3.68
+      ]
+     ]
+    },
+    {
+     "t": 24.23,
+     "d": 5.11,
+     "s": [
+      [
+       24.23,
+       2.82
+      ],
+      [
+       27.6,
+       1.74
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Before Olive, you had a different idea: each cheese in its own box, with the unit on the box."
+    ],
+    [
+     "The shelf was full too early.",
+     "In the code, the box is an ordinary class: a second object for each number."
+    ],
+    [
+     "With Olive, the cheese lies loose on the shelf.",
+     "The unit needs no place at all."
+    ],
+    [
+     "One small sign brings the box back: a question mark after the type."
+    ],
+    [
+     "Because a number cannot say: nothing here.",
+     "Where else does the box come back?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.39,
+   "sha": "38c5184061",
+   "take": "1236524:1797450244",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.64,
+     "s": [
+      [
+       0.5,
+       4.64
+      ]
+     ]
+    },
+    {
+     "t": 5.89,
+     "d": 5.25,
+     "s": [
+      [
+       5.89,
+       1.91
+      ],
+      [
+       8.54,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 11.89,
+     "d": 7.28,
+     "s": [
+      [
+       11.89,
+       4.59
+      ],
+      [
+       17.02,
+       2.14
+      ]
+     ]
+    },
+    {
+     "t": 19.91,
+     "d": 6.41,
+     "s": [
+      [
+       19.91,
+       2.93
+      ],
+      [
+       23.59,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 27.07,
+     "d": 3.02,
+     "s": [
+      [
+       27.07,
+       3.02
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It comes back on the shelf in your yard, where cheese, honey and eggs stand together."
+    ],
+    [
+     "A number alone says nothing there.",
+     "So each cheese goes into a box with its unit."
+    ],
+    [
+     "In the code, such a shelf is a type parameter, an interface, or a list.",
+     "There, the compiler makes an object."
+    ],
+    [
+     "Two boxes with the same weight are not the same box.",
+     "So compare the weights, and never the boxes."
+    ],
+    [
+     "Then Jerry comes to the dairy, and he cannot get in."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.45,
+   "sha": "a1cef1ca7c",
+   "take": "1090604:1797450254",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.92,
+     "s": [
+      [
+       0.5,
+       2.5
+      ],
+      [
+       3.75,
+       1.67
+      ]
+     ]
+    },
+    {
+     "t": 6.17,
+     "d": 5.07,
+     "s": [
+      [
+       6.17,
+       2.4
+      ],
+      [
+       9.11,
+       2.13
+      ]
+     ]
+    },
+    {
+     "t": 11.99,
+     "d": 6.75,
+     "s": [
+      [
+       11.99,
+       2.01
+      ],
+      [
+       14.54,
+       4.19
+      ]
+     ]
+    },
+    {
+     "t": 19.49,
+     "d": 6.58,
+     "s": [
+      [
+       19.49,
+       1.03
+      ],
+      [
+       21.26,
+       4.8
+      ]
+     ]
+    },
+    {
+     "t": 26.82,
+     "d": 1.33,
+     "s": [
+      [
+       26.82,
+       1.33
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He must type the name on the bell of the front door.",
+     "But the name has a strange sign in it."
+    ],
+    [
+     "Jerry does not have that sign on his keys.",
+     "He leaves it out, and no bell rings."
+    ],
+    [
+     "In the code, Jerry is Java.",
+     "The compiler writes a hyphen into the name, and a Java name cannot have one."
+    ],
+    [
+     "This is on purpose.",
+     "For the JVM, the unit is gone, and two functions with one name look the same."
+    ],
+    [
+     "But Jerry must come in."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 35.34,
+   "sha": "cf44435e81",
+   "take": "1363244:1797450267",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.31,
+     "s": [
+      [
+       0.5,
+       2.47
+      ],
+      [
+       3.52,
+       3.29
+      ]
+     ]
+    },
+    {
+     "t": 7.56,
+     "d": 6.75,
+     "s": [
+      [
+       7.56,
+       3.39
+      ],
+      [
+       11.5,
+       2.81
+      ]
+     ]
+    },
+    {
+     "t": 15.06,
+     "d": 8.47,
+     "s": [
+      [
+       15.06,
+       5.46
+      ],
+      [
+       21.07,
+       2.46
+      ]
+     ]
+    },
+    {
+     "t": 24.28,
+     "d": 6.88,
+     "s": [
+      [
+       24.28,
+       4.27
+      ],
+      [
+       29.3,
+       1.86
+      ]
+     ]
+    },
+    {
+     "t": 31.91,
+     "d": 2.14,
+     "s": [
+      [
+       31.91,
+       2.14
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You give him a side door, with an easy name.",
+     "It goes directly to Stan, and not past Olive."
+    ],
+    [
+     "One morning, Jerry brings a slip: minus five grams.",
+     "Stan looks at his scale, and then at Jerry."
+    ],
+    [
+     "In the code, JVM name gives Java a plain name, and Java gives a plain number.",
+     "The check in init does not run."
+    ],
+    [
+     "So you put a second check behind this door: the function builds the value again.",
+     "Now the slip goes back to Jerry."
+    ],
+    [
+     "Then Olive wants more on her slip."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 34.48,
+   "sha": "c158f9c94f",
+   "take": "1340204:1797450279",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.06,
+     "s": [
+      [
+       0.5,
+       3.73
+      ],
+      [
+       4.98,
+       3.58
+      ]
+     ]
+    },
+    {
+     "t": 9.31,
+     "d": 7.83,
+     "s": [
+      [
+       9.31,
+       3.83
+      ],
+      [
+       13.69,
+       3.45
+      ]
+     ]
+    },
+    {
+     "t": 17.89,
+     "d": 5.64,
+     "s": [
+      [
+       17.89,
+       1.67
+      ],
+      [
+       20.11,
+       3.42
+      ]
+     ]
+    },
+    {
+     "t": 24.27,
+     "d": 1.85,
+     "s": [
+      [
+       24.27,
+       1.85
+      ]
+     ]
+    },
+    {
+     "t": 26.88,
+     "d": 6.3,
+     "s": [
+      [
+       26.88,
+       3.66
+      ],
+      [
+       31.48,
+       1.7
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "She wants the weight and the age of the cheese, both in one unit.",
+     "But the scale of Stan shows one number, and not two."
+    ],
+    [
+     "In the code, a value class has exactly one value.",
+     "For two parts, take a data class, and pay for the object."
+    ],
+    [
+     "Then the school orders again.",
+     "Olive asks for the unit, before Stan takes his knife."
+    ],
+    [
+     "Each child gets a slice."
+    ],
+    [
+     "In your code, which function takes two numbers of the same type?",
+     "There, they can change places."
+    ]
+   ]
+  }
+ ]
+}

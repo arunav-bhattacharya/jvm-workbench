@@ -57,7 +57,7 @@ STAGE = {
             "beats": [
                 {"say": "All the town wants a model train for the holidays. Quinn wants one for his son, and Zara calls the factory.",
                  "mark": ["men"], "move": [["mz", "req", 3500], ["zf", "req", 5500]]},
-                {"say": "The first factory has ten lines. If all the customers call at once, it stops answering.",
+                {"say": "The first factory has ten lines. If all the customers call together, it stops answering.",
                  "mark": ["fac"], "move": [["zf", "kill", 2300]]},
                 {"say": "So ten tokens hang on the wall. For a call, you take one, and after the call, you hang it up again.",
                  "mark": ["tok"], "set": {"tok": {"tokens": 6}}, "move": [["zt", "req", 1700]]},

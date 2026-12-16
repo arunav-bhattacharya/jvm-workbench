@@ -1,0 +1,482 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.44,
+   "sha": "3d42420a06",
+   "take": "1248044:1797447451",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.83,
+     "s": [
+      [
+       0.5,
+       1.71
+      ],
+      [
+       2.96,
+       5.37
+      ]
+     ]
+    },
+    {
+     "t": 9.08,
+     "d": 5.51,
+     "s": [
+      [
+       9.08,
+       2.36
+      ],
+      [
+       11.99,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 15.34,
+     "d": 5.03,
+     "s": [
+      [
+       15.34,
+       2.45
+      ],
+      [
+       18.34,
+       2.04
+      ]
+     ]
+    },
+    {
+     "t": 21.12,
+     "d": 3.81,
+     "s": [
+      [
+       21.12,
+       3.81
+      ]
+     ]
+    },
+    {
+     "t": 25.68,
+     "d": 5.46,
+     "s": [
+      [
+       25.68,
+       2.87
+      ],
+      [
+       29.1,
+       2.04
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Roy must not eat nuts.",
+     "So each morning he reads the menu board in your school canteen, and today it says soup."
+    ],
+    [
+     "Then Hilda, the cook, finds some apples.",
+     "She writes a pie on the board, and it has nuts."
+    ],
+    [
+     "A sign on the board says: do not touch.",
+     "It stops Roy, and not Hilda."
+    ],
+    [
+     "So you print the menu for him, and his copy stays as it is."
+    ],
+    [
+     "In the code, a read-only list is that sign.",
+     "Copy a list when it comes into your object."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.83,
+   "sha": "2f70813dfb",
+   "take": "1278764:1797447462",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.42,
+     "s": [
+      [
+       0.5,
+       2.62
+      ],
+      [
+       3.67,
+       3.26
+      ]
+     ]
+    },
+    {
+     "t": 7.67,
+     "d": 7.02,
+     "s": [
+      [
+       7.67,
+       1.57
+      ],
+      [
+       9.8,
+       4.89
+      ]
+     ]
+    },
+    {
+     "t": 15.44,
+     "d": 3.12,
+     "s": [
+      [
+       15.44,
+       3.12
+      ]
+     ]
+    },
+    {
+     "t": 19.31,
+     "d": 6.1,
+     "s": [
+      [
+       19.31,
+       2.28
+      ],
+      [
+       22.14,
+       3.27
+      ]
+     ]
+    },
+    {
+     "t": 26.17,
+     "d": 4.36,
+     "s": [
+      [
+       26.17,
+       2.52
+      ],
+      [
+       29.44,
+       1.09
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A full copy is expensive for a thick book.",
+     "The recipe book of Hilda grows by one step each week."
+    ],
+    [
+     "She does not write a new book.",
+     "She makes one new page, and a note: for the rest, see the old one."
+    ],
+    [
+     "The old book is still true, and who reads it sees no change."
+    ],
+    [
+     "In the code, this is a persistent list.",
+     "The function adding gives you a new version, so keep the result."
+    ],
+    [
+     "For a short list, a plain copy is good enough.",
+     "Then noon comes."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.19,
+   "sha": "dbe04f97c8",
+   "take": "1217324:1797447473",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.52,
+     "s": [
+      [
+       0.5,
+       1.99
+      ],
+      [
+       3.04,
+       4.98
+      ]
+     ]
+    },
+    {
+     "t": 8.77,
+     "d": 1.72,
+     "s": [
+      [
+       8.77,
+       1.72
+      ]
+     ]
+    },
+    {
+     "t": 11.24,
+     "d": 4.69,
+     "s": [
+      [
+       11.24,
+       1.25
+      ],
+      [
+       13.04,
+       2.88
+      ]
+     ]
+    },
+    {
+     "t": 16.68,
+     "d": 7.71,
+     "s": [
+      [
+       16.68,
+       2.73
+      ],
+      [
+       19.96,
+       4.42
+      ]
+     ]
+    },
+    {
+     "t": 25.13,
+     "d": 4.76,
+     "s": [
+      [
+       25.13,
+       2.37
+      ],
+      [
+       28.05,
+       1.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Hilda wants the sum of all meals.",
+     "The first child asks the second, the second asks the third, and each one waits."
+    ],
+    [
+     "A long line fills the room."
+    ],
+    [
+     "So you give them a slip.",
+     "Each child adds a number, gives it on, and goes to eat."
+    ],
+    [
+     "In the code, the slip is an extra parameter.",
+     "With tail rec, the compiler makes a loop, if the call to itself is the last thing."
+    ],
+    [
+     "For a list, fold does it in one line.",
+     "After lunch, look into the fridge."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.83,
+   "sha": "ffe9f2d9dc",
+   "take": "1167404:1797447483",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.23,
+     "s": [
+      [
+       0.5,
+       2.83
+      ],
+      [
+       3.88,
+       3.85
+      ]
+     ]
+    },
+    {
+     "t": 8.48,
+     "d": 5.31,
+     "s": [
+      [
+       8.48,
+       2.17
+      ],
+      [
+       11.2,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 14.54,
+     "d": 4.89,
+     "s": [
+      [
+       14.54,
+       1.04
+      ],
+      [
+       16.33,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 20.18,
+     "d": 6.93,
+     "s": [
+      [
+       20.18,
+       3.58
+      ],
+      [
+       24.31,
+       2.8
+      ]
+     ]
+    },
+    {
+     "t": 27.86,
+     "d": 1.67,
+     "s": [
+      [
+       27.86,
+       1.67
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Food stays there for three days, and not longer.",
+     "Hilda opens the door, and she writes down what is in it, and how old."
+    ],
+    [
+     "You sit in your office with the list only.",
+     "You write: the soup goes, the rice stays."
+    ],
+    [
+     "Then she does it.",
+     "She has no rule, and you have no cold hands."
+    ],
+    [
+     "In the code, you are the pure core, and the time is a parameter.",
+     "Hilda is the shell: she reads, calls and acts."
+    ],
+    [
+     "How do you know that your list is right?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.71,
+   "sha": "78d274276f",
+   "take": "1313324:1797459682",
+   "match": 0.994,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.37,
+     "s": [
+      [
+       0.5,
+       4.37
+      ]
+     ]
+    },
+    {
+     "t": 5.62,
+     "d": 5.88,
+     "s": [
+      [
+       5.62,
+       1.51
+      ],
+      [
+       7.87,
+       3.62
+      ]
+     ]
+    },
+    {
+     "t": 12.25,
+     "d": 9.18,
+     "s": [
+      [
+       12.25,
+       5.14
+      ],
+      [
+       18.14,
+       3.29
+      ]
+     ]
+    },
+    {
+     "t": 22.18,
+     "d": 5.53,
+     "s": [
+      [
+       22.18,
+       1.32
+      ],
+      [
+       24.25,
+       3.46
+      ]
+     ]
+    },
+    {
+     "t": 28.46,
+     "d": 3.96,
+     "s": [
+      [
+       28.46,
+       3.96
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You test it: you compare the plan that you expect with the plan that you got."
+    ],
+    [
+     "But the butter fails.",
+     "On the old plan it is two fifty, and on the new one two point five."
+    ],
+    [
+     "In the code, equals of big decimal also compares the number of digits.",
+     "So give each price two digits when you read it."
+    ],
+    [
+     "It is noon again.",
+     "Roy has soup on his plate, and soup on his printed menu."
+    ],
+    [
+     "In your code, which object holds a list that somebody else can still change?"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,492 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.66,
+   "sha": "ee3d809ca7",
+   "take": "1274924:1797453822",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.97,
+     "s": [
+      [
+       0.5,
+       3.85
+      ],
+      [
+       4.9,
+       2.58
+      ]
+     ]
+    },
+    {
+     "t": 8.22,
+     "d": 6.49,
+     "s": [
+      [
+       8.22,
+       2.72
+      ],
+      [
+       11.49,
+       3.23
+      ]
+     ]
+    },
+    {
+     "t": 15.47,
+     "d": 6.59,
+     "s": [
+      [
+       15.47,
+       2.27
+      ],
+      [
+       18.28,
+       3.77
+      ]
+     ]
+    },
+    {
+     "t": 22.8,
+     "d": 4.18,
+     "s": [
+      [
+       22.8,
+       2.27
+      ],
+      [
+       25.82,
+       1.17
+      ]
+     ]
+    },
+    {
+     "t": 27.74,
+     "d": 3.63,
+     "s": [
+      [
+       27.74,
+       3.63
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tonight is the harbour feast, and its money pays for a new lifeboat.",
+     "Patsy cooks, and needs fresh fish."
+    ],
+    [
+     "In your fish hall, Wilma has one table with ice.",
+     "She asks the cold store for two boxes, and two boxes come."
+    ],
+    [
+     "In the code, this call is request.",
+     "The number goes up to the source, and the source sends no more than that."
+    ],
+    [
+     "Each operator on the way can change the number.",
+     "So look at it first."
+    ],
+    [
+     "But Patsy is in a hurry, and she shouts: bring all of it!"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 34.04,
+   "sha": "064cd8ce91",
+   "take": "1321004:1797453834",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.8,
+     "s": [
+      [
+       0.5,
+       3.3
+      ],
+      [
+       4.35,
+       2.95
+      ]
+     ]
+    },
+    {
+     "t": 8.05,
+     "d": 6.3,
+     "s": [
+      [
+       8.05,
+       3.7
+      ],
+      [
+       12.3,
+       2.05
+      ]
+     ]
+    },
+    {
+     "t": 15.1,
+     "d": 6.85,
+     "s": [
+      [
+       15.1,
+       3.38
+      ],
+      [
+       19.04,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 22.71,
+     "d": 6.26,
+     "s": [
+      [
+       22.71,
+       2.92
+      ],
+      [
+       26.18,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 29.71,
+     "d": 3.02,
+     "s": [
+      [
+       29.71,
+       1.68
+      ],
+      [
+       31.94,
+       0.8
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The cold store obeys, and it sends every box.",
+     "The table is full, and the fish lie on the floor."
+    ],
+    [
+     "In the code, block last asks like Patsy: with no limit.",
+     "A database then reads everything."
+    ],
+    [
+     "So Wilma stands between them, and limit rate is her rule.",
+     "Patsy wants all, and Wilma asks for small parts."
+    ],
+    [
+     "When most of a part is gone, she calls for the next one.",
+     "All the boxes arrive, and the floor stays clean."
+    ],
+    [
+     "The cold store can wait for a call.",
+     "The boats cannot."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.39,
+   "sha": "f2baea47a5",
+   "take": "1248044:1797461365",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.76,
+     "s": [
+      [
+       0.5,
+       1.99
+      ],
+      [
+       3.04,
+       2.22
+      ]
+     ]
+    },
+    {
+     "t": 6.01,
+     "d": 6.99,
+     "s": [
+      [
+       6.01,
+       3.19
+      ],
+      [
+       9.75,
+       3.24
+      ]
+     ]
+    },
+    {
+     "t": 13.74,
+     "d": 3.79,
+     "s": [
+      [
+       13.74,
+       3.79
+      ]
+     ]
+    },
+    {
+     "t": 18.28,
+     "d": 5.38,
+     "s": [
+      [
+       18.28,
+       2.56
+      ],
+      [
+       21.39,
+       2.26
+      ]
+     ]
+    },
+    {
+     "t": 24.4,
+     "d": 5.68,
+     "s": [
+      [
+       24.4,
+       3.74
+      ],
+      [
+       28.89,
+       1.19
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The boats come in, and they unload.",
+     "They do not ask Wilma if she has room."
+    ],
+    [
+     "In the code, a sensor or a timer is such a source.",
+     "With no rule for it, the stream ends with an error."
+    ],
+    [
+     "So ask one question: what does one lost item cost?"
+    ],
+    [
+     "For the temperature of the sea, keep only the latest.",
+     "A count of the seagulls can go into the bin."
+    ],
+    [
+     "But a box for the feast is an order, and must not go away in silence.",
+     "So where can it wait?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.98,
+   "sha": "43254503b0",
+   "take": "1182764:1797453856",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.94,
+     "s": [
+      [
+       0.5,
+       2.59
+      ],
+      [
+       3.64,
+       3.8
+      ]
+     ]
+    },
+    {
+     "t": 8.19,
+     "d": 5.3,
+     "s": [
+      [
+       8.19,
+       1.18
+      ],
+      [
+       9.93,
+       3.57
+      ]
+     ]
+    },
+    {
+     "t": 14.24,
+     "d": 5.95,
+     "s": [
+      [
+       14.24,
+       2.34
+      ],
+      [
+       17.13,
+       3.06
+      ]
+     ]
+    },
+    {
+     "t": 20.94,
+     "d": 5.51,
+     "s": [
+      [
+       20.94,
+       1.76
+      ],
+      [
+       23.25,
+       3.2
+      ]
+     ]
+    },
+    {
+     "t": 27.2,
+     "d": 2.48,
+     "s": [
+      [
+       27.2,
+       2.48
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Wilma puts the boxes in the yard behind the hall.",
+     "It always has room, nothing is lost, and everybody is happy."
+    ],
+    [
+     "Then the sun comes up.",
+     "The pile grows and grows, and Patsy gets the oldest fish first."
+    ],
+    [
+     "In the code, this is a buffer with no size.",
+     "It shows no error, and the source is as fast as before."
+    ],
+    [
+     "So give the yard a size.",
+     "When it is full, an error comes, and a person can act on it."
+    ],
+    [
+     "Now the fresh fish must go out to the kitchens."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.46,
+   "sha": "93feb6cef0",
+   "take": "1209644:1797461379",
+   "match": 0.966,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.03,
+     "s": [
+      [
+       0.5,
+       2.49
+      ],
+      [
+       3.54,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 7.28,
+     "d": 4.23,
+     "s": [
+      [
+       7.28,
+       4.23
+      ]
+     ]
+    },
+    {
+     "t": 12.27,
+     "d": 4.36,
+     "s": [
+      [
+       12.27,
+       1.94
+      ],
+      [
+       14.95,
+       1.67
+      ]
+     ]
+    },
+    {
+     "t": 17.37,
+     "d": 5.01,
+     "s": [
+      [
+       17.37,
+       2.23
+      ],
+      [
+       20.15,
+       2.23
+      ]
+     ]
+    },
+    {
+     "t": 23.13,
+     "d": 6.04,
+     "s": [
+      [
+       23.13,
+       2.42
+      ],
+      [
+       26.1,
+       3.06
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Wilma orders all the vans at the same time.",
+     "The firm takes twenty orders, and it refuses the others."
+    ],
+    [
+     "In the code, flat map opens two hundred and fifty-six calls when you give no number."
+    ],
+    [
+     "So give it the number of the firm.",
+     "Then each box gets a van."
+    ],
+    [
+     "That limit also goes up to the cold store.",
+     "It sends only as fast as the vans drive."
+    ],
+    [
+     "The town eats, and the lifeboat is paid.",
+     "In your code, where do the items wait, and how many have room there?"
+    ]
+   ]
+  }
+ ]
+}

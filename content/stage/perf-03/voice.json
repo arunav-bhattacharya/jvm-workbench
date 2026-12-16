@@ -1,0 +1,603 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.7,
+   "sha": "be2f4a9d60",
+   "take": "1278764:1797452568",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.51,
+     "s": [
+      [
+       0.5,
+       3.65
+      ],
+      [
+       4.7,
+       2.31
+      ]
+     ]
+    },
+    {
+     "t": 7.76,
+     "d": 5.51,
+     "s": [
+      [
+       7.76,
+       3.29
+      ],
+      [
+       11.6,
+       1.66
+      ]
+     ]
+    },
+    {
+     "t": 14.01,
+     "d": 5.16,
+     "s": [
+      [
+       14.01,
+       1.13
+      ],
+      [
+       15.89,
+       3.28
+      ]
+     ]
+    },
+    {
+     "t": 19.93,
+     "d": 6.33,
+     "s": [
+      [
+       19.93,
+       2.68
+      ],
+      [
+       23.16,
+       3.09
+      ]
+     ]
+    },
+    {
+     "t": 27.0,
+     "d": 5.4,
+     "s": [
+      [
+       27.0,
+       0.96
+      ],
+      [
+       28.91,
+       3.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The winner of this contest cooks for the school, all winter.",
+     "You have a stopwatch and two cooks."
+    ],
+    [
+     "You shout go, and Winston is ready at once.",
+     "The watch shows zero."
+    ],
+    [
+     "His pot is cold.",
+     "He saw that nobody eats the test bowls, so he made none."
+    ],
+    [
+     "In the code, that is dead code elimination.",
+     "C two deletes work with a result that nobody uses."
+    ],
+    [
+     "So you eat.",
+     "Now the soup takes a real time, and you try both cooks."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.56,
+   "sha": "10eadc0130",
+   "take": "1182764:1797452579",
+   "match": 0.986,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.64,
+     "s": [
+      [
+       0.5,
+       2.6
+      ],
+      [
+       3.65,
+       2.48
+      ]
+     ]
+    },
+    {
+     "t": 6.89,
+     "d": 4.76,
+     "s": [
+      [
+       6.89,
+       1.78
+      ],
+      [
+       9.41,
+       2.23
+      ]
+     ]
+    },
+    {
+     "t": 12.4,
+     "d": 3.01,
+     "s": [
+      [
+       12.4,
+       3.01
+      ]
+     ]
+    },
+    {
+     "t": 16.16,
+     "d": 6.73,
+     "s": [
+      [
+       16.16,
+       2.87
+      ],
+      [
+       19.58,
+       3.31
+      ]
+     ]
+    },
+    {
+     "t": 23.64,
+     "d": 5.62,
+     "s": [
+      [
+       23.64,
+       3.44
+      ],
+      [
+       27.63,
+       1.63
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Winston cooks first, and then Maude.",
+     "She loses, and she is not happy."
+    ],
+    [
+     "You let them change places.",
+     "Now Winston loses, with the same soup."
+    ],
+    [
+     "The second cook always finds the kitchen full of pots."
+    ],
+    [
+     "In the code, the kitchen is the JVM.",
+     "Its notes from the first test stay until the process ends."
+    ],
+    [
+     "Two cooks with equal soup, and your watch said three times slower.",
+     "You need better rules than go."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 34.26,
+   "sha": "a6a5f171e8",
+   "take": "1301804:1797452591",
+   "match": 0.958,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.15,
+     "s": [
+      [
+       0.5,
+       2.61
+      ],
+      [
+       3.66,
+       1.0
+      ]
+     ]
+    },
+    {
+     "t": 5.4,
+     "d": 7.29,
+     "s": [
+      [
+       5.4,
+       4.33
+      ],
+      [
+       10.29,
+       2.41
+      ]
+     ]
+    },
+    {
+     "t": 13.45,
+     "d": 5.94,
+     "s": [
+      [
+       13.45,
+       2.04
+      ],
+      [
+       16.03,
+       3.36
+      ]
+     ]
+    },
+    {
+     "t": 20.14,
+     "d": 7.72,
+     "s": [
+      [
+       20.14,
+       2.49
+      ],
+      [
+       23.18,
+       4.68
+      ]
+     ]
+    },
+    {
+     "t": 28.61,
+     "d": 4.36,
+     "s": [
+      [
+       28.61,
+       1.32
+      ],
+      [
+       30.47,
+       2.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The fair has a card with rules, older than you.",
+     "Nobody reads it."
+    ],
+    [
+     "First, each cook makes some bowls that do not count.",
+     "The stove must be hot, and the hands too."
+    ],
+    [
+     "Then come the bowls that count.",
+     "And each cook gets a new kitchen, with no old pots."
+    ],
+    [
+     "In the code, this is J M H.",
+     "You write one method, and it makes the loop, the warm-up and the new JVMs."
+    ],
+    [
+     "The last rule is strange.",
+     "It says: also measure an empty bowl."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.3,
+   "sha": "7000217695",
+   "take": "1094444:1797452657",
+   "match": 0.938,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.07,
+     "s": [
+      [
+       0.5,
+       3.55
+      ],
+      [
+       4.6,
+       1.97
+      ]
+     ]
+    },
+    {
+     "t": 7.32,
+     "d": 5.48,
+     "s": [
+      [
+       7.32,
+       2.8
+      ],
+      [
+       10.67,
+       2.12
+      ]
+     ]
+    },
+    {
+     "t": 13.54,
+     "d": 5.54,
+     "s": [
+      [
+       13.54,
+       3.3
+      ],
+      [
+       17.39,
+       1.7
+      ]
+     ]
+    },
+    {
+     "t": 19.84,
+     "d": 4.69,
+     "s": [
+      [
+       19.84,
+       3.37
+      ],
+      [
+       23.76,
+       0.77
+      ]
+     ]
+    },
+    {
+     "t": 25.28,
+     "d": 3.72,
+     "s": [
+      [
+       25.28,
+       1.43
+      ],
+      [
+       27.65,
+       1.34
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A boy carries an empty bowl to your table, and you stop the watch.",
+     "That is the time of the way alone."
+    ],
+    [
+     "Then Winston sends a bowl, and it takes exactly as long.",
+     "You look into it: nothing."
+    ],
+    [
+     "In the code, a benchmark with the score of an empty method measures nothing.",
+     "J M H does not tell you."
+    ],
+    [
+     "So return each result, and J M H uses it for you.",
+     "That is your spoon."
+    ],
+    [
+     "Winston cooks now.",
+     "But Maude is too fast."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.41,
+   "sha": "2897c8c087",
+   "take": "1152044:1797452611",
+   "match": 0.963,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.74,
+     "s": [
+      [
+       0.5,
+       2.61
+      ],
+      [
+       3.66,
+       1.58
+      ]
+     ]
+    },
+    {
+     "t": 5.99,
+     "d": 6.89,
+     "s": [
+      [
+       5.99,
+       2.49
+      ],
+      [
+       9.04,
+       3.84
+      ]
+     ]
+    },
+    {
+     "t": 13.63,
+     "d": 5.54,
+     "s": [
+      [
+       13.63,
+       3.07
+      ],
+      [
+       17.25,
+       1.91
+      ]
+     ]
+    },
+    {
+     "t": 19.92,
+     "d": 3.7,
+     "s": [
+      [
+       19.92,
+       1.82
+      ],
+      [
+       22.29,
+       1.33
+      ]
+     ]
+    },
+    {
+     "t": 24.37,
+     "d": 4.74,
+     "s": [
+      [
+       24.37,
+       1.5
+      ],
+      [
+       26.41,
+       2.7
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You ordered onion soup, as each year.",
+     "Maude made it last night."
+    ],
+    [
+     "In the code, the order is a final field.",
+     "The compiler knows the value, and it calculates the answer before the test."
+    ],
+    [
+     "Your I D E says that the field can be final.",
+     "In a benchmark, do not listen to it."
+    ],
+    [
+     "So the order must be a surprise.",
+     "You write a new one at the table."
+    ],
+    [
+     "Both cook now, for real.",
+     "And then the wind comes, and blows into the fires."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 29.43,
+   "sha": "fa7c42384c",
+   "take": "1136684:1797452621",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.82,
+     "s": [
+      [
+       0.5,
+       3.6
+      ],
+      [
+       4.65,
+       1.67
+      ]
+     ]
+    },
+    {
+     "t": 7.07,
+     "d": 5.27,
+     "s": [
+      [
+       7.07,
+       1.28
+      ],
+      [
+       8.9,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 13.09,
+     "d": 5.64,
+     "s": [
+      [
+       13.09,
+       2.4
+      ],
+      [
+       16.05,
+       2.69
+      ]
+     ]
+    },
+    {
+     "t": 19.48,
+     "d": 4.99,
+     "s": [
+      [
+       19.48,
+       2.75
+      ],
+      [
+       22.78,
+       1.7
+      ]
+     ]
+    },
+    {
+     "t": 25.23,
+     "d": 2.9,
+     "s": [
+      [
+       25.23,
+       2.9
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "With this wind, one bowl takes two times as long as the next.",
+     "Your watch does not help you."
+    ],
+    [
+     "So you count the onions.",
+     "That number is the same in each bowl, with wind and with no wind."
+    ],
+    [
+     "In the code, these are the bytes of new objects.",
+     "A test on them does not fail on a busy computer."
+    ],
+    [
+     "Maude needs fewer onions, and her soup is good.",
+     "The children eat it all winter."
+    ],
+    [
+     "Which number in your last report has no empty bowl next to it?"
+    ]
+   ]
+  }
+ ]
+}

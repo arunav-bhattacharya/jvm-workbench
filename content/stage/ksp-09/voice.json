@@ -1,0 +1,583 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.72,
+   "sha": "2b637ae196",
+   "take": "1225004:1797450027",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.79,
+     "s": [
+      [
+       0.5,
+       3.79
+      ]
+     ]
+    },
+    {
+     "t": 5.04,
+     "d": 5.38,
+     "s": [
+      [
+       5.04,
+       1.77
+      ],
+      [
+       7.36,
+       3.06
+      ]
+     ]
+    },
+    {
+     "t": 11.17,
+     "d": 6.53,
+     "s": [
+      [
+       11.17,
+       1.59
+      ],
+      [
+       13.51,
+       4.19
+      ]
+     ]
+    },
+    {
+     "t": 18.45,
+     "d": 6.68,
+     "s": [
+      [
+       18.45,
+       3.64
+      ],
+      [
+       22.64,
+       2.49
+      ]
+     ]
+    },
+    {
+     "t": 25.89,
+     "d": 3.53,
+     "s": [
+      [
+       25.89,
+       1.51
+      ],
+      [
+       27.95,
+       1.47
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The truck with your bed comes soon, and each helper asks where the rooms are."
+    ],
+    [
+     "You can walk through the house with each one.",
+     "Or Fern draws one plan, and you hang it at the door."
+    ],
+    [
+     "For one helper, walk.",
+     "For a large team, the plan is faster, and its mistakes show early."
+    ],
+    [
+     "In the code, the walk is reflection, and the plan is generated code.",
+     "Reflection took three to seven times as long."
+    ],
+    [
+     "Then you look at the dark kitchen.",
+     "You want one more window."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.52,
+   "sha": "2079388428",
+   "take": "1271084:1797450038",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.18,
+     "s": [
+      [
+       0.5,
+       2.68
+      ],
+      [
+       3.73,
+       1.95
+      ]
+     ]
+    },
+    {
+     "t": 6.43,
+     "d": 7.15,
+     "s": [
+      [
+       6.43,
+       2.64
+      ],
+      [
+       9.82,
+       3.76
+      ]
+     ]
+    },
+    {
+     "t": 14.33,
+     "d": 4.58,
+     "s": [
+      [
+       14.33,
+       1.19
+      ],
+      [
+       16.27,
+       2.64
+      ]
+     ]
+    },
+    {
+     "t": 19.66,
+     "d": 6.99,
+     "s": [
+      [
+       19.66,
+       4.25
+      ],
+      [
+       24.45,
+       2.2
+      ]
+     ]
+    },
+    {
+     "t": 27.4,
+     "d": 3.82,
+     "s": [
+      [
+       27.4,
+       2.13
+      ],
+      [
+       30.08,
+       1.14
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Fern can draw a small room next to your house.",
+     "She cannot put a window into your wall."
+    ],
+    [
+     "She tries, and draws the full house again.",
+     "Now the town has two houses with one address, and it says no."
+    ],
+    [
+     "So you call Gary.",
+     "He opens the wall, and the window is in the house."
+    ],
+    [
+     "In the code, Gary is a compiler plugin, and he can change your class.",
+     "K S P can only add new files."
+    ],
+    [
+     "But your old plan does not show that window.",
+     "Who makes the stairs?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.39,
+   "sha": "502a11cb81",
+   "take": "1155884:1797450049",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.12,
+     "s": [
+      [
+       0.5,
+       3.04
+      ],
+      [
+       4.29,
+       2.33
+      ]
+     ]
+    },
+    {
+     "t": 7.37,
+     "d": 6.53,
+     "s": [
+      [
+       7.37,
+       3.47
+      ],
+      [
+       11.39,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 14.65,
+     "d": 8.49,
+     "s": [
+      [
+       14.65,
+       5.27
+      ],
+      [
+       20.47,
+       2.67
+      ]
+     ]
+    },
+    {
+     "t": 23.89,
+     "d": 2.72,
+     "s": [
+      [
+       23.89,
+       2.72
+      ]
+     ]
+    },
+    {
+     "t": 27.36,
+     "d": 1.73,
+     "s": [
+      [
+       27.36,
+       1.73
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Amos does, and nobody in town makes better ones.",
+     "But he reads only plans in his own language."
+    ],
+    [
+     "So somebody copies each plan for him, room by room.",
+     "The rooms with no stairs get a copy too."
+    ],
+    [
+     "In the code, Amos is an annotation processor for Java, and kapt writes the copies.",
+     "They are called stubs, and have no real code."
+    ],
+    [
+     "For one small stair, you pay for all the copies."
+    ],
+    [
+     "Can he learn to read the new plans?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.23,
+   "sha": "728e096fe1",
+   "take": "1282604:1797450060",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.62,
+     "s": [
+      [
+       0.5,
+       2.33
+      ],
+      [
+       3.58,
+       3.53
+      ]
+     ]
+    },
+    {
+     "t": 7.87,
+     "d": 7.48,
+     "s": [
+      [
+       7.87,
+       4.42
+      ],
+      [
+       13.04,
+       2.31
+      ]
+     ]
+    },
+    {
+     "t": 16.1,
+     "d": 7.72,
+     "s": [
+      [
+       16.1,
+       4.13
+      ],
+      [
+       20.78,
+       3.05
+      ]
+     ]
+    },
+    {
+     "t": 24.58,
+     "d": 3.97,
+     "s": [
+      [
+       24.58,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 29.29,
+     "d": 2.64,
+     "s": [
+      [
+       29.29,
+       2.64
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "He says no, but his daughter can.",
+     "So for most stairs, you change one name on the order."
+    ],
+    [
+     "For your own special stair, somebody translates the work, step by step.",
+     "Then you put the two stairs next to each other."
+    ],
+    [
+     "In the code, a library needs one new line in the build file.",
+     "Your own processor needs a new call for each old one."
+    ],
+    [
+     "The copies stop only when Amos has no job left in this house."
+    ],
+    [
+     "Then your brother sees the house, and he wants it two times."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.71,
+   "sha": "30de302eb5",
+   "take": "1201964:1797450071",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.0,
+     "s": [
+      [
+       0.5,
+       3.5
+      ],
+      [
+       4.55,
+       1.95
+      ]
+     ]
+    },
+    {
+     "t": 7.25,
+     "d": 5.95,
+     "s": [
+      [
+       7.25,
+       2.36
+      ],
+      [
+       10.16,
+       3.04
+      ]
+     ]
+    },
+    {
+     "t": 13.95,
+     "d": 7.6,
+     "s": [
+      [
+       13.95,
+       3.53
+      ],
+      [
+       18.23,
+       3.32
+      ]
+     ]
+    },
+    {
+     "t": 22.3,
+     "d": 5.27,
+     "s": [
+      [
+       22.3,
+       3.41
+      ],
+      [
+       26.26,
+       1.32
+      ]
+     ]
+    },
+    {
+     "t": 28.32,
+     "d": 3.09,
+     "s": [
+      [
+       28.32,
+       1.56
+      ],
+      [
+       30.44,
+       0.98
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One is in the mountains, and one is at the sea.",
+     "Each place has its own building site."
+    ],
+    [
+     "Fern needs one order for each site.",
+     "One order with no place on it does not start her."
+    ],
+    [
+     "In the code, each platform has its own compile.",
+     "So give the processor to each target, with its own line."
+    ],
+    [
+     "If the plan is missing only at the sea, do not look at Fern.",
+     "Look at the orders."
+    ],
+    [
+     "You know all these people now.",
+     "Whom do you call first?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.37,
+   "sha": "d415d634d0",
+   "take": "1209644:1797450082",
+   "match": 0.955,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.83,
+     "s": [
+      [
+       0.5,
+       1.73
+      ],
+      [
+       3.38,
+       2.95
+      ]
+     ]
+    },
+    {
+     "t": 7.08,
+     "d": 5.56,
+     "s": [
+      [
+       7.08,
+       2.27
+      ],
+      [
+       10.49,
+       2.15
+      ]
+     ]
+    },
+    {
+     "t": 13.39,
+     "d": 6.3,
+     "s": [
+      [
+       13.39,
+       1.4
+      ],
+      [
+       15.94,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 20.44,
+     "d": 3.12,
+     "s": [
+      [
+       20.44,
+       3.12
+      ]
+     ]
+    },
+    {
+     "t": 24.31,
+     "d": 6.76,
+     "s": [
+      [
+       24.31,
+       3.22
+      ],
+      [
+       28.08,
+       2.99
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "First: must somebody open your wall?",
+     "Then call Gary, because nobody else can do it."
+    ],
+    [
+     "Second: is it one small job?",
+     "Then look yourself, and call nobody."
+    ],
+    [
+     "Third: can Fern draw it?",
+     "Then take Fern, and Amos only if nobody else makes his stair."
+    ],
+    [
+     "In the code, the job decides, and not the speed."
+    ],
+    [
+     "Smoke comes from your chimney, and you look out of the new window.",
+     "In your build, which tool changes a class that you wrote?"
+    ]
+   ]
+  }
+ ]
+}
