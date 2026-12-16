@@ -20,6 +20,13 @@ const ROOT = path.resolve(__dirname, "..");
 const id = process.argv[2], out = process.argv[3] || path.join(ROOT, "build/figs");
 if (!id) { console.log("usage: node site/stageshot.cjs <lesson id> [out folder]"); process.exit(2); }
 const { chromium } = require("playwright-core");
+// at most two checks at the same time on one computer: each one opens a browser with many pages
+const os = require("os"), SLOTS = [1, 2].map((n) => path.join(os.tmpdir(), `stageshot-slot-${n}`));
+const mine = () => SLOTS.some((s) => {
+  try { fs.writeFileSync(s, String(process.pid), { flag: "wx" }); process.on("exit", () => { try { fs.unlinkSync(s); } catch {} }); return true; }
+  catch { try { process.kill(+fs.readFileSync(s, "utf8") || 0, 0); } catch { try { fs.unlinkSync(s); } catch {} } return false; }
+});
+while (!mine()) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
 const L = JSON.parse(fs.readFileSync(path.join(ROOT, "content/lessons", id + ".json"), "utf8"));
 if (!L.stage) { console.log(`${id} has no stage`); process.exit(2); }
 const read = (f) => fs.readFileSync(path.join(ROOT, "site", f), "utf8");

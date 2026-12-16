@@ -583,4 +583,7 @@ L = {
   {"title": "kotlin.Metadata (Kotlin standard library)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-metadata/"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cls02_stage.py)
+from cls02_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.9)

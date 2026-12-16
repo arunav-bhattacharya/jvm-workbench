@@ -401,6 +401,400 @@
   G.starDesk = function (x, y) { return { x: x, y: y, a: 46, t: 26, hu: 32, hv: 15 }; };
   // end StarDesk
 
+  // begin LionSuit
+  // LionSuit: a lion costume on a small float. In this course: a generated proxy, a subclass that adds work around a method.
+  // o: roar (true: sound arcs at its mouth), pocket ('empty': an open pocket with nothing in it | 'shut': a seam), sad, highlight, enter, dim.
+  // (x, y) is the top-face centre of the float; floor at y + 14. Outline G.lionSuit(x, y).
+  function LionSuit(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 14, s = '', by = y - 12, hy = y - 38;
+    if (o.highlight) s += ring(x, F, 32, 26);
+    s += prism(x, y, 26, 20, 14, { top: '#bfe3c6', side: '#5fae72' }, { sdy: 4, sw: 1.5 });
+    s += '<path d="M' + P([x + 12, by]) + ' q14,2 13,-14" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/><path d="M' + P([x + 12, by]) + ' q14,2 13,-14" fill="none" stroke="#e0a84e" stroke-width="2.6" stroke-linecap="round"/><circle cx="' + n(x + 25) + '" cy="' + n(by - 16) + '" r="4" fill="#a5632f" stroke="' + INK + '" stroke-width="1.3"/>';
+    s += '<path d="M' + P([x - 11, y + 3]) + ' v-9 h9 v9 z M' + P([x + 2, y + 4]) + ' v-9 h9 v9 z" fill="#c98d3a" stroke="' + INK + '" stroke-width="1.4"/><ellipse cx="' + n(x) + '" cy="' + n(by - 3) + '" rx="14.5" ry="16" fill="#e8b65c" stroke="' + INK + '" stroke-width="1.6"/><ellipse cx="' + n(x - 1) + '" cy="' + n(by) + '" rx="8" ry="10.5" fill="#fbe3b0"/>';
+    if (o.pocket) s += '<path d="M' + P([x - 7, by + 1]) + ' h12 v7 q-6,4 -12,0 z" fill="' + (o.pocket === 'empty' ? '#3a2f3b' : '#fff') + '" stroke="' + INK + '" stroke-width="1.2"/>' + (o.pocket === 'shut' ? '<path d="M' + P([x - 5, by + 4]) + ' l2.5,3 2.5,-3 2.5,3 2.5,-3" fill="none" stroke="#e5534b" stroke-width="1.3"/>' : '');
+    s += '<path d="M' + P([x - 13, by - 6]) + ' q-9,4 -8,11 M' + P([x + 13, by - 6]) + ' q8,5 6,11" fill="none" stroke="' + INK + '" stroke-width="7.4" stroke-linecap="round"/><path d="M' + P([x - 13, by - 6]) + ' q-9,4 -8,11 M' + P([x + 13, by - 6]) + ' q8,5 6,11" fill="none" stroke="#e8b65c" stroke-width="4.6" stroke-linecap="round"/>';
+    var m = '', i; for (i = 0; i < 11; i++) { var t = Math.PI * 2 * i / 11; m += '<circle cx="' + n(x + Math.cos(t) * 13.5) + '" cy="' + n(hy + Math.sin(t) * 13) + '" r="6" fill="#a5632f" stroke="' + INK + '" stroke-width="1.3"/>'; }
+    s += m + '<circle cx="' + n(x) + '" cy="' + n(hy) + '" r="13" fill="#a5632f"/><circle cx="' + n(x) + '" cy="' + n(hy) + '" r="11" fill="#e8b65c" stroke="' + INK + '" stroke-width="1.4"/><circle cx="' + n(x - 5) + '" cy="' + n(hy - 3) + '" r="1.5" fill="' + INK + '"/><circle cx="' + n(x + 3) + '" cy="' + n(hy - 2.6) + '" r="1.5" fill="' + INK + '"/><path d="M' + P([x - 3.4, hy + .6]) + ' h4.8 l-2.4,2.8 z" fill="#3a2f3b"/>';
+    if (o.roar) s += '<ellipse cx="' + n(x - 1) + '" cy="' + n(hy + 6) + '" rx="3.4" ry="3" fill="#7d211c" stroke="' + INK + '" stroke-width="1.1"/><path d="M' + P([x - 23, hy - 6]) + ' q-5,7 0,14 M' + P([x - 29, hy - 10]) + ' q-8,11 0,22" fill="none" stroke="#e5534b" stroke-width="2.6" stroke-linecap="round"/>';
+    else s += '<path d="M' + P([x - 5, hy + (o.sad ? 7.5 : 5)]) + ' q4,' + (o.sad ? -3.4 : 3.4) + ' 8,0" fill="none" stroke="' + INK + '" stroke-width="1.3" stroke-linecap="round"/>';
+    return wrapG('ido-lionsuit', s, o);
+  }
+  G.lionSuit = function (x, y) { return { x: x, y: y, a: 50, t: 14, hu: 27, hv: 21 }; };
+  // end LionSuit
+
+  // begin DrumWagon
+  // DrumWagon: a wagon with a large drum. In this course: what goes wrong when the extra work of a proxy is missing.
+  // o: stop (true: a red flag, the wagon had to stop), highlight, enter, dim. (x, y) is the top-face centre of the wagon; floor at y + 18. Outline G.drumWagon(x, y).
+  function DrumWagon(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 18, s = '', c;
+    if (o.highlight) s += ring(x, F, 32, 22);
+    s += prism(x, y, 25, 15, 11, WOOD, { sdy: 10, sw: 1.5 });
+    [-14, 14].forEach(function (u) { c = Q(x, y + 12, u, 15); s += '<ellipse cx="' + n(c[0]) + '" cy="' + n(c[1]) + '" rx="6" ry="7" fill="#3a2f3b" stroke="' + INK + '" stroke-width="1.3"/><ellipse cx="' + n(c[0]) + '" cy="' + n(c[1]) + '" rx="2.2" ry="2.8" fill="#cfd5e6"/>'; });
+    s += '<path d="M' + P([x - 19, y - 26]) + ' v22 a19,9 0 0 0 38,0 v-22 z" fill="#e5534b" stroke="' + INK + '" stroke-width="1.5"/><path d="M' + P([x - 19, y - 24]) + ' l6,25 l7,-21 l6,24 l7,-24 l7,21 l5,-25" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><ellipse cx="' + n(x) + '" cy="' + n(y - 26) + '" rx="19" ry="9" fill="#fff6dd" stroke="' + INK + '" stroke-width="1.5"/>';
+    if (o.stop) s += '<path d="M' + P([x + 24, y]) + ' V' + n(y - 40) + '" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><path d="M' + P([x + 24, y - 40]) + ' h-15 l4,6 -4,6 h15 z" fill="#e5534b" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"/>';
+    return wrapG('ido-drumwagon', s, o);
+  }
+  G.drumWagon = function (x, y) { return { x: x, y: y, a: 34, t: 18, hu: 26, hv: 16 }; };
+  // end DrumWagon
+
+  // begin CandySack
+  // CandySack: an open sack of sweets. In this course: the fields of an object, filled in its constructor.
+  // o: empty (true: no sweets), highlight, enter, dim. (x, y) is the top of the sack; floor at y + 30. Outline G.candySack(x, y).
+  function CandySack(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 30, s = '';
+    if (o.highlight) s += ring(x, F, 22, 22);
+    s += '<ellipse cx="' + n(x) + '" cy="' + n(F) + '" rx="22" ry="9" fill="' + SHADOW + '" opacity=".18"/><path d="M' + P([x - 14, y + 2]) + ' q-12,16 -6,26 q20,10 40,0 q6,-10 -6,-26 z" fill="#ead7b5" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="' + n(x) + '" cy="' + n(y + 2) + '" rx="14.5" ry="6.4" fill="#8a6a45" stroke="' + INK + '" stroke-width="1.5"/>';
+    if (!o.empty) [['#e5534b', -7, 0], ['#5d8fc7', 5, 1], ['#f5c542', -1, -4], ['#5fae72', 7, -4], ['#b79ce6', -7, -6], ['#f0796d', 1, -9]].forEach(function (q) { s += '<circle cx="' + n(x + q[1]) + '" cy="' + n(y + q[2]) + '" r="4.2" fill="' + q[0] + '" stroke="' + INK + '" stroke-width="1.2"/>'; });
+    return wrapG('ido-candysack', s, o);
+  }
+  G.candySack = function (x, y) { return { x: x, y: y, a: 26, t: 30, hu: 16, hv: 14 }; };
+  // end CandySack
+
+  // begin SewTable
+  // SewTable: the object TailorTable with room for a name over the head of the person. In this course: the tool that generates a class.
+  // o: all the options of TailorTable. (x, y) is the top-face centre; floor at y + 26. Outline G.sewTable(x, y).
+  function SewTable(o) { return D.TailorTable(o); }
+  G.sewTable = function (x, y) { return { x: x, y: y, a: 84, t: 26, hu: 31, hv: 18 }; };
+  // end SewTable
+
+  // begin SongBook
+  // SongBook: a thick song book on a small table, with a note on its cover and a round stamp. In this course: a class file with its version.
+  // o: stamp (2 characters at most: the edition), tone ('green' default | 'red': the colour of the stamp), thin (true: only a few pages), highlight, enter, dim.
+  // (x, y) is the top edge of the book; floor at y + 54. Outline G.songBook(x, y).
+  function SongBook(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 54, s = '', c, hv = o.thin ? 2 : 6, g;
+    if (o.highlight) s += ring(x, F, 30, 22);
+    s += prism(x, y + 38, 24, 14, 16, WOOD, { sdy: 4, sw: 1.5 });
+    s += prism(x, y, 18, hv, 40, { top: '#fff6dd', side: '#3f6ea8' }, { shadow: false, sw: 1.5 });
+    g = '<rect x="-14" y="5" width="28" height="30" rx="1.5" fill="#5d8fc7" stroke="' + INK + '" stroke-width="1"' + NS + '/><path d="M-9,20 V9 l7,-1.5 V18" fill="none" stroke="#fff" stroke-width="1.8"/><ellipse cx="-10.6" cy="20.4" rx="2.6" ry="2" fill="#fff"/><ellipse cx="-3.6" cy="18.4" rx="2.6" ry="2" fill="#fff"/>';
+    if (o.stamp) g += '<circle cx="5" cy="26" r="9.6" fill="' + (o.tone === 'red' ? '#e5534b' : '#8fd08a') + '" stroke="' + INK + '" stroke-width="1.2"' + NS + '/><text x="5" y="30.6" text-anchor="middle" font-size="13.4" font-weight="700" fill="' + (o.tone === 'red' ? '#fff' : INK) + '">' + o.stamp + '</text>';
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>';
+    return wrapG('ido-songbook', s, o);
+  }
+  G.songBook = function (x, y) { return { x: x, y: y, a: 28, t: 54, hu: 24, hv: 14 }; };
+  // end SongBook
+
+  // begin ChoirRow
+  // ChoirRow: three singers in blue robes on a low step. In this course: the JVM that loads a class and runs it.
+  // o: sing (true: open mouths and notes over them), confused (true: question marks over them), highlight, enter, dim. (x, y) is the outline top of the singer in the middle; floor at y + 46. Outline G.choirRow(x, y).
+  function ChoirRow(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 46, s = '', i, c;
+    if (o.highlight) s += ring(x, F, 38, 20);
+    s += prism(x, y + 38, 33, 13, 8, { top: '#f4f1ec', side: '#cfc5d8' }, { sdy: 4, sw: 1.5 });
+    for (i = 0; i < 3; i++) {
+      c = Q(x, y + 34, -22 + i * 22, 1); var px = c[0], f = c[1], k = .82;
+      s += '<g transform="translate(' + P([px, f - 30]) + ') scale(' + k + ')">' + D.Person({ x: 0, y: 0, shirt: 'blue', skin: ['light', 'deep', 'mid'][i], hair: ['#8a4b2a', '#2a211b', '#8d8790'][i], bun: i !== 1, face: 'left', hold: 'none' }).replace(/<ellipse[^>]*opacity[^>]*>/g, '') +
+        '<path d="M-9,-2 q9,6 18,0 l5,36 q-14,7 -28,0 z" fill="#4f7fb8" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M-9,12 h14 l2,10 h-18 z" fill="#fff" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"/>' + (o.sing ? '<ellipse cx="-2" cy="-9.4" rx="2.4" ry="3" fill="#7d211c" stroke="' + INK + '" stroke-width=".8"/>' : '') + '</g>';
+      if (o.sing) s += '<path d="M' + P([px - 13, f - 46]) + ' v-9 l5,-1.5 v3" fill="none" stroke="' + INK + '" stroke-width="1.6"/><ellipse cx="' + n(px - 14.6) + '" cy="' + n(f - 45.6) + '" rx="2.4" ry="1.9" fill="' + INK + '"/>';
+      if (o.confused) s += '<text x="' + n(px + 11) + '" y="' + n(f - 42) + '" font-size="12" font-weight="800" fill="#e5534b" stroke="#fff" stroke-width="2.4" paint-order="stroke" text-anchor="middle">?</text>';
+    }
+    return wrapG('ido-choirrow', s, o);
+  }
+  G.choirRow = function (x, y) { return { x: x, y: y, a: 56, t: 46, hu: 34, hv: 14 }; };
+  // end ChoirRow
+
+  // begin IceRink
+  // IceRink: a small round ice rink with a skater. In this course: a loaded class with objects, in the middle of its work.
+  // o: jump (true: she is in the air), fall (true: she sits on the ice), highlight, enter, dim. (x, y) is the outline top of the skater; floor at y + 44. Outline G.iceRink(x, y).
+  function IceRink(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 40, s = '', d = o.jump ? -12 : 0;
+    if (o.highlight) s += ring(x, F + 2, 31, 31);
+    s += '<path d="M' + P([x - 37, F]) + ' v7 a37,17 0 0 0 74,0 v-7 z" fill="#8fc3e6" stroke="' + INK + '" stroke-width="1.5"/><ellipse cx="' + n(x) + '" cy="' + n(F) + '" rx="37" ry="17" fill="#e9f6ff" stroke="' + INK + '" stroke-width="1.5"/><path d="M' + P([x - 24, F + 3]) + ' q14,9 34,4 M' + P([x - 10, F - 9]) + ' q18,-3 30,6" fill="none" stroke="#a9cdea" stroke-width="1.8" stroke-linecap="round"/>';
+    if (o.jump) s += '<ellipse cx="' + n(x) + '" cy="' + n(F + 1) + '" rx="10" ry="4" fill="' + SHADOW + '" opacity=".2"/>';
+    if (o.fall) s += '<g transform="translate(' + P([x + 2, F - 2]) + ')"><path d="M2,-3 L-16,2 M3,-1 L-12,7" stroke="' + INK + '" stroke-width="6" stroke-linecap="round"/><path d="M2,-3 L-16,2 M3,-1 L-12,7" stroke="#f1c9a5" stroke-width="3.4" stroke-linecap="round"/><path d="M-6,0 l3,-9 h11 l5,9 q-9,6 -19,0 z" fill="#f0796d" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M-3,-8 l1.6,-11 h8 l1.4,11 z" fill="#f0796d" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><circle cx="3" cy="-27" r="8" fill="#f1c9a5" stroke="' + INK + '" stroke-width="1.5"/><path d="M-5,-28 a8,8 0 0 1 16,0 q-8,-5 -16,0 z" fill="#8a4b2a" stroke="' + INK + '" stroke-width="1.2"/><circle cx="8" cy="-36" r="3.6" fill="#8a4b2a" stroke="' + INK + '" stroke-width="1.2"/><path d="M-3,-22 q3,-2.6 5,0" fill="none" stroke="' + INK + '" stroke-width="1.2"/></g>';
+    else s += '<g transform="translate(' + P([x, F + d - 2]) + ')"><path d="M-1,-13 L-3,1 M2,-13 L17,-16" stroke="' + INK + '" stroke-width="5.4" stroke-linecap="round"/><path d="M-1,-13 L-3,1 M2,-13 L17,-16" stroke="#f1c9a5" stroke-width="3" stroke-linecap="round"/><path d="M-9,2.6 h12 M15,-12 l6,-7" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/><path d="M-11,-13 L-5,-23 H6 L13,-14 Q1,-6 -11,-13 Z" fill="#f0796d" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M-5,-22 l1,-11 h8 l2,11 z" fill="#f0796d" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M-3,-31 L-17,-39 M4,-31 L18,-37" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/><path d="M-3,-31 L-17,-39 M4,-31 L18,-37" stroke="#f1c9a5" stroke-width="2.8" stroke-linecap="round"/><circle cx="0" cy="-41" r="8" fill="#f1c9a5" stroke="' + INK + '" stroke-width="1.5"/><path d="M-8,-42 a8,8 0 0 1 16,0 q-8,-5 -16,0 z" fill="#8a4b2a" stroke="' + INK + '" stroke-width="1.2"/><circle cx="5" cy="-50" r="3.6" fill="#8a4b2a" stroke="' + INK + '" stroke-width="1.2"/><circle cx="-4" cy="-39.6" r="1" fill="' + INK + '"/><circle cx="1" cy="-39.6" r="1" fill="' + INK + '"/><path d="M-4,-36.4 q2.4,2 4.6,0" fill="none" stroke="' + INK + '" stroke-width="1.1"/></g>';
+    return wrapG('ido-icerink', s, o);
+  }
+  G.iceRink = function (x, y) { return { x: x, y: y, a: 54, t: 47, hu: 26, hv: 26 }; };
+  // end IceRink
+
+  // begin PizzaCook
+  // PizzaCook: a cook with a white hat behind a counter. In this course: the JVM that runs a method in the interpreter, in C1 or in C2.
+  // o: mode ('card': she reads a recipe card | 'note': a yellow note | 'heart': nothing, only speed lines), pizzas (0 to 3 on the counter), sad, skin, hair, bun, highlight, enter, dim.
+  // (x, y) is the top-face centre of the counter; floor at y + 26. Outline G.pizzaCook(x, y).
+  function pizzaAt(a, b, k) { return '<g transform="translate(' + P([a, b]) + ') scale(' + k + ')"><ellipse cx="0" cy="1.6" rx="11" ry="5.4" fill="#c98d3a" stroke="' + INK + '" stroke-width="1.2"/><ellipse cx="0" cy="0" rx="11" ry="5.4" fill="#e0a84e" stroke="' + INK + '" stroke-width="1.2"/><ellipse cx="0" cy="-.4" rx="8.4" ry="3.9" fill="#f7d774"/><circle cx="-3.6" cy="-1" r="1.7" fill="#e5534b"/><circle cx="3" cy="-1.8" r="1.7" fill="#e5534b"/><circle cx="1" cy="1.4" r="1.7" fill="#e5534b"/></g>'; }
+  function PizzaCook(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 26, s = '', c, i, px, py, m = o.pizzas == null ? 1 : o.pizzas;
+    if (o.highlight) s += ring(x, F, 38, 23);
+    c = Q(x, y, 4, 27); px = c[0]; py = c[1] - 13;
+    if (o.mode === 'heart') s += '<path d="M' + P([px + 15, py - 8]) + ' h9 M' + P([px + 16, py]) + ' h12 M' + P([px + 15, py + 8]) + ' h8" stroke="#8d93a5" stroke-width="2.4" stroke-linecap="round"/>';
+    s += D.Person({ x: px, y: py, shirt: 'white', skin: o.skin || 'mid', hair: o.hair || '#3b2a20', bun: o.bun !== false, face: 'left', sad: o.sad, hold: 'none' });
+    s += '<path d="M' + P([px - 8, py - 19]) + ' q-7,-3 -4,-9 q3,-5 8,-3 q4,-5 9,0 q7,-1 6,6 q0,4 -4,6 z" fill="#fff" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/><path d="M' + P([px - 8, py - 20]) + ' q8,4 15,0 v4 q-8,4 -15,0 z" fill="#fff" stroke="' + INK + '" stroke-width="1.3"/>';
+    s += prism(x, y, 31, 16, 26, { top: '#fff', side: '#5fae72' }, { sdy: 4, sw: 1.5 });
+    for (i = 0; i < m; i++) { c = Q(x, y - 2, m === 1 ? 4 : -18 + i * 18, 2); s += pizzaAt(c[0], c[1], .92); }
+    if (o.mode === 'card' || o.mode === 'note') { c = Q(x, y, -18, 6); s += '<g transform="translate(' + P([c[0], c[1] - 13]) + ') rotate(-6)"><rect x="-9" y="-11" width="18" height="21" rx="1.6" fill="' + (o.mode === 'note' ? '#ffe08a' : '#fff') + '" stroke="' + INK + '" stroke-width="1.4"/>' + (o.mode === 'note' ? '<path d="M-5,-3 l3.6,4.4 L6,-5" fill="none" stroke="#3f9f5b" stroke-width="2.4"/>' : '<path d="M-6,-7 h12 M-6,-3.4 h12 M-6,.2 h12 M-6,3.8 h12 M-6,7 h7" stroke="#8d8790" stroke-width="1.5"/>') + '</g>'; }
+    return wrapG('ido-pizzacook', s, o);
+  }
+  G.pizzaCook = function (x, y) { return { x: x, y: y, a: 48, t: 26, hu: 32, hv: 17 }; };
+  // end PizzaCook
+
+  // begin PizzaOven
+  // PizzaOven: a round stone oven with a fire in its mouth. In this course: the processor.
+  // o: hot (default true: the fire burns), highlight, enter, dim. (x, y) is the top of the dome; floor at y + 46. Outline G.pizzaOven(x, y).
+  function PizzaOven(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 46, s = '', c;
+    if (o.highlight) s += ring(x, F, 30, 26);
+    s += prism(x, y + 30, 25, 20, 16, { top: '#e9dcc8', side: '#b98b62' }, { sdy: 4, sw: 1.5 });
+    s += '<path d="M' + P([x - 29, y + 30]) + ' C' + P([x - 30, y - 8]) + ' ' + P([x + 30, y - 8]) + ' ' + P([x + 29, y + 30]) + ' A29,13 0 0 1 ' + P([x - 29, y + 30]) + ' Z" fill="#e39a6b" stroke="' + INK + '" stroke-width="1.6"/><path d="M' + P([x - 26, y + 14]) + ' q26,12 52,0 M' + P([x - 18, y + 4]) + ' q18,8 36,0 M' + P([x + 4, y + 8]) + ' v12 M' + P([x + 17, y + 18]) + ' v13" fill="none" stroke="#a5582f" stroke-width="1.3"/>';
+    s += '<path d="M' + P([x - 21, y + 37]) + ' v-9 q1,-12 11,-10 q9,2 10,13 v10 q-11,1 -21,-4 z" fill="#3a2f3b" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>';
+    if (o.hot !== false) s += '<path d="M' + P([x - 17, y + 37]) + ' q-2,-7 3,-11 q0,4 3,5 q0,-5 4,-7 q0,6 3,8 q2,4 0,8 q-7,0 -13,-3 z" fill="#f5a623" stroke="#e5534b" stroke-width="1.3" stroke-linejoin="round"/>';
+    return wrapG('ido-pizzaoven', s, o);
+  }
+  G.pizzaOven = function (x, y) { return { x: x, y: y, a: 30, t: 46, hu: 26, hv: 21 }; };
+  // end PizzaOven
+
+  // begin PizzaScooter
+  // PizzaScooter: a red scooter with a driver and a white box behind him. In this course: the user who waits for the result.
+  // o: boxes (0 to 3 pizza boxes on the rack), sad, skin, highlight, enter, dim. (x, y) is the outline top of the driver; floor at y + 44. Outline G.pizzaScooter(x, y).
+  function PizzaScooter(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 44, s = '', i, m = o.boxes == null ? 1 : o.boxes, sk = { light: '#f7d7bd', mid: '#f1c9a5', deep: '#8a5a3c' }[o.skin || 'mid'];
+    if (o.highlight) s += ring(x, F - 2, 30, 20);
+    s += '<ellipse cx="' + n(x) + '" cy="' + n(F) + '" rx="32" ry="9" fill="' + SHADOW + '" opacity=".18"/>';
+    s += '<circle cx="' + n(x - 19) + '" cy="' + n(F - 7) + '" r="8" fill="#3a2f3b" stroke="' + INK + '" stroke-width="1.5"/><circle cx="' + n(x - 19) + '" cy="' + n(F - 7) + '" r="3" fill="#cfd5e6"/><circle cx="' + n(x + 18) + '" cy="' + n(F - 4) + '" r="8" fill="#3a2f3b" stroke="' + INK + '" stroke-width="1.5"/><circle cx="' + n(x + 18) + '" cy="' + n(F - 4) + '" r="3" fill="#cfd5e6"/>';
+    s += '<path d="M' + P([x - 17, F - 10]) + ' L' + P([x - 23, F - 33]) + '" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/><path d="M' + P([x - 25, F - 14]) + ' q8,-8 13,2 q5,6 13,5 q2,-12 12,-13 h12 q6,8 4,14 q-10,-6 -18,4 h-14 q-14,0 -22,-12 z" fill="#e5534b" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/><path d="M' + P([x - 28, F - 34]) + ' l10,2" stroke="' + INK + '" stroke-width="3.4" stroke-linecap="round"/>';
+    s += '<rect x="' + n(x + 9) + '" y="' + n(F - 24) + '" width="20" height="4" fill="#8d93a5" stroke="' + INK + '" stroke-width="1.2"/>';
+    for (i = 0; i < m; i++) s += '<rect x="' + n(x + 9) + '" y="' + n(F - 30 - i * 6) + '" width="20" height="6" rx="1" fill="#fff" stroke="' + INK + '" stroke-width="1.3"/><path d="M' + P([x + 14, F - 27 - i * 6]) + ' h10" stroke="#e5534b" stroke-width="1.6"/>';
+    s += '<path d="M' + P([x + 1, F - 21]) + ' l-8,8 2,6" fill="none" stroke="' + INK + '" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M' + P([x + 1, F - 21]) + ' l-8,8 2,6" fill="none" stroke="#585e72" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M' + P([x - 7, F - 20]) + ' q-2,-18 7,-19 q10,0 9,19 z" fill="#f7e29a" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/><path d="M' + P([x, F - 34]) + ' L' + P([x - 18, F - 31]) + '" stroke="' + INK + '" stroke-width="6.4" stroke-linecap="round"/><path d="M' + P([x, F - 34]) + ' L' + P([x - 18, F - 31]) + '" stroke="#f7e29a" stroke-width="4" stroke-linecap="round"/>';
+    s += '<circle cx="' + n(x - 1) + '" cy="' + n(F - 47) + '" r="9" fill="' + sk + '" stroke="' + INK + '" stroke-width="1.5"/><path d="M' + P([x - 11, F - 47]) + ' a10,10 0 0 1 20,0 l-1,3 q-8,-5 -19,-3 z" fill="#5d8fc7" stroke="' + INK + '" stroke-width="1.4"/><circle cx="' + n(x - 6) + '" cy="' + n(F - 45) + '" r="1.1" fill="' + INK + '"/><circle cx="' + n(x - 1) + '" cy="' + n(F - 45) + '" r="1.1" fill="' + INK + '"/><path d="M' + P([x - 6.5, F - (o.sad ? 40 : 42)]) + ' q2.6,' + (o.sad ? -2.4 : 2.4) + ' 5,0" fill="none" stroke="' + INK + '" stroke-width="1.2"/>';
+    return wrapG('ido-pizzascooter', s, o);
+  }
+  G.pizzaScooter = function (x, y) { return { x: x, y: y, a: 34, t: 46, hu: 24, hv: 16 }; };
+  // end PizzaScooter
+
+  // begin NoteWall
+  // NoteWall: a short wall with yellow notes on it. In this course: the code cache, where the compiled code lives.
+  // o: notes (0 to 12), old (the number of grey notes among them, from the left), highlight, enter, dim. (x, y) is the top edge; its face is along U; floor at y + 50. Outline G.noteWall(x, y).
+  function NoteWall(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 50, s = '', i, g = '', m = o.notes == null ? 4 : o.notes;
+    if (o.highlight) s += ring(x, F, 34, 12);
+    s += prism(x, y, 28, 4, 50, { top: '#fff', side: '#b9c6dd' }, { sdy: 4, sw: 1.5 });
+    for (i = 0; i < m; i++) { var a = -20 + (i % 4) * 13.3, b = 9 + Math.floor(i / 4) * 13; g += '<g transform="translate(' + P([a, b]) + ') rotate(' + [-4, 3, -2, 5][i % 4] + ')"><rect x="-5" y="-4" width="10" height="10" fill="' + (i < (o.old || 0) ? '#cfd5e6' : '#ffe08a') + '" stroke="' + INK + '" stroke-width="1"' + NS + '/><path d="M-2.6,-.6 h5 M-2.6,2.6 h3.4" stroke="#8d8790" stroke-width="1"/></g>'; }
+    s += '<g transform="' + onLeft(x, y, 4) + '">' + g + '</g>';
+    return wrapG('ido-notewall', s, o);
+  }
+  G.noteWall = function (x, y) { return { x: x, y: y, a: 34, t: 50, hu: 28, hv: 5 }; };
+  // end NoteWall
+
+  // begin FryCook
+  // FryCook: a cook behind a counter with a steel fryer. In this course: compiled code in a hot loop.
+  // o: fish (true: a fish in the fryer), cone (true: a paper cone with chips on the counter), bowl (true: a bowl with batter), sad, skin, hair, highlight, enter, dim.
+  // (x, y) is the top-face centre of the counter; floor at y + 26. Outline G.fryCook(x, y).
+  function FryCook(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 26, s = '', c, i, px, py;
+    if (o.highlight) s += ring(x, F, 38, 23);
+    c = Q(x, y, 4, 27); px = c[0]; py = c[1] - 13;
+    s += D.Person({ x: px, y: py, shirt: 'green', skin: o.skin || 'light', hair: o.hair || '#c98d3a', bun: true, face: 'left', sad: o.sad, hold: 'none' });
+    s += '<path d="M' + P([px - 8, py + 3]) + ' h16 l1,20 h-18 z" fill="#fff" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M' + P([px - 4, py + 3]) + ' v20 M' + P([px, py + 3]) + ' v20 M' + P([px + 4, py + 3]) + ' v20" stroke="#5d8fc7" stroke-width="1.8"/>';
+    s += prism(x, y, 31, 16, 26, { top: '#fff', side: '#5d8fc7' }, { sdy: 4, sw: 1.5 });
+    c = Q(x, y, -15, 0); s += prism(c[0], c[1] - 7, 12, 12, 7, { top: '#e0a526', side: '#8d93a5' }, { shadow: false, sw: 1.4 });
+    [[-4, 2], [5, -2], [0, -5], [2, 4]].forEach(function (q) { s += '<circle cx="' + n(c[0] + q[0] * 1.6) + '" cy="' + n(c[1] - 7 + q[1] * .9) + '" r="1.5" fill="#fff1b8" stroke="#a5632f" stroke-width=".7"/>'; });
+    if (o.fish) s += '<path d="M' + P([c[0] - 10, c[1] - 10]) + ' q9,-9 17,-1 l6,-5 v10 l-6,-4 q-9,8 -17,0 z" fill="#d98e3a" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><circle cx="' + n(c[0] - 6) + '" cy="' + n(c[1] - 11) + '" r="1.1" fill="' + INK + '"/>';
+    c = Q(x, y, 16, 2);
+    if (o.cone) s += '<path d="M' + P([c[0] - 7, c[1] - 15]) + ' l3,-9 2,8 2,-11 2,11 3,-8 1,9 z" fill="#f5c542" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/><path d="M' + P([c[0] - 9, c[1] - 16]) + ' h17 l-5,17 q-3.5,2 -7,0 z" fill="#fff" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M' + P([c[0] - 6.4, c[1] - 9]) + ' h11.6" stroke="#e5534b" stroke-width="2"/>';
+    if (o.bowl) s += '<path d="M' + P([c[0] - 11, c[1] - 8]) + ' q1,11 11,11 q10,0 11,-11 z" fill="#8fc3e6" stroke="' + INK + '" stroke-width="1.4"/><ellipse cx="' + n(c[0]) + '" cy="' + n(c[1] - 8) + '" rx="11" ry="4.6" fill="#fff6dd" stroke="' + INK + '" stroke-width="1.4"/><path d="M' + P([c[0] + 3, c[1] - 8]) + ' l9,-13" stroke="#a5632f" stroke-width="2.6" stroke-linecap="round"/>';
+    return wrapG('ido-frycook', s, o);
+  }
+  G.fryCook = function (x, y) { return { x: x, y: y, a: 46, t: 26, hu: 32, hv: 17 }; };
+  // end FryCook
+
+  // begin SauceTray
+  // SauceTray: a small table with bottles of sauce. In this course: the type profile of a call site.
+  // o: n (1 to 3 bottles, default 1), highlight, enter, dim. (x, y) is the top-face centre; floor at y + 24. Outline G.sauceTray(x, y).
+  function SauceTray(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 24, s = '', m = o.n || 1, i, c, col = ['#e5534b', '#f5c542', '#5fae72'];
+    if (o.highlight) s += ring(x, F, 28, 20);
+    s += prism(x, y, 22, 14, 24, WOOD, { sdy: 4, sw: 1.5 });
+    for (i = 0; i < m; i++) { c = Q(x, y, (i - (m - 1) / 2) * 13, 0); s += '<path d="M' + P([c[0] - 5, c[1]]) + ' v-13 q0,-5 3,-6 v-6 h4 v6 q3,1 3,6 v13 q-5,3 -10,0 z" fill="' + col[i] + '" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><rect x="' + n(c[0] - 5) + '" y="' + n(c[1] - 11) + '" width="10" height="6" fill="#fff" stroke="' + INK + '" stroke-width="1"/>'; }
+    return wrapG('ido-saucetray', s, o);
+  }
+  G.sauceTray = function (x, y) { return { x: x, y: y, a: 34, t: 24, hu: 23, hv: 15 }; };
+  // end SauceTray
+
+  // begin ChipPress
+  // ChipPress: a steel press with a long lever over a box of chips. In this course: an intrinsic, machine code that people wrote by hand.
+  // o: full (default true: the box has chips), highlight, enter, dim. (x, y) is the top-face centre of the table; floor at y + 22. Outline G.chipPress(x, y).
+  function ChipPress(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 22, s = '', c, i;
+    if (o.highlight) s += ring(x, F, 30, 22);
+    s += prism(x, y, 24, 16, 22, WOOD, { sdy: 4, sw: 1.5 });
+    c = Q(x, y, 6, 0); s += prism(c[0], c[1] - 8, 12, 11, 8, { top: '#f4f1ec', side: '#5d8fc7' }, { shadow: false, sw: 1.3 });
+    if (o.full !== false) for (i = 0; i < 7; i++) { var q = [[-7, 0], [-2, 3], [4, 1], [8, 4], [0, -2], [5, -3], [-4, 5]][i]; s += '<path d="M' + P([c[0] + q[0] - 3, c[1] - 9 + q[1] * .8]) + ' l7,-3" stroke="' + INK + '" stroke-width="4.4" stroke-linecap="round"/><path d="M' + P([c[0] + q[0] - 3, c[1] - 9 + q[1] * .8]) + ' l7,-3" stroke="#f5c542" stroke-width="2.6" stroke-linecap="round"/>'; }
+    c = Q(x, y, -14, 0); s += prism(c[0], c[1] - 30, 4, 9, 30, { top: '#cfd5e6', side: '#8d93a5' }, { shadow: false, sw: 1.3 });
+    s += '<path d="M' + P([c[0] + 1, c[1] - 30]) + ' l25,-13" stroke="' + INK + '" stroke-width="5.6" stroke-linecap="round"/><path d="M' + P([c[0] + 1, c[1] - 30]) + ' l25,-13" stroke="#e5534b" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="' + n(c[0] + 13) + '" cy="' + n(c[1] - 24) + '" rx="8" ry="5.6" fill="#d9b27c" stroke="' + INK + '" stroke-width="1.4"/>';
+    return wrapG('ido-chippress', s, o);
+  }
+  G.chipPress = function (x, y) { return { x: x, y: y, a: 34, t: 22, hu: 25, hv: 17 }; };
+  // end ChipPress
+
+  // begin JudgeTable
+  // JudgeTable: a judge with a rosette behind a table with a white cloth, a stopwatch and bowls. In this course: the benchmark, which measures and uses the result.
+  // o: bowls (0 to 3 bowls with soup), empty (true: the bowls are empty), zero (true: the stopwatch shows no time), skin, hair, highlight, enter, dim.
+  // (x, y) is the top-face centre of the table; floor at y + 26. Outline G.judgeTable(x, y).
+  function soupAt(a, b, k, empty) { return '<g transform="translate(' + P([a, b]) + ') scale(' + k + ')"><path d="M-11,-6 q1,11 11,11 q10,0 11,-11 z" fill="#fff" stroke="' + INK + '" stroke-width="1.4"/><ellipse cx="0" cy="-6" rx="11" ry="4.6" fill="' + (empty ? '#eef1f6' : '#f2953f') + '" stroke="' + INK + '" stroke-width="1.4"/>' + (empty ? '' : '<circle cx="-3" cy="-6.6" r="1.3" fill="#5fae72"/><circle cx="4" cy="-5.4" r="1.3" fill="#5fae72"/>') + '</g>'; }
+  function JudgeTable(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 26, s = '', c, i, px, py, m = o.bowls || 0;
+    if (o.highlight) s += ring(x, F, 38, 23);
+    c = Q(x, y, 4, 27); px = c[0]; py = c[1] - 13;
+    s += D.Person({ x: px, y: py, shirt: 'blue', skin: o.skin || 'mid', hair: o.hair || '#3b2a20', glasses: true, face: 'left', hold: 'none' });
+    s += '<path d="M' + P([px + 4, py + 11]) + ' l-2,9 3.4,-2 3.4,2 -2,-9 z" fill="#f5c542" stroke="' + INK + '" stroke-width="1"/><circle cx="' + n(px + 5.4) + '" cy="' + n(py + 8) + '" r="4.4" fill="#f5c542" stroke="' + INK + '" stroke-width="1.2"/>';
+    s += prism(x, y, 31, 16, 26, { top: '#fff', side: '#e3dcf3' }, { sdy: 4, sw: 1.5 });
+    s += '<g transform="' + onLeft(x, y, 16) + '"><path d="M-31,0 h62 v7 q-5.2,6 -10.3,0 q-5.2,6 -10.3,0 q-5.2,6 -10.4,0 q-5.2,6 -10.3,0 q-5.2,6 -10.3,0 q-5.2,6 -10.4,0 z" fill="#b79ce6" stroke="' + INK + '" stroke-width="1.1"' + NS + '/></g>';
+    c = Q(x, y, -20, 1); s += '<rect x="' + n(c[0] - 2) + '" y="' + n(c[1] - 24) + '" width="4" height="5" fill="#8d93a5" stroke="' + INK + '" stroke-width="1"/><circle cx="' + n(c[0]) + '" cy="' + n(c[1] - 10) + '" r="10" fill="#fff" stroke="' + INK + '" stroke-width="2"/>' + (o.zero ? '' : '<path d="M' + P([c[0], c[1] - 10]) + ' v-8 a8,8 0 0 1 7.6,10.4 z" fill="#e5534b"/>') + '<path d="M' + P([c[0], c[1] - 10]) + (o.zero ? ' v-7' : ' l6.6,2') + '" stroke="' + INK + '" stroke-width="1.8" stroke-linecap="round"/>';
+    for (i = 0; i < m; i++) { c = Q(x, y, -2 + i * 13, i % 2 ? -4 : 3); s += soupAt(c[0], c[1] - 2, .72, o.empty); }
+    return wrapG('ido-judgetable', s, o);
+  }
+  G.judgeTable = function (x, y) { return { x: x, y: y, a: 46, t: 26, hu: 32, hv: 17 }; };
+  // end JudgeTable
+
+  // begin SoupBowl
+  // SoupBowl: one large bowl on a small stand. In this course: the result of a benchmark, or the empty benchmark.
+  // o: empty (true: no soup), steam (true), highlight, enter, dim. (x, y) is the top-face centre of the stand; floor at y + 22. Outline G.soupBowl(x, y).
+  function SoupBowl(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 22, s = '';
+    if (o.highlight) s += ring(x, F, 25, 25);
+    s += prism(x, y, 18, 18, 22, WOOD, { sdy: 4, sw: 1.5 }) + soupAt(x, y - 4, 1.7, o.empty);
+    if (o.steam) [-8, 1, 10].forEach(function (d) { s += '<path d="M' + P([x + d, y - 20]) + ' q-4,-5 0,-9 q4,-4 0,-8" fill="none" stroke="#9aa0aa" stroke-width="2.2" stroke-linecap="round"/>'; });
+    return wrapG('ido-soupbowl', s, o);
+  }
+  G.soupBowl = function (x, y) { return { x: x, y: y, a: 34, t: 22, hu: 19, hv: 19 }; };
+  // end SoupBowl
+
+  // begin CutTable
+  // CutTable: a long kitchen table with one or two cutting boards. In this course: the memory, and a board is one cache line.
+  // o: boards (1 | 2), gap ('near' | 'far': the space between two boards), food (true: an onion on the left and a pepper on the right), knife ('left' | 'right': the side that has the board),
+  //    trays (true: empty trays stand between the boards, the padding), highlight, enter, dim. (x, y) is the top-face centre of the table; floor at y + 26. Outline G.cutTable(x, y).
+  function CutTable(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 26, s = '', c, i, two = o.boards === 2, d = two ? (o.gap === 'near' ? 13.5 : 22) : 0;
+    if (o.highlight) s += ring(x, F, 46, 24);
+    s += prism(x, y, 39, 17, 26, { top: '#f4f1ec', side: '#5d8fc7' }, { sdy: 4, sw: 1.5 });
+    function onion(a, b) { return '<path d="M' + P([a - 5.6, b]) + ' q0,-7 5.6,-9 q5.6,2 5.6,9 q-5.6,4 -11.2,0 z" fill="#d9a0c9" stroke="' + INK + '" stroke-width="1.2"/><path d="M' + P([a, b - 9]) + ' v-4" stroke="' + INK + '" stroke-width="1.4"/><path d="M' + P([a, b - 8]) + ' v9" stroke="#a5638f" stroke-width="1"/>'; }
+    function pepper(a, b) { return '<path d="M' + P([a - 5.4, b - 7]) + ' q5,-3 10.8,0 q1.6,6 -2,10 q-3.4,2 -6.8,0 q-3.6,-4 -2,-10 z" fill="#5fae72" stroke="' + INK + '" stroke-width="1.2"/><path d="M' + P([a, b - 8]) + ' q0,-3 2.4,-4" stroke="' + INK + '" stroke-width="1.8" fill="none"/>'; }
+    function knife(a, b, m) { return '<g transform="translate(' + P([a, b]) + ') scale(' + m + ',1)"><path d="M-8,2 L4,-5 l3,1 L-3,5 q-4,0 -5,-3 z" fill="#e7ebf3" stroke="' + INK + '" stroke-width="1.1"/><path d="M5,-5 l7,-4" stroke="' + INK + '" stroke-width="3.6" stroke-linecap="round"/></g>'; }
+    var L = [];
+    if (two) L = [-d, d]; else L = [0];
+    if (o.trays) [-4.4, 4.4].forEach(function (u) { c = Q(x, y, u, 0); s += prism(c[0], c[1] - 3, 3, 12, 3, { top: '#cfd5e6', side: '#8d93a5' }, { shadow: false, sw: 1.1 }); });
+    L.forEach(function (u, k) {
+      c = Q(x, y, u, 0); s += prism(c[0], c[1] - 3, two ? 12 : 17, 12, 3, { top: '#ecd2a6', side: '#c79a57' }, { shadow: false, sw: 1.3 });
+      if (o.food !== false) { if (two) s += k ? pepper(c[0], c[1] - 4) : onion(c[0], c[1] - 4); else { var a = Q(x, y, -9, 1), b = Q(x, y, 9, 1); s += onion(a[0], a[1] - 5) + pepper(b[0], b[1] - 5); } }
+    });
+    if (o.knife && !two) { c = Q(x, y, o.knife === 'left' ? -4 : 4, o.knife === 'left' ? 9 : -9); s += knife(c[0], c[1] - 5, o.knife === 'left' ? -1 : 1); }
+    return wrapG('ido-cuttable', s, o);
+  }
+  G.cutTable = function (x, y) { return { x: x, y: y, a: 34, t: 26, hu: 40, hv: 18 }; };
+  // end CutTable
+
+  // begin ClockBook
+  // ClockBook: a desk with a large open book, and one clock on a post behind it. In this course: the recording of JDK Flight Recorder.
+  // o: lines (0 to 8 lines in the book), hot (a list of line numbers, 1 to 8, that are marked), highlight, enter, dim. (x, y) is the top-face centre of the desk; floor at y + 26. Outline G.clockBook(x, y).
+  function ClockBook(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 26, s = '', c, i, g = '', m = o.lines == null ? 4 : o.lines, hot = o.hot || [];
+    if (o.highlight) s += ring(x, F, 38, 25);
+    c = Q(x, y, 0, 24); s += '<path d="M' + P([c[0], c[1] + 24]) + ' V' + n(c[1] - 24) + '" stroke="' + INK + '" stroke-width="6"/><path d="M' + P([c[0], c[1] + 24]) + ' V' + n(c[1] - 24) + '" stroke="#c79a57" stroke-width="3.2"/><circle cx="' + n(c[0]) + '" cy="' + n(c[1] - 30) + '" r="14" fill="#fff" stroke="' + INK + '" stroke-width="2.4"/><path d="M' + P([c[0], c[1] - 30]) + ' v-9 M' + P([c[0], c[1] - 30]) + ' l6,4" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/><circle cx="' + n(c[0]) + '" cy="' + n(c[1] - 30) + '" r="1.7" fill="#e5534b"/>';
+    s += prism(x, y, 31, 19, 26, WOOD, { sdy: 4, sw: 1.5 }) + prism(x, y - 3, 25, 14, 3, { top: '#5d8fc7', side: '#3f6ea8' }, { shadow: false, sw: 1.3 }) + prism(x, y - 5, 23, 12.4, 2, { top: '#fff', side: '#d8dde6' }, { shadow: false, sw: 1.1 });
+    function L(u, v) { return P(Q(x, y - 5, u, v)); }
+    g += '<path d="M' + L(0, -12.4) + ' L' + L(0, 12.4) + '" stroke="' + INK + '" stroke-width="1.3"/>';
+    for (i = 0; i < m; i++) { var left = i < 4, v = 8 - (i % 4) * 5.2, a = left ? -20 : 4, b = left ? -4 : 20; g += '<path d="M' + L(a, v) + ' L' + L(hot.indexOf(i + 1) >= 0 ? b : b - (i % 3) * 3, v) + '" stroke="' + (hot.indexOf(i + 1) >= 0 ? '#e5534b' : '#8d8790') + '" stroke-width="' + (hot.indexOf(i + 1) >= 0 ? 3 : 2) + '" stroke-linecap="round"/>'; }
+    return wrapG('ido-clockbook', s + g, o);
+  }
+  G.clockBook = function (x, y) { return { x: x, y: y, a: 42, t: 26, hu: 32, hv: 20 }; };
+  // end ClockBook
+
+  // begin FoodLift
+  // FoodLift: the steel frame of a small food lift with a box. In this course: a lock that one thread at a time can have.
+  // o: busy (true: a waiter stands in it and sleeps), bowl (true: a bowl of soup is in it), highlight, enter, dim. (x, y) is the top-face centre; floor at y + 56. Outline G.foodLift(x, y).
+  function FoodLift(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 56, s = '', g;
+    if (o.highlight) s += ring(x, F, 26, 22);
+    s += prism(x, y, 19, 15, 56, { top: '#e7ebf3', side: '#8d93a5' }, { sdy: 4, sw: 1.5 });
+    g = '<rect x="-14" y="10" width="28" height="40" fill="#3a3f55" stroke="' + INK + '" stroke-width="1.3"' + NS + '/>';
+    if (o.busy) g += '<path d="M-7,50 V36 q0,-8 7,-8 q7,0 7,8 V50 z" fill="#fff" stroke="' + INK + '" stroke-width="1.2"' + NS + '/><path d="M-4,50 V38 h8 V50 z" fill="#e5534b"/><circle cx="0" cy="21" r="6.4" fill="#f1c9a5" stroke="' + INK + '" stroke-width="1.2"' + NS + '/><path d="M-6.4,20 a6.4,6.4 0 0 1 12.8,0 q-6,-4 -12.8,0 z" fill="#3b2a20"/><path d="M-4,22 h2.6 M1.2,22 h2.6" stroke="' + INK + '" stroke-width="1.2"/>';
+    else if (o.bowl) g += '<path d="M-9,40 h18 q-1,9 -9,9 q-8,0 -9,-9 z" fill="#fff" stroke="' + INK + '" stroke-width="1.2"' + NS + '/><path d="M-9,40 q9,-4 18,0 z" fill="#f2953f" stroke="' + INK + '" stroke-width="1"' + NS + '/>';
+    s += '<g transform="' + onLeft(x, y, 15) + '">' + g + '</g>';
+    if (o.busy) { var c = Q(x, y, 12, 0); s += '<text x="' + n(c[0] + 14) + '" y="' + n(c[1] + 4) + '" font-size="13" font-weight="800" fill="#5d8fc7" stroke="#fff" stroke-width="2.4" paint-order="stroke">z</text><text x="' + n(c[0] + 22) + '" y="' + n(c[1] - 5) + '" font-size="15" font-weight="800" fill="#5d8fc7" stroke="#fff" stroke-width="2.4" paint-order="stroke">z</text>'; }
+    return wrapG('ido-foodlift', s, o);
+  }
+  G.foodLift = function (x, y) { return { x: x, y: y, a: 34, t: 56, hu: 20, hv: 16 }; };
+  // end FoodLift
+
+  // begin CandyTable
+  // CandyTable: a person with a red cap behind a table with a copper pan and sweets. In this course: the busy step of a program, which a profiler watches.
+  // o: sweets (0 to 8 sweets on the table), card (true: the person reads a recipe card), wait (true: a clock over the head, the person waits), skin, hair, highlight, enter, dim.
+  // (x, y) is the top-face centre of the table; floor at y + 26. Outline G.candyTable(x, y).
+  function CandyTable(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 26, s = '', c, i, px, py, m = o.sweets == null ? 4 : o.sweets, col = ['#e5534b', '#5d8fc7', '#f5c542', '#5fae72', '#b79ce6'];
+    if (o.highlight) s += ring(x, F, 38, 23);
+    c = Q(x, y, 4, 27); px = c[0]; py = c[1] - 13;
+    s += D.Person({ x: px, y: py, shirt: 'white', skin: o.skin || 'deep', hair: o.hair || '#2a211b', face: 'left', hold: 'none' });
+    s += '<path d="M' + P([px - 9, py - 18]) + ' q1,-9 9,-9 q8,0 9,9 l-4,1 q-5,-3 -14,-1 z" fill="#e5534b" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M' + P([px - 4, py + 4]) + ' h8 l2,18 h-12 z" fill="#e5534b" stroke="' + INK + '" stroke-width="1.2"/>';
+    s += prism(x, y, 31, 16, 26, { top: '#fff', side: '#f0a7b5' }, { sdy: 4, sw: 1.5 });
+    c = Q(x, y, -18, 0); s += '<path d="M' + P([c[0] - 13, c[1] - 11]) + ' v7 q13,11 26,0 v-7 z" fill="#c77a45" stroke="' + INK + '" stroke-width="1.4"/><ellipse cx="' + n(c[0]) + '" cy="' + n(c[1] - 11) + '" rx="13" ry="6" fill="#f5b04a" stroke="' + INK + '" stroke-width="1.4"/><path d="M' + P([c[0] - 4, c[1] - 11]) + ' l-9,-12" stroke="#a5632f" stroke-width="2.8" stroke-linecap="round"/>';
+    for (i = 0; i < m; i++) { c = Q(x, y, 3 + (i % 4) * 7.4, i < 4 ? 6 : -5); s += '<path d="M' + P([c[0] - 7, c[1] - 5]) + ' l3.4,2 -3.4,2.4 z M' + P([c[0] + 7, c[1] - 5]) + ' l-3.4,2 3.4,2.4 z" fill="' + col[i % 5] + '" stroke="' + INK + '" stroke-width=".9"/><circle cx="' + n(c[0]) + '" cy="' + n(c[1] - 3) + '" r="3.9" fill="' + col[i % 5] + '" stroke="' + INK + '" stroke-width="1.1"/>'; }
+    if (o.card) s += '<g transform="translate(' + P([px - 17, py + 4]) + ') rotate(-8)"><rect x="-8" y="-10" width="16" height="20" rx="1.5" fill="#fff" stroke="' + INK + '" stroke-width="1.4"/><path d="M-5,-6 h10 M-5,-2.4 h10 M-5,1.2 h10 M-5,4.8 h6" stroke="#8d8790" stroke-width="1.4"/></g>';
+    if (o.wait) s += '<circle cx="' + n(px + 19) + '" cy="' + n(py - 19) + '" r="8" fill="#fff" stroke="#e5534b" stroke-width="2.2"/><path d="M' + P([px + 19, py - 19]) + ' v-5 M' + P([px + 19, py - 19]) + ' h4" stroke="' + INK + '" stroke-width="1.7" stroke-linecap="round"/>';
+    return wrapG('ido-candytable', s, o);
+  }
+  G.candyTable = function (x, y) { return { x: x, y: y, a: 46, t: 26, hu: 32, hv: 17 }; };
+  // end CandyTable
+
+  // begin FlameBoard
+  // FlameBoard: a board on a foot with strips of paper in layers, each layer on the one below. In this course: a flame graph.
+  // o: strips (0 to 6, default 6), hot (1 to 6: the strip with the strong colour), highlight, enter, dim. (x, y) is the top edge; its face is along U; floor at y + 54. Outline G.flameBoard(x, y).
+  function FlameBoard(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 54, s = '', i, g = '', m = o.strips == null ? 6 : o.strips;
+    if (o.highlight) s += ring(x, F, 34, 15);
+    s += prism(x, y + 50, 22, 9, 4, 'slab', { sdy: 4, sw: 1.2 }) + prism(x, y, 28, 2.5, 46, WOOD, { shadow: false, sw: 1.5 });
+    g = '<rect x="-25" y="4" width="50" height="38" fill="#fffdf6" stroke="' + INK + '" stroke-width="1"' + NS + '/>';
+    [[-23, 31.5, 46], [-23, 22.5, 43], [-23, 13.5, 15], [-7, 13.5, 13], [7, 13.5, 11], [-23, 6, 9]].slice(0, m).forEach(function (q, k) { g += '<rect x="' + q[0] + '" y="' + q[1] + '" width="' + q[2] + '" height="' + (k === 5 ? 6 : 7.6) + '" rx="1" fill="' + (o.hot === k + 1 ? '#e5534b' : ['#f5c542', '#f2a63c', '#f5c542', '#f7d774', '#f2a63c', '#f7d774'][k]) + '" stroke="' + INK + '" stroke-width="1"' + NS + '/>'; });
+    s += '<g transform="' + onLeft(x, y, 2.5) + '">' + g + '</g>';
+    return wrapG('ido-flameboard', s, o);
+  }
+  G.flameBoard = function (x, y) { return { x: x, y: y, a: 32, t: 54, hu: 28, hv: 9 }; };
+  // end FlameBoard
+
+  // begin PlateWash
+  // PlateWash: a person with gloves at a steel sink, with a stack of clean plates on the left and a stack of dirty plates on the right. In this course: the garbage collector.
+  // o: clean (0 to 6 clean plates), dirty (0 to 6 dirty plates), stop (true: a red hand sign over the sink, all persons must wait), skin, hair, highlight, enter, dim.
+  // (x, y) is the top-face centre of the sink; floor at y + 28. Outline G.plateWash(x, y).
+  function PlateWash(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 28, s = '', c, i, px, py, a = o.clean == null ? 4 : o.clean, b = o.dirty == null ? 2 : o.dirty;
+    if (o.highlight) s += ring(x, F, 40, 23);
+    c = Q(x, y, 0, 27); px = c[0]; py = c[1] - 12;
+    s += D.Person({ x: px, y: py, shirt: 'yellow', skin: o.skin || 'mid', hair: o.hair || '#3b2a20', face: 'left', hold: 'none' });
+    s += '<circle cx="' + n(px - 12) + '" cy="' + n(py + 12) + '" r="3.8" fill="#f2c23c" stroke="' + INK + '" stroke-width="1.2"/><circle cx="' + n(px + 12) + '" cy="' + n(py + 12) + '" r="3.8" fill="#f2c23c" stroke="' + INK + '" stroke-width="1.2"/>';
+    s += prism(x, y, 33, 16, 28, { top: '#e7ebf3', side: '#8fb4c9' }, { sdy: 4, sw: 1.5 });
+    s += '<path d="M' + P(Q(x, y, -9, -10)) + ' L' + P(Q(x, y, 9, -10)) + ' L' + P(Q(x, y, 9, 10)) + ' L' + P(Q(x, y, -9, 10)) + ' Z" fill="#9fd3ea" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"/>';
+    [[-4, -3, 3.2], [2, 3, 2.6], [4, -4, 2.2]].forEach(function (q) { c = Q(x, y, q[0], q[1]); s += '<circle cx="' + n(c[0]) + '" cy="' + n(c[1]) + '" r="' + q[2] + '" fill="#fff" stroke="#5d8fc7" stroke-width=".9"/>'; });
+    function pile(u, m, d) { var q = Q(x, y, u, 0), k; for (k = 0; k < m; k++) s += '<ellipse cx="' + n(q[0]) + '" cy="' + n(q[1] - 2 - k * 3.6) + '" rx="10.5" ry="5" fill="' + (d ? '#ead9b8' : '#fff') + '" stroke="' + INK + '" stroke-width="1.2"/>'; if (m && d) s += '<path d="M' + P([q[0] - 5, q[1] - 3 - (m - 1) * 3.6]) + ' q3,-3 5,0 q3,3 5,0" stroke="#b0703a" stroke-width="2.2" fill="none" stroke-linecap="round"/>'; }
+    pile(-22, a, false); pile(22, b, true);
+    if (o.stop) { c = Q(x, y, 24, 20); s += '<path d="M' + P([c[0], c[1] + 14]) + ' V' + n(c[1] - 26) + '" stroke="' + INK + '" stroke-width="3"/><circle cx="' + n(c[0]) + '" cy="' + n(c[1] - 34) + '" r="10" fill="#e5534b" stroke="' + INK + '" stroke-width="1.6"/><path d="M' + P([c[0] - 5.4, c[1] - 34]) + ' h10.8" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>'; }
+    return wrapG('ido-platewash', s, o);
+  }
+  G.plateWash = function (x, y) { return { x: x, y: y, a: 46, t: 28, hu: 34, hv: 17 }; };
+  // end PlateWash
+
+  // begin PancakeCook
+  // PancakeCook: a cook with a striped cap behind a black hot plate with a pan and a stack of pancakes. In this course: the JVM that runs a hot method.
+  // o: stack (0 to 7 pancakes on the plate), book (true: a thick book in the hand, the cook reads), blank (true: the cook throws the pancake away, a red cross), steam (true), skin, hair, highlight, enter, dim.
+  // (x, y) is the top-face centre of the counter; floor at y + 26. Outline G.pancakeCook(x, y).
+  function PancakeCook(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 26, s = '', c, i, px, py, m = o.stack == null ? 3 : o.stack;
+    if (o.highlight) s += ring(x, F, 37, 23);
+    c = Q(x, y, 2, 27); px = c[0]; py = c[1] - 13;
+    s += D.Person({ x: px, y: py, shirt: 'blue', skin: o.skin || 'light', hair: o.hair || '#a5632f', face: 'left', hold: 'none' });
+    s += '<path d="M' + P([px - 8.5, py - 18]) + ' v-5 q8.5,-5 17,0 v5 q-8.5,-4 -17,0 z" fill="#fff" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M' + P([px - 4, py - 25]) + ' v5.4 M' + P([px, py - 25.6]) + ' v5.4 M' + P([px + 4, py - 25]) + ' v5.4" stroke="#5d8fc7" stroke-width="1.6"/>';
+    s += prism(x, y, 30, 16, 26, { top: '#454a5c', side: '#e0b25a' }, { sdy: 4, sw: 1.5 });
+    c = Q(x, y, -14, -2); s += '<path d="M' + P([c[0] - 9, c[1] - 1]) + ' l-13,5" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/><ellipse cx="' + n(c[0]) + '" cy="' + n(c[1] - 2) + '" rx="12.5" ry="6.4" fill="#8d93a5" stroke="' + INK + '" stroke-width="1.4"/><ellipse cx="' + n(c[0]) + '" cy="' + n(c[1] - 3) + '" rx="8.6" ry="4.2" fill="#f2c26a" stroke="' + INK + '" stroke-width="1.1"/>';
+    if (o.steam) s += '<path d="M' + P([c[0] - 4, c[1] - 11]) + ' q-3,-4 0,-7 q3,-3 0,-7 M' + P([c[0] + 4, c[1] - 11]) + ' q-3,-4 0,-7 q3,-3 0,-7" stroke="#b9b4c2" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+    c = Q(x, y, 17, 0); s += '<ellipse cx="' + n(c[0]) + '" cy="' + n(c[1]) + '" rx="13" ry="6.4" fill="#fff" stroke="' + INK + '" stroke-width="1.3"/>';
+    for (i = 0; i < m; i++) s += '<ellipse cx="' + n(c[0]) + '" cy="' + n(c[1] - 2 - i * 3.4) + '" rx="9.6" ry="4.6" fill="' + (i % 2 ? '#e9b15a' : '#f2c26a') + '" stroke="' + INK + '" stroke-width="1.1"/>';
+    if (m) s += '<rect x="' + n(c[0] - 3) + '" y="' + n(c[1] - 5.6 - (m - 1) * 3.4) + '" width="6" height="3.6" rx="1" fill="#fff3a8" stroke="' + INK + '" stroke-width=".9"/>';
+    if (o.book) s += '<g transform="translate(' + P([px - 17, py + 6]) + ') rotate(-6)"><path d="M-11,-8 q5.5,-3 11,0 q5.5,-3 11,0 v15 q-5.5,-3 -11,0 q-5.5,-3 -11,0 z" fill="#fff" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M0,-8 v15 M-8,-4 h5 M-8,-1 h5 M3,-4 h5 M3,-1 h5" stroke="#8d8790" stroke-width="1.2"/></g>';
+    if (o.blank) s += '<circle cx="' + n(px + 20) + '" cy="' + n(py - 18) + '" r="8" fill="#e5534b" stroke="' + INK + '" stroke-width="1.5"/><path d="M' + P([px + 16.6, py - 21.4]) + ' l6.8,6.8 m0,-6.8 l-6.8,6.8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>';
+    return wrapG('ido-pancakecook', s, o);
+  }
+  G.pancakeCook = function (x, y) { return { x: x, y: y, a: 46, t: 26, hu: 31, hv: 17 }; };
+  // end PancakeCook
+
   var JVM_CATALOG = [
     { name: 'CoffeeMachine', geo: 'coffeeMachine', what: 'a large coffee machine of a shop: a slow thing that a program sets up, such as an HTTP client, or a warm process (on, cups: 0 to 2)' },
     { name: 'TeaSet', geo: 'teaSet', what: 'a teapot and cups on a small table: one answer for one customer (cups: 0 to 2, steam)' },
@@ -422,8 +816,31 @@
     { name: 'LightDesk', geo: 'lightDesk', what: 'a person behind a light desk with sliders, lamps and paper slips: a thread that runs a line of the code (slips, on)' },
     { name: 'FilmCamera', geo: 'filmCamera', what: 'a film camera on three legs: the caller of an interface (on: it records)' },
     { name: 'MovieStar', geo: 'movieStar', what: 'a film actor with a gold scarf and dark glasses: the target behind a proxy, or the proxy with a notebook (note, plain)' },
-    { name: 'StarDesk', geo: 'starDesk', what: 'the gate of a film studio: a counter with a barrier and the stand-in of a star behind it: a dynamic proxy' }
+    { name: 'StarDesk', geo: 'starDesk', what: 'the gate of a film studio: a counter with a barrier and the stand-in of a star behind it: a dynamic proxy' },
+    { name: 'LionSuit', geo: 'lionSuit', what: 'a person in a lion costume on a parade float: a generated subclass that adds work to each call (roar, pocket, hollow)' },
+    { name: 'DrumWagon', geo: 'drumWagon', what: 'a wagon with a very large drum: work that goes on and needs a warning first (stop)' },
+    { name: 'CandySack', geo: 'candySack', what: 'an open sack of sweets: the fields of a bean (empty)' },
+    { name: 'SewTable', geo: 'sewTable', what: 'the sewing table of TailorTable, with an outline that is taller, so a name over it is clear of the head' },
+    { name: 'SongBook', geo: 'songBook', what: 'a thick song book that stands on a small table, with a stamp for its edition: a class file (stamp, bad, sheet)' },
+    { name: 'ChoirRow', geo: 'choirRow', what: 'three singers in blue robes behind one long song sheet: the JVM that runs a class (sing, confused)' },
+    { name: 'IceRink', geo: 'iceRink', what: 'a round ice rink with a skater: a class that is in use and cannot stop (jump, fall)' },
+    { name: 'PizzaCook', geo: 'pizzaCook', what: 'a cook with a white hat behind a counter with pizzas: a program that gets faster (mode: card, note or heart; pizzas)' },
+    { name: 'PizzaOven', geo: 'pizzaOven', what: 'a round stone oven with a fire: the processor that does the work (hot)' },
+    { name: 'PizzaScooter', geo: 'pizzaScooter', what: 'a red scooter with a box and its driver, who waits or leaves: the caller who waits for a result (boxes, gone)' },
+    { name: 'NoteWall', geo: 'noteWall', what: 'a short wall with yellow notes: the code cache, or the notes of a profile (notes, old)' },
+    { name: 'FryCook', geo: 'fryCook', what: 'a cook with a striped apron behind a counter with a fryer, fish and chips: a program in a hot loop (fish, chips, bowl)' },
+    { name: 'SauceTray', geo: 'sauceTray', what: 'a tray on a small table with one to three bottles of sauce: the types that came to a call (n)' },
+    { name: 'ChipPress', geo: 'chipPress', what: 'a steel press that cuts a potato into chips with one pull: an intrinsic, ready machine code (full)' },
+    { name: 'JudgeTable', geo: 'judgeTable', what: 'a judge behind a table with a stopwatch and bowls of soup: the benchmark that uses each result (bowls, watch)' },
+    { name: 'SoupBowl', geo: 'soupBowl', what: 'one large bowl on a small stand, with soup or empty: an empty benchmark next to the real one (empty)' },
+    { name: 'CutTable', geo: 'cutTable', what: 'a kitchen table with one cutting board or two, and a gap between them: cache lines (boards, gap, busy, trays)' },
+    { name: 'ClockBook', geo: 'clockBook', what: 'one large open book on a desk under one clock: a flight recording, one log for all (lines, hot)' },
+    { name: 'FoodLift', geo: 'foodLift', what: 'a small food lift between the kitchen and the deck, with or without a waiter in it: a lock (busy, bowl)' },
+    { name: 'CandyTable', geo: 'candyTable', what: 'a person behind a table with a pan of sugar and sweets in rows: a busy method (sweets, card, wait)' },
+    { name: 'FlameBoard', geo: 'flameBoard', what: 'a board with paper strips in layers, wide and narrow: a flame graph (hot: the strip that is marked)' },
+    { name: 'PlateWash', geo: 'plateWash', what: 'a person at a sink with two stacks of plates, clean and dirty: the garbage collector (clean, dirty, stop)' },
+    { name: 'PancakeCook', geo: 'pancakeCook', what: 'a cook with a pan at a hot plate, with or without a book in the hand: a hot method (stack, book, blank)' }
   ];
-  Object.assign(D, { CoffeeMachine: CoffeeMachine, TeaSet: TeaSet, FireEngine: FireEngine, CoatHooks: CoatHooks, FireHouse: FireHouse, StreetMap: StreetMap, ShopVan: ShopVan, Factory: Factory, Barn: Barn, OldCamera: OldCamera, BigPhoto: BigPhoto, CrownStand: CrownStand, KingActor: KingActor, PuppetStage: PuppetStage, CueDesk: CueDesk, PuppetMan: PuppetMan, SoloStage: SoloStage, LightDesk: LightDesk, FilmCamera: FilmCamera, MovieStar: MovieStar, StarDesk: StarDesk });
+  Object.assign(D, { CoffeeMachine: CoffeeMachine, TeaSet: TeaSet, FireEngine: FireEngine, CoatHooks: CoatHooks, FireHouse: FireHouse, StreetMap: StreetMap, ShopVan: ShopVan, Factory: Factory, Barn: Barn, OldCamera: OldCamera, BigPhoto: BigPhoto, CrownStand: CrownStand, KingActor: KingActor, PuppetStage: PuppetStage, CueDesk: CueDesk, PuppetMan: PuppetMan, SoloStage: SoloStage, LightDesk: LightDesk, FilmCamera: FilmCamera, MovieStar: MovieStar, StarDesk: StarDesk, LionSuit: LionSuit, DrumWagon: DrumWagon, CandySack: CandySack, SewTable: SewTable, SongBook: SongBook, ChoirRow: ChoirRow, IceRink: IceRink, PizzaCook: PizzaCook, PizzaOven: PizzaOven, PizzaScooter: PizzaScooter, NoteWall: NoteWall, FryCook: FryCook, SauceTray: SauceTray, ChipPress: ChipPress, JudgeTable: JudgeTable, SoupBowl: SoupBowl, CutTable: CutTable, ClockBook: ClockBook, FoodLift: FoodLift, CandyTable: CandyTable, FlameBoard: FlameBoard, PlateWash: PlateWash, PancakeCook: PancakeCook });
   JVM_CATALOG.forEach(function (c) { c.jvm = true; D.library.push(c); });
 })();

@@ -526,4 +526,7 @@ L = {
   {"title": "Quarkus: Class Loading Reference", "url": "https://quarkus.io/guides/class-loading-reference"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cls01_stage.py)
+from cls01_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.9)
