@@ -914,3 +914,63 @@ Each entry gives the old text, the new text and the lesson that has the fact.
 - Old: At dump time JDK 21 skips each proxy class with `Unsupported location`
   New: In the training run, the JVM skips each proxy class with `Unsupported location`
   Lesson: cap4-03
+
+## perf
+
+- Old: read a flame graph from async-profiler without being fooled by it
+  New: read a flame graph without being fooled by it
+  Lesson: perf-06: JFR and FlameDemo make the graph
+- Old: async-profiler is a separate download for lesson 6; this track used version 4.6.
+  New: async-profiler (version 4.6 here) is a separate download, and lesson 6 does not need it: it makes its profiles with the JDK.
+  Lesson: perf-06
+- Old: | a quick cheat sheet, plus notes on every order |
+  New: | a short note on the wall, plus notes on what the guests change |
+  Lesson: perf-01
+- Old: | switching technique halfway through a huge pot of soup |
+  New: | a change to the new code in the middle of a loop |
+  Lesson: perf-01: no picture in the lesson
+- Old: | the apple corer: one gadget, one job, done in one push |
+  New: | machine code that is ready in the JVM |
+  Lesson: perf-02: the apple corer is gone
+- Old: | the manager's glance through the door every few seconds |
+  New: | the manager's look through the door every ten minutes |
+  Lesson: perf-06
+- Old: | about 200 calls (`Tier3InvocationThreshold`) |
+  New: | 200 calls (`Tier3InvocationThreshold`); call 256 in the demo |
+  Lesson: perf-01
+- Old: | about 5,000 more calls (`Tier4InvocationThreshold`) |
+  New: | 5,000 more calls (`Tier4InvocationThreshold`); call 5,376 in the demo for a method with one `if`, call 1,280 for a method with no branch and no call |
+  Lesson: perf-01
+- Old: Tier 1 is C1 for trivial methods;
+  New: Tier 1 is C1 for very small methods, such as a getter (call 128 in the demo);
+  Lesson: perf-01
+- Old: JDK 27 can redact them.
+  New: take them out with `jfr scrub` before you send the file. JDK 27 writes `[REDACTED]` for a variable with a name such as `STORE_PASSWORD`.
+  Lesson: perf-05: no flag is necessary
+- Old: ## async-profiler and flame graphs / ```bash
+  New: ## Profiles and flame graphs / Begin with JFR: `FlameDemo` of lesson 6 draws a flame graph from its samples. Use async-profiler for more samples, or for the code of the JVM and the kernel. Its commands are from its documentation, and were not run on the test Mac: / ```bash
+  Lesson: perf-06
+- Old: # CPU (add -e ctimer if perf_events is blocked)
+  New: # CPU (it changes to ctimer if Linux forbids the signal)
+  Lesson: perf-06
+- Old: Profilers built on `getStackTrace` suffer from safepoint bias; async-profiler doesn't.
+  New: Profilers built on `getStackTrace` suffer from safepoint bias. JFR and async-profiler note the exact place; with JFR, a small bias stays.
+  Lesson: perf-06
+- Old: then C1 with profiling (about 200 calls) and C2 (about 5,000 more).
+  New: then C1 with profiling (about 200 calls) and C2 (about 5,000 more, or earlier if the method has no branch and no call). A getter stays in C1.
+  Lesson: perf-01
+- Old: async-profiler samples stacks without safepoint bias, in cpu, wall, alloc and lock modes.
+  New: A sampling profiler counts stacks. `getStackTrace()` has safepoint bias; JFR and async-profiler note the exact place. A CPU profile shows work, a wall profile also shows waits, and an allocation profile shows bytes.
+  Lesson: perf-06
+- Old: A profiler built on `Thread.getStackTrace()` charges 29% of the CPU to `String.split` itself, with nothing ever above it. async-profiler charges most of that time to methods `split` calls.
+  New: Two profilers watch the same threads. In the samples inside `String.split`, one built on `Thread.getStackTrace()` has `split` itself at the top in 96%. JFR has it in 63%, and has `Arrays.copyOf`, which `split` calls, in 36%.
+  Lesson: perf-06: BiasDemo on the test Mac
+- Old: async-profiler skips small methods
+  New: JFR skips small methods
+  Lesson: perf-06
+- Old: async-profiler interrupts the thread with a signal and walks the stack at the exact instruction, inlined frames included.
+  New: JFR notes the exact place at the moment of the sample, so it finds `Arrays.copyOf`, which C2 copied into `split`.
+  Lesson: perf-06
+- Old: cpu=25.09ms
+  New: cpu=29.67ms
+  Lesson: perf-08
