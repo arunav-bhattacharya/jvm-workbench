@@ -4712,6 +4712,171 @@ html[data-code="dark"] :is(.codebox, pre.code, .pi) {
   G.pancakeCook = function (x, y) { return { x: x, y: y, a: 46, t: 26, hu: 31, hv: 17 }; };
   // end PancakeCook
 
+  // begin LoanForm
+  // LoanForm: a large paper form in a clear plastic sleeve on a small desk. In this course: a record, and each box of the form is a component.
+  // o: filled (0 to 3 boxes with text), bad (true: a red cross on the form), ok (true: a green tick), list (true: a page with titles is fastened to it), pen (true: somebody writes on that page), mask (true: the last box is black), highlight, enter, dim.
+  // (x, y) is the top edge of the form; floor at y + 66. Outline G.loanForm(x, y).
+  function LoanForm(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 66, s = '', g, i, m = o.filled == null ? 3 : o.filled;
+    if (o.highlight) s += ring(x, F, 33, 22);
+    s += prism(x, y + 46, 27, 15, 20, WOOD, { sdy: 4, sw: 1.5 });
+    if (o.list) s += prism(x + 7, y - 6, 19, 1.4, 48, { top: '#fff3a8', side: '#f2dc6a' }, { shadow: false, sw: 1.3 }) ;
+    s += prism(x, y, 24, 2.2, 46, { top: '#d8ecf6', side: '#b5dbea' }, { shadow: false, sw: 1.5 });
+    g = '<rect x="-20" y="4" width="40" height="39" rx="1.5" fill="#fff" stroke="' + INK + '" stroke-width="1"' + NS + '/><path d="M-16,9 H4" stroke="' + INK + '" stroke-width="2.6"/>';
+    for (i = 0; i < 3; i++) { g += '<rect x="-16" y="' + (14 + i * 9.4) + '" width="32" height="7.4" rx="1" fill="' + (i === 2 && o.mask ? '#2b3145' : '#eef3fa') + '" stroke="' + INK + '" stroke-width="1"' + NS + '/>'; if (i < m && !(i === 2 && o.mask)) g += '<path d="M-13,' + (17.7 + i * 9.4) + ' h' + [20, 13, 24][i] + '" stroke="#5d8fc7" stroke-width="2.4" stroke-linecap="round"/>'; }
+      if (o.bad) g += '<circle cx="15" cy="36" r="8" fill="#e5534b" stroke="' + INK + '" stroke-width="1.3"' + NS + '/><path d="M11.6,32.6 l6.8,6.8 m0,-6.8 l-6.8,6.8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>';
+    if (o.ok) g += '<circle cx="15" cy="36" r="8" fill="#5fae72" stroke="' + INK + '" stroke-width="1.3"' + NS + '/><path d="M11,36 l3,3.4 5,-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    s += '<g transform="' + onLeft(x, y, 2.2) + '">' + g + '</g>';
+    if (o.pen) { var c = Q(x + 7, y - 6, 12, 0); s += '<path d="M' + P([c[0], c[1] + 2]) + ' l13,-17" stroke="' + INK + '" stroke-width="6" stroke-linecap="round"/><path d="M' + P([c[0] + 2, c[1] - 0.6]) + ' l11,-14.4" stroke="#e5534b" stroke-width="3.4" stroke-linecap="round"/>'; }
+    return wrapG('ido-loanform', s, o);
+  }
+  G.loanForm = function (x, y) { return { x: x, y: y, a: 38, t: 66, parts: [{ hu: 27, hv: 8, t: 46 }, { z: 46, hu: 27, hv: 15, t: 20 }] }; };
+  // end LoanForm
+
+  // begin BookBus
+  // BookBus: a blue bus with an open side and two shelves of books. In this course: the program that keeps the records, or the branch that gets the books.
+  // o: full (false: empty shelves), highlight, enter, dim. (x, y) is the top-face centre; floor at y + 48. Outline G.bookBus(x, y).
+  function BookBus(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 48, s = '', g, i, k, col = ['#e5534b', '#f5c542', '#5fae72', '#b79ce6', '#f2a63c'];
+    if (o.highlight) s += ring(x, F, 39, 20);
+    s += prism(x, y + 2, 33, 13, 42, { top: '#e7f0fb', side: '#5d8fc7' }, { sdy: 8, sw: 1.5 });
+    g = '<rect x="-30" y="8" width="11" height="13" rx="1.5" fill="#cfe6f5" stroke="' + INK + '" stroke-width="1.2"' + NS + '/><rect x="-15" y="6" width="43" height="27" rx="1.5" fill="#fff3d6" stroke="' + INK + '" stroke-width="1.3"' + NS + '/><path d="M-15,19.4 H28" stroke="' + INK + '" stroke-width="1.4"/>';
+    if (o.full !== false) for (k = 0; k < 2; k++) for (i = 0; i < 9; i++) { var h = 8 + (i * 5 + k * 3) % 4; g += '<rect x="' + n(-13 + i * 4.4) + '" y="' + n((k ? 33 : 19.4) - h) + '" width="3.8" height="' + h + '" fill="' + col[(i + k * 2) % 5] + '" stroke="' + INK + '" stroke-width=".8"' + NS + '/>'; }
+    s += '<g transform="' + onLeft(x, y + 2, 13) + '">' + g + '</g>';
+    [[-21, -13], [20, -13]].forEach(function (q) { var c = Q(x, F - 5, q[0], q[1]); s += '<ellipse cx="' + n(c[0]) + '" cy="' + n(c[1]) + '" rx="6.2" ry="7.4" fill="#2b3145" stroke="' + INK + '" stroke-width="1.3"/><ellipse cx="' + n(c[0]) + '" cy="' + n(c[1]) + '" rx="2.6" ry="3.2" fill="#cfd5e6"/>'; });
+    return wrapG('ido-bookbus', s, o);
+  }
+  G.bookBus = function (x, y) { return { x: x, y: y, a: 44, t: 48, hu: 34, hv: 14 }; };
+  // end BookBus
+
+  // begin ClerkSheet
+  // ClerkSheet: a large sheet of rules on a stand, one line for each kind of thing, with a coloured sign and an answer. In this course: a switch, and each line is a case.
+  // o: rows (1 to 5, default 3), gap (1 to 5: this line has no answer, a red question mark), hot (1 to 5: the line that fits), other (true: the last line is grey and takes all, a default), highlight, enter, dim.
+  // (x, y) is the top edge; its face is along U; floor at y + 66. Outline G.clerkSheet(x, y).
+  function ClerkSheet(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 66, s = '', g, i, m = o.rows == null ? 3 : o.rows, col = ['#5d8fc7', '#5fae72', '#f2a63c', '#b79ce6', '#e88fa8'], h;
+    if (o.highlight) s += ring(x, F, 34, 15);
+    s += prism(x, y + 62, 24, 9, 4, 'slab', { sdy: 4, sw: 1.2 }) + prism(x, y, 28, 2.5, 59, { top: '#c79a57', side: '#a5763a' }, { shadow: false, sw: 1.5 });
+    g = '<rect x="-25" y="4" width="50" height="51" rx="1" fill="#fffdf6" stroke="' + INK + '" stroke-width="1"' + NS + '/>';
+    for (i = 0; i < m; i++) { h = 5.6 + i * 10; var last = o.other && i === m - 1;
+      g += '<rect x="-23" y="' + n(h) + '" width="46" height="8.8" rx="1" fill="' + (o.hot === i + 1 ? '#ffe08a' : last ? '#dfe2ea' : '#fff') + '" stroke="' + (o.gap === i + 1 ? '#e5534b' : INK) + '" stroke-width="' + (o.gap === i + 1 ? 1.8 : 1) + '"' + NS + '/>';
+      g += i % 3 === 0 ? '<rect x="-20.6" y="' + n(h + 1.8) + '" width="5.4" height="5.4" fill="' + (last ? '#8d93a5' : col[i]) + '" stroke="' + INK + '" stroke-width=".8"/>' : i % 3 === 1 ? '<circle cx="-18" cy="' + n(h + 4.4) + '" r="3" fill="' + (last ? '#8d93a5' : col[i]) + '" stroke="' + INK + '" stroke-width=".8"/>' : '<path d="M-21.4,' + n(h + 7.2) + ' l3.4,-6 3.4,6 z" fill="' + (last ? '#8d93a5' : col[i]) + '" stroke="' + INK + '" stroke-width=".8"/>';
+      if (o.gap === i + 1) g += '<path d="M2,' + n(h + 3) + ' q0,-2 2.4,-2 q2.6,0 2.4,2 q-.2,1.4 -2.4,1.9 v.9 M4.4,' + n(h + 7.2) + ' v.4" stroke="#e5534b" stroke-width="1.9" fill="none" stroke-linecap="round"/>';
+      else g += '<path d="M-11,' + n(h + 4.4) + ' h' + [15, 11, 17, 12, 14][i] + '" stroke="#8d8790" stroke-width="2" stroke-linecap="round"/><path d="M14,' + n(h + 4.6) + ' l2,2.2 3.4,-4.6" stroke="#3f9a57" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; }
+    s += '<g transform="' + onLeft(x, y, 2.5) + '">' + g + '</g>';
+    return wrapG('ido-clerksheet', s, o);
+  }
+  G.clerkSheet = function (x, y) { return { x: x, y: y, a: 36, t: 66, hu: 28, hv: 9 }; };
+  // end ClerkSheet
+
+  // begin GameWall
+  // GameWall: a shelf with closed places, one for each kind of game. In this course: a sealed type with the list of its subtypes.
+  // o: kinds (1 to 4 places with games, default 3), guest (true: the last place has a green frame and other boxes, non-sealed), lock (true: a lock on the side, no new place can come), highlight, enter, dim.
+  // (x, y) is the top-face centre; its front is along U; floor at y + 50. Outline G.gameWall(x, y).
+  function GameWall(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 50, s = '', g, i, m = o.kinds == null ? 3 : o.kinds, w, a, c;
+    if (o.highlight) s += ring(x, F, 37, 18);
+    s += prism(x, y, 31, 10, 50, { top: '#ecd2a6', side: '#c79a57' }, { sdy: 4, sw: 1.5 });
+    g = '';
+    for (i = 0; i < 4; i++) { a = -28 + (i % 2) * 29; w = i < 2 ? 4 : 27; var gg = o.guest && i === m - 1;
+      g += '<rect x="' + a + '" y="' + w + '" width="27" height="20" rx="1" fill="' + (i < m ? '#fff3d6' : '#8a6a3f') + '" stroke="' + (gg ? '#3f9a57' : INK) + '" stroke-width="' + (gg ? 2.6 : 1.2) + '"/>';
+      if (i >= m) continue;
+      if (gg) g += '<rect x="' + (a + 4) + '" y="' + (w + 9) + '" width="8" height="9" fill="#b79ce6" stroke="' + INK + '" stroke-width="1"/><rect x="' + (a + 14) + '" y="' + (w + 5) + '" width="8" height="13" fill="#f2a63c" stroke="' + INK + '" stroke-width="1"/>';
+      else if (i === 0) g += '<rect x="' + (a + 4) + '" y="' + (w + 12) + '" width="19" height="6" fill="#5d8fc7" stroke="' + INK + '" stroke-width="1"/><rect x="' + (a + 6) + '" y="' + (w + 6) + '" width="16" height="6" fill="#e5534b" stroke="' + INK + '" stroke-width="1"/>';
+      else if (i === 1) g += '<rect x="' + (a + 6) + '" y="' + (w + 5) + '" width="8" height="12" rx="1" fill="#fff" stroke="' + INK + '" stroke-width="1"/><rect x="' + (a + 11) + '" y="' + (w + 6) + '" width="8" height="12" rx="1" fill="#fff" stroke="' + INK + '" stroke-width="1"/><circle cx="' + (a + 15) + '" cy="' + (w + 12) + '" r="2" fill="#e5534b"/>';
+      else if (i === 2) g += '<rect x="' + (a + 8) + '" y="' + (w + 7) + '" width="11" height="11" rx="2" fill="#5fae72" stroke="' + INK + '" stroke-width="1"/><circle cx="' + (a + 11) + '" cy="' + (w + 10) + '" r="1.2" fill="#fff"/><circle cx="' + (a + 13.5) + '" cy="' + (w + 12.5) + '" r="1.2" fill="#fff"/><circle cx="' + (a + 16) + '" cy="' + (w + 15) + '" r="1.2" fill="#fff"/>';
+      else g += '<circle cx="' + (a + 13.5) + '" cy="' + (w + 12) + '" r="6" fill="#f2a63c" stroke="' + INK + '" stroke-width="1"/><path d="M' + (a + 13.5) + ',' + (w + 8) + ' v4 l3,2" stroke="' + INK + '" stroke-width="1.4" fill="none"/>'; }
+    s += '<g transform="' + onLeft(x, y, 10) + '">' + g + '</g>';
+    if (o.lock) { c = Q(x, y, 31, 0); s += '<path d="M' + P([c[0] - 5, c[1] + 22]) + ' v-5 a5,5 0 0 1 10,0 v5" fill="none" stroke="' + INK + '" stroke-width="2.6"/><rect x="' + n(c[0] - 7.5) + '" y="' + n(c[1] + 21) + '" width="15" height="12" rx="2" fill="#f5c542" stroke="' + INK + '" stroke-width="1.5"/><circle cx="' + n(c[0]) + '" cy="' + n(c[1] + 27) + '" r="1.8" fill="' + INK + '"/>'; }
+    return wrapG('ido-gamewall', s, o);
+  }
+  G.gameWall = function (x, y) { return { x: x, y: y, a: 36, t: 50, hu: 32, hv: 11 }; };
+  // end GameWall
+
+  // begin GameBox
+  // GameBox: a game in a box with a dice on top, on a low table. In this course: one value, of a kind that the switch knows or does not know.
+  // o: fresh (true: a star, nobody knows this kind), plain (true: a white box with no picture, it has no kind), broken (true: a crack with a plaster), highlight, enter, dim. (x, y) is the top-face centre of the table; floor at y + 24. Outline G.gameBox(x, y).
+  function GameBox(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 24, s = '', c;
+    if (o.highlight) s += ring(x, F, 31, 25);
+    s += prism(x, y, 25, 19, 24, WOOD, { sdy: 4, sw: 1.5 });
+    s += prism(x, y - 13, 18, 14, 13, o.plain ? { top: '#fff', side: '#d8dde6' } : o.broken ? { top: '#f0a7b5', side: '#c96a80' } : o.fresh ? { top: '#b79ce6', side: '#8566c2' } : { top: '#7fb2e6', side: '#4d7fb8' }, { shadow: false, sw: 1.4 });
+    c = [x, y - 13];
+    if (o.fresh) { var p = [], i; for (i = 0; i < 10; i++) { var r = i % 2 ? 4.4 : 10, t = -Math.PI / 2 + i * Math.PI / 5; p.push(P([c[0] + r * Math.cos(t), c[1] - 12 + r * Math.sin(t)])); } s += '<path d="M' + p.join(' L') + ' Z" fill="#f5c542" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>'; }
+    else if (o.broken) s += '<g transform="translate(' + P(c) + ') rotate(-24)"><rect x="-12" y="-4" width="24" height="8" rx="4" fill="#fff3d6" stroke="' + INK + '" stroke-width="1.3"/><rect x="-3.6" y="-4" width="7.2" height="8" fill="#f2c9a0" stroke="' + INK + '" stroke-width="1"/></g>';
+    else if (!o.plain) { s += prism(c[0], c[1] - 9, 5.6, 5.6, 9, { top: '#fff', side: '#d8dde6' }, { shadow: false, sw: 1.3 }) + '<circle cx="' + n(c[0]) + '" cy="' + n(c[1] - 9) + '" r="1.7" fill="#e5534b"/>'; }
+    return wrapG('ido-gamebox', s, o);
+  }
+  G.gameBox = function (x, y) { return { x: x, y: y, a: 48, t: 24, hu: 26, hv: 20 }; };
+  // end GameBox
+
+  // begin TreeHouse
+  // TreeHouse: a round tree with a platform, a ladder and a small house. In this course: the result that the user waits for.
+  // o: build (0 only the tree, 1 the platform, 2 the ladder too, 3 the house, default 3), highlight, enter, dim. (x, y) is the middle of the platform; floor at y + 46. Outline G.treeHouse(x, y).
+  function TreeHouse(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 46, s = '', b = o.build == null ? 3 : o.build, c, d;
+    if (o.highlight) s += ring(x, F, 30, 24);
+    s += '<ellipse cx="' + n(x) + '" cy="' + n(F) + '" rx="26" ry="11" fill="' + INK + '" opacity=".12"/>';
+    s += '<path d="M' + P([x - 7, F]) + ' q3,-20 2,-68 h10 q-1,48 3,68 q-8,5 -15,0 z" fill="#a5763a" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>';
+    s += '<path d="M' + P([x - 27, y - 18]) + ' q-9,-13 5,-20 q2,-15 18,-13 q12,-8 21,4 q14,2 11,16 q8,11 -6,17 q-24,8 -49,-4 z" fill="#6bb56f" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M' + P([x - 12, y - 38]) + ' q5,-6 12,-4 M' + P([x + 12, y - 30]) + ' q6,0 7,6" stroke="#3f8a4d" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    if (b > 0) s += prism(x, y, 24, 17, 4, WOOD, { shadow: false, sw: 1.5 });
+    if (b > 2) { s += prism(x, y - 20, 14, 10, 20, { top: '#f2a63c', side: '#e0b25a' }, { shadow: false, sw: 1.5 }); c = Q(x, y - 20, 0, 0); s += '<path d="M' + P(Q(x, y - 20, -17, -12)) + ' L' + P(Q(x, y - 20, 17, -12)) + ' L' + P([Q(x, y - 20, 17, 0)[0], Q(x, y - 20, 17, 0)[1] - 13]) + ' L' + P([Q(x, y - 20, -17, 0)[0], Q(x, y - 20, -17, 0)[1] - 13]) + ' Z" fill="#e5534b" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/><path d="M' + P(Q(x, y - 20, 17, -12)) + ' L' + P([Q(x, y - 20, 17, 0)[0], Q(x, y - 20, 17, 0)[1] - 13]) + ' L' + P(Q(x, y - 20, 17, 12)) + ' Z" fill="#c7433c" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>'; s += '<g transform="' + onLeft(x, y - 20, 10) + '"><rect x="-4" y="6" width="8" height="14" fill="#6b4a2a" stroke="' + INK + '" stroke-width="1.1"/></g>'; }
+    if (b > 1) { c = Q(x, y + 4, 6, -17); d = [c[0] + 4, F + 3]; s += '<path d="M' + P([c[0] - 5, c[1] - 3]) + ' L' + P([d[0] - 8, d[1] - 4]) + ' M' + P([c[0] + 5, c[1] + 2]) + ' L' + P([d[0] + 3, d[1] + 1]) + '" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/>'; for (var i = 1; i < 5; i++) { var t = i / 5, p = [c[0] - 5 + (d[0] - 8 - c[0] + 5) * t, c[1] - 3 + (d[1] - 4 - c[1] + 3) * t]; s += '<path d="M' + P(p) + ' l10.5,5" stroke="#c79a57" stroke-width="2.6"/>'; } }
+    return wrapG('ido-treehouse', s, o);
+  }
+  G.treeHouse = function (x, y) { return { x: x, y: y - 10, a: 46, t: 56, hu: 24, hv: 20 }; };
+  // end TreeHouse
+
+  // begin ToolBench
+  // ToolBench: a low bench with one tool on it. In this course: one item that goes through a switch, and its open case shows the components.
+  // o: tool ('saw' | 'drill' | 'lift' | 'none', default 'saw'), open (true: the case is open and shows two small parts with labels), fresh (true: a star, the tool has a second label), highlight, enter, dim.
+  // (x, y) is the top-face centre; floor at y + 22. Outline G.toolBench(x, y).
+  function ToolBench(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 22, s = '', c, k = o.tool || 'saw', g = '';
+    if (o.highlight) s += ring(x, F, 37, 22);
+    s += prism(x, y, 31, 16, 22, { top: '#f4f1ec', side: '#5fae72' }, { sdy: 4, sw: 1.5 });
+    if (o.open) { c = Q(x, y, 0, 8); s += prism(c[0], c[1] - 20, 25, 1.6, 20, { top: '#e5534b', side: '#c7433c' }, { shadow: false, sw: 1.3 }) + prism(x, y - 7, 25, 10, 7, { top: '#3a3f55', side: '#e5534b' }, { shadow: false, sw: 1.4 }); }
+    var h = o.open ? 9 : 4;
+    if (k === 'saw') g = '<path d="M-22,-6 L12,9 l2,-8 L-20,-12 z" fill="#e7ebf3" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"/><path d="M-21,-5 l1,3 3,-1.4 1,3 3,-1.4 1,3 3,-1.4 1,3 3,-1.4 1,3 3,-1.4 1,3 3,-1.4" fill="none" stroke="' + INK + '" stroke-width="1.1"/><path d="M11,10 l3,-12 q11,0 12,8 q-1,9 -15,4 z" fill="#f2a63c" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="18.6" cy="5" rx="3.4" ry="2.6" fill="#f4f1ec" stroke="' + INK + '" stroke-width="1"/>';
+    else if (k === 'drill') g = '<path d="M-26,-8 l14,3" stroke="' + INK + '" stroke-width="3"/><path d="M-13,-11 l22,5 q6,2 5,8 l-28,-5 z" fill="#f5c542" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M2,-1 l9,2 2,13 -8,-2 z" fill="#3a3f55" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"/>';
+    else if (k === 'lift') g = '<path d="M-14,9 l22,-22 M-6,13 l22,-22" stroke="' + INK + '" stroke-width="3.6" stroke-linecap="round"/><path d="M-11.5,10.6 m1,-4.6 l8,4 m-2,-10 l8,4 m-2,-10 l8,4 m-2,-10 l8,4" stroke="#c79a57" stroke-width="2.8"/>';
+    s += '<g transform="translate(' + P([x, y - h]) + ')">' + g + '</g>';
+    if (o.open) [[-14, '#5d8fc7'], [13, '#5fae72']].forEach(function (q) { var e = Q(x, y, q[0], -16); s += '<path d="M' + P([e[0] - 8, e[1] + 1]) + ' l16,8 v9 l-16,-8 z" fill="#fff" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/><path d="M' + P([e[0] - 5, e[1] + 7]) + ' l10,5" stroke="' + q[1] + '" stroke-width="2.6"/>'; });
+    if (o.fresh) { var p = [], i; c = Q(x, y, 22, 12); for (i = 0; i < 10; i++) { var r = i % 2 ? 4.2 : 9.4, t = -Math.PI / 2 + i * Math.PI / 5; p.push(P([c[0] + r * Math.cos(t), c[1] - 16 + r * Math.sin(t)])); } s += '<path d="M' + p.join(' L') + ' Z" fill="#f5c542" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>'; }
+    return wrapG('ido-toolbench', s, o);
+  }
+  G.toolBench = function (x, y) { return { x: x, y: y, a: 40, t: 22, hu: 32, hv: 17 }; };
+  // end ToolBench
+
+  // begin CostumeRack
+  // CostumeRack: a rail on two feet with up to three costumes. In this course: the records of a model, each with its own data only.
+  // o: count (0 to 3: how many costumes hang there), twin (true: two equal red coats hang there), highlight, enter, dim. (x, y) is the middle of the rail; floor at y + 58. Outline G.costumeRack(x, y).
+  function CostumeRack(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 58, s = '', m = o.count == null ? 3 : o.count, A = Q(x, y, -30, 0), B = Q(x, y, 30, 0), i, c;
+    if (o.highlight) s += ring(x, F, 37, 15);
+    s += '<ellipse cx="' + n(x) + '" cy="' + n(F) + '" rx="32" ry="13" fill="' + INK + '" opacity=".1"/>';
+    [A, B].forEach(function (q) { s += '<path d="M' + P(q) + ' v58 m-7,-3.5 l14,7 m-14,0 l14,-7" stroke="' + INK + '" stroke-width="4.6" stroke-linecap="round" fill="none"/><path d="M' + P(q) + ' v58" stroke="#b9c0d0" stroke-width="2"/>'; });
+    s += '<path d="M' + P(A) + ' L' + P(B) + '" stroke="' + INK + '" stroke-width="5.4" stroke-linecap="round"/><path d="M' + P(A) + ' L' + P(B) + '" stroke="#b9c0d0" stroke-width="2.6" stroke-linecap="round"/>';
+    function coat(q, body, trim, kind) { var a = q[0], b = q[1]; s += '<path d="M' + P([a, b]) + ' v5" stroke="' + INK + '" stroke-width="1.8"/><path d="M' + P([a - 3, b + 5]) + ' L' + P([a - 11, b + 11]) + ' l-2,14 5,1 1,-6 -2,20 h18 l-2,-20 1,6 5,-1 -2,-14 -8,-6 z" fill="' + body + '" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>' + (kind === 'pirate' ? '<path d="M' + P([a, b + 7]) + ' v32" stroke="' + trim + '" stroke-width="2.4"/><circle cx="' + n(a - 4) + '" cy="' + n(b + 18) + '" r="1.5" fill="' + trim + '"/><circle cx="' + n(a - 4) + '" cy="' + n(b + 26) + '" r="1.5" fill="' + trim + '"/><path d="M' + P([a - 8, b + 31]) + ' h16" stroke="' + INK + '" stroke-width="2.6"/>' : kind === 'lion' ? '<circle cx="' + n(a) + '" cy="' + n(b + 9) + '" r="7" fill="#a5632f" stroke="' + INK + '" stroke-width="1.2"/><circle cx="' + n(a) + '" cy="' + n(b + 9) + '" r="4" fill="' + body + '"/>' : '<path d="M' + P([a - 7, b + 23]) + ' l3,-4 4,4 4,-4 3,4" stroke="' + trim + '" stroke-width="2.2" fill="none"/><path d="M' + P([a - 8, b + 35]) + ' h16" stroke="' + trim + '" stroke-width="2.6"/>'); }
+    var K = o.twin ? [['#c7433c', '#f5c542', 'pirate'], ['#c7433c', '#f5c542', 'pirate']] : [['#c7433c', '#f5c542', 'pirate'], ['#f2c26a', '#a5632f', 'lion'], ['#b79ce6', '#fff', 'queen']];
+    for (i = 0; i < Math.min(m, K.length); i++) coat(Q(x, y, o.twin ? -11 + i * 24 : -19 + i * 19, 0), K[i][0], K[i][1], K[i][2]);
+    return wrapG('ido-costumerack', s, o);
+  }
+  G.costumeRack = function (x, y) { return { x: x, y: y, a: 36, t: 58, hu: 32, hv: 9 }; };
+  // end CostumeRack
+
+  // begin PirateGuest
+  // PirateGuest: a man who hires a costume. In this course: the user who waits for an answer.
+  // o: pirate (true: a red coat, a black hat and a patch), half (true: the hat and no coat, a wrong mix), skin, hair, face, highlight, enter, dim. (x, y) is the outline top of a Person; feet at y + 40. Outline G.pirateGuest(x, y).
+  function PirateGuest(o) {
+    o = o || {}; var x = o.x, y = o.y, s = D.Person({ x: x, y: y, shirt: o.pirate ? '#c7433c' : 'blue', skin: o.skin || 'light', hair: o.hair || '#a5632f', face: o.face || 'left', hold: 'none', highlight: o.highlight });
+    if (o.pirate) s += '<path d="M' + P([x, y + 3]) + ' v17" stroke="#f5c542" stroke-width="2.4"/><path d="M' + P([x - 7, y + 15]) + ' h14" stroke="' + INK + '" stroke-width="3"/>';
+    if (o.pirate || o.half) s += '<path d="M' + P([x - 14, y - 15.5]) + ' q3,-13 14,-13 q11,0 14,13 q-14,-6 -28,0 z" fill="#2b3145" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/><circle cx="' + n(x) + '" cy="' + n(y - 22.5) + '" r="2.6" fill="#fff"/>';
+    return wrapG('ido-pirateguest', s, { enter: o.enter, dim: o.dim });
+  }
+  G.pirateGuest = function (x, y) { return { x: x, y: y, a: 34, t: 31, parts: [{ hu: 10, hv: 10, t: 40 }] }; };
+  // end PirateGuest
+
   var JVM_CATALOG = [
     { name: 'CoffeeMachine', geo: 'coffeeMachine', what: 'a large coffee machine of a shop: a slow thing that a program sets up, such as an HTTP client, or a warm process (on, cups: 0 to 2)' },
     { name: 'TeaSet', geo: 'teaSet', what: 'a teapot and cups on a small table: one answer for one customer (cups: 0 to 2, steam)' },
@@ -4756,9 +4921,18 @@ html[data-code="dark"] :is(.codebox, pre.code, .pi) {
     { name: 'CandyTable', geo: 'candyTable', what: 'a person behind a table with a pan of sugar and sweets in rows: a busy method (sweets, card, wait)' },
     { name: 'FlameBoard', geo: 'flameBoard', what: 'a board with paper strips in layers, wide and narrow: a flame graph (hot: the strip that is marked)' },
     { name: 'PlateWash', geo: 'plateWash', what: 'a person at a sink with two stacks of plates, clean and dirty: the garbage collector (clean, dirty, stop)' },
-    { name: 'PancakeCook', geo: 'pancakeCook', what: 'a cook with a pan at a hot plate, with or without a book in the hand: a hot method (stack, book, blank)' }
+    { name: 'PancakeCook', geo: 'pancakeCook', what: 'a cook with a pan at a hot plate, with or without a book in the hand: a hot method (stack, book, blank)' },
+    { name: 'LoanForm', geo: 'loanForm', what: 'a paper form in a clear sleeve on a desk stand: a record (filled, bad, list, pen, mask, tag)' },
+    { name: 'BookBus', geo: 'bookBus', what: 'a bus full of books with an open side: a library on wheels (full)' },
+    { name: 'ClerkSheet', geo: 'clerkSheet', what: 'a large sheet on a stand with one line for each kind, and one line that can be empty: a switch (rows, gap, hot, top)' },
+    { name: 'GameWall', geo: 'gameWall', what: 'a shelf with one place for each kind of game, and a place for guests: a sealed type (kinds, guest, lock)' },
+    { name: 'GameBox', geo: 'gameBox', what: 'one game in a box on a small table, known or new: a value of a subtype (new, plain, broken)' },
+    { name: 'TreeHouse', geo: 'treeHouse', what: 'a tree with a small house on a platform, in steps of its construction: the result of the work (build)' },
+    { name: 'ToolBench', geo: 'toolBench', what: 'one thing of a tool shop on a bench, with a label that opens: an item in a switch (tool, open, missing)' },
+    { name: 'CostumeRack', geo: 'costumeRack', what: 'a rail on wheels with three costumes: pirate, lion, queen (n, marks)' },
+    { name: 'PirateGuest', geo: 'pirateGuest', what: 'a customer, in his own clothes or as a pirate with a hat: the user of the program (pirate)' }
   ];
-  Object.assign(D, { CoffeeMachine: CoffeeMachine, TeaSet: TeaSet, FireEngine: FireEngine, CoatHooks: CoatHooks, FireHouse: FireHouse, StreetMap: StreetMap, ShopVan: ShopVan, Factory: Factory, Barn: Barn, OldCamera: OldCamera, BigPhoto: BigPhoto, CrownStand: CrownStand, KingActor: KingActor, PuppetStage: PuppetStage, CueDesk: CueDesk, PuppetMan: PuppetMan, SoloStage: SoloStage, LightDesk: LightDesk, FilmCamera: FilmCamera, MovieStar: MovieStar, StarDesk: StarDesk, LionSuit: LionSuit, DrumWagon: DrumWagon, CandySack: CandySack, SewTable: SewTable, SongBook: SongBook, ChoirRow: ChoirRow, IceRink: IceRink, PizzaCook: PizzaCook, PizzaOven: PizzaOven, PizzaScooter: PizzaScooter, NoteWall: NoteWall, FryCook: FryCook, SauceTray: SauceTray, ChipPress: ChipPress, JudgeTable: JudgeTable, SoupBowl: SoupBowl, CutTable: CutTable, ClockBook: ClockBook, FoodLift: FoodLift, CandyTable: CandyTable, FlameBoard: FlameBoard, PlateWash: PlateWash, PancakeCook: PancakeCook });
+  Object.assign(D, { CoffeeMachine: CoffeeMachine, TeaSet: TeaSet, FireEngine: FireEngine, CoatHooks: CoatHooks, FireHouse: FireHouse, StreetMap: StreetMap, ShopVan: ShopVan, Factory: Factory, Barn: Barn, OldCamera: OldCamera, BigPhoto: BigPhoto, CrownStand: CrownStand, KingActor: KingActor, PuppetStage: PuppetStage, CueDesk: CueDesk, PuppetMan: PuppetMan, SoloStage: SoloStage, LightDesk: LightDesk, FilmCamera: FilmCamera, MovieStar: MovieStar, StarDesk: StarDesk, LionSuit: LionSuit, DrumWagon: DrumWagon, CandySack: CandySack, SewTable: SewTable, SongBook: SongBook, ChoirRow: ChoirRow, IceRink: IceRink, PizzaCook: PizzaCook, PizzaOven: PizzaOven, PizzaScooter: PizzaScooter, NoteWall: NoteWall, FryCook: FryCook, SauceTray: SauceTray, ChipPress: ChipPress, JudgeTable: JudgeTable, SoupBowl: SoupBowl, CutTable: CutTable, ClockBook: ClockBook, FoodLift: FoodLift, CandyTable: CandyTable, FlameBoard: FlameBoard, PlateWash: PlateWash, PancakeCook: PancakeCook, LoanForm: LoanForm, BookBus: BookBus, ClerkSheet: ClerkSheet, GameWall: GameWall, GameBox: GameBox, TreeHouse: TreeHouse, ToolBench: ToolBench, CostumeRack: CostumeRack, PirateGuest: PirateGuest });
   JVM_CATALOG.forEach(function (c) { c.jvm = true; D.library.push(c); });
 })();
 
@@ -6645,6 +6819,17 @@ html[data-code="dark"] :is(.codebox, pre.code, .pi) {
     return bx(x, F, 0, 0, 3, 40, 17, 31, GOLD, f);
   });
 
+  // MapEnvelope: a large paper envelope that stands on a foot, with one or two road maps in it and a label on its front. In this course: a module, which builds an object of a class that you cannot change.
+  // o: maps (0 to 2), label (8 characters at most), highlight, enter, dim. Floor at y + 46. Outline G.mapEnvelope(x, y).
+  var MapEnvelope = made('mapenvelope', 'mapEnvelope', 46, 34, 10, 44, 24, function (o, x, F) {
+    var n = o.maps == null ? 1 : o.maps, road = function (c) { return line('M-9,16 q6,-5 4,-9 t9,-5', 2.2, c); };
+    var f = line('M-31,2 L0,20 L31,2', 1.4) + (o.label ? rect(-26, 20, 52, 16, '#fffdf7', 2, 1.1) + txt(0, 32.5, o.label, 12.6, { max: 47, weight: 800 }) : '');
+    var s = bx(x, F, 0, 0, 0, 34, 10, 5, WOOD);
+    if (n > 1) s += bx(x, F, 13, -3, 30, 13, 1.2, 30, { top: '#eaf6ee', side: '#cfead6' }, road('#b84a40'), 1.1);
+    if (n > 0) s += bx(x, F, -13, -3, 30, 13, 1.2, 27, { top: '#fffdf7', side: '#f1ece0' }, road('#2f6fb0'), 1.1);
+    return s + bx(x, F, 0, 2, 5, 31, 3, 38, { top: '#f3e3c3', side: '#e3c890' }, f);
+  });
+
   var JVM_CATALOG = [
     { name: 'PieCounter', geo: 'pieCounter', what: 'a counter with three pies and a person behind it. a thread that needs the one price list (pies (0 to 3, default 3), the options of Person)' },
     { name: 'ListRoom', geo: 'listRoom', what: 'a small room with one door, where one list hangs. a class that the JVM initializes one time, and its static field (open (the door), list (default false: the wall is empty), lock (a padlock on the door))' },
@@ -6675,9 +6860,10 @@ html[data-code="dark"] :is(.codebox, pre.code, .pi) {
     { name: 'TreePacker', geo: 'treePacker', what: 'a person who puts a fir tree into a net. a consumer thread at its work (tree (default true), the options of Person)' },
     { name: 'Generator', geo: 'generator', what: 'an electric generator on two wheels, with a lamp. the one shared object, or the second copy of it that nobody wants (n (1 or 2 generators), on (default true: the lamp is green), m (its colour))' },
     { name: 'MusicStage', geo: 'musicStage', what: 'an open stage with a high back wall and two loudspeakers. the part of a program that needs many other parts (band (true: two people play), lit (true: the wall is bright), sign (7 characters at most))' },
-    { name: 'SchoolBus', geo: 'schoolBus', what: 'a yellow bus, long along U, with its door at the front. the object that a plan builds near its end, because it needs a driver and a route (driver (true: a driver sits in it), kids (true: heads in the windows))' }
+    { name: 'SchoolBus', geo: 'schoolBus', what: 'a yellow bus, long along U, with its door at the front. the object that a plan builds near its end, because it needs a driver and a route (driver (true: a driver sits in it), kids (true: heads in the windows))' },
+    { name: 'MapEnvelope', geo: 'mapEnvelope', what: 'a large paper envelope that stands on a foot, with one or two road maps in it and a label on its front. a module, which builds an object of a class that you cannot change (maps (0 to 2), label (8 characters at most))' }
   ];
-  Object.assign(D, { PieCounter: PieCounter, ListRoom: ListRoom, LockBench: LockBench, BigLock: BigLock, TickForm: TickForm, CopyMachine: CopyMachine, StampDesk: StampDesk, Tent: Tent, CampHut: CampHut, Interpreter: Interpreter, LunchTable: LunchTable, CastleGate: CastleGate, Castle: Castle, FarmCart: FarmCart, Hamper: Hamper, TagDrawer: TagDrawer, PostCounter: PostCounter, Drone: Drone, StepCard: StepCard, Windmill: Windmill, SlipPin: SlipPin, Teapot: Teapot, PlanBoard: PlanBoard, PantryShelf: PantryShelf, TreeYard: TreeYard, FuseBox: FuseBox, TreePacker: TreePacker, Generator: Generator, MusicStage: MusicStage, SchoolBus: SchoolBus });
+  Object.assign(D, { PieCounter: PieCounter, ListRoom: ListRoom, LockBench: LockBench, BigLock: BigLock, TickForm: TickForm, CopyMachine: CopyMachine, StampDesk: StampDesk, Tent: Tent, CampHut: CampHut, Interpreter: Interpreter, LunchTable: LunchTable, CastleGate: CastleGate, Castle: Castle, FarmCart: FarmCart, Hamper: Hamper, TagDrawer: TagDrawer, PostCounter: PostCounter, Drone: Drone, StepCard: StepCard, Windmill: Windmill, SlipPin: SlipPin, Teapot: Teapot, PlanBoard: PlanBoard, PantryShelf: PantryShelf, TreeYard: TreeYard, FuseBox: FuseBox, TreePacker: TreePacker, Generator: Generator, MusicStage: MusicStage, SchoolBus: SchoolBus, MapEnvelope: MapEnvelope });
   JVM_CATALOG.forEach(function (c) { c.jvm = true; D.library.push(c); });
 })();
 
