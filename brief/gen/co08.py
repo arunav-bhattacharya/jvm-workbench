@@ -781,6 +781,9 @@ L = {
   {"title": "What's new in Kotlin 2.4.0", "url": "https://kotlinlang.org/docs/whatsnew24.html"}
  ]
 }
+# the stage: the lesson in eight steps, at the top of the page (brief/gen/co08_stage.py)
+from co08_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/co-08.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

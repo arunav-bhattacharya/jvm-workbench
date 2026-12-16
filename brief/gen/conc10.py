@@ -751,6 +751,9 @@ L = {
   {"title": "Phaser (Java SE 25 API)", "url": f"{API}/Phaser.html"}
  ]
 }
+# the stage: the lesson in seven steps, at the top of the page (brief/gen/conc10_stage.py)
+from conc10_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/conc-10.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

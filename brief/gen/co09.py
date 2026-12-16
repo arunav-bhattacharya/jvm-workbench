@@ -734,6 +734,9 @@ L = {
   {"title": "kotlinx.coroutines 1.11.0 (source code)", "url": "https://github.com/Kotlin/kotlinx.coroutines/tree/1.11.0/kotlinx-coroutines-core"}
  ]
 }
+# the stage: the lesson in seven steps, at the top of the page (brief/gen/co09_stage.py)
+from co09_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/co-09.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

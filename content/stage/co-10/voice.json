@@ -1,0 +1,684 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.92,
+   "sha": "f31dbb0faf",
+   "take": "1317164:1797387128",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.24,
+     "s": [
+      [
+       0.5,
+       1.83
+      ],
+      [
+       2.88,
+       3.87
+      ]
+     ]
+    },
+    {
+     "t": 7.49,
+     "d": 6.56,
+     "s": [
+      [
+       7.49,
+       3.86
+      ],
+      [
+       11.9,
+       2.15
+      ]
+     ]
+    },
+    {
+     "t": 14.8,
+     "d": 5.52,
+     "s": [
+      [
+       14.8,
+       2.19
+      ],
+      [
+       17.54,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 21.07,
+     "d": 5.87,
+     "s": [
+      [
+       21.07,
+       3.1
+      ],
+      [
+       24.73,
+       2.22
+      ]
+     ]
+    },
+    {
+     "t": 27.7,
+     "d": 3.92,
+     "s": [
+      [
+       27.7,
+       1.9
+      ],
+      [
+       30.15,
+       1.47
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tonight is the first night of your play.",
+     "Last night, the king had no crown, and you must know why."
+    ],
+    [
+     "Maya and Josh bring the things to the stage, and they count the cups.",
+     "Both read forty-one and write forty-two."
+    ],
+    [
+     "Two cups came, and the board counts one.",
+     "In the code, they are two coroutines on two threads."
+    ],
+    [
+     "For one number, the repair is a counter with one button.",
+     "One press reads, adds and writes."
+    ],
+    [
+     "But the crown is not a number.",
+     "It is a line in a list."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.31,
+   "sha": "12b0948f78",
+   "take": "1244204:1797387180",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.88,
+     "s": [
+      [
+       0.5,
+       5.88
+      ]
+     ]
+    },
+    {
+     "t": 7.13,
+     "d": 6.94,
+     "s": [
+      [
+       7.13,
+       2.22
+      ],
+      [
+       10.11,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 14.82,
+     "d": 4.75,
+     "s": [
+      [
+       14.82,
+       1.73
+      ],
+      [
+       17.11,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 20.33,
+     "d": 5.14,
+     "s": [
+      [
+       20.33,
+       2.67
+      ],
+      [
+       23.54,
+       1.92
+      ]
+     ]
+    },
+    {
+     "t": 26.21,
+     "d": 4.79,
+     "s": [
+      [
+       26.21,
+       2.49
+      ],
+      [
+       29.46,
+       1.55
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So you make a rule: there is one pen, and only the person with the pen works on the list."
+    ],
+    [
+     "Maya takes it and reads the list.",
+     "Then she must ask the workshop a question, so she puts the pen down."
+    ],
+    [
+     "Josh sees a free pen.",
+     "He takes it, and he reads the same old list."
+    ],
+    [
+     "Then each of them writes a new page from the old one.",
+     "Maya's line with the crown is gone."
+    ],
+    [
+     "Nobody broke the rule, and the crown is lost.",
+     "So what must the rule say?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.17,
+   "sha": "14bfedfd92",
+   "take": "1248044:1797387241",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.73,
+     "s": [
+      [
+       0.5,
+       4.05
+      ],
+      [
+       5.1,
+       2.13
+      ]
+     ]
+    },
+    {
+     "t": 7.98,
+     "d": 5.18,
+     "s": [
+      [
+       7.98,
+       1.19
+      ],
+      [
+       9.92,
+       3.23
+      ]
+     ]
+    },
+    {
+     "t": 13.91,
+     "d": 5.75,
+     "s": [
+      [
+       13.91,
+       1.94
+      ],
+      [
+       16.6,
+       3.06
+      ]
+     ]
+    },
+    {
+     "t": 20.41,
+     "d": 5.58,
+     "s": [
+      [
+       20.41,
+       2.28
+      ],
+      [
+       23.23,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 26.74,
+     "d": 5.14,
+     "s": [
+      [
+       26.74,
+       1.25
+      ],
+      [
+       28.74,
+       3.13
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The rule must say: keep the pen, also when you go to the workshop.",
+     "In the code, that is a mutex."
+    ],
+    [
+     "Now the list is correct.",
+     "But all the others wait while one person stands in the workshop."
+    ],
+    [
+     "So ask first, with no pen.",
+     "Then take the pen, read, write, and give it back."
+    ],
+    [
+     "And do not ask for a pen that you hold.",
+     "You wait for yourself, and that wait has no end."
+    ],
+    [
+     "The crown is in the list.",
+     "Now you must test the play, and it is long."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.93,
+   "sha": "63abc5ebf9",
+   "take": "1324844:1797387288",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.28,
+     "s": [
+      [
+       0.5,
+       4.31
+      ],
+      [
+       5.36,
+       1.43
+      ]
+     ]
+    },
+    {
+     "t": 7.53,
+     "d": 6.22,
+     "s": [
+      [
+       7.53,
+       2.39
+      ],
+      [
+       10.47,
+       3.28
+      ]
+     ]
+    },
+    {
+     "t": 14.5,
+     "d": 6.43,
+     "s": [
+      [
+       14.5,
+       4.42
+      ],
+      [
+       19.47,
+       1.46
+      ]
+     ]
+    },
+    {
+     "t": 21.68,
+     "d": 5.91,
+     "s": [
+      [
+       21.68,
+       1.74
+      ],
+      [
+       23.97,
+       3.63
+      ]
+     ]
+    },
+    {
+     "t": 28.35,
+     "d": 3.29,
+     "s": [
+      [
+       28.35,
+       3.29
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "In the play, the king sleeps for a night, and then he asks for his crown.",
+     "You cannot wait for that."
+    ],
+    [
+     "So at the rehearsal, nobody waits.",
+     "You turn the stage clock to the morning, and the king wakes up."
+    ],
+    [
+     "The order stays the same: first the sleep, then the bell, then the crown.",
+     "Only the waits are gone."
+    ],
+    [
+     "In the code, that is run test.",
+     "It jumps over each delay, and you can test the exact time."
+    ],
+    [
+     "Then one scene is slow again, and the clock does not help."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.54,
+   "sha": "94f359c553",
+   "take": "1278764:1797387332",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.76,
+     "s": [
+      [
+       0.5,
+       2.26
+      ],
+      [
+       3.31,
+       2.96
+      ]
+     ]
+    },
+    {
+     "t": 7.01,
+     "d": 6.2,
+     "s": [
+      [
+       7.01,
+       1.52
+      ],
+      [
+       9.08,
+       4.14
+      ]
+     ]
+    },
+    {
+     "t": 13.96,
+     "d": 5.68,
+     "s": [
+      [
+       13.96,
+       2.76
+      ],
+      [
+       17.48,
+       2.17
+      ]
+     ]
+    },
+    {
+     "t": 20.4,
+     "d": 5.83,
+     "s": [
+      [
+       20.4,
+       5.83
+      ]
+     ]
+    },
+    {
+     "t": 26.98,
+     "d": 4.26,
+     "s": [
+      [
+       26.98,
+       2.07
+      ],
+      [
+       29.8,
+       1.44
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A man in the workshop makes the thunder.",
+     "He looks at the real clock on his wall, not at yours."
+    ],
+    [
+     "It is worse with a limit.",
+     "You turn your clock ahead, the limit is over, and his thunder did not start."
+    ],
+    [
+     "The scene fails, and nothing in the play is wrong.",
+     "So do not build a clock into his room."
+    ],
+    [
+     "Give him a clock when he starts: at the rehearsal the stage clock, and tonight the real one."
+    ],
+    [
+     "Now everybody follows one clock.",
+     "But the king misses his bell."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 29.94,
+   "sha": "397cfcdb5b",
+   "take": "1113644:1797387370",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.53,
+     "s": [
+      [
+       0.5,
+       2.09
+      ],
+      [
+       3.14,
+       1.89
+      ]
+     ]
+    },
+    {
+     "t": 5.78,
+     "d": 3.82,
+     "s": [
+      [
+       5.78,
+       3.82
+      ]
+     ]
+    },
+    {
+     "t": 10.35,
+     "d": 6.75,
+     "s": [
+      [
+       10.35,
+       4.16
+      ],
+      [
+       15.06,
+       2.04
+      ]
+     ]
+    },
+    {
+     "t": 17.85,
+     "d": 5.64,
+     "s": [
+      [
+       17.85,
+       1.49
+      ],
+      [
+       19.89,
+       3.6
+      ]
+     ]
+    },
+    {
+     "t": 24.24,
+     "d": 4.4,
+     "s": [
+      [
+       24.24,
+       0.99
+      ],
+      [
+       25.98,
+       2.66
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You say: king, go to your place.",
+     "And at once, you ring the bell."
+    ],
+    [
+     "But the king is still in the line behind the stage, and he does not hear it."
+    ],
+    [
+     "In the code, launch in a test only puts the coroutine in a line.",
+     "It starts when the test pauses."
+    ],
+    [
+     "So you have two ways.",
+     "Wait until he stands at his place, or tell him to run there at once."
+    ],
+    [
+     "He hears the bell.",
+     "Only the end of the rehearsal does not come."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 31.87,
+   "sha": "fce395ee58",
+   "take": "1282604:1797387420",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.82,
+     "s": [
+      [
+       0.5,
+       3.27
+      ],
+      [
+       4.32,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 8.07,
+     "d": 7.57,
+     "s": [
+      [
+       8.07,
+       4.14
+      ],
+      [
+       12.96,
+       2.69
+      ]
+     ]
+    },
+    {
+     "t": 16.4,
+     "d": 3.52,
+     "s": [
+      [
+       16.4,
+       3.52
+      ]
+     ]
+    },
+    {
+     "t": 20.67,
+     "d": 5.42,
+     "s": [
+      [
+       20.67,
+       2.22
+      ],
+      [
+       23.44,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 26.84,
+     "d": 3.73,
+     "s": [
+      [
+       26.84,
+       3.73
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The last word is said, and all of you stand and wait.",
+     "The fog machine still runs, and it has no end."
+    ],
+    [
+     "A rehearsal waits for each person and each machine that belongs to it.",
+     "So the fog goes on another list: the background."
+    ],
+    [
+     "When the play ends, somebody turns off all that is on that list."
+    ],
+    [
+     "Then it is evening, and the house is full.",
+     "The curtain opens, and the king has his crown."
+    ],
+    [
+     "In your code, where do you read, then wait, and then write?"
+    ]
+   ]
+  }
+ ]
+}

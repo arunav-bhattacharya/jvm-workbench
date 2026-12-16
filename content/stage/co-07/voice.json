@@ -1,0 +1,679 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.69,
+   "sha": "f9009553c1",
+   "take": "1201964:1797385540",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.39,
+     "s": [
+      [
+       0.5,
+       3.49
+      ],
+      [
+       4.54,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 8.64,
+     "d": 4.18,
+     "s": [
+      [
+       8.64,
+       0.93
+      ],
+      [
+       10.51,
+       2.3
+      ]
+     ]
+    },
+    {
+     "t": 13.56,
+     "d": 7.16,
+     "s": [
+      [
+       13.56,
+       3.09
+      ],
+      [
+       17.2,
+       3.52
+      ]
+     ]
+    },
+    {
+     "t": 21.48,
+     "d": 4.42,
+     "s": [
+      [
+       21.48,
+       1.24
+      ],
+      [
+       23.27,
+       2.63
+      ]
+     ]
+    },
+    {
+     "t": 26.64,
+     "d": 3.74,
+     "s": [
+      [
+       26.64,
+       1.31
+      ],
+      [
+       28.7,
+       1.68
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Under the roof of your grandmother's house, you find her lost diary.",
+     "Her birthday is on Sunday, and she must get it as a clean book."
+    ],
+    [
+     "Sally can read it.",
+     "But she says nothing, because nobody listens."
+    ],
+    [
+     "Then Luke sits down to type, and Sally starts on page one.",
+     "In the code, Sally is a flow, and Luke is its collector."
+    ],
+    [
+     "Betty wants a copy too.",
+     "Sally goes back to the top, and reads it all again."
+    ],
+    [
+     "That is a cold flow.",
+     "So you keep one typist."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.42,
+   "sha": "ce8941ea5e",
+   "take": "1232684:1797385578",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.13,
+     "s": [
+      [
+       0.5,
+       1.91
+      ],
+      [
+       3.36,
+       3.27
+      ]
+     ]
+    },
+    {
+     "t": 7.38,
+     "d": 5.95,
+     "s": [
+      [
+       7.38,
+       1.86
+      ],
+      [
+       9.78,
+       3.55
+      ]
+     ]
+    },
+    {
+     "t": 14.08,
+     "d": 3.53,
+     "s": [
+      [
+       14.08,
+       3.53
+      ]
+     ]
+    },
+    {
+     "t": 18.36,
+     "d": 5.92,
+     "s": [
+      [
+       18.36,
+       3.77
+      ],
+      [
+       22.68,
+       1.6
+      ]
+     ]
+    },
+    {
+     "t": 25.03,
+     "d": 6.09,
+     "s": [
+      [
+       25.03,
+       3.61
+      ],
+      [
+       29.19,
+       1.93
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Sally reads one line.",
+     "Then she is silent, until Luke types the last word."
+    ],
+    [
+     "Nobody gave her that rule.",
+     "In the code, emit returns only when the collector is done with the value."
+    ],
+    [
+     "So Luke never gets too many lines, and you write no code for it."
+    ],
+    [
+     "And if Luke needs only two lines, Sally closes the book.",
+     "She does not read the third line."
+    ],
+    [
+     "It is calm, but while Luke types, Sally does nothing.",
+     "And some lines are not good for the book."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.58,
+   "sha": "03b0ffa7ba",
+   "take": "1213486:1797385614",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.41,
+     "s": [
+      [
+       0.5,
+       1.89
+      ],
+      [
+       2.94,
+       3.98
+      ]
+     ]
+    },
+    {
+     "t": 7.66,
+     "d": 4.15,
+     "s": [
+      [
+       7.66,
+       1.17
+      ],
+      [
+       9.38,
+       2.44
+      ]
+     ]
+    },
+    {
+     "t": 12.57,
+     "d": 5.46,
+     "s": [
+      [
+       12.57,
+       2.51
+      ],
+      [
+       15.63,
+       2.4
+      ]
+     ]
+    },
+    {
+     "t": 18.78,
+     "d": 6.71,
+     "s": [
+      [
+       18.78,
+       1.96
+      ],
+      [
+       21.29,
+       4.2
+      ]
+     ]
+    },
+    {
+     "t": 26.24,
+     "d": 4.04,
+     "s": [
+      [
+       26.24,
+       4.04
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So Betty sits down between them.",
+     "She stops a bad line, and she writes a good one in clean words."
+    ],
+    [
+     "The first line is good.",
+     "It goes through the two steps, and Luke types it."
+    ],
+    [
+     "Only then does Sally read the second line.",
+     "That one is a mistake, and it stops at Betty."
+    ],
+    [
+     "So no pile grows on Betty's table.",
+     "In the code, one coroutine does all the steps, one value after the other."
+    ],
+    [
+     "But Sunday comes near, and Sally now finds pages that she can hardly read."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.42,
+   "sha": "82fd448b97",
+   "take": "1317164:1797385633",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.07,
+     "s": [
+      [
+       0.5,
+       1.12
+      ],
+      [
+       2.37,
+       4.19
+      ]
+     ]
+    },
+    {
+     "t": 7.32,
+     "d": 7.69,
+     "s": [
+      [
+       7.32,
+       5.3
+      ],
+      [
+       13.16,
+       1.84
+      ]
+     ]
+    },
+    {
+     "t": 15.75,
+     "d": 5.89,
+     "s": [
+      [
+       15.75,
+       2.97
+      ],
+      [
+       19.28,
+       2.37
+      ]
+     ]
+    },
+    {
+     "t": 22.39,
+     "d": 5.74,
+     "s": [
+      [
+       22.39,
+       2.05
+      ],
+      [
+       25.0,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 28.88,
+     "d": 3.24,
+     "s": [
+      [
+       28.88,
+       3.24
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The ink is pale.",
+     "Sally looks and looks at the page, and everybody stops with her."
+    ],
+    [
+     "She takes the page to the room with the strong lamp, and calls each line through the wall.",
+     "Luke cannot work like that."
+    ],
+    [
+     "So you draw a line on the floor: flow on.",
+     "The work before the line goes to the other room."
+    ],
+    [
+     "The work after the line stays here.",
+     "Luke never moves, because the collector keeps its own thread."
+    ],
+    [
+     "Two rooms, two people at work: now it must be faster."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 30.34,
+   "sha": "535035f6e0",
+   "take": "1182764:1797385649",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.17,
+     "s": [
+      [
+       0.5,
+       2.45
+      ],
+      [
+       3.5,
+       2.18
+      ]
+     ]
+    },
+    {
+     "t": 6.42,
+     "d": 5.97,
+     "s": [
+      [
+       6.42,
+       1.64
+      ],
+      [
+       8.61,
+       3.78
+      ]
+     ]
+    },
+    {
+     "t": 13.14,
+     "d": 5.02,
+     "s": [
+      [
+       13.14,
+       2.29
+      ],
+      [
+       15.98,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 18.91,
+     "d": 4.35,
+     "s": [
+      [
+       18.91,
+       4.35
+      ]
+     ]
+    },
+    {
+     "t": 24.02,
+     "d": 5.02,
+     "s": [
+      [
+       24.02,
+       2.26
+      ],
+      [
+       27.03,
+       2.01
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "At the door between the rooms, you put a shelf.",
+     "It has a place for sixty-four lines."
+    ],
+    [
+     "Now Sally waits for nobody.",
+     "When Luke types his first line, she is at line sixty-six."
+    ],
+    [
+     "Then the shelf is full, and she waits again.",
+     "The book takes the same time as before."
+    ],
+    [
+     "Luke is the slow side, and a full shelf does not make his fingers faster."
+    ],
+    [
+     "It is good that you find that out before Sunday.",
+     "Then Sally shouts from the other room."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.49,
+   "sha": "fbda7400d5",
+   "take": "1201964:1797385663",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.37,
+     "s": [
+      [
+       0.5,
+       2.15
+      ],
+      [
+       3.2,
+       3.66
+      ]
+     ]
+    },
+    {
+     "t": 7.62,
+     "d": 4.71,
+     "s": [
+      [
+       7.62,
+       4.71
+      ]
+     ]
+    },
+    {
+     "t": 13.08,
+     "d": 4.74,
+     "s": [
+      [
+       13.08,
+       1.66
+      ],
+      [
+       15.29,
+       2.53
+      ]
+     ]
+    },
+    {
+     "t": 18.57,
+     "d": 7.23,
+     "s": [
+      [
+       18.57,
+       3.06
+      ],
+      [
+       22.18,
+       3.62
+      ]
+     ]
+    },
+    {
+     "t": 26.55,
+     "d": 2.64,
+     "s": [
+      [
+       26.55,
+       2.64
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A page is torn after two lines.",
+     "You stand by the shelf, and you catch the bad news before Luke gets it."
+    ],
+    [
+     "You give Luke one last line, the end is missing, and he finishes the page in peace."
+    ],
+    [
+     "Then Luke's own paper tears.",
+     "You do not catch that, because he works below you."
+    ],
+    [
+     "If you must catch that too, the typing must come before you.",
+     "In the code, the save moves into on each, above catch."
+    ],
+    [
+     "One small thing is left: who turns off the lamp?"
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 33.52,
+   "sha": "e8b46a7df0",
+   "take": "1297964:1797385678",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.53,
+     "s": [
+      [
+       0.5,
+       5.53
+      ]
+     ]
+    },
+    {
+     "t": 6.78,
+     "d": 6.11,
+     "s": [
+      [
+       6.78,
+       2.42
+      ],
+      [
+       9.75,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 13.63,
+     "d": 6.54,
+     "s": [
+      [
+       13.63,
+       1.14
+      ],
+      [
+       15.52,
+       4.65
+      ]
+     ]
+    },
+    {
+     "t": 20.92,
+     "d": 5.57,
+     "s": [
+      [
+       20.92,
+       2.35
+      ],
+      [
+       23.82,
+       2.67
+      ]
+     ]
+    },
+    {
+     "t": 27.24,
+     "d": 4.98,
+     "s": [
+      [
+       27.24,
+       2.07
+      ],
+      [
+       29.86,
+       2.36
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The work can end in many ways: the last page, a torn page, or an early stop."
+    ],
+    [
+     "The lamp goes off after each of them.",
+     "In the code, that is on completion, and it gets the cause."
+    ],
+    [
+     "It repairs nothing.",
+     "If you try again, Sally starts at the top, and Luke gets the first line two times."
+    ],
+    [
+     "On Sunday, grandmother holds the clean book.",
+     "She asks Sally to read it to her too."
+    ],
+    [
+     "So Sally starts again on page one.",
+     "Which flow in your code does its work two times?"
+    ]
+   ]
+  }
+ ]
+}

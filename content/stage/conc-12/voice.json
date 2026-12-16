@@ -1,0 +1,593 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.86,
+   "sha": "f625324acb",
+   "take": "1301804:1797387229",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.66,
+     "s": [
+      [
+       0.5,
+       3.47
+      ],
+      [
+       4.52,
+       3.64
+      ]
+     ]
+    },
+    {
+     "t": 8.91,
+     "d": 4.57,
+     "s": [
+      [
+       8.91,
+       1.59
+      ],
+      [
+       11.05,
+       2.43
+      ]
+     ]
+    },
+    {
+     "t": 14.23,
+     "d": 6.16,
+     "s": [
+      [
+       14.23,
+       3.66
+      ],
+      [
+       18.44,
+       1.95
+      ]
+     ]
+    },
+    {
+     "t": 21.14,
+     "d": 4.77,
+     "s": [
+      [
+       21.14,
+       1.66
+      ],
+      [
+       23.34,
+       2.56
+      ]
+     ]
+    },
+    {
+     "t": 26.66,
+     "d": 4.91,
+     "s": [
+      [
+       26.66,
+       1.71
+      ],
+      [
+       28.92,
+       2.65
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is the last evening before the holiday in your toy workshop.",
+     "Two clerks put orders on a belt, and three workers take them."
+    ],
+    [
+     "Now the belt is empty.",
+     "The workers do not know if the work is over."
+    ],
+    [
+     "So Diana puts a card with the word closed on the belt.",
+     "Frank takes it, and he goes home."
+    ],
+    [
+     "But he took the only card.",
+     "The two others wait at an empty belt all night."
+    ],
+    [
+     "So each worker needs a card.",
+     "In the code, that card is a poison pill."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.77,
+   "sha": "40da7d1356",
+   "take": "1175084:1797382913",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.62,
+     "s": [
+      [
+       0.5,
+       2.28
+      ],
+      [
+       3.33,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 6.87,
+     "d": 4.71,
+     "s": [
+      [
+       6.87,
+       3.04
+      ],
+      [
+       10.46,
+       1.13
+      ]
+     ]
+    },
+    {
+     "t": 12.34,
+     "d": 6.18,
+     "s": [
+      [
+       12.34,
+       2.09
+      ],
+      [
+       15.18,
+       3.34
+      ]
+     ]
+    },
+    {
+     "t": 19.27,
+     "d": 6.51,
+     "s": [
+      [
+       19.27,
+       3.03
+      ],
+      [
+       23.04,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 26.52,
+     "d": 3.95,
+     "s": [
+      [
+       26.52,
+       3.95
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The next year, Diana wants to be fast.",
+     "She puts her three cards on the belt before the first order."
+    ],
+    [
+     "Each worker takes a card, and all three go home.",
+     "No toy is made."
+    ],
+    [
+     "The belt has room for four orders.",
+     "Now it is full, and the two clerks also wait without end."
+    ],
+    [
+     "So first, Diana waits until both clerks are done.",
+     "Then each card lies behind the last order."
+    ],
+    [
+     "Frank asks a good question: is a bell not faster than all these cards?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.95,
+   "sha": "add4f31508",
+   "take": "1328684:1797383063",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.09,
+     "s": [
+      [
+       0.5,
+       3.04
+      ],
+      [
+       4.09,
+       1.5
+      ]
+     ]
+    },
+    {
+     "t": 6.34,
+     "d": 7.13,
+     "s": [
+      [
+       6.34,
+       1.92
+      ],
+      [
+       8.81,
+       4.66
+      ]
+     ]
+    },
+    {
+     "t": 14.22,
+     "d": 5.25,
+     "s": [
+      [
+       14.22,
+       5.25
+      ]
+     ]
+    },
+    {
+     "t": 20.22,
+     "d": 5.99,
+     "s": [
+      [
+       20.22,
+       3.09
+      ],
+      [
+       23.86,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 26.95,
+     "d": 5.69,
+     "s": [
+      [
+       26.95,
+       3.0
+      ],
+      [
+       30.5,
+       2.15
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Diana rings a bell, and all the workers go home at once.",
+     "The bell is an interrupt."
+    ],
+    [
+     "But the belt was not empty.",
+     "Of two hundred orders, fifty-three are lost, and no customer gets a message."
+    ],
+    [
+     "Her second idea: each worker waits one second for an order, and then looks at a sign."
+    ],
+    [
+     "All toys are made, but the end comes a second late.",
+     "With the cards, it takes fifty milliseconds."
+    ],
+    [
+     "So the cards stay, and the bell is for a fire.",
+     "The evening is safe, but lunch is not."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 34.18,
+   "sha": "75bc0bd83d",
+   "take": "1313324:1797383156",
+   "match": 0.977,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.37,
+     "s": [
+      [
+       0.5,
+       2.95
+      ],
+      [
+       4.0,
+       2.87
+      ]
+     ]
+    },
+    {
+     "t": 7.62,
+     "d": 5.68,
+     "s": [
+      [
+       7.62,
+       3.23
+      ],
+      [
+       11.4,
+       1.9
+      ]
+     ]
+    },
+    {
+     "t": 14.05,
+     "d": 5.65,
+     "s": [
+      [
+       14.05,
+       1.77
+      ],
+      [
+       16.37,
+       3.33
+      ]
+     ]
+    },
+    {
+     "t": 20.45,
+     "d": 6.3,
+     "s": [
+      [
+       20.45,
+       2.37
+      ],
+      [
+       23.38,
+       3.38
+      ]
+     ]
+    },
+    {
+     "t": 27.5,
+     "d": 5.38,
+     "s": [
+      [
+       27.5,
+       2.28
+      ],
+      [
+       30.34,
+       2.54
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "At noon, five people eat noodles at a round table.",
+     "One chopstick lies between each two neighbours."
+    ],
+    [
+     "To eat, you need two: the left one and the right one.",
+     "Each of them takes the left one first."
+    ],
+    [
+     "On most days, this works.",
+     "Today, all five take the left one at the same time."
+    ],
+    [
+     "Now no chopstick is on the table.",
+     "Each person waits for a neighbour, and the circle has no end."
+    ],
+    [
+     "That is a deadlock of five threads.",
+     "The noodles get cold, so who must change what?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 35.83,
+   "sha": "66c016b07d",
+   "take": "1374764:1797383250",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.77,
+     "s": [
+      [
+       0.5,
+       3.91
+      ],
+      [
+       4.96,
+       2.31
+      ]
+     ]
+    },
+    {
+     "t": 8.02,
+     "d": 7.1,
+     "s": [
+      [
+       8.02,
+       2.37
+      ],
+      [
+       11.13,
+       3.99
+      ]
+     ]
+    },
+    {
+     "t": 15.87,
+     "d": 6.53,
+     "s": [
+      [
+       15.87,
+       2.96
+      ],
+      [
+       19.37,
+       3.03
+      ]
+     ]
+    },
+    {
+     "t": 23.15,
+     "d": 6.89,
+     "s": [
+      [
+       23.15,
+       2.59
+      ],
+      [
+       26.48,
+       3.56
+      ]
+     ]
+    },
+    {
+     "t": 30.79,
+     "d": 3.74,
+     "s": [
+      [
+       30.79,
+       1.65
+      ],
+      [
+       33.19,
+       1.34
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Frank gives each chopstick a number, from zero to four.",
+     "The new rule: take the lower number first."
+    ],
+    [
+     "Four people still take the left one first.",
+     "But the last person sits between four and zero, so she starts with zero."
+    ],
+    [
+     "A neighbour has zero, so she waits with an empty hand.",
+     "Number four stays free, and one person eats."
+    ],
+    [
+     "Or Diana lets only four people sit down.",
+     "Then one of them always gets two chopsticks: that is a semaphore."
+    ],
+    [
+     "Both ways, all of them eat.",
+     "But now Diana waits."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.87,
+   "sha": "c6f9e33d24",
+   "take": "1313324:1797383371",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.81,
+     "s": [
+      [
+       0.5,
+       3.39
+      ],
+      [
+       4.44,
+       2.87
+      ]
+     ]
+    },
+    {
+     "t": 8.06,
+     "d": 7.17,
+     "s": [
+      [
+       8.06,
+       1.97
+      ],
+      [
+       10.58,
+       4.65
+      ]
+     ]
+    },
+    {
+     "t": 15.98,
+     "d": 6.81,
+     "s": [
+      [
+       15.98,
+       3.26
+      ],
+      [
+       19.99,
+       2.8
+      ]
+     ]
+    },
+    {
+     "t": 23.54,
+     "d": 4.6,
+     "s": [
+      [
+       23.54,
+       4.6
+      ]
+     ]
+    },
+    {
+     "t": 28.89,
+     "d": 2.68,
+     "s": [
+      [
+       28.89,
+       2.68
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The plan of the day is on a board, and the workers read it together.",
+     "To write a change, Diana needs it alone."
+    ],
+    [
+     "The old rule: readers go first.",
+     "One leaves and the next one comes, so Diana waits until all of them stop."
+    ],
+    [
+     "The new rule: a new reader stands behind Diana.",
+     "Now she waits three milliseconds at most."
+    ],
+    [
+     "On the last evening, the toys are ready, and each worker takes a card and goes home."
+    ],
+    [
+     "In your code, how does each loop round a take call end?"
+    ]
+   ]
+  }
+ ]
+}
