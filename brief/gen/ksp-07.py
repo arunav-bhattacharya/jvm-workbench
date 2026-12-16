@@ -499,4 +499,8 @@ L = {
   {"title": "ProcessingEnvironment (Java SE 25 API)", "url": PENV}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/ksp07_stage.py)
+from ksp07_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)

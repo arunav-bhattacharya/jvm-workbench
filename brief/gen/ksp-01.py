@@ -454,4 +454,8 @@ L = {
   {"title": "Processor (Java SE 25): since Java 6", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Processor.html"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/ksp01_stage.py)
+from ksp01_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)

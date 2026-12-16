@@ -447,4 +447,8 @@ L = {
   {"title": "Filer (Java SE 25 API)", "url": FILER}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/ksp06_stage.py)
+from ksp06_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)

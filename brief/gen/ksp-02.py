@@ -498,4 +498,8 @@ L = {
   {"title": "AutoService", "url": "https://github.com/google/auto/tree/main/service"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/ksp02_stage.py)
+from ksp02_stage import STAGE
+L["stage"] = STAGE
 save(L, 5)

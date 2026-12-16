@@ -459,4 +459,8 @@ L = {
   {"title": "TypeMirror (Java SE 25)", "url": JDOC + "type/TypeMirror.html"}
  ]
 }
+
+# the stage: the lesson in steps, at the top of the page (brief/gen/ksp03_stage.py)
+from ksp03_stage import STAGE
+L["stage"] = STAGE
 save(L, 6)
