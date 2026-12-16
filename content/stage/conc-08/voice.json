@@ -1,0 +1,681 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 33.15,
+   "sha": "ef3cb52967",
+   "take": "1328684:1797383102",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.59,
+     "s": [
+      [
+       0.5,
+       3.64
+      ],
+      [
+       4.69,
+       2.4
+      ]
+     ]
+    },
+    {
+     "t": 7.84,
+     "d": 5.98,
+     "s": [
+      [
+       7.84,
+       3.52
+      ],
+      [
+       11.91,
+       1.9
+      ]
+     ]
+    },
+    {
+     "t": 14.56,
+     "d": 5.87,
+     "s": [
+      [
+       14.56,
+       2.38
+      ],
+      [
+       17.49,
+       2.94
+      ]
+     ]
+    },
+    {
+     "t": 21.18,
+     "d": 6.22,
+     "s": [
+      [
+       21.18,
+       2.65
+      ],
+      [
+       24.38,
+       3.02
+      ]
+     ]
+    },
+    {
+     "t": 28.15,
+     "d": 3.7,
+     "s": [
+      [
+       28.15,
+       3.7
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your town has an auction, because the school needs a new roof.",
+     "First, eight helpers collect coins."
+    ],
+    [
+     "Each helper reads the board, adds a coin, and writes the new number.",
+     "Eight million coins come in."
+    ],
+    [
+     "The board kept about one million of them.",
+     "Two helpers read the same number, and one coin was gone."
+    ],
+    [
+     "With an atomic long, the three steps are one step.",
+     "No coin is lost, and no helper waits for a lock."
+    ],
+    [
+     "Now the first painting comes, and the board shows the highest bid."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 34.44,
+   "sha": "292bf5f103",
+   "take": "1355564:1797383126",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.68,
+     "s": [
+      [
+       0.5,
+       4.9
+      ],
+      [
+       5.95,
+       3.23
+      ]
+     ]
+    },
+    {
+     "t": 9.93,
+     "d": 7.33,
+     "s": [
+      [
+       9.93,
+       4.0
+      ],
+      [
+       14.48,
+       2.78
+      ]
+     ]
+    },
+    {
+     "t": 18.01,
+     "d": 7.45,
+     "s": [
+      [
+       18.01,
+       3.89
+      ],
+      [
+       22.45,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 26.21,
+     "d": 6.93,
+     "s": [
+      [
+       26.21,
+       5.22
+      ],
+      [
+       31.97,
+       1.16
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Julia wants to write nine hundred, and Oscar wants to write seven hundred.",
+     "Both look at the board, and both see five hundred."
+    ],
+    [
+     "Julia writes nine hundred, and then Oscar writes seven hundred over it.",
+     "The school loses money, and nobody sees an error."
+    ],
+    [
+     "So now only Helen writes, and you must say the number that you saw.",
+     "Julia says: it shows five hundred, make it nine hundred."
+    ],
+    [
+     "Oscar also says five hundred, and Helen says no, because the board shows nine hundred.",
+     "That is compare and set."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 35.31,
+   "sha": "4a450df555",
+   "take": "1359404:1797383145",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.05,
+     "s": [
+      [
+       0.5,
+       2.05
+      ],
+      [
+       3.1,
+       3.45
+      ]
+     ]
+    },
+    {
+     "t": 7.3,
+     "d": 6.5,
+     "s": [
+      [
+       7.3,
+       2.87
+      ],
+      [
+       10.92,
+       2.88
+      ]
+     ]
+    },
+    {
+     "t": 14.55,
+     "d": 6.4,
+     "s": [
+      [
+       14.55,
+       2.42
+      ],
+      [
+       17.52,
+       3.43
+      ]
+     ]
+    },
+    {
+     "t": 21.7,
+     "d": 5.89,
+     "s": [
+      [
+       21.7,
+       3.4
+      ],
+      [
+       25.65,
+       1.94
+      ]
+     ]
+    },
+    {
+     "t": 28.33,
+     "d": 5.68,
+     "s": [
+      [
+       28.33,
+       2.76
+      ],
+      [
+       31.85,
+       2.16
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Oscar does not stand in a line.",
+     "He looks again, decides again, and asks again."
+    ],
+    [
+     "Helen says no only when a second guest was faster.",
+     "So at each no, one guest got a yes."
+    ],
+    [
+     "With one guest, Helen never says no.",
+     "With eight guests, she said it about seventeen million times."
+    ],
+    [
+     "The result was correct, but most of the work was for nothing.",
+     "A lock can be faster then."
+    ],
+    [
+     "Oscar does not like to ask again and again.",
+     "So he sends his assistant, with a note."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 35.96,
+   "sha": "024c1c7af7",
+   "take": "1393964:1797383164",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.13,
+     "s": [
+      [
+       0.5,
+       3.93
+      ],
+      [
+       4.98,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 8.38,
+     "d": 5.48,
+     "s": [
+      [
+       8.38,
+       2.46
+      ],
+      [
+       11.4,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 14.62,
+     "d": 6.24,
+     "s": [
+      [
+       14.62,
+       2.57
+      ],
+      [
+       17.93,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 21.6,
+     "d": 5.28,
+     "s": [
+      [
+       21.6,
+       5.28
+      ]
+     ]
+    },
+    {
+     "t": 27.63,
+     "d": 7.03,
+     "s": [
+      [
+       27.63,
+       4.48
+      ],
+      [
+       32.86,
+       1.8
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The note says: read the board, add to it, and ask Helen.",
+     "In the code, that is update and get."
+    ],
+    [
+     "Oscar also wrote: send a message to my wife.",
+     "And Helen says no two times."
+    ],
+    [
+     "The assistant follows the full note each time.",
+     "So his wife gets three messages, for one bid."
+    ],
+    [
+     "In a test, one million updates called the function about one point eight million times."
+    ],
+    [
+     "So the note gets only the calculation, and the message goes out after the yes.",
+     "But can Oscar pay?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 34.83,
+   "sha": "66961c2115",
+   "take": "1401644:1797383182",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.22,
+     "s": [
+      [
+       0.5,
+       2.44
+      ],
+      [
+       3.49,
+       2.23
+      ]
+     ]
+    },
+    {
+     "t": 6.47,
+     "d": 5.59,
+     "s": [
+      [
+       6.47,
+       1.41
+      ],
+      [
+       8.44,
+       3.63
+      ]
+     ]
+    },
+    {
+     "t": 12.81,
+     "d": 5.61,
+     "s": [
+      [
+       12.81,
+       2.4
+      ],
+      [
+       15.96,
+       2.46
+      ]
+     ]
+    },
+    {
+     "t": 19.17,
+     "d": 5.97,
+     "s": [
+      [
+       19.17,
+       2.81
+      ],
+      [
+       22.74,
+       2.4
+      ]
+     ]
+    },
+    {
+     "t": 25.89,
+     "d": 7.64,
+     "s": [
+      [
+       25.89,
+       2.53
+      ],
+      [
+       28.97,
+       4.56
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Oscar and Julia pay from one purse.",
+     "The board shows that it has one hundred in it."
+    ],
+    [
+     "Each of them needs eighty.",
+     "Both look, and both see one hundred: that is sufficient."
+    ],
+    [
+     "Then each one takes eighty, in a second step.",
+     "Now the purse shows sixty less than nothing."
+    ],
+    [
+     "Each call was one step, but the pair was not.",
+     "So look and ask in one question to Helen."
+    ],
+    [
+     "Oscar says one hundred, and gets his eighty.",
+     "Julia says one hundred, hears no, and then she sees twenty on the board."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 34.36,
+   "sha": "358edbe145",
+   "take": "1340204:1797383198",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.2,
+     "s": [
+      [
+       0.5,
+       1.84
+      ],
+      [
+       2.89,
+       3.81
+      ]
+     ]
+    },
+    {
+     "t": 7.45,
+     "d": 6.17,
+     "s": [
+      [
+       7.45,
+       3.1
+      ],
+      [
+       11.1,
+       2.52
+      ]
+     ]
+    },
+    {
+     "t": 14.37,
+     "d": 7.15,
+     "s": [
+      [
+       14.37,
+       3.42
+      ],
+      [
+       18.34,
+       3.18
+      ]
+     ]
+    },
+    {
+     "t": 22.26,
+     "d": 5.02,
+     "s": [
+      [
+       22.26,
+       1.5
+      ],
+      [
+       24.52,
+       2.77
+      ]
+     ]
+    },
+    {
+     "t": 28.03,
+     "d": 5.03,
+     "s": [
+      [
+       28.03,
+       2.89
+      ],
+      [
+       31.47,
+       1.59
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You also want the number of guests.",
+     "Eight helpers count at the doors, and all of them ask Helen."
+    ],
+    [
+     "Most of them hear no, again and again.",
+     "That count took more than three hundred milliseconds."
+    ],
+    [
+     "So each helper gets a paper tally, and nobody asks Helen.",
+     "Later, she adds the papers: forty milliseconds at most."
+    ],
+    [
+     "That is a long adder.",
+     "But a guest who comes during the sum can be missing from it."
+    ],
+    [
+     "That is correct for a count, and wrong for a purse.",
+     "One more thing can fool Helen."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 33.8,
+   "sha": "4480421441",
+   "take": "1424684:1797383216",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.76,
+     "s": [
+      [
+       0.5,
+       4.74
+      ],
+      [
+       5.99,
+       1.27
+      ]
+     ]
+    },
+    {
+     "t": 8.01,
+     "d": 3.41,
+     "s": [
+      [
+       8.01,
+       3.41
+      ]
+     ]
+    },
+    {
+     "t": 12.17,
+     "d": 7.02,
+     "s": [
+      [
+       12.17,
+       3.41
+      ],
+      [
+       16.13,
+       3.06
+      ]
+     ]
+    },
+    {
+     "t": 19.94,
+     "d": 6.63,
+     "s": [
+      [
+       19.94,
+       3.38
+      ],
+      [
+       23.88,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 27.32,
+     "d": 5.18,
+     "s": [
+      [
+       27.32,
+       2.79
+      ],
+      [
+       30.66,
+       1.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Oscar looks at the last paintings: A is on the top, and B is under it.",
+     "Then he goes out."
+    ],
+    [
+     "Julia buys A and B, and then she brings A back."
+    ],
+    [
+     "Oscar says: the top is A, so make it B.",
+     "Helen sees A and says yes, but B is sold."
+    ],
+    [
+     "So Helen puts a number on the pile, and each change adds to it.",
+     "Oscar says zero, and she sees three."
+    ],
+    [
+     "The highest bid wins, and the school gets its roof.",
+     "Where does your code look, and write later?"
+    ]
+   ]
+  }
+ ]
+}

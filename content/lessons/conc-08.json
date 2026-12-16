@@ -551,5 +551,1230 @@
    "title": "Kotlin standard library: kotlin.concurrent.atomics",
    "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.concurrent.atomics/"
   }
- ]
+ ],
+ "stage": {
+  "labels": [
+   "Which code?",
+   "What occurs?",
+   "What can go wrong?"
+  ],
+  "alt": "An isometric auction. A blackboard with a number stands in the middle, with a clerk behind it. Two guests with paddles stand in front of it, one at the left and one at the right.",
+  "legend": [
+   [
+    "a look at the board",
+    "ping"
+   ],
+   [
+    "a bid",
+    "req"
+   ],
+   [
+    "yes",
+    "back"
+   ],
+   [
+    "no",
+    "kill"
+   ]
+  ],
+  "view": {
+   "wide": [
+    -350,
+    -184,
+    700,
+    372
+   ],
+   "phone": [
+    -170,
+    -204,
+    340,
+    410
+   ]
+  },
+  "slots": {
+   "left": {
+    "wide": [
+     -196,
+     -162
+    ],
+    "phone": [
+     0,
+     -186
+    ]
+   },
+   "right": {
+    "wide": [
+     196,
+     -162
+    ],
+    "phone": [
+     0,
+     -155
+    ]
+   },
+   "low": {
+    "wide": [
+     0,
+     160
+    ],
+    "phone": [
+     0,
+     184
+    ]
+   }
+  },
+  "things": {
+   "board": {
+    "kind": "BidBoard",
+    "at": [
+     0,
+     0
+    ],
+    "phone": [
+     0,
+     0
+    ],
+    "name": "Board",
+    "opts": {
+     "value": "0"
+    }
+   },
+   "helen": {
+    "kind": "Bidder",
+    "at": [
+     -5,
+     5
+    ],
+    "phone": [
+     -5,
+     5
+    ],
+    "name": "Helen",
+    "tag": "over",
+    "opts": {
+     "face": "right",
+     "shirt": "green",
+     "skin": "light",
+     "hair": "#5a3a24",
+     "bun": true
+    }
+   },
+   "oscar": {
+    "kind": "Bidder",
+    "at": [
+     0,
+     -13
+    ],
+    "phone": [
+     0,
+     -8
+    ],
+    "name": "Oscar",
+    "opts": {
+     "face": "right",
+     "shirt": "blue",
+     "skin": "deep",
+     "hair": "#1f1a17"
+    }
+   },
+   "julia": {
+    "kind": "Bidder",
+    "at": [
+     13,
+     0
+    ],
+    "phone": [
+     8,
+     0
+    ],
+    "name": "Julia",
+    "opts": {
+     "face": "left",
+     "shirt": "orange",
+     "skin": "light",
+     "hair": "#a5632f",
+     "bun": true
+    }
+   },
+   "ta": {
+    "kind": "Tally",
+    "at": [
+     0,
+     -13
+    ],
+    "phone": [
+     0,
+     -8
+    ],
+    "name": "Tally 1",
+    "opts": {
+     "marks": 8
+    }
+   },
+   "tb": {
+    "kind": "Tally",
+    "at": [
+     13,
+     0
+    ],
+    "phone": [
+     8,
+     0
+    ],
+    "name": "Tally 2",
+    "opts": {
+     "marks": 6
+    }
+   },
+   "pile": {
+    "kind": "PictureStack",
+    "at": [
+     0,
+     0
+    ],
+    "phone": [
+     0,
+     0
+    ],
+    "name": "Paintings"
+   }
+  },
+  "links": {
+   "lo": [
+    "oscar",
+    "board"
+   ],
+   "lj": [
+    "julia",
+    "board"
+   ],
+   "to": [
+    "ta",
+    "board",
+    {
+     "variant": "dashed"
+    }
+   ],
+   "tj": [
+    "tb",
+    "board",
+    {
+     "variant": "dashed"
+    }
+   ],
+   "po": [
+    "oscar",
+    "pile"
+   ],
+   "pj": [
+    "julia",
+    "pile"
+   ]
+  },
+  "steps": [
+   {
+    "part": 0,
+    "title": "Eight helpers add to one board, and no coin is lost",
+    "chips": [
+     "`balance.incrementAndGet()`",
+     "Read, add, write: one step",
+     "`volatile` is three steps"
+    ],
+    "show": [
+     "board",
+     "helen",
+     "oscar",
+     "julia"
+    ],
+    "beats": [
+     {
+      "say": "Your town has an auction, because the school needs a new roof. First, eight helpers collect coins.",
+      "mark": [
+       "board"
+      ],
+      "notes": [
+       [
+        "left",
+        "a helper is a thread",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "Each helper reads the board, adds a coin, and writes the new number. 8,000,000 coins come in.",
+      "voice": "Each helper reads the board, adds a coin, and writes the new number. Eight million coins come in.",
+      "mark": [
+       "oscar",
+       "julia"
+      ],
+      "move": [
+       [
+        "lo",
+        "ping",
+        0,
+        "back"
+       ],
+       [
+        "lj",
+        "ping",
+        500,
+        "back"
+       ],
+       [
+        "lo",
+        "req",
+        2200
+       ],
+       [
+        "lj",
+        "req",
+        2700
+       ]
+      ]
+     },
+     {
+      "say": "The board kept 1,060,855 of them. Two helpers read the same number, and one coin was gone.",
+      "voice": "The board kept about one million of them. Two helpers read the same number, and one coin was gone.",
+      "mark": [
+       "board"
+      ],
+      "notes": [
+       [
+        "low",
+        "volatile long: 1,060,855 of 8,000,000",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "With an `AtomicLong`, the three steps are one step. No coin is lost, and no helper waits for a lock.",
+      "voice": "With an atomic long, the three steps are one step. No coin is lost, and no helper waits for a lock.",
+      "mark": [
+       "board"
+      ],
+      "move": [
+       [
+        "lo",
+        "req",
+        600
+       ],
+       [
+        "lj",
+        "req",
+        1700
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "AtomicLong: 8,000,000 of 8,000,000",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Now the first painting comes, and the board shows the highest bid.",
+      "mark": [
+       "board"
+      ],
+      "set": {
+       "board": {
+        "value": "500"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "part": 1,
+    "title": "Julia bids 900, Oscar writes 700 over it, and Helen stops that",
+    "chips": [
+     "`max.compareAndSet(500, 700)`",
+     "It writes if 500 is still there",
+     "A write with no check"
+    ],
+    "show": [
+     "board",
+     "helen",
+     "oscar",
+     "julia"
+    ],
+    "set": {
+     "board": {
+      "value": "500"
+     }
+    },
+    "beats": [
+     {
+      "say": "Julia wants to write 900, and Oscar wants to write 700. Both look at the board, and both see 500.",
+      "voice": "Julia wants to write nine hundred, and Oscar wants to write seven hundred. Both look at the board, and both see five hundred.",
+      "mark": [
+       "oscar",
+       "julia"
+      ],
+      "set": {
+       "oscar": {
+        "bid": "700"
+       },
+       "julia": {
+        "bid": "900"
+       }
+      },
+      "move": [
+       [
+        "lj",
+        "ping",
+        2400,
+        "back"
+       ],
+       [
+        "lo",
+        "ping",
+        2900,
+        "back"
+       ]
+      ]
+     },
+     {
+      "say": "Julia writes 900, and then Oscar writes 700 over it. The school loses money, and nobody sees an error.",
+      "voice": "Julia writes nine hundred, and then Oscar writes seven hundred over it. The school loses money, and nobody sees an error.",
+      "mark": [
+       "board"
+      ],
+      "set": {
+       "board": {
+        "value": "700",
+        "bad": true
+       }
+      },
+      "move": [
+       [
+        "lj",
+        "req",
+        0
+       ],
+       [
+        "lo",
+        "req",
+        1800
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "the largest bid is lost",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So now only Helen writes, and you must say the number that you saw. Julia says: it shows 500, make it 900.",
+      "voice": "So now only Helen writes, and you must say the number that you saw. Julia says: it shows five hundred, make it nine hundred.",
+      "mark": [
+       "helen"
+      ],
+      "set": {
+       "board": {
+        "value": "900",
+        "bad": false
+       }
+      },
+      "move": [
+       [
+        "lj",
+        "req",
+        2200
+       ],
+       [
+        "lj",
+        "back",
+        4000,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "compareAndSet(500, 900): true",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Oscar also says 500, and Helen says no, because the board shows 900. That is compare-and-set.",
+      "voice": "Oscar also says five hundred, and Helen says no, because the board shows nine hundred. That is compare and set.",
+      "mark": [
+       "oscar"
+      ],
+      "move": [
+       [
+        "lo",
+        "req",
+        0
+       ],
+       [
+        "lo",
+        "kill",
+        1900,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "compareAndSet(500, 700): false",
+        "danger"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 2,
+    "title": "A no costs one more look, and nobody stands in a line",
+    "chips": [
+     "The loop around the CAS",
+     "The loser reads and tries again",
+     "Many threads, many failures"
+    ],
+    "show": [
+     "board",
+     "helen",
+     "oscar",
+     "julia"
+    ],
+    "set": {
+     "board": {
+      "value": "900"
+     }
+    },
+    "beats": [
+     {
+      "say": "Oscar does not stand in a line. He looks again, decides again, and asks again.",
+      "mark": [
+       "oscar"
+      ],
+      "move": [
+       [
+        "lo",
+        "ping",
+        600,
+        "back"
+       ],
+       [
+        "lo",
+        "req",
+        2600
+       ],
+       [
+        "lo",
+        "back",
+        3800,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "read, decide, compare-and-set",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "Helen says no only when a second guest was faster. So at each no, one guest got a yes.",
+      "mark": [
+       "helen"
+      ],
+      "move": [
+       [
+        "lj",
+        "req",
+        0
+       ],
+       [
+        "lj",
+        "back",
+        1200,
+        "back"
+       ],
+       [
+        "lo",
+        "kill",
+        1900,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "right",
+        "lock-free: one always gets its turn",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "With one guest, the count of the failures is 0. With eight guests, it was 17,266,932.",
+      "voice": "With one guest, Helen never says no. With eight guests, she said it about seventeen million times.",
+      "mark": [
+       "oscar",
+       "julia"
+      ],
+      "move": [
+       [
+        "lo",
+        "req",
+        1000
+       ],
+       [
+        "lj",
+        "req",
+        1200
+       ],
+       [
+        "lo",
+        "kill",
+        2300,
+        "back"
+       ],
+       [
+        "lj",
+        "back",
+        2500,
+        "back"
+       ],
+       [
+        "lo",
+        "req",
+        3600
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "8 threads: 17,266,932 failed tries",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "The result was correct, but most of the work was for nothing. A lock can be faster then.",
+      "mark": [
+       "board"
+      ]
+     },
+     {
+      "say": "Oscar does not like to ask again and again. So he sends his assistant, with a note.",
+      "mark": [
+       "oscar"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 3,
+    "title": "The assistant of Oscar follows the full note again after each no",
+    "chips": [
+     "`updateAndGet(old -> ...)`",
+     "The library repeats the function",
+     "A message in the function"
+    ],
+    "show": [
+     "board",
+     "helen",
+     "oscar",
+     "julia"
+    ],
+    "set": {
+     "board": {
+      "value": "900"
+     },
+     "oscar": {
+      "name": "Assistant",
+      "glasses": true
+     }
+    },
+    "beats": [
+     {
+      "say": "The note says: read the board, add to it, and ask Helen. In the code, that is `updateAndGet`.",
+      "voice": "The note says: read the board, add to it, and ask Helen. In the code, that is update and get.",
+      "mark": [
+       "oscar"
+      ],
+      "move": [
+       [
+        "lo",
+        "ping",
+        1500,
+        "back"
+       ],
+       [
+        "lo",
+        "req",
+        3400
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "the note is your function",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "Oscar also wrote: send a message to my wife. And Helen says no two times.",
+      "mark": [
+       "helen"
+      ],
+      "move": [
+       [
+        "lo",
+        "req",
+        1400
+       ],
+       [
+        "lo",
+        "kill",
+        2500,
+        "back"
+       ],
+       [
+        "lo",
+        "req",
+        3400
+       ],
+       [
+        "lo",
+        "kill",
+        4400,
+        "back"
+       ]
+      ]
+     },
+     {
+      "say": "The assistant follows the full note each time. So his wife gets three messages, for one bid.",
+      "mark": [
+       "oscar"
+      ],
+      "notes": [
+       [
+        "left",
+        "one update, three messages",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "In a test, 1,000,000 updates called the function 1,772,314 times.",
+      "voice": "In a test, one million updates called the function about one point eight million times.",
+      "mark": [
+       "board"
+      ],
+      "notes": [
+       [
+        "low",
+        "772,314 calls too many",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So the note gets only the calculation, and the message goes out after the yes. But can Oscar pay?",
+      "mark": [
+       "oscar"
+      ],
+      "notes": [
+       [
+        "left",
+        "send it after the call returns",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 4,
+    "title": "The purse has 100, two people each take 80, and it shows -60",
+    "chips": [
+     "`get()`, then `addAndGet(-80)`",
+     "A look, and then a write",
+     "Each call is safe, not the pair"
+    ],
+    "callout": [
+     "next",
+     "Rule",
+     "Put the check and the write in one compare-and-set."
+    ],
+    "show": [
+     "board",
+     "helen",
+     "oscar",
+     "julia"
+    ],
+    "set": {
+     "board": {
+      "value": "100",
+      "name": "Purse"
+     }
+    },
+    "beats": [
+     {
+      "say": "Oscar and Julia pay from one purse. The board shows that it has 100 in it.",
+      "voice": "Oscar and Julia pay from one purse. The board shows that it has one hundred in it.",
+      "mark": [
+       "board"
+      ]
+     },
+     {
+      "say": "Each of them needs 80. Both look, and both see 100: that is sufficient.",
+      "voice": "Each of them needs eighty. Both look, and both see one hundred: that is sufficient.",
+      "mark": [
+       "oscar",
+       "julia"
+      ],
+      "set": {
+       "oscar": {
+        "bid": "80"
+       },
+       "julia": {
+        "bid": "80"
+       }
+      },
+      "move": [
+       [
+        "lo",
+        "ping",
+        1600,
+        "back"
+       ],
+       [
+        "lj",
+        "ping",
+        2000,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "get() returned 100",
+        "plain"
+       ],
+       [
+        "right",
+        "get() returned 100",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "Then each one takes 80, in a second step. Now the purse shows 60 less than nothing.",
+      "voice": "Then each one takes eighty, in a second step. Now the purse shows sixty less than nothing.",
+      "mark": [
+       "board"
+      ],
+      "set": {
+       "board": {
+        "value": "-60",
+        "bad": true
+       }
+      },
+      "move": [
+       [
+        "lo",
+        "req",
+        400
+       ],
+       [
+        "lj",
+        "req",
+        1500
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "96,071 of 200,000 rounds end at -60",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "Each call was one step, but the pair was not. So look and ask in one question to Helen.",
+      "mark": [
+       "helen"
+      ]
+     },
+     {
+      "say": "Oscar says 100, and gets his 80. Julia says 100, hears no, and then she sees 20 on the board.",
+      "voice": "Oscar says one hundred, and gets his eighty. Julia says one hundred, hears no, and then she sees twenty on the board.",
+      "mark": [
+       "julia"
+      ],
+      "set": {
+       "board": {
+        "value": "20",
+        "bad": false
+       }
+      },
+      "move": [
+       [
+        "lo",
+        "req",
+        0
+       ],
+       [
+        "lo",
+        "back",
+        1200,
+        "back"
+       ],
+       [
+        "lj",
+        "req",
+        2500
+       ],
+       [
+        "lj",
+        "kill",
+        3800,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "the check in the CAS loop: 0 rounds",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 5,
+    "title": "Each helper counts on paper, and Helen adds the papers later",
+    "chips": [
+     "`LongAdder`, `sum()`",
+     "Threads write to different cells",
+     "`sum()` is not a snapshot"
+    ],
+    "show": [
+     "board",
+     "helen",
+     "oscar",
+     "julia"
+    ],
+    "set": {
+     "board": {
+      "value": "?",
+      "name": "Guests"
+     }
+    },
+    "beats": [
+     {
+      "say": "You also want the number of guests. Eight helpers count at the doors, and all of them ask Helen.",
+      "mark": [
+       "helen"
+      ],
+      "move": [
+       [
+        "lo",
+        "req",
+        1800
+       ],
+       [
+        "lj",
+        "req",
+        2000
+       ],
+       [
+        "lo",
+        "kill",
+        3100,
+        "back"
+       ],
+       [
+        "lj",
+        "back",
+        3300,
+        "back"
+       ]
+      ]
+     },
+     {
+      "say": "Most of them hear no, again and again. One count took 344 to 511 ms.",
+      "voice": "Most of them hear no, again and again. That count took more than three hundred milliseconds.",
+      "mark": [
+       "board"
+      ],
+      "move": [
+       [
+        "lo",
+        "req",
+        0
+       ],
+       [
+        "lo",
+        "kill",
+        1100,
+        "back"
+       ],
+       [
+        "lj",
+        "req",
+        800
+       ],
+       [
+        "lj",
+        "kill",
+        1900,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "AtomicLong: 344 to 511 ms",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So each helper gets a paper tally, and nobody asks Helen. Later, she adds the papers: 11 to 39 ms.",
+      "voice": "So each helper gets a paper tally, and nobody asks Helen. Later, she adds the papers: forty milliseconds at most.",
+      "mark": [
+       "ta",
+       "tb"
+      ],
+      "add": [
+       "ta",
+       "tb"
+      ],
+      "remove": [
+       "oscar",
+       "julia"
+      ],
+      "set": {
+       "board": {
+        "value": "sum()"
+       }
+      },
+      "move": [
+       [
+        "to",
+        "write",
+        3300
+       ],
+       [
+        "tj",
+        "write",
+        3500
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "LongAdder: 11 to 39 ms",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "That is a `LongAdder`. But a guest who comes during the sum can be missing from it.",
+      "voice": "That is a long adder. But a guest who comes during the sum can be missing from it.",
+      "mark": [
+       "board"
+      ]
+     },
+     {
+      "say": "That is correct for a count, and wrong for a purse. One more thing can fool Helen.",
+      "mark": [
+       "helen"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 6,
+    "title": "The top painting is A again, and the pile is not the same",
+    "chips": [
+     "`AtomicStampedReference`",
+     "A stamp counts each change",
+     "A value that comes back: ABA"
+    ],
+    "callout": [
+     "warn",
+     "Rule",
+     "A compare-and-set checks the value, and not its history."
+    ],
+    "show": [
+     "pile",
+     "helen",
+     "oscar",
+     "julia"
+    ],
+    "beats": [
+     {
+      "say": "Oscar looks at the last paintings: A is on the top, and B is under it. Then he goes out.",
+      "voice": "Oscar looks at the last paintings: A is on the top, and B is under it. Then he goes out.",
+      "mark": [
+       "pile"
+      ],
+      "move": [
+       [
+        "po",
+        "ping",
+        1600,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "Oscar saw A, and then B",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "Julia buys A and B, and then she brings A back.",
+      "voice": "Julia buys A and B, and then she brings A back.",
+      "mark": [
+       "julia"
+      ],
+      "set": {
+       "pile": {
+        "list": [
+         "A",
+         "C"
+        ]
+       }
+      },
+      "move": [
+       [
+        "pj",
+        "req",
+        0,
+        "back"
+       ],
+       [
+        "pj",
+        "req",
+        700,
+        "back"
+       ],
+       [
+        "pj",
+        "req",
+        2000
+       ]
+      ]
+     },
+     {
+      "say": "Oscar says: the top is A, so make it B. Helen sees A and says yes, but B is sold.",
+      "mark": [
+       "helen"
+      ],
+      "set": {
+       "pile": {
+        "list": [
+         "B",
+         "C"
+        ]
+       }
+      },
+      "move": [
+       [
+        "po",
+        "req",
+        0
+       ],
+       [
+        "po",
+        "back",
+        2600,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "compareAndSet(A, B): true, and wrong",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So Helen puts a number on the pile, and each change adds to it. Oscar says 0, and she sees 3.",
+      "voice": "So Helen puts a number on the pile, and each change adds to it. Oscar says zero, and she sees three.",
+      "mark": [
+       "pile"
+      ],
+      "set": {
+       "pile": {
+        "list": [
+         "A",
+         "C"
+        ],
+        "name": "Paintings: stamp 3"
+       }
+      },
+      "move": [
+       [
+        "po",
+        "req",
+        2800
+       ],
+       [
+        "po",
+        "kill",
+        4300,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "the stamp is 3, not 0: false",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "The highest bid wins, and the school gets its roof. Where does your code look, and write later?",
+      "mark": [
+       "board"
+      ],
+      "remove": [
+       "pile"
+      ],
+      "add": [
+       "board"
+      ],
+      "set": {
+       "board": {
+        "value": "900"
+       },
+       "julia": {
+        "bid": "900"
+       },
+       "oscar": {
+        "bid": "700"
+       }
+      },
+      "notes": [
+       [
+        "low",
+        "the largest bid stays: 900",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
 }

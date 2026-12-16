@@ -1,0 +1,689 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 29.55,
+   "sha": "e222193833",
+   "take": "1152044:1797381179",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.86,
+     "s": [
+      [
+       0.5,
+       3.39
+      ],
+      [
+       4.44,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 8.11,
+     "d": 5.01,
+     "s": [
+      [
+       8.11,
+       2.27
+      ],
+      [
+       10.92,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 13.86,
+     "d": 5.62,
+     "s": [
+      [
+       13.86,
+       2.96
+      ],
+      [
+       17.37,
+       2.11
+      ]
+     ]
+    },
+    {
+     "t": 20.23,
+     "d": 5.38,
+     "s": [
+      [
+       20.23,
+       3.48
+      ],
+      [
+       24.26,
+       1.35
+      ]
+     ]
+    },
+    {
+     "t": 26.36,
+     "d": 1.89,
+     "s": [
+      [
+       26.36,
+       1.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The match is off this evening, and a crowd wants its money back.",
+     "Alex works at the refund desk, and his total is wrong."
+    ],
+    [
+     "But Rachel tested that desk with two people.",
+     "The first one was done before the second one came."
+    ],
+    [
+     "So now she uses eight people, and a gate holds them.",
+     "It opens for all of them at the same moment."
+    ],
+    [
+     "She repeats that twenty times, and the error comes each time.",
+     "That is a stress test."
+    ],
+    [
+     "But how does she see that a refund was wrong?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 34.74,
+   "sha": "60247d1922",
+   "take": "1355564:1797381245",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.46,
+     "s": [
+      [
+       0.5,
+       5.42
+      ],
+      [
+       6.47,
+       1.5
+      ]
+     ]
+    },
+    {
+     "t": 8.71,
+     "d": 5.73,
+     "s": [
+      [
+       8.71,
+       2.43
+      ],
+      [
+       11.69,
+       2.76
+      ]
+     ]
+    },
+    {
+     "t": 15.2,
+     "d": 5.59,
+     "s": [
+      [
+       15.2,
+       2.01
+      ],
+      [
+       17.76,
+       3.03
+      ]
+     ]
+    },
+    {
+     "t": 21.54,
+     "d": 5.21,
+     "s": [
+      [
+       21.54,
+       2.19
+      ],
+      [
+       24.28,
+       2.48
+      ]
+     ]
+    },
+    {
+     "t": 27.5,
+     "d": 5.94,
+     "s": [
+      [
+       27.5,
+       3.75
+      ],
+      [
+       32.01,
+       1.43
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Rachel checks one fact that is always true: the desk pays the price of the ticket at most.",
+     "That is an invariant."
+    ],
+    [
+     "Alex looks at the sum, and then he pays.",
+     "Between the two steps, a second customer comes."
+    ],
+    [
+     "When all are gone, Rachel looks.",
+     "The desk paid one hundred sixty for a ticket of one hundred."
+    ],
+    [
+     "Her test also has a time limit.",
+     "If the desk hangs, the test fails."
+    ],
+    [
+     "Now Alex looks and pays in one step, and the test is green.",
+     "But he writes his book later."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.71,
+   "sha": "36c9664e7d",
+   "take": "1175084:1797381301",
+   "match": 0.972,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.99,
+     "s": [
+      [
+       0.5,
+       2.64
+      ],
+      [
+       3.69,
+       1.8
+      ]
+     ]
+    },
+    {
+     "t": 6.24,
+     "d": 6.63,
+     "s": [
+      [
+       6.24,
+       3.27
+      ],
+      [
+       10.25,
+       2.61
+      ]
+     ]
+    },
+    {
+     "t": 13.62,
+     "d": 5.93,
+     "s": [
+      [
+       13.62,
+       2.32
+      ],
+      [
+       16.49,
+       3.06
+      ]
+     ]
+    },
+    {
+     "t": 20.3,
+     "d": 5.24,
+     "s": [
+      [
+       20.3,
+       2.52
+      ],
+      [
+       23.36,
+       2.18
+      ]
+     ]
+    },
+    {
+     "t": 26.29,
+     "d": 3.12,
+     "s": [
+      [
+       26.29,
+       3.12
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "After each refund, Alex writes a line in a book.",
+     "Rachel wants to check that line."
+    ],
+    [
+     "She sets a clock to three milliseconds, and then she looks.",
+     "But on a busy evening, the line is not there."
+    ],
+    [
+     "The test is red, and the code is correct.",
+     "A longer sleep makes the tests six times slower."
+    ],
+    [
+     "So Alex rings a bell when the line is in the book.",
+     "Rachel waits for the bell, and then she looks."
+    ],
+    [
+     "A bell can do more: it can hold a person at the correct place."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.0,
+   "sha": "5ba14254dc",
+   "take": "1255724:1797381362",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.15,
+     "s": [
+      [
+       0.5,
+       2.8
+      ],
+      [
+       3.85,
+       3.8
+      ]
+     ]
+    },
+    {
+     "t": 8.4,
+     "d": 6.77,
+     "s": [
+      [
+       8.4,
+       3.59
+      ],
+      [
+       12.74,
+       2.43
+      ]
+     ]
+    },
+    {
+     "t": 15.91,
+     "d": 6.66,
+     "s": [
+      [
+       15.91,
+       2.14
+      ],
+      [
+       18.61,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 23.33,
+     "d": 4.79,
+     "s": [
+      [
+       23.33,
+       2.78
+      ],
+      [
+       26.66,
+       1.46
+      ]
+     ]
+    },
+    {
+     "t": 28.87,
+     "d": 2.83,
+     "s": [
+      [
+       28.87,
+       2.83
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Eight people ask for the price of one ticket.",
+     "Alex must call the main office one time, and not eight times."
+    ],
+    [
+     "Most of the time, the first call is done before the second person asks.",
+     "So a usual test sees no error."
+    ],
+    [
+     "So Rachel plays the main office.",
+     "She takes the first call, and she gives no answer until all eight people wait."
+    ],
+    [
+     "Now the old desk makes eight calls, in each test.",
+     "The test needs no luck."
+    ],
+    [
+     "But some errors are so small that no person can hold them."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 34.04,
+   "sha": "7de52315cc",
+   "take": "1267244:1797381482",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.5,
+     "s": [
+      [
+       0.5,
+       2.04
+      ],
+      [
+       3.09,
+       2.91
+      ]
+     ]
+    },
+    {
+     "t": 6.75,
+     "d": 5.86,
+     "s": [
+      [
+       6.75,
+       4.16
+      ],
+      [
+       11.46,
+       1.15
+      ]
+     ]
+    },
+    {
+     "t": 13.36,
+     "d": 7.49,
+     "s": [
+      [
+       13.36,
+       4.27
+      ],
+      [
+       18.18,
+       2.67
+      ]
+     ]
+    },
+    {
+     "t": 21.6,
+     "d": 5.04,
+     "s": [
+      [
+       21.6,
+       1.95
+      ],
+      [
+       24.3,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 27.39,
+     "d": 5.34,
+     "s": [
+      [
+       27.39,
+       2.06
+      ],
+      [
+       30.2,
+       2.54
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So Rachel gives the work to a machine.",
+     "It plays two customers at one desk, again and again."
+    ],
+    [
+     "The machine is J C stress, a tool of the OpenJDK project.",
+     "It counts each result."
+    ],
+    [
+     "In thirty-seven seconds, it plays the scene more than three billion times.",
+     "One of the two refunds is lost in almost half of them."
+    ],
+    [
+     "Rachel marks that result as forbidden.",
+     "Now one such result makes the test red."
+    ],
+    [
+     "So she finds errors before the evening.",
+     "But what if the desks stop while the crowd is there?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 34.59,
+   "sha": "7a08506edf",
+   "take": "1367084:1797381576",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.02,
+     "s": [
+      [
+       0.5,
+       4.27
+      ],
+      [
+       5.32,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 8.27,
+     "d": 5.18,
+     "s": [
+      [
+       8.27,
+       1.45
+      ],
+      [
+       10.27,
+       3.18
+      ]
+     ]
+    },
+    {
+     "t": 14.2,
+     "d": 5.89,
+     "s": [
+      [
+       14.2,
+       1.96
+      ],
+      [
+       16.71,
+       3.38
+      ]
+     ]
+    },
+    {
+     "t": 20.84,
+     "d": 5.87,
+     "s": [
+      [
+       20.84,
+       2.09
+      ],
+      [
+       23.48,
+       3.24
+      ]
+     ]
+    },
+    {
+     "t": 27.46,
+     "d": 5.82,
+     "s": [
+      [
+       27.46,
+       2.24
+      ],
+      [
+       30.25,
+       3.04
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The stadium has four refund desks, and one key for the money box.",
+     "In the middle of the evening, nothing moves."
+    ],
+    [
+     "Do not send them home.",
+     "That is a restart, and it deletes the evidence."
+    ],
+    [
+     "Take a photo: a thread dump.",
+     "Desks one, two and three all wait for the same key."
+    ],
+    [
+     "And desk zero has the key.",
+     "Alex waits there for a slow call, with the key in his hand."
+    ],
+    [
+     "Take three photos, some seconds apart.",
+     "Who stands still in all three is stuck, and not only slow."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 34.35,
+   "sha": "e3cacf05a1",
+   "take": "1390124:1797381726",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.77,
+     "s": [
+      [
+       0.5,
+       4.1
+      ],
+      [
+       5.15,
+       3.12
+      ]
+     ]
+    },
+    {
+     "t": 9.02,
+     "d": 7.5,
+     "s": [
+      [
+       9.02,
+       3.63
+      ],
+      [
+       13.2,
+       3.32
+      ]
+     ]
+    },
+    {
+     "t": 17.27,
+     "d": 5.22,
+     "s": [
+      [
+       17.27,
+       5.22
+      ]
+     ]
+    },
+    {
+     "t": 23.24,
+     "d": 6.2,
+     "s": [
+      [
+       23.24,
+       3.03
+      ],
+      [
+       26.82,
+       2.63
+      ]
+     ]
+    },
+    {
+     "t": 30.2,
+     "d": 2.85,
+     "s": [
+      [
+       30.2,
+       2.85
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "For a slow evening, one photo is not sufficient, so you make a film.",
+     "In the JDK, that is the flight recorder."
+    ],
+    [
+     "The film shows who waited for the key, and for how long.",
+     "Desk one waited almost one full second."
+    ],
+    [
+     "It also shows the reason: desk zero put the key down and took it again at once, each time."
+    ],
+    [
+     "The next match is off, and the crowd runs to the desk.",
+     "Alex pays, and the total is correct."
+    ],
+    [
+     "In your tests, where does a sleep stand before a check?"
+    ]
+   ]
+  }
+ ]
+}

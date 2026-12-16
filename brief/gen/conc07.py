@@ -800,6 +800,9 @@ L = {
   {"title": "Kotlin standard library: ReentrantReadWriteLock.write", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.concurrent/write.html"}
  ]
 }
+# the stage: the lesson in six steps, at the top of the page (brief/gen/conc07_stage.py)
+from conc07_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/conc-07.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

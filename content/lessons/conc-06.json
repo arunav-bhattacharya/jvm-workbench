@@ -615,5 +615,1086 @@
    "title": "System Deadlocks (Coffman, Elphick, Shoshani, ACM Computing Surveys, 1971)",
    "url": "https://doi.org/10.1145/356586.356588"
   }
- ]
+ ],
+ "stage": {
+  "labels": [
+   "Which code?",
+   "What occurs?",
+   "What can go wrong?"
+  ],
+  "alt": "An isometric bridge with one lane over a river. A blue car with bread comes from the north, and an orange car with fish comes from the south. You stand at the river, and a board with two keys stands behind the bridge.",
+  "legend": [
+   [
+    "a driver asks for a half",
+    "req"
+   ],
+   [
+    "a key",
+    "mine"
+   ],
+   [
+    "the answer no",
+    "kill"
+   ]
+  ],
+  "view": {
+   "wide": [
+    -350,
+    -180,
+    700,
+    346
+   ],
+   "phone": [
+    -170,
+    -172,
+    340,
+    388
+   ]
+  },
+  "slots": {
+   "left": {
+    "wide": [
+     -186,
+     -158
+    ],
+    "phone": [
+     0,
+     -154
+    ]
+   },
+   "right": {
+    "wide": [
+     -186,
+     -127
+    ],
+    "phone": [
+     0,
+     -123
+    ]
+   },
+   "bl": {
+    "wide": [
+     186,
+     -158
+    ],
+    "phone": [
+     0,
+     166
+    ]
+   }
+  },
+  "things": {
+   "bridge": {
+    "kind": "Bridge",
+    "at": [
+     0,
+     0
+    ],
+    "phone": [
+     0,
+     0
+    ],
+    "name": "Bridge"
+   },
+   "adam": {
+    "kind": "Car",
+    "at": [
+     -12,
+     0
+    ],
+    "phone": [
+     -9,
+     0
+    ],
+    "name": "Adam",
+    "opts": {
+     "mat": "blue",
+     "load": "bread",
+     "dir": 1
+    }
+   },
+   "sara": {
+    "kind": "Car",
+    "at": [
+     12,
+     0
+    ],
+    "phone": [
+     9,
+     0
+    ],
+    "name": "Sara",
+    "opts": {
+     "mat": "orange",
+     "load": "fish",
+     "dir": -1
+    }
+   },
+   "photo": {
+    "kind": "Photo",
+    "at": [
+     0,
+     11
+    ],
+    "phone": [
+     0,
+     9
+    ],
+    "name": "Photo"
+   },
+   "keys": {
+    "kind": "KeyRack",
+    "at": [
+     -1,
+     11
+    ],
+    "phone": [
+     -1,
+     9
+    ],
+    "name": "Keys"
+   },
+   "clock": {
+    "kind": "AlarmClock",
+    "at": [
+     0,
+     11
+    ],
+    "phone": [
+     0,
+     9
+    ],
+    "name": "Noon"
+   },
+   "you": {
+    "kind": "Person",
+    "at": [
+     0,
+     -11
+    ],
+    "phone": [
+     0,
+     -9
+    ],
+    "name": "You",
+    "opts": {
+     "face": "right",
+     "shirt": "green",
+     "skin": "light",
+     "hair": "#5a3a24"
+    }
+   }
+  },
+  "links": {
+   "la": [
+    "adam",
+    "bridge"
+   ],
+   "lb": [
+    "sara",
+    "bridge"
+   ]
+  },
+  "steps": [
+   {
+    "part": 0,
+    "title": "Two cars meet on the bridge, and each one waits for the other",
+    "chips": [
+     "Two `synchronized` blocks",
+     "Each thread waits for the other",
+     "No exception, and no end"
+    ],
+    "show": [
+     "bridge",
+     "adam",
+     "sara",
+     "you",
+     "clock"
+    ],
+    "beats": [
+     {
+      "say": "Your village has one old bridge, with room for one car. The market opens at noon.",
+      "mark": [
+       "bridge"
+      ]
+     },
+     {
+      "say": "Adam brings the bread from the north, and Sara brings the fish from the south. Each driver is a thread.",
+      "mark": [
+       "adam",
+       "sara"
+      ],
+      "notes": [
+       [
+        "left",
+        "a driver is a thread",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "Adam takes the first half of the bridge, and Sara takes the second half. Each half is a lock.",
+      "mark": [
+       "bridge"
+      ],
+      "move": [
+       [
+        "la",
+        "req",
+        0
+       ],
+       [
+        "lb",
+        "req",
+        900
+       ]
+      ],
+      "set": {
+       "bridge": {
+        "north": true,
+        "south": true
+       }
+      },
+      "remove": [
+       "adam",
+       "sara"
+      ],
+      "notes": [
+       [
+        "left",
+        "each half is a lock",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "Now Adam needs the half of Sara, and Sara needs the half of Adam. Nobody goes back.",
+      "mark": [
+       "bridge"
+      ],
+      "notes": [
+       [
+        "bl",
+        "T1 has a, and waits for b",
+        "plain"
+       ],
+       [
+        "bl",
+        "T2 has b, and waits for a",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "That is a deadlock, and no alarm rings. The market gets no bread and no fish.",
+      "mark": [
+       "you"
+      ],
+      "notes": [
+       [
+        "left",
+        "deadlock: no exception",
+        "danger"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 1,
+    "title": "A photo shows who has which half, and who wants which half",
+    "chips": [
+     "`jcmd <pid> Thread.print`",
+     "The dump names the circle",
+     "A restart deletes the record"
+    ],
+    "show": [
+     "bridge",
+     "you",
+     "clock"
+    ],
+    "set": {
+     "bridge": {
+      "north": true,
+      "south": true
+     }
+    },
+    "beats": [
+     {
+      "say": "You can pull the two cars off the bridge. That is a restart, and tomorrow they meet again.",
+      "mark": [
+       "you"
+      ],
+      "notes": [
+       [
+        "left",
+        "a restart: the bug stays",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So first, you take a photo. In the code, the photo is a thread dump, from the tool `jcmd`.",
+      "voice": "So first, you take a photo. In the code, the photo is a thread dump, from the tool J command.",
+      "add": [
+       "photo"
+      ],
+      "remove": [
+       "clock"
+      ],
+      "mark": [
+       "photo"
+      ],
+      "notes": [
+       [
+        "left",
+        "the photo is a thread dump",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "The photo shows the half that each driver has, and the half that each driver wants.",
+      "mark": [
+       "bridge"
+      ],
+      "notes": [
+       [
+        "bl",
+        "- locked: the half that it has",
+        "plain"
+       ],
+       [
+        "bl",
+        "- waiting to lock: the half it wants",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "It also gives the place. The two threads stopped at `DeadlockDemo.java:42`.",
+      "voice": "It also gives the place. The two threads stopped at line forty-two of the demo.",
+      "mark": [
+       "photo"
+      ],
+      "notes": [
+       [
+        "left",
+        "DeadlockDemo.java:42",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "The photo names the circle, but it does not open the circle. So what can you change?",
+      "mark": [
+       "photo"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 2,
+    "title": "The photo has four facts, and a deadlock needs all of them",
+    "chips": [
+     "Each place with two locks",
+     "Remove one condition of four",
+     "All four are true together"
+    ],
+    "show": [
+     "bridge",
+     "you",
+     "photo"
+    ],
+    "set": {
+     "bridge": {
+      "north": true,
+      "south": true
+     }
+    },
+    "beats": [
+     {
+      "say": "You look at the photo again, and you find four facts. The first fact: one half has room for one car.",
+      "mark": [
+       "photo"
+      ],
+      "notes": [
+       [
+        "left",
+        "1. mutual exclusion",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "The second fact: each driver keeps one half, and waits for the other half.",
+      "mark": [
+       "bridge"
+      ],
+      "notes": [
+       [
+        "right",
+        "2. hold and wait",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "The third fact: nobody can take a half from a driver. And the fourth fact is the circle: Adam waits for Sara, and Sara waits for Adam.",
+      "mark": [
+       "bridge"
+      ],
+      "notes": [
+       [
+        "bl",
+        "3. no preemption",
+        "plain"
+       ],
+       [
+        "bl",
+        "4. circular wait",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "A deadlock needs all four facts. Remove one, and it cannot form.",
+      "mark": [
+       "photo"
+      ]
+     },
+     {
+      "say": "The circle costs the least to remove. You need one rule, and two keys.",
+      "mark": [
+       "you"
+      ],
+      "notes": [
+       [
+        "bl",
+        "3. no preemption",
+        "plain"
+       ],
+       [
+        "bl",
+        "4. circular wait: remove it",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 3,
+    "title": "Everybody takes key one first, so nobody waits on the bridge",
+    "chips": [
+     "One helper with the order",
+     "The lower account id is first",
+     "A caller with its own order"
+    ],
+    "callout": [
+     "next",
+     "Rule",
+     "Give each lock a key that does not change, and always take the lower one first."
+    ],
+    "show": [
+     "bridge",
+     "adam",
+     "sara",
+     "you",
+     "keys"
+    ],
+    "set": {
+     "bridge": {
+      "numbers": true
+     }
+    },
+    "beats": [
+     {
+      "say": "You give each half a number, and you hang two keys at the road.",
+      "mark": [
+       "keys"
+      ]
+     },
+     {
+      "say": "The rule is the same for north and south. Take key 1 first, then key 2, and then drive.",
+      "voice": "The rule is the same for north and south. Take key one first, then key two, and then drive.",
+      "mark": [
+       "bridge"
+      ],
+      "notes": [
+       [
+        "left",
+        "first key 1, then key 2",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Adam takes key 1. Sara also wants key 1, so she waits on the road, with no key in her hand.",
+      "voice": "Adam takes key one. Sara also wants key one, so she waits on the road, with no key in her hand.",
+      "mark": [
+       "sara"
+      ],
+      "set": {
+       "keys": {
+        "keys": [
+         "",
+         "2"
+        ]
+       }
+      },
+      "move": [
+       [
+        "la",
+        "req",
+        0
+       ],
+       [
+        "lb",
+        "req",
+        1900
+       ],
+       [
+        "lb",
+        "kill",
+        3000,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "bl",
+        "Sara waits, and holds nothing",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "Adam crosses, and then Sara crosses. In the code, that is one lock order, by the account number.",
+      "mark": [
+       "bridge"
+      ],
+      "remove": [
+       "adam"
+      ],
+      "set": {
+       "keys": {
+        "keys": [
+         "",
+         ""
+        ]
+       },
+       "bridge": {
+        "north": true
+       }
+      },
+      "notes": [
+       [
+        "bl",
+        "200,000 transfers: 10 to 12 ms",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "But a driver must know both keys before the start, and Sara does not always know.",
+      "add": [
+       "adam"
+      ],
+      "set": {
+       "bridge": {
+        "north": false
+       },
+       "keys": {
+        "keys": [
+         "1",
+         "2"
+        ]
+       }
+      },
+      "mark": [
+       "sara"
+      ]
+     }
+    ]
+   },
+   {
+    "part": 4,
+    "title": "Sara gives key two back, and Adam can cross",
+    "chips": [
+     "`second.tryLock()`",
+     "It returns `false`, with no wait",
+     "The first lock is not released"
+    ],
+    "show": [
+     "bridge",
+     "adam",
+     "sara",
+     "you",
+     "keys"
+    ],
+    "set": {
+     "bridge": {
+      "numbers": true
+     }
+    },
+    "beats": [
+     {
+      "say": "Sara takes key 2, to bring fish to a boat. Then the boat sends her to the market.",
+      "voice": "Sara takes key two, to bring fish to a boat. Then the boat sends her to the market.",
+      "mark": [
+       "sara"
+      ],
+      "set": {
+       "keys": {
+        "keys": [
+         "1",
+         ""
+        ]
+       }
+      },
+      "move": [
+       [
+        "lb",
+        "req",
+        0
+       ]
+      ],
+      "notes": [
+       [
+        "bl",
+        "Sara has key 2, and needs key 1",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "But Adam has key 1, and he waits for key 2. Without a new rule, they freeze again.",
+      "voice": "But Adam has key one, and he waits for key two. Without a new rule, they freeze again.",
+      "mark": [
+       "adam"
+      ],
+      "set": {
+       "keys": {
+        "keys": [
+         "",
+         ""
+        ]
+       }
+      },
+      "move": [
+       [
+        "la",
+        "req",
+        0
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "Adam has key 1, and needs key 2",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "The new rule: ask for the second key, and do not wait for it. In the code, that is `tryLock`.",
+      "voice": "The new rule: ask for the second key, and do not wait for it. In the code, that is try lock.",
+      "mark": [
+       "sara"
+      ],
+      "move": [
+       [
+        "lb",
+        "req",
+        600
+       ],
+       [
+        "lb",
+        "kill",
+        1900,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "bl",
+        "tryLock() returned false",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "Sara hears no. So she gives key 2 back, rests at the road, and tries again later.",
+      "voice": "Sara hears no. So she gives key two back, rests at the road, and tries again later.",
+      "mark": [
+       "keys"
+      ],
+      "set": {
+       "keys": {
+        "keys": [
+         "",
+         "2"
+        ]
+       }
+      },
+      "notes": [
+       [
+        "bl",
+        "finally: release the first lock",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Then both cross, in 41 to 58 ms. But what if both drivers are so polite?",
+      "voice": "Then both cross, in about fifty milliseconds. But what if both drivers are so polite?",
+      "mark": [
+       "bridge"
+      ],
+      "remove": [
+       "adam"
+      ],
+      "set": {
+       "bridge": {
+        "north": true
+       },
+       "keys": {
+        "keys": [
+         "",
+         ""
+        ]
+       }
+      },
+      "notes": [
+       [
+        "left",
+        "two transfers: 41 to 58 ms",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 5,
+    "title": "Both drivers go back and try again, and nobody crosses",
+    "chips": [
+     "A retry loop with no rest",
+     "The threads run in step",
+     "The dump shows no deadlock"
+    ],
+    "callout": [
+     "warn",
+     "Rule",
+     "Rest for a random time before each new attempt."
+    ],
+    "show": [
+     "bridge",
+     "adam",
+     "sara",
+     "you",
+     "keys"
+    ],
+    "set": {
+     "bridge": {
+      "numbers": true
+     }
+    },
+    "beats": [
+     {
+      "say": "Adam and Sara each take one key, and each hears no. Both go back, and try again at once.",
+      "mark": [
+       "adam",
+       "sara"
+      ],
+      "set": {
+       "keys": {
+        "keys": [
+         "",
+         ""
+        ]
+       }
+      },
+      "move": [
+       [
+        "la",
+        "req",
+        0
+       ],
+       [
+        "lb",
+        "req",
+        0
+       ],
+       [
+        "la",
+        "kill",
+        1300,
+        "back"
+       ],
+       [
+        "lb",
+        "kill",
+        1300,
+        "back"
+       ]
+      ]
+     },
+     {
+      "say": "They take a key, hear no, and go back, again and again. The cars move, and nobody crosses.",
+      "mark": [
+       "bridge"
+      ],
+      "move": [
+       [
+        "la",
+        "req",
+        0
+       ],
+       [
+        "lb",
+        "req",
+        0
+       ],
+       [
+        "la",
+        "kill",
+        1200,
+        "back"
+       ],
+       [
+        "lb",
+        "kill",
+        1200,
+        "back"
+       ],
+       [
+        "la",
+        "req",
+        2500
+       ],
+       [
+        "lb",
+        "req",
+        2500
+       ],
+       [
+        "la",
+        "kill",
+        3700,
+        "back"
+       ],
+       [
+        "lb",
+        "kill",
+        3700,
+        "back"
+       ]
+      ]
+     },
+     {
+      "say": "That is a livelock. In one run, 615 attempts gave up, and no transfer ended.",
+      "voice": "That is a livelock. In one run, six hundred fifteen attempts gave up, and no transfer ended.",
+      "mark": [
+       "bridge"
+      ],
+      "notes": [
+       [
+        "left",
+        "livelock: 615 attempts, 0 transfers",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "A photo does not help here, because each driver looks healthy. Count the cars that cross.",
+      "mark": [
+       "you"
+      ],
+      "notes": [
+       [
+        "bl",
+        "deadlocked threads: 0",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "So give each driver a random rest. Now they cross, but the road from the north is full.",
+      "mark": [
+       "adam"
+      ],
+      "set": {
+       "keys": {
+        "keys": [
+         "1",
+         "2"
+        ]
+       }
+      },
+      "move": [
+       [
+        "la",
+        "req",
+        1500
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "a random rest: 1 attempt gave up",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 6,
+    "title": "A long row of cars from the north keeps Sara on the road",
+    "chips": [
+     "`new ReentrantLock(true)`",
+     "The longest wait goes first",
+     "Slower when turns are short"
+    ],
+    "show": [
+     "bridge",
+     "adam",
+     "sara",
+     "you",
+     "keys"
+    ],
+    "set": {
+     "bridge": {
+      "numbers": true
+     },
+     "adam": {
+      "name": "The north"
+     }
+    },
+    "beats": [
+     {
+      "say": "A long row of cars comes from the north, and each one is faster than Sara.",
+      "mark": [
+       "adam"
+      ],
+      "set": {
+       "bridge": {
+        "north": true
+       },
+       "keys": {
+        "keys": [
+         "",
+         ""
+        ]
+       }
+      },
+      "move": [
+       [
+        "la",
+        "req",
+        0
+       ],
+       [
+        "la",
+        "req",
+        900
+       ],
+       [
+        "la",
+        "req",
+        1800
+       ],
+       [
+        "la",
+        "req",
+        2700
+       ],
+       [
+        "lb",
+        "req",
+        1400
+       ],
+       [
+        "lb",
+        "kill",
+        2600,
+        "back"
+       ]
+      ]
+     },
+     {
+      "say": "The bridge works all the time, and Sara waits. That is starvation: one thread got 24 turns of 1,316.",
+      "voice": "The bridge works all the time, and Sara waits. That is starvation: one thread got only twenty-four turns in two seconds.",
+      "mark": [
+       "sara"
+      ],
+      "notes": [
+       [
+        "bl",
+        "starvation: 24 turns of 1,316",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So now the car that waited longest goes first. In the code, that is a fair lock.",
+      "mark": [
+       "you"
+      ],
+      "set": {
+       "bridge": {
+        "north": false
+       }
+      },
+      "move": [
+       [
+        "lb",
+        "req",
+        1200
+       ]
+      ],
+      "notes": [
+       [
+        "bl",
+        "a fair lock: 340 turns for each",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "At noon, the bread and the fish are on the market, and the bridge is empty.",
+      "set": {
+       "keys": {
+        "keys": [
+         "1",
+         "2"
+        ]
+       },
+       "adam": {
+        "name": "Adam"
+       }
+      },
+      "mark": [
+       "bridge"
+      ],
+      "notes": [
+       [
+        "left",
+        "the bread and the fish are here",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "In your code, which method takes two locks? And can two callers give them in opposite orders?",
+      "mark": [
+       "keys"
+      ]
+     }
+    ]
+   }
+  ]
+ }
 }

@@ -598,6 +598,9 @@ fun rateOnce(pair: String): BigDecimal =
   {"title": "Kotlin standard library: getOrPut", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/get-or-put.html"}
  ]
 }
+# the stage: the lesson in six steps, at the top of the page (brief/gen/conc09_stage.py)
+from conc09_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/conc-09.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

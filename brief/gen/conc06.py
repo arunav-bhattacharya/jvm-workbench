@@ -691,6 +691,9 @@ L = {
   {"title": "System Deadlocks (Coffman, Elphick, Shoshani, ACM Computing Surveys, 1971)", "url": "https://doi.org/10.1145/356586.356588"}
  ]
 }
+# the stage: the lesson in seven steps, at the top of the page (brief/gen/conc06_stage.py)
+from conc06_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/conc-06.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
