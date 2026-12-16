@@ -1,440 +1,450 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/performance/src"
-P = "java/workbench/performance/l03"
-K = "kotlin/workbench/performance/l03"
+"""Generator of content/lessons/perf-03.json (format 2). Run: python3 brief/gen/perf-03.py"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, sequence, tw
+
+UNIT = "l03"
+SRC = "labs/performance/src"
+P = f"java/workbench/performance/{UNIT}"
+K = f"kotlin/workbench/performance/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-DEMO = "./gradlew :performance:demo -Pmain=workbench.performance.l03."
-
-def demo(name):
-    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": DEMO + name, "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": DEMO + name + "Kt", "file": f"{lab}/demo/{K}/{name}.kt"}}
-
+run = lambda cls, args="": f"./gradlew -q :performance:demo -Pmain=workbench.performance.{UNIT}.{cls}{' -Pargs=' + args if args else ''} --offline"
+def demo(name, args=""):
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name, args), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt", args), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last): return cut(f"demo/{P}/{name}.java", first, last)
+def kt(name, first, last): return cut(f"demo/{K}/{name}.kt", first, last)
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 6 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
 
-def row(y, label):
-    s = f'<text class="t-s" x="20" y="{y + 23}">{label}</text>\n'
-    s += f'<rect class="box-dim" x="70" y="{y}" width="86" height="36" rx="8"/><text class="t-s" x="113" y="{y + 23}" text-anchor="middle">new JVM</text>\n'
-    for i in range(3):
-        x = 166 + i * 44
-        s += f'<rect class="box-b" x="{x}" y="{y}" width="36" height="36" rx="8"/><text class="t-s" x="{x + 18}" y="{y + 23}" text-anchor="middle">W</text>\n'
-    for i in range(5):
-        x = 306 + i * 44
-        s += f'<rect class="box-a" x="{x}" y="{y}" width="36" height="36" rx="8"/><text class="t-s" x="{x + 18}" y="{y + 23}" text-anchor="middle">M</text>\n'
-    s += f'<line class="ln-a" x1="528" y1="{y + 18}" x2="562" y2="{y + 18}" marker-end="url(#arr)"/>\n'
-    return s
+SAMPLES = "https://raw.githubusercontent.com/openjdk/jmh/master/jmh-samples/src/main/java/org/openjdk/jmh/samples/JMHSample_"
+LOOPS, FOLD, FORK, HOLE = SAMPLES + "11_Loops.java", SAMPLES + "10_ConstantFold.java", SAMPLES + "12_Forking.java", SAMPLES + "09_Blackholes.java"
+PROF = SAMPLES + "35_Profilers.java"
 
-FIG = ('<svg viewBox="0 0 680 230" role="img" aria-label="A JMH run: each fork starts a new JVM, runs warm-up iterations whose results are thrown away, then measurement iterations whose results from all forks are combined into a score and error">\n'
-       '<text class="t-s t-m" x="113" y="30" text-anchor="middle">clean profile</text>\n'
-       '<text class="t-s t-b" x="232" y="30" text-anchor="middle">warm-up: thrown away</text>\n'
-       '<text class="t-s t-a" x="412" y="30" text-anchor="middle">measurement: kept</text>\n'
-       + row(48, "fork 1") + row(120, "fork 2") +
-       '<rect class="box-ok" x="566" y="52" width="104" height="100" rx="8"/>\n'
-       '<text class="t" x="618" y="98" text-anchor="middle">score</text>\n'
-       '<text class="t-s" x="618" y="120" text-anchor="middle">± error</text>\n'
-       '<text class="t-s t-m" x="340" y="200" text-anchor="middle">JMH 1.37 defaults: 5 forks, 5 warm-up and 5 measurement iterations of 10 s each</text>\n'
-       '</svg>')
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Use the result of the code that you time. If nobody uses it, the JVM can delete the work, and your clock measures an empty loop.
 
-NANO_J = """long t0 = System.nanoTime();
-for (int i = 0; i < 100_000_000; i++) {
-    Math.sqrt(x);                      // result discarded
-}
-long t1 = System.nanoTime();
-System.out.printf("%.4f ns/op%n", (t1 - t0) / 1e8);"""
-NANO_K = """val t0 = System.nanoTime()
-for (i in 0 until 100_000_000) {
-    sqrt(x)                            // result discarded
-}
-val t1 = System.nanoTime()
-println("%.4f ns/op".format((t1 - t0) / 1e8))"""
+A benchmark is a program that measures how long a piece of code takes. Most of us write this one first:
 
-BENCH_J = """@State(Scope.Thread)
-@BenchmarkMode(Mode.AverageTime)
-@OutputTimeUnit(TimeUnit.NANOSECONDS)
-@Warmup(iterations = 5, time = 1)          // 5 x 1 s, results thrown away
-@Measurement(iterations = 5, time = 1)     // 5 x 1 s, results kept
-@Fork(2)                                   // two fresh JVMs
-public class ReadingBench {
-    long words = 1_234;                    // input: a non-final field of the state object
+""" + pair(jv("NanoLoop", "long t0", "long t1"), kt("NanoLoop", "val t0", "val t1")) + """
 
-    @Benchmark
-    public long seconds() {
-        return ReadingMath.readingSeconds(words);   // returned: JMH consumes it
-    }
-}"""
-BENCH_K = """@State(Scope.Thread)
+`NanoLoop` runs this loop five times. Next to it, a second loop adds each result to a sum, and prints the sum. On the test Mac, shortened:
+
+```text
+round 1: discarded 0.0135 ns/op, used 0.9545 ns/op
+round 2: discarded 0.0392 ns/op, used 0.9424 ns/op
+round 3: discarded 0.0000 ns/op, used 0.9387 ns/op
+round 4: discarded 0.0000 ns/op, used 0.9356 ns/op
+round 5: discarded 0.0000 ns/op, used 0.9366 ns/op
+```
+
+No processor calculates a square root in 0.0000 ns. The work is gone.
+
+C2 is the compiler that makes the fast code. It saw that nobody uses the result of `Math.sqrt(x)`, so it deleted the call. Then the loop was empty, and C2 deleted the loop too. This is dead-code elimination. C2 did its job: our code allowed it.
+
+Two more things change the number of a loop that you write by hand:
+
+- The first laps run in slow code, before C2 is ready.
+- C2 joins many laps into one. A sample of JMH shows an addition that seems to take 1/20 ns. Its text says that no hardware is so fast.
+
+A wrong number can also look correct. Change `Math.sqrt` to `Math.log`. On JDK 25 the clock says 0.0000 ns again. On JDK 21 it says 2.6 ns: there, C2 did not delete the logarithm. It is the same source code, and you cannot see the difference from outside.
+
+Next action: run the box below, and look at the first column from round 1 to round 5."""
+def kept(used):
+    def draw(s, x, y):
+        s.card(x + 40, y, 240, 34, "read the clock", "stone")
+        s.line(x + 160, y + 38, x + 160, y + 51, "ln", True)
+        s.card(x + 40, y + 56, 240, 40, "100 million square roots" if used else "nothing is left", "sky" if used else "acc")
+        s.line(x + 160, y + 100, x + 160, y + 113, "ln", True)
+        s.card(x + 40, y + 118, 240, 34, "read the clock", "stone")
+    return draw
+L0 = "What C2 keeps of two loops. When the result is thrown away, nothing is left between the two looks at the clock. When the result goes into a sum, the 100 million square roots are still there."
+A0, B0 = ("The result is thrown away", kept(False)), ("The result goes into a sum", kept(True))
+FIG0 = figure("With no use of the result, the clock measures nothing",
+              "What is left of the two loops of `NanoLoop` after C2 compiled them.",
+              compare(L0, 156, A0, B0), compare(L0, 156, A0, B0, wide=False),
+              "The times of `NanoLoop` on the test Mac show it: 0.0000 ns against 0.94 ns in round 5.")
+
+# ------------------------------------------------------------------ part 2
+S1 = """Time each candidate in its own JVM. If two candidates share one JVM, the first one changes the number of the second one.
+
+`OrderDemo` has two word counters, `First` and `Second`. Their code is the same, and only the names are different. A loop by hand times them, and each line here is one new JVM:
+
+```text
+First   4.88 ns   Second  15.59 ns
+Second   4.88 ns   First  15.38 ns
+First   4.87 ns
+Second   4.89 ns
+```
+
+Alone, both counters need about 4.9 ns for each call. The second one of a JVM needs more than 15 ns. In the second line the names change places, and the slow place stays. So the place decides, and not the code.
+
+Why does this occur? Both counters go through the same loop. C2 looks at the notes of the JVM for this loop: which types came to the call? For the first counter there was one type. Then the second type came. C2 threw the code away, and made new code for two types.
+
+The lesson on inlining has the details. For a benchmark, one fact is sufficient: the notes stay until the JVM ends. All code that ran before is in them.
+
+So a test that says "the new counter is slower" can measure only the order. JMH has a sample about this, with two counters that do the same work, and its answer is a new JVM for each test.
+
+Next action: run the box below, and compare the two counters in each line."""
+ROWS1 = [("First, alone", 4.87, "4.87 ns", "mint"), ("Second, alone", 4.89, "4.89 ns", "mint"), ("First, as number 2", 15.38, "15.38 ns", "sky"), ("Second, as number 2", 15.59, "15.59 ns", "sky")]
+L1 = "Four bars. Alone, each counter takes about 4.9 ns. As the second test of a JVM, each one takes more than 15 ns."
+FIG1 = figure("The same code takes 3 times as long when it is the second one",
+              "Nanoseconds for one call. The two counters have the same code.",
+              bars(ROWS1, 16, L1, 3), bars(ROWS1, 16, L1, 3, wide=False),
+              "From the first run of `OrderDemo` on the test Mac, JDK 25.0.5. In two more runs, the second one took 3 to 7 times as long.")
+
+# ------------------------------------------------------------------ part 3
+S2 = """Let JMH write the measuring loop. You write one method with the code, and JMH does the warm-up, the timing and the new JVMs.
+
+JMH is the benchmark tool of the OpenJDK project. This is a full benchmark for the reading time of the report service:
+
+```java solo
+@State(Scope.Thread)
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
 @Warmup(iterations = 5, time = 1)
 @Measurement(iterations = 5, time = 1)
 @Fork(2)
-open class ReadingBench {                  // JMH's generated code extends it, so it can't be final
-    var words = 1_234L                     // var: an input nobody can predict
+public class ReadingBench {
+    long words = 1_234;
 
     @Benchmark
-    fun seconds(): Long = ReadingMath.readingSeconds(words)
-}"""
+    public long seconds() {
+        return ReadingMath.readingSeconds(words);
+    }
+}
+```
 
-BH_J = """@Benchmark
+Read it from the top:
+
+- `@State`: an object with the input. `Scope.Thread` gives each thread its own object.
+- `@Warmup`: five rounds of one second. JMH throws their times away.
+- `@Measurement`: five rounds that count.
+- `@Fork(2)`: do all of this in two new JVMs, one after the other.
+- `@Benchmark`: the method to measure. JMH makes the loop around it when you compile.
+
+A method with `@Setup` can prepare the input, outside the measured time. `@Param` runs the benchmark one time for each value of a list.
+
+Do not write `@Fork(0)`. Then the benchmark runs in the JVM that started JMH, with all its old notes. That is the problem of `OrderDemo` again.
+
+With no annotation, JMH 1.37 takes 5 forks, and 5 + 5 rounds of 10 seconds each. That is more than 8 minutes for one method. The demos here use much shorter rounds. They are good to see a trap, and too short for a decision.
+
+In Kotlin, the class must be `open`, because JMH makes subclasses of it. The build needs a plugin for that. So the benchmarks of this lab are Java, and Kotlin starts them.
+
+Next action: run the box below, and find the line of the first warm-up round."""
+F2 = [(("New JVM", "New JVM"), "no old notes", "stone"), (("Warm-up", "Warm-up"), "thrown away", "acc"), (("Measure", "Measure"), "these count", "mint"), (("New JVM", "New JVM"), "all again", "stone"), (("Score", "Score"), "and an error", "lilac")]
+L2 = "One benchmark in five stages. A new JVM starts with no old notes. The warm-up rounds are thrown away. The measurement rounds count. A second new JVM does it all again. The result is one score with an error."
+FIG2 = figure("JMH throws the warm-up away, and does it all again in a new JVM",
+              "The way of one benchmark with `@Fork(2)`.",
+              flow(L2, F2), flow(L2, F2, wide=False),
+              "The order is from the output of JMH 1.37 on the test Mac. The demos use one fork, to be quick.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """Return the result from the benchmark method, and put an empty method next to it. JMH uses each value that you return, so C2 must do the work.
+
+`TrapsBench` measures the same square root in four ways. `baseline` is an empty method: it shows the cost of JMH itself. On the test Mac:
+
+```text
+Benchmark             ns/op      error
+baseline              0.394      0.053
+sqrtBlackhole         0.714      0.090
+sqrtDiscarded         0.388      0.153
+sqrtOfConstant        0.376      0.127
+sqrtReturned          0.661      0.168
+```
+
+`sqrtDiscarded` throws the result away, and it costs the same as the empty method. C2 deleted the square root. `sqrtReturned` and `sqrtBlackhole` cost more, so there the work is done.
+
+A benchmark that scores like the empty method measures nothing. JMH gives you no warning about it. So the empty method is the cheapest check that you can have.
+
+What if you have two results? Give each one to a `Blackhole`, an object of JMH that uses a value and does nothing with it:
+
+```java solo
+@Benchmark
 public void readingAndSpeaking(Blackhole bh) {
     bh.consume(ReadingMath.readingSeconds(words));
     bh.consume(ReadingMath.speakingSeconds(words));
-}"""
-BH_K = """@Benchmark
-fun readingAndSpeaking(bh: Blackhole) {
-    bh.consume(ReadingMath.readingSeconds(words))
-    bh.consume(ReadingMath.speakingSeconds(words))
-}"""
-
-WC_J = """@Benchmark
-public long wordsBySplit() {                // short and clear, and every word becomes a new String
-    long total = 0;
-    for (String line : lines) total += line.split(" ").length;
-    return total;
 }
-
-@Benchmark
-public long wordsByScan() {                 // walks the characters and counts where words start
-    long total = 0;
-    for (String line : lines) {
-        boolean inWord = false;
-        for (int i = 0; i < line.length(); i++) {
-            boolean letter = line.charAt(i) != ' ';
-            if (letter && !inWord) total++;
-            inWord = letter;
-        }
-    }
-    return total;
-}"""
-WC_K = """fun wordsBySplit(): Long {
-    var total = 0L
-    for (line in lines) total += line.split(' ').size   // Kotlin's split returns a List of new Strings
-    return total
-}
-
-fun wordsByScan(): Long {
-    var total = 0L
-    for (line in lines) {
-        var inWord = false
-        for (c in line) {
-            val letter = c != ' '
-            if (letter && !inWord) total++
-            inWord = letter
-        }
-    }
-    return total
-}"""
-
-OPENING = """Picture a restaurant that wants to know which of two cooks makes the house soup faster. The manager hands each cook an order, starts a stopwatch, and stops it when the bowl lands on the counter. Simple enough. But one cook has noticed that nobody ever eats the test bowls, so they stop making them. The stopwatch reads zero.
-
-A loop timed with `System.nanoTime()` gives the JIT, the JVM's compiler for busy code, the same chance. In this lesson's first demo, a loop of 100 million square roots reported 0.0000 ns per call. The work wasn't fast; it was missing, because nothing used the result.
-
-The trap is easy to fall into, because those numbers look so precise. Lesson 2 asked you to trust a JMH benchmark that counted types at a call site; now JMH has to earn that trust. In this lesson, we'll watch a hand-made timing loop lie, let JMH build the loop instead, learn the two rules that fix most broken benchmarks, and find a number steady enough to check on a busy machine. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-S0 = """Here's the benchmark almost everyone writes first. A **benchmark** is a small program that measures how long some code takes. This one is as simple as it gets: read the clock, call the code many times, read the clock again.
-
-""" + pair(NANO_J, NANO_K) + """
-
-`NanoLoop`, in the Try it, runs that loop five times, next to a second loop that adds every result to a sum and prints the sum. On JDK 25 it printed (with the sum trimmed off):
-
-```text
-round 1: discarded 0.0678 ns/op, used 3.3919 ns/op
-round 2: discarded 0.2053 ns/op, used 3.0171 ns/op
-round 3: discarded 0.0000 ns/op, used 3.3148 ns/op
-round 4: discarded 0.0000 ns/op, used 3.2549 ns/op
-round 5: discarded 0.0000 ns/op, used 3.5381 ns/op
 ```
 
-Zero nanoseconds per square root. That's faster than light, and a little suspicious. The second loop settled at about 3 ns per call, which is believable for a square root and an addition on a busy machine.
+With one result, return it. It is shorter, and it does the same.
 
-The first loop measured nothing because, once C2 (the JIT's optimizing compiler) had compiled it, there was nothing left to measure. C2 proved that nobody used the result of `Math.sqrt(x)`, so it deleted the call, and then the empty loop. That's **dead-code elimination**: work whose result nobody uses can go. It's the cook skipping the bowl nobody eats.
+A returned value does not repair all. Look at `sqrtOfConstant`: it returns its result, and still it is as fast as the empty method. The problem there is the input, and the next part repairs it.
 
-Here the picture breaks, and in a useful way. A cook who skips a bowl knows they're cutting a corner. The JIT isn't cheating at all. Removing unused work is exactly its job, and our benchmark gave it permission.
+Next action: run the box below, and mark each benchmark that scores like `baseline`."""
+ROWS3 = [("baseline (empty)", 0.394, "0.394 ns", "stone"), ("sqrtDiscarded", 0.388, "0.388 ns", "sky"), ("sqrtOfConstant", 0.376, "0.376 ns", "sky"), ("sqrtReturned", 0.661, "0.661 ns", "mint"), ("sqrtBlackhole", 0.714, "0.714 ns", "mint")]
+L3 = "Five bars. The empty method, the discarded square root and the square root of a constant take about 0.4 ns. The returned one and the one in the Blackhole take about 0.7 ns."
+FIG3 = figure("Two of the four square roots cost the same as an empty method",
+              "Nanoseconds for one call of each benchmark.",
+              bars(ROWS3, 0.75, L3, 1), bars(ROWS3, 0.75, L3, 1, wide=False),
+              "From the second run of `TrapsBench` on the test Mac, JDK 25.0.5. The rounds are very short, so the numbers are rough.")
 
-Dead code is one of several ways a hand-made loop lies:
+# ------------------------------------------------------------------ part 5
+S4 = """Read each input from a field that is not `final`. If the compiler knows the input, it can calculate the answer one time, before the benchmark starts.
 
-- If the input is a constant, C2 can compute the answer at compile time, and you end up timing the load of one number. That's **constant folding**: the cook who gets the same order every time makes it before the doors open.
-- The first rounds run in the interpreter, which reads bytecode one instruction at a time, and in OSR code, a loop compiled while it runs, as lesson 1 showed. A benchmark written as one long loop in `main` keeps measuring OSR code.
-- The JIT unrolls loops and moves work out of them. JMH's own sample on loops reports the measured cost of an addition falling "up to the point we do each addition with 1/20 ns, well beyond what hardware can actually do".
+This is constant folding. Two compilers can do it:
 
-A broken benchmark can also print a believable number, which is worse. Change the discarded call to `Math.log(x)`. On JDK 21, that loop was never removed: it reported 10 to 13 ns per call, round after round. On JDK 25, it dropped to 0.0000 by round 3, like the square root. Same source, two JDKs, two stories. Whether the JIT can remove a call depends on what it can prove, and you can't see that from the outside.
+- `javac` copies the value of a `final` field into the method, when the field has a constant next to it.
+- C2 knows the value of each `static final` field, and calculates with it.
 
-**A timing loop you wrote by hand measures whatever the JIT left behind. Don't trust its number.**
-
-So we need a loop the JIT can't hollow out, warmed up, in a fresh JVM, timed with care. Writing that by hand is a project of its own. Fortunately, the OpenJDK team already wrote it."""
-
-# ---------------------------------------------------------------- section 1
-S1 = """That tool is **JMH**, the Java Microbenchmark Harness: the OpenJDK project's code for running microbenchmarks, benchmarks of small pieces of code. It calls your method, times it and reports the result. Version 1.37, from August 2023, is still the latest release, and it's the version in this course's Gradle build.
-
-You write a method and mark it `@Benchmark`. JMH's annotation processor, a plug-in that runs while javac compiles, generates the measuring loop around it, written to defeat the tricks from the last section. A runner then executes it in fresh JVMs.
-
-Think of it as the taste test done fairly. A fair test warms the kitchen up first and throws away the practice dishes. It uses ingredients the cook can't predict, so nothing can be made in advance. A judge eats every dish, so none can be skipped. And it runs in a fresh kitchen each day, so yesterday's habits don't leak into today. JMH gives you each of those. Here's a complete benchmark for the report service's reading time:
-
-""" + pair(BENCH_J, BENCH_K) + """
-
-What each piece does:
-
-- `@State(Scope.Thread)`: one instance of the class per benchmark thread (a thread is one line of work inside a program, and JMH can run several at once). Its fields are your inputs, the ingredients the cook can't predict.
-- `@Setup`: a method that prepares the state outside the measured time. `Level.Trial`, the default, runs it once per fork.
-- `@Warmup` and `@Measurement`: how many iterations, and how long each lasts. Warm-up results, the practice dishes, are thrown away.
-- `@Fork`: how many fresh JVMs to run in, the fresh kitchens. A new JVM starts with a clean profile, the JIT's notes on what the code did, so one benchmark can't skew the next. `@Fork(0)` runs inside the JVM that launched it, which brings back every problem of the hand-made loop.
-- `@BenchmarkMode`: `Throughput` (operations per unit of time, the default), `AverageTime`, `SampleTime` or `SingleShotTime`.
-- `@Param`: runs the benchmark once per value, as lesson 2's `MegamorphicBench` did with its number of types.
-
-The return value is the judge who eats the dish: JMH consumes it, so the JIT has to compute it.
-
-The Kotlin class has to be `open`, because JMH's generated classes extend it. A Kotlin build also needs a plugin, such as kotlinx-benchmark, to generate the JMH code for Kotlin classes. So this course keeps its benchmarks in Java, and drives them from Kotlin where that helps.
-
-The JMH 1.37 defaults are 5 forks, each with 5 warm-up and 5 measurement iterations of 10 seconds: more than eight minutes per benchmark method. JMH is in no hurry, on purpose. The demos in this track use iterations of 100 to 300 ms so they finish quickly. That's fine for seeing a trap, and too short for deciding anything.
-
-You can run benchmarks from a `main` method with JMH's `Runner` and `OptionsBuilder`, as the demos do, or from a JMH jar with command-line flags such as `-f 2 -wi 5 -i 5 -prof gc`. Since JDK 24, JMH 1.37 makes the JVM print a few `WARNING` lines about `sun.misc.Unsafe`, an internal JDK class it uses. They don't affect the results.
-
-The harness is honest. Our benchmarks still have to give it honest inputs, and that's where most broken benchmarks go wrong."""
-
-# ---------------------------------------------------------------- section 2
-S2 = """Two rules fix most broken benchmarks, and the three broken benchmarks in the lab each break one of them.
-
-First, every result must reach JMH. The simplest way is to return it, because JMH consumes return values. When there are two results, combine them, or pass each one to a **Blackhole**, a JMH object whose `consume` method takes a value and makes sure the JIT has to compute it:
-
-""" + pair(BH_J, BH_K) + """
-
-JMH's sample on Blackholes adds that if you have one result, you should return it: "Do not make your benchmark code less readable with explicit Blackholes!" On JDK 17 and later, JMH uses **compiler blackholes**, where the JIT itself treats `consume` as "this value is used, and nothing else". The log header says so, as `# Blackhole mode: compiler`, and JMH warns that results from different Blackhole modes can't be compared.
-
-Second, inputs must come from non-final instance fields of the `@State` object. A `final` field with a constant initializer is a compile-time constant in Java, so javac copies the value into your method. `javap` on the lab's broken `ConstantInputBench` shows it:
+The benchmark `ConstantInputBench` of the lab has `private final long words = 1_234`. Look at its method with `javap`:
 
 ```text
-public long seconds();
-   0: ldc2_w  #7      // long 1234l   <- the field is gone; the number is baked in
-   3: invokestatic    ReadingMath.readingSeconds:(J)J
-   6: lreturn
+// private final long words = 1_234;
+ldc2_w        #7     // long 1234l
+invokestatic  #15    // Method ReadingMath.readingSeconds:(J)J
+lreturn
 ```
 
-From there C2 can fold the whole calculation into one number. JMH's constant-folding sample puts it bluntly: "IDEs will say 'Look, this field could be final'. Don't. Trust. Them." A `static final` input has the same problem, which is what `sqrtOfConstant` shows in the Try it above. Even the judge can't help then. With `final double x`, `sqrtBlackhole` dropped to the baseline too, because a Blackhole can't stop the cook from making the dish in advance.
+The field is gone. The method has the number in it, and C2 can do the rest of the calculation one time. Without `final`, the line is `getfield words`: the method reads the field in each call.
 
-You can check both rules against a **baseline**: an empty `@Benchmark` method that measures the harness alone, 0.6 to 0.9 ns in the busy runs here. A benchmark that scores like the baseline is measuring nothing, whatever its name says. In those runs, the discarded and the constant square roots sat right on it, and the returned and consumed ones took two to seven times as long. The absolute numbers change from run to run on a busy machine. Which benchmarks sit on the baseline doesn't.
+Your IDE gives you bad advice here. It says that the field can be `final`. The sample of JMH on this subject tells you not to trust it.
 
-Check yourself: a benchmark returns `ReadingMath.readingSeconds(words * PAGES)`, where `PAGES` is a `static final long` and `words` is a non-final `@State` field. Can C2 fold the whole result into a constant? (No. `PAGES` is known, but `words` can change between calls, so the calculation has to run.)
+Try it with `TrapsBench`. With `final double x = 2.0`, each of the four square roots scores like the empty method. On the test Mac, all five had between 0.34 and 0.55 ns in three runs. So also the returned value and the `Blackhole` do not help.
 
-**A benchmark that scores like an empty method is measuring nothing. Put a baseline next to it.**
+Kotlin is different in one point. `val words = 1_234L` in a class stays a read of the field, and only `const val` is copied. Write `var` in a benchmark, so the next reader sees an input.
 
-Even an honest benchmark has one weak spot, though: look at the error column on any of these runs. There's a steadier number to watch."""
+Next action: do the box below, and change one word in the benchmark."""
+def field(final):
+    def draw(s, x, y):
+        s.card(x + 4, y + 36, 118, 40, "field: 1234", "stone" if final else "peach")
+        s.rect(x + 170, y + 4, 146, 104, "card sky")
+        s.text(x + 243, y + 27, "seconds()", "lbl")
+        if final:
+            s.card(x + 182, y + 42, 122, 46, "1234", "acc", sub="a fixed number")
+        else:
+            s.card(x + 182, y + 42, 122, 46, "words", "", sub="read each time")
+            s.line(x + 126, y + 56, x + 166, y + 56, "ln", True)
+    return draw
+L4 = "The same method in two versions. With a final field, the number 1234 is inside the method and nothing reads the field. Without final, the method reads the field in each call."
+A4, B4 = ("final long words = 1_234", field(True)), ("long words = 1_234", field(False))
+FIG4 = figure("With `final`, the number is in the method, and nobody reads the field",
+              "Where `seconds()` gets its input from, in the two versions.",
+              compare(L4, 112, A4, B4), compare(L4, 112, A4, B4, wide=False),
+              "From `javap -c` on the two versions of `ConstantInputBench`, compiled with JDK 25.0.5.")
 
-# ---------------------------------------------------------------- section 3
-S3 = """Time is the noisiest thing you can measure. On a shared machine, the error bar of a short JMH run is often bigger than the score itself. Allocation is different. **Allocation** is the memory a method asks for when it creates objects. For the same code and the same input, a method allocates the same number of bytes every time. JMH's GC profiler reports it as `gc.alloc.rate.norm`, in bytes per operation (B/op). GC stands for the garbage collector, the part of the JVM that frees memory nobody uses. You turn the profiler on with `-prof gc` on the command line, or `addProfiler(GCProfiler.class)` in code.
+# ------------------------------------------------------------------ part 6
+S5 = """Count bytes when you cannot trust the time. For the same warm code and the same input, a method makes the same number of bytes of new objects in each call.
 
-The report service counts words all day, so `WordCountBench` counts the words in 100 lines of text, two ways. One splits each line with `String.split(" ")` and counts the pieces. The other walks the characters and counts where words start:
+JMH counts them with its GC profiler: `-prof gc` on the command line, or `addProfiler(GCProfiler.class)` in the code. The name of the number is `gc.alloc.rate.norm`, in bytes for one operation (B/op).
 
-""" + pair(WC_J, WC_K) + """
+`WordCountBench` counts the words of 100 lines in two ways. One uses `split`, and the other looks at each character:
 
-Two runs on the busy course machine, JDK 25:
+""" + pair(jv("WordCountBench", "public long wordsBySplit()", "return total;") + "\n}", kt("WordCountBench", "fun wordsBySplit()", "return total") + "\n}") + """
+
+On the test Mac, in two runs:
 
 ```text
 Benchmark             ns/op      error           B/op    error
-wordsByScan          6906.4    16886.8          0.158    0.387
-wordsBySplit        41270.4   301449.2      54400.943    7.286
+wordsByScan          2660.4      333.5          0.061    0.007
+wordsBySplit        19853.6    37497.2      54400.455    0.784
 
-wordsByScan          7485.8    11955.5          0.173    0.297
-wordsBySplit        32185.0    70883.8      54425.122  769.564
+wordsByScan          2651.5       94.2          0.060    0.006
+wordsBySplit        19741.4     4950.0      54400.457    0.188
 ```
 
-Look at the error columns. Every time error is bigger than its score, from one and a half to seven times bigger, so the times say almost nothing. The bytes barely moved: about 54,400 bytes per call, 544 per line, and the same on JDK 21. `split` builds a new `String` for each of a line's nine words, plus an array to hand them back in. The scan allocates nothing at all. (The second run's ±770 is the profiler's own sampling showing through, and it's still under 2% of the score.)
+Look at `wordsBySplit`. In the first run, the error of the time is larger than the time. The bytes are the same in both runs: 54,400 for 100 lines, so 544 for one line.
 
-`split` is the clear choice for most code. In the report service's busiest loop, though, 54 KB for every 100 lines adds up, and lesson 7 follows an allocation problem like it from start to finish.
+`split` makes a new `String` for each word, and an array for them. The second way makes nothing.
 
-That steadiness makes B/op the number to check automatically, in CI (continuous integration, the build server that runs your tests on every change). A test can't assert "under 30 µs" without failing at random on a busy build machine. It can assert "under 300 bytes per call", and lesson 7's lab does exactly that. Keep time measurements for quiet, dedicated machines, with several forks.
+So use B/op for a check in an automatic build. A test that says "under 30 microseconds" fails when the build computer has much work. A test that says "under 300 bytes" does not. The lesson on a full investigation has such a test.
 
-**Time wobbles on a busy machine; bytes per operation don't. Put the bytes in your checks.**
+Bytes do not tell you the time. For the time, use more forks, longer rounds and a quiet computer. And if the error ranges of two benchmarks overlap, you did not show a difference.
 
-JMH has more profilers. `-lprof` lists the ones your machine supports. `-prof stack` samples thread stacks, the chains of method calls each thread is in. The `perf` family (`perfnorm`, `perfasm`) needs the Linux `perf` tool and shows hardware counters and the generated machine code. Every JMH run ends with a reminder worth reading once: "The numbers below are just data. To gain reusable insights, you need to follow up on why the numbers are the way they are."
+Next action: run the box below two times, and compare the two columns with the name `error`."""
 
-Everything in this lesson ran on one thread. Programs have many, and two threads can slow each other down even when they never touch the same field."""
-
+# ------------------------------------------------------------------ the record
+DIR = f"{SRC}/main/{P}"
 L = {
- "id": "perf-03",
+ "id": "perf-03", "format": 2,
  "title": "Benchmarking with JMH, and the traps it saves you from",
- "minutes": 38,
- "goal": "By the end you can explain why a `System.nanoTime()` loop lies, write a JMH benchmark that returns its result and reads real inputs, and use `-prof gc` to get a number steady enough to trust.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can say why a loop with `System.nanoTime()` gives a wrong number. You can write a JMH benchmark that returns its result, reads a real input and runs in a new JVM. You can also use `-prof gc` to get a number that stays the same.",
+ "before": [{"id": "perf-01", "idea": "The JVM runs a method in the interpreter first, and C2 makes the fast code later. So the first rounds are slow."},
+            {"id": "perf-02", "idea": "C2 uses notes about the types at a call. A new type can throw the compiled code away."}],
  "warmup": {
-  "q": "You time 100 million calls of `Math.sqrt(x)` in a loop with `System.nanoTime()` and throw each result away. After a few rounds the loop reports 0.0000 ns per call. What is the best explanation?",
-  "options": [
-   "Your CPU computes square roots in well under a nanosecond",
-   "The JIT saw that the results were never used and removed the work from the loop",
-   "`System.nanoTime()` is too coarse to measure such short calls",
-   "The JVM cached the result of the first call"
-  ],
+  "q": "You time 100 million calls of `Math.sqrt(x)` in a loop with `System.nanoTime()`, and you throw each result away. After some rounds, the loop reports 0.0000 ns for each call. What is the reason?",
+  "options": ["The processor does many square roots in one step", "C2 saw that nobody uses the results, and deleted the work", "`System.nanoTime()` is not exact enough for a short call", "The JVM kept the result of the first call"],
   "answer": 1,
-  "why": "No CPU does a square root in 0.0000 ns. Once C2 compiled the loop, it proved that nothing used the result of `Math.sqrt(x)` and deleted the call: that's dead-code elimination, the first section's topic. `nanoTime()` is precise enough for a 100-million-lap loop, and the JVM keeps no cache of `Math.sqrt` results."
+  "why": "Nobody uses the result, so C2 deleted the call and then the empty loop. `NanoLoop` shows it on the test Mac. The clock is exact enough: the second loop has the same number of laps, and it gives a normal time."
  },
  "sections": [
-  {
-   "h": "A nanoTime loop measures the optimizer, not your code",
-   "body": S0,
-   "try": {
-    "title": "Watch the work disappear",
-    "minutes": 3,
-    "steps": [
-     "Read `NanoLoop`. Predict both columns for round 1 and round 5.",
-     "Run it. Then run the Kotlin twin.",
-     "Change the discarded loop to `Math.log(x)` in either version and run it again. If you have two JDKs installed, try both."
-    ],
+  {"h": "A nanoTime loop measures the optimizer, not your code", "body": S0, "figure": FIG0,
+   "refs": [{"title": "JMHSample_11_Loops: why a loop of your own gives a wrong number", "url": LOOPS, "kind": "read"}],
+   "try": {"title": "Watch the work go away", "minutes": 4,
+    "steps": ["Read `NanoLoop`. Write the numbers that you expect for the two columns in round 5.",
+              "Run the command of the box.",
+              "Change `Math.sqrt(x)` in the first loop to `Math.log(x)`. Run it again, and then put `sqrt` back."],
     "code": demo("NanoLoop"),
-    "expect": "The discarded column starts below 1 ns and reads 0.0000 by round 3; the used column stays near 3 ns. Kotlin does the same. With `Math.log`, the result depends on the JDK: on JDK 21 the discarded loop reported 10 to 13 ns per call and never reached zero, while on JDK 25 it reached 0.0000 by round 3. Neither loop tells you the real cost of the method."
-   }
-  },
-  {
-   "h": "JMH builds the measuring loop for you",
-   "body": S1,
-   "figure": {"svg": FIG, "caption": "Each fork is a new JVM. Warm-up iterations are thrown away; measurement iterations from every fork are combined into one score with an error."},
-   "try": {
-    "title": "Five ways to measure one square root",
-    "minutes": 5,
-    "steps": [
-     "Read `TrapsBench`. Predict which of the five benchmarks will score about the same as `baseline`.",
-     "Run it (under 10 seconds). Then run the Kotlin twin, which runs two of the five with JMH's full output, so you can watch the warm-up and measurement iterations go by.",
-     "Change `double x = 2.0;` to `final double x = 2.0;` and run the Java version again. Which benchmarks change?"
-    ],
-    "code": demo("TrapsBench"),
-    "expect": "`sqrtDiscarded` and `sqrtOfConstant` usually land on top of `baseline`: 0.4 to 0.9 ns on the busy course machine, with error bars bigger than the scores. `sqrtReturned` and `sqrtBlackhole` take about 2 to 5 ns. With `final double x = 2.0`, javac copies `2.0` into every method, so every benchmark drops to the baseline, `sqrtReturned` and `sqrtBlackhole` included: 0.44 and 0.47 ns in the run here. The Kotlin twin's log shows `# Blackhole mode: compiler (auto-detected ...)` and ends with JMH's \"REMEMBER: The numbers below are just data\" warning."
-   }
-  },
-  {
-   "h": "Two rules: consume every result, read inputs from non-final fields",
-   "body": S2,
-   "refs": [
-    {"title": "JMHSample_08_DeadCode", "url": "https://github.com/openjdk/jmh/blob/master/jmh-samples/src/main/java/org/openjdk/jmh/samples/JMHSample_08_DeadCode.java", "kind": "read"},
-    {"title": "JMHSample_10_ConstantFold", "url": "https://github.com/openjdk/jmh/blob/master/jmh-samples/src/main/java/org/openjdk/jmh/samples/JMHSample_10_ConstantFold.java", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Count bytes with -prof gc, because they don't wobble",
-   "body": S3,
-   "try": {
-    "title": "Count the bytes",
-    "minutes": 4,
-    "steps": [
-     "Predict the B/op of each benchmark in `WordCountBench`, roughly.",
-     "Run it (about 7 seconds). Compare the error columns for time and for bytes.",
-     "Run the Kotlin twin. It writes the same two counts in Kotlin and counts bytes with the JVM's per-thread allocation counter instead of JMH. Why might its `split` number differ from Java's?"
-    ],
+    "expect": "In each of three runs, the first column was 0.0000 from round 3 on, and the second one stayed between 0.94 and 1.14 ns. In round 1 and round 2 there is still a small number, because C2 was not ready at the start. With `Math.log`, the first column goes to 0.0000 too. These numbers are from an Apple M2 Max with 12 cores, macOS 27.0.1 and OpenJDK 25.0.5. Yours are different."}},
+  {"h": "In one JVM, the first test changes the second one", "body": S1, "figure": FIG1,
+   "refs": [{"title": "JMHSample_12_Forking: two counters with the same work", "url": FORK, "kind": "read"}],
+   "try": {"title": "Let one counter lose against itself", "minutes": 4,
+    "steps": ["Read the two classes `First` and `Second`, and write which one is faster.",
+              "Run the command of the box.",
+              f"Run `{run('OrderDemo')} -Pargs=\"First Second First Second\"`. It does the four tests in one JVM."],
+    "code": demo("OrderDemo"),
+    "expect": "On the test Mac, the second counter took 3 to 7 times as long in three runs, and about 2.3 times as long in Kotlin. One line of the second run was far off: `First` alone took 34.84 ns. The computer had other work, and one short test cannot show that. With four tests in one JVM, the first one took 5.83 ns. All others took more than 18 ns, also `First` when it came again."}},
+  {"h": "JMH builds the measuring loop for you", "body": S2, "figure": FIG2,
+   "refs": [{"title": "JMH: the project page, with how to start", "url": "https://github.com/openjdk/jmh", "kind": "docs"}],
+   "try": {"title": "Read the output of one JMH run", "minutes": 4,
+    "steps": [f"Run `{run('TrapsBenchKt')}`. It shows the full output of JMH for two benchmarks.",
+              "Find these lines for the first benchmark: `# Warmup Iteration`, `Iteration` and `# Fork`.",
+              "Read the paragraph after `REMEMBER`, near the end."],
+    "code": {"lang": "kotlin", "title": "TrapsBench.kt", "src": read(f"{SRC}/demo/{K}/TrapsBench.kt"), "run": run("TrapsBenchKt"), "file": f"{SRC}/demo/{K}/TrapsBench.kt", "solo": True},
+    "expect": "JMH prints the JVM, the options and the plan first. Then come two lines with `# Warmup Iteration` and three with `Iteration`, for each benchmark. At the end there is a table. On the test Mac, `sqrtDiscarded` had 0.393 ns/op and `sqrtReturned` had 0.746. The paragraph after `REMEMBER` says that the numbers are only data, and that you must find out why they are so."}},
+  {"h": "Return every result, and put an empty benchmark next to it", "body": S3, "figure": FIG3,
+   "refs": [{"title": "JMHSample_09_Blackholes: two results in one benchmark", "url": HOLE, "kind": "read"}],
+   "try": {"title": "Find the benchmarks that measure nothing", "minutes": 4,
+    "steps": ["Read the five methods of `TrapsBench`. Write which ones score like `baseline`.",
+              "Run the command of the box. It takes about 10 seconds.",
+              "Run it again. Which numbers move, and does your list stay the same?"],
+    "code": {"lang": "java", "title": "TrapsBench.java", "src": read(f"{SRC}/demo/{P}/TrapsBench.java"), "run": run("TrapsBench"), "file": f"{SRC}/demo/{P}/TrapsBench.java", "solo": True},
+    "expect": "On the test Mac, `baseline` had 0.39 to 0.43 ns in three runs, and `sqrtOfConstant` was next to it each time. `sqrtReturned` and `sqrtBlackhole` had 0.65 to 0.76. `sqrtDiscarded` had 0.39 and 0.40 in two runs, but 0.71 with an error of 0.36 in one. Such a large error says that three short rounds are not sufficient."}},
+  {"h": "Read inputs from fields that are not final", "body": S4, "figure": FIG4,
+   "refs": [{"title": "JMHSample_10_ConstantFold: three wrong ways and one correct way", "url": FOLD, "kind": "read"}],
+   "try": {"title": "Break a good benchmark with one word", "minutes": 4,
+    "steps": ["Open `TrapsBench.java` of the demo folder. Change `double x = 2.0;` to `final double x = 2.0;`.",
+              f"Run `{run('TrapsBench')}`, and compare `sqrtReturned` with `baseline`.",
+              "Take the word `final` out again."],
+    "expect": "On the test Mac, `sqrtReturned` was 0.39 to 0.45 ns in three runs, and `baseline` was 0.38 to 0.55. So the two are the same, and the benchmark measures nothing. With `final` taken out, `sqrtReturned` goes back to about 0.7."}},
+  {"h": "Count bytes with -prof gc, because they stay the same", "body": S5,
+   "no_figure": "Two methods with two numbers each are a text block.",
+   "refs": [{"title": "JMHSample_35_Profilers: the profilers of JMH", "url": PROF, "kind": "read"}],
+   "try": {"title": "Count the bytes of two word counters", "minutes": 5,
+    "steps": ["Write how many bytes `wordsBySplit` needs for one line of nine words, in your opinion.",
+              "Run the command of the box two times. Compare the `error` of the time with the `error` of the bytes.",
+              "Run the Kotlin twin. It counts the bytes with a counter of the JVM, and not with JMH."],
     "code": demo("WordCountBench"),
-    "expect": "`wordsBySplit` allocates about 54,400 bytes per call with a small error, while its time error is huge on a busy machine. `wordsByScan` allocates almost nothing (under 1 byte, which is JMH's own rounding). The Kotlin twin prints exactly 56000.000 and 0.000 B/op. Kotlin's `split` is a different function from Java's: it returns a `List` of new strings, not an array, so its count is a little higher. The scan allocates nothing in either language."
-   }
-  }
+    "expect": "On the test Mac, `wordsBySplit` had 54,400 B/op in each of three runs, and its time was between 19.7 and 26.0 microseconds. `wordsByScan` had 0.06 to 0.07 B/op. This is a small rest from JMH itself, and it means zero. The Kotlin twin prints 56,000 for `split`, because it makes a `List`, and 0 for the scan."}}
  ],
+ "analogy": "Picture a restaurant that wants to know which of two cooks makes the soup faster. The manager starts a stopwatch, and stops it when the bowl is on the counter.\n\nOne cook sees that nobody eats the test bowls. So he stops making them, and the stopwatch shows zero. That is dead code. The other cook gets the same order each time, so she makes it before the doors open. That is a constant input.\n\nA fair test has a judge who eats each bowl: the returned result. The order is a surprise: the field that is not `final`. The cooks first make some bowls that do not count: the warm-up. And each cook gets a new kitchen, with no pots from the other one: the fork.\n\nThe picture breaks in one place. The cook knows that he cheats. C2 does not cheat. It deletes work that has no use, and your benchmark said that this work has none.",
+ "in_your_world": "You meet this in a pull request with the words \"3 times as fast\". Ask how the author measured it. If the answer is a loop with `nanoTime` in a unit test, ask for a JMH benchmark.\n\nSearch your own tests for `System.nanoTime()` next to an `assert`. Such a test fails on a day when the build computer has much work.\n\nA benchmark answers one question about one small piece of code. It does not say which piece of your program is slow. For that you need a profiler, and the lessons on JFR and flame graphs have two of them.",
+ "mistake": "The usual mistake is a benchmark with `@Fork(0)` or very few rounds, because the default takes minutes. The number comes quickly, and it has the old notes of the JVM in it.\n\nThe fix: one fork and short rounds while you write the benchmark, and then two forks or more for the number that you show. And look at the empty method first. If your benchmark scores the same, repair the benchmark before you talk about the result.",
  "compare": {
-  "title": "Constants that get baked into the bytecode",
-  "java": {"title": "Java", "src": "class Inputs {\n    private final long words = 1_234;           // constant initializer: javac copies the value\n    private final long fromCtor;                // assigned in the constructor: a real field read\n    long plain = 1_234;                         // what a benchmark input should be\n    static final long WORDS_PER_MINUTE = 238;   // copied by javac, and known to the JIT\n\n    Inputs(long v) { fromCtor = v; }\n}"},
-  "kotlin": {"title": "Kotlin", "src": "const val WORDS_PER_MINUTE = 238L               // copied by kotlinc; WORDS_PER_MINUTE * 2 becomes 476\n\nopen class Inputs(val fromCtor: Long) {         // a real field read\n    val words = 1_234L                          // NOT copied: kotlinc reads the field\n    var plain = 1_234L                          // what a benchmark input should be\n}"},
-  "note": "Java copies any `final` field with a constant initializer into the code that uses it, instance fields included. Kotlin copies only `const val`. A Kotlin `val words = 1_234L` compiles to a `getfield`, as `javap` shows, so kotlinc doesn't fold it. Use `var` in a Kotlin benchmark anyway, because it tells the next reader \"this is an input\". Both compilers also do arithmetic on constants themselves: in Kotlin, `WORDS_PER_MINUTE * 2` compiled to `ldc2_w 476`. In either language, a benchmark that reads only constants measures the JIT's arithmetic, not yours."
+  "title": "The same input in Java and in Kotlin",
+  "java": {"title": "ReadingBench.java", "src": "@State(Scope.Thread)\npublic class ReadingBench {\n    long words = 1_234;            // not final: the method reads the field\n\n    @Benchmark\n    public long seconds() {\n        return ReadingMath.readingSeconds(words);\n    }\n}"},
+  "kotlin": {"title": "ReadingBench.kt", "src": "@State(Scope.Thread)\nopen class ReadingBench {              // open: JMH makes a subclass\n    var words = 1_234L             // var: the reader sees an input\n\n    @Benchmark\n    fun seconds(): Long = ReadingMath.readingSeconds(words)\n}"},
+  "note": "`javac` copies a `final` field with a constant into each method that uses it, also when the field belongs to an object. `kotlinc` copies only a `const val`. So `val words = 1_234L` in a Kotlin class stays a read of the field.\n\nJMH makes its code with an annotation processor, and that one reads only Java. For benchmarks in Kotlin, a build needs a plugin such as kotlinx-benchmark. This lab has none."
  },
  "worked": {
-  "title": "Turn a nanoTime test into a benchmark you can trust",
+  "title": "Check the claim \"the new word counter is 3 times as fast\"",
   "steps": [
-   {"say": "A pull request (a proposed change, waiting for review) claims the new word counter is \"3x faster\", based on this test. Spot the problems before reading on.", "code": "@Test\nvoid newCounterIsFaster() {\n    long t0 = System.nanoTime();\n    for (int i = 0; i < 1_000_000; i++) NewCounter.count(\"the quick report\");   // constant input, result dropped\n    long newNs = System.nanoTime() - t0;\n    t0 = System.nanoTime();\n    for (int i = 0; i < 1_000_000; i++) OldCounter.count(\"the quick report\");\n    long oldNs = System.nanoTime() - t0;\n    assertTrue(newNs * 3 < oldNs);\n}", "lang": "java", "alt_lang": "kotlin", "alt_code": "@Test\nfun `new counter is faster`() {\n    var t0 = System.nanoTime()\n    repeat(1_000_000) { NewCounter.count(\"the quick report\") }   // constant input, result dropped\n    val newNs = System.nanoTime() - t0\n    t0 = System.nanoTime()\n    repeat(1_000_000) { OldCounter.count(\"the quick report\") }\n    val oldNs = System.nanoTime() - t0\n    assertTrue(newNs * 3 < oldNs)\n}"},
-   {"say": "Four problems. The results are dropped (dead code). The input is a constant (folding). The first loop warms up the JVM, so the second inherits a warm JVM and a mixed profile. And a timing assertion in a unit test fails at random on a busy build machine. Move the comparison to JMH, with the input in a non-final field.", "code": "@State(Scope.Thread)\n@BenchmarkMode(Mode.AverageTime)\n@OutputTimeUnit(TimeUnit.NANOSECONDS)\n@Fork(3)\npublic class CounterBench {\n    String line = \"the quick report\";                // 1. a non-final input\n\n    @Benchmark public long oldCounter() { return OldCounter.count(line); }   // 2. returned\n    @Benchmark public long newCounter() { return NewCounter.count(line); }\n    @Benchmark public void baseline() { }            // 3. the floor to compare with\n}", "lang": "java", "alt_lang": "kotlin", "alt_code": "@State(Scope.Thread)\n@BenchmarkMode(Mode.AverageTime)\n@OutputTimeUnit(TimeUnit.NANOSECONDS)\n@Fork(3)\nopen class CounterBench {\n    var line = \"the quick report\"                    // 1. a non-final input\n\n    @Benchmark fun oldCounter(): Long = OldCounter.count(line)   // 2. returned\n    @Benchmark fun newCounter(): Long = NewCounter.count(line)\n    @Benchmark fun baseline() {}                     // 3. the floor to compare with\n}"},
-   {"say": "Add a `@Param` so the input isn't one magic line, and turn on `-prof gc` so you get a steady second number. Self-check: why does `@Param` take strings? (Answer: JMH sets the field from text, one run per value, so the values also show up in the results table.)", "code": "@Param({\"a\", \"the quick report\", \"a much longer line with many more words in it\"})\nString line;", "lang": "java", "alt_lang": "kotlin", "alt_code": "@Param(\"a\", \"the quick report\", \"a much longer line with many more words in it\")\nvar line = \"\""},
-   {"say": "Read the result with the error column, and check the baseline first. If `newCounter` sits on the baseline, it measures nothing. If the error bars of the two counters overlap, \"3x faster\" isn't proven. And if `newCounter` allocates 0 B/op where `oldCounter` allocates 160, that's a result you can put in the pull request whatever the timer says.", "code": "Benchmark                              (line)  Mode  Cnt   Score   Error   Units\nCounterBench.newCounter                    ...  avgt   15   ...     ...   ns/op\nCounterBench.newCounter:gc.alloc.rate.norm ...  avgt   15   ...     ...    B/op", "lang": "text"}
+   {"say": "A pull request has this test as its proof. Find the problems before you read on.",
+    "code": "@Test\nvoid newCounterIsFaster() {\n    long t0 = System.nanoTime();\n    for (int i = 0; i < 1_000_000; i++) wordsByScan(\"the quick report\");\n    long newNs = System.nanoTime() - t0;\n    t0 = System.nanoTime();\n    for (int i = 0; i < 1_000_000; i++) wordsBySplit(\"the quick report\");\n    long oldNs = System.nanoTime() - t0;\n    assertTrue(newNs * 3 < oldNs);\n}", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": "@Test\nfun `new counter is faster`() {\n    var t0 = System.nanoTime()\n    repeat(1_000_000) { wordsByScan(\"the quick report\") }\n    val newNs = System.nanoTime() - t0\n    t0 = System.nanoTime()\n    repeat(1_000_000) { wordsBySplit(\"the quick report\") }\n    val oldNs = System.nanoTime() - t0\n    assertTrue(newNs * 3 < oldNs)\n}"},
+   {"say": "The results have no use, so C2 can delete the work. The input is a constant. The two loops share one JVM. And a build computer with much work makes the test fail. So put the input into a field, and let `@Setup` fill it.",
+    "code": jv("WordCountBench", "String[] lines;", "word on line number"), "lang": "java", "solo": True},
+   {"say": "Return the result. JMH uses it, and C2 must do the work.",
+    "code": jv("WordCountBench", "public long wordsByScan()", "return total;") + "\n}", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": kt("WordCountBench", "fun wordsByScan()", "return total") + "\n}"},
+   {"say": "Turn the GC profiler on, so you get the bytes too.",
+    "code": jv("WordCountBench", "var options = new OptionsBuilder()", ".build();"), "lang": "java", "solo": True},
+   {"say": "Run it, and read the two numbers with their errors. On the test Mac the scan took 2.7 microseconds and 0 bytes. `split` took 19.9 microseconds and 54,400 bytes. The bytes are the safe part of the claim. For the time, use more forks and longer rounds.",
+    "code": run("WordCountBench"), "lang": "bash"}
   ]
  },
  "lab": {
-  "title": "Fix three broken benchmarks",
-  "minutes": 14,
-  "files": [f"{lab}/main/{P}/DeadResultBench.java", f"{lab}/main/{P}/ConstantInputBench.java", f"{lab}/main/{P}/ColdBatchBench.java"],
+  "title": "Repair three broken benchmarks",
+  "minutes": 15,
+  "files": [f"{DIR}/DeadResultBench.java", f"{DIR}/ConstantInputBench.java", f"{DIR}/ColdBatchBench.java"],
   "run": "./gradlew :performance:test --tests 'workbench.performance.l03.*'",
   "steps": [
-   "The three benchmarks measure the report service's `ReadingMath.readingSeconds(words)`, the reading time from lesson 1. Run the tests. Five of six fail; the sixth only checks that the classes are still JMH benchmarks. The tests never time anything: they call your benchmark methods and inspect them with reflection.",
-   "`DeadResultBench`: make `seconds()` hand its result to JMH.",
-   "`ConstantInputBench`: make `words` an input the compiler can't know. Keep the field name, because the test sets it to other values and expects `seconds()` to follow.",
-   "`ColdBatchBench`: move building the batch into a `@Setup` method that runs once per fork, and keep only the adding up in `totalSeconds()`. Then give it real warm-up (at least 3 iterations) and at least one fork.",
-   "Run the tests until all six pass. Optional: copy one fixed class into `src/demo/.../l03`, give it a `main` like `TrapsBench`'s, and run it before and after your fix."
+   "Run the tests from the `labs` folder. Five of the six fail. They measure no time: they call your methods and read their annotations.",
+   "`DeadResultBench`: give the result of `seconds()` to JMH.",
+   "`ConstantInputBench`: make `words` an input that the compiler does not know. Keep its name, because the test sets it.",
+   "`ColdBatchBench`: make the batch in a method with `@Setup`, so `totalSeconds()` only adds. Then give it three warm-up rounds or more, and one fork or more.",
+   "Run the tests until all six pass."
   ],
   "hints": [
-   "For `DeadResultBench`, changing `void` to `long` and adding `return` is the whole fix. A `Blackhole` parameter also passes, but one result reads better as a return value.",
-   "For `ConstantInputBench`, look at `javap -c -p` on the compiled class before and after. Before: `ldc2_w 1234`. After: `getfield words`.",
-   "In `ColdBatchBench`, add a `long[] batch` field and a `@Setup(Level.Trial) public void buildBatch()` method. Don't use `Level.Invocation`: it runs setup around every single call and distorts short benchmarks.",
-   "`@Fork(0)` runs the benchmark inside the JVM that launched it, with that JVM's profile and garbage. Use at least 1, ideally 2 or more."
+   "For `DeadResultBench`, change `void` to `long`, and write `return`.",
+   "Look at `ConstantInputBench` with `javap -c -p` before and after. The line `ldc2_w` becomes `getfield`.",
+   "Use `@Setup(Level.Trial)`: it runs one time in each fork. `Level.Invocation` runs before each call, and that disturbs a short benchmark."
   ],
   "done_when": "All six tests in `BrokenBenchmarksTest` pass."
  },
  "drill": {
-  "title": "Write a correct benchmark from memory",
+  "title": "A full benchmark from memory",
   "minutes": 5,
-  "prompt": "Close this page. Write a JMH benchmark that measures `ReadingMath.readingSeconds(words)` over a 1,000-document batch built by `Fixtures.batch(1000)`. Include the state, setup, warm-up, measurement, forks and mode. Then check it against the answer: is the batch built outside the measurement, is the result consumed, and are the inputs non-final fields?",
-  "answer": {"lang": "java", "src": "@State(Scope.Thread)\n@BenchmarkMode(Mode.AverageTime)\n@OutputTimeUnit(TimeUnit.MICROSECONDS)\n@Warmup(iterations = 5, time = 1)\n@Measurement(iterations = 5, time = 1)\n@Fork(2)\npublic class BatchReadingBench {\n    int size = 1_000;\n    long[] batch;                          // non-final input\n\n    @Setup(Level.Trial)                    // once per fork, not measured\n    public void build() {\n        batch = Fixtures.batch(size);\n    }\n\n    @Benchmark\n    public long totalSeconds() {\n        long total = 0;\n        for (long words : batch) total += ReadingMath.readingSeconds(words);\n        return total;                      // consumed by JMH\n    }\n}",
-             "alt": {"lang": "kotlin", "src": "@State(Scope.Thread)\n@BenchmarkMode(Mode.AverageTime)\n@OutputTimeUnit(TimeUnit.MICROSECONDS)\n@Warmup(iterations = 5, time = 1)\n@Measurement(iterations = 5, time = 1)\n@Fork(2)\nopen class BatchReadingBench {\n    var size = 1_000\n    lateinit var batch: LongArray          // non-final input\n\n    @Setup(Level.Trial)                    // once per fork, not measured\n    fun build() {\n        batch = Fixtures.batch(size)\n    }\n\n    @Benchmark\n    fun totalSeconds(): Long {\n        var total = 0L\n        for (words in batch) total += ReadingMath.readingSeconds(words)\n        return total                       // consumed by JMH\n    }\n}"}}
+  "prompt": "Close this page. Write a JMH benchmark that adds the reading times of 1,000 documents. `Fixtures.batch(1000)` gives you their numbers of words. Write the state, the setup, the warm-up, the measurement, the forks and the mode. Then check the place where the batch is made, the result and the fields.",
+  "answer": {"lang": "java", "src": read(f"{SRC}/solution/{P}/ColdBatchBench.java").split("import java.util.concurrent.TimeUnit;\n\n")[1].rstrip(), "solo": True}
  },
  "recap": [
-  "A hand-made `nanoTime` loop measures the optimizer: dead code is removed (0.0000 ns/op), constants are folded, the first rounds run cold, and loops get unrolled. Whether a call disappears can even change between JDKs.",
-  "JMH generates the measuring loop, runs warm-up iterations it throws away, then measurement iterations in fresh JVMs (`@Fork`), and reports a score with an error.",
-  "Return every result or `consume` it in a `Blackhole`, and read inputs from non-final `@State` fields. Java copies a `final` field with a constant initializer straight into your method.",
-  "Compare against an empty `baseline()` benchmark: anything that scores like it is measuring nothing.",
-  "`-prof gc` gives `gc.alloc.rate.norm`, bytes per operation. It stays steady on a busy machine, so it's the number to check in CI; time isn't.",
-  "The limit: a benchmark measures a small piece of code on its own, usually on one thread. It can't tell you which piece of a real program is slow; that's the profilers' job in lessons 5 and 6."
+  "If nobody uses a result, C2 can delete the work. The loop of `NanoLoop` then took 0.0000 ns for each call.",
+  "Two tests in one JVM share the notes of the JVM. The same code was 3 times as slow as the second test.",
+  "JMH does a warm-up that does not count, then the measurement, and then all of it again in a new JVM.",
+  "Return each result, and put an empty benchmark next to it. A benchmark with the same score measures nothing.",
+  "Read each input from a field of the `@State` object that is not `final`.",
+  "`-prof gc` gives bytes for each operation. They stay the same on a computer with much work, and the time does not."
  ],
- "closing": "We started with a cook who stops making the test bowls nobody eats, and a stopwatch that reads zero. A `nanoTime` loop invites the JIT to do the same. JMH runs the fair taste test instead: a warmed-up kitchen, a fresh one for each fork, unpredictable ingredients in `@State` fields, and a judge who eats every result.\n\nNow search your own tests for `System.nanoTime()` next to an `assert`. Each one is a timing check that will fail at random on a busy build machine, or a benchmark that measured less than it claims.\n\nNext, we'll leave the single thread behind: why can two threads that never touch the same field still slow each other down?",
  "quiz": [
-  {"q": "A benchmark method is `public void seconds() { ReadingMath.readingSeconds(words); }`. It scores 0.6 ns/op, the same as an empty benchmark. What is the most likely reason?",
-   "options": ["The reading-time calculation really takes 0.6 ns", "The result is discarded, so the JIT removed the calculation", "JMH's timer can't resolve anything under 1 ns", "The benchmark didn't fork"],
-   "answer": 1,
-   "why": "A result nobody uses is dead code, and C2 deletes it. Return the value (JMH consumes return values) or pass it to a `Blackhole`. Matching the empty baseline is the giveaway."},
-  {"q": "Which input declaration lets C2 fold `ReadingMath.readingSeconds(words)` into a constant in a Java benchmark?",
-   "options": ["`long words = 1_234;` in the `@State` class", "`@Param(\"1234\") long words;`", "`private final long words = 1_234;`", "`long words;` assigned in a `@Setup` method"],
-   "answer": 2,
-   "why": "A `final` field with a constant initializer is a compile-time constant in Java, so javac writes `ldc2_w 1234` into the method and C2 can compute the result once. The other three are real field reads that C2 can't predict."},
-  {"q": "You must compare two word counters in CI and fail the build when the new one gets worse. Which JMH number should the check use?",
-   "options": ["The ns/op score", "The error column", "The number of warm-up iterations", "`gc.alloc.rate.norm` (bytes per operation)"],
-   "answer": 3,
-   "why": "Allocation per operation is the same every time for the same code and input, so its error is tiny. Time on a shared build machine has error bars that can be bigger than the score, so a time threshold fails at random."},
-  {"q": "A colleague's benchmark uses `@Fork(0)` \"to make it faster to run\". What do they lose?",
-   "options": ["A fresh JVM: the benchmark now shares the launcher's profile, heap and JIT state, so code that ran earlier can change its result", "Nothing, forks only matter for benchmarks with several threads", "The warm-up iterations", "The ability to use `@Setup`"],
-   "answer": 0,
-   "why": "With 0 forks, the benchmark runs inside the JVM that started JMH. Its type profiles and compiled code are shared with whatever ran before, as lesson 2's `MegamorphicBench` showed by running each case in its own fork."},
-  {"q": "From lesson 2: `MegamorphicBench` ran each `@Param` value (1, 2 and 3 types) in its own fork. What would likely happen to the 1-type result if all three ran in the same JVM, 3 types first?",
-   "options": ["Nothing, each @Param value gets fresh compiled code", "The 1-type case would likely look slow too, because the call site's profile already holds three types", "It would get faster, because the JIT is already warm", "JMH would refuse to run"],
-   "answer": 1,
-   "why": "The type profile belongs to the call site in the bytecode, not to the @Param value, and it keeps counting from start-up. After three types have been seen there, C2 compiles a virtual call, and the 1-type run inherits it. Forks give every case a clean profile.",
-   "from": "perf-02"}
+  {"q": "A benchmark is `public void seconds() { ReadingMath.readingSeconds(words); }`. It has the same score as an empty benchmark. What do you change?",
+   "options": ["The number of warm-up rounds", "The method: it must return the result", "The field `words`: it must be `final`", "The unit: nanoseconds are too large"], "answer": 1,
+   "why": "Nobody uses the result, so C2 deletes the calculation. JMH uses a value that you return. The same score as the empty benchmark is the sign for it."},
+  {"q": "Which input can the compiler copy into a Java benchmark as a fixed number?",
+   "options": ["`private final long words = 1_234;`", "`long words = 1_234;` in the `@State` class", "`@Param(\"1234\") long words;`", "`long words;` with a value from a `@Setup` method"], "answer": 0,
+   "why": "`javac` copies a `final` field with a constant into the method: `ldc2_w 1234`. The method reads the other three fields in each call."},
+  {"q": "Your automatic build must fail when a word counter gets worse. The build computer does other work too. Which number do you check?",
+   "options": ["The time in ns/op", "The error of the time", "The number of rounds", "The bytes in B/op"], "answer": 3,
+   "why": "For warm code and the same input, the bytes of each call stay the same. The time changes with the other work of the computer, so a limit for the time fails with no reason."},
+  {"q": "A person on your team uses `@Fork(0)` to save time. What can go wrong?",
+   "options": ["The benchmark has no warm-up any more", "`@Setup` does not run", "Code that ran before can change the result", "JMH does not print a score"], "answer": 2,
+   "why": "With no fork, the benchmark runs in the JVM that started JMH. The notes about types and branches are from all code that ran there. `OrderDemo` shows what this can do."},
+  {"q": "A shared loop calls `counter.count(line)`. It ran 20 million times with one type, and now a second type comes to the call. What does the JVM do?",
+   "options": ["A trap fires, and C2 compiles the loop again for two types", "It keeps the code, because both types have the same method", "It stops with a `ClassCastException`", "It starts a new JVM for the second type"], "answer": 0, "from": "perf-02",
+   "why": "C2 made the code for the one type that it saw. The second type goes into an uncommon trap, and the loop gets new code. This is why the second test of one JVM is not like the first one."}
  ],
  "flashcards": [
-  {"front": "Why did a `nanoTime` loop around a discarded `Math.sqrt(x)` report 0.0000 ns/op?", "back": "Dead-code elimination: C2 proved the result was unused and removed the call."},
-  {"front": "How do you make sure JMH can't throw a benchmark's result away?", "back": "Return it from the `@Benchmark` method, or pass it to `Blackhole.consume` when there are several results."},
-  {"front": "Why must JMH inputs be non-final `@State` fields?", "back": "A `final` field with a constant initializer is copied into the method by javac (and `static final` values are known to the JIT), so C2 can fold the computation."},
-  {"front": "What does `@Fork(2)` give you?", "back": "Two fresh JVMs per benchmark, each with a clean profile and heap. `@Fork(0)` runs in the launcher's JVM."},
-  {"front": "What does `gc.alloc.rate.norm` measure, and why is it useful in CI?", "back": "Bytes allocated per benchmark operation (`-prof gc`). It's the same every run for the same code and input, so its error is near zero."},
-  {"front": "In Kotlin, which property is copied into callers as a constant: `val x = 5L` or `const val X = 5L`?", "back": "Only `const val`. A plain `val` in a class compiles to a field read."},
-  {"front": "What is a baseline benchmark for?", "back": "An empty `@Benchmark` method measures the harness alone. Any benchmark that scores like it is measuring nothing."}
+  {"front": "Why did a loop with `Math.sqrt(x)` report 0.0000 ns?", "back": "Dead-code elimination: nobody used the result, so C2 deleted the call and the loop."},
+  {"front": "How do you make sure that C2 does the work of a benchmark?", "back": "Return the result. With two results, give each one to `Blackhole.consume`."},
+  {"front": "Why must an input of a benchmark not be `final`?", "back": "`javac` copies the constant into the method, and C2 can calculate the answer one time."},
+  {"front": "What does `@Fork(2)` do?", "back": "JMH runs the full benchmark in two new JVMs, one after the other. Each one starts with no old notes."},
+  {"front": "What is `gc.alloc.rate.norm`?", "back": "The bytes of new objects for each operation. You get it with `-prof gc`."},
+  {"front": "What is an empty benchmark good for?", "back": "It shows the cost of JMH itself. A benchmark with the same score measures nothing."},
+  {"front": "Which Kotlin property does the compiler copy into a method?", "back": "Only a `const val`. A `val` in a class stays a read of the field."}
  ],
  "terms": [
-  {"term": "Benchmark", "plain": "A small program that measures how long some code takes."},
-  {"term": "Dead-code elimination", "plain": "The JIT removing work whose result nothing uses."},
-  {"term": "Constant folding", "plain": "Computing a result at compile time because the inputs are known constants."},
-  {"term": "JMH", "plain": "The Java Microbenchmark Harness: generates and runs correct measuring loops."},
-  {"term": "@State", "plain": "A JMH class whose fields hold benchmark inputs, with a scope such as one instance per thread."},
-  {"term": "Fork", "plain": "A fresh JVM that JMH starts to run a benchmark in."},
-  {"term": "Blackhole", "plain": "A JMH object that consumes values so the JIT must compute them."},
-  {"term": "gc.alloc.rate.norm", "plain": "Bytes allocated per operation, reported by JMH's GC profiler."}
+  {"term": "Benchmark", "plain": "A program that measures how long a piece of code takes."},
+  {"term": "Dead-code elimination", "plain": "The compiler deletes work when nobody uses its result."},
+  {"term": "Constant folding", "plain": "The compiler calculates a result one time, because it knows all inputs."},
+  {"term": "JMH", "plain": "The benchmark tool of the OpenJDK project. It makes the measuring loop and starts the JVMs."},
+  {"term": "Fork", "plain": "A new JVM that JMH starts for a benchmark."},
+  {"term": "`@State`", "plain": "Marks a class whose object holds the input of a benchmark."},
+  {"term": "Blackhole", "plain": "An object of JMH that uses a value, so C2 must calculate it."},
+  {"term": "B/op", "plain": "The bytes of new objects for one operation of a benchmark."}
  ],
  "explain_back": {
-  "prompt": "A teammate pastes \"new word counter: 12 ns/op, old one: 40 ns/op\" from a loop timed with `System.nanoTime()`. Explain, in your own words, why you don't trust it yet and what you'd ask for instead.",
-  "answer": "A hand-made loop measures whatever the JIT left behind. If the counter's result isn't used, C2 can delete the work. If the input is a constant, it can fold it. And the first loop runs partly in the interpreter, while the second runs in a warmed-up JVM with a profile the first one shaped. So 12 against 40 might measure dead code, warm-up order or OSR. I'd ask for a JMH benchmark with the input text in a non-final @State field, the count returned, an empty baseline to compare with, a few forks so each run gets a fresh JVM, and `-prof gc` so we also get bytes per operation. That number is steady enough to trust and to check in CI."
+  "prompt": "A person on your team writes: \"new counter 12 ns, old counter 40 ns\". The numbers come from two loops with `System.nanoTime()` in one test. Explain why you do not trust them, and what you want to see.",
+  "answer": "The two loops ran in one JVM, so the first one left its notes for the second one. That alone can make the same code some times slower. I also do not know if the results are used: if not, C2 can delete the work. I want to see a JMH benchmark. It returns the count, reads the text from a field that is not `final`, and has an empty benchmark next to it. It runs in two forks or more. With `-prof gc` I also see the bytes, and they stay the same on each computer with the same JDK."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "Three more JMH features are worth knowing before you need them.\n\n`@State(Scope.Benchmark)` shares one state object across all benchmark threads, and `@Threads(4)` or `@Group` runs several threads at once. That's how you measure contention, threads getting in each other's way: for example 4 threads incrementing one `AtomicLong` against one `LongAdder`. Lesson 4 talks about why those differ.\n\n`Mode.SampleTime` records the times of individual calls and prints percentiles (p50, p99, p99.9), which fits questions about slow requests better than an average does. `Mode.SingleShotTime` measures one call per iteration, which suits questions about cold starts.\n\nJMH pads `@State` objects automatically against one kind of interference between threads: the JMH false-sharing sample says \"@States are automatically padded\", but \"This padding does not extend to the State internals\". Fields inside your state object can still share a cache line, which is lesson 4's topic.\n\nIf you want to see what C2 really did to a benchmark, `-prof perfasm` prints the busiest generated machine code next to the hardware counters. It needs Linux `perf` and the hsdis disassembler. Without it, the cheap check is the one you already know: put an empty baseline next to every benchmark, and be suspicious of anything that scores like it."
+  "minutes": 8,
+  "body": "JMH has more than the average time. `Mode.SampleTime` writes down the times of single calls, and prints percentiles. Use it for a question about slow requests. `Mode.SingleShotTime` measures one call with no warm-up, for a question about a cold start.\n\n`@Threads(4)` runs the benchmark on four threads, and `@State(Scope.Benchmark)` gives all of them the same object. So you can measure threads that disturb each other. The lesson on caches and false sharing shows such a case with a demo.\n\n`-prof stack` shows where the threads are. `-prof perfasm` shows the machine code, but it needs the tool `perf` of Linux. Not measured on the test Mac. Source: the sample `JMHSample_35_Profilers`."
  },
  "sources": [
-  {"title": "JMH, the OpenJDK Microbenchmark Harness (repository and samples)", "url": "https://github.com/openjdk/jmh"},
-  {"title": "JMHSample_09_Blackholes", "url": "https://github.com/openjdk/jmh/blob/master/jmh-samples/src/main/java/org/openjdk/jmh/samples/JMHSample_09_Blackholes.java"},
-  {"title": "JMHSample_11_Loops", "url": "https://github.com/openjdk/jmh/blob/master/jmh-samples/src/main/java/org/openjdk/jmh/samples/JMHSample_11_Loops.java"},
-  {"title": "JMHSample_35_Profilers", "url": "https://github.com/openjdk/jmh/blob/master/jmh-samples/src/main/java/org/openjdk/jmh/samples/JMHSample_35_Profilers.java"}
+  {"title": "JMH: the project page", "url": "https://github.com/openjdk/jmh"},
+  {"title": "JMHSample_11_Loops", "url": LOOPS},
+  {"title": "JMHSample_12_Forking", "url": FORK},
+  {"title": "JMHSample_10_ConstantFold", "url": FOLD},
+  {"title": "JMHSample_35_Profilers", "url": PROF}
  ]
 }
-out = ROOT / "content/lessons/perf-03.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 5.6)
