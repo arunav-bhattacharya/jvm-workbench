@@ -652,6 +652,9 @@ L = {
   {"title": "Java Concurrency in Practice (Goetz and others), section 8.1: thread starvation deadlock", "url": "https://jcip.net/"}
  ]
 }
+# the stage: the lesson in six steps, at the top of the page (brief/gen/exec09_stage.py)
+from exec09_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/exec-09.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

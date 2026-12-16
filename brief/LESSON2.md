@@ -362,6 +362,22 @@ Use an object from real life, from the `analogy` of the lesson. `site/stage/libr
 | `ServiceDesk` | a thread with its own work, or the code under test (`sign`: 8 characters at most, `bad`, `clerk`, `sleep`) |
 | `Lighthouse` | a repeating task of a scheduler: one signal of the horn is one run (`horn`: `quiet`, `sound`, `stuck`; `lamp`: false is off) |
 | `Ship` | the code that depends on a signal, or a thing that arrives one time (`load`: boxes on the deck) |
+| `Piano` | a `CompletableFuture`: the label is its value (`label`: 6 characters at most; `tone`: `wait`, `ok`, `bad`) |
+| `CampFire` | the first step of a pipeline, which can throw (`meat`: `ok`, `burnt`, `none`) |
+| `CountTable` | a worker of a `ForkJoinPool` and its deque (`stack`: the heights of the bundles, the bottom one first; `work`: a leaf that it computes) |
+| `BallotBox` | the data that a job splits (`big`: much data) |
+| `Washer` | the work of a pool (`state`: `off`, `run`, `bad`: a task that failed) |
+| `Basket` | one task with its request id (`tag`: 6 characters at most; `bad`: a wrong id; `n`: 0 to 2 more baskets; `empty`) |
+| `Typist` | the collector of a flow, one value at a time (`lines`: 0 to 4 typed lines; `torn`; `person: False`: nobody) |
+| `FloorLamp` | the code that runs at each end, such as `onCompletion` (`on`) |
+| `BeachFlag` | a `StateFlow` (`color`: `yellow`, `green`, `red`, `blue`; `box`: the rope is in a locked box, a read-only type for callers) |
+| `Horn` | a `SharedFlow`: an event for the listeners of that time (`on`: sound comes out) |
+| `Visitor` | a person at the back of the drawing: use it with the tag `over`, which cuts the head of `Person` (`cap`: a colour) |
+| `FlowerShelf` | a `Channel` with its capacity (`places`: 1 to 4; `full`: the places with flowers; `closed`) |
+| `Van` | the caller that waits for the end of a loop or for a full result (`load`) |
+| `TheatreStage` | a test that runs in the test scope (`open`; `crown`: the result is there) |
+| `FogMachine` | a coroutine that never ends, such as a poll loop (`on`) |
+| `Bicycle` | the job that the code must end, such as one request (`wheel: False`: the front wheel is missing; `flag`: ready) |
 | `Block` | a plain block: the last choice |
 
 If the analogy needs an object that is not there, add it to `site/stage/things-jvm.js` in the same way as `Tally`:

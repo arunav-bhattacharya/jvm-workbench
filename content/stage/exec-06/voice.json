@@ -1,0 +1,593 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.12,
+   "sha": "a8afb23d3c",
+   "take": "1251884:1797383880",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.02,
+     "s": [
+      [
+       0.5,
+       2.11
+      ],
+      [
+       3.16,
+       3.36
+      ]
+     ]
+    },
+    {
+     "t": 7.27,
+     "d": 5.46,
+     "s": [
+      [
+       7.27,
+       2.32
+      ],
+      [
+       10.34,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 13.48,
+     "d": 7.07,
+     "s": [
+      [
+       13.48,
+       3.91
+      ],
+      [
+       18.14,
+       2.41
+      ]
+     ]
+    },
+    {
+     "t": 21.3,
+     "d": 5.07,
+     "s": [
+      [
+       21.3,
+       5.07
+      ]
+     ]
+    },
+    {
+     "t": 27.12,
+     "d": 3.7,
+     "s": [
+      [
+       27.12,
+       2.03
+      ],
+      [
+       29.7,
+       1.12
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is a busy day in your piano shop.",
+     "A customer asks for the price of a piano, in dollars."
+    ],
+    [
+     "You send Ryan, your courier, to the maker.",
+     "Then you wait at the door, and the line grows."
+    ],
+    [
+     "So Ryan gets a slip with the next step: write the price on the label.",
+     "Now you are free after one millisecond."
+    ],
+    [
+     "In the code, the label is a completable future, and Ryan is a thread of your pool."
+    ],
+    [
+     "But the maker gave a price in euros.",
+     "What is the next slip?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.34,
+   "sha": "f07e4d385e",
+   "take": "1217324:1797383896",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.24,
+     "s": [
+      [
+       0.5,
+       2.87
+      ],
+      [
+       3.92,
+       1.82
+      ]
+     ]
+    },
+    {
+     "t": 6.49,
+     "d": 4.87,
+     "s": [
+      [
+       6.49,
+       4.87
+      ]
+     ]
+    },
+    {
+     "t": 12.11,
+     "d": 6.32,
+     "s": [
+      [
+       12.11,
+       3.7
+      ],
+      [
+       16.36,
+       2.06
+      ]
+     ]
+    },
+    {
+     "t": 19.17,
+     "d": 5.22,
+     "s": [
+      [
+       19.17,
+       2.6
+      ],
+      [
+       22.32,
+       2.07
+      ]
+     ]
+    },
+    {
+     "t": 25.14,
+     "d": 5.91,
+     "s": [
+      [
+       25.14,
+       2.48
+      ],
+      [
+       28.17,
+       2.88
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "For dollars, Ryan also needs the rate from the bank.",
+     "You look at three kinds of slip."
+    ],
+    [
+     "A calculation is then apply: one number comes in, and one number goes out."
+    ],
+    [
+     "But if that step is a new trip, the label does not show a number.",
+     "It shows only: Ryan is on his way."
+    ],
+    [
+     "A trip after a trip is then compose.",
+     "The label waits for the second answer."
+    ],
+    [
+     "And then combine joins two trips.",
+     "You have one courier, so you choose one trip after the other."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.34,
+   "sha": "fc3f504f56",
+   "take": "1274924:1797383915",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.91,
+     "s": [
+      [
+       0.5,
+       2.88
+      ],
+      [
+       3.93,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 8.16,
+     "d": 6.75,
+     "s": [
+      [
+       8.16,
+       1.66
+      ],
+      [
+       10.37,
+       4.54
+      ]
+     ]
+    },
+    {
+     "t": 15.66,
+     "d": 5.37,
+     "s": [
+      [
+       15.66,
+       1.62
+      ],
+      [
+       18.03,
+       3.0
+      ]
+     ]
+    },
+    {
+     "t": 21.78,
+     "d": 6.03,
+     "s": [
+      [
+       21.78,
+       2.38
+      ],
+      [
+       24.71,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 28.55,
+     "d": 3.49,
+     "s": [
+      [
+       28.55,
+       1.54
+      ],
+      [
+       30.64,
+       1.4
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Ryan goes to the maker, and then to the bank.",
+     "The label shows the price in dollars, and that is correct."
+    ],
+    [
+     "But the customer is gone.",
+     "Each trip takes three hundred milliseconds, and the second one started only after the first."
+    ],
+    [
+     "The bank does not need the price.",
+     "So you hire Amy, and they go at the same time."
+    ],
+    [
+     "Who comes back last does the calculation.",
+     "That is then combine, and it takes almost half the time."
+    ],
+    [
+     "Now you want more couriers.",
+     "And there are some on the street."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.02,
+   "sha": "06e7949c23",
+   "take": "1228844:1797383932",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.66,
+     "s": [
+      [
+       0.5,
+       3.51
+      ],
+      [
+       4.56,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 7.91,
+     "d": 6.6,
+     "s": [
+      [
+       7.91,
+       3.14
+      ],
+      [
+       11.8,
+       2.71
+      ]
+     ]
+    },
+    {
+     "t": 15.27,
+     "d": 4.35,
+     "s": [
+      [
+       15.27,
+       4.35
+      ]
+     ]
+    },
+    {
+     "t": 20.37,
+     "d": 6.22,
+     "s": [
+      [
+       20.37,
+       2.4
+      ],
+      [
+       23.52,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 27.33,
+     "d": 4.39,
+     "s": [
+      [
+       27.33,
+       1.92
+      ],
+      [
+       30.01,
+       1.72
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your street has eleven couriers, and each shop can use them.",
+     "In the code, they are the common pool."
+    ],
+    [
+     "You have eleven slow trips, so you take all of them.",
+     "Then the baker next door has one small letter."
+    ],
+    [
+     "His letter waits for three hundred three milliseconds, and he does not know why."
+    ],
+    [
+     "The street couriers are for short jobs.",
+     "So Ryan and Amy do your trips: a pool of your own."
+    ],
+    [
+     "Each trip has a courier now.",
+     "But who does the step on the slip?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.48,
+   "sha": "5116ed6f19",
+   "take": "1244204:1797383951",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.88,
+     "s": [
+      [
+       0.5,
+       1.37
+      ],
+      [
+       2.62,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 6.13,
+     "d": 3.88,
+     "s": [
+      [
+       6.13,
+       3.88
+      ]
+     ]
+    },
+    {
+     "t": 10.75,
+     "d": 6.19,
+     "s": [
+      [
+       10.75,
+       2.21
+      ],
+      [
+       13.71,
+       3.22
+      ]
+     ]
+    },
+    {
+     "t": 17.69,
+     "d": 5.19,
+     "s": [
+      [
+       17.69,
+       1.87
+      ],
+      [
+       20.11,
+       2.77
+      ]
+     ]
+    },
+    {
+     "t": 23.63,
+     "d": 7.55,
+     "s": [
+      [
+       23.63,
+       4.11
+      ],
+      [
+       28.49,
+       2.69
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A slip has no name on it.",
+     "So the person who completes the label does the next step."
+    ],
+    [
+     "And if the label is ready before you write the slip, you do the step."
+    ],
+    [
+     "For a short calculation, that is correct.",
+     "But one day, the bank sends its own clerk with the rate."
+    ],
+    [
+     "Your slip says: clean the piano.",
+     "He cleans it, and the people at his bank wait."
+    ],
+    [
+     "So a slow step gets a name: then apply async, with your pool.",
+     "Then comes an evening when only Ryan works."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 35.99,
+   "sha": "a148cfd4de",
+   "take": "1428524:1797383969",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.97,
+     "s": [
+      [
+       0.5,
+       3.82
+      ],
+      [
+       4.87,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 8.22,
+     "d": 5.78,
+     "s": [
+      [
+       8.22,
+       3.42
+      ],
+      [
+       12.19,
+       1.81
+      ]
+     ]
+    },
+    {
+     "t": 14.75,
+     "d": 6.3,
+     "s": [
+      [
+       14.75,
+       2.85
+      ],
+      [
+       18.14,
+       2.9
+      ]
+     ]
+    },
+    {
+     "t": 21.8,
+     "d": 6.67,
+     "s": [
+      [
+       21.8,
+       3.76
+      ],
+      [
+       26.1,
+       2.36
+      ]
+     ]
+    },
+    {
+     "t": 29.21,
+     "d": 5.48,
+     "s": [
+      [
+       29.21,
+       2.27
+      ],
+      [
+       32.43,
+       2.26
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "His slip says: wait here for the rate, and then multiply.",
+     "In the code, that is a join in a step."
+    ],
+    [
+     "But the trip to the bank is the next job for Ryan.",
+     "He waits, and nobody goes."
+    ],
+    [
+     "With then compose, Ryan does not wait.",
+     "He makes the trip, and soon the price is there."
+    ],
+    [
+     "Only you wait, one time, at the counter, and with a limit.",
+     "On the next busy day, the line moves."
+    ],
+    [
+     "In your code, which step calls join?",
+     "And which supply async has no pool?"
+    ]
+   ]
+  }
+ ]
+}

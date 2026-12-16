@@ -681,6 +681,9 @@ L = {
   {"title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444"}
  ]
 }
+# the stage: the lesson in eight steps, at the top of the page (brief/gen/exec08_stage.py)
+from exec08_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/exec-08.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

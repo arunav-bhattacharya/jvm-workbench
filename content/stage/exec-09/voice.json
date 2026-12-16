@@ -1,0 +1,583 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.58,
+   "sha": "8a8dce0c4b",
+   "take": "1240364:1797384952",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.05,
+     "s": [
+      [
+       0.5,
+       2.47
+      ],
+      [
+       3.52,
+       3.03
+      ]
+     ]
+    },
+    {
+     "t": 7.3,
+     "d": 4.68,
+     "s": [
+      [
+       7.3,
+       1.25
+      ],
+      [
+       9.3,
+       2.68
+      ]
+     ]
+    },
+    {
+     "t": 12.73,
+     "d": 5.41,
+     "s": [
+      [
+       12.73,
+       1.93
+      ],
+      [
+       15.61,
+       2.54
+      ]
+     ]
+    },
+    {
+     "t": 18.89,
+     "d": 6.01,
+     "s": [
+      [
+       18.89,
+       2.14
+      ],
+      [
+       21.59,
+       3.32
+      ]
+     ]
+    },
+    {
+     "t": 25.65,
+     "d": 5.62,
+     "s": [
+      [
+       25.65,
+       3.03
+      ],
+      [
+       29.24,
+       2.04
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your laundry has one important basket today.",
+     "A customer marries tomorrow, and he needs his white shirt."
+    ],
+    [
+     "Then the work stops.",
+     "You look into the hall, and one worker stands still."
+    ],
+    [
+     "Who is it, and from which team?",
+     "The jacket says only: pool three, thread one."
+    ],
+    [
+     "So each team gets jackets with its name.",
+     "In the code, that is one line: a thread factory with a name."
+    ],
+    [
+     "Now you see it: Eva, from the billing team, waits for the printer.",
+     "You help her, and the machine turns again."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.91,
+   "sha": "a018aeb7c7",
+   "take": "1267244:1797384980",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.17,
+     "s": [
+      [
+       0.5,
+       1.34
+      ],
+      [
+       2.59,
+       4.08
+      ]
+     ]
+    },
+    {
+     "t": 7.42,
+     "d": 5.55,
+     "s": [
+      [
+       7.42,
+       1.91
+      ],
+      [
+       9.88,
+       3.09
+      ]
+     ]
+    },
+    {
+     "t": 13.73,
+     "d": 5.18,
+     "s": [
+      [
+       13.73,
+       5.18
+      ]
+     ]
+    },
+    {
+     "t": 19.66,
+     "d": 2.85,
+     "s": [
+      [
+       19.66,
+       2.85
+      ]
+     ]
+    },
+    {
+     "t": 23.26,
+     "d": 7.35,
+     "s": [
+      [
+       23.26,
+       4.3
+      ],
+      [
+       28.11,
+       2.5
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You are careful today.",
+     "Nick gets a bell: if a job fails and he runs out, it rings."
+    ],
+    [
+     "Then the white shirt turns red.",
+     "The bell is silent, and Nick takes the next basket."
+    ],
+    [
+     "Somebody used submit, so Nick wrote the failure on the claim slip, and put the slip in a drawer."
+    ],
+    [
+     "That slip is a future, and nobody reads it."
+    ],
+    [
+     "So all the baskets go through one entrance now, and it reports each failure.",
+     "You can save the shirt, but how many baskets wait?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 31.43,
+   "sha": "8845caaad3",
+   "take": "1248044:1797384999",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.88,
+     "s": [
+      [
+       0.5,
+       1.54
+      ],
+      [
+       2.79,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 7.13,
+     "d": 3.75,
+     "s": [
+      [
+       7.13,
+       3.75
+      ]
+     ]
+    },
+    {
+     "t": 11.64,
+     "d": 6.42,
+     "s": [
+      [
+       11.64,
+       6.42
+      ]
+     ]
+    },
+    {
+     "t": 18.81,
+     "d": 5.98,
+     "s": [
+      [
+       18.81,
+       2.36
+      ],
+      [
+       21.72,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 25.54,
+     "d": 4.58,
+     "s": [
+      [
+       25.54,
+       1.85
+      ],
+      [
+       28.14,
+       1.98
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Ten baskets come together.",
+     "Two workers take two of them, and four find a place in the line."
+    ],
+    [
+     "You send the other four away, and that is an honest answer."
+    ],
+    [
+     "A board shows four numbers: the line, the workers who work, the rejected baskets, and the longest wait."
+    ],
+    [
+     "With no limit for the line, you reject nobody.",
+     "It looks better, but the last customer waits for twice the time."
+    ],
+    [
+     "Now you know how long a basket waits.",
+     "But do you know whose basket it is?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.44,
+   "sha": "ffd028af9f",
+   "take": "1301804:1797385017",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.56,
+     "s": [
+      [
+       0.5,
+       1.93
+      ],
+      [
+       2.98,
+       4.08
+      ]
+     ]
+    },
+    {
+     "t": 7.81,
+     "d": 6.24,
+     "s": [
+      [
+       7.81,
+       3.24
+      ],
+      [
+       11.6,
+       2.45
+      ]
+     ]
+    },
+    {
+     "t": 14.8,
+     "d": 5.43,
+     "s": [
+      [
+       14.8,
+       5.43
+      ]
+     ]
+    },
+    {
+     "t": 20.99,
+     "d": 6.3,
+     "s": [
+      [
+       20.99,
+       3.68
+      ],
+      [
+       25.21,
+       2.08
+      ]
+     ]
+    },
+    {
+     "t": 28.04,
+     "d": 4.1,
+     "s": [
+      [
+       28.04,
+       1.6
+      ],
+      [
+       30.19,
+       1.95
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The wedding shirt is order forty-two.",
+     "You know the number, but Nick does not: it stays at your desk."
+    ],
+    [
+     "And on his jacket, there is still a seven from an earlier job.",
+     "The next basket goes to customer seven."
+    ],
+    [
+     "In the code, the jacket is a thread local: its value stays until somebody removes it."
+    ],
+    [
+     "So the entrance copies the number from your desk, and puts it on Nick.",
+     "Later, it puts the old value back."
+    ],
+    [
+     "The shirt has its owner again.",
+     "At noon, all the machines stop."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 34.73,
+   "sha": "be5a7b4449",
+   "take": "1324844:1797385036",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.34,
+     "s": [
+      [
+       0.5,
+       3.38
+      ],
+      [
+       4.43,
+       1.41
+      ]
+     ]
+    },
+    {
+     "t": 6.59,
+     "d": 5.44,
+     "s": [
+      [
+       6.59,
+       2.25
+      ],
+      [
+       9.59,
+       2.43
+      ]
+     ]
+    },
+    {
+     "t": 12.78,
+     "d": 6.31,
+     "s": [
+      [
+       12.78,
+       1.97
+      ],
+      [
+       15.5,
+       3.58
+      ]
+     ]
+    },
+    {
+     "t": 19.83,
+     "d": 6.55,
+     "s": [
+      [
+       19.83,
+       3.82
+      ],
+      [
+       24.21,
+       2.18
+      ]
+     ]
+    },
+    {
+     "t": 27.13,
+     "d": 6.3,
+     "s": [
+      [
+       27.13,
+       2.54
+      ],
+      [
+       30.42,
+       3.01
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "This time, nobody is slow, and nothing is broken.",
+     "All twenty workers wait."
+    ],
+    [
+     "Each worker needs a list for the bill.",
+     "So each one asks a colleague to get it."
+    ],
+    [
+     "That job goes to the end of the line.",
+     "But the colleagues are the same twenty people, and all of them wait."
+    ],
+    [
+     "So one worker gets the list and then makes the bill, with no wait.",
+     "Or a second team gets the lists."
+    ],
+    [
+     "The machines turn again, until the evening.",
+     "Then you want to close, and two teams still work."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 34.25,
+   "sha": "7fc91bc1aa",
+   "take": "1401644:1797385055",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.62,
+     "s": [
+      [
+       0.5,
+       1.98
+      ],
+      [
+       3.23,
+       3.89
+      ]
+     ]
+    },
+    {
+     "t": 7.87,
+     "d": 5.94,
+     "s": [
+      [
+       7.87,
+       1.96
+      ],
+      [
+       10.38,
+       3.43
+      ]
+     ]
+    },
+    {
+     "t": 14.56,
+     "d": 4.43,
+     "s": [
+      [
+       14.56,
+       4.43
+      ]
+     ]
+    },
+    {
+     "t": 19.74,
+     "d": 5.05,
+     "s": [
+      [
+       19.74,
+       1.88
+      ],
+      [
+       22.17,
+       2.62
+      ]
+     ]
+    },
+    {
+     "t": 25.54,
+     "d": 7.41,
+     "s": [
+      [
+       25.54,
+       4.16
+      ],
+      [
+       30.25,
+       2.71
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "First you send Eva home.",
+     "But Nick still has six baskets, and each one needs a bill."
+    ],
+    [
+     "So six customers pay nothing.",
+     "The order was wrong: the washing gives work to the bills."
+    ],
+    [
+     "The next evening, you close the entrance first, then the washing, and then the bills."
+    ],
+    [
+     "All of them share one time limit.",
+     "What is not ready goes on a list, with its number."
+    ],
+    [
+     "And the wedding shirt is ready: white, with its number and its bill.",
+     "Which task in your code fails with no sign?"
+    ]
+   ]
+  }
+ ]
+}

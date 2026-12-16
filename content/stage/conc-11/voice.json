@@ -1,0 +1,674 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.75,
+   "sha": "448fc67be5",
+   "take": "1209644:1797384249",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.16,
+     "s": [
+      [
+       0.5,
+       2.84
+      ],
+      [
+       3.89,
+       2.77
+      ]
+     ]
+    },
+    {
+     "t": 7.41,
+     "d": 5.69,
+     "s": [
+      [
+       7.41,
+       3.11
+      ],
+      [
+       11.27,
+       1.83
+      ]
+     ]
+    },
+    {
+     "t": 13.85,
+     "d": 5.94,
+     "s": [
+      [
+       13.85,
+       3.18
+      ],
+      [
+       17.58,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 20.54,
+     "d": 4.26,
+     "s": [
+      [
+       20.54,
+       4.26
+      ]
+     ]
+    },
+    {
+     "t": 25.55,
+     "d": 4.9,
+     "s": [
+      [
+       25.55,
+       2.31
+      ],
+      [
+       28.61,
+       1.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Much snow fell, and many people want skis.",
+     "Susan writes new prices, and Martin reads them."
+    ],
+    [
+     "Susan changes one number after the other, with care.",
+     "But Martin reads in the middle of it."
+    ],
+    [
+     "So he tells a customer one old price and one new price.",
+     "One read in seven was such a mix."
+    ],
+    [
+     "So Susan makes a new board in the back room, and then she changes the boards in one move."
+    ],
+    [
+     "Martin sees the old board or the new one.",
+     "But the fee is on a small card."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.37,
+   "sha": "c0f5258b9c",
+   "take": "1221166:1797384351",
+   "match": 0.972,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.37,
+     "s": [
+      [
+       0.5,
+       2.69
+      ],
+      [
+       3.74,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 7.62,
+     "d": 7.23,
+     "s": [
+      [
+       7.62,
+       3.29
+      ],
+      [
+       11.46,
+       3.39
+      ]
+     ]
+    },
+    {
+     "t": 15.6,
+     "d": 5.57,
+     "s": [
+      [
+       15.6,
+       1.83
+      ],
+      [
+       17.98,
+       3.19
+      ]
+     ]
+    },
+    {
+     "t": 21.92,
+     "d": 5.69,
+     "s": [
+      [
+       21.92,
+       2.96
+      ],
+      [
+       25.43,
+       2.19
+      ]
+     ]
+    },
+    {
+     "t": 28.37,
+     "d": 1.71,
+     "s": [
+      [
+       28.37,
+       1.71
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The card shows the delivery fee: three hundred cents.",
+     "You glued it to the counter: that is the word final."
+    ],
+    [
+     "Martin has no paper, so he adds each order on that card.",
+     "After three orders, it shows three thousand three hundred."
+    ],
+    [
+     "The third customer pays too much.",
+     "The glue holds the card in its place, and not the number on it."
+    ],
+    [
+     "So the new card is printed, and no pencil can change it.",
+     "For each total, Martin takes a new paper."
+    ],
+    [
+     "But what if it contains a different paper?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.16,
+   "sha": "818091f492",
+   "take": "1324844:1797384398",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.24,
+     "s": [
+      [
+       0.5,
+       4.81
+      ],
+      [
+       5.86,
+       1.88
+      ]
+     ]
+    },
+    {
+     "t": 8.49,
+     "d": 3.35,
+     "s": [
+      [
+       8.49,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 12.58,
+     "d": 5.81,
+     "s": [
+      [
+       12.58,
+       3.24
+      ],
+      [
+       16.57,
+       1.82
+      ]
+     ]
+    },
+    {
+     "t": 19.15,
+     "d": 5.86,
+     "s": [
+      [
+       19.15,
+       2.52
+      ],
+      [
+       22.22,
+       2.79
+      ]
+     ]
+    },
+    {
+     "t": 25.75,
+     "d": 6.1,
+     "s": [
+      [
+       25.75,
+       3.21
+      ],
+      [
+       29.72,
+       2.14
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A teacher wants skis for her class, and Martin makes an offer: a folder.",
+     "In the code, it is a record."
+    ],
+    [
+     "The price list in it is a paper of the teacher, with two lines."
+    ],
+    [
+     "Later, she adds a line: ten or more, for one cent.",
+     "Now your offer says the same."
+    ],
+    [
+     "So Martin puts a copy of her paper in the folder.",
+     "She can write on her own paper, and your offer stays."
+    ],
+    [
+     "So paper that does not change is safe.",
+     "But a receipt pad changes all day."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.8,
+   "sha": "86bd21c53d",
+   "take": "1248044:1797384488",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.74,
+     "s": [
+      [
+       0.5,
+       3.08
+      ],
+      [
+       4.13,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 7.99,
+     "d": 6.72,
+     "s": [
+      [
+       7.99,
+       3.84
+      ],
+      [
+       12.38,
+       2.33
+      ]
+     ]
+    },
+    {
+     "t": 15.46,
+     "d": 4.74,
+     "s": [
+      [
+       15.46,
+       1.97
+      ],
+      [
+       18.18,
+       2.02
+      ]
+     ]
+    },
+    {
+     "t": 20.94,
+     "d": 6.39,
+     "s": [
+      [
+       20.94,
+       3.0
+      ],
+      [
+       24.5,
+       2.84
+      ]
+     ]
+    },
+    {
+     "t": 28.08,
+     "d": 3.42,
+     "s": [
+      [
+       28.08,
+       3.42
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The line is long, so Susan also serves now.",
+     "Both write their receipts on one pad, at the same time."
+    ],
+    [
+     "Martin writes skis, and Susan writes boots in the middle of his line.",
+     "The receipt is wrong, and no error comes."
+    ],
+    [
+     "With a lock, one of them always waits.",
+     "So each of them gets a pad of their own."
+    ],
+    [
+     "Nobody else can reach that pad, so nobody waits.",
+     "That is confinement: one thread owns the object."
+    ],
+    [
+     "But one paper must leave its owner: the order for the workshop."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.76,
+   "sha": "f69e3c02f1",
+   "take": "1274924:1797384673",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.85,
+     "s": [
+      [
+       0.5,
+       1.9
+      ],
+      [
+       2.95,
+       2.4
+      ]
+     ]
+    },
+    {
+     "t": 6.1,
+     "d": 5.27,
+     "s": [
+      [
+       6.1,
+       5.27
+      ]
+     ]
+    },
+    {
+     "t": 12.12,
+     "d": 6.15,
+     "s": [
+      [
+       12.12,
+       1.97
+      ],
+      [
+       14.64,
+       3.64
+      ]
+     ]
+    },
+    {
+     "t": 19.02,
+     "d": 5.51,
+     "s": [
+      [
+       19.02,
+       2.33
+      ],
+      [
+       21.9,
+       2.63
+      ]
+     ]
+    },
+    {
+     "t": 25.28,
+     "d": 6.18,
+     "s": [
+      [
+       25.28,
+       3.93
+      ],
+      [
+       29.96,
+       1.5
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Martin puts an order in the tray.",
+     "Susan takes it out, and she prepares the skis."
+    ],
+    [
+     "To save paper, Martin cleans the last order, and writes the next one on the same sheet."
+    ],
+    [
+     "But Susan still reads that sheet.",
+     "In a test, more than one thousand of five thousand orders were damaged."
+    ],
+    [
+     "The tray was safe, and the paper was not.",
+     "After the tray, the paper belongs to Susan."
+    ],
+    [
+     "So Martin takes a new sheet for each order, and no order is damaged.",
+     "But he also has a name card."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 33.65,
+   "sha": "819e2e3d4d",
+   "take": "1359404:1797384856",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.25,
+     "s": [
+      [
+       0.5,
+       2.95
+      ],
+      [
+       4.0,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 7.5,
+     "d": 6.82,
+     "s": [
+      [
+       7.5,
+       4.21
+      ],
+      [
+       12.25,
+       2.06
+      ]
+     ]
+    },
+    {
+     "t": 15.06,
+     "d": 7.13,
+     "s": [
+      [
+       15.06,
+       3.83
+      ],
+      [
+       19.65,
+       2.55
+      ]
+     ]
+    },
+    {
+     "t": 22.95,
+     "d": 5.36,
+     "s": [
+      [
+       22.95,
+       2.01
+      ],
+      [
+       25.5,
+       2.8
+      ]
+     ]
+    },
+    {
+     "t": 29.06,
+     "d": 3.3,
+     "s": [
+      [
+       29.06,
+       3.3
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Martin writes the name of each customer on a card.",
+     "It stands on his counter, and each helper reads it."
+    ],
+    [
+     "Martin is a thread of a pool: he serves one customer after the other.",
+     "Alice pays, and she goes home."
+    ],
+    [
+     "The next customer gives no name, and the card still says Alice.",
+     "So Alice pays for the skis of a stranger."
+    ],
+    [
+     "With many counters, this is rare.",
+     "The stranger must come to a counter with an old card."
+    ],
+    [
+     "So a short test finds nothing, and Alice gets the bill."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 33.46,
+   "sha": "130863fa9a",
+   "take": "1340204:1797384977",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.06,
+     "s": [
+      [
+       0.5,
+       1.58
+      ],
+      [
+       2.63,
+       4.93
+      ]
+     ]
+    },
+    {
+     "t": 8.31,
+     "d": 7.02,
+     "s": [
+      [
+       8.31,
+       3.21
+      ],
+      [
+       12.07,
+       3.26
+      ]
+     ]
+    },
+    {
+     "t": 16.08,
+     "d": 5.41,
+     "s": [
+      [
+       16.08,
+       5.41
+      ]
+     ]
+    },
+    {
+     "t": 22.24,
+     "d": 5.67,
+     "s": [
+      [
+       22.24,
+       2.24
+      ],
+      [
+       25.03,
+       2.88
+      ]
+     ]
+    },
+    {
+     "t": 28.66,
+     "d": 3.49,
+     "s": [
+      [
+       28.66,
+       3.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So Martin gets one more rule.",
+     "After each customer, he throws the card away, also when something breaks."
+    ],
+    [
+     "In the code, that is a remove call in finally.",
+     "A customer with no name now has no card."
+    ],
+    [
+     "Java twenty-five also has a card that goes away after the call, on its own: a scoped value."
+    ],
+    [
+     "The next morning, the snow is deep again.",
+     "Each customer gets the correct price and the correct name."
+    ],
+    [
+     "In your code, where does a thread local have a set and no remove?"
+    ]
+   ]
+  }
+ ]
+}
