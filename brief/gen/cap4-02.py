@@ -698,5 +698,8 @@ open class ShowCloser(private val archive: ShowArchive) {   // final without ope
   {"title": "Jakarta Interceptors 2.2", "url": "https://jakarta.ee/specifications/interceptors/2.2/jakarta-interceptors-spec-2.2"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/cap402_stage.py)
+from cap402_stage import STAGE
+L["stage"] = STAGE
 if __name__ == "__main__":
     save(L, 6)
