@@ -1,153 +1,121 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson cap3-01, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/cap3-01.py
+
+Each result in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5, Kotlin 2.4.21). The runs are listed in brief/retrofit/cap3-01.md.
+"""
+import json, pathlib, re, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, compare, figure, flow, sequence
+
 lab = "labs/events/src"
+UNIT = "l01"
+SOL = f"{lab}/solution/kotlin/workbench/events/{UNIT}"
+MAIN = f"{lab}/main/kotlin/workbench/events/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-DEMO = "./gradlew :events:demo -Pmain=workbench.events.l01.demo."
 
 
-def demo(pkg, name):
-    """A Kotlin demo with its Java twin, both in workbench.events.l01.demo.<pkg>."""
-    k = f"{lab}/demo/kotlin/workbench/events/l01/demo/{pkg}/{name}.kt"
-    j = f"{lab}/demo/java/workbench/events/l01/demo/{pkg}/{name}Java.java"
-    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(k),
-            "run": f"{DEMO}{pkg}.{name}Kt", "file": k,
-            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(j),
-                    "run": f"{DEMO}{pkg}.{name}Java", "file": j}}
+def demo(folder, name):
+    """The code of a box: a Kotlin demo with its Java twin."""
+    run = lambda c: f"./gradlew :events:demo -Pmain=workbench.events.{UNIT}.demo.{folder}.{c}"
+    K, J = (f"{lab}/demo/{l}/workbench/events/{UNIT}/demo/{folder}" for l in ("kotlin", "java"))
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{K}/{name}.kt"), "run": run(f"{name}Kt"), "file": f"{K}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{J}/{name}Java.java"), "run": run(f"{name}Java"),
+                    "file": f"{J}/{name}Java.java"}}
 
 
-FIG_PLAN = (
-    '<svg viewBox="0 0 680 250" role="img" aria-label="The library we will build: a raw scan from a rider\'s scanner goes through parseEvent at the door, '
-    'which either produces a ParcelEvent from the sealed model or a Rejected note that is set aside. Events go to the EventBus '
-    'of lesson 2 and on to the handlers: tracking, the load board, texts. Lesson 3 adds the API that Kotlin and Java callers use to reach the bus.">'
-    '<text class="t-s t-m" x="270" y="80" text-anchor="middle">lesson 1: the model and its door</text>'
-    '<rect class="box" x="10" y="95" width="110" height="54" rx="8"/>'
-    '<text class="t" x="65" y="118" text-anchor="middle">scan</text>'
-    '<text class="t-s t-m" x="65" y="137" text-anchor="middle">raw fields</text>'
-    '<line class="ln" x1="120" y1="122" x2="148" y2="122" marker-end="url(#arr)"/>'
-    '<rect class="box-a" x="150" y="95" width="110" height="54" rx="8"/>'
-    '<text class="t t-code" x="205" y="118" text-anchor="middle">parseEvent</text>'
-    '<text class="t-s" x="205" y="137" text-anchor="middle">the door</text>'
-    '<line class="ln" x1="260" y1="122" x2="288" y2="122" marker-end="url(#arr)"/>'
-    '<rect class="box-ok" x="290" y="95" width="120" height="54" rx="8"/>'
-    '<text class="t t-code" x="350" y="118" text-anchor="middle">ParcelEvent</text>'
-    '<text class="t-s" x="350" y="137" text-anchor="middle">sealed model</text>'
-    '<line class="ln" x1="410" y1="122" x2="438" y2="122" marker-end="url(#arr)"/>'
-    '<rect class="box-b" x="440" y="95" width="110" height="54" rx="8"/>'
-    '<text class="t t-code" x="495" y="118" text-anchor="middle">EventBus</text>'
-    '<text class="t-s" x="495" y="137" text-anchor="middle">lesson 2</text>'
-    '<line class="ln" x1="550" y1="122" x2="578" y2="122" marker-end="url(#arr)"/>'
-    '<rect class="box" x="580" y="95" width="90" height="54" rx="8"/>'
-    '<text class="t" x="625" y="118" text-anchor="middle">handlers</text>'
-    '<text class="t-s t-m" x="625" y="137" text-anchor="middle">tracking, load</text>'
-    '<line class="ln-bad" x1="205" y1="149" x2="205" y2="183" marker-end="url(#arr)"/>'
-    '<rect class="box-bad" x="150" y="185" width="110" height="50" rx="8"/>'
-    '<text class="t" x="205" y="206" text-anchor="middle">Rejected</text>'
-    '<text class="t-s" x="205" y="224" text-anchor="middle">a note, set aside</text>'
-    '<rect class="box-dim" x="420" y="10" width="150" height="50" rx="8"/>'
-    '<text class="t" x="495" y="31" text-anchor="middle">API for callers</text>'
-    '<text class="t-s" x="495" y="50" text-anchor="middle">lesson 3: Kotlin, Java</text>'
-    '<line class="ln-d" x1="495" y1="60" x2="495" y2="93" marker-end="url(#arr)"/>'
-    '<text class="t-s t-m" x="350" y="175" text-anchor="middle">no raw fields past this point</text>'
-    '</svg>'
-)
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
-FIG_TREE = (
-    '<svg viewBox="0 0 680 240" role="img" aria-label="The sealed hierarchy: ParcelEvent has three direct subtypes, ParcelBooked, '
-    'DeliveryFailed and the sealed Handover. Handover has two, ParcelCollected and ParcelDelivered. One branch for '
-    'Handover covers both of its leaves.">'
-    '<rect class="box-a" x="250" y="12" width="180" height="46" rx="8"/>'
-    '<text class="t t-code" x="340" y="33" text-anchor="middle">ParcelEvent</text>'
-    '<text class="t-s t-m" x="340" y="50" text-anchor="middle">sealed interface</text>'
-    '<line class="ln" x1="340" y1="58" x2="95" y2="98"/>'
-    '<line class="ln" x1="340" y1="58" x2="265" y2="98"/>'
-    '<line class="ln" x1="340" y1="58" x2="515" y2="98"/>'
-    '<rect class="box" x="20" y="98" width="150" height="46" rx="8"/>'
-    '<text class="t-s t-code" x="95" y="118" text-anchor="middle">ParcelBooked</text>'
-    '<text class="t-s t-m" x="95" y="135" text-anchor="middle">data class</text>'
-    '<rect class="box" x="190" y="98" width="150" height="46" rx="8"/>'
-    '<text class="t-s t-code" x="265" y="118" text-anchor="middle">DeliveryFailed</text>'
-    '<text class="t-s t-m" x="265" y="135" text-anchor="middle">data class</text>'
-    '<rect class="box-b" x="430" y="98" width="170" height="46" rx="8"/>'
-    '<text class="t-s t-code" x="515" y="118" text-anchor="middle">Handover</text>'
-    '<text class="t-s t-m" x="515" y="135" text-anchor="middle">sealed interface</text>'
-    '<line class="ln" x1="515" y1="144" x2="425" y2="184"/>'
-    '<line class="ln" x1="515" y1="144" x2="595" y2="184"/>'
-    '<rect class="box" x="350" y="184" width="150" height="46" rx="8"/>'
-    '<text class="t-s t-code" x="425" y="204" text-anchor="middle">ParcelCollected</text>'
-    '<text class="t-s t-m" x="425" y="221" text-anchor="middle">data class</text>'
-    '<rect class="box" x="520" y="184" width="150" height="46" rx="8"/>'
-    '<text class="t-s t-code" x="595" y="204" text-anchor="middle">ParcelDelivered</text>'
-    '<text class="t-s t-m" x="595" y="221" text-anchor="middle">data class</text>'
-    '<text class="t-s t-a" x="175" y="200" text-anchor="middle">is Handover covers</text>'
-    '<text class="t-s t-a" x="175" y="217" text-anchor="middle">both of its leaves</text>'
-    '</svg>'
-)
 
-OPENING = """Remember Pedal Post, the bike courier in the small town of the Design patterns track? Its riders carry parcels across town on cargo bikes, each with a handheld scanner. Scan a parcel at a door, and the scanner sends a short message to Pedal Post's program: parcel PP-7781, collected, 2,500 grams. Three parts of the program want to hear it. The tracking page adds a line, the load board adds the weight to the bike, and the sender gets a text.
+def same_as(path, snippet):
+    """A typed snippet must agree with the lab file: each of its code lines is a line of that file."""
+    strip = lambda line: re.sub(r"\s+", " ", line.split("//")[0]).strip()
+    have = {strip(l) for l in read(path).splitlines()}
+    for line in snippet.splitlines():
+        assert not strip(line) or strip(line) in have, f"not in {path}: {line}"
+    return snippet
 
-That message is an event, a note that something already happened. The easy trap is to hand the scanner's raw text to every listener, so that each one reads and checks it for itself. The first test never notices: test scans are always tidy.
 
-The Advanced Kotlin track ended with compiler plugins. Now Part 3 goes to work on one small library, in three sittings. In this one, we'll list every kind of parcel event as a closed set of types and give ids and weights types of their own. Then we'll check each scan once, at the door. Before we start, make a guess, and keep it in mind."""
+def write(record):
+    out = ROOT / f"content/lessons/{record['id']}.json"
+    out.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
+    print(out)
 
-S1 = """Over three sittings, we'll build one small library, a piece of code that other parts of a program call. It's an event library. One part of a program announces that something happened, and other parts react, without the announcer knowing who is listening. The scanner code says "PP-7781 was collected" once. The tracking page, the load board and the text sender each hear it and do their own job. "Typed" means the compiler knows exactly which kind of event each one is, so a handler written for deliveries can never be handed a failed delivery by mistake. And everything happens inside one running program, with no network in between.
 
-The three sittings build the library from the inside out. This one writes the model: the types for every event Pedal Post's program can see. The next one builds the bus, the part that carries each event to everyone who signed up for it. It's the board of bells from Generics workshop: a type-safe container and event bus, grown up. The last one gives the library an API, the set of functions its callers use, that reads well from Kotlin and from Java. Each lab starts from the previous lab's solution, so you can pick up at any sitting.
+# ------------------------------------------------------------------ part 1: raw fields (the video is here, index 0)
+S0 = """Check each message before any part of the program acts on it. If each part checks for itself, one part can act and the one after it can fail.
 
-Let's start with what goes wrong without a model. The demo has three handlers, small functions that each react to a scan, and each one reads the scanner's raw fields for itself. Here is the heart of the load board:
+The program of this track is for Pedal Post, a courier with cargo bikes. A rider scans a parcel at a door, and the scanner sends three text fields: the type `collected`, the id `PP-7781` and the weight `2500`. Three parts want to know about it: the tracking page, the load board of the bike, and the text messages to the customer.
 
-```java
-static void loadBoard(Map<String, String> fields) {
-    if ("collected".equals(fields.get("type"))) {
-        long grams = Long.parseLong(fields.get("grams"));     // parsing, deep inside a handler
-        onTheBikeGrams += grams;
-    }
-    // ... and the same for "delivered", with a minus
-}
-```
+Such a message is an event: it says what occurred. Over three lessons, you build a small library that gives each event to each part. First comes the model: the types of the events.
+
+What occurs with no model? A handler is a function that reacts to an event. Here each handler gets the raw fields:
 
 ```kotlin
 fun loadBoard(fields: Map<String, String>) {
-    if (fields["type"] == "collected") {
-        val grams = fields.getValue("grams").toLong()          // parsing, deep inside a handler
-        onTheBikeGrams += grams
+    val grams = when (fields["type"]) {
+        "collected" -> fields.getValue("grams").toLong()          // a check, deep in a handler
+        "delivered" -> -fields.getValue("grams").toLong()
+        else -> return
     }
-    // ... and the same for "delivered", with a minus
+    onTheBikeGrams += grams
 }
 ```
 
-Three scans go in, and the demo printed:
+```java
+static void loadBoard(Map<String, String> fields) {
+    long grams;
+    switch (fields.get("type")) {
+        case "collected" -> grams = Long.parseLong(fields.get("grams"));     // a check, deep in a handler
+        case "delivered" -> grams = -Long.parseLong(fields.get("grams"));
+        default -> { return; }
+    }
+    onTheBikeGrams += grams;
+}
+```
+
+`StringlyDemo` sends three scans. In the third one, a rider typed the weight in kilograms. The end of the output is:
 
 ```text
-tracking collected PP-7781
-load     +2500 g, on the bike: 2500 g
-tracking delivered PP-7781
-load     -2500 g, on the bike: 0 g
 tracking collected PP-7782
 FAILED   java.lang.NumberFormatException: For input string: "2.5"
 texts sent: 0
 ```
 
-Two bugs came out of three scans. The third scan says `"grams": "2.5"`, because the rider weighed that parcel in kilograms. The scanner sent it exactly as typed. It always does; the scanner has no opinions. So the load board threw `NumberFormatException` halfway through its job, and by then the tracking page had already told the world that PP-7782 was on a bike. And no text went out at all, because the text handler compares the type with `"deliver"`, one letter short, and nothing ever complains. Each handler parses and checks for itself, so each one can fail in its own way, and the compiler can't see any of it.
+There are two bugs. The tracking page shows PP-7782 on the bike, and the load board failed after that. And no text went out, because that handler compares the type with `"deliver"`. No compiler can find this error, because the two sides are only text.
 
-The fix comes in three pieces, one per section, and Part 3 has already given us each one. A closed list of event types, so the compiler knows every case: the form with a fixed set of boxes to tick, from Sealed types: hierarchies the compiler can check. Small types for ids and weights, so a bad value can't even be built: the units on numbers from Value classes and what they compile to. And one function at the door that copies each scan onto the right form, or hands back a note saying what was wrong: the clerk at the door from Data-oriented programming, and Project Valhalla. Behind that door, no handler ever reads a raw field again.
+A `try` around the number does not help. The tracking page was first. The check must be in front of all handlers.
 
-Before you run the demo, predict which scan fails, in which handler, and how many texts go out."""
+Next action: run the box below, and find the line of the tracking page before the failure."""
 
-S2 = """Here is the model. Each event is a fact about one parcel, named in the past tense, and that naming is a decision. Observer and Command put requests on order slips, "restock rye bread, 12 loaves", which can wait, be done or be crossed out. An event is a different kind of paper. It says something already happened, so a handler can't refuse it, only react to it.
 
-```java
-sealed interface ParcelEvent permits ParcelBooked, DeliveryFailed, Handover {
-    ParcelId parcelId();
-}
-record ParcelBooked(ParcelId parcelId, Weight weight) implements ParcelEvent {}
-record DeliveryFailed(ParcelId parcelId, FailReason reason) implements ParcelEvent {}
+def desks(door):
+    def draw(s, x, y):
+        s.card(x + 70, y, 180, 46, "Scan of PP-7782", "peach", sub="grams: 2.5")
+        cx = [x + 49, x + 160, x + 271]
+        if door:
+            s.line(x + 160, y + 50, x + 160, y + 71, "ln", True)
+            s.card(x + 70, y + 76, 180, 46, "Door", "acc", sub="refuses it: a reason")
+            s.text(x + 160, y + 144, "no handler sees the scan", "cap")
+        else:
+            for i in range(3):
+                s.line(x + 160 + (i - 1) * 60, y + 50, cx[i], y + 151, "ln", True)
+        for i, (n, t) in enumerate((("Tracking", "shows it" if not door else "no change"), ("Load", "fails" if not door else "no change"), ("Texts", "not asked" if not door else "no change"))):
+            s.card(cx[i] - 49, y + 156, 98, 46, n, "mint" if door else "stone", sub=t)
+    return draw
 
-sealed interface Handover extends ParcelEvent permits ParcelCollected, ParcelDelivered {
-    Weight weight();
-}
-record ParcelCollected(ParcelId parcelId, Weight weight) implements Handover {}
-record ParcelDelivered(ParcelId parcelId, Weight weight) implements Handover {}
-```
+
+_a0 = ("Two panels with one bad scan and three handlers. Left, raw fields go to each handler: tracking shows the parcel, the load board fails, and the text handler is not asked. "
+       "Right, a door in front of the handlers refuses the scan with a reason, and no handler sees it.")
+_A, _B = ("Each handler checks", desks(False)), ("One door checks", desks(True))
+FIG0 = figure("With a door, no handler acts on a bad scan", "One scan with the weight 2.5, and three handlers.",
+              compare(_a0, 210, _A, _B), compare(_a0, 210, _A, _B, wide=False),
+              "Left: the third scan of `StringlyDemo`. Right: the program that you build in this lesson.")
+
+# ------------------------------------------------------------------ part 2: the sealed list
+S1 = """Write one type for each kind of event, and close the list with `sealed`. Then the compiler knows each event that can exist.
 
 ```kotlin
 sealed interface ParcelEvent { val parcelId: ParcelId }
@@ -159,55 +127,259 @@ data class ParcelCollected(override val parcelId: ParcelId, override val weight:
 data class ParcelDelivered(override val parcelId: ParcelId, override val weight: Weight) : Handover
 ```
 
-Read it from the top. A sender booked a pickup, and nothing has moved yet. A delivery failed, with a reason such as `NOBODY_HOME`. And a handover is the moment a parcel passes from one pair of hands to another: collected from the sender, or delivered at the door.
+```java
+sealed interface ParcelEvent permits ParcelBooked, DeliveryFailed, Handover { ParcelId parcelId(); }
+record ParcelBooked(ParcelId parcelId, Weight weight) implements ParcelEvent {}
+record DeliveryFailed(ParcelId parcelId, FailReason reason) implements ParcelEvent {}
 
-`sealed` closes the list of direct subtypes, the types that implement an interface or extend a class directly. Sealed types: hierarchies the compiler can check pictured it as a request form with a fixed set of boxes to tick. In Kotlin, the subtypes must sit in the same package and the same module, the set of files the compiler builds together; Java names them after `permits`. Each leaf is a data class in Kotlin and a record in Java: a final class that holds its values and compares by them. Its properties are `val`s of types that never change, so an event is like a page in the printed recipe book of Immutable data and a functional core: a correction is a new edition, made with `copy()`, never a crossing-out. That matters in lesson 2, where every handler gets the very same object. So every branch of the tree ends at a leaf, except `Handover`, which is sealed again one level down. That middle level is a decision we'll use in lesson 2: a handler for `Handover` will hear about collections and deliveries, and nothing else.
+sealed interface Handover extends ParcelEvent permits ParcelCollected, ParcelDelivered { Weight weight(); }
+record ParcelCollected(ParcelId parcelId, Weight weight) implements Handover {}
+record ParcelDelivered(ParcelId parcelId, Weight weight) implements Handover {}
+```
 
-The payoff is the exhaustive `when`: a `when`, or a Java `switch`, with a branch for every subtype and no `else`. The compiler checks it against the list, the way the clerk in Pattern matching with switch and record patterns worked down a printed sheet with one line per box:
+`sealed` closes the list of the direct subtypes. In Kotlin, they must be in the same package and the same module. In Java, `permits` gives their names.
+
+Look at the names: `ParcelCollected`, not `CollectParcel`. An event is a fact about the past. A handler cannot refuse it. It can only react.
+
+Each event is a data class or a record with values that do not change. That is important for the lesson "A typed event bus", because each handler gets the same object there. A correction is a new event, and not a change of the old one.
+
+Why is there a type in the middle? In a handover, a parcel goes from one person to a different person. `Handover` covers two events, and it is sealed too. So a handler for `Handover` gets collections and deliveries, and nothing else.
+
+Where does an event with a weight of zero stop? In its own constructor. `ParcelBooked`, `ParcelCollected` and `ParcelDelivered` have an `init` block that refuses it. In the lab, you write these three checks.
+
+Next action: cover the code, and say which of the five types are sealed and which hold values."""
+
+
+def tree(wide):
+    label = ("A tree of types. At the top is ParcelEvent, sealed. Under it are ParcelBooked, DeliveryFailed and Handover. Handover is sealed too, and under it are ParcelCollected and ParcelDelivered.")
+    if wide:
+        s = Svg(700, 226, label)
+        s.card(265, 8, 170, 46, "ParcelEvent", "sky", sub="sealed")
+        s.line(310, 58, 125, 85, "ln-b").line(350, 58, 350, 85, "ln-b").line(390, 58, 575, 85, "ln-b")
+        s.card(40, 89, 170, 46, "ParcelBooked", "mint", sub="id, weight")
+        s.card(490, 89, 170, 46, "DeliveryFailed", "mint", sub="id, reason")
+        s.card(265, 89, 170, 46, "Handover", "acc", sub="sealed too")
+        s.line(320, 139, 250, 166, "ln-b").line(380, 139, 450, 166, "ln-b")
+        s.card(155, 170, 180, 46, "ParcelCollected", "mint", sub="id, weight")
+        s.card(365, 170, 180, 46, "ParcelDelivered", "mint", sub="id, weight")
+        return s.svg()
+    s = Svg(340, 292, label)
+    s.card(85, 6, 170, 46, "ParcelEvent", "sky", sub="sealed")
+    s.line(130, 56, 84, 75, "ln-b").line(210, 56, 256, 75, "ln-b").line(170, 56, 170, 146, "ln-b")
+    s.card(8, 79, 152, 46, "ParcelBooked", "mint", sub="id, weight").card(180, 79, 152, 46, "DeliveryFailed", "mint", sub="id, reason")
+    s.card(85, 150, 170, 46, "Handover", "acc", sub="sealed too")
+    s.line(140, 200, 88, 226, "ln-b").line(200, 200, 252, 226, "ln-b")
+    s.card(8, 230, 152, 46, "ParcelCollected", "mint", sub="id, weight").card(180, 230, 152, 46, "ParcelDelivered", "mint", sub="id, weight")
+    return s.svg()
+
+
+FIG1 = figure("Handover is a closed list in a closed list, and it covers two events", "The types of the model. A dotted line is \"is a kind of\".", tree(True), tree(False),
+              "Four types hold values. `ParcelEvent` and `Handover` only close a list.")
+
+# ------------------------------------------------------------------ part 3: the when with no else
+S2 = """Write each `when` over an event with no `else`. Then a new event type is a compile error at each place that must know it.
+
+A `when` with a branch for each case is exhaustive. For a sealed type, the compiler has the full list, so it can check this:
+
+```kotlin
+fun changesHands(e: ParcelEvent): Boolean = when (e) {
+    is Handover -> true                           // one branch for two events
+    is ParcelBooked, is DeliveryFailed -> false
+}
+```
 
 ```java
 static boolean changesHands(ParcelEvent e) {
     return switch (e) {
-        case Handover h -> true;                  // one case covers both leaves
+        case Handover h -> true;                  // one case for two events
         case ParcelBooked b -> false;
         case DeliveryFailed f -> false;
     };
 }
 ```
 
-```kotlin
-fun changesHands(e: ParcelEvent): Boolean = when (e) {
-    is Handover -> true                           // one branch covers both leaves
-    is ParcelBooked, is DeliveryFailed -> false
-}
+Then Pedal Post wants a new event: `ParcelLost`. You add one line to the model, and the compiler answers two times:
+
+```text
+'when' expression must be exhaustive. Add the 'is ParcelLost' branch or an 'else' branch.
 ```
 
-Now a new kind of event arrives. Parcels get lost now and then, and nobody plans for it, which is exactly why the compiler should. Add `ParcelLost` to `ParcelEvent`, and every such `when` stops compiling: `'when' expression must be exhaustive. Add the 'is ParcelLost' branch or an 'else' branch.` State and Chain of Responsibility said it about an order's states: the compiler writes your to-do list. An `else` throws that list away. The new event quietly takes the `else` branch wherever nobody went back to look, and the demo's `label` function files every lost parcel under "other".
+These errors are your list of work. But the message also gives a bad idea: an `else` branch. `ExhaustiveDemo` has three functions over the same type, and only two of them are on the list:
 
-**A sealed type with no `else` turns a new case into a list of compile errors. Leave the `else` out.**
+| Function | Its branches | After you add `ParcelLost` |
+|---|---|---|
+| `summary` | One for each event | Compile error |
+| `changesHands` | `Handover`, and the two others | Compile error |
+| `label` | Two events and an `else` | Compiles, and a lost parcel is "other" |
 
-One gap stays open when the program runs. Exhaustiveness is checked when a file is compiled. If code compiled against the old model meets a `ParcelLost` built by newer code, Kotlin throws `NoWhenBranchMatchedException` and Java throws `MatchException`. In our library that can't happen by surprise, because events arrive as raw fields and pass the door first. An old program refuses the unknown type there, as the last section shows.
+`label` does not fail today, and it does not fail tomorrow. It only gives a wrong answer, and no tool tells you.
 
-In the demo, uncomment `ParcelLost` and predict which of the three functions stop compiling."""
+Which code does not change? A `when` over `Handover`. A lost parcel is not a handover, so the list of `Handover` is the same as before. That is the second advantage of the type in the middle.
 
-S3 = """Look at this parcel: `RawParcel("PP-7781", 40, 2500)`. Is it 40 grams and 2,500 centimetres long, or the other way round? The demo's `RawParcel` takes two `Long`s, so a swapped call compiles, and the program believes in a 40-gram parcel 25 metres long. Value classes and what they compile to started at the print shop's parcel desk, where every number carries its unit: 500 sheets, 2,500 grams. A value class, a class that wraps exactly one value and is a type of its own to the compiler, puts that unit into code:
+In the lab, you also see the opposite. If you add an `else` to a full `when`, the build passes with only a warning: `'when' is exhaustive so 'else' is redundant here.`
 
-```java
-record ParcelId(String value) {
-    ParcelId {
-        if (!value.matches("PP-[0-9]{4,12}"))
-            throw new IllegalArgumentException("invalid parcel id: '" + value + "'");
-    }
-}
-record Weight(long grams) {
+Next action: do the steps of the box below, and count the errors."""
+
+# ------------------------------------------------------------------ part 4: value classes
+VAL = """@JvmInline
+value class Weight(val grams: Long) {
+    init { require(grams >= 0) { "weight must not be negative: $grams" } }
+}"""
+S3 = f"""Give each id and each number its own type. Then you cannot mix them, and a bad value cannot exist.
+
+Read this line: `RawParcel("PP-7781", 40, 2_500)`. The two numbers are grams and centimetres. Is the order correct? No. This parcel weighs 40 grams and is 25 metres long, and the compiler accepts it, because the two are a `Long`.
+
+A value class has one field, and the compiler treats it as a type of its own:
+
+{pair(VAL, '''record Weight(long grams) {
     Weight {
         if (grams < 0) throw new IllegalArgumentException("weight must not be negative: " + grams);
     }
+}''')}
+
+`ParcelId` has the same form. Its `init` block accepts only `PP-` and 4 to 12 digits. The block runs each time that code makes a value. So a `ParcelId` that exists is correct, and no code after that must check it.
+
+If you change the order of the arguments now, the compiler stops:
+
+```text
+Argument type mismatch: actual type is 'Weight', but 'ParcelId' was expected.
+```
+
+What does the new type cost? In Kotlin, almost nothing. `ValuesDemo` prints the fields of `ParcelCollected` as the JVM stores them:
+
+```text
+field parcelId: java.lang.String
+field weight: long
+```
+
+The value classes are gone. In the Java twin, the two fields are `ParcelId` and `Weight`: two more objects for each event. The Kotlin value is an object too when the code uses it as a different type, for example in a `List<ParcelId>` or as a `Weight?`.
+
+A value class has only one field, so a `Weight` has no place for a unit. The unit is in the name of the field: grams. If a partner sends pounds, the program converts them at the door.
+
+In the lab, `Weight` also gets `plus` and `minus`, for the load of a bike.
+
+Next action: run the box below, and compare the two `field` lines with the Java twin."""
+
+
+def fields_panel(java):
+    def draw(s, x, y):
+        s.card(x + 70, y, 180, 46, "ParcelCollected", "sky", sub="one object")
+        if java:
+            s.line(x + 130, y + 50, x + 80, y + 77, "ln", True).line(x + 190, y + 50, x + 240, y + 77, "ln", True)
+            s.card(x + 6, y + 82, 146, 46, "ParcelId", "stone", sub="one more object").card(x + 168, y + 82, 146, 46, "Weight", "stone", sub="one more object")
+        else:
+            s.rect(x + 30, y + 58, 260, 70, "card acc")
+            s.text(x + 160, y + 88, "String: PP-7781", "code on-acc").text(x + 160, y + 112, "long: 2500", "code on-acc")
+    return draw
+
+
+_a3 = ("Two panels with one event in memory. Left, Java records: the ParcelCollected object points to a ParcelId object and to a Weight object. "
+       "Right, Kotlin value classes: the ParcelCollected object has a String and a long in its own fields.")
+_A3, _B3 = ("Java records", fields_panel(True)), ("Kotlin value classes", fields_panel(False))
+FIG3 = figure("In Kotlin, the value classes are gone from the event in memory", "The fields of one `ParcelCollected`.",
+              compare(_a3, 136, _A3, _B3), compare(_a3, 136, _A3, _B3, wide=False), "The field types come from reflection in `ValuesDemo` and its Java twin. The `String` itself is also an object, in the two forms.")
+
+# ------------------------------------------------------------------ part 5: the door
+S4 = """Turn the raw fields into an event in one function, at the door of the program. It returns an event or a reason, and it never throws.
+
+```kotlin
+fun parseEvent(fields: Map<String, String>): Parsed = try {
+    when (val type = field("type")) {                      // field and weight are small readers in the lab
+        "collected" -> Parsed.Ok(ParcelCollected(ParcelId(field("parcelId")), weight()))
+        // one branch for each type
+        else -> Parsed.Rejected("unknown event type: '$type'")
+    }
+} catch (e: IllegalArgumentException) {
+    Parsed.Rejected(e.message ?: "invalid event")          // a reader or a constructor said no
 }
 ```
 
-```kotlin
-@JvmInline
+```java
+static Parsed parse(Map<String, String> fields) {
+    try {
+        String type = field(fields, "type");
+        return switch (type) {
+            case "collected" -> new Ok(new ParcelCollected(new ParcelId(field(fields, "parcelId")), weight(fields)));
+            // one case for each type
+            default -> new Rejected("unknown event type: '" + type + "'");
+        };
+    } catch (IllegalArgumentException e) {
+        return new Rejected(e.getMessage());                // a reader or a constructor said no
+    }
+}
+```
+
+`Parsed` is a small sealed type with two cases. `Ok` has an event. `Rejected` has a reason.
+
+Does the function check the form of the id? No. It calls `ParcelId(...)`, and the constructor checks. The rule is in one place. A second copy in the parser is correct only until someone changes one of them.
+
+Why not throw? The code that reads the scans has a loop. An exception goes out of that loop at the first bad scan. A `Rejected` is a value: the loop writes the reason, counts it, and takes the scan after it. Do not try a bad scan again. It stays bad.
+
+`EdgeDemo` sends six scans. On the test Mac, it printed:
+
+```text
+OK        ParcelCollected(parcelId=PP-7781, weight=2500 g)
+REJECTED  grams is not a whole number: '2.5'
+REJECTED  invalid parcel id: '7781'
+REJECTED  weight must not be negative: -500
+REJECTED  missing field 'grams'
+REJECTED  unknown event type: 'failed'
+1 accepted, 5 rejected
+```
+
+Two of these reasons come from a constructor: the id and the negative weight.
+
+Behind the door, the code trusts the types. A handler that gets a `ParcelCollected` has a correct id and a weight above zero.
+
+Next action: run the box below, and say for each reason which code found it."""
+
+
+def door(wide):
+    label = ("A decision. The raw fields of a scan go to parseEvent. If a reader and the constructors accept them, the result is Ok with an event, and the handlers get it. "
+             "If one of them refuses, the result is Rejected with a reason, and the loop takes the next scan.")
+    if wide:
+        s = Svg(700, 148, label)
+        s.card(10, 50, 170, 48, "Raw fields", "peach", sub="text, not checked")
+        s.card(232, 50, 190, 48, "parseEvent()", "acc", sub="the constructors check")
+        s.card(480, 8, 210, 48, "Ok", "mint", sub="an event for the handlers").card(480, 92, 210, 48, "Rejected", "stone", sub="a reason for the log")
+        s.line(184, 74, 226, 74, "ln", True).line(426, 62, 474, 36, "ln", True).line(426, 86, 474, 112, "ln", True)
+        return s.svg()
+    s = Svg(340, 222, label)
+    s.card(70, 6, 200, 46, "Raw fields", "peach", sub="text, not checked").card(70, 82, 200, 46, "parseEvent()", "acc", sub="the constructors check")
+    s.card(8, 164, 156, 48, "Ok", "mint", sub="an event").card(176, 164, 156, 48, "Rejected", "stone", sub="a reason")
+    s.line(170, 56, 170, 77, "ln", True).line(130, 132, 92, 159, "ln", True).line(210, 132, 248, 159, "ln", True)
+    return s.svg()
+
+
+FIG4 = figure("Each scan leaves the door as an event or as a reason", "The way of one scan through `parseEvent`.", door(True), door(False),
+              "In `EdgeDemo`, one scan of six is `Ok`. The five others each have their own reason, and the loop continues.")
+
+# ------------------------------------------------------------------ part 6: an old program and a new event
+S5 = """Keep the `else` at the door, and only there. It protects an old program from a new event.
+
+Pedal Post adds `ParcelLost` to the scanners. Your program does not have this type yet. What occurs when a scan with the type `lost` arrives?
+
+The door gives the answer: `Rejected("unknown event type: 'lost'")`. The `when` in `parseEvent` is over a text, and nobody can list all texts. So it needs an `else`, and that `else` is correct. Nothing fails, and the reason is in the log.
+
+Behind the door, a new type is a different problem. The compiler checks a `when` at the moment when it compiles the file. Can an old `when` meet a type that came later? Yes, if you replace the library file and do not compile your program again.
+
+A test on the test Mac did this. It compiled `fun s(e: E) = when (e) { is E.A -> "a" }` with one subtype. Then it added a second subtype to the library only, and it gave the function an object of that type:
+
+```text
+Exception in thread "main" kotlin.NoWhenBranchMatchedException
+```
+
+The same test in Java ended with `java.lang.MatchException`. So the compiler puts a hidden `throw` into each exhaustive `when` and `switch`, for a case that it never saw.
+
+With the door, this does not occur for scans. Raw fields go through your own parser, and your own parser knows only your own types.
+
+What is the order of an update, then? First update the programs that read the event. After that, update the program that sends it. Then look at the log for the reason `unknown event type`. It shows you each scan that came too early.
+
+The compiler cannot check the door, so a test must do it. The lab has one: it reads all subtypes of `ParcelEvent` and fails if one of them has no sample.
+
+Next action: send a scan with the type `lost` through the door in the box below."""
+
+KOT = """@JvmInline
 value class ParcelId(val value: String) {
     init { require(PATTERN.matches(value)) { "invalid parcel id: '$value'" } }
     override fun toString(): String = value
@@ -219,351 +391,235 @@ value class Weight(val grams: Long) {
     init { require(grams >= 0) { "weight must not be negative: $grams" } }
     override fun toString(): String = BigDecimal.valueOf(grams, 3).stripTrailingZeros().toPlainString() + " kg"
 }
-```
 
-Now `ParcelCollected(Weight(2_500), ParcelId("PP-7781"))` fails with `Argument type mismatch: actual type is 'Weight', but 'ParcelId' was expected.` And because `init` runs on every construction, a `ParcelId` that exists is a valid one: `PP-` and 4 to 12 digits. Nothing downstream needs to check it again.
+sealed interface ParcelEvent { val parcelId: ParcelId }
+data class ParcelBooked(override val parcelId: ParcelId, val weight: Weight) : ParcelEvent {
+    init { require(weight.grams > 0) { "booked weight must be positive: $weight" } }
+}
+data class DeliveryFailed(override val parcelId: ParcelId, val reason: FailReason) : ParcelEvent
 
-You may wonder what all these small types cost. Very little, for the reason that lesson gave. Where a value class is used as itself, the compiler erases it to its one field. That's the print shop's back room, where the units are gone and the machines see plain numbers. The demo prints the fields of `ParcelCollected` through Java reflection, the JDK's way of asking a class about itself, and they are a `java.lang.String` and a `long`. The Java records are separate objects on the heap, the memory where objects live: one for each id and one for each weight. The Kotlin ones become objects too in the places that lesson listed, such as a `List<ParcelId>`, a nullable `Weight?` or a generic `T`.
+sealed interface Handover : ParcelEvent { val weight: Weight }
+data class ParcelCollected(override val parcelId: ParcelId, override val weight: Weight) : Handover { /* the same check */ }
+data class ParcelDelivered(override val parcelId: ParcelId, override val weight: Weight) : Handover { /* the same check */ }
 
-The one-field rule made a decision for this model. A value class holds one field until Project Valhalla arrives, so a `Weight` is whole grams, and the unit lives in the type's name. That suits Pedal Post, which weighs everything in grams. If a partner courier ever reports pounds, the door converts them, and nothing behind it sees a pound. Lesson 3's design review comes back to that choice.
+fun summary(event: ParcelEvent): String = when (event) {   // no else
+    is ParcelBooked -> "${event.parcelId} booked, ${event.weight}"
+    is DeliveryFailed -> "${event.parcelId} not delivered: ${event.reason}"
+    is ParcelCollected -> "${event.parcelId} collected, ${event.weight}"
+    is ParcelDelivered -> "${event.parcelId} delivered, ${event.weight}"
+}"""
+JAV = """record ParcelId(String value) {
+    ParcelId {
+        if (!value.matches("PP-[0-9]{4,12}")) throw new IllegalArgumentException("invalid parcel id: '" + value + "'");
+    }
+    @Override public String toString() { return value; }
+}
 
-`Weight` also adds and subtracts, which the load board in lesson 2 will need. `plus` uses `Math.addExact`, which throws `ArithmeticException` instead of wrapping round to a negative number. `minus` needs no check of its own: a result below zero is a negative `Weight`, and the constructor already refuses those.
-
-In the demo, uncomment the swapped constructor call and read both errors. Then compare the field types the Kotlin and Java versions print."""
-
-S4 = """The model refuses bad values, but bad values still arrive. The scanner sends what the rider typed, a partner's program sends what it likes, and a row in a database may have been fixed by hand. So one function turns raw input into the model, in one place, at the edge of the program: the line where outside data comes in. Data-oriented programming, and Project Valhalla pictured it as a clerk at the door who copies each letter onto the right form, or sends it back. Our clerk never throws:
-
-```java
-static Parsed parse(Map<String, String> fields) {
-    try {
-        String type = field(fields, "type");
-        return switch (type) {
-            case "collected" -> new Ok(new ParcelCollected(new ParcelId(field(fields, "parcelId")), weight(fields)));
-            // ... one case per type
-            default -> new Rejected("unknown event type: '" + type + "'");
-        };
-    } catch (IllegalArgumentException e) {
-        return new Rejected(e.getMessage());     // a reader or a constructor said no
+record Weight(long grams) {
+    Weight { if (grams < 0) throw new IllegalArgumentException("weight must not be negative: " + grams); }
+    @Override public String toString() {
+        return BigDecimal.valueOf(grams, 3).stripTrailingZeros().toPlainString() + " kg";
     }
 }
-```
 
-```kotlin
-fun parseEvent(fields: Map<String, String>): Parsed {
-    // field(name) and weight() are small local readers that throw IllegalArgumentException
-    return try {
-        when (val type = field("type")) {
-            "collected" -> Parsed.Ok(ParcelCollected(ParcelId(field("parcelId")), weight()))
-            // ... one branch per type
-            else -> Parsed.Rejected("unknown event type: '$type'")
-        }
-    } catch (e: IllegalArgumentException) {
-        Parsed.Rejected(e.message ?: "invalid event")  // a reader or a constructor said no
-    }
+sealed interface ParcelEvent permits ParcelBooked, DeliveryFailed, Handover { ParcelId parcelId(); }
+record ParcelBooked(ParcelId parcelId, Weight weight) implements ParcelEvent {
+    ParcelBooked { if (weight.grams() <= 0) throw new IllegalArgumentException("booked weight must be positive: " + weight); }
 }
-```
+record DeliveryFailed(ParcelId parcelId, FailReason reason) implements ParcelEvent {}
 
-`Parsed` is a small sealed type of its own, with two cases: `Ok` holds a valid event, and `Rejected` holds the reason a scan was refused. Notice what `parse` does not do. It doesn't check the tracking number's format or the sign of the weight. It calls `ParcelId(...)` and `Weight(...)` and turns their refusal into a `Rejected`. The rules live in the constructors, once. A second copy of them in the parser would drift the first time someone edits one and not the other. And `parseEvent` is a recipe card in the sense of Pure functions: the idea everything else builds on: the same fields always give the same result, and nothing outside it changes, so the lab tests it with plain maps and no setup at all.
+sealed interface Handover extends ParcelEvent permits ParcelCollected, ParcelDelivered { Weight weight(); }
+record ParcelCollected(ParcelId parcelId, Weight weight) implements Handover { /* the same check */ }
+record ParcelDelivered(ParcelId parcelId, Weight weight) implements Handover { /* the same check */ }
 
-Why return a result instead of throwing? Errors as values: sealed results, Result and Either had two cooks. One hands back a note, "the custard split, let's serve cream", and the other throws the pan across the room. An exception is the thrown pan. The code that reads scans has to decide what a bad scan means, and an exception decides for it: it flies out of the reading loop, and the loop stops at the first bad scan. A `Rejected` is the note. The loop can set the scan aside with its reason, count it, and carry on with the next one. Don't retry it, though: a malformed scan stays malformed, however often you read it.
+static String summary(ParcelEvent e) {
+    return switch (e) {                                   // no default
+        case ParcelBooked(var id, var weight) -> id + " booked, " + weight;
+        case DeliveryFailed(var id, var reason) -> id + " not delivered: " + reason;
+        case ParcelCollected(var id, var weight) -> id + " collected, " + weight;
+        case ParcelDelivered(var id, var weight) -> id + " delivered, " + weight;
+    };
+}"""
 
-Behind the door, code trusts the types. A function that takes a `ParcelCollected` has a valid tracking number and a positive weight, because no other kind of `ParcelCollected` can exist. There is no `!!`, no `toLong()` and no `if (type == ...)` in any handler you'll write in lesson 2.
-
-The door protects us from the future too. When Pedal Post adds `ParcelLost`, a program that hasn't been updated yet still parses raw fields with its old parser. A `lost` scan lands in its `else` branch and becomes `Rejected("unknown event type: 'lost'")`, and nothing crashes. That's why the edge is the one `when` that keeps its `else`. It's a `when` over strings, and strings can never be listed in full, so the lab's tests do the checking there instead.
-
-**Parse once, at the door, into an event or a note. Behind the door, trust the types.**
-
-The demo's parser knows only collections and deliveries. Predict which of its six scans are rejected, and for what reason, before you run it."""
-
-ASIDE = {
-    "title": "What if the scans come through a message broker?",
-    "body": "Real programs often get their events from a message broker, a separate program that keeps messages until other programs read them; Kafka and RabbitMQ are well-known ones. The edge is then the loop that reads each message, and it calls `parseEvent` once per message. A `Rejected` goes to a separate queue kept for refused messages, often called a dead-letter queue, with its reason attached, and the loop moves on. Webhooks, calls that another company's program makes into yours, and rows read back from a database are edges too. Each gets one parse function, and nothing behind it handles raw fields.",
-}
-
-CLOSING = """We started with a rider's scanner and three handlers that each read its raw text, one of which tripped over 2.5. Now every kind of event is a box on one closed form, and ids and weights carry their units. One clerk at the door turns each scan into a typed event, or a note saying why not.
-
-Now look in your own code for a `Map<String, String>` of raw fields handed to more than one function. Each of those functions is a handler reading raw fields.
-
-Next, we'll build the bus that carries these events to the tracking page, the load board and the text sender. How does one handler sign up for every kind of event at once?"""
-
-L = {
- "id": "cap3-01",
- "title": "A sealed event model",
- "minutes": 40,
- "goal": "By the end you can model a courier's parcel events as a sealed hierarchy of data classes with value-class ids and weights, parse untrusted fields into that model at the door without throwing, and write operations as exhaustive `when` expressions that turn a new event type into a list of compile errors.",
- "opening": OPENING,
+write({
+ "id": "cap3-01", "format": 2, "title": "A sealed event model", "minutes": 63,
+ "goal": "By the end, you can write the events of a program as a sealed list of types, and give ids and weights their own type. You can turn raw text into an event in one place, and let the compiler find each place that a new event changes.",
+ "before": [
+  {"id": "dop-02", "idea": "`sealed` closes the list of the subtypes, so the compiler can check that a `when` has a branch for each of them."},
+  {"id": "kt-02", "idea": "A value class has one field. It is its own type for the compiler, and mostly only its field for the JVM."},
+  {"id": "dop-04", "idea": "Check data one time, at the edge of the program, and turn it into types that cannot be wrong."}
+ ],
  "warmup": {
-  "q": "A label helper reads `when (event) { is ParcelCollected -> \"pickup\"; is ParcelDelivered -> \"drop-off\"; else -> \"other\" }`. A teammate adds `ParcelLost` to the sealed `ParcelEvent` interface and ships. What happens to lost parcels?",
-  "options": [
-   "The build fails until the helper handles ParcelLost",
-   "They are labelled \"other\", and nothing tells anyone",
-   "The helper throws NoWhenBranchMatchedException when the program runs",
-   "Kotlin adds a branch for the new type automatically"
-  ],
+  "q": "A function reads `when (event) { is ParcelCollected -> \"pickup\"; is ParcelDelivered -> \"drop-off\"; else -> \"other\" }`. A colleague adds the type `ParcelLost` to the sealed interface. What occurs?",
+  "options": ["The build fails until the function has a branch for `ParcelLost`", "The build passes, and a lost parcel is \"other\"",
+              "The build passes, and the function throws for a lost parcel", "Kotlin adds a branch for the new type"],
   "answer": 1,
-  "why": "The `else` branch matches anything, including types that didn't exist when it was written, so the compiler has nothing to report. Without the `else`, the same change is a compile error at this very line. `NoWhenBranchMatchedException` only appears when a subtype compiled later reaches a `when` that was exhaustive when it was compiled."
+  "why": "The `else` branch accepts each type, also one that did not exist when you wrote it. So the compiler has nothing to report. In `ExhaustiveDemo`, the two functions with no `else` gave a compile error for the same change, and the function with the `else` gave none."
  },
  "sections": [
-  {
-   "h": "What we'll build: an event library for a bike courier, starting with the model",
-   "body": S1,
-   "figure": {"svg": FIG_PLAN, "caption": "The whole library. This lesson builds the model and the door in front of it; lessons 2 and 3 add the bus and the API."},
-   "try": {
-    "title": "Watch the raw-fields version fail",
-    "minutes": 4,
-    "steps": [
-     "Read `StringlyDemo.kt` (or `StringlyDemoJava.java`). Write down which scan fails, in which handler, and how many texts go out.",
-     "Run it with the command below.",
-     "Find the line that shows the tracking page listed the bad scan before the load board failed.",
-     "Fix the typo in `texts` and run again. Then answer: where would a check have to go so that PP-7782 never reaches `tracking` at all?"
-    ],
+  {"h": "See what raw fields do to three handlers", "body": S0, "figure": FIG0,
+   "try": {"title": "Let the raw fields fail", "minutes": 4,
+    "steps": ["Read `StringlyDemo`. Write which scan fails, in which handler, and how many texts go out.",
+              "Run the command of the box, and compare.",
+              "Correct the word in `texts`, and run it again."],
     "code": demo("stringly", "StringlyDemo"),
-    "expect": "The third scan prints `tracking collected PP-7782` and then `FAILED   java.lang.NumberFormatException: For input string: \"2.5\"`, so the tracking page already shows a collection that the load board never added. `texts sent: 0`, because of the typo; after the fix it's 1. The only place a check can stop PP-7782 before every handler is in front of all of them: the door this lesson builds."
-   }
-  },
-  {
-   "h": "A sealed interface lists every kind of parcel event",
-   "body": S2,
-   "figure": {"svg": FIG_TREE, "caption": "Five types, four leaves. Sealing Handover keeps the list closed one level down, so one branch can stand for collections and deliveries."},
-   "try": {
-    "title": "Add an event and read the to-do list",
-    "minutes": 5,
-    "steps": [
-     "Run `ExhaustiveDemo` and look at the `label` column: `other` for the booking and the failed delivery.",
-     "Uncomment `ParcelLost` in `ExhaustiveDemo.kt`. Predict which of `summary`, `changesHands` and `label` will fail to compile. Run the demo again to compile it.",
-     "In `ExhaustiveDemoJava.java`, uncomment the record and add `ParcelLost` to the `permits` list of `ParcelEvent`. Run the Java twin.",
-     "Put both files back the way they were."
-    ],
+    "expect": "The third scan prints `tracking collected PP-7782`, and then the `NumberFormatException` of the load board. The last line is `texts sent: 0`. After your correction, it is `texts sent: 1`. The bad scan still gets to the tracking page. The Java twin prints the same lines."}},
+  {"h": "Close the list of the events", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Sealed classes and interfaces (Kotlin documentation)", "url": "https://kotlinlang.org/docs/sealed-classes.html", "kind": "docs"}]},
+  {"h": "Leave out the else", "body": S2,
+   "no_figure": "The result is one property of three functions, so it is a table, and the text has it.",
+   "try": {"title": "Add an event, and read the list of work", "minutes": 5,
+    "steps": ["Run `ExhaustiveDemo`, and look at the column `label`.",
+              "Remove the comment marks from the line with `ParcelLost`. Write the names of the functions that you expect in the errors. Run it again.",
+              "Do the same in the Java twin. There, also add `ParcelLost` to the `permits` list.",
+              "Put the two files back as they were."],
     "code": demo("exhaustive", "ExhaustiveDemo"),
-    "expect": "kotlinc reports `'when' expression must be exhaustive. Add the 'is ParcelLost' branch or an 'else' branch.` twice, for `summary` and `changesHands`. `label` compiles without a word, and every lost parcel would be labelled `other`. javac reports `the switch expression does not cover all possible input values` for the same two methods."
-   }
-  },
-  {
-   "h": "Value classes give every number its unit",
-   "body": S3,
-   "try": {
-    "title": "Swap two arguments, then look at the fields",
-    "minutes": 4,
-    "steps": [
-     "Run `ValuesDemo`. Read the `RawParcel` line: which number is the weight?",
-     "Uncomment the swapped `ParcelCollected(Weight(2_500), ParcelId(\"PP-7781\"))` line and run again. Read the errors.",
-     "Comment it out again and run `ValuesDemoJava`. Compare its two `field` lines with the Kotlin output."
-    ],
+    "expect": "The Kotlin compiler gives the error for `summary` and for `changesHands`. `label` gives none. `javac` gives `the switch expression does not cover all possible input values` for the same two functions."}},
+  {"h": "Give ids and weights their own type", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Inline value classes (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-classes.html", "kind": "docs"}],
+   "try": {"title": "Change the order of two arguments", "minutes": 4,
+    "steps": ["Run `ValuesDemo`, and read the line of `RawParcel`. Which number is the weight?",
+              "Remove the comment marks from the line with the wrong order, and run it again. Read the two errors.",
+              "Put the comment marks back, and run the Java twin. Compare its `field` lines."],
     "code": demo("values", "ValuesDemo"),
-    "expect": "Kotlin gives two errors, `Argument type mismatch: actual type is 'Weight', but 'ParcelId' was expected.` and its mirror; Java gives `incompatible types: Weight cannot be converted to ParcelId`. Both versions print `refused: invalid parcel id: '7781'` and `refused: weight must not be negative: -500`. Kotlin's fields are `java.lang.String` and `long`; Java's are the nested `ParcelId` and `Weight` record classes, each a separate object."
-   }
-  },
-  {
-   "h": "Check each scan once, at the door, then trust the types",
-   "body": S4,
-   "aside": ASIDE,
-   "try": {
-    "title": "Run six scans through the door",
-    "minutes": 5,
-    "steps": [
-     "Read the six scans in `EdgeDemo`'s `main`. For each, predict OK or REJECTED, and the reason.",
-     "Run it.",
-     "Add a `failed` branch: a `DeliveryFailed(parcelId, reason: String)` data class (a record in Java), and a branch that reads the `reason` field. Run it again and check the count line."
-    ],
+    "expect": "Kotlin gives two errors, one for each argument. Java gives `incompatible types: Weight cannot be converted to ParcelId`. The fields are `java.lang.String` and `long` in Kotlin, and the two record classes in Java. The two versions refuse the id `7781` and the weight -500."}},
+  {"h": "Check each scan one time, at the door", "body": S4, "figure": FIG4,
+   "try": {"title": "Six scans at the door", "minutes": 3,
+    "steps": ["Read the six scans in `main` of `EdgeDemo`. Write `OK` or the reason for each.",
+              "Run the command of the box, and compare.",
+              "Change the weight of the second scan to `2500`, and run it again."],
     "code": demo("edge", "EdgeDemo"),
-    "expect": "One scan passes and five are rejected: `grams is not a whole number: '2.5'`, `invalid parcel id: '7781'`, `weight must not be negative: -500`, `missing field 'grams'` and `unknown event type: 'failed'`. The tracking number and the sign were refused by the constructors, not by the parser. With your `failed` branch the last line reads `2 accepted, 4 rejected`."
-   }
-  }
+    "expect": "The first run ends with `1 accepted, 5 rejected`. After your change, the last line is `2 accepted, 4 rejected`. No scan stops the loop."}},
+  {"h": "Let an old program meet a new event", "body": S5,
+   "no_figure": "The part has two facts, one at the door and one behind it. The figure of the door already shows the way of a refused scan.",
+   "refs": [{"title": "JEP 441: Pattern Matching for switch", "url": "https://openjdk.org/jeps/441", "kind": "docs"}],
+   "try": {"title": "A type that the program does not know", "minutes": 3,
+    "steps": ["Open `EdgeDemo` from the box of the part before this one. Add this line to `inbox`: `mapOf(\"type\" to \"lost\", \"parcelId\" to \"PP-7785\", \"grams\" to \"900\"),`.",
+              "Write the line that you expect for it, and run the demo.",
+              "Remove the line."],
+    "expect": "The new line is `REJECTED  unknown event type: 'lost'`, and the demo ends as before, with one more in the count of the rejected scans."}}
  ],
- "compare": {
-  "title": "The event model in Java and Kotlin",
-  "java": {
-   "title": "Model.java (Java 21)",
-   "src": "record ParcelId(String value) {\n    ParcelId {\n        if (!value.matches(\"PP-[0-9]{4,12}\"))\n            throw new IllegalArgumentException(\"invalid parcel id: '\" + value + \"'\");\n    }\n    @Override public String toString() { return value; }\n}\n\nrecord Weight(long grams) {\n    Weight { if (grams < 0) throw new IllegalArgumentException(\"weight must not be negative: \" + grams); }\n    @Override public String toString() {\n        return BigDecimal.valueOf(grams, 3).stripTrailingZeros().toPlainString() + \" kg\";\n    }\n}\n\nsealed interface ParcelEvent permits ParcelBooked, DeliveryFailed, Handover {\n    ParcelId parcelId();\n}\nrecord ParcelBooked(ParcelId parcelId, Weight weight) implements ParcelEvent {\n    ParcelBooked { if (weight.grams() <= 0) throw new IllegalArgumentException(\"booked weight must be positive: \" + weight); }\n}\nrecord DeliveryFailed(ParcelId parcelId, FailReason reason) implements ParcelEvent {}\n\nsealed interface Handover extends ParcelEvent permits ParcelCollected, ParcelDelivered {\n    Weight weight();\n}\nrecord ParcelCollected(ParcelId parcelId, Weight weight) implements Handover { /* same check */ }\nrecord ParcelDelivered(ParcelId parcelId, Weight weight) implements Handover { /* same check */ }\n\nstatic String summary(ParcelEvent e) {\n    return switch (e) {                                   // no default\n        case ParcelBooked(var id, var weight) -> id + \" booked, \" + weight;\n        case DeliveryFailed(var id, var reason) -> id + \" not delivered: \" + reason;\n        case ParcelCollected(var id, var weight) -> id + \" collected, \" + weight;\n        case ParcelDelivered(var id, var weight) -> id + \" delivered, \" + weight;\n    };\n}"
-  },
-  "kotlin": {
-   "title": "Model.kt",
-   "src": "@JvmInline\nvalue class ParcelId(val value: String) {\n    init { require(PATTERN.matches(value)) { \"invalid parcel id: '$value'\" } }\n    override fun toString(): String = value\n    companion object { private val PATTERN = Regex(\"PP-[0-9]{4,12}\") }\n}\n\n@JvmInline\nvalue class Weight(val grams: Long) {\n    init { require(grams >= 0) { \"weight must not be negative: $grams\" } }\n    override fun toString(): String = BigDecimal.valueOf(grams, 3).stripTrailingZeros().toPlainString() + \" kg\"\n}\n\nsealed interface ParcelEvent { val parcelId: ParcelId }\ndata class ParcelBooked(override val parcelId: ParcelId, val weight: Weight) : ParcelEvent {\n    init { require(weight.grams > 0) { \"booked weight must be positive: $weight\" } }\n}\ndata class DeliveryFailed(override val parcelId: ParcelId, val reason: FailReason) : ParcelEvent\n\nsealed interface Handover : ParcelEvent { val weight: Weight }\ndata class ParcelCollected(override val parcelId: ParcelId, override val weight: Weight) : Handover { /* same check */ }\ndata class ParcelDelivered(override val parcelId: ParcelId, override val weight: Weight) : Handover { /* same check */ }\n\nfun summary(event: ParcelEvent): String = when (event) {   // no else\n    is ParcelBooked -> \"${event.parcelId} booked, ${event.weight}\"\n    is DeliveryFailed -> \"${event.parcelId} not delivered: ${event.reason}\"\n    is ParcelCollected -> \"${event.parcelId} collected, ${event.weight}\"\n    is ParcelDelivered -> \"${event.parcelId} delivered, ${event.weight}\"\n}"
-  },
-  "note": "Both versions have the same shape: sealed interfaces for the kinds, final carriers for the leaves, the checks in the constructor, and one exhaustive switch per operation. Three things differ. Kotlin's value classes compile to a `String` and a `long` wherever they're used as themselves, while Java's `ParcelId` and `Weight` records are separate objects until value records arrive with Valhalla. Java names the subtypes in `permits` (or infers them within one file), while Kotlin requires them to share the package and module. And a data class's `copy()` runs `init`, so `collected.copy(weight = Weight.ZERO)` throws: a new edition of the form goes past the clerk again, and records have no `copy` at all. kotlinc also writes the same `PermittedSubclasses` attribute that javac does, so Java code can switch exhaustively over this Kotlin model, which lesson 3 relies on."
- },
- "worked": {
-  "title": "Add a new event type, end to end",
-  "steps": [
-   {
-    "say": "A parcel goes missing: PP-7781 never reaches its door, and Pedal Post wants a record of it, with its weight, for the insurance claim. First decide where the event goes. Nobody handed the parcel to anyone, so it isn't a `Handover`. It's a direct subtype of `ParcelEvent`, with the same positive-weight rule as the others.",
-    "code": "data class ParcelLost(override val parcelId: ParcelId, val weight: Weight) : ParcelEvent {\n    init { require(weight.grams > 0) { \"lost weight must be positive: $weight\" } }\n}",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// and add ParcelLost to the permits list of ParcelEvent\nrecord ParcelLost(ParcelId parcelId, Weight weight) implements ParcelEvent {\n    ParcelLost {\n        if (weight.grams() <= 0) throw new IllegalArgumentException(\"lost weight must be positive: \" + weight);\n    }\n}"
-   },
-   {
-    "say": "Compile before you write anything else. Every exhaustive `when` over `ParcelEvent` fails with `'when' expression must be exhaustive. Add the 'is ParcelLost' branch or an 'else' branch.` That list is your to-do list. Anything written against `Handover` still compiles, because its list of subtypes didn't change. Add the branch to `summary`:",
-    "code": "is ParcelLost -> \"${event.parcelId} lost, ${event.weight}\"",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "case ParcelLost(var id, var weight) -> id + \" lost, \" + weight;"
-   },
-   {
-    "say": "Now the door. Its `when` is over a string, which can't be exhaustive, so it keeps its `else` and the compiler says nothing. A test has to do that job. The lab's `every event type has a summary line` test compares its samples with `ParcelEvent::class.sealedSubclasses`, so it fails until someone adds a lost sample, which reminds them to add the parser branch and its test:",
-    "code": "\"lost\" -> ParcelLost(ParcelId(field(\"parcelId\")), weight())",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "case \"lost\" -> new Ok(new ParcelLost(new ParcelId(field(fields, \"parcelId\")), weight(fields)));"
-   },
-   {
-    "say": "Last, the order of updates. Programs that haven't been updated still parse raw fields with the old parser, so a `lost` scan lands in their `else` branch and becomes `Rejected(\"unknown event type: 'lost'\")`. Nothing crashes. Update the programs that read scans first, then the one that sends them, and look through the rejected scans for any that arrived in between.",
-    "code": "",
-    "lang": ""
-   }
-  ]
- },
- "lab": {
-  "title": "Build the event model and its door",
-  "minutes": 15,
-  "files": [
-   "labs/events/src/main/kotlin/workbench/events/l01/Values.kt",
-   "labs/events/src/main/kotlin/workbench/events/l01/Model.kt",
-   "labs/events/src/main/kotlin/workbench/events/l01/Parsing.kt",
-   "labs/events/src/main/kotlin/workbench/events/l01/Summary.kt"
-  ],
+ "analogy": "A courier office gets notes from its riders, in handwriting. With no clerk, a note goes from desk to desk, and each desk reads the handwriting in its own way. With a clerk at the door, each note becomes a printed form. The form has a fixed set of boxes, and the unit is printed next to each box. If a note does not fit, the clerk sends it back with a reason.\n\nThe picture breaks at this point: a clerk can phone the rider and ask \"do you mean 2.5 kilograms?\" The function at the door never guesses. It refuses, and gives the reason.",
+ "in_your_world": "Look in your code for a `Map<String, String>`, a JSON tree or a row of a database that goes to more than one function. Each of these functions reads the handwriting for itself. Put one function in front of them that returns a typed value or a reason. A web request, a message from a queue and a row of a table are all raw data. Each of them gets one door.",
+ "mistake": "The usual mistake is to add an `else` because the compiler message offers it. The build passes at once, and you lose the one tool that finds each place for a new event. In `ExhaustiveDemo`, the function with the `else` gave \"other\" for a lost parcel, with no error. Write the missing branch, also if it returns the same value as a different branch. Keep an `else` only where the input is text or a number.",
+ "compare": {"title": "The event model in Java and in Kotlin", "java": {"title": "Model.java (Java 21)", "src": JAV}, "kotlin": {"title": "Model.kt", "src": KOT},
+  "note": "The two versions have the same shape: sealed interfaces for the lists, final types for the values, and the checks in the constructor.\n\nThree things are different. A Kotlin value class is only its field in the event, and a Java record is a second object. Java gives the names of the subtypes in `permits`, and Kotlin uses the rule of the same package and module. A data class has `copy()`, and `copy()` runs the `init` block again: in a test, `collected.copy(weight = Weight.ZERO)` threw the exception. A Java record has no `copy`."},
+ "worked": {"title": "Add a new event type from the model to the door", "steps": [
+  {"say": "A parcel is lost, and Pedal Post wants a record with its weight. First, find its place in the tree. Nobody gave the parcel to a person, so it is not a `Handover`. It is a direct subtype of `ParcelEvent`, with the same check of the weight.",
+   "code": """data class ParcelLost(override val parcelId: ParcelId, val weight: Weight) : ParcelEvent {
+    init { require(weight.grams > 0) { "lost weight must be positive: $weight" } }
+}""", "lang": "kotlin", "alt_lang": "java", "alt_code": """// and add ParcelLost to the permits list of ParcelEvent
+record ParcelLost(ParcelId parcelId, Weight weight) implements ParcelEvent {
+    ParcelLost {
+        if (weight.grams() <= 0) throw new IllegalArgumentException("lost weight must be positive: " + weight);
+    }
+}"""},
+  {"say": "Compile before you write more code. Each `when` over `ParcelEvent` with no `else` is now an error, and that is your list of work. A `when` over `Handover` still compiles. Add the branch to `summary`.",
+   "code": "is ParcelLost -> \"${event.parcelId} lost, ${event.weight}\"", "lang": "kotlin", "alt_lang": "java", "alt_code": "case ParcelLost(var id, var weight) -> id + \" lost, \" + weight;"},
+  {"say": "Now the door. Its `when` is over a text, so the compiler says nothing. The test \"every event type has a summary line\" compares its samples with all subtypes of `ParcelEvent`. It fails until someone adds a sample. Then add the branch of the parser too.",
+   "code": "\"lost\" -> ParcelLost(ParcelId(field(\"parcelId\")), weight())", "lang": "kotlin", "alt_lang": "java", "alt_code": "case \"lost\" -> new Ok(new ParcelLost(new ParcelId(field(fields, \"parcelId\")), weight(fields)));"},
+  {"say": "What is the order of the update? First the programs that read scans, then the scanners. Until a program is new, its door refuses a `lost` scan with the reason `unknown event type: 'lost'`. Which code fails if you turn the order around? None. But each lost parcel before the update is only a line in the log.", "code": "", "lang": ""}
+ ]},
+ "lab": {"title": "Build the event model and its door", "minutes": 20,
+  "files": [f"{MAIN}/Values.kt", f"{MAIN}/Model.kt", f"{MAIN}/Parsing.kt", f"{MAIN}/Summary.kt"],
   "run": "./gradlew :events:test --tests 'workbench.events.l01.*'",
   "steps": [
-   "Run the tests. Eleven of the twelve fail; the one that passes checks `toString`, which is given.",
-   "`Values.kt` (TODOs 1 and 2): add a `require` to each `init` block, and write `plus` and `minus` with `Math.addExact` and `Math.subtractExact`. Why does `minus` need no check of its own for a result below zero?",
-   "`Model.kt` (TODO 3): give the three events that carry a weight an `init` block that refuses zero.",
-   "`Parsing.kt` (TODO 4): write `parseEvent`. Read the KDoc for the exact messages. It must never throw.",
-   "`Summary.kt` (TODO 5): delete the `else` branch, run the tests to compile, and add the branches the error asks for.",
-   "Run until all twelve pass. Then add a stray `else -> \"?\"` to `summary` and run again: the build stays green, and the only sign is the warning `'when' is exhaustive so 'else' is redundant here.` Delete it again."
+   "Run the tests: eleven of twelve fail. In `Values.kt`, do TODO 1 and 2: a `require` in each `init`, and `plus` and `minus` with `Math.addExact` and `Math.subtractExact`. Four tests pass.",
+   "In `Model.kt`, do TODO 3: three events refuse a weight of zero. Five tests pass.",
+   "In `Parsing.kt`, do TODO 4: write `parseEvent`. Its comment has the exact messages. Eleven tests pass.",
+   "In `Summary.kt`, do TODO 5: delete the `else`, run the tests, and add the branches that the error asks for. All twelve pass.",
+   "Add `else -> \"?\"` to `summary`, and run again. The build passes with only a warning. Delete the `else`."
   ],
   "hints": [
-   "`require(condition) { \"message\" }` throws `IllegalArgumentException` with that message when the condition is false.",
-   "`minus` builds a new `Weight`, and the constructor already refuses a negative value.",
-   "Inside `parseEvent`, write two local helpers: `field(name)`, which throws `IllegalArgumentException(\"missing field '$name'\")`, and `weight()`, which uses `toLongOrNull()` and throws when it gets `null`. Then wrap the whole `when` in one `try`/`catch (e: IllegalArgumentException)`.",
-   "Inside the `try`, `else -> return Parsed.Rejected(\"unknown event type: '$type'\")` returns from `parseEvent` directly.",
-   "`FailReason.entries.find { it.name == raw }` gives `null` for an unknown reason."
+   "`require(condition) { \"message\" }` throws an `IllegalArgumentException` with that message.",
+   "In `parseEvent`, write two local functions, `field(name)` and `weight()`, that throw an `IllegalArgumentException`. Then put one `try` around the full `when`.",
+   "`FailReason.entries.find { it.name == raw }` gives `null` for a reason that does not exist."
   ],
-  "done_when": "All twelve tests in `ModelTest` pass."
- },
- "drill": {
-  "title": "Write the hierarchy from memory",
-  "minutes": 5,
-  "prompt": "Close the lab. In a blank file, write the sealed hierarchy from memory: `ParcelEvent`, the sealed `Handover` and the four leaves (plain `String` ids and `Long` grams are fine). Then write `changesHands(e)` with no `else`, using one branch for `Handover`. Finally, add `ParcelLost` and say which of your functions must change.",
-  "answer": {
-   "lang": "kotlin",
-   "src": "sealed interface ParcelEvent { val parcelId: String }\ndata class ParcelBooked(override val parcelId: String, val grams: Long) : ParcelEvent\ndata class DeliveryFailed(override val parcelId: String, val reason: String) : ParcelEvent\n\nsealed interface Handover : ParcelEvent { val grams: Long }\ndata class ParcelCollected(override val parcelId: String, override val grams: Long) : Handover\ndata class ParcelDelivered(override val parcelId: String, override val grams: Long) : Handover\n\nfun changesHands(e: ParcelEvent): Boolean = when (e) {\n    is Handover -> true\n    is ParcelBooked, is DeliveryFailed -> false\n}\n\n// ParcelLost : ParcelEvent breaks changesHands (add `is ParcelLost -> false`).\n// A when over Handover alone would still compile.",
-   "alt": {
-    "lang": "java",
-    "src": "sealed interface ParcelEvent permits ParcelBooked, DeliveryFailed, Handover { String parcelId(); }\nrecord ParcelBooked(String parcelId, long grams) implements ParcelEvent {}\nrecord DeliveryFailed(String parcelId, String reason) implements ParcelEvent {}\n\nsealed interface Handover extends ParcelEvent permits ParcelCollected, ParcelDelivered { long grams(); }\nrecord ParcelCollected(String parcelId, long grams) implements Handover {}\nrecord ParcelDelivered(String parcelId, long grams) implements Handover {}\n\nstatic boolean changesHands(ParcelEvent e) {\n    return switch (e) {\n        case Handover h -> true;\n        case ParcelBooked b -> false;\n        case DeliveryFailed f -> false;\n    };\n}\n\n// ParcelLost (added to permits) breaks changesHands: add `case ParcelLost l -> false;`."
-   }
-  }
- },
- "closing": CLOSING,
+  "done_when": "All twelve tests in `ModelTest` pass, and `summary` has no `else`."},
+ "drill": {"title": "Write the tree from memory", "minutes": 5,
+  "prompt": "Close this page and the lab. Write `ParcelEvent`, the sealed `Handover` and the four events. A `String` for the id and a `Long` for the grams are sufficient. Then write `changesHands(e)` with no `else` and one branch for `Handover`. Last, add `ParcelLost`, and say which function must change.",
+  "answer": {"lang": "kotlin", "src": """sealed interface ParcelEvent { val parcelId: String }
+data class ParcelBooked(override val parcelId: String, val grams: Long) : ParcelEvent
+data class DeliveryFailed(override val parcelId: String, val reason: String) : ParcelEvent
+
+sealed interface Handover : ParcelEvent { val grams: Long }
+data class ParcelCollected(override val parcelId: String, override val grams: Long) : Handover
+data class ParcelDelivered(override val parcelId: String, override val grams: Long) : Handover
+
+fun changesHands(e: ParcelEvent): Boolean = when (e) {
+    is Handover -> true
+    is ParcelBooked, is DeliveryFailed -> false
+}
+
+// ParcelLost : ParcelEvent breaks changesHands: add `is ParcelLost -> false`.
+// A when over Handover alone still compiles.""",
+   "alt": {"lang": "java", "src": """sealed interface ParcelEvent permits ParcelBooked, DeliveryFailed, Handover { String parcelId(); }
+record ParcelBooked(String parcelId, long grams) implements ParcelEvent {}
+record DeliveryFailed(String parcelId, String reason) implements ParcelEvent {}
+
+sealed interface Handover extends ParcelEvent permits ParcelCollected, ParcelDelivered { long grams(); }
+record ParcelCollected(String parcelId, long grams) implements Handover {}
+record ParcelDelivered(String parcelId, long grams) implements Handover {}
+
+static boolean changesHands(ParcelEvent e) {
+    return switch (e) {
+        case Handover h -> true;
+        case ParcelBooked b -> false;
+        case DeliveryFailed f -> false;
+    };
+}
+
+// ParcelLost breaks changesHands: add `case ParcelLost l -> false;`."""}}},
  "recap": [
-  "Handlers that read raw fields each parse and check for themselves, so a bad scan fails deep inside one of them after others have already acted on it.",
-  "A sealed interface closes the list of event types: Kotlin subtypes share its package and module, and Java names them in `permits`. A sealed middle level such as `Handover` lets one branch stand for its leaves.",
-  "Write every operation as a `when` or `switch` with no `else`, so a new event type becomes a compile error at each place that must handle it.",
-  "Value classes give ids and weights their own types at no cost where they're used as themselves, and their `init` blocks make every instance valid. One field only, so a `Weight` is whole grams.",
-  "Parse once, at the door, into the model. Return `Ok` or `Rejected`, never throw, and let the constructors make the checks. Behind the door, trust the types.",
-  "Where today's model stops: it describes events, and nothing delivers them yet. The tracking page, the load board and the texts still can't hear a scan; lesson 2 builds the bus."
+  "If each handler reads raw fields, one handler acts and the one after it fails on the same bad scan.",
+  "A sealed interface closes the list of the events. A sealed type in the middle, such as `Handover`, covers two of them.",
+  "With no `else`, a new event is a compile error at each place that must know it.",
+  "A value class gives an id or a weight its own type and its own check. In the event, only the field is left.",
+  "`parseEvent` is the one door: it returns `Ok` or `Rejected`, and the constructors do the checks.",
+  "An old program refuses a new event at the door. Behind the door, an old `when` throws."
  ],
  "quiz": [
-  {
-   "q": "From *Sealed types: hierarchies the compiler can check*: you move `ParcelDelivered` into a new package, `workbench.events.deliveries`, in the same module. It still implements the sealed `Handover`. What happens?",
-   "options": [
-    "It compiles: the same module is enough",
-    "kotlinc reports an error: a direct subtype of a sealed interface must be in the same package and module",
-    "It compiles with a warning, and `when` over Handover loses its exhaustiveness check",
-    "It compiles as long as the file is listed in `permits`"
-   ],
-   "answer": 1,
-   "why": "Kotlin's rule is the same package and the same module, with no `permits` clause at all. The closed list is what makes the `when` checkable, so the compiler refuses a subtype elsewhere instead of quietly opening the form to new boxes. The first option is the tempting one, because Java's rule for named modules is the module alone.",
-   "from": "dop-02"
-  },
-  {
-   "q": "From *Value classes and what they compile to*: a `val recent: List<ParcelId>` holds 10,000 tracking numbers. What does the list hold when the program runs?",
-   "options": [
-    "10,000 `ParcelId` boxes, each wrapping a `String`",
-    "10,000 plain `String`s, because value classes are always erased",
-    "One shared `ParcelId` object",
-    "10,000 `ParcelId` objects, but only on JDK 25 and later"
-   ],
-   "answer": 0,
-   "why": "A value class is boxed whenever it's used as another type, and a generic type argument is one of those places. So `List<ParcelId>` costs one object per element, the same as a list of any other wrapper. The erasure to a plain `String` happens for fields, parameters and return values typed `ParcelId`, which is why the second option is so tempting.",
-   "from": "kt-02"
-  },
-  {
-   "q": "`fun loadChange(e: Handover): Long = when (e) { is ParcelCollected -> e.weight.grams; is ParcelDelivered -> -e.weight.grams }`. Someone adds `data class ParcelLost(...) : ParcelEvent`. Does `loadChange` still compile?",
-   "options": [
-    "No: every `when` over the hierarchy must handle the new type",
-    "Only after adding an `else` branch",
-    "Yes, but it throws for lost parcels",
-    "Yes: the list of `Handover` subtypes didn't change"
-   ],
-   "answer": 3,
-   "why": "`loadChange` switches over `Handover`, and a lost parcel isn't a handover. Only `when`s over `ParcelEvent` itself get the new error. That's the benefit of a sealed middle level: code written against it is shielded from changes elsewhere in the tree. And a lost parcel can't even reach `loadChange`, because the parameter type won't accept it."
-  },
-  {
-   "q": "From *Data-oriented programming, and Project Valhalla*: `parseEvent` receives `grams = \"-500\"` for a delivery. Which code should notice?",
-   "options": [
-    "`parseEvent`, with its own `if (grams < 0)` check before building the event",
-    "The load board, before it subtracts the weight",
-    "`Weight`'s `init` block, and `parseEvent` turns its exception into `Rejected`",
-    "Nobody: a negative delivery is a valid way to write a collection"
-   ],
-   "answer": 2,
-   "why": "The rule lives in the constructor, once, so every path that builds a `Weight` obeys it. The parser only turns the refusal into a value. A second check in the parser drifts from the first, and a check in the load board means an invalid event already got past the door.",
-   "from": "dop-04"
-  },
-  {
-   "q": "From *State and Chain of Responsibility*: your program was compiled against version 1.4 of the model. Someone swaps in the 1.5 jar, the library file, which adds `ParcelLost`, without recompiling the program. A component built against 1.5 hands a lost parcel to the program's `summary`, which has no `else`. What happens?",
-   "options": [
-    "`summary` returns an empty string",
-    "`summary` throws `NoWhenBranchMatchedException`",
-    "The JVM refuses to load `ParcelLost`",
-    "`summary` falls through to its last branch"
-   ],
-   "answer": 1,
-   "why": "Exhaustiveness is checked at compile time. For an exhaustive `when` with no `else`, kotlinc adds a hidden throw for the remainder: a subtype it never saw. Java's switch throws `MatchException` in the same situation. Events that arrive as raw fields avoid this, because the old parser rejects the unknown type at the door.",
-   "from": "pat-09"
-  }
+  {"q": "You move `ParcelDelivered` to a different package in the same module. It still implements the sealed `Handover`. What occurs?",
+   "options": ["It compiles, because the module is the same", "It compiles with a warning, and the `when` needs an `else`", "It compiles if you add it to the `permits` list", "The Kotlin compiler gives an error"],
+   "answer": 3, "why": "In Kotlin, a direct subtype of a sealed type must be in the same package and the same module. This rule keeps the list closed. Kotlin has no `permits`.", "from": "dop-02"},
+  {"q": "A `List<ParcelId>` holds 10,000 ids. `ParcelId` is a value class with one `String`. What does the list hold when the program runs?",
+   "options": ["10,000 `ParcelId` objects, each with a `String`", "10,000 `String` objects and no `ParcelId`", "One `ParcelId` object for all ids", "10,000 fields of a `String` array in the list"],
+   "answer": 0, "why": "A value class becomes an object when the code uses it as a different type. A type argument is one of these places. In a field or a parameter of the type `ParcelId`, only the `String` is left.", "from": "kt-02"},
+  {"q": "A function has the parameter `e: Handover` and a `when` with a branch for `ParcelCollected` and one for `ParcelDelivered`. Someone adds `ParcelLost : ParcelEvent`. Does the function still compile?",
+   "options": ["No, each `when` of the model needs a new branch", "Yes, because the list of `Handover` did not change", "Yes, but it throws for a lost parcel", "Only after you add an `else`"],
+   "answer": 1, "why": "`ParcelLost` is not a `Handover`, so it is not in this list. It also cannot arrive here, because the type of the parameter does not accept it. Only a `when` over `ParcelEvent` gets the error.", "from": "dop-03"},
+  {"q": "`parseEvent` gets a delivery with `grams` = `\"-500\"`. Which code finds the error?",
+   "options": ["An `if (grams < 0)` in `parseEvent`", "The load board, before it subtracts", "The `init` block of `Weight`, and the door makes a `Rejected` of it", "No code: a negative delivery is a collection"],
+   "answer": 2, "why": "The rule is in the constructor, one time. Each way to make a `Weight` goes through it. `EdgeDemo` printed `weight must not be negative: -500`, and that is the text of the constructor.", "from": "dop-04"},
+  {"q": "Your program was compiled with version 1.4 of the model. Someone replaces only the library file with 1.5, which has `ParcelLost`. New code gives such an event to your `summary`, which has no `else`. What occurs?",
+   "options": ["`summary` takes its last branch", "`summary` throws a `NoWhenBranchMatchedException`", "`summary` returns an empty text", "The JVM refuses to load the class `ParcelLost`"],
+   "answer": 1, "why": "The compiler checks the `when` only when it compiles the file. For a case that it never saw, it adds a hidden `throw`. A test on the test Mac gave exactly this exception, and the Java test gave a `MatchException`.", "from": "pat-09"}
  ],
  "flashcards": [
-  {"front": "Why no `else` in a `when` over your own sealed type?", "back": "Without it, a new subtype is a compile error at every `when` that must handle it. With it, the new subtype silently takes the `else` branch."},
-  {"front": "What does a sealed middle level like `Handover` give you?", "back": "One branch, `is Handover`, covers its leaves (collections and deliveries), and code written against it doesn't break when siblings are added elsewhere."},
-  {"front": "`@JvmInline value class ParcelId(val value: String)`: what is a `ParcelId` field when the program runs?", "back": "A plain `String` field. It is boxed only when used as another type: generic, nullable, an interface or `Any`."},
-  {"front": "Why does `Weight` hold only grams, with no unit field?", "back": "A JVM value class holds exactly one field. Pedal Post weighs in grams, so the unit is in the type's name, and any other unit is converted at the door."},
-  {"front": "What does the edge function return for a malformed scan?", "back": "`Parsed.Rejected(reason)`, never an exception. The caller decides what to do with it: set it aside, count it, and carry on."},
-  {"front": "Where does `parseEvent` check that a tracking number is well formed?", "back": "It doesn't. It calls `ParcelId(raw)`, whose `init` checks, and turns the `IllegalArgumentException` into `Rejected`."},
-  {"front": "A program that hasn't been updated gets a scan of a new event type as raw fields. What happens?", "back": "Its parser's `else` branch returns `Rejected(\"unknown event type\")`. Nothing crashes, so update the programs that read events before the ones that send them."}
+  {"front": "Why does a `when` over your own sealed type have no `else`?", "back": "A new subtype is then a compile error at each place that must know it. With an `else`, it gets the wrong answer and no error."},
+  {"front": "What does a sealed type in the middle, such as `Handover`, give you?", "back": "One branch or one handler for its events. A new event in a different place of the tree does not change that code."},
+  {"front": "What is a `ParcelId` field of an event for the JVM?", "back": "Only a `String`. It is an object in a list, as a nullable type, and as `Any`."},
+  {"front": "What does `parseEvent` return for a bad scan?", "back": "`Parsed.Rejected` with a reason. It never throws, so the loop takes the scan after it."},
+  {"front": "Where is the check of the form of an id?", "back": "In the `init` block of `ParcelId`. The door calls the constructor and turns its exception into a reason."},
+  {"front": "Where is an `else` correct?", "back": "At the door, where the `when` is over a text. It refuses a type that the program does not know."},
+  {"front": "In which order do you update the programs for a new event?", "back": "First the programs that read it, then the program that sends it."}
  ],
  "terms": [
-  {"term": "Event", "plain": "A value that says something already happened, such as a parcel being collected."},
-  {"term": "Sealed hierarchy", "plain": "A type whose list of direct subtypes is closed and known to the compiler."},
-  {"term": "Exhaustive when", "plain": "A `when` or `switch` with a branch for every possible subtype and no `else`, checked at compile time."},
-  {"term": "Value class", "plain": "A one-field wrapper that is its own type in Kotlin and compiles to its field where it can."},
-  {"term": "Edge", "plain": "The one place where raw input from outside the program becomes model values, or is refused."},
-  {"term": "Remainder", "plain": "The cases an exhaustive switch can still meet when the program runs: null, and subtypes compiled after it."}
+  {"term": "Event", "plain": "A message about a thing that occurred, such as a parcel that a rider collected."},
+  {"term": "Handler", "plain": "A function that reacts to an event."},
+  {"term": "Sealed type", "plain": "A type with a closed list of direct subtypes that the compiler knows."},
+  {"term": "Exhaustive when", "plain": "A `when` or a `switch` with a branch for each case, so it needs no `else`."},
+  {"term": "Value class", "plain": "A class with one field that is its own type for the compiler."},
+  {"term": "Door", "plain": "The one function that turns raw data from outside into a typed value or a reason."}
  ],
- "explain_back": {
-  "prompt": "A teammate asks why handlers take a `ParcelCollected` instead of the scanner's `Map<String, String>`: \"the map has everything, and it's one less type to maintain.\" Explain what the sealed model and the door buy you, using a bug you could get with the map.",
-  "answer": "With the map, every handler parses and checks for itself. A scan that says \"2.5\" grams throws inside the load board after the tracking page already listed it, and a typo like \"deliver\" silently never matches. The model closes the list of event types, so a `when` without `else` lists every place that must change when a type is added. Value classes make a swapped id and weight a compile error, and their constructors make every instance valid. The door parses each scan once and returns `Ok` or `Rejected`, so a bad scan is set aside, with its reason, before any handler acts. Behind it, a handler that takes a `ParcelCollected` knows it has a valid tracking number and a positive weight. The extra types cost a few lines, and they remove a whole family of bugs that only show up on the day a rider types kilograms."
- },
- "deeper": {
-  "minutes": 10,
-  "body": """Three questions come up once a model like this runs for real.
-
-How do events change over time? Adding a field with a default is safe for programs that parse at the door: old scans lack the field and get the default. Renaming a type or a field is not. Keep the old name in the parser for as long as old scans can arrive, and map it to the new type there, so the model itself never carries the history. If you turn the model into JSON with kotlinx.serialization, as *Compiler plugins: all-open, no-arg and kotlinx.serialization* showed, pin each type's name with `@SerialName` for the same reason.
-
-Should the door return `Either` instead of a sealed `Parsed`? The `Either<String, ParcelEvent>` from *Generics workshop: a type-safe container and event bus* works, and it composes with `map` and `flatMap`. A dedicated `Parsed` reads better where it's used (`is Parsed.Rejected`), and it leaves room for a third case later, such as `Ignored` for event types a program deliberately doesn't handle. Kotlin's `Result<T>` is the wrong fit: its failure side is a `Throwable`, and a rejected scan is not an exception, as *Errors as values: sealed results, Result and Either* argued.
-
-What about the database? Rows you read back are untrusted input too. A column holding `'collected'` and a nullable `grams` column are a raw map with a schema, and a migration or a fix made by hand can break them. Read rows through the same kind of edge function, or reuse `parseEvent` by turning each row into its map of fields.
-
-Java has one tool here that Kotlin doesn't need: since JDK 21, a pattern switch can take `case null` explicitly. Kotlin rules null out at compile time by declaring the parameter non-nullable. Both end up with the same guarantee behind the door."""
- },
+ "explain_back": {"prompt": "A colleague says: \"The map of the scanner has everything. Why do we need five types and a parser?\" Answer in your own words, with one bug of the map.",
+  "answer": "With the map, each handler checks for itself. In the demo, the weight 2.5 stopped the load board after the tracking page showed the parcel. A wrong word in a comparison sent no text, and nobody saw it. With the model, the list of events is closed. A `when` with no `else` then finds each place that a new event changes. A `ParcelId` and a `Weight` check themselves, and I cannot mix them. One door turns each scan into an event or a reason before a handler acts. Behind it, a handler trusts its event."},
+ "deeper": {"minutes": 4, "body": "Events change with time, and old scans can still arrive. So the door is also the place for old names. If a field gets a new name, read the old name there too, and map it to the new type. The model then never holds the history.\n\nIs a new field safe? Yes, if the parser gives it a default value for old scans. A changed name is not safe for a program that did not get the update.\n\nWhy a type `Parsed` of our own, and not `Result` of Kotlin? A `Result` holds an exception on its bad side, and a refused scan is not an exception. With your own sealed type, you can also add a third case later, for example `Ignored` for an event that this program does not want.\n\nWhat about rows from your own database? They are raw data too. A person can correct a row by hand, and a migration can leave a column empty. Turn each row into a map of fields, and send it through the same door.\n\nWhere do refused scans go? In a system with a message broker, they go to a separate queue with the reason. Many teams call it a dead letter queue. Look at it each day, because a full one shows a scanner or a partner that changed its format."},
  "sources": [
-  {"title": "Sealed classes and interfaces (Kotlin docs)", "url": "https://kotlinlang.org/docs/sealed-classes.html"},
-  {"title": "Inline value classes (Kotlin docs)", "url": "https://kotlinlang.org/docs/inline-classes.html"},
+  {"title": "Sealed classes and interfaces (Kotlin documentation)", "url": "https://kotlinlang.org/docs/sealed-classes.html"},
+  {"title": "Inline value classes (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-classes.html"},
   {"title": "JEP 409: Sealed Classes", "url": "https://openjdk.org/jeps/409"},
-  {"title": "Brian Goetz, Data Oriented Programming in Java (InfoQ, 2022)", "url": "https://www.infoq.com/articles/data-oriented-programming-java/"},
-  {"title": "Preparing for Change: Safe Switching over Sealed APIs (Bimpoudis, Buckley, Goetz, 2026)", "url": "https://github.com/openjdk/amber-docs/blob/master/site/guides/exhaustiveness-guide.md"}
+  {"title": "JEP 441: Pattern Matching for switch", "url": "https://openjdk.org/jeps/441"},
+  {"title": "Data Oriented Programming in Java, by Brian Goetz (InfoQ)", "url": "https://www.infoq.com/articles/data-oriented-programming-java/"}
  ]
-}
-out = ROOT / "content/lessons/cap3-01.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+})

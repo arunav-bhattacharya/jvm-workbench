@@ -11,10 +11,11 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * A burst of 500 requests. The provider takes 10 calls at a time, 50 ms each, and every request
  * has a 300 ms deadline. Queue them all, or shed what can't make the deadline? Real time.
+ * The argument is the number of requests that the door admits (50 with no argument).
  */
 public class ShedDemoJava {
     public static void main(String[] args) throws Exception {
-        for (Integer maxInFlight : new Integer[] {null, 50}) {
+        for (Integer maxInFlight : new Integer[] {null, args.length > 0 ? Integer.parseInt(args[0]) : 50}) {
             Semaphore provider = new Semaphore(10);
             Semaphore admission = maxInFlight == null ? null : new Semaphore(maxInFlight);
             AtomicInteger live = new AtomicInteger(), late = new AtomicInteger(), busy = new AtomicInteger();

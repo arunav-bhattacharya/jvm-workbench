@@ -1,492 +1,536 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/container/src"
-J = "java/workbench/container/l03"
-K = "kotlin/workbench/container/l03"
+"""Lesson cap4-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/cap4-03.py
+
+Each output and each number in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max, 12 cores,
+macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in brief/retrofit/cap4-03.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure
+
+UNIT = "l03"
+SRC = "labs/container/src"
+J, K = f"{SRC}/demo/java/workbench/container/{UNIT}/demo", f"{SRC}/demo/kotlin/workbench/container/{UNIT}/demo"
+SOL = f"{SRC}/solution/java/workbench/container/{UNIT}"
+MACHINE = "the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21)"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :container:demo -Pmain=workbench.container.l03.demo."
+run = lambda cls: f"./gradlew -q :container:demo -Pmain=workbench.container.{UNIT}.demo.{cls} --offline"
+def demo(name, first="java"):
+    """A demo and its twin in the other language, read from the lab files."""
+    j = {"lang": "java", "title": f"{name}.java", "src": read(f"{J}/{name}.java"), "run": run(name), "file": f"{J}/{name}.java"}
+    k = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{K}/{name}.kt"}
+    return {**j, "alt": k} if first == "java" else {**k, "alt": j}
+def cut(path, first, last, skip=0):
+    """The lines of a file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = [i for i, r in enumerate(rows) if first in r][skip]
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last, skip=0): return cut(f"{J}/{name}.java", first, last, skip)
+def kt(name, first, last, skip=0): return cut(f"{K}/{name}.kt", first, last, skip)
+def pair(java, kotlin):
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = [len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"]]
+    m = sum(words) / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, words, f"estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1
+S0 = """Count the bytes of a call, and not only its time. One call through a proxy costs nanoseconds, and most programs never see it.
 
-def demo(name):
-    """A Java demo and its Kotlin twin, read from disk."""
-    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{J}/demo/{name}.java"),
-            "run": RUN + name, "file": f"{lab}/demo/{J}/demo/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/demo/{name}.kt"),
-                    "run": RUN + name + "Kt", "file": f"{lab}/demo/{K}/demo/{name}.kt"}}
+Two questions decide if the container is good enough. What does each call through a proxy cost? And what does each start cost? This part answers the first one.
 
+`ProxyCallBench` calculates one booking fee in four ways. It uses JMH, the tool from the lesson on benchmarks. Each chain has one interceptor that only calls `proceed()`, so the result is the cost of the proxy itself. The four ways:
 
-FIGURE = """<svg viewBox="0 0 700 250" role="img" aria-label="Two rows. Run-time wiring scans, reflects, orders the graph and generates proxies with Byte Buddy on every start. Build-time wiring scans, orders the graph, writes Java source and compiles it once per build, so a start only runs holder initializers.">
-<text class="t t-a" x="20" y="28">run time: on every start (lessons 1 and 2)</text>
-<rect class="box" x="20" y="44" width="90" height="38" rx="8"/><text class="t" x="65" y="68" text-anchor="middle">scan</text>
-<rect class="box" x="125" y="44" width="120" height="38" rx="8"/><text class="t" x="185" y="68" text-anchor="middle">reflection</text>
-<rect class="box" x="260" y="44" width="100" height="38" rx="8"/><text class="t" x="310" y="68" text-anchor="middle">graph</text>
-<rect class="box-bad" x="375" y="44" width="120" height="38" rx="8"/><text class="t" x="435" y="68" text-anchor="middle">Byte Buddy</text>
-<rect class="box-ok" x="600" y="44" width="80" height="38" rx="8"/><text class="t" x="640" y="68" text-anchor="middle">ready</text>
-<line class="ln" x1="110" y1="63" x2="123" y2="63" marker-end="url(#arr)"/>
-<line class="ln" x1="245" y1="63" x2="258" y2="63" marker-end="url(#arr)"/>
-<line class="ln" x1="360" y1="63" x2="373" y2="63" marker-end="url(#arr)"/>
-<line class="ln" x1="495" y1="63" x2="598" y2="63" marker-end="url(#arr)"/>
-<text class="t-s t-m" x="546" y="56" text-anchor="middle">2,207 classes</text>
-<text class="t t-a" x="20" y="134">build time: once per build (this lesson)</text>
-<rect class="box-dim" x="12" y="142" width="490" height="54" rx="8"/>
-<rect class="box" x="20" y="150" width="90" height="38" rx="8"/><text class="t" x="65" y="174" text-anchor="middle">scan</text>
-<rect class="box" x="125" y="150" width="100" height="38" rx="8"/><text class="t" x="175" y="174" text-anchor="middle">graph</text>
-<rect class="box" x="240" y="150" width="130" height="38" rx="8"/><text class="t" x="305" y="174" text-anchor="middle">write source</text>
-<rect class="box" x="385" y="150" width="110" height="38" rx="8"/><text class="t" x="440" y="174" text-anchor="middle">javac, jar</text>
-<rect class="box-a" x="510" y="150" width="80" height="38" rx="8"/><text class="t" x="550" y="174" text-anchor="middle">holders</text>
-<rect class="box-ok" x="600" y="150" width="80" height="38" rx="8"/><text class="t" x="640" y="174" text-anchor="middle">ready</text>
-<line class="ln" x1="110" y1="169" x2="123" y2="169" marker-end="url(#arr)"/>
-<line class="ln" x1="225" y1="169" x2="238" y2="169" marker-end="url(#arr)"/>
-<line class="ln" x1="370" y1="169" x2="383" y2="169" marker-end="url(#arr)"/>
-<line class="ln-d" x1="495" y1="169" x2="508" y2="169" marker-end="url(#arr)"/>
-<line class="ln" x1="590" y1="169" x2="598" y2="169" marker-end="url(#arr)"/>
-<text class="t-s t-m" x="257" y="216" text-anchor="middle">on the build machine; a loop fails the build</text>
-<text class="t-s t-m" x="595" y="216" text-anchor="middle">start: 991 classes</text>
-<text class="t-s t-m" x="595" y="234" text-anchor="middle">no reflection</text>
-</svg>"""
+- direct: a normal call;
+- generated: a class that a program wrote before the start, with the same chain. The third part shows how;
+- Byte Buddy: the subclass from the lesson on interceptors;
+- JDK proxy: the proxy from the same lesson.
 
-HISTOGRAM = """$ jcmd 20094 GC.class_histogram | grep -E 'workbench|Proxy|ByteBuddy|ByteArray'
-  99:            42            672  jdk.proxy2.$Proxy8 (jdk.proxy2)
- 137:            13            312  workbench.container.l03.Container$$Lambda/0x00007f2a80008aa8
- 138:            13            312  workbench.container.l03.SingletonCell
- 167:            14            224  jdk.proxy2.$Proxy2 (jdk.proxy2)
- 247:             1            112  net.bytebuddy.dynamic.loading.ByteArrayClassLoader
- 279:             4             96  workbench.container.l03.TimedInterceptor
- 395:             2             48  workbench.container.l03.RetryInterceptor
- 523:             1             32  workbench.container.l03.Container
- 524:             1             32  workbench.container.l03.demo.app.BoxOffice
- 760:             1             24  workbench.container.l03.InterceptingHandler
- 866:             1             16  jdk.proxy2.$Proxy6 (jdk.proxy2)
- 910:             1             16  workbench.container.l03.ShowCloser$ByteBuddy$3cYlOLuY
- 911:             1             16  workbench.container.l03.SubclassBridge
- ...                                (81 lines in all: more $Proxy classes, net.bytebuddy types, the other parts)
+I ran it nine times on """ + MACHINE + """. The bytes were always the same: 0, 0, 160 and 208 for each call. The times were not. The JDK proxy took 42 ns in the best run and 588 ns in the worst, because other programs used the Mac. So compare the bytes.
 
-$ jcmd 20094 GC.heap_dump /home/.../labs/container/build/heapdumps/container.hprof
-20094:
-Dumping heap to /home/.../labs/container/build/heapdumps/container.hprof ...
-Heap dump file created [7850112 bytes in 0.049 secs]"""
+Where do 208 bytes come from? The method of the proxy puts the `long` into a `Long`, and the `Long` into an array. The handler makes an `Invocation` for each step of the chain. Then `Method.invoke` puts the result into a `Long` again.
 
-BASH_ARCHIVE = """# from labs/, after StartupLadder has run once: it wrote app.jar and classpath.txt
-cd container/build/cap4
-CP=$(cat classpath.txt)
-MAIN=workbench.container.l03.demo.StartupLadder
+The generated class does the same things in its source. But its call is plain code from one end to the other. So the C2 compiler sees that the small objects stay in the method, and it removes them. This is escape analysis. Switch it off with `-XX:-DoEscapeAnalysis`, and the generated class allocates 160 bytes for each call.
 
-# JDK 21 or later: a dynamic AppCDS archive for the reflective start
-java -XX:ArchiveClassesAtExit=reflective.jsa -cp "$CP" $MAIN --reflective 2>&1 | grep -c 'Unsupported location'
-java -XX:SharedArchiveFile=reflective.jsa -Xlog:class+load -cp "$CP" $MAIN --reflective \\
-    | grep -o 'source: __[A-Za-z_]*' | sort | uniq -c
+Do not build on that 0. A second interceptor in the chain was enough to lose it: then the generated class allocated 128 bytes.
 
-# JDK 25.0.4 or later: the one-step AOT cache for the generated registry
-java -XX:AOTCacheOutput=generated.aot -cp "$CP" workbench.container.l03.demo.gen.GeneratedStart
-java -XX:AOTCache=generated.aot -Xlog:aot -cp "$CP" workbench.container.l03.demo.gen.GeneratedStart | grep Opened"""
+Is 208 bytes much? With 2,000 booking calls in a second, it is 416 KB in a second, and nobody sees this. In a loop over 10,000 seats, it is 2 MB in each pass. So put a proxy in front of a remote service, and not in front of arithmetic.
 
-OPENING = """Picture the box office computer restarting ten minutes before the doors open, with the queue already out on the street. The program has to be back before the first customer reaches the counter, and every start repeats the whole of lessons 1 and 2. It scans the classes, reads every annotation, checks the graph, and has Byte Buddy sew its costume copy.
+Next action: run the box below, and compare the column of the bytes with the figure."""
+R0 = [("JDK proxy", 208, "208", "peach"), ("Byte Buddy subclass", 160, "160", "peach"), ("Generated class", 0, "0", "mint"), ("Direct call", 0, "0", "stone")]
+L0 = "Bytes allocated for each call. JDK proxy: 208. Byte Buddy subclass: 160. Generated class: 0. Direct call: 0."
+FIG0 = figure("A call through a JDK proxy leaves 208 bytes behind", "Bytes for each call, with a chain of one interceptor that does nothing.",
+              bars(R0, 208, L0, 0), bars(R0, 208, L0, 0, wide=False), "From `ProxyCallBench` on the test Mac, JDK 25.0.5: the same bytes in nine runs. Another JDK can give other numbers.")
 
-Two numbers wait for us, and they point in opposite directions. A call through a stand-in costs a few hundred nanoseconds at most. A start with all that machinery loads more than twice as many classes as the same wiring written out as plain code. The easy trap is to measure only the first number, find it tiny, and call the proxies free.
+# ------------------------------------------------------------------ part 2 (the video belongs here: index 1)
+S1 = """Count the classes of a start. The container with reflection loads more than two times as many classes as the same program with plain wiring.
 
-The last lesson gave the container its stand-ins. In this one, we'll measure them per call and at start-up, and look inside the running container. Then we'll move the wiring to the build, and archive what's left. Before we start, make a guess, and keep it in mind."""
-
-S1 = """Start with the cost of one call. Measuring a single call needs care. From bytecode to machine code: interpreter, C1, C2 pictured the JVM as a new cook. A fresh JVM reads every method from its recipe card, line by line, and cooks the busy ones from memory only later, with shortcuts. Time the first calls, and you've measured the cook's first day. So `ProxyCallBench` uses JMH, the OpenJDK project's benchmark harness. JMH runs a small piece of code in a fresh JVM and measures it only after the JIT compiler has done its work. (The JIT compiler is the part of the JVM that turns busy methods into machine code.) Benchmarking with JMH, and the traps it saves you from called it the fair taste test: a warmed-up kitchen, a fresh JVM for each round, ingredients the cook can't predict, and a judge who eats every result. Here we return each result and read the input from a non-final field, so the JIT can neither throw the work away nor fold it into a constant. JMH's `-prof gc` option adds a second number: the bytes each call allocates, B/op.
-
-The benchmark makes one booking-fee calculation four ways. Each chain holds a single interceptor that only calls `proceed()`, so the numbers are the stand-ins' own cost, and the direct call is the baseline. One run on this course's 4-core machine, which was busy with other builds at the time:
-
-| Call | ns/op | B/op |
-|---|---|---|
-| direct | 1.4 | 0 |
-| generated forwarding class (this lesson) | 2.3 | 0 |
-| Byte Buddy subclass (lesson 2) | 69 | 160 |
-| JDK proxy (lesson 2) | 239 | 208 |
-
-Every error bar was larger than its score, so read the time column for its order only. The bytes held up better. Over four runs, the direct and generated rows stayed at 0, and the JDK proxy at 208 to 213 B/op, while its time went from about 110 ns to over 3,000. Byte Buddy's row moved between 64 and 160 B/op: these runs are short, and the JIT didn't remove the same objects on that path every time.
-
-Where do 208 bytes come from? The JDK proxy's generated method boxes the `long` argument, wrapping it in a `Long` object, and puts it in an `Object[]`. The handler builds an `Invocation` for each step of the chain and a lambda for the target call, and `Method.invoke` boxes the result. The generated forwarding class does the same things in its source: `new Object[] {p0}`, `new Invocation(...)`, a lambda. But its whole call is plain code that C2, the JIT's optimizing compiler, can inline: it copies each method the call reaches into the caller. Inlining, deoptimization and intrinsics pictured that as the cook who copies the sauce from page 12 into the main recipe. Once inlined, none of those objects leaves the compiled method, and escape analysis, C2's check for objects that never leave the code it compiled, removes them all. Allocation, TLABs and escape analysis put it in the warehouse's words: a box that never leaves the desk is never made. On the two reflective paths, C2 couldn't see the whole call, so the objects stay.
-
-Don't build on that zero. As the Try it shows, one more interceptor is enough to lose it. The Kotlin twin counts the same calls in a plain loop and gets 0, 208, 192 and 48 bytes: the same order, with less of the generated class's allocation removed.
-
-Does any of it matter? At 2,000 booking calls a second, 208 bytes each is 400 KB of short-lived garbage a second, next to a network call that takes milliseconds: nothing. In a loop that prices 10,000 seats through a proxied `PriceList`, it's 2 MB for every pass. Put the stand-in in front of the booking service, not in front of the arithmetic. Per call, then, the stand-ins are cheap. The start is another matter."""
-
-S2 = """`StartupLadder` packs the demo box office into a JAR and starts it in fresh JVMs. It counts the lines that `-Xlog:class+load` prints, one per class the JVM loads, grouped by the `source:` each line names, as Why the JVM starts slowly, and how to measure it did. On JDK 21:
+`StartupLadder` packs the box office into a JAR and starts it in new JVMs. It has 14 components, one JDK proxy and one Byte Buddy subclass. The demo counts the lines of `-Xlog:class+load`, one for each class. It starts the program two ways: with the container, and with a generated class that has the same wiring. On the test Mac, with JDK 25:
 
 ```text
 setup                       loaded  archived  run-time  ready ms  wall ms
-reflective + Byte Buddy       2207       953       156      1029     1307
-    parsed from byte-buddy.jar 814, JDK proxies 30, defined from bytes 3, hidden 123
-generated registry             991       834        51       266      418
+reflective + Byte Buddy       2264      1020       125       199      241
+    parsed from byte-buddy.jar 820, JDK proxies 30, defined from bytes 3, hidden 92
+generated registry            1021       895        21        36       80
+    parsed from byte-buddy.jar 0, JDK proxies 0, defined from bytes 0, hidden 21
 ```
 
-The 1,216 extra classes are all machinery. 814 come from `byte-buddy-1.18.17.jar`: the library loads its own model of types, its matchers and its class writer before it can write one subclass. The costume department unpacks its whole sewing room to sew one costume. The 3 classes `defined from bytes` (`source: __JVM_DefineClass__`) are what it sewed: `ShowCloser$ByteBuddy$...` and two `$auxiliary$` helper classes, the `@SuperCall` callables for `close` and `verify`.
+The first start loads 1,243 classes more. Where do they come from? The figure shows it.
 
-Then come 30 JDK proxy classes (`__dynamic_proxy__`), and only one of them is the booking stand-in. Every annotation you read through reflection is an object of a proxy class that the JDK writes for that annotation's type. So `getAnnotation(Component.class)` and `isAnnotationPresent(Timed.class)` make stand-ins too, and Byte Buddy uses a few proxies of its own inside. The 123 hidden classes are lambdas and method handles. A hidden class is one the JVM makes for its own use, which no class loader can find by name, and a method handle is a small JDK object that points at a method. Each lambda becomes a hidden class the first time its "ask the director" cue runs, as invokedynamic: how lambdas and string concatenation compile showed. Since JDK 18, core reflection itself runs on method handles, so every reflective call path adds a few more.
+- 820 are Byte Buddy itself. It loads its model of types and its class writer, before it writes one subclass.
+- 3 are the classes that it then writes: the subclass of `ShowCloser`, and two small helpers.
+- 30 are JDK proxy classes, and only one is the booking proxy. Each annotation that you read by reflection is also an object of a proxy class. So the question "is this a component?" makes proxies too.
+- The hidden classes are mostly for lambdas and method handles. No loader can find them by name.
 
-Each of those classes is found, parsed and verified, the corner shop unpacking and checking every box again, then run in the interpreter, because nothing is hot yet. Every start is the cook's first day again. That's why `ready`, from the first line of `main` to the first ticket sold, was 1,029 ms against 266 ms. The machine was busy, and the times moved by a factor of two between runs. The reflective start was always several times slower, though, and the class counts barely moved: a later run gave 2,208 and 991.
+The JVM must find, read and check these classes, and their code starts in the interpreter. `ready ms` is the time from the first line of `main` to the first ticket. `wall ms` is the time of the full process, from outside. Both are the middle of nine starts.
 
-None of this means Byte Buddy is slow. It does at every start what a compiler could have done once. So let's give that work to the compiler."""
+The counts were the same in each run. The times were not. In three runs, the full process took 241 to 297 ms with the container. With the generated class, it took 80 to 95 ms. JDK 21 gave the same picture, with 2,197 and 982 classes.
 
-S3 = """Everything the reflective container works out at start-up depends only on the classes, and the classes are fixed when the program is built. So do the work then. Picture the front-of-house manager from lesson 1 writing the evening's running order the afternoon before. On the night, nobody reads a single card; the crew follows the sheet.
+Is Byte Buddy slow? No. It does at each start what a compiler can do one time.
 
-`RegistryGenerator` is that afternoon. It runs the same `BeanGraph` from lesson 1 at build time: it picks the constructors, orders the graph and checks for loops, and a loop now fails the build instead of the start. Then it prints a Java class that does the wiring with plain `new` calls, and the lab's test compiles that class with javac, the way a build would. It prints source rather than class files on purpose. Generating and transforming classes with the ClassFile API showed the theatre's own printing press for class files, but source is easier to read, and javac checks it for us.
+Next action: run the box below, and find the 820 in your output. It takes about 20 seconds, because it starts the program 64 times."""
+R1 = [("Byte Buddy itself", 820, "820", "butter"), ("JDK, Kotlin, container", 319, "319", "stone"), ("Hidden classes", 71, "71", "lilac"), ("JDK proxies", 30, "30", "peach"), ("Written by Byte Buddy", 3, "3", "peach")]
+L1 = "The 1,243 extra classes of the start with the container. Byte Buddy itself: 820. Classes of the JDK, of Kotlin and of the container: 319. Hidden classes: 71. JDK proxies: 30. Written by Byte Buddy: 3."
+R1p = [("JDK, Kotlin, container" if r[0].startswith("JDK, K") else r[0], *r[1:]) for r in R1]
+FIG1 = figure("Two of three extra classes are Byte Buddy itself", "The 1,243 classes that the start with the container loads more than the generated one.",
+              bars(R1, 820, L1, 0), bars(R1p, 820, L1, 0, wide=False), "From `StartupLadder` on the test Mac, JDK 25.0.5: the counts of the first start minus the counts of the second.")
 
-Each singleton gets a holder class, as lesson 1 promised:
+# ------------------------------------------------------------------ part 3
+S2 = """Do the work of the container in the build. All that it finds out at the start depends only on your classes, and your classes do not change after the build.
 
-```java
-private static final class PriceList_Holder {
+`RegistryGenerator` is the second half of this capstone. It runs the same `BeanGraph` as the container, but in the build. It picks the constructors, finds the order and refuses a circle. A circle now stops the build, and not the start. Then it writes a Java class, and `javac` compiles it with your other code. The name of this class is a registry.
+
+For each singleton, the registry has a holder class:
+
+""" + pair("""private static final class PriceList_Holder {
     static final PriceList INSTANCE = new PriceList(SeatingPlan_Holder.INSTANCE);
-}
-```
-
-```kotlin
-private object PriceListHolder {
+}""", """private object PriceListHolder {
     val INSTANCE = PriceList(SeatingPlanHolder.INSTANCE)    // a Kotlin object is a holder class too
+}""") + """
+
+The JVM initializes `PriceList_Holder` at its first use, one time and under its own lock. This is the holder idiom from the lesson on lazy initialization. The read of `SeatingPlan_Holder.INSTANCE` first initializes that holder. So the order comes from the code, and the registry needs no map and no lock of its own. A prototype gets a small factory method in place of a holder.
+
+`get` is a list of comparisons:
+
+""" + pair("""if (type == PriceList.class) return type.cast(PriceList_Holder.INSTANCE);
+if (type == Basket.class) return type.cast(new_Basket());          // a prototype: new each time""", """if (type == PriceList::class.java) return type.cast(PriceListHolder.INSTANCE)
+if (type == Basket::class.java) return type.cast(newBasket())       // a prototype: new each time""") + """
+
+The proxies are source code too. For `BookingClient`, the generator writes a class that implements the interface. For `ShowCloser`, it writes a subclass with `super.close(p0)`. It reads `@Timed` and `@Retry` in the build, and writes their values into the code. At the start, nobody reads an annotation.
+
+For the 14 components of the demo, the generator wrote 156 lines, with 13 holders, one factory method and two proxy classes.
+
+Frameworks do this too. Quarkus finds the beans in its build. Spring can write Java code for its beans ahead of time. (Not measured on the test Mac. Sources: the CDI guide of Quarkus, and the reference of Spring on ahead-of-time optimizations.)
+
+Next action: run the box below, and find the holder of `BoxOffice`."""
+L2 = ("The same steps in two designs. With the container, each start reads the annotations, checks the graph, writes the proxy classes, and then creates the objects. "
+      "With the registry, the build does the first three steps one time, and the start only creates the objects.")
+def d2(gen):
+    def draw(s, x, y):
+        steps = ("read the annotations", "check the graph", "write the proxy classes")
+        s.rect(x + 20, y, 280, 138, "card ghost")
+        s.text(x + 160, y + 17, "in the build, one time" if gen else "at each start", "cap sm")
+        for i, t in enumerate(steps):
+            s.card(x + 44, y + 26 + i * 36, 232, 28, t, "mint" if gen else "peach")
+        s.line(x + 160, y + 142, x + 160, y + 160, "ln", True)
+        s.card(x + 44, y + 166, 232, 32, "create the objects", "acc" if gen else "peach")
+        s.text(x + 160, y + 218, "each start does only this" if gen else "each start does this too", "cap sm")
+    return draw
+A2, B2 = ("The container", d2(False)), ("The registry", d2(True))
+FIG2 = figure("With a registry, the start only creates the objects", "Peach is work at each start, and mint is work in the build.",
+              compare(L2, 224, A2, B2), compare(L2, 224, A2, B2, wide=False), "The steps of `Container` and of `RegistryGenerator` in the lab.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """Give a holder only a constructor that cannot fail. If a constructor fails in a holder, the class stays broken until the program stops.
+
+A registry is fast because it decides early. This has two prices.
+
+The first price is the fixed list of components. A container can read a setting at its start and take another class. It can also look into a folder with plugins. A registry has only the classes that the build saw. If you need two versions, generate two registries, and select one of them in `main`.
+
+The second price comes from the holder. `BrokenHolderDemo` has a component that needs an address. The address is missing, so the constructor throws an exception. Then the demo sets the address and asks again. It compares the cell of the container with a holder:
+
+```text
+no address:
+  cell   IllegalStateException: no address
+  holder ExceptionInInitializerError: null
+with an address:
+  cell   works
+  holder NoClassDefFoundError: Could not initialize class ...BrokenHolderDemo$BookingLink_Holder
+```
+
+The cell stores nothing after a failure, so the next `get` tries again. The holder is a class, and the JVM runs the static initializer of a class one time only. After the failure, each later use gets `NoClassDefFoundError`. No setting helps now. You must start the program again.
+
+The message of the first error is also worse. The cell gives you the original exception. The holder puts it into an `ExceptionInInitializerError`, and you find "no address" only in its cause.
+
+So a constructor in a registry must only store its parameters. It must not read a file, open a connection or look for a setting. Do this work in a method that the program calls after the wiring. The generated code can then fail only for a reason that a test in the build also finds.
+
+When is a container with reflection the better design? Take it when the program must select its components at the start, or when it starts one time in a week. Take a registry when the program starts many times, or when it must answer soon after its start.
+
+Next action: run the box below, and compare the two last lines."""
+L3 = ("Two requests for a component whose constructor needs an address. With the cell, the first get fails, the address is set, and the second get works. "
+      "With the holder, the first get fails, the address is set, and the second get fails with NoClassDefFoundError.")
+def d3(holder):
+    def draw(s, x, y):
+        s.card(x + 40, y, 240, 34, "get: no address", "peach")
+        s.line(x + 160, y + 38, x + 160, y + 56, "ln", True)
+        s.card(x + 40, y + 62, 240, 34, "set the address", "sky")
+        s.line(x + 160, y + 100, x + 160, y + 118, "ln", True)
+        s.card(x + 40, y + 124, 240, 34, "NoClassDefFoundError" if holder else "get: it works", "acc" if holder else "mint")
+    return draw
+A3, B3 = ("Cell", d3(False)), ("Holder", d3(True))
+FIG3 = figure("A cell tries again, and a holder stays broken", "Two requests for one component. Between them, the missing address comes.",
+              compare(L3, 164, A3, B3), compare(L3, 164, A3, B3, wide=False), "From `BrokenHolderDemo` on the test Mac.")
+
+# ------------------------------------------------------------------ part 5
+S4 = """To see what a container holds, count its live objects from outside. Then release the container, and look at what stays.
+
+`jcmd` is a tool of the JDK that sends commands to a JVM. `GC.class_histogram` first runs a full collection, and then counts the live objects of each class. `RunningContainer` starts the box office and calls `jcmd` for itself. These are lines from its output, with the first and the third column cut:
+
+```text
+#instances  class name
+        13  workbench.container.l03.SingletonCell
+         1  net.bytebuddy.dynamic.loading.ByteArrayClassLoader
+         1  workbench.container.l03.Container
+         1  jdk.proxy2.$Proxy6 (jdk.proxy2)
+         1  workbench.container.l03.ShowCloser$ByteBuddy$9NW6qXMX
+  116 proxy instances: 13 annotation proxy classes, 10 in Byte Buddy's packages, 3 other, 1 of ours
+```
+
+Read it as a list of parts. There are 14 components, and one of them is a prototype, so there are 13 cells. One object is the booking proxy, and one is the subclass from Byte Buddy. This subclass has a class loader of its own, the `ByteArrayClassLoader`. The other 115 proxy objects belong to the annotations and to Byte Buddy.
+
+The histogram says what is alive. It does not say who holds it. For this, take a heap dump with `GC.heap_dump <file>`. It writes each object and each reference, here in a file of 8 MB. The program stands still while the JVM writes it.
+
+The demo has a shorter proof. It drops its one reference to the container, and asks for a collection:
+
+```text
+after dropping the container:
+  Byte Buddy's class loader collected: true
+  jdk.proxy2.$Proxy6 still loaded: true
+```
+
+The container held the cells, a cell held the subclass object, and this object held its class and its loader. All of it is gone. The class of the JDK proxy stays. It belongs to the app class loader, and that one lives until the end of the program.
+
+A registry has no such end. Its objects are in static fields. They live as long as the class loader of the registry. So the tests of the lab load the registry with a new class loader in each test.
+
+Next action: run the box below, and find the 13 cells."""
+L4 = ("Who holds what in the running container. The local variable of main holds the Container. The container holds 13 cells. One cell holds the subclass object of ShowCloser, and its class belongs to a loader of Byte Buddy. "
+      "Another cell holds the booking proxy object, and its class belongs to the app class loader, which stays.")
+def holds(wide):
+    if wide:
+        s = Svg(700, 246, L4)
+        s.card(14, 96, 110, 48, "main", "stone", sub="a variable")
+        s.card(160, 96, 120, 48, "Container", "sky"), s.card(316, 96, 120, 48, "13 cells", "butter")
+        s.line(128, 120, 154, 120, "ln", True), s.line(284, 120, 310, 120, "ln", True)
+        s.card(490, 14, 196, 36, "ShowCloser object", "sky"), s.card(490, 78, 196, 36, "Byte Buddy loader", "acc")
+        s.card(490, 138, 196, 36, "booking proxy object", "sky"), s.card(490, 202, 196, 36, "app class loader", "stone")
+        s.line(440, 110, 484, 42, "ln", True), s.line(440, 130, 484, 152, "ln", True)
+        s.line(588, 54, 588, 72, "ln", True), s.line(588, 178, 588, 196, "ln", True)
+        return s.svg()
+    s = Svg(340, 330, L4)
+    for i, (t, hue) in enumerate((("main: a variable", "stone"), ("Container", "sky"), ("13 cells", "butter"))):
+        s.card(90, 8 + i * 60, 160, 36, t, hue)
+        if i:
+            s.line(170, 8 + i * 60 - 20, 170, 8 + i * 60 - 6, "ln", True)
+    s.line(140, 168, 86, 196, "ln", True), s.line(200, 168, 254, 196, "ln", True)
+    s.card(8, 202, 156, 36, "ShowCloser object", "sky", "lbl sm"), s.card(176, 202, 156, 36, "booking proxy", "sky", "lbl sm")
+    s.line(86, 242, 86, 268, "ln", True), s.line(254, 242, 254, 268, "ln", True)
+    s.card(8, 274, 156, 36, "Byte Buddy loader", "acc", "lbl sm"), s.card(176, 274, 156, 36, "app class loader", "stone", "lbl sm")
+    return s.svg()
+FIG4 = figure("Release the container, and the loader of Byte Buddy goes with it", "An arrow goes from the holder to what it holds. From an object to a loader, it goes through the class of the object.",
+              holds(True), holds(False), "From `RunningContainer` on the test Mac. After the release, only the app class loader and the class of the proxy stay.")
+
+# ------------------------------------------------------------------ part 6
+S5 = """Give the rest of the start to an archive. An archive has the classes of your JARs. It does not have the classes that the program makes itself.
+
+The lesson on class data sharing showed two kinds. An AppCDS archive holds parsed classes, and it also works on JDK 21. An AOT cache needs JDK 24 or later. It holds linked classes and lambdas too. `StartupLadder` makes both for the two designs:
+
+```text
+setup                       loaded  archived  run-time  ready ms  wall ms
+reflective, AppCDS            2205      2125        74       101      143
+    parsed from byte-buddy.jar 6, JDK proxies 30, defined from bytes 3, hidden 41
+reflective, AOT cache         2315      2225        83        83      132
+    parsed from byte-buddy.jar 6, JDK proxies 30, defined from bytes 3, hidden 50
+generated, AppCDS              915       910         5        11       54
+    parsed from byte-buddy.jar 0, JDK proxies 0, defined from bytes 0, hidden 5
+generated, AOT cache          1097      1096         0         1       43
+    parsed from byte-buddy.jar 0, JDK proxies 0, defined from bytes 0, hidden 0
+```
+
+Look at the column `archived`. Byte Buddy itself came from the archive, and only 6 of its classes did not. This helps the container: the full process took 143 ms in place of 241.
+
+But look at the proxies. With each archive, the container still made 30 proxy classes and 3 classes of Byte Buddy at each start. In the training run, the log had the line `Skipping jdk/proxy2/$Proxy...: Unsupported location`. A class that the program makes as it runs has no file, so the next start cannot check it. The classes of Byte Buddy also have a class loader of their own, and the archive does not know such classes.
+
+The generated registry makes no class at its start. So with the AOT cache, all its classes but one came from the cache.
+
+Do not use `ready ms` for the last line. With an AOT cache, the JVM loads all classes before `main` runs, and the clock in `main` does not see it. Compare `wall ms`, the time from outside. For the registry, the AOT cache took 43 ms, AppCDS took 54 ms, and no archive took 80 ms.
+
+Use JDK 25.0.4 or later for an AOT cache, and make a new one for each new JAR. The lesson on class data sharing has the reasons.
+
+A registry also fits a GraalVM native image. Such an image must know each class in the build, and the registry makes no new ones.
+
+Next action: do the lab. You write the generator."""
+R5 = [("Container", 241, "241 ms", "peach"), ("Container, AppCDS", 143, "143 ms", "peach"), ("Container, AOT cache", 132, "132 ms", "peach"),
+      ("Registry", 80, "80 ms", "mint"), ("Registry, AppCDS", 54, "54 ms", "mint"), ("Registry, AOT cache", 43, "43 ms", "mint")]
+L5 = "The time of the full process for six setups, in milliseconds. " + " ".join(f"{a}: {t}." for a, _, t, _ in R5)
+FIG5 = figure("The registry with no archive beats the container with the best one", "The middle of nine starts, from the launch to the end of the process.",
+              bars(R5, 241, L5, 3), bars(R5, 241, L5, 3, wide=False), "One of three runs of `StartupLadder` on the test Mac, JDK 25.0.5, with other work on the Mac. The order was the same in each run.")
+
+# ------------------------------------------------------------------ worked example and drill: compiled and run in scratch
+W1 = ("""List<Class<?>> components = new ArrayList<>(DemoApp.COMPONENTS);
+if ("mock".equals(System.getProperty("booking"))) {
+    components.remove(RemoteBookingClient.class);       // decided at the start
+    components.add(MockBookingClient.class);
 }
-```
+Registry registry = new Container(components);""", """val components = DemoApp.COMPONENTS.toMutableList()
+if (System.getProperty("booking") == "mock") {
+    components -= RemoteBookingClient::class.java       // decided at the start
+    components += MockBookingClient::class.java
+}
+val registry: Registry = Container(components)""")
+W2 = ("""// in the build: two lists, two classes
+String live = RegistryGenerator.generate("theatre.gen", "LiveRegistry", liveComponents);
+String test = RegistryGenerator.generate("theatre.gen", "TestRegistry", testComponents);
 
-The JVM initializes `PriceList_Holder` the first time `get` touches it: one dress rehearsal, under the class initialization lock from Class loading: loaders, delegation, linking and initialization. Its dependency is another holder, which the JVM initializes first. There is no `volatile`, no lock after the first call, and no map: `get` is a list of checks like `if (type == PriceList.class)`. A prototype gets a factory method instead.
+// in main: the setting selects a class
+Registry registry = "mock".equals(System.getProperty("booking")) ? new TestRegistry() : new LiveRegistry();""",
+"""// in the build: two lists, two classes
+val live = RegistryGenerator.generate("theatre.gen", "LiveRegistry", liveComponents)
+val test = RegistryGenerator.generate("theatre.gen", "TestRegistry", testComponents)
 
-Interceptors become source too. For `BookingClient`, the generator writes `RemoteBookingClient_Proxy implements BookingClient`, and for `ShowCloser` it writes `ShowCloser_Intercepted extends ShowCloser`: the same stand-in and costume copy as lesson 2, printed in advance. The generator reads `@Timed` and `@Retry` while it runs and writes their values into the code, as in `INTERCEPTION.chain(true, 3, BookingUnavailableException.class)`, so nothing reads an annotation when the program starts. Real frameworks do the same. Quarkus's container, ArC, generates subclasses like these while the application is built; Micronaut does the graph work while javac compiles; and Spring can generate its wiring as code ahead of time.
+// in main: the setting selects a class
+val registry: Registry = if (System.getProperty("booking") == "mock") TestRegistry() else LiveRegistry()""")
+DRILL_J = """public final class BoxOfficeRegistry {
+    private static final class SeatingPlanHolder {
+        static final SeatingPlan INSTANCE = new SeatingPlan();
+    }
 
-You give up two things. The set of components is fixed when you build: nothing can scan a plugin directory at start-up, or choose a part from a setting, unless the generator wrote code for it. And a holder fails for good. If `BoxOffice`'s constructor throws on first use, the JVM marks `BoxOffice_Holder` as failed, and every later `get` throws `NoClassDefFoundError` until the program restarts. Lesson 1's cell would simply have tried again.
+    private static final class PriceListHolder {                 // initialized one time, under the lock of the JVM
+        static final PriceList INSTANCE = new PriceList(SeatingPlanHolder.INSTANCE);
+    }
 
-**What depends only on your classes can be worked out once, when you build. Do it there, and leave the start only what's left.**
+    private static Basket newBasket() {                           // a prototype: new each time
+        return new Basket(PriceListHolder.INSTANCE);
+    }
 
-Before we archive what's left, let's look inside a running container and count what it keeps."""
+    public <T> T get(Class<T> type) {
+        if (type == SeatingPlan.class) return type.cast(SeatingPlanHolder.INSTANCE);
+        if (type == PriceList.class) return type.cast(PriceListHolder.INSTANCE);
+        if (type == Basket.class) return type.cast(newBasket());
+        throw new IllegalArgumentException("No component provides " + type.getSimpleName());
+    }
+}"""
+DRILL_K = """object BoxOfficeRegistry {
+    private object SeatingPlanHolder { val INSTANCE = SeatingPlan() }
+    private object PriceListHolder { val INSTANCE = PriceList(SeatingPlanHolder.INSTANCE) }   // one time, under the lock of the JVM
 
-S4 = """Measure the running container from outside. Picture the warehouse from the Memory and GC track: the heap is its shared floor, and each object is a box with a label that names its class. `jcmd <pid> GC.class_histogram` runs a full GC and then counts the boxes on the floor by label. (`jcmd` is the JDK's tool for sending commands to a running JVM, and `<pid>` is that JVM's process id.) Here is the reflective container after one sale, one return and one closing, trimmed:
+    private fun newBasket() = Basket(PriceListHolder.INSTANCE)   // a prototype: new each time
 
-```text
- num     #instances         #bytes  class name (module)
-  99:            42            672  jdk.proxy2.$Proxy8 (jdk.proxy2)
- 138:            13            312  workbench.container.l03.SingletonCell
- 167:            14            224  jdk.proxy2.$Proxy2 (jdk.proxy2)
- 247:             1            112  net.bytebuddy.dynamic.loading.ByteArrayClassLoader
- 523:             1             32  workbench.container.l03.Container
- 866:             1             16  jdk.proxy2.$Proxy6 (jdk.proxy2)
- 910:             1             16  workbench.container.l03.ShowCloser$ByteBuddy$3cYlOLuY
-```
+    fun <T : Any> get(type: Class<T>): T = type.cast(
+        when (type) {
+            SeatingPlan::class.java -> SeatingPlanHolder.INSTANCE
+            PriceList::class.java -> PriceListHolder.INSTANCE
+            Basket::class.java -> newBasket()
+            else -> throw IllegalArgumentException("No component provides ${type.simpleName}")
+        }
+    )
+}"""
 
-Read it like a stock list. The 13 `SingletonCell`s are the 14 components minus the one prototype, `Basket`. One `$Proxy6` is the booking stand-in. One `ByteArrayClassLoader` holds the Byte Buddy subclass and its two helper classes, and one `ShowCloser$ByteBuddy$...` is the closer itself. The other proxy objects are not parts of the box office at all. In this run, `$Proxy2`, with 14 instances, is the `@Component` annotation, one instance per component class. `$Proxy8`, with 42, is a proxy Byte Buddy uses to call JDK methods that don't exist on every Java version it supports. There were 119 proxy objects in all, and one of them was a part of the box office.
-
-The histogram says what is alive, not who holds it. `jcmd <pid> GC.heap_dump <file>` writes every object and every reference between them to a file, 8 MB here, in the HPROF format that heap tools read. The JVM pauses while it writes, so on a busy program, take one only when you can afford a pause. Eclipse MAT, a free tool for reading heap dumps, can then show any object's path to GC roots. That's the cleaning crew's route from the Memory track: the notes it follows from the workers' desks and the noticeboard to the box. For the `ShowCloser$ByteBuddy$...` object, the path should run through `SingletonCell.instance` and the container's `singletons` map to the `Container`, held by a local variable of the `main` thread.
-
-The demo also proves it by letting go. It drops its only reference to the container and asks for a GC. Byte Buddy's class loader is collected, and with it the generated class. A class keeps its loader alive and an object keeps its class alive, so once the container was unreachable, the whole chain was. The plan for that box left the filing cabinet once no box made from it remained. The JDK proxy class stays loaded, because it was defined in the application class loader, which lives as long as the program, and `Proxy` caches it there. The annotation instances stay too, cached with the classes and methods they label.
-
-The generated registry has a different root. Its singletons sit in static fields of holder classes, so they live as long as the class loader that loaded the registry. That's why the lab's tests load a fresh copy of the class for every test. And that registry leaves very little to make at start-up, which is exactly what an archive wants."""
-
-S5 = """Class data sharing and Project Leyden's AOT cache showed how to skip part of a start. Its shopkeeper keeps yesterday's filled shelves in the back room and wheels them out at opening time. An archive is a file of classes the JVM has already parsed and checked; at the next start, the JVM maps the file into memory instead of reading each class again. AppCDS, application class data sharing, puts your own classes in such an archive, and on JDK 21 one flag on a training run writes it. Apply it to both containers, and the last two rows of `StartupLadder` appear:
-
-```text
-reflective, AppCDS            2145      2037       108       544      858
-    parsed from byte-buddy.jar 0, JDK proxies 30, defined from bytes 3, hidden 75
-generated, AppCDS              882       847        35       143      362
-    parsed from byte-buddy.jar 0, JDK proxies 0, defined from bytes 0, hidden 35
-```
-
-AppCDS took Byte Buddy's 814 classes from the archive and nearly halved the reflective start. It couldn't take the classes made while the program runs. When the archive was written, JDK 21 printed `Skipping jdk/proxy2/$Proxy3: Unsupported location` for each of the 30 proxy classes. And the archived run still logs Byte Buddy's three classes as `__JVM_DefineClass__`: defined from bytes by its own class loader, at every start. So every start still writes and verifies them, and still runs the code that writes them. The generated registry has nothing of the kind. Its only classes made at start-up are 35 hidden ones for lambdas.
-
-The AOT cache, Project Leyden's newer archive, goes further for the classes it can store. They arrive already loaded and linked, with the shopkeeper's notes from the training run about which code was busy. JEP 483 brought it in JDK 24, and JDK 25 made it a single step with `-XX:AOTCacheOutput`. Use JDK 25.0.4 or later, as that lesson explained. The limit on custom class loaders stays: the cache doesn't store the classes they define, so Byte Buddy's classes are made at every start either way.
-
-The registry is also the shape GraalVM native image wants. GraalVM native image and Quarkus native pictured it as a pop-up stall built at a factory, which sells only what the factory packed. The registry has no reflection to declare and no classes defined at run time, which a closed world can't contain. (CRaC, the photo of the warm shop, sidesteps the question: a restored JVM already holds the classes Byte Buddy made before the photo.) That is the whole argument for build-time wiring in one sentence: the less a start has to discover, write and verify, the more of it a cache, an archive or a native build can do for you."""
-
-CLOSING = """We started with the box office computer restarting ten minutes before the doors open. A stand-in cost a few hundred bytes a call, the machinery behind it more than a thousand classes a start, and writing the wiring out at build time took most of that away.
-
-Now run a program of your own with `-Xlog:class+load`, and count the classes it loads before its first request.
-
-That ends Part 4. Part 1 kept a bank correct under many threads, Part 2 kept a post office counter answering while it waited, Part 3 gave a courier's events types the compiler checks, and Part 4 went backstage at the theatre, the warehouse and the kitchen.
-
-Next, Part 5 takes today's last step all the way. Our registry was written by a small generator we ran by hand. What if the build itself read the annotations in your code and wrote such files every time, so they could never fall out of step?"""
-
+# ------------------------------------------------------------------ the record
 L = {
- "id": "cap4-03",
+ "id": "cap4-03", "format": 2,
  "title": "Measure it, then make it start fast",
- "minutes": 40,
- "goal": "By the end you can measure what the container's proxies cost per call and at start-up, read a class histogram and a heap dump of the running container, generate its wiring at build time as plain Java, and defend when run-time or build-time wiring is the right design.",
- "opening": OPENING,
+ "minutes": 69,
+ "goal": "By the end, you can measure what a container costs for each call and for each start. You can look inside it as it runs, and write a generator that does its work in the build. You can also say when each of the two designs is the better one.",
+ "before": [{"id": "cap4-02", "idea": "The container makes a JDK proxy or a Byte Buddy subclass for a component with interceptors."},
+            {"id": "jmm-05", "idea": "A holder class builds its instance one time, at the first use, under a lock of the JVM."},
+            {"id": "boot-02", "idea": "An AppCDS archive or an AOT cache gives the JVM classes that are ready to use."}],
  "warmup": {
-  "q": "The reflective container wires a 14-component box office with one JDK proxy and one Byte Buddy subclass. Roughly how many classes does that JVM load before the first ticket is sold?",
-  "options": ["About 30: the 14 components and a few container classes", "About 1,000, the same as any small Java program", "More than 2,000", "About 15,000"],
+  "q": "The container wires a box office of 14 components, with one JDK proxy and one Byte Buddy subclass. How many classes does the JVM load before the program ends?",
+  "options": ["About 30", "About 1,000", "More than 2,000", "About 15,000"],
   "answer": 2,
-  "why": "On JDK 21 the reflective start loaded 2,207 classes: 814 of them from the Byte Buddy JAR, 30 JDK proxy classes, 3 classes Byte Buddy wrote, and over a hundred hidden classes for lambdas and method handles. The same app wired by generated code loaded 991, which is the second option's number. Most of a container's start-up cost is the machinery, not your components."
+  "why": "`StartupLadder` counted 2,264 classes on the test Mac with JDK 25. Of these, 820 are Byte Buddy itself. The same program with generated wiring loaded 1,021."
  },
  "sections": [
-  {
-   "h": "One call through a stand-in: nanoseconds and a couple of hundred bytes",
-   "body": S1,
-   "try": {
-    "title": "Count the bytes per call",
-    "minutes": 4,
-    "steps": [
-     "Read `ProxyCallBench`. Predict the B/op of each of the four benchmarks before you run it.",
-     "Run it (it forks four JVMs, about 10 seconds on a quiet machine). Then run the Kotlin twin, which counts bytes with the per-thread allocation counter instead of JMH.",
-     "In `ProxyCallBench`, add a second `PASS` to `CHAIN` (`List.of(PASS, PASS)`) and run it again. Which rows change? Change it back afterwards."
-    ],
+  {"h": "A call through a proxy costs little", "body": S0, "figure": FIG0,
+   "refs": [{"title": "JMH: the Java Microbenchmark Harness", "url": "https://github.com/openjdk/jmh", "kind": "docs"}],
+   "try": {"title": "Count the bytes of a call", "minutes": 5,
+    "steps": ["Read the four benchmarks in `ProxyCallBench`. Guess the bytes of each one.",
+              "Run the command of the box from the `labs` folder. It takes about 20 seconds.",
+              "Run it again with `-Pargs=-XX:-DoEscapeAnalysis` at the end. Which rows change?",
+              "Change `List.of(PASS)` to `List.of(PASS, PASS)`, and run it with no `-Pargs`. Undo the change."],
     "code": demo("ProxyCallBench"),
-    "expect": "`direct` and `generated` show 0.0 B/op and `jdkProxy` about 208. `byteBuddy` shows 160 in most runs, and less in some on a busy machine. Times jump around, with errors larger than the scores, but `direct` and `generated` stay within a few nanoseconds and the two reflective paths are far slower. With two interceptors, every row but `direct` allocates more. In one run the reflective rows grew by 32 bytes each (one more `Invocation`, to 192 and 240), and `generated` jumped from 0 to 128 B/op: with the longer chain, escape analysis no longer removed its objects. That's why Allocation, TLABs and escape analysis said to show escape analysis in demos and never assert it in tests. The Kotlin twin prints 0, 208, 192 and 48 bytes per call."
-   },
-   "refs": [
-    {"title": "JMHSample_35_Profilers (the GC profiler)", "url": "https://github.com/openjdk/jmh/blob/master/jmh-samples/src/main/java/org/openjdk/jmh/samples/JMHSample_35_Profilers.java", "kind": "read"}
-   ]
-  },
-  {
-   "h": "At start-up, the reflective container loads Byte Buddy and writes classes",
-   "body": S2,
-   "try": {
-    "title": "Count what each start loads",
-    "minutes": 5,
-    "steps": [
-     "Read `StartupLadder` (the Kotlin twin runs the first two rows). It generates the registry, compiles it with javac, packs `container/build/cap4/app.jar`, and starts the app in child JVMs.",
-     "Predict the `loaded` column for the first two rows, and the `parsed from byte-buddy.jar` count for the generated registry.",
-     "Run it. It takes about 10 to 20 seconds. Ignore the last two rows until section 5."
-    ],
+    "expect": "The column `B/op` gives 0 for `direct` and `generated`, 160 for `byteBuddy`, and 208 for `jdkProxy`. With no escape analysis, the numbers are 0, 160, 224 and 240: only `direct` stays the same. With two interceptors, the numbers were 0, 128, 192 and 240. JMH prints a warning about `sun.misc.Unsafe` on JDK 25, and it does no harm. The Kotlin twin counts bytes in a plain loop, with no JMH, and it gives 0, 48, 192 and 208."}},
+  {"h": "A start loads a thousand more classes", "body": S1, "figure": FIG1,
+   "try": {"title": "Count the classes of two starts", "minutes": 5,
+    "steps": ["Read `row` in `StartupLadder`. One start has the log on, and nine starts give the times.",
+              "Guess the number of classes from Byte Buddy for the generated registry.",
+              "Run the command of the box. The last four rows are the subject of the last part.",
+              "Run it again, and compare. Which columns stay the same?"],
     "code": demo("StartupLadder"),
-    "expect": "On JDK 21 the reflective start loads about 2,200 classes, 814 of them parsed from the Byte Buddy JAR, plus 30 JDK proxies and 3 classes defined from bytes. The generated registry loads about 990 and none of those. Its 51 hidden classes are mostly the lambdas in the generated interceptor classes and the JDK's own. `ready` and `wall` differ by machine and by run, but the reflective start is several times slower each time. Another JDK version gives other counts; the gap between the two rows is what to look at."
-   }
-  },
-  {
-   "h": "Write the wiring out at build time: generate the registry",
-   "body": S3,
-   "figure": {"svg": FIGURE, "caption": "The same steps in both rows. Build-time wiring runs all of them but the last on the build machine, once."},
-   "try": {
-    "title": "Read the class the generator writes",
-    "minutes": 4,
-    "steps": [
-     "Run `GenerateDemo` (or the Kotlin twin). It prints the registry the generator writes for the demo box office, then tries a graph with a loop.",
-     "Find `BoxOffice_Holder`. Which holders must the JVM initialize before it, and in what order?",
-     "Find `ShowCloser_Intercepted.verify`. Which line makes `close`'s self-call go through the chain?"
-    ],
+    "expect": "On the test Mac with JDK 25, the first two rows have 2,264 and 1,021 classes, and the second row has 0 from Byte Buddy. The columns with counts stay the same, and the two columns with times change. Another JDK gives other counts. The Kotlin twin has only the first two rows."}},
+  {"h": "Write the wiring in the build", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Ahead of Time Optimizations (Spring Framework reference)", "url": "https://docs.spring.io/spring-framework/reference/core/aot.html", "kind": "docs"}],
+   "try": {"title": "Read the class that a program wrote", "minutes": 4,
+    "steps": ["Run the command of the box. It prints the registry for the 14 components.",
+              "Find `BoxOffice_Holder`. Which four holders does it read?",
+              "Find `ShowCloser_Intercepted`. Why does the call of `close` to `verify` go through the chain?",
+              "Read the last line. What does the generator do with a circle?"],
     "code": demo("GenerateDemo"),
-    "expect": "156 lines: 13 holder classes, one factory method (`new_Basket`, the prototype), a `get` with one identity check per bound type, and two generated interceptor classes. `BoxOffice_Holder` reads `RemoteBookingClient_Holder` (which reads `BookingConfig_Holder`), `PriceList_Holder`, `TicketRules_Holder` and `SalesBook_Holder`, so the JVM initializes those first, in the order the constructor's arguments are evaluated. `close` reaches `verify` through `this`, which is the `_Intercepted` object, so its overriding `verify` runs the chain before `super.verify(p0)`. The last line is `the build fails: Dependency cycle: Rota -> CastList -> Rota`."
-   },
-   "refs": [
-    {"title": "Quarkus: Writing your own extension (do the work at build time)", "url": "https://github.com/quarkusio/quarkus/blob/main/docs/src/main/asciidoc/writing-extensions.adoc", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Look inside the running container: a histogram and a heap dump",
-   "body": S4,
-   "try": {
-    "title": "Take a histogram and a heap dump of the container",
-    "minutes": 6,
-    "steps": [
-     "Run `RunningContainer` with `-Pargs=wait` added to the command below. It wires the box office, makes three calls, prints its pid and two `jcmd` commands, and waits.",
-     "In a second terminal, from `labs/`, run the two commands it printed. Count the `SingletonCell`s, the `ByteArrayClassLoader`s and the `$ByteBuddy$` instances before you look at the answer.",
-     "Optional: open `container/build/heapdumps/container.hprof` in Eclipse MAT and use \"Path to GC Roots\" on the `ShowCloser$ByteBuddy$...` object.",
-     "Press Enter in the first terminal. It drops the container. Run the histogram command again, then press Enter to end. Without `-Pargs=wait`, the demo (and its Kotlin twin) runs both `jcmd` commands itself and prints a shorter, grouped histogram."
-    ],
+    "expect": "`BoxOffice_Holder` reads the holders of `RemoteBookingClient`, `PriceList`, `TicketRules` and `SalesBook`. `ShowCloser_Intercepted` is a subclass, so `this.verify()` in `close` calls its override. The last lines are `156 lines, 13 holder classes, 2 generated interceptor classes` and `the build fails: Dependency cycle: Rota -> CastList -> Rota`."}},
+  {"h": "What you give up", "body": S3, "figure": FIG3,
+   "try": {"title": "Break a holder, then repair the cause", "minutes": 3,
+    "steps": ["Read `BrokenHolderDemo`. The address comes between the two requests.",
+              "Guess the four lines.",
+              "Run the command of the box, and compare."],
+    "code": demo("BrokenHolderDemo"),
+    "expect": "The cell fails one time and then works. The holder fails two times, and with two different errors. The Kotlin twin gives the same lines with the name `KBookingLinkHolder`."}},
+  {"h": "What the running container holds", "body": S4, "figure": FIG4,
+   "refs": [{"title": "The jcmd command (JDK 25)", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/jdk.jcmd/share/man/jcmd.md", "kind": "docs"}],
+   "try": {"title": "Count the parts from outside", "minutes": 5,
+    "steps": ["Run the command of the box. Find the cells, the proxy and the loader of Byte Buddy.",
+              "Run it again with `-Pargs=wait` at the end. It prints two `jcmd` commands, and it waits.",
+              "Run the two commands in a second terminal.",
+              "Press Enter in the first terminal. Run the histogram again, and look for `SingletonCell`."],
     "code": demo("RunningContainer"),
-    "expect": "Real output from one run, trimmed:\n\n```text\n" + HISTOGRAM + "\n```\n\nThe numbers after `$Proxy` and the random `$ByteBuddy$` suffix differ per run. After you press Enter, the demo prints `Byte Buddy's class loader collected: true` and `jdk.proxy2.$Proxy6 still loaded: true`, and the second histogram has no `SingletonCell`, no `Container`, no `ByteArrayClassLoader` and no box office parts. What is left of `workbench.container.l03` is static: enum constants, cached lambdas and `Interception$Companion`."
-   },
-   "refs": [
-    {"title": "The jcmd command, JDK 25 man page source: GC.class_histogram and GC.heap_dump", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/jdk.jcmd/share/man/jcmd.md", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Archive what's left: AppCDS on JDK 21, the AOT cache on JDK 25",
-   "body": S5,
-   "try": {
-    "title": "Archive both starts",
-    "minutes": 4,
-    "steps": [
-     "Run `StartupLadder` once (section 2), so `app.jar` and `classpath.txt` exist in `container/build/cap4`.",
-     "Run the two JDK 21 commands. Predict both answers first: how many classes does the archive refuse, and which classes made at start-up remain?",
-     "If you have JDK 25.0.4 or later, run the last two commands with its `java`."
-    ],
-    "code": {"lang": "bash", "title": "terminal (from labs/)", "src": BASH_ARCHIVE, "run": ""},
-    "expect": "On JDK 21 the first command prints 30: one `Unsupported location` warning per proxy class. The second prints `3 source: __JVM_DefineClass__`, `75 source: __JVM_LookupDefineClass__` and `30 source: __dynamic_proxy__`: the Byte Buddy classes, hidden classes and proxies that every start still makes, even with the archive. On JDK 25.0.4 or later the AOT cache commands should end with `Opened AOT cache generated.aot.` (this course's machine had only JDK 21, so that line comes from the Startup track's runs, not from this app)."
-   },
-   "refs": [
-    {"title": "JEP 483: Ahead-of-Time Class Loading & Linking", "url": "https://openjdk.org/jeps/483", "kind": "read"}
-   ]
-  }
+    "expect": "The first histogram has 13 cells, one `Container` and one `ByteArrayClassLoader`. After the release, these lines are gone, and 115 proxy objects stay. The number in `$Proxy6`, the end of the name `ShowCloser$ByteBuddy$...` and the process id can be different. On the test Mac, the heap dump had 8,159,171 bytes."}},
+  {"h": "An archive for the rest", "body": S5, "figure": FIG5,
+   "refs": [{"title": "JEP 483: Ahead-of-Time Class Loading & Linking", "url": "https://openjdk.org/jeps/483", "kind": "read"}]}
  ],
+ "analogy": "Picture the manager of the theatre again. Each evening, before the doors open, she reads the card of each desk, finds the order, and asks the costume department for a costume. The costume department unpacks its full workshop for one costume. The queue waits outside.\n\nNow she does this work one time, in the afternoon before the first show. She writes the order on one sheet. In the evening, nobody reads a card. The people follow the sheet, and the doors open sooner.\n\nThe afternoon is the build, the sheet is the generated registry, and each evening is a start.\n\nThe picture breaks in one place. A manager with a sheet can still change her mind at the door. A registry cannot. If a thing is not on the sheet, it is not in the show.",
+ "in_your_world": "Run one of your services with `-Xlog:class+load`, and count the lines. Then count the lines with `__dynamic_proxy__`. In a service with many annotations, each of these classes is made again at each start.\n\nQuarkus has the same line between two kinds of settings. Some are fixed in the build, and others you can change at the start. (Source: the Quarkus guide on extensions.) Before you move a decision into the build, ask who must change it, and when.",
+ "mistake": "The usual mistake is to measure one clock. A team measures the time of a call, finds some nanoseconds, and says that proxies cost nothing. Another team measures a start, and says that reflection is always bad.\n\nMeasure both, and write down how many calls and how many starts you have. A service with one start in a week and a million calls in a day is different from a function that starts for each request. Then change only the part that costs you something.",
  "compare": {
-  "title": "A generated registry in Java, and the same idea written by hand in Kotlin",
-  "java": {
-   "title": "AppRegistry.java (generated, trimmed)",
-   "src": "public final class AppRegistry implements Registry {\n    private static final class SeatingPlan_Holder {\n        static final SeatingPlan INSTANCE = new SeatingPlan();\n    }\n\n    private static final class PriceList_Holder {\n        static final PriceList INSTANCE = new PriceList(SeatingPlan_Holder.INSTANCE);\n    }\n\n    private static Basket new_Basket() {                        // a prototype\n        return new Basket(PriceList_Holder.INSTANCE);\n    }\n\n    @Override\n    public <T> T get(Class<T> type) {\n        if (type == SeatingPlan.class) return type.cast(SeatingPlan_Holder.INSTANCE);\n        if (type == PriceList.class) return type.cast(PriceList_Holder.INSTANCE);\n        if (type == Basket.class) return type.cast(new_Basket());\n        throw new ContainerException(\"No component provides \" + type.getSimpleName());\n    }\n}"
-  },
-  "kotlin": {
-   "title": "AppRegistry.kt (by hand)",
-   "src": "object AppRegistry {\n    private object SeatingPlanHolder { val INSTANCE = SeatingPlan() }\n    private object PriceListHolder { val INSTANCE = PriceList(SeatingPlanHolder.INSTANCE) }\n\n    private fun newBasket() = Basket(PriceListHolder.INSTANCE)   // a prototype\n\n    @Suppress(\"UNCHECKED_CAST\")\n    fun <T> get(type: Class<T>): T = when (type) {\n        SeatingPlan::class.java -> SeatingPlanHolder.INSTANCE\n        PriceList::class.java -> PriceListHolder.INSTANCE\n        Basket::class.java -> newBasket()\n        else -> throw ContainerException(\"No component provides ${type.simpleName}\")\n    } as T\n}"
-  },
-  "note": "Both compile to the same mechanism: one class per singleton whose static initializer builds it on first use, under the JVM's class initialization lock. A Kotlin `object` is that holder class, with its instance in a static `INSTANCE` field. The difference is who writes it. The Java one comes from a generator and is never edited; the Kotlin one is the kind of code Dagger, a build-time container, generates, written here by hand, which is fine for ten components and painful for eighty. You don't need `by lazy` here: it would work, but it adds a `Lazy` object per part and a volatile read per access to do what the class initialization lock already does."
+  "title": "A registry: generated in Java, and by hand in Kotlin",
+  "java": {"title": "AppRegistry.java (generated, with parts cut)", "src": """public final class AppRegistry implements Registry {
+    private static final class SeatingPlan_Holder {
+        static final SeatingPlan INSTANCE = new SeatingPlan();
+    }
+
+    private static final class PriceList_Holder {
+        static final PriceList INSTANCE = new PriceList(SeatingPlan_Holder.INSTANCE);
+    }
+
+    private static Basket new_Basket() {                        // a prototype
+        return new Basket(PriceList_Holder.INSTANCE);
+    }
+
+    @Override
+    public <T> T get(Class<T> type) {
+        if (type == SeatingPlan.class) return type.cast(SeatingPlan_Holder.INSTANCE);
+        if (type == PriceList.class) return type.cast(PriceList_Holder.INSTANCE);
+        if (type == Basket.class) return type.cast(new_Basket());
+        throw new ContainerException("No component provides " + type.getSimpleName());
+    }
+}"""},
+  "kotlin": {"title": "AppRegistry.kt (by hand)", "src": DRILL_K.replace("BoxOfficeRegistry", "AppRegistry").replace("IllegalArgumentException", "ContainerException").replace("   // one time, under the lock of the JVM", "")},
+  "note": "The two registries work in the same way: one class for each singleton, and the JVM builds the instance at the first use. A Kotlin `object` is a holder class.\n\nThe difference is who writes it. Nobody edits the Java class, because the next build writes it again. The Kotlin class is good for three components. With 80, you want the generator.\n\nYou do not need `by lazy` here. The class initialization already does its work."
  },
  "worked": {
-  "title": "Design review: where does a setting go?",
+  "title": "Where does a setting go?",
   "steps": [
-   {
-    "say": "A new requirement: on the theatre's test machine, the box office must use `MockBookingClient` instead of `RemoteBookingClient`, chosen by the property `booking=mock` (a setting passed on the command line as `-Dbooking=mock`). In the run-time container it's one filter before the graph is built, because the container learns its components at start-up anyway.",
-    "code": "List<Class<?>> components = new ArrayList<>(DemoApp.COMPONENTS);\nif (\"mock\".equals(System.getProperty(\"booking\"))) {\n    components.remove(RemoteBookingClient.class);       // decided at start-up\n    components.add(MockBookingClient.class);\n}\nRegistry registry = new Container(components);",
-    "lang": "java",
-    "alt_lang": "kotlin",
-    "alt_code": "val components = DemoApp.COMPONENTS.toMutableList()\nif (System.getProperty(\"booking\") == \"mock\") {\n    components -= RemoteBookingClient::class.java       // decided at start-up\n    components += MockBookingClient::class.java\n}\nval registry: Registry = Container(components)"
-   },
-   {
-    "say": "The generated registry has no start-up graph to change. One option is to generate one registry per setup and choose at the edge of the program, where it starts. Each registry stays plain code, and the setting picks a class, not a graph.",
-    "code": "String source = RegistryGenerator.generate(\"theatre.gen\", \"TestRegistry\", testComponents);\n// ...and LiveRegistry from the live list, both at build time\n\nRegistry registry = \"mock\".equals(System.getProperty(\"booking\"))\n        ? new TestRegistry()\n        : new LiveRegistry();",
-    "lang": "java",
-    "alt_lang": "kotlin",
-    "alt_code": "val source = RegistryGenerator.generate(\"theatre.gen\", \"TestRegistry\", testComponents)\n// ...and LiveRegistry from the live list, both at build time\n\nval registry: Registry =\n    if (System.getProperty(\"booking\") == \"mock\") TestRegistry() else LiveRegistry()"
-   },
-   {
-    "say": "Check the costs. Two registries double the generated code and ship the mock inside the real program. If the choice really is fixed per machine, a build-time setting is cleaner: build the test copy from the test list. Quarkus draws exactly this line between build-time configuration, fixed in the built program, and run-time configuration, read at start-up."
-   },
-   {
-    "say": "Write the decision down in one sentence a reviewer can check: \"The booking implementation is chosen per build, so each build wires one graph; a run-time property may change the booking service's address and timeouts, never which class is wired.\" That sentence is the design review's answer, and the test that proves it is the lab's: the generated registry wires the same graph as the reflective one, for each list."
-   }
+   {"say": "The test computer of the theatre must use `MockBookingClient` in place of the real one. The setting is `-Dbooking=mock`. In the container, this is easy. It finds its components at the start, so you change the list before that.", "code": W1[0], "lang": "java", "alt_lang": "kotlin", "alt_code": W1[1]},
+   {"say": "A registry has no list at its start. So generate one registry for each list, and let `main` select one. The setting selects a class, and not a graph. Each registry stays plain code.", "code": W2[0], "lang": "java", "alt_lang": "kotlin", "alt_code": W2[1]},
+   {"say": "Look at the price. The generated code is two times as large, and the mock is in the real program. If each computer always has the same setting, make two builds. Then each build has one registry.", "code": "", "lang": ""},
+   {"say": "Write the decision in one sentence. Here it is: the build selects the classes, and a setting at the start can change only the address of the booking service. A colleague can check this sentence in a review.", "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "Generate the registry",
-  "minutes": 15,
-  "files": [
-   f"{lab}/main/{J}/RegistryGenerator.java"
-  ],
-  "run": "./gradlew :container:test --tests 'workbench.container.l03.*'",
+  "title": "Write the generator",
+  "minutes": 20,
+  "files": [f"{SRC}/main/java/workbench/container/l03/RegistryGenerator.java"],
+  "run": "./gradlew :container:test --tests 'workbench.container.l03.*' --offline",
   "steps": [
-   "Run the tests once. All seven fail with `UnsupportedOperationException`. Everything else in `l03` is the finished container from lessons 1 and 2, plus `Registry` (what both containers offer) and `ProxySource`, which writes the interceptor classes as source. Skim `ProxySource.emit` once.",
-   "Read `GeneratedCode` in the test folder: it is the \"build\". It compiles your source with javac and loads it in a fresh class loader for every test, so each test gets fresh singletons.",
-   "In `RegistryGenerator.generate`, build a `BeanGraph`, take its creation order, and start with `header(...)`. For each component, write a holder class for a singleton or a factory method for a prototype, using the helpers `holder`, `factory`, `beanType` and `newExpression`.",
-   "Write `get`: for each component, one `if (type == X.class) return type.cast(...)` line per type in `boundTypes(graph, c)`, using `reference(c)`. End with the `throw` line and `footer(order)`.",
-   "Run the tests until all seven pass. If one says `the generated source does not compile`, read the numbered listing it prints. Then run `GenerateDemo` and read what your code writes for the demo box office."
+   "Run the tests from the `labs` folder. All seven fail with `UnsupportedOperationException`. Each test compiles your source with `javac` and loads it with a new class loader.",
+   "In `generate`, make a `BeanGraph` and take its creation order. Start the source with `header(...)`.",
+   "For each component, write a holder for a singleton, or a factory method for a prototype. The helpers `holder`, `factory`, `beanType` and `newExpression` give you the names and the code.",
+   "Write `get`, with one line for each type in `boundTypes(graph, c)`. End with the line that throws, and with `footer(order)`.",
+   "Run the tests. If your source does not compile, the test prints it with line numbers. All seven pass."
   ],
   "hints": [
-   "Write class names with `getCanonicalName()`. `getName()` gives `BuildTimeTest$Rota` for a nested class, which javac reads as a class whose name contains a dollar sign, not as a nested class.",
-   "`Container.scopeOf(c)` is package-private in `Container`, and `RegistryGenerator` is in the same package, so you can call it.",
-   "The concurrency test passes as soon as your holders are right, with no lock in your code. If you can say why (one thread runs a class's static initializer while the others wait), you have the main idea of this lesson.",
-   "A test that sees `NoClassDefFoundError: Could not initialize class ...Holder` means a constructor threw inside a holder. The first failure in the output names the real exception."
+   "Write each class name with `getCanonicalName()`. For a nested class, `getName()` gives a name with a dollar sign, and `javac` does not accept it here.",
+   "`Container.scopeOf(c)` says if a component is a singleton. It is package-private, and your class is in the same package.",
+   "A `NoClassDefFoundError` for a holder means that a constructor failed before. Look for the first error in the output."
   ],
-  "done_when": "All seven tests in `BuildTimeTest` pass, and `GenerateDemo` prints a registry whose `BoxOffice_Holder` uses four other holders."
+  "done_when": "All seven tests in `BuildTimeTest` pass. One of them asks the registry from eight threads, and you wrote no lock."
  },
  "drill": {
-  "title": "A holder-based registry by hand",
+  "title": "A registry by hand, from memory",
   "minutes": 5,
-  "prompt": "Close the lab. Without a generator, write a registry for three components: `SeatingPlan()` (singleton), `PriceList(SeatingPlan)` (singleton) and `Basket(PriceList)` (prototype), with a `get(Class<T>)` that throws for anything else. Then compare. Which line makes `PriceList` safe when eight threads ask first?",
-  "answer": {
-   "lang": "java",
-   "src": "public final class BoxOfficeRegistry {\n    private static final class SeatingPlanHolder {\n        static final SeatingPlan INSTANCE = new SeatingPlan();\n    }\n\n    private static final class PriceListHolder {                 // initialized once, under the JVM's lock\n        static final PriceList INSTANCE = new PriceList(SeatingPlanHolder.INSTANCE);\n    }\n\n    private static Basket newBasket() {                           // a prototype: new every time\n        return new Basket(PriceListHolder.INSTANCE);\n    }\n\n    public <T> T get(Class<T> type) {\n        if (type == SeatingPlan.class) return type.cast(SeatingPlanHolder.INSTANCE);\n        if (type == PriceList.class) return type.cast(PriceListHolder.INSTANCE);\n        if (type == Basket.class) return type.cast(newBasket());\n        throw new IllegalArgumentException(\"No component provides \" + type.getSimpleName());\n    }\n}",
-   "alt": {
-    "lang": "kotlin",
-    "src": "object BoxOfficeRegistry {\n    private object SeatingPlanHolder { val INSTANCE = SeatingPlan() }\n    private object PriceListHolder { val INSTANCE = PriceList(SeatingPlanHolder.INSTANCE) }   // once, under the JVM's lock\n\n    private fun newBasket() = Basket(PriceListHolder.INSTANCE)   // a prototype: new every time\n\n    @Suppress(\"UNCHECKED_CAST\")\n    fun <T> get(type: Class<T>): T = when (type) {\n        SeatingPlan::class.java -> SeatingPlanHolder.INSTANCE\n        PriceList::class.java -> PriceListHolder.INSTANCE\n        Basket::class.java -> newBasket()\n        else -> throw IllegalArgumentException(\"No component provides ${type.simpleName}\")\n    } as T\n}"
-   }
-  }
+  "prompt": "Close this page. Write a registry for three components: `SeatingPlan()` and `PriceList(SeatingPlan)` are singletons, and `Basket(PriceList)` is a prototype. `get(Class<T>)` throws an exception for each other class. Then compare. Which line makes `PriceList` safe when eight threads ask at the same moment?",
+  "answer": {"lang": "java", "src": DRILL_J, "alt": {"lang": "kotlin", "src": DRILL_K}}
  },
  "recap": [
-  "Measure both clocks. JMH's `-prof gc` gave 0 B/op for a direct call and for generated interceptor code (escape analysis removed its objects), about 160 for a Byte Buddy subclass and 208 for a JDK proxy. Bytes per call were far steadier than time, and per call they only matter in hot loops.",
-  "At start-up the reflective container loaded 2,207 classes against 991 for generated wiring: 814 from Byte Buddy's JAR, 30 JDK proxy classes (mostly annotation instances), 3 generated subclasses and helpers, and over a hundred hidden classes.",
-  "A generated registry does the graph work at build time and wires with `new`: a holder class per singleton (lazy and thread-safe through the class initialization lock), a factory per prototype, identity checks in `get`, and interceptors as source. A loop fails the build.",
-  "`jcmd GC.class_histogram` shows what the container keeps alive; a heap dump and its path to GC roots show who holds it. Dropping the container freed Byte Buddy's loader and classes; the JDK proxy class and the annotation instances stayed.",
-  "AppCDS and the AOT cache archive classes from JARs, not classes made at run time: the 30 proxies are skipped, and Byte Buddy's classes come from a custom loader. Generated wiring leaves almost nothing to make at start-up, which also suits native image.",
-  "Where build-time wiring stops: the set of parts is fixed when you build, and a holder whose constructor throws stays broken until restart. Run-time wiring keeps that flexibility and pays for it at every start."
+  "A call through a JDK proxy allocated 208 bytes, and through a Byte Buddy subclass 160. This is little next to a remote call.",
+  "A start with the container loaded 2,264 classes, and 1,021 with a registry. Byte Buddy itself was 820 of them.",
+  "A generator does the work of the container in the build. The registry has one holder for each singleton and plain `new` calls.",
+  "A registry has a fixed list of components, and a holder that failed stays broken until the next start.",
+  "A histogram counts the live objects. After the release of the container, the loader of Byte Buddy went away too.",
+  "An archive has the classes of your JARs, and not the classes that the program makes. So a registry gets more from it."
  ],
- "closing": CLOSING,
  "quiz": [
-  {
-   "q": "You want CI, the build server that checks every change, to fail when someone makes the booking stand-in more expensive. Which number from `ProxyCallBench` should the check use?",
-   "options": [
-    "ns/op, with a 10% margin",
-    "`gc.alloc.rate.norm` (B/op), with a small margin",
-    "The score error, which must stay below 1 ns",
-    "The number of forks"
-   ],
+  {"q": "Your build server must fail when the booking proxy gets more expensive. Which number from `ProxyCallBench` do you check?",
+   "options": ["The time of a call, with a limit of 10% more", "The bytes of a call, with a small limit", "The error of the time", "The number of classes that JMH loads"],
    "answer": 1,
-   "why": "Over four runs on a busy machine, the JDK proxy's bytes per call stayed between 208 and 213 while its time went from about 110 ns to over 3,000, so a 10% margin on time fails at random. Keep a margin on the bytes too, because B/op can shift with the JDK version, the length of the chain and what the JIT manages to remove.",
-   "from": "perf-03"
-  },
-  {
-   "q": "The generated `Prices_Proxy` allocates `new Object[] {p0}`, a boxed `Long` and an `Invocation` on every call, in its source. JMH reports 0 B/op for it. Why?",
-   "options": [
-    "JMH doesn't count objects smaller than 64 bytes",
-    "The TLAB hides allocations from the GC profiler",
-    "C2 inlined the whole call, and escape analysis removed the objects because none of them leaves the compiled method",
-    "The objects are allocated off-heap"
-   ],
-   "answer": 2,
-   "why": "Allocation in a TLAB is still allocation and is still counted, so the second option fails. What removed it is escape analysis after inlining: when every use of an object stays inside one compiled method, C2 can replace the object with its fields in registers. It only works once C2 has compiled the code and can see the whole call, which is why the reflective paths keep their 160 to 208 bytes.",
-   "from": "mem-02"
-  },
-  {
-   "q": "On JDK 21 you add a dynamic AppCDS archive to the reflective container's start. Which classes does every start still create at run time?",
-   "options": [
-    "None: the archive stores every class the training run loaded",
-    "Only the application's own classes",
-    "Byte Buddy's own classes from its JAR",
-    "The JDK proxy classes, the classes Byte Buddy generates, and some hidden classes"
-   ],
+   "why": "In nine runs on a Mac with much other work, the bytes were always 208, and the time went from 42 to 588 ns. Keep a small limit for the bytes too, because another JDK can give another number.",
+   "from": "perf-03"},
+  {"q": "The source of the generated class has `new Object[] {p0}` and `new Invocation(...)` in each call. JMH says 0 bytes. Why?",
+   "options": ["JMH does not count small objects", "The objects are outside the heap", "The garbage collector removes them before JMH counts", "C2 sees that the objects stay in the method, and removes them"],
    "answer": 3,
-   "why": "An archive holds classes the JVM can find again at a known location, such as a JAR on the class path. At dump time JDK 21 skips each proxy class with `Unsupported location`, and Byte Buddy's subclass is defined from bytes by its own class loader. Byte Buddy's JAR classes do come from the archive, so the third option is wrong, and that's why AppCDS still nearly halved this start.",
-   "from": "boot-02"
-  },
-  {
-   "q": "A generated holder's constructor throws on first use because the booking service key is missing. Someone fixes the configuration, and the next sale calls `get(BoxOffice.class)` again on the same JVM. What happens?",
-   "options": [
-    "`NoClassDefFoundError: Could not initialize class ...BoxOffice_Holder`, until the JVM restarts",
-    "The holder retries, and the sale succeeds",
-    "`get` returns `null`",
-    "The JVM retries the static initializer after a pause"
-   ],
+   "why": "This is escape analysis. With `-XX:-DoEscapeAnalysis`, the same class allocated bytes again. JMH counts each allocated byte, so an object that the collector removes later is in the number too.",
+   "from": "mem-02"},
+  {"q": "You add an AOT cache to the container with reflection. Which classes does each start still make?",
+   "options": ["The JDK proxies and the classes that Byte Buddy writes", "All classes of Byte Buddy", "All classes of the container", "None of them"],
    "answer": 0,
-   "why": "A static initializer runs once: the dress rehearsal can't be held twice. When it throws, the JVM marks the class as failed, and every later use gets `NoClassDefFoundError` for the life of its class loader. Lesson 1's `SingletonCell` stores nothing when its factory throws, so it retries, which is what the second option describes. That's one real cost of build-time holders: keep their constructors free of input, output and configuration lookups.",
-   "from": "cls-01"
-  },
-  {
-   "q": "In a heap dump of the generated registry, what holds the `BoxOffice` singleton?",
-   "options": [
-    "A `SingletonCell` in the registry's map",
-    "The static field `INSTANCE` of the class `BoxOffice_Holder`, which lives as long as its class loader",
-    "Nothing: the JVM keeps holder instances off the heap",
-    "The thread that first called `get`"
-   ],
-   "answer": 1,
-   "why": "A holder's instance is a static field, and static fields belong to their class, which stays loaded while its class loader is reachable. The registry has no map and no cells, so the first option describes the reflective container instead. That's why the lab loads the registry in a new class loader for each test: the only way to get fresh singletons is a fresh copy of the classes.",
-   "from": "mem-07"
-  }
+   "why": "The count was 30 proxies and 3 classes of Byte Buddy, with each kind of archive. They have no file, so the JVM cannot check them at the next start. Byte Buddy itself is in a JAR, and almost all of it came from the cache.",
+   "from": "boot-02"},
+  {"q": "A constructor in a holder fails, because a setting is missing. A person adds the setting. The program runs on, and the next request asks for the same component. What occurs?",
+   "options": ["The holder tries again, and it works", "`get` returns `null`", "`NoClassDefFoundError`, until the program starts again", "The first exception again, with the same message"],
+   "answer": 2,
+   "why": "The JVM runs a static initializer one time. After a failure, the class stays broken. The cell of the container stores nothing after a failure, so it tries again. `BrokenHolderDemo` shows both.",
+   "from": "cls-01"},
+  {"q": "A program starts one time in a week. It loads plugins from a folder, and an operator selects them at the start. Which design fits?",
+   "options": ["The container with reflection, because the list is known only at the start", "The registry, because it always starts faster", "The registry with an AOT cache", "One registry for each possible list of plugins"],
+   "answer": 0,
+   "why": "A registry has only the classes that the build saw. Here the list comes later. One slow start in a week costs little, so the faster start has no value here."}
  ],
  "flashcards": [
-  {"front": "Which JMH number should a CI check on proxy cost use?", "back": "`gc.alloc.rate.norm`, bytes per operation, with a small margin. Time is too noisy on shared machines."},
-  {"front": "Why can generated interceptor code show 0 B/op although its source allocates?", "back": "C2 inlines the whole call, and escape analysis removes objects that never leave the compiled method."},
-  {"front": "Name the `-Xlog:class+load` sources for classes made at run time.", "back": "`__dynamic_proxy__` (JDK proxies), `__JVM_DefineClass__` (defined from bytes, as Byte Buddy does), and hidden classes such as lambdas."},
-  {"front": "Why does reading annotations by reflection create classes?", "back": "Each annotation instance is an object of a JDK proxy class generated for that annotation type."},
-  {"front": "What makes a generated holder thread-safe without a lock in your code?", "back": "The JVM runs a class's static initializer once, under the class initialization lock; other threads wait for it."},
-  {"front": "What happens when a holder's constructor throws?", "back": "`ExceptionInInitializerError` once, then `NoClassDefFoundError` on every later use until the JVM restarts. A `SingletonCell` would retry."},
-  {"front": "Why can't AppCDS on JDK 21 archive a JDK proxy class?", "back": "The class has no location an archive can check (`Unsupported location`); it is generated at run time."}
+  {"front": "Why compare the bytes of a call and not its time?", "back": "The bytes were the same in each run. The time of the slowest run was more than ten times the best one, because other programs used the computer."},
+  {"front": "Which part of the container loads most classes at a start?", "back": "Byte Buddy itself: 820 classes before it writes the first subclass."},
+  {"front": "Why does a program that reads annotations make JDK proxy classes?", "back": "Each annotation that reflection gives you is an object of a proxy class."},
+  {"front": "What does a generator of a registry do in the build?", "back": "It picks the constructors, finds the order, refuses a circle, and writes a class with plain `new` calls."},
+  {"front": "What makes a holder safe with eight threads?", "back": "The JVM runs the static initializer of a class one time, under its own lock."},
+  {"front": "What occurs after a constructor fails in a holder?", "back": "Each later use gets `NoClassDefFoundError`, until the program starts again."},
+  {"front": "Which classes are not in an AppCDS archive or an AOT cache?", "back": "Proxies that the program makes, and classes from a class loader of your own."}
  ],
  "terms": [
-  {"term": "Build-time wiring", "plain": "Working out the dependency graph while the application is built, and writing plain code that creates the components."},
-  {"term": "Holder class", "plain": "A nested class whose static field holds one singleton; the JVM builds it on first use, once, under its class initialization lock."},
-  {"term": "Class histogram", "plain": "A count of live objects and bytes per class, taken after a full GC: `jcmd <pid> GC.class_histogram`."},
-  {"term": "Heap dump", "plain": "A file with every object on the heap and every reference between them, read with a tool such as Eclipse MAT."},
-  {"term": "Path to GC roots", "plain": "The chain of references that keeps an object alive, from a root such as a thread's local variable or a static field."},
-  {"term": "B/op", "plain": "Bytes allocated per benchmark operation, from JMH's GC profiler: far steadier than time, so it is the number to compare and to check in CI."}
+  {"term": "Registry", "plain": "A class with the finished wiring: it creates each component with plain code, and gives it to you."},
+  {"term": "Generator", "plain": "A program that writes source code in the build."},
+  {"term": "Holder class", "plain": "A nested class with one static field. The JVM builds the value at the first use, one time."},
+  {"term": "B/op", "plain": "The bytes that one call allocates, from the GC profiler of JMH."},
+  {"term": "Class histogram", "plain": "A list with the number of live objects of each class, from `jcmd <pid> GC.class_histogram`."},
+  {"term": "Heap dump", "plain": "A file with each live object and each reference between them."},
+  {"term": "AppCDS", "plain": "An archive with the parsed classes of your JARs, for the next starts."},
+  {"term": "AOT cache", "plain": "A newer archive, from JDK 24. It holds linked classes and lambdas too."}
  ],
  "explain_back": {
-  "prompt": "Design review. A sceptical reviewer says: \"Our services wire everything by reflection and proxies at start-up, and it works. Generating code is extra build machinery. Why should we ever wire at build time?\" Defend the design you built across these three lessons, with the numbers you measured, and say when you would not do it.",
-  "answer": "Both containers compute the same thing: the same constructors, the same order, the same interceptor chains. The only question is when. At run time it costs every start: here 2,207 classes against 991, because the container loads Byte Buddy, reads annotations through proxies, writes and verifies subclasses, and runs all of it cold in the interpreter. AppCDS nearly halved that, but it can't archive the proxies or Byte Buddy's classes, so every start still makes them. Generated wiring moves the work to the build: a loop fails the build, the start runs only holder initializers, the per-call path allocates nothing after inlining, and the result has no reflection for native image to declare. What it costs: a generator in the build, a set of components fixed per build, and holders that fail for good if a constructor throws, so constructors must be trivial. I wouldn't do it for a program that starts once a week, runs for days, and needs plugins or parts chosen at start-up; there, reflection's flexibility is worth a slower start. I would for programs that start often, run as many small copies at once, or must be answering within a second or two of starting."
+  "prompt": "A colleague says: \"Our services use reflection and proxies at the start, and it works. A generator makes the build harder. Why do we need it?\" Answer with the numbers of this lesson, and say when your colleague is right.",
+  "answer": "Both designs find the same constructors, the same order and the same chains. The question is when. The container does it at each start. Here it loaded 2,264 classes in place of 1,021, and the full process took about three times as long. An archive helps, but the proxies and the classes of Byte Buddy are made again at each start. A registry moves the work into the build, and a circle then stops the build. The price is a generator, a fixed list of components, and a holder that stays broken after a failure. Your colleague is right for a program that starts rarely, or that selects its components at the start. For a program that starts many times, or that must answer soon, the generator is worth it."
  },
  "deeper": {
-  "minutes": 12,
-  "body": """What a production container adds to the one you built, roughly in the order you would need it:
-
-- Lifecycle callbacks: `@PostConstruct` after injection, and `@PreDestroy` at shutdown, run in reverse creation order so a `SalesBook` closes after the `BoxOffice` that writes to it.
-- Qualifiers (`@Named`, `@Qualifier`) for two implementations of one interface, and matching by generic type, so `Repository<Show>` and `Repository<Seat>` are different dependencies.
-- More scopes: one instance per request or per user session, with a client proxy that forwards each call to the right instance for the current scope.
-- Configuration injection, with type conversion and checks, split into build-time and run-time settings.
-- Interceptor ordering by priority, decorators, and events between components.
-- Lookups (`Provider<T>`, `Instance<T>`) for edges that must be followed at call time.
-- Test support: swapping one component for a fake without rewriting the graph.
-- Error messages that print the whole dependency path, not only the loop.
-
-The way the generator runs matters too. This lab runs it as a separate step on compiled classes, which is close to what Quarkus does during its build. Dagger and Micronaut run theirs as annotation processors inside javac, so the generated classes are compiled with your code and IDEs can show them, but the processor sees source-level elements instead of loaded classes. Spring's AOT processing starts the application's wiring during the build and writes what it found as code.
-
-For the start itself, the next levers after this lesson are the ones the Startup track covered: an AOT cache trained on representative work, then native image if memory per copy or start time is still the limit. Generated wiring makes both easier, because there is less left for the JVM to discover."""
+  "minutes": 4,
+  "body": "The container of this capstone has about the smallest useful set of parts. A container for production adds more:\n\n- Methods that run after the wiring and before the end of the program. At the end, the order is the creation order backward.\n- Qualifiers, for two components with one interface.\n- More scopes, such as one object for each request. Then a proxy finds the correct object for each call.\n- A way to replace one component in a test.\n\nThe moment of the generator is also a choice. The generator of this lab reads compiled classes. An annotation processor runs inside the compiler, and sees your source before it is a class. Then the generated class is there in the same build step, and your editor can show it. For Kotlin, the tool for this is KSP, and Part 5 of this course uses it.\n\nSpring does it in another way. Its build starts the wiring of the program, and writes Java code for the beans that it finds. Its reference says what this costs: the class path is fixed in the build, and the beans cannot change at run time. (Not measured on the test Mac. Source: the Spring reference on ahead-of-time optimizations.)"
  },
  "sources": [
-  {"title": "JMH (OpenJDK Code Tools)", "url": "https://github.com/openjdk/jmh"},
-  {"title": "The jcmd command, JDK 25 man page source", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/jdk.jcmd/share/man/jcmd.md"},
+  {"title": "JMH: the Java Microbenchmark Harness", "url": "https://github.com/openjdk/jmh"},
   {"title": "JEP 483: Ahead-of-Time Class Loading & Linking", "url": "https://openjdk.org/jeps/483"},
-  {"title": "Quarkus: Contexts and Dependency Injection reference", "url": "https://quarkus.io/guides/cdi-reference"},
-  {"title": "Quarkus: Writing your own extension", "url": "https://github.com/quarkusio/quarkus/blob/main/docs/src/main/asciidoc/writing-extensions.adoc"}
+  {"title": "Ahead of Time Optimizations (Spring Framework reference)", "url": "https://docs.spring.io/spring-framework/reference/core/aot.html"},
+  {"title": "Quarkus: Contexts and Dependency Injection", "url": "https://quarkus.io/guides/cdi-reference"},
+  {"title": "Quarkus: Writing your own extension", "url": "https://quarkus.io/guides/writing-extensions"}
  ]
 }
-
-out = ROOT / "content/lessons/cap4-03.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print("wrote", out)
+if __name__ == "__main__":
+    save(L, 6)

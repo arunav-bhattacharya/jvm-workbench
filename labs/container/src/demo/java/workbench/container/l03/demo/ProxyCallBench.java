@@ -34,14 +34,14 @@ import static net.bytebuddy.matcher.ElementMatchers.named;
  * One booking-fee calculation, called directly and through the container's three kinds of interception.
  * Every chain holds one interceptor that only calls proceed(), so the numbers are the proxies' own cost,
  * and direct() is the baseline to compare against.
- * Short runs on a shared machine: read the order and the bytes, not the decimals.
+ * Two forks of one second for each benchmark: read the order and the bytes, not the decimals.
  */
 @State(Scope.Thread)
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
-@Warmup(iterations = 2, time = 150, timeUnit = TimeUnit.MILLISECONDS)
-@Measurement(iterations = 3, time = 150, timeUnit = TimeUnit.MILLISECONDS)
-@Fork(1)
+@Warmup(iterations = 5, time = 200, timeUnit = TimeUnit.MILLISECONDS)
+@Measurement(iterations = 5, time = 200, timeUnit = TimeUnit.MILLISECONDS)
+@Fork(2)
 public class ProxyCallBench {
     public interface Prices {
         long feeCents(long priceCents);
@@ -94,8 +94,12 @@ public class ProxyCallBench {
         var options = new OptionsBuilder()
                 .include(ProxyCallBench.class.getName())
                 .addProfiler(GCProfiler.class)                    // the same as -prof gc
+                .jvmArgsAppend(args)                              // for example -Pargs=-XX:-DoEscapeAnalysis
                 .verbosity(VerboseMode.SILENT)
                 .build();
+        if (Runtime.version().feature() >= 23) {                  // JMH 1.37 uses Unsafe: no warning from the forks
+            options = new OptionsBuilder().parent(options).jvmArgsPrepend("--sun-misc-unsafe-memory-access=allow").build();
+        }
         System.out.printf("%-10s %9s %9s %9s%n", "Benchmark", "ns/op", "error", "B/op");
         for (RunResult r : new Runner(options).run()) {
             var time = r.getPrimaryResult();

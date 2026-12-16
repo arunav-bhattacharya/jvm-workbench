@@ -6,10 +6,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** 40 requests at once to a provider that answers in 50 ms. How many calls does it see at once? Real time. */
+/**
+ * 40 requests at once to a provider that answers in 50 ms. How many calls does it see at once? Real time.
+ * The argument is the limit (4 with no argument).
+ */
 public class BulkheadDemoJava {
     public static void main(String[] args) throws Exception {
-        for (Integer limit : new Integer[] {null, 4}) {
+        for (Integer limit : new Integer[] {null, args.length > 0 ? Integer.parseInt(args[0]) : 4}) {
             Semaphore permits = limit == null ? null : new Semaphore(limit);
             AtomicInteger active = new AtomicInteger();
             AtomicInteger peak = new AtomicInteger();

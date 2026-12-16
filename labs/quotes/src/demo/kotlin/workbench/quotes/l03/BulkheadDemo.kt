@@ -8,9 +8,12 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 
-/** 40 requests at once to a provider that answers in 50 ms. How many calls does it see at once? */
-fun main() = runTest {                                   // virtual time, one thread: plain counters are safe here
-    for (limit in listOf(null, 4)) {
+/**
+ * 40 requests at once to a provider that answers in 50 ms. How many calls does it see at once?
+ * The argument is the limit (4 with no argument).
+ */
+fun main(args: Array<String>) = runTest {                // virtual time, one thread: plain counters are safe here
+    for (limit in listOf(null, args.firstOrNull()?.toInt() ?: 4)) {
         val permits = limit?.let { Semaphore(it) }
         var active = 0
         var peak = 0

@@ -8,7 +8,10 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** 200 quotes from Northline, all at once, with and without a hedge after 80 ms. Real time. */
+/**
+ * 200 quotes from Northline, all at once, with and without a hedge. Real time.
+ * The argument is the hedge time in ms (80 with no argument).
+ */
 public class HedgeDemoJava {
     static final AtomicInteger calls = new AtomicInteger();
 
@@ -26,7 +29,7 @@ public class HedgeDemoJava {
     }
 
     public static void main(String[] args) {
-        for (Duration hedgeAfter : new Duration[] {null, Duration.ofMillis(80)}) {
+        for (Duration hedgeAfter : new Duration[] {null, Duration.ofMillis(args.length > 0 ? Long.parseLong(args[0]) : 80)}) {
             calls.set(0);
             List<Long> latencies = Flux.range(1, 200)
                     .flatMap(i -> {
@@ -37,7 +40,7 @@ public class HedgeDemoJava {
                     .sort()
                     .collectList().block();
             System.out.printf("%-15s p50 %3d ms   p99 %3d ms   max %3d ms   calls to Northline: %d%n",
-                    hedgeAfter == null ? "no hedge" : "hedge at 80 ms",
+                    hedgeAfter == null ? "no hedge" : "hedge at " + hedgeAfter.toMillis() + " ms",
                     latencies.get(99), latencies.get(197), latencies.get(199), calls.get());
         }
     }

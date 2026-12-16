@@ -30,10 +30,13 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-/** A client pipelines 20,000 requests and reads nothing for 500 ms. How much does the server take on? */
+/**
+ * A client pipelines 20,000 requests and reads nothing for 500 ms. How much does the server take on?
+ * The argument is the number of requests that can wait on one connection (16 with no argument).
+ */
 public class BackpressureDemo {
     static final int REQUESTS = 20_000;
-    static final int MAX_IN_FLIGHT = 16;
+    static int maxInFlight = 16;
 
     enum Mode { NONE, AUTO_READ, AUTO_READ_AND_FLOW_CONTROL }
 
@@ -68,11 +71,12 @@ public class BackpressureDemo {
         }
 
         private void update(ChannelHandlerContext ctx) {
-            if (policy) ctx.channel().config().setAutoRead(ctx.channel().isWritable() && inFlight < MAX_IN_FLIGHT);
+            if (policy) ctx.channel().config().setAutoRead(ctx.channel().isWritable() && inFlight < maxInFlight);
         }
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length > 0) maxInFlight = Integer.parseInt(args[0]);
         for (Mode m : Mode.values()) run(m);
     }
 

@@ -32,12 +32,15 @@ fun main() {
         val byName = ConcurrentHashMap<String, Any>()
         try {
             byName.computeIfAbsent(outer) { listOf(byName.computeIfAbsent(inner) { Any() }) }
-            println("computeIfAbsent, $outer needs $inner: worked")
+            println("computeIfAbsent, $outer (bin ${bin(outer)}) needs $inner (bin ${bin(inner)}): worked")
         } catch (e: IllegalStateException) {
-            println("computeIfAbsent, $outer needs $inner: $e")
+            println("computeIfAbsent, $outer (bin ${bin(outer)}) needs $inner (bin ${bin(inner)}): $e")
         }
     }
 }
+
+/** The bin of a key in a new ConcurrentHashMap: it has 16 bins, and the map mixes the hash code in this way. */
+private fun bin(key: String): Int = key.hashCode().let { (it xor (it ushr 16)) and 15 }
 
 private fun race(name: String, get: () -> Any) {
     constructed.set(0)

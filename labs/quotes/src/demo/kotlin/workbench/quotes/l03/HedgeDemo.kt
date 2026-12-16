@@ -26,9 +26,12 @@ private suspend fun <T : Any> hedged(afterMs: Long, call: suspend () -> T): T = 
     select { first.onAwait { it }; second.onAwait { it } }.also { coroutineContext.cancelChildren() }
 }
 
-/** 200 quotes from Northline, one after another, with and without a hedge after 80 ms. */
-fun main() = runTest {
-    for (hedgeAfter in listOf(null, 80L)) {
+/**
+ * 200 quotes from Northline, one after another, with and without a hedge.
+ * The argument is the hedge time in ms (80 with no argument).
+ */
+fun main(args: Array<String>) = runTest {
+    for (hedgeAfter in listOf(null, args.firstOrNull()?.toLong() ?: 80L)) {
         calls = 0
         val latencies = (1..200).map {
             val t0 = currentTime

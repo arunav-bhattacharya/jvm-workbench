@@ -12,9 +12,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * A burst of 500 requests. The provider takes 10 calls at a time, 50 ms each, and every request
  * has a 300 ms deadline. Queue them all, or shed what can't make the deadline?
+ * The argument is the number of requests that the door admits (50 with no argument).
  */
-fun main() = runTest {
-    for (maxInFlight in listOf(null, 50)) {
+fun main(args: Array<String>) = runTest {
+    for (maxInFlight in listOf(null, args.firstOrNull()?.toInt() ?: 50)) {
         val provider = Semaphore(10)
         val admission = maxInFlight?.let { Semaphore(it) }
         var live = 0
