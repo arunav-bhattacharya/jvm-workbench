@@ -441,4 +441,7 @@ L = {
   {"title": "JMHSample_35_Profilers", "url": PROF}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/perf07_stage.py)
+from perf07_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.9)

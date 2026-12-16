@@ -452,4 +452,7 @@ L = {
   {"title": "perf c2c: the manual page of the Linux tool", "url": "https://man7.org/linux/man-pages/man1/perf-c2c.1.html"}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/perf04_stage.py)
+from perf04_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.6)

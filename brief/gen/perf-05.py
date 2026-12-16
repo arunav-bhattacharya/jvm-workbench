@@ -486,4 +486,7 @@ L = {
   {"title": "JDK Mission Control (openjdk/jmc)", "url": JMC}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/perf05_stage.py)
+from perf05_stage import STAGE
+L["stage"] = STAGE
 save(L, 6.0)

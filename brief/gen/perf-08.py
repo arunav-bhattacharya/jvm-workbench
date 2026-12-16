@@ -516,4 +516,7 @@ L = {
   {"title": "JDK-8268425: the nid as a decimal number", "url": NID}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/perf08_stage.py)
+from perf08_stage import STAGE
+L["stage"] = STAGE
 save(L)
