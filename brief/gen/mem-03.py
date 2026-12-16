@@ -417,4 +417,7 @@ L = {
   {"title": "Reference.reachabilityFence (JDK 25, source with its documentation)", "url": FENCE}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/mem03_stage.py)
+from mem03_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.2)

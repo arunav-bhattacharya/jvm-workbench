@@ -511,4 +511,7 @@ L = {
   {"title": "Kubernetes: assign memory to containers", "url": K8S}
  ]
 }
+# the stage: the lesson in steps, at the top of the page (brief/gen/mem06_stage.py)
+from mem06_stage import STAGE
+L["stage"] = STAGE
 save(L, 5.4)

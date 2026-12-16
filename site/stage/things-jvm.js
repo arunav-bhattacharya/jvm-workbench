@@ -3177,6 +3177,140 @@
   G.shelfCrew = function (x, y) { return { x: x, y: y, a: 48, t: 40, hu: 34, hv: 13 }; };
   // end ShelfCrew
 
+  // begin CircusTent
+  // CircusTent: a round tent with a flag, and a ring in front of its open door. In this course: the heap, and the program that works in it.
+  // o: dark (true: the show stops, the door is closed), boxes (0 to 4: old boxes that stay next to the ring), size (1 default; 1.12: a larger tent), highlight, enter, dim.
+  // (x, y) is the top of the wall; floor at y + 26. Outline G.circusTent(x, y).
+  function CircusTent(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 26, k = (o.size || 1) * .92, s = '', g = '', R = 42, T = R / 2, i, a, b, C = ['#f0796d', '#fffaf0'];
+    if (o.highlight) s += ring(x, F, 38, 38);
+    g += '<ellipse cx="' + x + '" cy="' + (F + 3) + '" rx="' + (R + 3) + '" ry="' + (T + 3) + '" fill="' + INK + '" opacity=".12"/>';
+    function p(t, r, z) { return [x + Math.cos(t) * r, F + Math.sin(t) * r / 2 - z]; }
+    for (i = 0; i < 8; i++) { a = Math.PI * i / 8; b = Math.PI * (i + 1) / 8; g += '<path d="' + poly([p(a, R, 0), p(b, R, 0), p(b, R, 26), p(a, R, 26)]) + '" fill="' + C[i % 2] + '" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>'; }
+    for (i = 0; i < 8; i++) { a = Math.PI * i / 8; b = Math.PI * (i + 1) / 8; g += '<path d="' + poly([p(a, R + 4, 25), p(b, R + 4, 25), [x, F - 68]]) + '" fill="' + C[(i + 1) % 2] + '" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>'; }
+    g += '<path d="M' + P([x - R - 4, F - 25]) + ' L' + P([x, F - 68]) + ' L' + P([x + R + 4, F - 25]) + '" fill="none" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>';
+    g += '<path d="M' + P([x, F - 68]) + ' v-16" stroke="' + INK + '" stroke-width="2.4"/><path d="M' + P([x, F - 84]) + ' l15,5 l-15,5 Z" fill="#f5b400" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>';
+    g += '<path d="M' + P([x - 13, F + T]) + ' v-20 q13,-15 26,0 v20 Z" fill="' + (o.dark ? '#343b57' : '#ffe08a') + '" stroke="' + INK + '" stroke-width="1.5"/>';
+    if (o.dark) g += '<path d="M' + P([x, F + T]) + ' v-27" stroke="#8d95b5" stroke-width="1.6"/>'; else g += '<circle cx="' + x + '" cy="' + (F + T - 12) + '" r="5" fill="#f0796d" stroke="' + INK + '" stroke-width="1.1"/><path d="M' + P([x - 5, F + T]) + ' l5,-8 l5,8 Z" fill="#5d8fc7" stroke="' + INK + '" stroke-width="1.1"/>';
+    s += '<g transform="translate(' + P([x, F]) + ') scale(' + n(k) + ') translate(' + P([-x, -F]) + ')">' + g + '</g>';
+    var m = o.boxes || 0; for (i = 0; i < m; i++) { var c = [x - 35 + i * 23.5, F + 17 + (i === 1 || i === 2 ? 7 : 0)]; s += prism(c[0], c[1] - 11, 7, 6, 11, WOOD, { shadow: false, sw: 1.2 }); }
+    return wrapG('ido-circustent', s, o);
+  }
+  G.circusTent = function (x, y) { return { x: x, y: y, a: 46, t: 28, hu: 32, hv: 32 }; };
+  // end CircusTent
+
+  // begin LogStand
+  // LogStand: a large open book on a stand. In this course: the log file of the garbage collector.
+  // o: lines (0 to 8), red (number of the line that is red, 1 to 8), books (0 to 3: old books at the foot of the stand), highlight, enter, dim.
+  // (x, y) is the middle of the stand; floor at y + 40. Outline G.logStand(x, y).
+  function LogStand(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 40, s = '', i, m = o.lines == null ? 4 : o.lines, b = o.books || 0, c, B = ['#8fb6e0', '#f0a56a', '#8fc07a'];
+    if (o.highlight) s += ring(x, F, 30, 24);
+    s += prism(x, F - 5, 15, 12, 5, WOOD, { sw: 1.3 }) + '<path d="M' + P([x, F - 5]) + ' v-30" stroke="' + INK + '" stroke-width="8"/><path d="M' + P([x, F - 5]) + ' v-30" stroke="#a5713f" stroke-width="5"/>';
+    s += '<path d="M' + P([x - 38, y - 33]) + ' q19,-9 38,0 q19,-9 38,0 l0,38 q-19,-9 -38,0 q-19,-9 -38,0 Z" fill="#8a5a34" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round" transform="translate(0,4)"/>';
+    s += '<path d="M' + P([x - 35, y - 33]) + ' q18,-8 35,0 q17,-8 35,0 l0,36 q-18,-8 -35,0 q-17,-8 -35,0 Z" fill="#fff" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M' + P([x, y - 33]) + ' v36" stroke="' + INK + '" stroke-width="1.3"/>';
+    for (i = 0; i < m; i++) { c = [x - 30 + (i > 3 ? 35 : 0), y - 27 + (i % 4) * 7.4]; s += '<path d="M' + P(c) + ' q12,-5 25,0" fill="none" stroke="' + (o.red === i + 1 ? '#e5534b' : '#5d6579') + '" stroke-width="' + (o.red === i + 1 ? 4 : 2.6) + '" stroke-linecap="round"/>'; }
+    for (i = 0; i < b; i++) s += prism(x + 22, F + 4 - 6 - i * 7, 11, 8, 7, { top: '#fff', side: B[i] }, { shadow: i === 0, sw: 1.2 });
+    return wrapG('ido-logstand', '<g transform="translate(' + P([x, F]) + ') scale(.84) translate(' + P([-x, -F]) + ')">' + s + '</g>', o);
+  }
+  G.logStand = function (x, y) { return { x: x, y: y, a: 36, t: 40, hu: 24, hv: 18 }; };
+  // end LogStand
+
+  // begin TentField
+  // TentField: a rented field with a fence, seen from above, with the place of the tent on it. In this course: the memory limit of a container.
+  // o: tent (1 to 4: how many quarters the tent takes), wagons (0 to 3: the other things that need a place), over (true: the last wagon stands across the fence), guard (true: a guard stands at the gate), closed (true: a red sign), highlight, enter, dim.
+  // (x, y) is the middle of the field. Outline G.tentField(x, y).
+  function TentField(o) {
+    o = o || {}; var x = o.x, y = o.y + 10, hu = 33, hv = 29, s = '', t = o.tent == null ? 1 : o.tent, m = o.wagons == null ? 1 : o.wagons, i, c, q, u;
+    if (o.highlight) s += ring(x, y + 4, hu + 9, hv + 9);
+    s += prism(x, y, hu, hv, 5, { top: '#a9d48e', side: '#6f9f57' }, { sdy: 3, sw: 1.5 });
+    function fence(a, b) { var r = '', k; for (k = 0; k <= 5; k++) { var f = [a[0] + (b[0] - a[0]) * k / 5, a[1] + (b[1] - a[1]) * k / 5]; r += '<path d="M' + P(f) + ' v-10" stroke="' + INK + '" stroke-width="2.4"/>'; } return '<path d="M' + P([a[0], a[1] - 7]) + ' L' + P([b[0], b[1] - 7]) + '" stroke="' + INK + '" stroke-width="3.4"/><path d="M' + P([a[0], a[1] - 7]) + ' L' + P([b[0], b[1] - 7]) + '" stroke="#e9c48a" stroke-width="1.8"/>' + r; }
+    var A = Q(x, y, -hu, -hv), B = Q(x, y, -hu, hv), C = Q(x, y, hu, hv), E = Q(x, y, hu, -hv);
+    s += fence(A, B) + fence(B, C);
+    u = [0, 22, 34, 48, 62][t]; var w = -hu + 3 + u / 2; q = Q(x, y, w, 0);
+    s += '<path d="' + poly([Q(q[0], q[1], -u / 2, -hv + 3), Q(q[0], q[1], -u / 2, hv - 3), Q(q[0], q[1], u / 2, hv - 3), Q(q[0], q[1], u / 2, -hv + 3)]) + '" fill="#f7b9b2" stroke="' + INK + '" stroke-width="1.2" stroke-dasharray="4 3"/>';
+    var z = 12 + t * 3.4; s += '<ellipse cx="' + n(q[0]) + '" cy="' + n(q[1] + 2) + '" rx="' + z + '" ry="' + z / 2 + '" fill="#fffaf0" stroke="' + INK + '" stroke-width="1.2"/><path d="M' + P([q[0] - z - 1, q[1]]) + ' L' + P([q[0], q[1] - z * 1.5]) + ' L' + P([q[0] + z + 1, q[1]]) + ' q' + P([-z - 1, z * .9]) + ' ' + P([-2 * z - 2, 0]) + ' Z" fill="#f0796d" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"/><path d="M' + P([q[0], q[1] - z * 1.5]) + ' L' + P([q[0] - z * .4, q[1] + z * .4]) + ' L' + P([q[0] + z * .4, q[1] + z * .4]) + ' Z" fill="#fffaf0" stroke="' + INK + '" stroke-width="1"/>';
+    for (i = 0; i < m; i++) { var ou = o.over && i === m - 1; c = ou ? Q(x, y, hu + 5, -8) : Q(x, y, hu - 9, 18 - i * 17); s += prism(c[0], c[1] - 11, 7, 6, 10, { top: '#ffd45e', side: '#5d8fc7' }, { shadow: false, sw: 1.2 }); }
+    s += fence(C, E) + fence(A, E);
+    if (o.guard) { c = Q(x, y, hu + 2, -hv - 4); s += '<g transform="translate(' + P(c) + ') scale(.62) translate(' + P([-c[0], -c[1]]) + ')">' + D.Person({ x: c[0], y: c[1] - 36, shirt: 'blue', skin: 'mid', hair: '#20304f', face: 'left', hold: 'none' }) + '</g>'; }
+    if (o.closed) { c = Q(x, y, 0, -hv); s += '<circle cx="' + n(c[0]) + '" cy="' + n(c[1] - 8) + '" r="11" fill="#e5534b" stroke="' + INK + '" stroke-width="1.5"/><path d="M' + P([c[0] - 6.4, c[1] - 8]) + ' h12.8" stroke="#fff" stroke-width="4"/>'; }
+    return wrapG('ido-tentfield', s, o);
+  }
+  G.tentField = function (x, y) { return { x: x, y: y + 4, a: 50, t: 10, hu: 42, hv: 28 }; };
+  // end TentField
+
+  // begin LostShelf
+  // LostShelf: a high shelf with lost things (umbrellas, bags, hats). In this course: the heap with its objects.
+  // o: fill (0 to 12 things), bear (true: a toy bear sits in the middle), highlight, enter, dim.
+  // Its front is along U. (x, y) is the top-face centre; floor at y + 58. Outline G.lostShelf(x, y).
+  function LostShelf(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 33, hv = 12, s = '', g, i, m = o.fill == null ? 6 : o.fill, O = [5, 8, 2, 11, 0, 7, 9, 3, 6, 1, 10, 4], C = ['#f0796d', '#8fb6e0', '#8fc07a', '#b9a7d6', '#f0a56a'], cx, cy, c;
+    if (o.highlight) s += ring(x, y + 58, hu + 8, hv + 8);
+    s += prism(x, y, hu, hv, 58, WOOD, { sdy: 4, sw: 1.5 });
+    g = '<rect x="-30" y="4" width="60" height="51" fill="#6b4a2e" stroke="' + INK + '" stroke-width="1.2"' + NS + '/>';
+    for (i = 0; i < 12; i++) {
+      var at = O.indexOf(i) < m; cx = -22.5 + (i % 4) * 15; cy = 20 + Math.floor(i / 4) * 17; c = C[(i * 2 + 1) % 5];
+      if (o.bear && i === 5) continue; if (!at) continue;
+      if (i % 3 === 0) g += '<path d="M' + cx + ',' + cy + ' v-13" stroke="' + INK + '" stroke-width="1.6"/><path d="M' + (cx - 4) + ',' + (cy - 1) + ' L' + cx + ',' + (cy - 14) + ' L' + (cx + 4) + ',' + (cy - 1) + ' Z" fill="' + c + '" stroke="' + INK + '" stroke-width="1"/>';
+      else if (i % 3 === 1) g += '<path d="M' + (cx - 3) + ',' + (cy - 8) + ' q3,-6 6,0" fill="none" stroke="' + INK + '" stroke-width="1.4"/><rect x="' + (cx - 6) + '" y="' + (cy - 8) + '" width="12" height="8" rx="1.4" fill="' + c + '" stroke="' + INK + '" stroke-width="1"/>';
+      else g += '<ellipse cx="' + cx + '" cy="' + (cy - 1.5) + '" rx="6.6" ry="2" fill="' + c + '" stroke="' + INK + '" stroke-width="1"/><rect x="' + (cx - 3.6) + '" y="' + (cy - 8.4) + '" width="7.2" height="6.6" rx="2" fill="' + c + '" stroke="' + INK + '" stroke-width="1"/>';
+    }
+    if (o.bear) g += '<g transform="translate(-7.5,37)"><circle cx="-3.6" cy="-12.6" r="2" fill="#c98a4b" stroke="' + INK + '" stroke-width="1"/><circle cx="3.6" cy="-12.6" r="2" fill="#c98a4b" stroke="' + INK + '" stroke-width="1"/><ellipse cx="0" cy="-3.4" rx="5" ry="4" fill="#c98a4b" stroke="' + INK + '" stroke-width="1"/><circle cx="0" cy="-9.4" r="4.4" fill="#dca268" stroke="' + INK + '" stroke-width="1"/><circle cx="-1.5" cy="-10" r=".7" fill="' + INK + '"/><circle cx="1.5" cy="-10" r=".7" fill="' + INK + '"/></g>';
+    for (i = 0; i < 3; i++) g += '<path d="M-30,' + (20.8 + i * 17) + ' h60" stroke="#e9c48a" stroke-width="2"/>';
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>';
+    return wrapG('ido-lostshelf', s, o);
+  }
+  G.lostShelf = function (x, y) { return { x: x, y: y, a: 45, t: 58, hu: 33, hv: 12 }; };
+  // end LostShelf
+
+  // begin NameList
+  // NameList: a long paper list on a board with two legs. In this course: a static map, the root that holds the objects.
+  // o: lines (0 to 7), limit (true: a red line under line 4), hot (number of the line that is marked), highlight, enter, dim.
+  // Its front is along U. (x, y) is the top edge; floor at y + 66. Outline G.nameList(x, y).
+  function NameList(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 23, s = '', g, i, m = o.lines == null ? 4 : o.lines;
+    if (o.highlight) s += ring(x, y + 66, hu + 8, 15);
+    [-hu + 4, hu - 4].forEach(function (u) { var e = Q(x, y + 48, u, 0); s += prism(e[0], e[1], 2.4, 2.4, 18, WOOD, { shadow: false, sw: 1.2 }); });
+    s += prism(x, y, hu, 3.4, 52, WOOD, { shadow: false, sw: 1.5 });
+    g = '<rect x="-18" y="4" width="36" height="45" rx="1" fill="#fff" stroke="' + INK + '" stroke-width="1.2"' + NS + '/>';
+    for (i = 0; i < m; i++) g += (o.hot === i + 1 ? '<rect x="-16" y="' + (6 + i * 6) + '" width="32" height="5.4" fill="#ffd45e"/>' : '') + '<path d="M-14,' + (9 + i * 6) + ' h' + [26, 21, 25, 18, 24, 20, 26][i] + '" stroke="#5d6579" stroke-width="2.2"' + NS + '/>';
+    if (o.limit) g += '<path d="M-18,30.2 h36" stroke="#e5534b" stroke-width="2.8"' + NS + '/>';
+    s += '<g transform="' + onLeft(x, y, 3.4) + '">' + g + '</g>';
+    return wrapG('ido-namelist', s, o);
+  }
+  G.nameList = function (x, y) { return { x: x, y: y, a: 30, t: 66, hu: 24, hv: 8 }; };
+  // end NameList
+
+  // begin LockerWall
+  // LockerWall: six lockers with doors. In this course: memory outside the heap (direct buffers).
+  // o: used (0 to 6: red and locked), one (true: one card on top opens all of them, an arena), highlight, enter, dim.
+  // Its front is along U. (x, y) is the top-face centre; floor at y + 46. Outline G.lockerWall(x, y).
+  function LockerWall(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 30, hv = 11, s = '', g = '', i, m = o.used || 0, a, b;
+    if (o.highlight) s += ring(x, y + 46, hu + 8, hv + 8);
+    s += prism(x, y, hu, hv, 46, { top: '#dfe7f2', side: '#9db0c9' }, { sdy: 4, sw: 1.5 });
+    for (i = 0; i < 6; i++) { a = -27 + (i % 3) * 18.4; b = 4 + Math.floor(i / 3) * 20; g += '<rect x="' + n(a) + '" y="' + b + '" width="17" height="18.4" rx="1" fill="' + (i < m ? '#f0796d' : '#cfe8d2') + '" stroke="' + INK + '" stroke-width="1.2"' + NS + '/>' + (i < m ? '<circle cx="' + n(a + 12.6) + '" cy="' + (b + 9) + '" r="2" fill="' + INK + '"/><path d="M' + n(a + 12.6) + ',' + (b + 9) + ' v5" stroke="' + INK + '" stroke-width="1.8"/>' : '<path d="M' + n(a + 4) + ',' + (b + 10) + ' l3.4,3.6 l6,-7" fill="none" stroke="#3f7a4e" stroke-width="2.2"/>'); }
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>';
+    if (o.one) { var c = Q(x, y, 0, 0); s += '<path d="M' + P(c) + ' v-3" stroke="' + INK + '" stroke-width="2.4"/><rect x="' + n(c[0] - 14) + '" y="' + n(c[1] - 21) + '" width="28" height="19" rx="3" fill="#ffd45e" stroke="' + INK + '" stroke-width="1.5"/><circle cx="' + n(c[0] - 6) + '" cy="' + n(c[1] - 11.5) + '" r="3.6" fill="none" stroke="' + INK + '" stroke-width="2"/><path d="M' + P([c[0] - 2.4, c[1] - 11.5]) + ' h11 v4 m-4,-4 v3" fill="none" stroke="' + INK + '" stroke-width="2"/>'; }
+    return wrapG('ido-lockerwall', s, o);
+  }
+  G.lockerWall = function (x, y) { return { x: x, y: y, a: 42, t: 46, hu: 30, hv: 11 }; };
+  // end LockerWall
+
+  // begin BearChild
+  // BearChild: a child who lost a toy bear. In this course: a request that needs one object.
+  // o: bear (true: she holds it), sad, shirt, skin, hair, highlight, enter, dim. (x, y) is the chest; floor at y + 40. Outline G.bearChild(x, y).
+  function BearChild(o) {
+    o = o || {}; var x = o.x, y = o.y, F = y + 40, s = '', b;
+    if (o.highlight) s += ring(x, F, 22, 22);
+    s += '<g transform="translate(' + P([x, F]) + ') scale(.84) translate(' + P([-x, -F]) + ')">' + D.Person({ x: x, y: y, shirt: o.shirt || 'yellow', skin: o.skin || 'light', hair: o.hair || '#c9803c', bun: true, face: 'right', sad: o.sad, hold: 'none' });
+    if (o.bear) { b = [x + 2, y + 15]; s += '<circle cx="' + n(b[0] - 7) + '" cy="' + n(b[1] - 17) + '" r="4" fill="#c98a4b" stroke="' + INK + '" stroke-width="1.4"/><circle cx="' + n(b[0] + 7) + '" cy="' + n(b[1] - 17) + '" r="4" fill="#c98a4b" stroke="' + INK + '" stroke-width="1.4"/><ellipse cx="' + n(b[0]) + '" cy="' + n(b[1] + 3) + '" rx="10" ry="9.5" fill="#c98a4b" stroke="' + INK + '" stroke-width="1.5"/><circle cx="' + n(b[0]) + '" cy="' + n(b[1] - 11) + '" r="9" fill="#dca268" stroke="' + INK + '" stroke-width="1.5"/><circle cx="' + n(b[0] - 3) + '" cy="' + n(b[1] - 12) + '" r="1.3" fill="' + INK + '"/><circle cx="' + n(b[0] + 3) + '" cy="' + n(b[1] - 12) + '" r="1.3" fill="' + INK + '"/><ellipse cx="' + n(b[0]) + '" cy="' + n(b[1] - 8) + '" rx="2" ry="1.4" fill="' + INK + '"/><path d="M' + P([b[0] - 13, b[1] + 1]) + ' q6,6 12,3" fill="none" stroke="' + INK + '" stroke-width="7" stroke-linecap="round"/><path d="M' + P([b[0] - 13, b[1] + 1]) + ' q6,6 12,3" fill="none" stroke="#ffe08a" stroke-width="4.4" stroke-linecap="round"/>'; }
+    s += '</g>';
+    return wrapG('ido-bearchild', s, o);
+  }
+  G.bearChild = function (x, y) { return { x: x, y: y + 2, a: 24, t: 38, hu: 16, hv: 16 }; };
+  // end BearChild
+
   // The catalog of this course: the things above, and what each thing of library.js stands for in the JVM lessons.
   var JVM_CATALOG = [
     { name: 'Tally', geo: 'tally', what: 'a paper tally with its total: one shared variable (a counter, a balance, a list of records)' },
@@ -3330,7 +3464,14 @@
     { name: 'Shopper', geo: 'shopper', what: 'a person with a cart and a note: a thread with a reference (sticker, milk, sad)' },
     { name: 'ShopDoor', geo: 'shopDoor', what: 'the door of a shop: the pause of a collection (closed)' },
     { name: 'ShopShelf', geo: 'shopShelf', what: 'a supermarket shelf: an object and the address where it is now (goods, sign)' },
-    { name: 'ShelfCrew', geo: 'shelfCrew', what: 'two people who move a shelf: a collector that moves objects (load, shirt)' }
+    { name: 'ShelfCrew', geo: 'shelfCrew', what: 'two people who move a shelf: a collector that moves objects (load, shirt)' },
+    { name: 'CircusTent', geo: 'circusTent', what: 'a circus tent: the heap and the program in it (dark: the show stops, boxes, size)' },
+    { name: 'LogStand', geo: 'logStand', what: 'a large open book on a stand: the GC log (lines, red, books)' },
+    { name: 'TentField', geo: 'tentField', what: 'a rented field with a fence: the memory limit of a container (tent, wagons, over, guard, closed)' },
+    { name: 'LostShelf', geo: 'lostShelf', what: 'a shelf with lost things: the heap with its objects (fill: 0 to 12, bear)' },
+    { name: 'NameList', geo: 'nameList', what: 'a paper list on a board: a static map, the root that holds the objects (lines, limit, hot)' },
+    { name: 'LockerWall', geo: 'lockerWall', what: 'six lockers: memory outside the heap (used, one: an arena)' },
+    { name: 'BearChild', geo: 'bearChild', what: 'a child with or without a toy bear: a request that needs one object (bear, sad)' }
   ];
   Object.assign(D, { Tally: Tally, Pen: Pen, Till: Till, Cabinet: Cabinet, Adder: Adder, Cook: Cook, Rail: Rail, Waiter: Waiter, MailDesk: MailDesk, LetterTray: LetterTray, PostBox: PostBox, AlarmClock: AlarmClock, GlassVault: GlassVault, Bin: Bin, Bell: Bell, Bench: Bench, Oven: Oven, Chef: Chef, OrderScreen: OrderScreen, Hob: Hob, RecipeBook: RecipeBook, Telephone: Telephone, Stall: Stall, DinnerTable: DinnerTable, Trolley: Trolley, Burner: Burner, House: House, HelperRow: HelperRow, FrontDoor: FrontDoor, NotedDish: NotedDish, LentilTable: LentilTable, BakeTray: BakeTray,
     Car: Car, Bridge: Bridge, KeyRack: KeyRack, ReadingRoom: ReadingRoom, BookCart: BookCart, BidBoard: BidBoard, Bidder: Bidder, PictureStack: PictureStack, CardCabinet: CardCabinet, WallBoard: WallBoard, CountGate: CountGate, Balcony: Balcony, TokenRack: TokenRack, RoundTable: RoundTable, Crowd: Crowd, ServiceDesk: ServiceDesk,
@@ -3430,6 +3571,13 @@
     Shopper: Shopper,
     ShopDoor: ShopDoor,
     ShopShelf: ShopShelf,
-    ShelfCrew: ShelfCrew });
+    ShelfCrew: ShelfCrew,
+    CircusTent: CircusTent,
+    LogStand: LogStand,
+    TentField: TentField,
+    LostShelf: LostShelf,
+    NameList: NameList,
+    LockerWall: LockerWall,
+    BearChild: BearChild });
   JVM_CATALOG.forEach(function (c) { c.jvm = true; D.library.push(c); });
 })();

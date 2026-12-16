@@ -463,6 +463,13 @@ Use an object from real life, from the `analogy` of the lesson. `site/stage/libr
 | `ShopDoor` | the door of a shop: the pause of a collection, when all threads wait (`closed`) |
 | `ShopShelf` | a supermarket shelf: an object, and the address where it is now (`goods`, `sign`) |
 | `ShelfCrew` | two people who move a shelf: a collector that moves objects (`load`, `shirt`) |
+| `CircusTent` | a circus tent: the heap, and the program that works in it (`dark`: the show stops, `boxes`, `size`) |
+| `LogStand` | a large open book on a stand: the log of the garbage collector (`lines`, `red`, `books`: old log files) |
+| `TentField` | a rented field with a fence: the memory limit of a container (`tent`: 1 to 4 quarters, `wagons`, `over`, `guard`, `closed`) |
+| `LostShelf` | a shelf with lost things: the heap with its objects (`fill`: 0 to 12, `bear`) |
+| `NameList` | a long paper list on a board: a static map, the root that holds the objects (`lines`, `limit`, `hot`) |
+| `LockerWall` | six lockers: memory outside the heap (`used`: 0 to 6, `one`: one card for all of them, an arena) |
+| `BearChild` | a child with or without her toy bear: a request that needs one object (`bear`, `sad`) |
 | `Block` | a plain block: the last choice |
 
 If the analogy needs an object that is not there, add it to `site/stage/things-jvm.js` in the same way as `Tally`:
