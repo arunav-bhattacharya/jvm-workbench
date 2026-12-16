@@ -4812,19 +4812,20 @@ html[data-code="dark"] :is(.codebox, pre.code, .pi) {
 
   // begin TreeHouse
   // TreeHouse: a round tree with a platform, a ladder and a small house. In this course: the result that the user waits for.
-  // o: build (0 only the tree, 1 the platform, 2 the ladder too, 3 the house, default 3), highlight, enter, dim. (x, y) is the middle of the platform; floor at y + 46. Outline G.treeHouse(x, y).
+  // o: build (0 only the tree, 1 the platform, 2 the ladder too, 3 the house, default 3), highlight, enter, dim. (x, y) is the middle of the platform; floor at y + 34. Outline G.treeHouse(x, y).
   function TreeHouse(o) {
-    o = o || {}; var x = o.x, y = o.y, F = y + 46, s = '', b = o.build == null ? 3 : o.build, c, d;
+    o = o || {}; var x = o.x, y = o.y, K = .79, F = y + 34, s = '', b = o.build == null ? 3 : o.build, c, d;
     if (o.highlight) s += ring(x, F, 30, 24);
     s += '<ellipse cx="' + n(x) + '" cy="' + n(F) + '" rx="26" ry="11" fill="' + INK + '" opacity=".12"/>';
-    s += '<path d="M' + P([x - 7, F]) + ' q3,-20 2,-68 h10 q-1,48 3,68 q-8,5 -15,0 z" fill="#a5763a" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>';
+    s += '<path d="M' + P([x - 7, F]) + ' q3,-20 2,-56 h10 q-1,36 3,56 q-8,5 -15,0 z" fill="#a5763a" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>';
     s += '<path d="M' + P([x - 27, y - 18]) + ' q-9,-13 5,-20 q2,-15 18,-13 q12,-8 21,4 q14,2 11,16 q8,11 -6,17 q-24,8 -49,-4 z" fill="#6bb56f" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M' + P([x - 12, y - 38]) + ' q5,-6 12,-4 M' + P([x + 12, y - 30]) + ' q6,0 7,6" stroke="#3f8a4d" stroke-width="2" fill="none" stroke-linecap="round"/>';
     if (b > 0) s += prism(x, y, 24, 17, 4, WOOD, { shadow: false, sw: 1.5 });
     if (b > 2) { s += prism(x, y - 20, 14, 10, 20, { top: '#f2a63c', side: '#e0b25a' }, { shadow: false, sw: 1.5 }); c = Q(x, y - 20, 0, 0); s += '<path d="M' + P(Q(x, y - 20, -17, -12)) + ' L' + P(Q(x, y - 20, 17, -12)) + ' L' + P([Q(x, y - 20, 17, 0)[0], Q(x, y - 20, 17, 0)[1] - 13]) + ' L' + P([Q(x, y - 20, -17, 0)[0], Q(x, y - 20, -17, 0)[1] - 13]) + ' Z" fill="#e5534b" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/><path d="M' + P(Q(x, y - 20, 17, -12)) + ' L' + P([Q(x, y - 20, 17, 0)[0], Q(x, y - 20, 17, 0)[1] - 13]) + ' L' + P(Q(x, y - 20, 17, 12)) + ' Z" fill="#c7433c" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>'; s += '<g transform="' + onLeft(x, y - 20, 10) + '"><rect x="-4" y="6" width="8" height="14" fill="#6b4a2a" stroke="' + INK + '" stroke-width="1.1"/></g>'; }
     if (b > 1) { c = Q(x, y + 4, 6, -17); d = [c[0] + 4, F + 3]; s += '<path d="M' + P([c[0] - 5, c[1] - 3]) + ' L' + P([d[0] - 8, d[1] - 4]) + ' M' + P([c[0] + 5, c[1] + 2]) + ' L' + P([d[0] + 3, d[1] + 1]) + '" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/>'; for (var i = 1; i < 5; i++) { var t = i / 5, p = [c[0] - 5 + (d[0] - 8 - c[0] + 5) * t, c[1] - 3 + (d[1] - 4 - c[1] + 3) * t]; s += '<path d="M' + P(p) + ' l10.5,5" stroke="#c79a57" stroke-width="2.6"/>'; } }
-    return wrapG('ido-treehouse', s, o);
+    s = '<g transform="translate(' + P([x * (1 - K), F * (1 - K)]) + ') scale(' + K + ')">' + s + '</g>';
+  return wrapG('ido-treehouse', s, o);
   }
-  G.treeHouse = function (x, y) { return { x: x, y: y - 10, a: 46, t: 56, hu: 24, hv: 20 }; };
+  G.treeHouse = function (x, y) { return { x: x, y: y - 17, a: 38, t: 51, hu: 21, hv: 18 }; };
   // end TreeHouse
 
   // begin ToolBench
