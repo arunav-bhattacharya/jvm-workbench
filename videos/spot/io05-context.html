@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>io05-context: one event loop runs one handler at a time</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="An event loop runs the handlers of its context one at a time, and a block stops them all." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="One event loop runs one handler at a time.">
+<text class="big" x="640" y="316">One event loop runs</text>
+<text class="big" x="640" y="396">one handler at a time.</text>
+</svg>
+</section>
+
+<section data-say="Four threads that added directly to one plain number reached three hundred sixty-two thousand seven hundred ninety-seven of one million. Through a handler on one event loop, the count reached all one million.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="OneAtATimeDemo: 4 threads direct, 362,797 of 1,000,000; one handler on vert.x-eventloop-thread-0, 1,000,000.">
+  <text class="title" x="640" y="130">One handler thread lost no addition</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="272">Four threads, direct</text>
+  <text class="value end" x="1040" y="272">362,797 of 1,000,000</text>
+  <rect class="shape m-stone" x="240" y="290" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="290" width="290.24" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="412">One handler, one event loop</text>
+  <text class="value end" x="1040" y="412">1,000,000</text>
+  <rect class="shape m-stone" x="240" y="430" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="430" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Four requests arrive at the same moment, and each one needs a lookup of five hundred milliseconds. On the event loop, they ran one after the other, in two thousand one hundred forty-five milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Four lookups of 500 ms in a row on vert.x-eventloop-thread-0 took 2,145 ms (2,136 to 2,149).">
+  <text class="title" x="640" y="130">Four blocking lookups took 2,145 ms in a row</text>
+<g class="part" data-now="1">
+  <text class="name mid" x="640" y="276">vert.x-eventloop-thread-0</text>
+  <rect class="shape m-peach" x="267.0" y="300" width="186.5" height="90" rx="8"/>
+  <text class="value mid" x="360.2" y="352">500 ms</text>
+  <rect class="shape m-peach" x="453.5" y="300" width="186.5" height="90" rx="8"/>
+  <text class="value mid" x="546.8" y="352">500 ms</text>
+  <rect class="shape m-peach" x="640.0" y="300" width="186.5" height="90" rx="8"/>
+  <text class="value mid" x="733.2" y="352">500 ms</text>
+  <rect class="shape m-peach" x="826.5" y="300" width="186.5" height="90" rx="8"/>
+  <text class="value mid" x="919.8" y="352">500 ms</text>
+  <rect class="hl" x="612" y="400" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2">
+  <line class="line" x1="267" y1="430" x2="1013" y2="430"/>
+  <line class="line" x1="267" y1="420" x2="267" y2="440"/>
+  <line class="line" x1="1013" y1="420" x2="1013" y2="440"/>
+  <text class="name mid" x="640" y="480">2,145 ms (2,136–2,149)</text>
+  <rect class="hl" x="612" y="494" width="56" height="6" rx="3"/>
+</g>
+</svg>
+</section>
+
+<section data-say="The checker warns when one task keeps an event loop for more than two seconds. Checking once a second, it warned at two thousand four hundred seven to two thousand six hundred twelve milliseconds. The task slept for six seconds, and nothing stopped it.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="BlockedThreadDemo: warning limit 2,000 ms, first warning at 2,407 ms (2,407 to 2,612 in three runs), the task ran 6,005 ms.">
+  <text class="title" x="640" y="130">The first warning came at 2,407 ms</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="232">Warning limit</text>
+  <text class="value end" x="1040" y="232">2,000 ms</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="250" width="266.44" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="352">First warning</text>
+  <text class="value end" x="1040" y="352">2,407–2,612 ms</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-butter" x="240" y="370" width="320.67" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="472">The task ran</text>
+  <text class="value end" x="1040" y="472">6,005 ms</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="490" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="On the event loop, the four lookups took two thousand one hundred forty-five milliseconds. By default, execute blocking ran them in order on one worker, in two thousand twenty-six milliseconds. With false as the second argument, four workers took them in five hundred nineteen milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="ExecuteBlockingDemo: on the event loop 2,145 ms; executeBlocking ordered 2,026 ms on one worker; unordered 519 ms on four workers.">
+  <text class="title" x="640" y="130">Unordered executeBlocking took 519 ms</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="232">On the event loop</text>
+  <text class="value end" x="1040" y="232">2,145 ms</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="250" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="352">executeBlocking, ordered</text>
+  <text class="value end" x="1040" y="352">2,026 ms, 1 worker</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-butter" x="240" y="370" width="755.62" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="472">executeBlocking, false</text>
+  <text class="value end" x="1040" y="472">519 ms, 4 workers</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="490" width="193.57" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="The jobs of one context wait in one queue, so one worker of twenty took all four. The default has a use: for one parcel, weighed came before shipped. With false, the parcel was shipped before it was weighed.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Ordered: the record is weighed, shipped. Unordered: shipped, weighed.">
+  <text class="title" x="640" y="130">Keep the order only when it matters</text>
+<g class="part" data-now="1 2">
+  <rect class="shape m-butter" x="150" y="230" width="420" height="260" rx="12"/>
+  <text class="name mid" x="360.0" y="290">ordered = true</text>
+  <rect class="hl" x="332.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="346">one queue for the context</text>
+  <text class="value mid" x="360.0" y="388">1 of 20 workers</text>
+  <text class="value mid" x="360.0" y="430">weighed, then shipped</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="710" y="230" width="420" height="260" rx="12"/>
+  <text class="name mid" x="920.0" y="290">ordered = false</text>
+  <rect class="hl" x="892.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="346">4 workers at once</text>
+  <text class="value mid" x="920.0" y="388">519 ms</text>
+  <text class="value mid" x="920.0" y="430">shipped, then weighed</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Do not block the event loop, and keep jobs in order only when the order matters." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Do not block the loop, and order only what needs it.">
+<text class="big" x="640" y="316">Do not block the loop,</text>
+<text class="big" x="640" y="396">and order only what needs it.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

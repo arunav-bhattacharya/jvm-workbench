@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>rx02-subscribe: nothing happens until you subscribe</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="Build a chain, and none of your code runs until a subscriber subscribes." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Nothing happens until you subscribe.">
+  <text class="big" x="640" y="316">Nothing happens</text>
+  <text class="big" x="640" y="396">until you subscribe.</text>
+</svg>
+</section>
+
+<!-- Scene 2. Form: code walk. Reason: what three lines of code do; the current line is the highlight. -->
+<section data-say="Flux range makes the numbers one to three. Map multiplies each number by one hundred, and nothing runs at this line. Subscribe starts range and map.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Flux.range(1, 3).map(euros -&gt; euros * 100) builds the chain; pricesInCents.subscribe(System.out::println) starts range and map.">
+  <text class="title" x="640" y="130">The chain is built, and nothing runs</text>
+  <g class="part code" data-now="1">
+    <rect class="shape m-sky" x="220" y="230" width="840" height="60" rx="10"/>
+    <text x="250" y="267" style="font-family: ui-monospace, Menlo, monospace; font-size:22px; font-weight:500">Flux.range(1, 3)</text>
+    <rect class="hl" x="250" y="276" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part code" data-now="2">
+    <rect class="shape m-sky" x="220" y="310" width="840" height="60" rx="10"/>
+    <text x="250" y="347" style="font-family: ui-monospace, Menlo, monospace; font-size:22px; font-weight:500">    .map(euros -&gt; euros * 100)  // nothing runs</text>
+    <rect class="hl" x="250" y="356" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part code" data-now="3">
+    <rect class="shape m-sky" x="220" y="390" width="840" height="60" rx="10"/>
+    <text x="250" y="427" style="font-family: ui-monospace, Menlo, monospace; font-size:22px; font-weight:500">pricesInCents.subscribe(System.out::println)</text>
+    <rect class="hl" x="250" y="436" width="56" height="6" rx="3"/>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 3. Form: compare. Reason: one count before and after subscribe. -->
+<section data-say="After assembly, the map lambda ran zero times. After subscribe, it ran three times, and printed three prices.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="AssemblyDemo on the test Mac: after assembly map ran 0 times; after subscribe 3 times, with prices of 100, 200 and 300 cents.">
+  <text class="title" x="640" y="130">map ran 0 times, then 3 times</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-stone" x="150.0" y="250.0" width="420.0" height="220.0" rx="12"/>
+    <text class="name mid" x="360.0" y="343.0">After assembly</text>
+    <rect class="hl" x="332.0" y="355.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="360.0" y="393.0">map ran 0 times</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-mint" x="710.0" y="250.0" width="420.0" height="220.0" rx="12"/>
+    <text class="name mid" x="920.0" y="323.0">After subscribe</text>
+    <rect class="hl" x="892.0" y="335.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="920.0" y="373.0">map ran 3 times</text>
+    <text class="value mid" x="920.0" y="413.0">prices 100, 200, 300</text>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 4. Form: anatomy. Reason: one object inside another, both on the centre line. -->
+<section data-say="Assembly made a Flux map fuseable object, which keeps your lambda and does not call it. Inside it is the Flux range object that it wraps.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="On Reactor 3.8.8, Flux.range(1, 3).map(...) is a FluxMapFuseable object that holds a FluxRange object.">
+  <text class="title" x="640" y="130">Assembly wraps FluxRange in FluxMapFuseable</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-lilac" x="290" y="200" width="700" height="320" rx="14"/>
+    <text class="name mid" x="640" y="248">FluxMapFuseable</text>
+    <rect class="hl" x="612" y="260" width="56" height="6" rx="3"/>
+    <text class="value mid" x="640" y="298">keeps your lambda, does not call it</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-sky" x="420.0" y="340.0" width="440.0" height="140.0" rx="12"/>
+    <text class="name mid" x="640.0" y="393.0">FluxRange</text>
+    <rect class="hl" x="612.0" y="405.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="640.0" y="443.0">the numbers 1 to 3</text>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 5. Form: flow. Reason: three passes in an order; the middle pass on the centre line. -->
+<section data-say="In assembly, each operator wraps the one before it, and runs nothing. In subscription, subscribe and then request travel to the source. In the data pass, the source sends items down to your lambda.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Three passes: assembly wraps the operators and runs nothing; subscription sends subscribe and request to the source; data sends items down.">
+  <text class="title" x="640" y="130">A chain has three passes</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-stone" x="130.0" y="300.0" width="300.0" height="150.0" rx="12"/>
+    <text class="name mid" x="280.0" y="358.0">Assembly</text>
+    <rect class="hl" x="252.0" y="370.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="280.0" y="408.0">wraps, runs nothing</text>
+  </g>
+  <g class="part" data-now="">
+    <line class="line" x1="444" y1="375" x2="478" y2="375"/>
+    <polygon class="head" points="496,375 478,366 478,384"/>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-sky" x="510.0" y="300.0" width="260.0" height="150.0" rx="12"/>
+    <text class="name mid" x="640.0" y="358.0">Subscription</text>
+    <rect class="hl" x="612.0" y="370.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="640.0" y="408.0">subscribe, request</text>
+  </g>
+  <g class="part" data-now="">
+    <line class="line" x1="784" y1="375" x2="818" y2="375"/>
+    <polygon class="head" points="836,375 818,366 818,384"/>
+  </g>
+  <g class="part" data-now="3">
+    <rect class="shape m-mint" x="850.0" y="300.0" width="300.0" height="150.0" rx="12"/>
+    <text class="name mid" x="1000.0" y="358.0">Data</text>
+    <rect class="hl" x="972.0" y="370.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="1000.0" y="408.0">items come down</text>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 6. Form: flow with a mirrored pair. Reason: the chain on the centre line, the two directions as a pair. -->
+<section data-say="Subscribe and request reach map first and range second, so they go up. Each item leaves range first, and comes down through map to the subscriber.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="ThreePassesDemo: subscribe and request reach map, then range: up. Each item leaves range, then map: down.">
+  <text class="title" x="640" y="130">Requests go up, items come down</text>
+  <g class="part" data-now="">
+    <rect class="shape m-peach" x="520.0" y="190.0" width="240.0" height="80.0" rx="12"/>
+    <text class="name mid" x="640.0" y="232.0">range</text>
+    <rect class="hl" x="612.0" y="244.0" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="">
+    <rect class="shape m-sky" x="520.0" y="300.0" width="240.0" height="80.0" rx="12"/>
+    <text class="name mid" x="640.0" y="342.0">map</text>
+    <rect class="hl" x="612.0" y="354.0" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="">
+    <rect class="shape m-mint" x="520.0" y="410.0" width="240.0" height="80.0" rx="12"/>
+    <text class="name mid" x="640.0" y="452.0">subscriber</text>
+    <rect class="hl" x="612.0" y="464.0" width="56" height="6" rx="3"/>
+  </g>
+  <g class="part" data-now="1">
+    <line class="line" x1="450" y1="470" x2="450" y2="218"/>
+    <polygon class="head" points="450,200 441,218 459,218"/>
+    <rect class="card" x="150" y="306" width="260" height="70" rx="8"/>
+    <text class="name mid" x="280" y="340">Up</text>
+    <rect class="hl" x="252" y="350" width="56" height="6" rx="3"/>
+    <text class="value mid" x="280" y="300">subscribe, request</text>
+  </g>
+  <g class="part" data-now="2">
+    <line class="line" x1="830" y1="200" x2="830" y2="452"/>
+    <polygon class="head" points="830,470 821,452 839,452"/>
+    <rect class="card" x="870" y="306" width="260" height="70" rx="8"/>
+    <text class="name mid" x="1000" y="340">Down</text>
+    <rect class="hl" x="972" y="350" width="56" height="6" rx="3"/>
+    <text class="value mid" x="1000" y="300">items</text>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 7. Form: compare. Reason: one count for one and for three subscriptions. -->
+<section data-say="The code in an operator runs again for each subscription. With three subscriptions to the chain of three items, the map lambda ran nine times.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One subscription: map ran 3 times. Three subscriptions to a chain of three items: map ran 9 times.">
+  <text class="title" x="640" y="130">Three subscriptions ran map nine times</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-stone" x="150.0" y="250.0" width="420.0" height="220.0" rx="12"/>
+    <text class="name mid" x="360.0" y="343.0">1 subscription</text>
+    <rect class="hl" x="332.0" y="355.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="360.0" y="393.0">map ran 3 times</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-mint" x="710.0" y="250.0" width="420.0" height="220.0" rx="12"/>
+    <text class="name mid" x="920.0" y="343.0">3 subscriptions</text>
+    <rect class="hl" x="892.0" y="355.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="920.0" y="393.0">map ran 9 times</text>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 8. Closing. -->
+<section data-say="Assembly only builds the chain, and subscribe starts the work." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Assembly builds the chain. Subscribe starts the work.">
+  <text class="big" x="640" y="316">Assembly builds the chain.</text>
+  <text class="big" x="640" y="396">Subscribe starts the work.</text>
+</svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

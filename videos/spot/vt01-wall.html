@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>vt01-wall: one checkout holds one thread</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="A pool of two hundred threads finishes at most one thousand checkouts in one second." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="200 threads stop at 1,000 checkouts a second.">
+  <text class="big" x="640" y="316">200 threads stop at</text>
+  <text class="big" x="640" y="396">1,000 checkouts a second.</text>
+</svg>
+</section>
+
+<!-- Scene 2. Form: bars. Reason: five times on one scale (the lesson's example checkout). -->
+<section data-say="One checkout waits forty milliseconds for the stock service. The bank takes one hundred twenty milliseconds for the payment. The database saves the order in thirty-five milliseconds. Only reading the request and writing the reply use the processor: five milliseconds of two hundred.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="One checkout: read the request 2 ms, stock service 40 ms, bank payment 120 ms, save the order 35 ms, write the reply 3 ms. 200 ms in all, 5 ms of work.">
+  <text class="title" x="640" y="130">The thread waits 195 of 200 ms</text>
+  <g class="part" data-now="4" data-pair>
+    <text class="name" x="240" y="204.0">Read the request</text>
+    <text class="value end" x="1040" y="204.0">2 ms</text>
+    <rect class="shape m-stone" x="240" y="222.0" width="800" height="30" rx="8"/>
+    <rect class="shape hl m-mint" x="240" y="222.0" width="13.33" height="30" rx="8"/>
+  </g>
+  <g class="part" data-now="1">
+    <text class="name" x="240" y="276.0">Stock service</text>
+    <text class="value end" x="1040" y="276.0">40 ms</text>
+    <rect class="shape m-stone" x="240" y="294.0" width="800" height="30" rx="8"/>
+    <rect class="shape hl m-stone" x="240" y="294.0" width="266.67" height="30" rx="8"/>
+  </g>
+  <g class="part" data-now="2">
+    <text class="name" x="240" y="348.0">Bank payment</text>
+    <text class="value end" x="1040" y="348.0">120 ms</text>
+    <rect class="shape m-stone" x="240" y="366.0" width="800" height="30" rx="8"/>
+    <rect class="shape hl m-stone" x="240" y="366.0" width="800.00" height="30" rx="8"/>
+  </g>
+  <g class="part" data-now="3">
+    <text class="name" x="240" y="420.0">Save the order</text>
+    <text class="value end" x="1040" y="420.0">35 ms</text>
+    <rect class="shape m-stone" x="240" y="438.0" width="800" height="30" rx="8"/>
+    <rect class="shape hl m-stone" x="240" y="438.0" width="233.33" height="30" rx="8"/>
+  </g>
+  <g class="part" data-now="4" data-pair>
+    <text class="name" x="240" y="492.0">Write the reply</text>
+    <text class="value end" x="1040" y="492.0">3 ms</text>
+    <rect class="shape m-stone" x="240" y="510.0" width="800" height="30" rx="8"/>
+    <rect class="shape hl m-mint" x="240" y="510.0" width="20.00" height="30" rx="8"/>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 3. Form: compare. Reason: the same arithmetic for one thread and for the pool. -->
+<section data-say="One thread holds each checkout for a fifth of a second, so it finishes five checkouts in one second. A pool of two hundred threads finishes one thousand checkouts in one second.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="1 thread: 1 / 0.2 s = 5 checkouts in one second. 200 threads: 200 / 0.2 s = 1,000 checkouts in one second.">
+  <text class="title" x="640" y="130">A blocked thread does no other work</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-sky" x="150.0" y="250.0" width="420.0" height="220.0" rx="12"/>
+    <text class="name mid" x="360.0" y="323.0">1 thread</text>
+    <rect class="hl" x="332.0" y="335.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="360.0" y="373.0">1 / 0.2 s</text>
+    <text class="value mid" x="360.0" y="413.0">5 checkouts a second</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-sky" x="710.0" y="250.0" width="420.0" height="220.0" rx="12"/>
+    <text class="name mid" x="920.0" y="323.0">200 threads</text>
+    <rect class="hl" x="892.0" y="335.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="920.0" y="373.0">200 / 0.2 s</text>
+    <text class="value mid" x="920.0" y="413.0">1,000 checkouts a second</text>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 4. Form: bars. Reason: three rates on one scale. -->
+<section data-say="Now one thousand five hundred checkouts arrive each second. The pool still finishes only one thousand of them. The other five hundred wait in the queue, and the queue grows each second.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="At 1,500 checkouts in one second: the pool finishes 1,000, and 500 more wait in the queue each second.">
+  <text class="title" x="640" y="130">At 1,500 a second, the queue grows by 500</text>
+  <g class="part" data-now="1">
+    <text class="name" x="240" y="240.0">Arrive each second</text>
+    <text class="value end" x="1040" y="240.0">1,500</text>
+    <rect class="shape m-stone" x="240" y="258.0" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-peach" x="240" y="258.0" width="800.00" height="40" rx="8"/>
+  </g>
+  <g class="part" data-now="2">
+    <text class="name" x="240" y="360.0">Finished each second</text>
+    <text class="value end" x="1040" y="360.0">1,000</text>
+    <rect class="shape m-stone" x="240" y="378.0" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-mint" x="240" y="378.0" width="533.33" height="40" rx="8"/>
+  </g>
+  <g class="part" data-now="3">
+    <text class="name" x="240" y="480.0">Added to the queue</text>
+    <text class="value end" x="1040" y="480.0">500</text>
+    <rect class="shape m-stone" x="240" y="498.0" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-peach" x="240" y="498.0" width="266.67" height="40" rx="8"/>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 5. Form: bars under the setup card. Reason: prediction and measurement on one scale. -->
+<section data-say="Wall demo runs two thousand requests that each sleep one hundred milliseconds, on one hundred threads. The arithmetic predicts two seconds. Three runs on the test Mac took two thousand one hundred fifty-one to two thousand one hundred sixty-five milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="WallDemo: 2,000 sleeps of 100 ms on 100 threads. Predicted 2,000 ms; three runs on the test Mac took 2,151 to 2,165 ms.">
+  <text class="title" x="640" y="130">WallDemo predicts 2 s, and takes a bit more</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-stone" x="340.0" y="180.0" width="600.0" height="90.0" rx="12"/>
+    <text class="name mid" x="640.0" y="208.0">WallDemo</text>
+    <rect class="hl" x="612.0" y="220.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="640.0" y="258.0">2,000 sleeps of 100 ms, 100 threads</text>
+  </g>
+  <g class="part" data-now="2">
+    <text class="name" x="240" y="340.0">Predicted</text>
+    <text class="value end" x="1040" y="340.0">2,000 ms</text>
+    <rect class="shape m-stone" x="240" y="358.0" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-sky" x="240" y="358.0" width="739.03" height="40" rx="8"/>
+  </g>
+  <g class="part" data-now="3">
+    <text class="name" x="240" y="460.0">Measured, 3 runs</text>
+    <text class="value end" x="1040" y="460.0">2,151–2,165 ms</text>
+    <rect class="shape m-stone" x="240" y="478.0" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-sky" x="240" y="478.0" width="800.00" height="40" rx="8"/>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 6. Form: compare. Reason: the asked time against the measured time. -->
+<section data-say="Each request asks for a sleep of one hundred milliseconds. On the test Mac, one sleep took one hundred one to one hundred ten milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Thread.sleep(100) asks for 100 ms. On the test Mac, one sleep took 101 to 110 ms.">
+  <text class="title" x="640" y="130">One sleep of 100 ms took 101 to 110 ms</text>
+  <g class="part" data-now="1">
+    <rect class="shape m-stone" x="150.0" y="250.0" width="420.0" height="220.0" rx="12"/>
+    <text class="name mid" x="360.0" y="323.0">Asked</text>
+    <rect class="hl" x="332.0" y="335.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="360.0" y="373.0">Thread.sleep(100)</text>
+    <text class="value mid" x="360.0" y="413.0">100 ms</text>
+  </g>
+  <g class="part" data-now="2">
+    <rect class="shape m-sky" x="710.0" y="250.0" width="420.0" height="220.0" rx="12"/>
+    <text class="name mid" x="920.0" y="323.0">Measured</text>
+    <rect class="hl" x="892.0" y="335.0" width="56" height="6" rx="3"/>
+    <text class="value mid" x="920.0" y="373.0">one sleep</text>
+    <text class="value mid" x="920.0" y="413.0">101 to 110 ms</text>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 7. Form: bars. Reason: two times on one scale. -->
+<section data-say="With one hundred threads, the two thousand sleeps took a little more than two seconds. With two hundred threads, three runs took one thousand eighty-seven to one thousand one hundred six milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="WallDemo, 2,000 sleeps of 100 ms: 100 threads 2,151 to 2,165 ms, 200 threads 1,087 to 1,106 ms.">
+  <text class="title" x="640" y="130">Two times the threads, half the time</text>
+  <g class="part" data-now="1">
+    <text class="name" x="240" y="300.0">100 threads</text>
+    <text class="value end" x="1040" y="300.0">2,151–2,165 ms</text>
+    <rect class="shape m-stone" x="240" y="318.0" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-sky" x="240" y="318.0" width="800.00" height="40" rx="8"/>
+  </g>
+  <g class="part" data-now="2">
+    <text class="name" x="240" y="420.0">200 threads</text>
+    <text class="value end" x="1040" y="420.0">1,087–1,106 ms</text>
+    <rect class="shape m-stone" x="240" y="438.0" width="800" height="40" rx="8"/>
+    <rect class="shape hl m-sky" x="240" y="438.0" width="408.68" height="40" rx="8"/>
+  </g>
+</svg>
+</section>
+
+<!-- Scene 8. Closing. -->
+<section data-say="A blocked thread does no work, so the size of the pool sets the limit." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A blocked thread does no work. The pool size sets the limit.">
+  <text class="big" x="640" y="316">A blocked thread does no work.</text>
+  <text class="big" x="640" y="396">The pool size sets the limit.</text>
+</svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

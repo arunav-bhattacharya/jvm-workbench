@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>io01-c10k: each idle client holds one whole thread</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A blocking server holds one thread for each open connection, also when the client sends nothing." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="One idle client holds one whole thread.">
+<text class="big" x="640" y="316">One idle client holds</text>
+<text class="big" x="640" y="396">one whole thread.</text>
+</svg>
+</section>
+
+<section data-say="The accept call waits until a client connects. The read line call waits until the client sends a line.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Two blocking calls: accept() waits for a client, readLine() waits for a line.">
+  <text class="title" x="640" y="130">Two calls make the thread wait</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="150" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="360.0" y="310">accept()</text>
+  <rect class="hl" x="332.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="366">waits for a client</text>
+  <text class="value mid" x="360.0" y="408">one accept thread</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="710" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="920.0" y="310">readLine()</text>
+  <rect class="hl" x="892.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="366">waits for a line</text>
+  <text class="value mid" x="920.0" y="408">one thread per client</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Before the clients connect, the demo has six platform threads. With two thousand idle clients, it has two thousand and seven. With five thousand idle clients, it has five thousand and seven.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Platform threads of ThreadPerConnectionDemo: before 6, 500 clients 507, 2,000 clients 2,007, 5,000 clients 5,007.">
+  <text class="title" x="640" y="130">Each idle client adds one platform thread</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="212">Before the clients</text>
+  <text class="value end" x="1040" y="212">6 threads</text>
+  <rect class="shape m-stone" x="240" y="230" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="230" width="4.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="">
+  <text class="name" x="240" y="302">500 idle clients</text>
+  <text class="value end" x="1040" y="302">507 threads</text>
+  <rect class="shape m-stone" x="240" y="320" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="320" width="81.01" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="392">2,000 idle clients</text>
+  <text class="value end" x="1040" y="392">2,007 threads</text>
+  <rect class="shape m-stone" x="240" y="410" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="410" width="320.67" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="482">5,000 idle clients</text>
+  <text class="value end" x="1040" y="482">5,007 threads</text>
+  <rect class="shape m-stone" x="240" y="500" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="500" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Each handler waits in a native read and does no work. The thread dump still reports the state runnable for each of them.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The handler waits in read0, and the JVM reports RUNNABLE.">
+  <text class="title" x="640" y="130">A thread that waits reports RUNNABLE</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="150" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="360.0" y="310">What it does</text>
+  <rect class="hl" x="332.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="366">waits in read0</text>
+  <text class="value mid" x="360.0" y="408">no work</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="710" y="250" width="420" height="220" rx="12"/>
+  <text class="name mid" x="920.0" y="310">What it reports</text>
+  <rect class="hl" x="892.0" y="322" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="366">state RUNNABLE</text>
+  <text class="value mid" x="920.0" y="408">2,000 of 2,000 handlers</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Each thread reserves two thousand forty-eight kilobytes of address space for its stack. Two thousand twenty-eight threads used one hundred twenty-two thousand nine hundred forty-four kilobytes in all. That makes about sixty-one kilobytes in use for each stack.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Reserved: 2,048 KB of stack address space per thread. In use: 122,944 KB for 2,028 threads, about 61 KB each.">
+  <text class="title" x="640" y="130">A stack reserves 2,048 KB and uses about 61</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="272">Reserved for each stack</text>
+  <text class="value end" x="1040" y="272">2,048 KB</text>
+  <rect class="shape m-stone" x="240" y="290" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="290" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2 3">
+  <rect class="shape m-butter" x="390" y="380" width="500" height="140" rx="12"/>
+  <text class="name mid" x="640.0" y="440">In use for each stack</text>
+  <rect class="hl" x="612.0" y="452" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="496">about 61 KB (122,944 KB / 2,028)</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Ask for ten thousand idle clients, and the server stops at eight thousand one hundred sixty-one handler threads. The cause is a limit of the operating system: eight thousand one hundred ninety-two threads for one process.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Asked for 10,000 clients; the server stopped at 8,161 handler threads; macOS allows 8,192 threads in one process.">
+  <text class="title" x="640" y="130">Ten thousand clients stop at 8,161 threads</text>
+<g class="part" data-now="">
+  <text class="name" x="240" y="232">Clients asked for</text>
+  <text class="value end" x="1040" y="232">10,000</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="250" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="352">Handler threads started</text>
+  <text class="value end" x="1040" y="352">8,161</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="370" width="652.88" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="472">Thread limit of macOS</text>
+  <text class="value end" x="1040" y="472">8,192</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="490" width="655.36" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Ten thousand clients each send one request every ten seconds. Only one hundred fifty requests are in service at one time. The other nine thousand eight hundred fifty threads wait in a read.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="10,000 connections at one request each 10 s and 150 ms: 150 in service, 9,850 threads wait in a read.">
+  <text class="title" x="640" y="130">Of 10,000 threads, 9,850 wait in a read</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="232">Threads held</text>
+  <text class="value end" x="1040" y="232">10,000</text>
+  <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="250" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="352">Requests in service</text>
+  <text class="value end" x="1040" y="352">150</text>
+  <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="370" width="12.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+  <text class="name" x="240" y="472">Threads that wait in a read</text>
+  <text class="value end" x="1040" y="472">9,850</text>
+  <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="490" width="788.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="A blocking server pays one whole thread for each open connection, also for an idle one." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Each open connection costs one whole thread.">
+<text class="big" x="640" y="316">Each open connection</text>
+<text class="big" x="640" y="396">costs one whole thread.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

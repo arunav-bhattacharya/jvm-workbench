@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>co09-channels: a channel sets the pace, and select takes the first answer</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="A channel sets the pace, and select takes the first answer." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="A channel sets the pace, and select takes the first answer.">
+<text class="big" x="640" y="316">A channel sets the pace.</text>
+<text class="big" x="640" y="396">select takes the first answer.</text>
+</svg>
+</section>
+
+<section data-say="With rendezvous, each send waited for the helper: one plate each hundred milliseconds. With two places, three sends returned at once, and then the cook waited. Unlimited never made the cook wait, and the plates wait in memory. Conflated keeps one place, so the helper got plates one and five only.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="A cook sends five plates, a helper needs 100 ms for each. Rendezvous: one send each 100 ms. Capacity 2: three at once, then wait. Unlimited: all five at once. Conflated: the helper gets plates 1 and 5.">
+  <text class="title" x="640" y="130">The capacity of the hatch sets the pace</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="190" y="190" width="900" height="74" rx="12"/>
+  <text class="name mid" x="380" y="230">Rendezvous</text>
+  <rect class="hl" x="352" y="242" width="56" height="6" rx="3"/>
+  <text class="value mid" x="850" y="236">one send each 100 ms</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="190" y="280" width="900" height="74" rx="12"/>
+  <text class="name mid" x="380" y="320">Capacity 2</text>
+  <rect class="hl" x="352" y="332" width="56" height="6" rx="3"/>
+  <text class="value mid" x="850" y="326">3 at once, then wait</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-stone" x="190" y="370" width="900" height="74" rx="12"/>
+  <text class="name mid" x="380" y="410">Unlimited</text>
+  <rect class="hl" x="352" y="422" width="56" height="6" rx="3"/>
+  <text class="value mid" x="850" y="416">all 5 at once</text>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-stone" x="190" y="460" width="900" height="74" rx="12"/>
+  <text class="name mid" x="380" y="500">Conflated</text>
+  <rect class="hl" x="352" y="512" width="56" height="6" rx="3"/>
+  <text class="value mid" x="850" y="506">helper gets plates 1, 5</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The cook phones two bakeries with select, and waits at most five hundred milliseconds. The market bakery answered first: after one hundred forty-one to one hundred forty-eight milliseconds in round one. In round two, its answer came after one hundred twenty-three to one hundred thirty. Then the code cancelled the call to the corner bakery.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The cook with select and a limit of 500 ms asks the corner bakery (300 ms) and the market bakery (120 ms). The market answered after 141 to 148 ms in round 1 and 123 to 130 ms in round 2. The corner call was cancelled.">
+  <text class="title" x="640" y="130">select took the answer of the market bakery</text>
+<g class="part" data-now="4">
+  <rect class="shape m-peach" x="140" y="270" width="300" height="190" rx="12"/>
+  <text class="name mid" x="290.0" y="330">Corner bakery</text>
+  <rect class="hl" x="262.0" y="342" width="56" height="6" rx="3"/>
+  <text class="value mid" x="290.0" y="386">answers in 300 ms</text>
+  <text class="value mid" x="290.0" y="428">call cancelled</text>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="490" y="270" width="300" height="190" rx="12"/>
+  <text class="name mid" x="640.0" y="330">Cook: select</text>
+  <rect class="hl" x="612.0" y="342" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="386">limit 500 ms</text>
+  <text class="value mid" x="640.0" y="428">first answer wins</text>
+</g>
+<g class="part" data-now="2 3">
+  <rect class="shape m-peach" x="840" y="270" width="300" height="190" rx="12"/>
+  <text class="name mid" x="990.0" y="330">Market bakery</text>
+  <rect class="hl" x="962.0" y="342" width="56" height="6" rx="3"/>
+  <text class="value mid" x="990.0" y="386">round 1: 141–148 ms</text>
+  <text class="value mid" x="990.0" y="428">round 2: 123–130 ms</text>
+</g>
+</svg>
+</section>
+
+<section data-say="With five hundred milliseconds, select returned the answer of the market bakery. With one hundred milliseconds, the timer won, and the two calls ended with a cancel.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Limit 500 ms: market bakery, plenty of sourdough. Limit 100 ms: the timer won, we bake our own bread.">
+  <text class="title" x="640" y="130">With a limit of 100 ms, the timer won</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="240" width="420" height="240" rx="12"/>
+  <text class="name mid" x="360.0" y="300">Limit 500 ms</text>
+  <rect class="hl" x="332.0" y="312" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="356">market bakery:</text>
+  <text class="value mid" x="360.0" y="398">plenty of sourdough</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="710" y="240" width="420" height="240" rx="12"/>
+  <text class="name mid" x="920.0" y="300">Limit 100 ms</text>
+  <rect class="hl" x="892.0" y="312" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="356">timer won:</text>
+  <text class="value mid" x="920.0" y="398">we bake our own bread</text>
+</g>
+</svg>
+</section>
+
+<section data-say="When two clauses are ready together, select took the first clause in one thousand of one thousand rounds. Select unbiased picks at random: four hundred eighty-five to five hundred five times.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Two ready clauses, 1,000 rounds: select took the first clause 1,000 times, selectUnbiased 485 to 505 times.">
+  <text class="title" x="640" y="130">select prefers the first clause</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="270">select: first clause</text>
+  <text class="value end" x="1040" y="270">1,000 of 1,000</text>
+  <rect class="shape m-stone" x="240" y="288" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="288" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="400">selectUnbiased: first clause</text>
+  <text class="value end" x="1040" y="400">485–505 of 1,000</text>
+  <rect class="shape m-stone" x="240" y="418" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-sky" x="240" y="418" width="404.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="In Kotlin, the cancel ended the call to the corner bakery at its delay. In Java, cancel true only marked the future, and the call ran three hundred one to three hundred six milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Kotlin: the cancel ended the corner call at its delay. Java cancel(true): isCancelled() true, the call ran to its end after 301 to 306 ms.">
+  <text class="title" x="640" y="130">Kotlin stops the lost call, Java only marks it</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="240" width="420" height="240" rx="12"/>
+  <text class="name mid" x="360.0" y="300">Kotlin select</text>
+  <rect class="hl" x="332.0" y="312" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="356">corner call cancelled</text>
+  <text class="value mid" x="360.0" y="398">at its delay</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="710" y="240" width="420" height="240" rx="12"/>
+  <text class="name mid" x="920.0" y="300">Java cancel(true)</text>
+  <rect class="hl" x="892.0" y="312" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="356">isCancelled() = true</text>
+  <text class="value mid" x="920.0" y="398">call ran 301–306 ms</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Choose the capacity for the pace, and cancel the calls that lost." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Choose the capacity, cancel the calls that lost.">
+<text class="big" x="640" y="316">Choose the capacity,</text>
+<text class="big" x="640" y="396">cancel the calls that lost.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

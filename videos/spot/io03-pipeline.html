@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>io03-pipeline: a read goes from the head to the tail, and a write goes back</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="In a Netty pipeline, a read goes from the head to the tail, and a write goes back." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Reads go head to tail, and writes go back.">
+<text class="big" x="640" y="316">Reads go head to tail,</text>
+<text class="big" x="640" y="396">and writes go back.</text>
+</svg>
+</section>
+
+<section data-say="A line that arrives starts at the head, next to the socket. The frame decoder cuts the bytes into one buffer for each line. The string decoder turns that buffer into a string. The business handler gets only that string.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The price desk pipeline in addLast order: head, framer, decoder, encoder, business. Inbound reads go from the head to the business handler.">
+  <text class="title" x="640" y="130">A read passes the decoders on its way in</text>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="110" y="310" width="180" height="140" rx="12"/>
+  <text class="name mid" x="200.0" y="370">head</text>
+  <rect class="hl" x="172.0" y="382" width="56" height="6" rx="3"/>
+  <text class="value mid" x="200.0" y="426">socket</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="330" y="310" width="180" height="140" rx="12"/>
+  <text class="name mid" x="420.0" y="370">framer</text>
+  <rect class="hl" x="392.0" y="382" width="56" height="6" rx="3"/>
+  <text class="value mid" x="420.0" y="426">one line</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="550" y="310" width="180" height="140" rx="12"/>
+  <text class="name mid" x="640.0" y="370">decoder</text>
+  <rect class="hl" x="612.0" y="382" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="426">to String</text>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-sky" x="770" y="310" width="180" height="140" rx="12"/>
+  <text class="name mid" x="860.0" y="370">encoder</text>
+  <rect class="hl" x="832.0" y="382" width="56" height="6" rx="3"/>
+  <text class="value mid" x="860.0" y="426">to bytes</text>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-mint" x="990" y="310" width="180" height="140" rx="12"/>
+  <text class="name mid" x="1080.0" y="370">business</text>
+  <rect class="hl" x="1052.0" y="382" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1080.0" y="426">the answer</text>
+</g>
+<g class="part">
+  <text class="cap" x="640" y="236">inbound: a read</text>
+</g>
+<g class="part">
+  <line class="line" x1="110" y1="262" x2="1156" y2="262"/>
+  <polygon class="head" points="1170,262 1152,253 1152,271"/>
+</g>
+<g class="part">
+  <line class="line reply" x1="1170" y1="494" x2="124" y2="494"/>
+  <polygon class="head" points="110,494 128,485 128,503"/>
+</g>
+<g class="part">
+  <text class="cap" x="640" y="532">outbound: a write</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The answer starts at the business handler and goes back toward the head. On the way, it passes the string encoder, which turns the string into bytes. So the tap near the head sees bytes and not a string.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The answer goes from the business handler back to the head, through the encoder.">
+  <text class="title" x="640" y="130">A write goes back through the encoder</text>
+<g class="part" data-now="3">
+  <rect class="shape m-stone" x="110" y="310" width="180" height="140" rx="12"/>
+  <text class="name mid" x="200.0" y="370">head</text>
+  <rect class="hl" x="172.0" y="382" width="56" height="6" rx="3"/>
+  <text class="value mid" x="200.0" y="426">socket</text>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-sky" x="330" y="310" width="180" height="140" rx="12"/>
+  <text class="name mid" x="420.0" y="370">framer</text>
+  <rect class="hl" x="392.0" y="382" width="56" height="6" rx="3"/>
+  <text class="value mid" x="420.0" y="426">one line</text>
+</g>
+<g class="part" data-now="">
+  <rect class="shape m-sky" x="550" y="310" width="180" height="140" rx="12"/>
+  <text class="name mid" x="640.0" y="370">decoder</text>
+  <rect class="hl" x="612.0" y="382" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="426">to String</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-sky" x="770" y="310" width="180" height="140" rx="12"/>
+  <text class="name mid" x="860.0" y="370">encoder</text>
+  <rect class="hl" x="832.0" y="382" width="56" height="6" rx="3"/>
+  <text class="value mid" x="860.0" y="426">to bytes</text>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="990" y="310" width="180" height="140" rx="12"/>
+  <text class="name mid" x="1080.0" y="370">business</text>
+  <rect class="hl" x="1052.0" y="382" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1080.0" y="426">the answer</text>
+</g>
+<g class="part">
+  <text class="cap" x="640" y="236">inbound: a read</text>
+</g>
+<g class="part">
+  <line class="line" x1="110" y1="262" x2="1156" y2="262"/>
+  <polygon class="head" points="1170,262 1152,253 1152,271"/>
+</g>
+<g class="part">
+  <line class="line reply" x1="1170" y1="494" x2="124" y2="494"/>
+  <polygon class="head" points="110,494 128,485 128,503"/>
+</g>
+<g class="part">
+  <text class="cap" x="640" y="532">outbound: a write</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The first piece gave no output: the frame decoder kept its bytes and waited for the end of the line. The second piece ended the first line, so the business handler saw hello. The third piece ended the second line, and the business handler saw world.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="PipelineDemo sends hel, lo newline wor, ld newline. The business handler sees nothing, then hello, then world.">
+  <text class="title" x="640" y="130">The business handler sees only whole lines</text>
+<g class="part">
+  <rect class="shape m-peach" x="190" y="200" width="300" height="56" rx="12"/>
+  <text class="name mid" x="340" y="236">writeInbound</text>
+  <rect class="shape m-mint" x="790" y="200" width="300" height="56" rx="12"/>
+  <text class="name mid" x="940" y="236">business sees</text>
+</g>
+<g class="part" data-now="1">
+  <rect class="shape m-stone" x="190" y="276" width="900" height="70" rx="12"/>
+  <text class="value mid" x="640" y="309.0">piece 1</text>
+  <rect class="hl" x="612" y="319.0" width="56" height="6" rx="3"/>
+  <text class="name mid" x="340" y="319.0">"hel"</text>
+  <text class="name mid" x="940" y="319.0">nothing</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="190" y="364" width="900" height="70" rx="12"/>
+  <text class="value mid" x="640" y="397.0">piece 2</text>
+  <rect class="hl" x="612" y="407.0" width="56" height="6" rx="3"/>
+  <text class="name mid" x="340" y="407.0">"lo\nwor"</text>
+  <text class="name mid" x="940" y="407.0">"hello"</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-stone" x="190" y="452" width="900" height="70" rx="12"/>
+  <text class="value mid" x="640" y="485.0">piece 3</text>
+  <rect class="hl" x="612" y="495.0" width="56" height="6" rx="3"/>
+  <text class="name mid" x="340" y="495.0">"ld\n"</text>
+  <text class="name mid" x="940" y="495.0">"world"</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The frame decoder of the price desk accepts sixty-four bytes at the most. A line of one hundred bytes with its newline fails at once, with a too long frame exception.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="LineBasedFrameDecoder(64): a line of 100 bytes fails with TooLongFrameException, frame length (100) exceeds the allowed maximum (64).">
+  <text class="title" x="640" y="130">A 100-byte line fails a 64-byte limit</text>
+<g class="part" data-now="1">
+  <text class="name" x="240" y="272">Limit of the frame decoder</text>
+  <text class="value end" x="1040" y="272">64 bytes</text>
+  <rect class="shape m-stone" x="240" y="290" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-mint" x="240" y="290" width="512.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+  <text class="name" x="240" y="412">Line with its newline</text>
+  <text class="value end" x="1040" y="412">100 bytes: TooLongFrameException</text>
+  <rect class="shape m-stone" x="240" y="430" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="430" width="800.00" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="A client sends one million bytes with no newline. With the limit of sixty-four, the decoder discards them and holds zero bytes. The error comes only when the newline arrives. With a limit of two million, the decoder holds all one million bytes.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="1,000,000 bytes with no newline: limit 64 holds 0 bytes and reports TooLongFrameException at the newline; limit 2,000,000 holds 1,000,000 bytes.">
+  <text class="title" x="640" y="130">With a limit, a line with no end is discarded</text>
+<g class="part" data-now="1 2 3">
+  <rect class="shape m-mint" x="150" y="210" width="420" height="310" rx="12"/>
+  <text class="name mid" x="360.0" y="270">Limit 64</text>
+  <rect class="hl" x="332.0" y="282" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="326">1,000,000 bytes, no newline</text>
+  <text class="value mid" x="360.0" y="368">holds 0 bytes</text>
+  <text class="value mid" x="360.0" y="410">error at the newline</text>
+</g>
+<g class="part" data-now="4">
+  <rect class="shape m-peach" x="710" y="210" width="420" height="310" rx="12"/>
+  <text class="name mid" x="920.0" y="270">Limit 2,000,000</text>
+  <rect class="hl" x="892.0" y="282" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="326">1,000,000 bytes, no newline</text>
+  <text class="value mid" x="920.0" y="368">holds 1,000,000 bytes</text>
+  <text class="value mid" x="920.0" y="410">1 reply at the newline</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Add the handlers in the order of a read, and give each frame decoder a limit." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Add handlers in read order, and give frames a limit.">
+<text class="big" x="640" y="316">Add handlers in read order,</text>
+<text class="big" x="640" y="396">and give frames a limit.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

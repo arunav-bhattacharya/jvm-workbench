@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>io02-selector: an idle socket can keep one core busy</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<section data-say="An idle socket can keep one core busy, while no client sends a byte." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="An idle socket can keep one core busy.">
+<text class="big" x="640" y="316">An idle socket can keep</text>
+<text class="big" x="640" y="396">one core busy.</text>
+</svg>
+</section>
+
+<section data-say="Accept interest means that a new client waits. Read interest means that bytes arrived. Write interest means that the send buffer has room.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The interest set: OP_ACCEPT a new client waits, OP_READ bytes arrived, OP_WRITE the send buffer has room.">
+  <text class="title" x="640" y="130">A channel tells the selector what it waits for</text>
+<g class="part" data-now="1">
+  <rect class="shape m-peach" x="140" y="280" width="300" height="200" rx="12"/>
+  <text class="name mid" x="290.0" y="340">OP_ACCEPT</text>
+  <rect class="hl" x="262.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="290.0" y="396">a new client waits</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="490" y="280" width="300" height="200" rx="12"/>
+  <text class="name mid" x="640.0" y="340">OP_READ</text>
+  <rect class="hl" x="612.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="396">bytes arrived</text>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-peach" x="840" y="280" width="300" height="200" rx="12"/>
+  <text class="name mid" x="990.0" y="340">OP_WRITE</text>
+  <rect class="hl" x="962.0" y="352" width="56" height="6" rx="3"/>
+  <text class="value mid" x="990.0" y="396">send buffer has room</text>
+</g>
+</svg>
+</section>
+
+<section data-say="With the remove call, seven passes handled the message of six bytes one time. With no remove call, each of the seven passes handled it, and six reads found no bytes.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="StaleKeyDemo, 300 ms: with it.remove() 7 loops, handled once, 6 bytes; without it 7 loops, handled 7 times, 6 bytes.">
+  <text class="title" x="640" y="130">Only your code removes a handled key</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="230" width="420" height="260" rx="12"/>
+  <text class="name mid" x="360.0" y="290">it.remove()</text>
+  <rect class="hl" x="332.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="346">7 passes</text>
+  <text class="value mid" x="360.0" y="388">handled 1 time</text>
+  <text class="value mid" x="360.0" y="430">6 bytes read</text>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-stone" x="710" y="230" width="420" height="260" rx="12"/>
+  <text class="name mid" x="920.0" y="290">No remove</text>
+  <rect class="hl" x="892.0" y="302" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="346">7 passes</text>
+  <text class="value mid" x="920.0" y="388">handled 7 times</text>
+  <text class="value mid" x="920.0" y="430">6 bytes read</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The selector reports a state, and not a change. An idle socket has room in its send buffer, so the socket is always writable. With write interest, the select call returns at once, again and again.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="select() reports a state: the send buffer has room, so the idle socket is writable, and select() returns at once.">
+  <text class="title" x="640" y="130">An idle socket is always writable</text>
+<g class="part" data-now="1">
+  <rect class="shape m-sky" x="140" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="360">select()</text>
+  <rect class="hl" x="242.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="416">reports a state</text>
+</g>
+<g class="part">
+  <line class="line" x1="412" y1="375" x2="474" y2="375"/>
+  <polygon class="head" points="488,375 470,366 470,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="510" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Send buffer</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">has room</text>
+</g>
+<g class="part">
+  <line class="line" x1="792" y1="375" x2="854" y2="375"/>
+  <polygon class="head" points="868,375 850,366 850,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-sky" x="880" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="360">Returns at once</text>
+  <rect class="hl" x="982.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="416">no wait</text>
+</g>
+</svg>
+</section>
+
+<section data-say="With read interest alone, three hundred idle milliseconds gave zero wakeups. With write interest added, one run gave eight hundred sixty-seven thousand ninety wakeups. In six runs, the count was about five hundred eighty-three thousand to eight hundred seventy thousand.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="SpinDemo, one idle connection for 300 ms: OP_READ 0 wakeups; OP_READ | OP_WRITE 867,090 wakeups, 583,497 to 869,556 in six runs.">
+  <text class="title" x="640" y="130">Write interest gave 867,090 wakeups in 300 ms</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="150" y="240" width="420" height="260" rx="12"/>
+  <text class="name mid" x="360.0" y="300">OP_READ</text>
+  <rect class="hl" x="332.0" y="312" width="56" height="6" rx="3"/>
+  <text class="value mid" x="360.0" y="356">0 wakeups</text>
+  <text class="value mid" x="360.0" y="398">in 300 ms idle</text>
+</g>
+<g class="part" data-now="2 3">
+  <rect class="shape m-peach" x="710" y="240" width="420" height="260" rx="12"/>
+  <text class="name mid" x="920.0" y="300">OP_READ | OP_WRITE</text>
+  <rect class="hl" x="892.0" y="312" width="56" height="6" rx="3"/>
+  <text class="value mid" x="920.0" y="356">867,090 wakeups</text>
+  <text class="value mid" x="920.0" y="398">583,497–869,556 in 6 runs</text>
+</g>
+</svg>
+</section>
+
+<section data-say="The idle loop used two hundred ninety-nine milliseconds of processor time in three hundred milliseconds, one full core. In six runs, the loop used two hundred thirty to two hundred ninety-nine milliseconds.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="Processor time in 300 ms with OP_WRITE: 299 ms in one run, 230 to 299 ms in six runs.">
+  <text class="title" x="640" y="130">With no traffic, the loop used up to one core</text>
+<g class="part" data-now="">
+  <text class="name" x="240" y="272">Time that passed</text>
+  <text class="value end" x="1040" y="272">300 ms</text>
+  <rect class="shape m-stone" x="240" y="290" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-stone" x="240" y="290" width="800.00" height="40" rx="8"/>
+</g>
+<g class="part" data-now="1 2">
+  <text class="name" x="240" y="412">Processor time, OP_WRITE</text>
+  <text class="value end" x="1040" y="412">299 ms (230–299)</text>
+  <rect class="shape m-stone" x="240" y="430" width="800" height="40" rx="8"/>
+  <rect class="shape hl m-peach" x="240" y="430" width="797.33" height="40" rx="8"/>
+</g>
+</svg>
+</section>
+
+<section data-say="Register a new channel for read interest only. After a partial write, add write interest. After the write that sends the rest, remove write interest again.">
+<svg viewBox="0 0 1280 720" role="img" aria-label="The fix: register OP_READ only, add OP_WRITE after a partial write, remove it when the rest is sent.">
+  <text class="title" x="640" y="130">OP_WRITE stays on only while bytes wait</text>
+<g class="part" data-now="1">
+  <rect class="shape m-mint" x="140" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="270.0" y="360">Register</text>
+  <rect class="hl" x="242.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="270.0" y="416">OP_READ only</text>
+</g>
+<g class="part">
+  <line class="line" x1="412" y1="375" x2="474" y2="375"/>
+  <polygon class="head" points="488,375 470,366 470,384"/>
+</g>
+<g class="part" data-now="2">
+  <rect class="shape m-peach" x="510" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="640.0" y="360">Partial write</text>
+  <rect class="hl" x="612.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="640.0" y="416">add OP_WRITE</text>
+</g>
+<g class="part">
+  <line class="line" x1="792" y1="375" x2="854" y2="375"/>
+  <polygon class="head" points="868,375 850,366 850,384"/>
+</g>
+<g class="part" data-now="3">
+  <rect class="shape m-mint" x="880" y="300" width="260" height="150" rx="12"/>
+  <text class="name mid" x="1010.0" y="360">Rest sent</text>
+  <rect class="hl" x="982.0" y="372" width="56" height="6" rx="3"/>
+  <text class="value mid" x="1010.0" y="416">remove OP_WRITE</text>
+</g>
+</svg>
+</section>
+
+<section data-say="Ask for write interest only while bytes wait to go out." data-nohl>
+<svg viewBox="0 0 1280 720" role="img" aria-label="Ask for OP_WRITE only while bytes wait to go.">
+<text class="big" x="640" y="316">Ask for OP_WRITE only</text>
+<text class="big" x="640" y="396">while bytes wait to go.</text>
+</svg>
+</section>
+
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>
