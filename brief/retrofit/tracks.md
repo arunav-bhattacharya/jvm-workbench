@@ -974,3 +974,60 @@ Each entry gives the old text, the new text and the lesson that has the fact.
 - Old: cpu=25.09ms
   New: cpu=29.67ms
   Lesson: perf-08
+
+## cap5
+
+- Old: ## Measured (lesson 3, seven cold starts each, a busy four-core machine)
+  New: ## Measured (lesson 3, seven cold starts each, on the test Mac with 12 cores and much other work)
+  Lesson: cap5-03
+- Old: 17.6 to 32.1 ms | 46.3 to 71.9 ms
+  New: 9 to 12 ms | 39 to 65 ms
+  Lesson: cap5-03: three Kotlin runs and three Java runs
+- Old: 139 to 181 ms | 192 to 256 ms
+  New: 152 ms in one run | 198 ms in the same run
+  Lesson: cap5-03: the record has this one run, and 25 to 47 ms as the difference in all runs
+- Old: | 817 | 1,059 |
+  New: | 838 | 1,031 |
+  Lesson: cap5-03: Kotlin; Java has 836 and 1,030
+- Old: | a few microseconds or less | a few microseconds or less |
+  New: | 2 microseconds or less | 2 microseconds or less |
+  Lesson: cap5-03
+- Old: Times moved by a third between runs; the class counts didn't move.
+  New: The generated component was 4 to 6 times as fast in each run, and the whole JVM run was 25 to 47 ms shorter. The times changed between runs: reflection needed 47 ms in one run and 65 ms in another. The class counts did not change.
+  Lesson: cap5-03
+- Old: three factories and the component redone, four factories restored from backup.
+  New: three factories and the component written again, four factories not changed.
+  Lesson: cap5-03: no backup in the lesson
+- Old: and the build cache can skip KSP after an undo: make a fresh edit or add `--no-build-cache`.
+  New: and after an undo the build cache gives the old output back (`FROM-CACHE`) without KSP's notes, so the next edit is a full run (100%). Make a new edit two times, or add `--no-build-cache`.
+  Lesson: cap5-03
+- Old: ## The real tools (November 2026)
+  New: ## The real tools (their own pages, read on 15 December 2026)
+  Lesson: cap5-03
+- Old: also generates component implementations and factories; SPI plugins must move to the new Dagger SPI |
+  New: also generates component implementations and factories; KSP cannot see the types that a kapt processor generates, so move those processors to KSP too |
+  Lesson: cap5-03: the SPI warning is not in the lesson now
+- Old: | `hilt-compiler` 2.60.1, built on Dagger for Android |
+  New: | has its own KSP processor; built on Dagger |
+  Lesson: cap5-03: no version in the lesson
+- Old: | `kotlin-inject-compiler-ksp:0.9.0`, KSP only |
+  New: | KSP is the way in its setup text |
+  Lesson: cap5-03: no version in the lesson
+- Old: | `koin-ksp-compiler` deprecated; the Koin Compiler Plugin (1.2.3) replaces it |
+  New: | the KSP processor is deprecated; the Koin Compiler Plugin replaces it |
+  Lesson: cap5-03: the version is not confirmed
+- Old: `get()` still asks the container at run time |
+  New: `get()` still asks the container at run time, but the plugin checks the graph in the build |
+  Lesson: cap5-03
+- Old: kotlinlang's KSP page still lists "Dagger: Alpha" and "Hilt: In progress"; trust dagger.dev.
+  New: kotlinlang's KSP page of 23 November 2026 says that Dagger and Hilt support KSP officially.
+  Lesson: cap5-03
+- Old: wired the crew two to three times faster and loaded 817 classes against 1,059,
+  New: wired the crew 4 to 6 times as fast on the test Mac and loaded 838 classes against 1,031,
+  Lesson: cap5-03
+- Old: ours moved by a third between runs.
+  New: on the test Mac, reflection needed 47 ms in one run and 65 ms in another.
+  Lesson: cap5-03
+- Old: so 817 against 1,059 held in every run.
+  New: so 838 against 1,031 held in every Kotlin run.
+  Lesson: cap5-03

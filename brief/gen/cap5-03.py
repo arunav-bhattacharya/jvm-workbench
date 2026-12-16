@@ -1,452 +1,544 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson cap5-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/cap5-03.py
+
+Each output in this lesson comes from a run of a lab demo, a lab test or a build of :injector:app on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, KSP 2.3.14, KotlinPoet 2.4.0, Gradle with
+--offline). The runs are listed in brief/retrofit/cap5-03.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure
+
+UNIT = "l03"
+SRC, APP = "labs/injector/src", "labs/injector/app/src"
+J, K = f"{SRC}/demo/java/workbench/injector/{UNIT}/demo", f"{SRC}/demo/kotlin/workbench/injector/{UNIT}/demo"
+SOL = f"{SRC}/solution/kotlin/workbench/injector/{UNIT}"
+AJ, AK = f"{APP}/{UNIT}/java/workbench/injector/app/{UNIT}", f"{APP}/{UNIT}/kotlin/workbench/injector/app/{UNIT}"
+MACHINE = "the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, KSP 2.3.14)"
 read = lambda p: (ROOT / p).read_text()
-MAIN = "labs/injector/src/main/kotlin/workbench/injector/l03"
-APP_K = "labs/injector/app/src/l03/kotlin/workbench/injector/app/l03"
-APP_J = "labs/injector/app/src/l03/java/workbench/injector/app/l03"
-
-
-def code(kotlin_file, kotlin_run, java_file, java_run):
-    """A Kotlin demo with its runnable Java twin."""
-    return {"lang": "kotlin", "title": kotlin_file.rsplit("/", 1)[1], "src": read(kotlin_file), "run": kotlin_run, "file": kotlin_file,
-            "alt": {"lang": "java", "title": java_file.rsplit("/", 1)[1], "src": read(java_file), "run": java_run, "file": java_file}}
-
-
+def demo(name, app=False):
+    """A Kotlin demo and its Java twin, read from the lab files. The Java twin has the name <name>Java."""
+    j, k = (AJ, AK) if app else (J, K)
+    task, pkg = (":injector:app:demo", f"workbench.injector.app.{UNIT}") if app else (":injector:demo", f"workbench.injector.{UNIT}.demo")
+    run = lambda cls: f"./gradlew -q {task} -Pmain={pkg}.{cls} --offline"
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{k}/{name}.kt"), "run": run(name + "Kt"), "file": f"{k}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{j}/{name}Java.java"), "run": run(name + "Java"), "file": f"{j}/{name}Java.java"}}
+def cut(path, first, last, skip=0):
+    """The lines of a file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = [i for i, r in enumerate(rows) if first in r][skip]
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
 def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = [len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"]]
+    m = sum(words) / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, words, f"estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1
+S0 = """Measure the start of the program, because this is where the two designs are different. The generated plan did its work in the build. A container with reflection does it at each start.
 
-# ---------------------------------------------------------------- figure (section 2)
-def row(x, y, w, label, cls):
-    return (f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="24" rx="6"/>'
-            f'<text class="t-s t-code" x="{x + w / 2:g}" y="{y + 16}" text-anchor="middle">{label}</text>')
+The crew is the same for both: eight classes that KSP builds, and two routes from a module. `StartupRace` starts a new JVM for each run, seven times for each design. Each JVM makes the plan and asks for the moving day two times:
 
+""" + pair(cut(f"{AJ}/WiringProbeJava.java", "MovingDayComponent plan", "t2 = System"), cut(f"{AK}/WiringProbe.kt", "val plan = ", "t2 = System")) + """
 
-SOURCES = [("Truck.kt", "box-b"), ("Crew.kt", "box-a"), ("MovingDay.kt", "box-a"), ("MovingDayComponent.kt", "box-a"),
-           ("RouteModule.kt", "box-a"), ("Driver.kt", "box-dim"), ("GpsUnit.kt", "box-dim"), ("Packer.kt", "box-dim"),
-           ("TapeRoll.kt", "box-dim")]
-OUTPUTS = [("TruckFactory.kt", "box-ok", 50), ("CrewFactory.kt", "box-ok", 82), ("MovingDayFactory.kt", "box-ok", 114),
-           ("GeneratedMovingDayComponent.kt", "box-ok", 162), ("DriverFactory.kt", "box-dim", 210),
-           ("GpsUnitFactory.kt", "box-dim", 242), ("PackerFactory.kt", "box-dim", 274), ("TapeRollFactory.kt", "box-dim", 306)]
-LINKS = [(0, 50), (1, 82), (2, 114), (3, 162), (4, 162), (5, 210), (6, 242), (7, 274), (8, 306)]
-FIG = (
-    '<svg viewBox="0 0 680 372" role="img" aria-label="After a comment is added to Truck.kt, five source files are dirty and KSP redoes '
-    'TruckFactory, CrewFactory, MovingDayFactory and the generated component; the factories of Driver, GpsUnit, Packer and TapeRoll come back from backup.">'
-    '<text class="t-s t-m" x="120" y="34" text-anchor="middle">sources (Truck.kt edited)</text>'
-    '<text class="t-s t-m" x="540" y="34" text-anchor="middle">outputs</text>'
-    + "".join(row(20, 50 + 32 * i, 200, name, cls) for i, (name, cls) in enumerate(SOURCES))
-    + "".join(row(420, y, 240, name, cls) for name, cls, y in OUTPUTS)
-    + "".join(f'<line class="{"ln" if i < 5 else "ln-d"}" x1="222" y1="{50 + 32 * i + 12}" x2="416" y2="{y + 12}" marker-end="url(#arr)"/>'
-              for i, y in LINKS)
-    + '<text class="t-s t-m" x="340" y="352" text-anchor="middle">edited, dirty, clean (faded); redone (green), restored from backup (faded)</text>'
-    '</svg>'
-)
-
-# ---------------------------------------------------------------- opening
-OPENING = """Picture two crews arriving at two houses at seven in the morning. The first crew follows a sheet written the night before and starts carrying boxes. The second crew first reads every name tag on the pavement, works out who needs whom, and only then lifts anything. Both houses get moved. One crew starts later, and you'd like to know by how much.
-
-The last two lessons wrote the plan during the build and taught it to refuse a broken plan. The easy trap now is to believe that this is faster without measuring it, or to measure only the part that's tiny.
-
-In this sitting we'll race the generated component against a reflection container from a cold start and count the classes each one loads. Then we'll let the truck's slow GPS wait until it's needed, watch one edit go through KSP's incremental log, and meet the real tools. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-J_PROBE = """long t0 = System.nanoTime();
-MovingDayComponent plan = new GeneratedMovingDayComponent();   // builds every singleton, in order
-long t1 = System.nanoTime();
-MovingDay day = plan.movingDay();                              // returns a field
-long t2 = System.nanoTime();
-// the other way: ReflectionContainer c = new ReflectionContainer(RouteModule.INSTANCE);
-//                MovingDay day = c.get(MovingDay.class);      // reads the notes, builds everything"""
-K_PROBE = """val t0 = System.nanoTime()
-val plan = GeneratedMovingDayComponent()                       // builds every singleton, in order
-val t1 = System.nanoTime()
-val day = plan.movingDay()                                     // returns a field
-val t2 = System.nanoTime()
-// the other way: val c = ReflectionContainer(RouteModule)
-//                val day = c.get(MovingDay::class.java)       // reads the notes, builds everything"""
-OUT_RACE = """7 cold starts each, medians (a busy machine: compare the two rows, not the numbers with yours)
-               create   first get   second get   JVM run  classes  proxy classes  annotations
-generated    25.53 ms     0.00 ms     0.000 ms    181 ms      817              0            0
-reflection   50.92 ms    21.02 ms     0.002 ms    256 ms     1059              6            4"""
-
-S0 = """First, the words in one breath. **KSP**, Kotlin Symbol Processing, runs processors, plug-ins for the build that read your declarations and write new code. Java has had the same kind of plug-in since Java 6, the annotation processors that javac runs, and KSP is Kotlin's own, faster way to do that job for Kotlin code. Our **component** is the class our processor generates to build the **graph**: every object of the moving day, and who needs whom. It hands each object its **dependencies**, the objects it needs, through its constructor, which is **dependency injection** by **constructor injection**. Each line of the plan is a **binding**. A **singleton** is built once per component, anything else on each request, and each class has a generated **factory** that calls its constructor.
-
-Now the race. `StartupRace` in the lesson 3 app starts a fresh JVM for every run, seven runs for each way of wiring the same crew. In each JVM, `WiringProbe` wires the crew one way and asks for the moving day twice, timing each step with `System.nanoTime()`:
-
-""" + pair(J_PROBE, K_PROBE) + """
-
-The parent times the whole JVM run, and `-Xlog:class+load`, a JVM switch that logs every class as it's loaded, counts the classes. Both ways build the same crew: each probe's line ends with the plan's first line, `Sam drives truck MOVE-1 on the highway`. Make your guess for the wiring ratio before you read on. On this machine, four cores with a load average around 5 from other builds, the race printed:
+Here is one of the three runs:
 
 ```text
-""" + OUT_RACE + """
+               create   first get   second get   JVM run  classes  proxy classes  annotations
+generated    11.44 ms     0.00 ms     0.000 ms    152 ms      838              0            0
+reflection   37.94 ms    20.52 ms     0.002 ms    198 ms     1031              6            4
 ```
 
-The generated component does all its work in `create`: its constructor builds every singleton in order, so the first `movingDay()` only returns a field. Add `create` and `first get` together, and it's 25.5 ms against 71.9 ms, about 2.8 times faster. The whole JVM run was 75 ms shorter. An earlier run, at a higher load, gave 17.6 against 46.3 ms and 139 against 192 ms, and the Java twin's run gave 32.1 against 66.6 ms. So the times moved by a third from run to run, and the ratio stayed between 2 and 3. The class counts didn't move at all.
+Add the first two columns. The generated plan needs 11 ms, and the container needs 58 ms. The first request to the plan costs nothing, because its constructor already built all singletons.
 
-What are the 242 extra classes? About forty come from `java.lang.reflect`, much of it the JDK's proxy machinery. Six are proxy classes it generated while the program ran, `jdk.proxy1.$Proxy0` to `jdk.proxy2.$Proxy5`, to stand for annotations being read. Others parse the generic signature `Lazy<GpsUnit>` out of the class file. And four are the annotation classes themselves. The generated component never loads `Inject`, `Singleton`, `Named` or `Provides` at all. The sticky notes did their job in the build and stayed there.
+I ran the race three times in Kotlin and three times in Java. The Mac had much other work, with a load of 62 to 90. The generated plan was 4 to 6 times as fast in each run. The full process was 25 to 47 ms shorter. Your times can be different, so compare the two rows.
 
-Once wired, the two are equally quick: the second request costs a few microseconds or less either way. Fifty milliseconds won't matter to a program that starts once a week. They matter to one that starts often, like a command-line tool, or a test suite that builds a fresh component for every test. And this crew has eight classes, where a real program has hundreds.
+The counts did not change between the runs. A count does not depend on other work, so it is a good measure on a busy computer.
 
-**Reflection pays for the wiring at every start. Generated wiring pays once, in the build.**
+Where do the 193 more classes come from? The log of the JVM shows groups of them: `java.lang.reflect`, and the code that reads class files and generic types. Six are proxies. The JDK makes a proxy class for each kind of annotation that it reads. Four are our annotations. The generated plan loads none of these ten.
 
-Look at the generated `create` time again. It builds everything at once, including parts nobody needs at seven in the morning. The truck's GPS is one of them."""
+After the start, the difference is gone. The second request costs 2 microseconds or less in each design.
 
-# ---------------------------------------------------------------- section 1
-J_LAZY = """// Closest Java equivalent: a Supplier, which the component makes build the GPS only once
+Is 47 ms much? Not for a server that starts one time in a week. It is much for a command line tool, or for tests that make a new plan each time.
+
+Next action: run the box below, and compare the two columns with counts."""
+R0 = [("Generated, run 1", 11.5, "11.5 ms", "mint"), ("Reflection, run 1", 65.3, "65.3 ms", "peach"), ("Generated, run 2", 10.9, "10.9 ms", "mint"),
+      ("Reflection, run 2", 47.4, "47.4 ms", "peach"), ("Generated, run 3", 11.4, "11.4 ms", "mint"), ("Reflection, run 3", 58.5, "58.5 ms", "peach")]
+L0 = "The time to connect the crew in a new JVM, in milliseconds. " + " ".join(f"{a}: {t}." for a, _, t, _ in R0)
+FIG0 = figure("The generated plan connects the crew in 11 ms, and reflection needs 47 ms or more", "The time to make the plan and to get the moving day. The middle of seven new JVMs.",
+              bars(R0, 65.3, L0, 4), bars(R0, 65.3, L0, 4, wide=False), "Three runs of `StartupRace` on the test Mac, OpenJDK 25.0.5, with much other work on the Mac. Compare the pairs.")
+
+# ------------------------------------------------------------------ part 2
+S1 = """Ask for `Lazy<GpsUnit>` when an object is slow to build and you do not need it each day. Then the plan builds it on the first use.
+
+The truck has a GPS. It must find the satellites first, so its constructor sleeps for 300 ms in this demo. I chose this number for the lesson. The plan builds all singletons in its constructor. So the GPS makes each start 300 ms longer, also on a day when nobody asks for the way.
+
+The truck can ask in a different form:
+
+""" + pair("""// Closest Java equivalent: a Supplier that the component makes
 public class Truck {
     private final Supplier<GpsUnit> gps;
-    @Inject public Truck(Driver driver, Supplier<GpsUnit> gps) { this.gps = gps; /* ... */ }
+    @Inject
+    public Truck(Driver driver, Supplier<GpsUnit> gps) { this.gps = gps; /* ... */ }
     public String directions() { return gps.get().directionsTo("the new house"); }
-}
-
-public class Packer {
-    private final Supplier<TapeRoll> newTape;                     // one more roll on every get()
-    @Inject public Packer(Supplier<TapeRoll> newTape) { this.newTape = newTape; }
-    public String pack(String room) { return room + " packed with tape roll #" + newTape.get().getNumber(); }
-}"""
-K_LAZY = """@Singleton
+}""", """@Singleton
 class Truck @Inject constructor(val driver: Driver, private val gps: Lazy<GpsUnit>) {
-    fun directions(): String = gps.value.directionsTo("the new house")   // switched on here, once
-}
+    fun directions(): String = gps.value.directionsTo("the new house")
+}""") + """
 
-class Packer @Inject constructor(private val newTape: () -> TapeRoll) { // one more roll on every call
-    fun pack(room: String): String = "$room packed with tape roll #${newTape().number}"
-}"""
-J_HELD = """// The same lines in Java, written by a javac processor; memoize() is a small generated helper
-private final Supplier<GpsUnit> gpsUnit = memoize(GpsUnitFactory::create);  // built on the first get()
-private final Truck truck = TruckFactory.create(driver, gpsUnit);
-private Packer newPacker() { return PackerFactory.create(this::newTapeRoll); }"""
-K_HELD = """private val gpsUnit: Lazy<GpsUnit> = lazy { GpsUnitFactory.create() }      // built on the first .value
-private val truck: Truck = TruckFactory.create(driver, gpsUnit)
-private fun newPacker(): Packer = PackerFactory.create({ newTapeRoll() })"""
-OUT_GPS = """crew ready after 109 ms, GPS switched on: 0
-Sam drives truck MOVE-1 on the highway
-the family takes the back roads
-kitchen packed with tape roll #1
-pantry packed with tape roll #2
-bedroom packed with tape roll #3
-GPS: turn left at the bakery for the new house
-first directions after 488 ms, GPS switched on: 1
-GPS: turn left at the bakery for the new house
-second directions after 489 ms, GPS switched on: 1"""
+`Lazy` is a box from the Kotlin standard library. The first `.value` builds the content. Each later `.value` gives the same object. With `lazy { }`, this is also true when two threads ask at the same time.
 
-S1 = """The truck's GPS takes a while to switch on, because it has to find the satellites first. In the demo app, `GpsUnit`'s constructor sleeps for 300 ms to stand in for that wait, a delay chosen for teaching. With the plan as it was, the component's constructor would build the GPS along with the truck. Every start would pay those 300 ms, even on a day the truck never asks for directions.
-
-**Lazy injection** fixes that. The truck asks for `Lazy<GpsUnit>` instead of `GpsUnit`. That's a box that builds its contents the first time someone opens it with `.value`, and hands back the same contents after that. **Provider injection** is its sibling. The packer asks for `() -> TapeRoll`, a function that hands out one more roll on every call. In the moving-day picture, the GPS is on call and comes when it's first needed, and every room gets a fresh roll of tape:
-
-""" + pair(J_LAZY, K_LAZY) + """
-
-The processor changes in two of the KSP track's five moves. In the Read move, `requestOf` unwraps the type a parameter asks for: `Lazy<GpsUnit>` becomes (LAZY, `GpsUnit`), and `() -> TapeRoll`, whose class is `kotlin.Function0`, becomes (PROVIDER, `TapeRoll`). The key is the type inside, so every check from lesson 2 still works. Forget the GPS's `@Inject`, and the build says `MovingDay needs Crew needs Truck needs GpsUnit: nobody provides GpsUnit.`, on the truck's `gps` parameter.
-
-In the Write move, a singleton that someone asks for lazily is held in a `Lazy` of its own, and each request gets the expression for its kind:
-
-""" + pair(J_HELD, K_HELD) + """
-
-| asked for as | `gpsUnit` (singleton, held in a Lazy) | `truck` (singleton, built at once) | `newTapeRoll` (no `@Singleton`) |
-|---|---|---|---|
-| the type itself | `gpsUnit.value` | `truck` | `newTapeRoll()` |
-| `Lazy<T>` | `gpsUnit` | `lazyOf(truck)` | `lazy { newTapeRoll() }` |
-| `() -> T` | `{ gpsUnit.value }` | `{ truck }` | `{ newTapeRoll() }` |
-
-Kotlin's `lazy { }` is safe with threads by default: its mode is `SYNCHRONIZED`, so the body runs once even if two threads open the box at the same moment. The app shows the result:
+The app shows the effect:
 
 ```text
-""" + OUT_GPS + """
+crew ready after 11 ms, GPS switched on: 0
+...
+first directions after 341 ms, GPS switched on: 1
+second directions after 341 ms, GPS switched on: 1
 ```
 
-The crew was ready with the GPS still off. The first request for directions paid for the GPS, and the second paid nothing: the same GPS, still on. Three rooms, three rolls of tape. Ask for `GpsUnit` directly instead, and the generated line becomes `private val gpsUnit: GpsUnit = GpsUnitFactory.create()`; the crew is then ready after 327 ms, with the GPS already on.
+The crew is ready with no GPS. The first person who asks for the way waits for it. The second person does not wait.
 
-Laziness moves a cost; it doesn't remove one. The first caller who needs directions waits the 300 ms, perhaps at a worse moment than seven in the morning. And a **cycle**, a chain of "needs" that comes back to where it started, is still a cycle to our processor when one link is a `Lazy`. Nothing would actually be built twice there, but we chose to keep the check simple and strict.
+If the truck asks for `GpsUnit` itself, the crew is ready after 314 to 357 ms, and the GPS is on. So `Lazy` does not remove a cost. It moves the cost to the first use, and only a day with a first use pays.
 
-**Make a part lazy when it's expensive and not always needed. Build the rest with the plan.**
+This has a price too. A constructor that fails now fails later, when a customer waits. And if each start needs the object, `Lazy` gives you nothing. Then ask for it directly.
 
-The plan is fast now, and patient. But two claims about it still rest on our word: that the generated code uses no reflection, and that one edit doesn't redo everything. Let's check both."""
+`Lazy` does not open a circle in our processor. If the GPS asks for a `Lazy<Truck>`, the build still says `Dependency cycle: Truck needs GpsUnit needs Truck`. A plan with a `Lazy` can work in this case, but I kept the check simple and strict.
 
-# ---------------------------------------------------------------- section 2
-J_SCAN = """// The same check in Java, with AssertJ, calling the Kotlin test helper
-for (Map.Entry<String, String> file : run.getGenerated().entrySet()) {
-    assertThat(file.getValue()).as(file.getKey() + " uses reflection")
-            .doesNotContain("java.lang.reflect", "kotlin.reflect", "::class", "Class.forName", "javaClass", "getDeclared");
-}"""
-K_SCAN = """for ((path, text) in run.generated) {                          // every file KSP wrote
-    assertThat(text).withFailMessage("$path uses reflection:\\n$text")
-        .doesNotContain("java.lang.reflect", "kotlin.reflect", "::class", "Class.forName", "javaClass", "getDeclared")
-}"""
-OUT_DIRTY = """Modified
-  src/l03/kotlin/workbench/injector/app/l03/Truck.kt
-...
-Affected By new syms
-  build/generated/ksp/l03/kotlin/workbench/injector/app/l03/GeneratedMovingDayComponent.kt
-  src/l03/kotlin/workbench/injector/app/l03/Crew.kt
-  src/l03/kotlin/workbench/injector/app/l03/MovingDayComponent.kt
-...
+Next action: run the box below, and compare the first lines of the two forms."""
+L1 = ("When the GPS starts. With GpsUnit: the component builds the GPS and then the truck, and the crew is ready after 314 ms or more. "
+      "With Lazy of GpsUnit: the component builds an empty box and the truck, and the crew is ready after 11 ms. The GPS starts when somebody asks for the way.")
+def d1(lazy):
+    def draw(s, x, y):
+        rows = [("an empty box", "stone", None), ("Truck", "sky", None), ("ready: 11 ms", "mint", None), ("GPS: first use", "acc", "300 ms here")] if lazy else \
+               [("GPS", "peach", "300 ms here"), ("Truck", "sky", None), ("ready: 314 ms", "mint", None)]
+        yy = y
+        for i, (t, hue, sub) in enumerate(rows):
+            h = 46 if sub else 32
+            if i:
+                s.line(x + 160, yy - 18, x + 160, yy - 5, "ln", True)
+            s.card(x + 75, yy, 170, h, t, hue, sub=sub)
+            yy += h + 22
+    return draw
+A1, B1 = ("gps: GpsUnit", d1(False)), ("gps: Lazy<GpsUnit>", d1(True))
+FIG1 = figure("Lazy moves the slow GPS behind the start", "Time goes down. An arrow means: after this.",
+              compare(L1, 218, A1, B1), compare(L1, 218, A1, B1, wide=False), "From `MovingDayApp` on the test Mac. 314 ms is the fastest of three runs.")
+
+# ------------------------------------------------------------------ part 3 (the video belongs here: index 2)
+S2 = """Check each claim about generated code with a file that you can read. I made two claims: the plan uses no reflection, and one small edit does not redo everything.
+
+For the first claim, a test reads each generated file and looks for six words:
+
+""" + pair(cut(f"{J}/NoReflectionDemoJava.java", "static final List<String> WORDS", "List.of(") + "\n\n" + cut(f"{J}/NoReflectionDemoJava.java", "static List<String> found", "toList();") + "\n}", cut(f"{K}/NoReflectionDemo.kt", "val words", "val files") + "\n" + cut(f"{K}/NoReflectionDemo.kt", "for (file in files)", "println") + "\n}") + """
+
+All eight files are clean. `NoReflectionDemo` also reads the container, and there it finds three of the words. So the check can fail. The log of the classes in the first part agrees: no proxies and no annotations.
+
+The second claim is about KSP. It processes only the files that a change can affect. I put one comment at the end of `Truck.kt`. The app has 17 source files, and KSP wrote in its log:
+
+```text
 Dirty:
-  src/l03/kotlin/workbench/injector/app/l03/RouteModule.kt
-  src/l03/kotlin/workbench/injector/app/l03/Crew.kt
-  src/l03/kotlin/workbench/injector/app/l03/Truck.kt
-  src/l03/kotlin/workbench/injector/app/l03/MovingDayComponent.kt
-  src/l03/kotlin/workbench/injector/app/l03/MovingDay.kt
+  .../Crew.kt
+  .../MovingDayComponent.kt
+  .../RouteModule.kt
+  .../Truck.kt
+  .../MovingDay.kt
 
-Dirty / All: 29.41%"""
-OUT_REDONE = """All reprocessed outputs
-  build/generated/ksp/l03/kotlin/workbench/injector/app/l03/CrewFactory.kt
-  build/generated/ksp/l03/kotlin/workbench/injector/app/l03/TruckFactory.kt
-  build/generated/ksp/l03/kotlin/workbench/injector/app/l03/MovingDayFactory.kt
-  build/generated/ksp/l03/kotlin/workbench/injector/app/l03/GeneratedMovingDayComponent.kt"""
-
-S2 = """The first claim is that the generated code uses no **reflection**, a program inspecting its own classes while it runs. The lab doesn't take that on trust. One test reads every file KSP generated and fails if any of them reaches for reflection:
-
-""" + pair(J_SCAN, K_SCAN) + """
-
-The race's class log agrees from the other side: no proxy classes, and not one annotation class loaded. That test is a cheap habit to keep. It fails on the day someone "just quickly" reads an annotation at run time.
-
-The second claim is about the build. **Incremental processing** means KSP reprocesses only the files a change can affect. In the KSP track's picture, you repack one box, redo its card, and redo the master list. Let's watch it in lesson 3's source set. Build once with KSP's log switched on, add one comment line to `Truck.kt`, and build again:
-
-```bash
-./gradlew :injector:app:compileL03Kotlin -Pksp.incremental.log=true
-echo "// a comment, so the file's text changes" >> injector/app/src/l03/kotlin/workbench/injector/app/l03/Truck.kt
-./gradlew :injector:app:compileL03Kotlin -Pksp.incremental.log=true
+Dirty / All: 29.41%
 ```
 
-KSP rewrites its logs on every run, in `injector/app/build/kspCaches/l03/logs/`. The second run's `kspDirtySet.log` said, shortened:
+A dirty file is a file that KSP must read again. Why these five?
 
-```text
-""" + OUT_DIRTY + """
-```
+- `Truck.kt` changed.
+- `Crew.kt` and `MovingDayComponent.kt` use the truck, and `MovingDay.kt` uses the crew.
+- `RouteModule.kt` is a source of the component, and each change redoes the component.
 
-And the end of `kspSourceToOutputs.log`:
+From these files, KSP wrote four files again: the factories of the truck, the crew and the moving day, and the component. The other four factories did not change.
 
-```text
-""" + OUT_REDONE + """
-```
+So the component is the price of this design. KSP writes it again after each edit. Here it is one short file. With hundreds of classes it is one long file, but it is always complete.
 
-Five of the source set's seventeen files were dirty. `Truck.kt` is the one we touched. `Crew.kt` and `MovingDayComponent.kt` are listed as affected because the processors looked up `Truck` while reading them. Dirtiness then spreads: `MovingDay.kt` looked up `Crew`, so it joins, until no new dirty files appear. `RouteModule.kt` is dirty for another reason. It's one of the declared sources of the component, an **aggregating** output, and KSP files the component under `<AnyChanges is a virtual file; DO NOT USE.>`, its key for outputs that any change redoes. The figure draws the result. Three cards and the master list were redone; four cards came back from KSP's backups untouched: the driver's, the GPS's, the packer's and the tape roll's.
+Next action: run the box below, and guess the dirty files for a second edit."""
+L2 = ("One comment in Truck.kt. KSP writes four files again: TruckFactory, CrewFactory, MovingDayFactory and the component. "
+      "Four files stay: DriverFactory, GpsUnitFactory, PackerFactory and TapeRollFactory.")
+AGAIN, STAY = ("TruckFactory", "CrewFactory", "MovingDayFactory", "the component"), ("DriverFactory", "GpsUnitFactory", "PackerFactory", "TapeRollFactory")
+def redo(wide):
+    if wide:
+        s = Svg(700, 212, L2)
+        s.card(20, 88, 150, 48, "Truck.kt", "acc", sub="one comment")
+        s.line(176, 112, 246, 112, "ln", True)
+        for c, (name, rows, hue) in enumerate((("written again", AGAIN, "peach"), ("not touched", STAY, "stone"))):
+            x = 256 + c * 222
+            s.text(x + 100, 20, name, "lbl")
+            for i, n in enumerate(rows):
+                s.card(x, 32 + i * 42, 200, 34, n, hue)
+        return s.svg()
+    s = Svg(340, 306, L2)
+    s.card(95, 6, 150, 48, "Truck.kt", "acc", sub="one comment")
+    s.line(130, 60, 102, 86, "ln", True)
+    for c, (name, rows, hue) in enumerate((("written again", AGAIN, "peach"), ("not touched", STAY, "stone"))):
+        x = 8 + c * 168
+        s.text(x + 78, 104, name, "lbl")
+        for i, n in enumerate(rows):
+            s.card(x, 116 + i * 44, 156, 34, n, hue)
+    return s.svg()
+FIG2 = figure("One comment in Truck.kt, and KSP writes four of eight files again", "The generated files of the app.",
+              redo(True), redo(False), "From `kspSourceToOutputs.log` after one edit. Both edits of `Truck.kt` gave the same list.")
 
-Two traps wait for anyone repeating this. `touch Truck.kt` changes nothing, because Gradle compares the text, not the date. And the build cache can restore old outputs after you undo an edit without running KSP at all, so make a fresh edit, or add `--no-build-cache`. One odd result, too: in three edit-and-build tries on this machine, one run reported `Dirty / All: 100.00%` with an empty `Modified` list, a full pass. KSP processes everything on a first build or after a failed one, and we didn't find what triggered this one; the next edit was incremental again.
+# ------------------------------------------------------------------ part 4
+S3 = """Keep the type and the form of the question apart. The type says what the class wants. The form says when it wants it.
 
-**Don't take a claim about generated code on trust. Test the text, and read the log.**
+There are three forms. `GpsUnit` means: now. `Lazy<GpsUnit>` means: later, one time. The third form is a function. A packer needs a new roll of tape for each room, so it asks for a function that makes one:
 
-That's the limit of the aggregating design, said plainly: the component is redone on every edit, however small. Here it's one short file. In a program with hundreds of classes it's one long file each time, which is a fair price for a plan that's always complete."""
+""" + pair("""public class Packer {
+    private final Supplier<TapeRoll> newTape;
+    @Inject
+    public Packer(Supplier<TapeRoll> newTape) { this.newTape = newTape; }
+    public String pack(String room) { return room + " packed with tape roll #" + newTape.get().getNumber(); }
+}""", cut(f"{AK}/Packer.kt", "class Packer", "fun pack") + "\n}") + """
 
-# ---------------------------------------------------------------- section 3
-K_GRADLE = """// build.gradle.kts of an app module: one of these, not both
-dependencies {
-    ksp("com.google.dagger:dagger-compiler:2.60.1")            // Dagger
-    ksp("me.tatarka.inject:kotlin-inject-compiler-ksp:0.9.0")  // kotlin-inject
-}"""
+Such a function is a provider. With three rooms, the app uses the rolls 1, 2 and 3.
 
-S3 = """Everything in this capstone has full-sized relatives. Now that the idea is clear, here they are, each in a few plain sentences, as of November 2026.
+What changes in the processor? First, `requestOf` takes the type apart. `Lazy<GpsUnit>` becomes the form `LAZY` and the type `GpsUnit`. A `() -> TapeRoll` has the class `kotlin.Function0`, so it becomes `PROVIDER` and `TapeRoll`.
 
-**Dagger** generates component implementations and factories, the same two kinds of output as ours. Its KSP processor is `dagger-compiler`, and its docs say "Dagger's KSP support is stable as of Dagger 2.60+ and KSP 2.3.9+". **Hilt**, built on Dagger for Android phone apps, ships its own KSP processor, `hilt-compiler`, at the same version. Two warnings from Dagger's docs matter when you move a project over. Plugins written against Dagger's SPI, the interface its plug-ins use, must move to its new SPI. And "KSP processors are not able to resolve types generated by other Javac/KAPT processors". kotlinlang's list of supported libraries, on a page dated November 2026, still says "Dagger: Alpha" and "Hilt: In progress". Dagger's own docs are the ones to trust.
+The walk uses only the type. So the checks for a missing class and a circle stay as they are. Remove `@Inject` from the GPS, and the build says `MovingDay needs Crew needs Truck needs GpsUnit: nobody provides GpsUnit`.
 
-**kotlin-inject** is closer to what you wrote. It runs only on KSP, and its 0.9.0 release removed KSP1 support. In its README's words, "An implementation of this component will be generated for you". You reach it through a generated `.create()` extension, instead of a class name like our `GeneratedMovingDayComponent`.
+Then `reference` writes the code for the form:
 
-**Koin** moved the other way. Its annotations used to go through a KSP processor that generated visible source files and extensions such as `AppModule().module`. Its docs now say "`koin-ksp-compiler` is deprecated and will be removed in a future Koin version". The annotations stay, and the Koin Compiler Plugin, `koin-compiler-plugin`, now processes them (1.2.3 on Maven Central, November 2026). They keep KSP only for projects that "can't move to Kotlin 2.3.20 or later yet". The plugin "replaces `single<UserRepository>()` (or the `@Singleton` class) with the equivalent of `single { UserRepository(get(), get()) }`" during compilation. That's a change to your own code. In the KSP track's picture, it's a job for the mover who repacks the box, not for the helper who can only add new cards. Each `get()` in that line asks Koin's container for an argument, so that part of the lookup still happens while the program runs.
+| The class asks for | Singleton in a `Lazy` | No `@Singleton` |
+|---|---|---|
+| The type | `gpsUnit.value` | `newTapeRoll()` |
+| `Lazy<T>` | `gpsUnit` | `lazy { newTapeRoll() }` |
+| `() -> T` | `{ gpsUnit.value }` | `{ newTapeRoll() }` |
 
-Adding either of the first two to a real build is one line, as our app's processors are:
+If somebody asks for a singleton in a late form, the component holds it in a `Lazy`. All classes then share this one box:
 
 ```kotlin solo
-""" + K_GRADLE + """
+private val gpsUnit: Lazy<GpsUnit> = lazy { GpsUnitFactory.create() }
+private val truck: Truck = TruckFactory.create(driver, gpsUnit)
+private fun newPacker(): Packer = PackerFactory.create({ newTapeRoll() })
 ```
 
-What you built has the same bones. There's a factory per class and a component per interface, checks fail the build on the exact line, and parts can be asked for lazily or through a provider. The real tools add years of cases you can now recognise when you meet them."""
+Look at the last row of the table. A provider for a singleton gives the same object each time. The annotation on the class decides this, and not the form of the question.
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started with two crews at two houses. The crew with the sheet written the night before was wired two to three times sooner, loaded 242 fewer classes, and never read an annotation on the day.
+Next action: do the steps in the box below. You give the tape the annotation."""
+L3 = ("The processor takes Lazy of GpsUnit apart. The form LAZY goes to the writer, which writes the code gpsUnit. The type GpsUnit goes to the walk, which looks for a binding.")
+def split(wide):
+    if wide:
+        s = Svg(700, 152, L3)
+        s.card(10, 52, 190, 44, "Lazy<GpsUnit>", "acc")
+        for i, (a, b, hue) in enumerate((("the form: LAZY", "what code to write", "peach"), ("the type: GpsUnit", "who provides it?", "sky"))):
+            y = 14 + i * 74
+            s.line(206, 66 + i * 16, 258, y + 24, "ln", True)
+            s.card(266, y, 190, 48, a, hue), s.line(462, y + 24, 494, y + 24, "ln", True), s.card(502, y, 188, 48, b, "stone")
+        return s.svg()
+    s = Svg(340, 230, L3)
+    s.card(80, 6, 180, 40, "Lazy<GpsUnit>", "acc")
+    for i, (a, b, hue) in enumerate((("form: LAZY", "what to write", "peach"), ("type: GpsUnit", "who provides it?", "sky"))):
+        x = 8 + i * 168
+        s.line(130 + i * 80, 50, 100 + i * 140, 78, "ln", True)
+        s.card(x, 86, 156, 44, a, hue), s.line(x + 78, 134, x + 78, 158, "ln", True), s.card(x, 166, 156, 44, b, "stone")
+    return s.svg()
+FIG3 = figure("The processor takes the question apart: a form and a type", "The form goes to the writer, and the type goes to the walk.",
+              split(True), split(False), "The function `requestOf` in `Bindings.kt` of lesson 3.")
 
-That closes Part 5. It began with a helper who reads the labels on sealed boxes and writes new cards. The capstone turned those cards into a plan that the build checks before anyone lifts a box.
+# ------------------------------------------------------------------ part 5
+S4 = """Read the first lines of the KSP log before you read the percent. Sometimes it says 100%, and your edit is not the reason.
 
-In your own code, find one thing that reads annotations at start-up. Could its answer be written down during the build?
+KSP needs its notes from the last run. The notes say which file looked at which class. With no notes, KSP cannot know what a change affects, so it processes all files.
 
-That ends the course. From here, take one program you know well and try one tool from each Part on it."""
+When are there no notes? I found two cases on the test Mac. The first build with the log is one. The second case is less clear: the build cache of Gradle.
 
+Here is how it occurs. You add a comment, build, and undo the comment. Now the sources are the same as before, and Gradle has the output of this state in its cache. So it copies the old output and does not start KSP:
+
+```text
+> Task :injector:app:kspL03Kotlin FROM-CACHE
+```
+
+The output is correct. But the folder with the notes and the log is gone, because it is not a part of what Gradle copied. Then comes the next edit, and the log says:
+
+```text
+Dirty / All: 100.00%
+```
+
+I did this three times, and each time the next build was a full one. The edit after it was at 29.41% again. The older text of this lesson had one such full run and no reason for it.
+
+So a full run after an undo is normal. It costs you one build. If you want to study the log, make a new edit two times, or add `--no-build-cache` to the command.
+
+There is one more trap. `touch Truck.kt` changes only the date of the file. Gradle compares the content, so it does nothing.
+
+Is a full run a problem in daily work? No, the result is the same. It matters when you measure. If you compare the build times of two processors, look at the log first. If not, you compare a full run with a small one.
+
+Next action: do the undo in the box below, and look for `FROM-CACHE`."""
+L4 = ("Three builds. Build 1: an edit, with notes, 29 percent dirty. Build 2: the edit is undone, Gradle takes the output from its cache, and the notes are gone. "
+      "Build 3: a new edit, with no notes, 100 percent dirty.")
+def cache(wide):
+    rows = (("1. An edit", "KSP runs", "29% dirty", "mint"), ("2. Undo", "FROM-CACHE", "notes are gone", "stone"), ("3. A new edit", "KSP runs", "100% dirty", "acc"))
+    s = Svg(700, 118, L4) if wide else Svg(340, 268, L4)
+    for i, (a, b, c, hue) in enumerate(rows):
+        x, y = (10 + i * 240, 34) if wide else (70, 28 + i * 86)
+        s.text(x + 100, y - 12, a, "lbl"), s.card(x, y, 200, 50, b, hue, sub=c)
+        if wide and i:
+            s.line(x - 34, y + 25, x - 6, y + 25, "ln", True)
+    return s.svg()
+FIG4 = figure("After an undo, the cache gives the output back, but not the notes", "Three builds, one after the other.",
+              cache(True), cache(False), "The same three steps, done three times on the test Mac: the third build was at 100% each time.")
+
+# ------------------------------------------------------------------ part 6
+S5 = """Use one of the real tools in your work, and use this capstone to understand it. Four tools do the same job for Kotlin and Java.
+
+I did not run these tools on the test Mac. The facts come from their own pages, which I read on 15 December 2026.
+
+| Tool | How it makes the plan | State of its KSP support |
+|---|---|---|
+| Dagger | A processor writes components and factories | Stable from Dagger 2.60 and KSP 2.3.9 |
+| Hilt | Built on Dagger, for Android apps | Has its own KSP processor |
+| kotlin-inject | A processor writes the component | KSP is the way in its setup text |
+| Koin | A plugin for the compiler changes your calls | The KSP processor is deprecated |
+
+Dagger is the nearest relative of your processor. It has a component and an `@Inject` constructor too. It also has `Lazy` and a provider. Its page has one warning: a KSP processor cannot see the types that a kapt processor generates. So you must move those processors to KSP too.
+
+With kotlin-inject, you write an abstract class. You get the object with the generated function `create()`. It accepts `Lazy<T>` and functions, as your processor does.
+
+Koin went a different way. Its plugin for the compiler replaces `single<UserRepository>()` with a constructor call that has a `get()` for each parameter. KSP cannot do this, because KSP only adds new files. The `get()` calls still ask the container when the program runs. But the plugin checks the graph in the build, and this check is on by default.
+
+To add one of the first three to a project, you write a line that you know:
+
+```kotlin solo
+dependencies {
+    ksp("com.google.dagger:dagger-compiler:2.60.1")   // the version on the page of Dagger
+}
+```
+
+Ask five questions about each tool for dependency injection. When does it check the plan? Does the error name your line? Does it name the circle? What does it do with two bindings for one type? What does it do at each start?
+
+Next action: do the lab. You write the two functions for the late forms."""
+
+DRILL_K = """class Once<T : Any>(private val make: () -> T) {
+    @Volatile private var made: T? = null
+
+    val value: T
+        get() {
+            made?.let { return it }                 // already built
+            synchronized(this) {
+                made?.let { return it }             // look again with the lock
+                return make().also { made = it }    // build one time
+            }
+        }
+}"""
+DRILL_J = """final class Once<T> implements Supplier<T> {
+    private final Supplier<T> make;
+    private volatile T made;
+
+    Once(Supplier<T> make) { this.make = make; }
+
+    @Override
+    public T get() {
+        T result = made;
+        if (result != null) return result;          // already built
+        synchronized (this) {
+            if (made == null) made = make.get();    // look again with the lock, build one time
+            return made;
+        }
+    }
+}"""
+EDIT = "injector/app/src/l03/kotlin/workbench/injector/app/l03"
+INC = "./gradlew :injector:app:compileL03Kotlin -Pksp.incremental.log=true --offline"
+NR = demo("NoReflectionDemo")
+
+# ------------------------------------------------------------------ the record
 L = {
- "id": "cap5-03",
+ "id": "cap5-03", "format": 2,
  "title": "Measure the payoff, then meet the real tools",
- "minutes": 40,
- "goal": "By the end you can measure what compile-time wiring saves at start-up, inject Lazy<T> and () -> T so that an expensive part waits until it's needed, read KSP's incremental log for one changed class, and say how Dagger, Hilt, kotlin-inject and Koin differ from the processor you built.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can measure what a generated plan saves at the start, and make a slow object wait with `Lazy`. You can read in the KSP log what one edit redoes. You can also compare your processor with Dagger, Hilt, kotlin-inject and Koin.",
+ "before": [{"id": "cap5-02", "idea": "The processor walks from type to type, and it stops the build when a binding is missing or when there is a circle."},
+            {"id": "ksp-07", "idea": "KSP keeps notes about which file looked at which class, and it redoes only the files that a change can affect."},
+            {"id": "cap4-03", "idea": "Reflection at the start costs time and classes, and a count is a better measure than a time on a busy computer."}],
  "warmup": {
-  "q": "Seven cold starts each wire the same moving-day crew, once with the generated component and once with a reflection container, on a busy machine. Which difference do you expect to stay the same from run to run?",
-  "options": ["The wiring time in milliseconds", "The time of the whole JVM run", "The number of classes loaded", "None of them: everything jumps around on a busy machine"],
+  "q": "You start one crew with a generated plan and with reflection. Each design starts seven times, and you do this three times on a busy computer. Which number do you expect to be the same each time?",
+  "options": ["The time to connect the crew", "The time of the full process", "The number of loaded classes", "None of them"],
   "answer": 2,
-  "why": "Timings depend on what else the machine is doing; between our runs they moved by about a third, though the generated side won every time. The classes a program loads depend only on the code it runs, so the count was the same in every run: 817 for the generated component and 1,059 for reflection. When a machine is noisy, count something before you time it."
+  "why": "The middle number of classes was 838 and 1,031 in each of the three Kotlin runs. The times changed: reflection needed 47 ms in one run and 65 ms in a different one. A count depends on the code, and a time also depends on the other work of the computer."
  },
  "sections": [
-  {
-   "h": "Race them from cold: wiring time, start-up and classes loaded",
-   "body": S0,
-   "try": {
-    "title": "Run the cold-start race",
-    "minutes": 5,
-    "steps": [
-     "Write down your guess: how much faster will the generated component wire the crew, and how many extra classes will reflection load?",
-     "Run `StartupRace` from `labs/`. It starts fourteen small JVMs, one after another, and prints one row per way of wiring.",
-     "Run `StartupRaceJava`, the same race with Java calling the same generated component and the same container.",
-     "Run `StartupRace` again with `-Pargs=3` added (three starts each). Which columns moved, and which didn't?"
-    ],
-    "code": code(f"{APP_K}/StartupRace.kt", "./gradlew :injector:app:demo -Pmain=workbench.injector.app.l03.StartupRaceKt",
-                 f"{APP_J}/StartupRaceJava.java", "./gradlew :injector:app:demo -Pmain=workbench.injector.app.l03.StartupRaceJava"),
-    "expect": "Two rows. Your times will differ from the ones above, but the generated row should win on `create` plus `first get` and on `JVM run`, with `first get` near 0.00 ms because its constructor already built everything. The class counts should hardly move between runs: about 817 against 1,059 (the Java twin loads a couple fewer), 0 against 6 proxy classes and 0 against 4 annotation classes. `second get` is tiny for both."
-   },
-   "refs": [{"title": "Unified JVM logging, -Xlog (java command, JDK 25)", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html", "kind": "docs"}]
-  },
-  {
-   "h": "The GPS can wait: Lazy<T> and () -> T",
-   "body": S1,
-   "try": {
-    "title": "Keep the GPS off until the truck asks",
-    "minutes": 4,
-    "steps": [
-     "Predict the first line `MovingDayApp` prints: how long until the crew is ready, and is the GPS on?",
-     "Run `MovingDayApp`, then its Java twin.",
-     "In `app/src/l03/.../Truck.kt`, change `private val gps: Lazy<GpsUnit>` to `private val gps: GpsUnit` and `gps.value.directionsTo` to `gps.directionsTo`. Predict, run `MovingDayApp` again, then change both back."
-    ],
-    "code": code(f"{APP_K}/MovingDayApp.kt", "./gradlew :injector:app:demo -Pmain=workbench.injector.app.l03.MovingDayAppKt",
-                 f"{APP_J}/MovingDayAppJava.java", "./gradlew :injector:app:demo -Pmain=workbench.injector.app.l03.MovingDayAppJava"),
-    "expect": "With `Lazy`, the crew is ready with `GPS switched on: 0`, the first directions arrive a little over 300 ms later with the GPS on, and the second directions take no time and switch nothing on again. Three rooms use tape rolls #1, #2 and #3. Asked for directly, the GPS is built with the crew: the first line reads about `crew ready after 327 ms, GPS switched on: 1`, and the directions cost nothing extra."
-   },
-   "refs": [{"title": "Lazy properties (Kotlin docs)", "url": "https://kotlinlang.org/docs/delegated-properties.html#lazy-properties", "kind": "docs"}]
-  },
-  {
-   "h": "Proof, not promises: no reflection in the generated code, and what one edit rebuilds",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "One comment in Truck.kt: five source files are dirty, KSP redoes three factories and the aggregating component, and the other four factories come back from its backups."},
-   "try": {
-    "title": "Read KSP's incremental log after one edit",
-    "minutes": 5,
-    "steps": [
-     "From `labs/`, run `./gradlew :injector:app:compileL03Kotlin -Pksp.incremental.log=true`. Open `injector/app/build/kspCaches/l03/logs/kspDirtySet.log`: what does `Dirty / All` say for this first build?",
-     "Add a comment line at the end of `injector/app/src/l03/kotlin/workbench/injector/app/l03/Truck.kt` and run the same command again. Read the `Dirty:` list and `Dirty / All`, then `All reprocessed outputs` in `kspSourceToOutputs.log`.",
-     "Now add a comment to `Packer.kt` instead and run once more. Before you look, predict which outputs are redone this time. Remove both comments when you're done."
-    ],
-    "expect": "The first build with the log switched on reports `Dirty / All: 100.00%`: everything was processed. After the comment in `Truck.kt`, five files are dirty (`Dirty / All: 29.41%`), and the reprocessed outputs are `CrewFactory.kt`, `TruckFactory.kt`, `MovingDayFactory.kt` and `GeneratedMovingDayComponent.kt`. For `Packer.kt` it's 29.41% again, with `PackerFactory.kt`, `CrewFactory.kt`, `MovingDayFactory.kt` and the component redone: the crew looked up `Packer`, and the moving day looked up `Crew`. If the log shows `100.00%` with an empty `Modified` list, KSP did a full pass; make another edit and run again. If nothing ran at all, the build cache restored the outputs: make a fresh edit or add `--no-build-cache`."
-   },
-   "refs": [{"title": "Incremental processing (Kotlin docs)", "url": "https://kotlinlang.org/docs/ksp-incremental.html", "kind": "docs"}]
-  },
-  {
-   "h": "The real tools: Dagger and Hilt, kotlin-inject, and Koin",
-   "body": S3,
+  {"h": "The generated plan wins at the start", "body": S0, "figure": FIG0,
+   "refs": [{"title": "The java command, -Xlog (JDK 25)", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html", "kind": "docs"}],
+   "try": {"title": "Run the race", "minutes": 5,
+    "steps": ["Guess first: how many more classes does the container with reflection load?",
+              "Run the command of the box from the `labs` folder. It starts 14 small JVMs.",
+              "Run it again. Which columns changed?",
+              "Run the Java demo. It is the same race with Java code."],
+    "code": demo("StartupRace", app=True),
+    "expect": "Two rows. The times are different on your computer, but `create` and `first get` together are smaller for the generated plan. The classes were 838 and 1031 in Kotlin, and 836 and 1030 in Java. The proxies are 0 and 6, and the annotations are 0 and 4."}},
+  {"h": "A slow object can wait", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Lazy properties (Kotlin docs)", "url": "https://kotlinlang.org/docs/delegated-properties.html#lazy-properties", "kind": "docs"}],
+   "try": {"title": "Switch the GPS on too early", "minutes": 5,
+    "steps": ["Run the command of the box. Read the first line.",
+              f"In `{EDIT}/Truck.kt`, change `Lazy<GpsUnit>` to `GpsUnit`, and `gps.value` to `gps`.",
+              "Guess the first line, and run the app again.",
+              "Undo the two changes."],
+    "code": demo("MovingDayApp", app=True),
+    "expect": "With `Lazy`, the first line says `GPS switched on: 0`, and the first directions come about 330 ms later. With `GpsUnit`, the first line says `GPS switched on: 1`, after more than 300 ms. The directions then cost almost nothing."}},
+  {"h": "Two checks for two claims", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Incremental processing (Kotlin docs)", "url": "https://kotlinlang.org/docs/ksp-incremental.html", "kind": "docs"}],
+   "try": {"title": "Read what one edit redoes", "minutes": 6,
+    "steps": [f"Run `./gradlew :injector:app:kspL03Kotlin --rerun -Pksp.incremental.log=true --offline`. This gives KSP new notes. Then run the command of the box.",
+              f"Add a comment at the end of `{EDIT}/Truck.kt`. Run `{INC}`.",
+              "Open `injector/app/build/kspCaches/l03/logs/kspDirtySet.log`. Then look for `All reprocessed outputs` in `kspSourceToOutputs.log`.",
+              "Do the same with `Packer.kt`. Guess the four files first. Undo the changes at the end."],
+    "code": NR,
+    "expect": "The demo prints `no reflection` for eight files, and three words for `ReflectionContainer.kt`. The first log says `Dirty / All: 100.00%`. After the edit of `Truck.kt`, it says `29.41%`. After the edit of `Packer.kt`, it says `29.41%` again. The four files are then the factories of the packer, the crew and the moving day, and the component."}},
+  {"h": "One question has a type and a form", "body": S3, "figure": FIG3,
+   "try": {"title": "Make the tape shared", "minutes": 4,
+    "steps": [f"Open `{EDIT}/TapeRoll.kt`. Write `@workbench.injector.annotations.Singleton` on the line above `class TapeRoll`.",
+              "Guess the numbers of the rolls in the three rooms.",
+              "Run `./gradlew -q :injector:app:demo -Pmain=workbench.injector.app.l03.MovingDayAppKt --offline`.",
+              "Undo the change."],
+    "expect": "All three rooms use tape roll #1. The plan has `private val tapeRoll: Lazy<TapeRoll>`, and it gives the packer `{ tapeRoll.value }`. The packer still calls its function for each room, but the function gives the same roll."}},
+  {"h": "After an undo, KSP starts from zero", "body": S4, "figure": FIG4,
+   "try": {"title": "Lose the notes", "minutes": 4,
+    "steps": [f"Add a comment at the end of `{EDIT}/Crew.kt`. Run `{INC}`.",
+              "Remove the comment, and run the command again. Look for `FROM-CACHE` after the name of the task `kspL03Kotlin`.",
+              "Look for the folder `injector/app/build/kspCaches/l03/logs`.",
+              "Add a different comment, run the command, and read the percent in `kspDirtySet.log`. Undo the change."],
+    "expect": "After the undo, the task is `FROM-CACHE`, and the folder with the logs is not there. After the new comment, the log says `Dirty / All: 100.00%`. If the second build is not `FROM-CACHE`, your cache did not have this state yet: do the steps one more time."}},
+  {"h": "The real tools do the same job", "body": S5,
+   "no_figure": "The part compares four tools in two properties. That is a table.",
    "refs": [{"title": "Dagger: KSP (dagger.dev)", "url": "https://dagger.dev/dev-guide/ksp", "kind": "docs"},
             {"title": "kotlin-inject (GitHub)", "url": "https://github.com/evant/kotlin-inject", "kind": "read"},
-            {"title": "Koin Annotations with KSP (Koin docs)", "url": "https://insert-koin.io/docs/setup/annotations-ksp", "kind": "docs"}]
-  }
+            {"title": "Koin Compiler Plugin (Koin docs)", "url": "https://insert-koin.io/docs/intro/koin-compiler-plugin", "kind": "docs"},
+            {"title": "Koin Annotations with KSP (Koin docs)", "url": "https://insert-koin.io/docs/setup/annotations-ksp", "kind": "docs"}]}
  ],
+ "analogy": "You wrote the plan on the evening before. In the morning, you read it, and the people start to work. Your neighbor has no plan. He reads the notes on each box in the street, and he finds out who needs whom. He gets to the new house too, but he starts later. He does this again at each move.\n\nThe GPS is a person on call. You do not wake him at seven. If somebody asks for the way, you call him, and that person waits until he is here. The tape is different: each room gets a new roll.\n\nIncremental processing is a change to one box on the next weekend. You write the card of this box again, and the full list.\n\nThe picture breaks in one place. If you lose your notes, you still remember some of them. KSP remembers nothing, and it writes all cards again.",
+ "in_your_world": "Look at the start of one of your services. Count the loaded classes with `-Xlog:class+load`, and look for classes with `$Proxy` in the name. This shows how much the program finds out at each start.\n\nThen look for a slow client that the service makes at the start and does not need for each request. This is a place for `Lazy`. But keep the check of its configuration at the start, so a wrong address does not wait for the first customer.",
+ "mistake": "The usual mistake is to make each slow object lazy. The start looks fast, and the first customer waits for all of them.\n\nA lazy object also hides its errors. If the constructor throws an exception, you see it on the first use, and not at the start. So ask one question first: does each run need this object? If yes, build it with the plan. If no, use `Lazy`.",
  "compare": {
-  "title": "A part that waits: Supplier in Java, Lazy in Kotlin",
-  "java": {"title": "Truck.java", "src": "public class Truck {\n    private final Supplier<GpsUnit> gps;\n\n    @Inject\n    public Truck(Driver driver, Supplier<GpsUnit> gps) { this.gps = gps; }\n\n    public String directions() {\n        return gps.get().directionsTo(\"the new house\");   // builds once only if the Supplier remembers\n    }\n}\n\n// a Supplier that remembers, written by hand\nstatic <T> Supplier<T> memoize(Supplier<T> make) {\n    return new Supplier<>() {\n        private volatile T value;\n        public synchronized T get() { if (value == null) value = make.get(); return value; }\n    };\n}"},
-  "kotlin": {"title": "Truck.kt", "src": "@Singleton\nclass Truck @Inject constructor(val driver: Driver, private val gps: Lazy<GpsUnit>) {\n    fun directions(): String = gps.value.directionsTo(\"the new house\")   // builds once, then remembers\n}\n\n// the component's side: the standard library's lazy {}, SYNCHRONIZED by default\nprivate val gpsUnit: Lazy<GpsUnit> = lazy { GpsUnitFactory.create() }"},
-  "note": "Java's `Supplier<T>` only promises a `get()`: whether it builds once or every time is up to whoever wrote it, so a component that wants \"once, on first use\" has to wrap it, as `memoize` does. Kotlin's `Lazy<T>` makes the promise part of the type: `.value` builds on first use and returns the same object afterwards, and `lazy { }` is thread-safe by default. For a fresh object on every call, the two languages meet in the middle: Java's `Supplier<TapeRoll>` and Kotlin's `() -> TapeRoll` are both just functions with no parameters."
+  "title": "A late object in two languages",
+  "java": {"title": "Truck.java", "src": """public class Truck {
+    private final Supplier<GpsUnit> gps;
+
+    @Inject
+    public Truck(Driver driver, Supplier<GpsUnit> gps) { this.gps = gps; }
+
+    public String directions() {
+        return gps.get().directionsTo("the new house");
+    }
+}
+
+// the plan needs a Supplier that remembers: see the drill
+private final Supplier<GpsUnit> gpsUnit = new Once<>(GpsUnitFactory::create);"""},
+  "kotlin": {"title": "Truck.kt", "src": """@Singleton
+class Truck @Inject constructor(
+    val driver: Driver,
+    private val gps: Lazy<GpsUnit>,
+) {
+    fun directions(): String = gps.value.directionsTo("the new house")
+}
+
+// the plan uses the box from the standard library
+private val gpsUnit: Lazy<GpsUnit> = lazy { GpsUnitFactory.create() }"""},
+  "note": "A Java `Supplier` promises only a `get()`. It can build one object or a new one each time, and the type does not tell you. Kotlin has two types: `Lazy<T>` remembers, and `() -> T` is only a function.\n\nFor the packer, the two languages are the same. `Supplier<TapeRoll>` and `() -> TapeRoll` each give a new roll.\n\nIn Java, you can write a small class that remembers, as in the drill. Dagger has its own one, `dagger.Lazy`."
  },
  "worked": {
-  "title": "Choose how each part asks for what it needs",
+  "title": "Choose the form for three objects",
   "steps": [
-   {"say": "The driver is cheap to build and needed every day: ask for him directly. The component builds him with the plan and passes the object.",
-    "code": "class Truck @Inject constructor(val driver: Driver /* ... */)\n// generated: TruckFactory.create(driver, ...)", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "@Inject public Truck(Driver driver /* ... */) { /* ... */ }\n// generated: TruckFactory.create(driver, ...)"},
-   {"say": "The GPS is slow to start and not needed on every day: ask for `Lazy<GpsUnit>`. Because it's a singleton asked for lazily, the component holds it in a `Lazy` and passes that.",
-    "code": "class Truck @Inject constructor(val driver: Driver, private val gps: Lazy<GpsUnit>)\n// generated: private val gpsUnit: Lazy<GpsUnit> = lazy { GpsUnitFactory.create() }", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "@Inject public Truck(Driver driver, Supplier<GpsUnit> gps) { /* ... */ }\n// generated: private final Supplier<GpsUnit> gpsUnit = memoize(GpsUnitFactory::create);"},
-   {"say": "Tape runs out room by room: the packer asks for `() -> TapeRoll` and calls it once per room. `TapeRoll` has no `@Singleton`, so each call builds a new roll.",
-    "code": "class Packer @Inject constructor(private val newTape: () -> TapeRoll)\n// generated: PackerFactory.create({ newTapeRoll() })", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "@Inject public Packer(Supplier<TapeRoll> newTape) { /* ... */ }\n// generated: PackerFactory.create(this::newTapeRoll)"},
-   {"say": "Check the choice with the app, not with your intuition: `MovingDayApp` prints when the crew is ready and when the GPS switched on. If a part is needed on every start anyway, `Lazy` only adds a lock and a box; ask for it directly.", "code": "", "lang": ""}
+   {"say": "The truck needs its driver each day, and he is cheap to build. Ask for the type.", "code": "class Truck @Inject constructor(val driver: Driver /* ... */)\n// the plan: TruckFactory.create(driver, ...)", "lang": "kotlin", "alt_lang": "java", "alt_code": "@Inject\npublic Truck(Driver driver /* ... */) { /* ... */ }\n// the plan: TruckFactory.create(driver, ...)"},
+   {"say": "The GPS is slow, and some days nobody needs it. Ask for `Lazy`. The component holds one box, and the truck gets this box.", "code": "class Truck @Inject constructor(val driver: Driver, private val gps: Lazy<GpsUnit>)\n// the plan: private val gpsUnit: Lazy<GpsUnit> = lazy { GpsUnitFactory.create() }", "lang": "kotlin", "alt_lang": "java", "alt_code": "@Inject\npublic Truck(Driver driver, Supplier<GpsUnit> gps) { /* ... */ }\n// the plan: private final Supplier<GpsUnit> gpsUnit = new Once<>(GpsUnitFactory::create);"},
+   {"say": "The packer needs a new roll for each room. Ask for a function. `TapeRoll` has no `@Singleton`, so each call builds a roll.", "code": "class Packer @Inject constructor(private val newTape: () -> TapeRoll)\n// the plan: PackerFactory.create({ newTapeRoll() })", "lang": "kotlin", "alt_lang": "java", "alt_code": "@Inject\npublic Packer(Supplier<TapeRoll> newTape) { /* ... */ }\n// the plan: PackerFactory.create(this::newTapeRoll)"}
   ]
  },
  "lab": {
-  "title": "Lazy and provider requests",
-  "minutes": 12,
-  "files": [f"{MAIN}/Bindings.kt", f"{MAIN}/ComponentProcessor.kt"],
-  "run": "./gradlew :injector:test --tests 'workbench.injector.l03.*'",
+  "title": "Write the late forms",
+  "minutes": 15,
+  "files": [f"{SRC}/main/kotlin/workbench/injector/l03/Bindings.kt", f"{SRC}/main/kotlin/workbench/injector/l03/ComponentProcessor.kt"],
+  "run": "./gradlew :injector:test --tests 'workbench.injector.l03.*' --offline",
   "steps": [
-   "Run the tests once. All four fail with `l03 not done yet: unwrap Lazy<T> into (LAZY, T) ...`. Everything except two functions is the solution of lessons 1 and 2, as given code. The crew is in `src/test/kotlin/workbench/injector/l03/MoveMateSources.kt`, and its `GpsUnit` counts how often it was switched on.",
-   "Read: in `Bindings.kt`, write `requestOf`. Compare the type's qualified name with `kotlin.Lazy` and `kotlin.Function0`, and take the one type argument with `type.arguments.singleOrNull()?.type?.resolve()`. Anything else is a direct request for the type itself.",
-   "Write: in `ComponentProcessor.kt`, write `reference(binding, kind, held)` from the table in its KDoc. Then read `heldLazily` and `componentFile`, which are given, to see where your expressions end up.",
-   "Prove: run the tests until all four pass, including the one that scans every generated file for reflection. Then run `./gradlew :injector:app:demo -Pmain=workbench.injector.app.l03.MovingDayAppKt -Pmine=l03` and check that the GPS stays off until the first directions.",
-   "Prove it again, from cold: run `StartupRace` with `-Pmine=l03` and compare its class counts with this lesson's.",
-   "From memory: close the files and write the table of nine references (three kinds of request, three kinds of binding) on paper. Check it against your `reference`."
+   "Run the tests from the `labs` folder. All four fail with `l03 not done yet`. Two functions are empty, and the other code is the solution of the first two lessons.",
+   "In `Bindings.kt`, write `requestOf`. Compare the full name of the type with `kotlin.Lazy` and `kotlin.Function0`. Now one test passes.",
+   "In `ComponentProcessor.kt`, write `reference` from the table in its comment. The table has three forms and three kinds of binding. All four tests pass.",
+   "Run the app with your processor: `./gradlew -q :injector:app:demo -Pmain=workbench.injector.app.l03.MovingDayAppKt -Pmine=l03 --offline`. The first line says `GPS switched on: 0`.",
+   "Close the files, and write the table on paper. Compare it with your function."
   ],
   "hints": [
-   "For `Lazy<GpsUnit>`, `type.arguments` has one entry, and its `type` is a `KSTypeReference`: call `resolve()` on it.",
-   "A function type with no parameters is `kotlin.Function0`. Comparing that exact name also keeps `(Int) -> Box`, a `Function1`, out of the provider case.",
-   "`CodeBlock.of(\"lazy { %N() }\", name)` writes `lazy { newTapeRoll() }`; `%N` takes the member name as a String.",
-   "If the GPS test sees `GPS on before: 1`, a lazily asked singleton is being built in the constructor. In `reference`, check `binding.key in held` before the plain singleton case."
+   "`type.arguments.singleOrNull()?.type?.resolve()` gives the type in `Lazy<GpsUnit>`.",
+   "`CodeBlock.of(\"lazy { %N() }\", name)` writes `lazy { newTapeRoll() }`.",
+   "If a test says `GPS on before: 1`, the component builds the GPS too early. Look at `binding.key in held` before the other singletons."
   ],
-  "done_when": "All four tests in `LazyAndProvidersTest` pass, and `MovingDayApp` with `-Pmine=l03` prints `GPS switched on: 0` until the first directions."
+  "done_when": "All four tests in `LazyAndProvidersTest` pass. One of them reads each generated file and looks for reflection."
  },
  "drill": {
-  "title": "Write a once-only box from memory",
+  "title": "Write a box that builds one time",
   "minutes": 5,
-  "prompt": "Close this page. Write a class `Once<T>(make: () -> T)` whose `value` calls `make` the first time and returns the same object after that, and is safe when two threads ask at the same moment. Then write the Java version as a `Supplier<T>`. (Kotlin's `lazy { }` is this, done for you; the memory model track explains why the field needs `volatile`.)",
-  "answer": {"lang": "kotlin", "src": "class Once<T : Any>(private val make: () -> T) {\n    @Volatile private var made: T? = null\n\n    val value: T\n        get() {\n            made?.let { return it }                 // fast path: already built\n            synchronized(this) {\n                made?.let { return it }             // look again with the lock held\n                return make().also { made = it }    // build once\n            }\n        }\n}\n\nval gps = Once { GpsUnit() }                        // nothing built yet\nprintln(gps.value === gps.value)                   // true: built on the first .value",
-             "alt": {"lang": "java", "title": "Once.java", "src": "final class Once<T> implements Supplier<T> {\n    private final Supplier<T> make;\n    private volatile T made;\n\n    Once(Supplier<T> make) { this.make = make; }\n\n    @Override\n    public T get() {\n        T result = made;\n        if (result != null) return result;          // fast path: already built\n        synchronized (this) {\n            if (made == null) made = make.get();    // look again with the lock held, build once\n            return made;\n        }\n    }\n}"}}
+  "prompt": "Close this page. Write a class `Once<T>` that gets a function. Its `value` calls the function the first time, and it gives the same object after that. It must also be correct when two threads ask at the same time. Then write it in Java as a `Supplier<T>`.",
+  "answer": {"lang": "kotlin", "src": DRILL_K, "alt": {"lang": "java", "title": "Once.java", "src": DRILL_J}}
  },
  "recap": [
-  "From cold, on a busy machine, the generated component wired the crew two to three times faster than the reflection container and the JVM run was shorter. The stable number was the class count: 817 against 1,059.",
-  "The generated path loaded no proxy classes and none of the annotation classes. A test that scans the generated text for reflection keeps it that way.",
-  "`Lazy<T>` builds once, on the first `.value`; `() -> T` gives one more on every call. The processor unwraps both to the type inside, so the graph checks don't change.",
-  "One comment in `Truck.kt` dirtied 5 of 17 files: the edited file, files that looked up its types, and the sources of the aggregating component, which is redone on every change.",
-  "Dagger and Hilt (stable on KSP since Dagger 2.60) and kotlin-inject generate component code as we did. Koin has moved its annotations from a KSP processor to a compiler plugin that rewrites your calls, which KSP can't do.",
-  "The limit: laziness moves a cost rather than removing it, and a generated plan can't change while the program runs."
+  "The generated plan connected the crew 4 to 6 times as fast as reflection at the start, and it loaded 193 fewer classes.",
+  "`Lazy<T>` builds an object on the first use. It moves a cost, and it does not remove it.",
+  "A test reads the generated files for reflection, and the KSP log shows what one edit redoes: 5 of 17 files here.",
+  "A question has a type and a form. The walk uses the type, and the writer uses the form.",
+  "After an undo, the build cache gives the output back with no notes, so the next KSP run is a full one.",
+  "Dagger, Hilt and kotlin-inject write the plan with KSP. Koin uses a plugin for the compiler, because KSP cannot change your code."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "In the race, the generated component's `first get` was 0.00 ms, while its `create` took about 25 ms. Why?",
-   "options": ["The JIT compiled `movingDay()` away", "Its constructor builds every singleton in order, so `movingDay()` only returns a field", "The timer can't measure below a millisecond", "It cached a reflection result from the build"],
+  {"q": "In the race, the first request to the generated plan took 0.00 ms. Why?",
+   "options": ["The JIT compiler removed the call", "The constructor of the plan already built all singletons", "The timer cannot see times below one millisecond", "KSP built the objects during the build"],
    "answer": 1,
-   "why": "The generated plan is eager: every singleton is a `private val` set in the constructor, so all the work lands in `create`. The fair comparison is `create` plus `first get` on both sides, which is why the lesson adds them. There is no reflection in the generated code to cache."},
-  {"q": "`Truck` asks for `Lazy<GpsUnit>`, and `GpsUnit` is a `@Singleton`. What does the generated component hold for the GPS?",
-   "options": ["`private val gpsUnit: Lazy<GpsUnit> = lazy { GpsUnitFactory.create() }`", "`private val gpsUnit: GpsUnit = GpsUnitFactory.create()`", "`private fun newGpsUnit(): GpsUnit`", "Nothing: the truck builds its own GPS"],
+   "why": "Each singleton is a `private val`, and the constructor fills it. So the cost is in the column `create`. KSP writes the code in the build, but the objects are made when the program runs."},
+  {"q": "`Truck` asks for `Lazy<GpsUnit>`, and the GPS has `@Singleton`. A second class asks for `GpsUnit` itself. What does this second class get in the plan?",
+   "options": ["`gpsUnit.value`", "`newGpsUnit()`", "`lazyOf(gpsUnit)`", "A second GPS, because the forms are different"],
    "answer": 0,
-   "why": "A singleton that someone asks for lazily is held in a `Lazy`, and the truck gets that `Lazy` itself, so the GPS is built on the first `.value` and shared afterwards. A plain `val` would build it with the plan; a `new...()` function would make a new GPS per request, which is what you get without `@Singleton`."},
-  {"q": "A packer asks for `newTape: () -> TapeRoll`, and `TapeRoll` has no `@Singleton`. The packer packs three rooms, calling `newTape()` once per room. How many rolls does it use?",
-   "options": ["One, built on the first call", "None until the component is closed", "Three, one per call", "It depends on how many threads pack"],
+   "why": "The component holds the GPS in one `Lazy`, and all classes share it. The second class wants the object now, so the plan opens the box. This builds the GPS at the start, so the truck saves nothing."},
+  {"q": "`TapeRoll` has no `@Singleton`. A packer asks for `Lazy<TapeRoll>` and packs three rooms. How many rolls does this packer use?",
+   "options": ["Three, because the class has no `@Singleton`", "None", "One, because the box keeps its content", "It depends on the other packers"],
    "answer": 2,
-   "why": "The generated argument is `{ newTapeRoll() }`, and `newTapeRoll()` builds a new roll every time because `TapeRoll` isn't a singleton. One roll for every call is the point of provider injection; `Lazy<TapeRoll>` would have given one roll, built on first use."},
-  {"q": "From Compiler plugins: Koin's compiler plugin replaces `single<UserRepository>()` with the equivalent of `single { UserRepository(get(), get()) }` while your code compiles. Why couldn't a KSP processor do the same job?",
-   "options": ["KSP is too slow for Koin's users", "KSP can't read annotations on classes", "KSP runs after the Kotlin compiler, too late to change anything", "KSP can only add new files: it can't change an expression in your code"],
+   "why": "The plan gives this packer its own box: `lazy { newTapeRoll() }`. The box builds one roll on the first use and keeps it. For a new roll in each room, the packer asks for `() -> TapeRoll`."},
+  {"q": "You undo an edit and build. Then you make a new edit, and the KSP log says `Dirty / All: 100.00%`. What is the reason?",
+   "options": ["The processor forgot to declare its sources", "The new edit changed a type that all files use", "KSP does a full run one time in each hour", "Gradle took the old output from its cache, and KSP had no notes"],
    "answer": 3,
-   "why": "KSP processors read declarations and write new files; they can't see expressions or change existing code, as the compiler plugins lesson put it. Rewriting a call inside your function is a compiler plugin's job. KSP actually runs before the Kotlin compile, and it reads annotations well, which is how Koin's older KSP processor worked.",
-   "from": "kt-06"},
-  {"q": "You add one comment to `Truck.kt` and rebuild lesson 3's app with `-Pksp.incremental.log=true`. Which output does KSP restore from its backup instead of regenerating?",
-   "options": ["`GpsUnitFactory.kt`", "`TruckFactory.kt`", "`GeneratedMovingDayComponent.kt`", "`CrewFactory.kt`"],
-   "answer": 0,
-   "why": "`GpsUnit.kt` neither changed nor looked up anything in `Truck.kt`, so its isolating card is restored. `TruckFactory.kt` comes from the edited file, `CrewFactory.kt` from a file that looked up `Truck`, and the component is aggregating, so it's redone on every change."}
+   "why": "After the undo, the task was `FROM-CACHE`. The cache gives the output back, but not the notes and the logs. With no notes, KSP processes all files one time.",
+   "from": "ksp-07"},
+  {"q": "The plugin of Koin replaces `single<UserRepository>()` in your code. Why can a KSP processor not do this?",
+   "options": ["KSP cannot read annotations", "KSP can only add new files", "KSP runs after the Kotlin compiler", "KSP works only with Java code"],
+   "answer": 1,
+   "why": "A processor reads declarations and writes new files. It cannot change a call in your function. A plugin for the compiler can do this, because it works inside the compiler.",
+   "from": "kt-06"}
  ],
  "flashcards": [
-  {"front": "What does `Lazy<T>` injection give a class?", "back": "A box that builds its T on the first `.value` and returns the same one after that."},
-  {"front": "What does provider injection, `() -> T`, give a class?", "back": "A function that returns one more T on every call, or the shared one if T is a singleton."},
-  {"front": "Which number in the cold-start race stayed the same from run to run?", "back": "The classes loaded: 817 for the generated component, 1,059 for reflection. The times moved with the machine's load."},
-  {"front": "Why does the generated path load no annotation classes?", "back": "KSP read the annotations during the build. The generated code only calls constructors and factories."},
-  {"front": "Why is the component redone after any edit?", "back": "It's an aggregating output: KSP files it under `<AnyChanges is a virtual file; DO NOT USE.>`, so any change redoes it."},
-  {"front": "Why did Koin move its annotations from a KSP processor to a compiler plugin?", "back": "The plugin rewrites `single<T>()` calls in your code into constructor calls. KSP can only add new files."}
+  {"front": "Where does a generated plan save time?", "back": "At the start. After the start, a request costs almost nothing in each design."},
+  {"front": "Why count classes on a busy computer?", "back": "The count depends on the code. A time also depends on the other work of the computer."},
+  {"front": "What is the difference between `Lazy<T>` and `() -> T` in a constructor?", "back": "`Lazy<T>` builds one time and remembers. `() -> T` asks the plan again on each call."},
+  {"front": "What does `Lazy` cost?", "back": "The first user waits, and an error in the constructor shows up late."},
+  {"front": "Which file does KSP write again after each edit?", "back": "The component, because it is an aggregating output."},
+  {"front": "When does KSP do a full run after a small edit?", "back": "When it has no notes: on the first build, and after Gradle took the output from its cache."}
  ],
  "terms": [
-  {"term": "Reflection", "plain": "A program inspecting its own classes, constructors and annotations while it runs."},
-  {"term": "Cold start", "plain": "A start in a fresh JVM, before anything is loaded or compiled, the way a program really starts."},
-  {"term": "Lazy injection", "plain": "Asking for Lazy<T>: the object is built on the first .value and shared after that."},
-  {"term": "Provider injection", "plain": "Asking for () -> T: a function that hands out one more object on every call."},
-  {"term": "Incremental processing", "plain": "KSP reprocessing only the files a change can affect, and restoring the other outputs from its backups."},
-  {"term": "Aggregating output", "plain": "A generated file built from many sources, which KSP redoes whenever any file changes."},
-  {"term": "Compiler plugin", "plain": "A jar the Kotlin compiler loads to change the code it compiles, which KSP can't do."}
+  {"term": "Lazy", "plain": "A box that builds its content on the first use and then keeps it."},
+  {"term": "Provider", "plain": "A function that asks the plan for an object on each call."},
+  {"term": "Cold start", "plain": "The start of a program in a new JVM, with no classes loaded."},
+  {"term": "Proxy class", "plain": "A class that the JDK makes when the program runs, for example for an annotation."},
+  {"term": "Dirty file", "plain": "A source file that KSP must read again after a change."},
+  {"term": "Build cache", "plain": "A folder where Gradle keeps the outputs of old builds, to use them again."}
  ],
  "explain_back": {
-  "prompt": "A teammate says reflection containers cost nothing worth measuring, because a call through one takes microseconds. Using the race and the GPS, explain what they're right about, what they're missing, and when Lazy helps.",
-  "answer": "They're right about the steady state: once wired, the second request took a few microseconds or less either way. What they're missing is the start. A reflection container reads every class's annotations and constructors on every start, so in our race it took two to three times as long to wire the same crew, the JVM run was tens of milliseconds longer, and it loaded about 240 more classes, including proxy classes the JDK generated to represent annotations. The generated component did that work once, in the build, and never even loaded the annotation classes. Fifty milliseconds hardly matters for a program that starts once a week, but it does for a tool or a test suite that starts often, and real programs have far more than eight classes. Lazy helps with a different cost: a part that's slow to build and not always needed, like the GPS. Asked for as Lazy, it's built on the first use instead of with the plan, so the crew is ready sooner. It doesn't remove the cost, it moves it to the first caller."
+  "prompt": "A colleague says: \"A request to the reflection container takes two microseconds. So generated code saves nothing.\" Explain what is correct, and what is missing.",
+  "answer": "The two microseconds are correct, but they are the cost after the start. At the start, the container reads the annotations and the constructors of each class. In our race, this took 47 to 65 ms for a small crew, and the generated plan took 11 ms. The container also loaded 193 more classes. The generated plan did this reading one time, in the build. For a server that runs for a week, nobody sees the difference. For a tool or a test that starts often, it is there each time. `Lazy` is for a different cost: one object that is slow to build and not always necessary."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Why count classes at all? Loading a class means finding its bytes, checking them and linking them, and every class costs the start a little. A count is also the honest number on a busy machine: it doesn't depend on what else is running. `-Xlog:class+load` prints one line per class with its source, so you can tell your own classes from the JDK's and from classes made while the program ran, such as `jdk.proxy2.$Proxy1`.\n\nWiring generated at build time also suits the start-up tools of Part 4. A class data sharing archive or an AOT cache stores classes loaded from jars; classes defined while the program runs, such as dynamic proxies, can't be archived the same way, as the Part 4 capstone found. A generated plan leaves almost nothing to be made at run time, so more of the start can come from the archive.\n\nOur component is eager except where you ask for `Lazy`. An eager plan is simple to read and fails fast: if a constructor throws, it throws when the component is created. A fully lazy plan, with every singleton in a `lazy { }`, would start faster still and build only what's used, but a broken constructor would then surface later, on first use. Both are reasonable; pick the failure time you'd rather have.\n\nIn KSP's incremental logs, `kspLookupGraph.log` lists what each reprocessed file looked up, so you can see exactly why `Crew.kt` became dirty when `Truck.kt` changed. With `-Pksp.incremental.log.graph.origin=` and a fully qualified name, KSP also writes a `.dot` file of the lookups around that symbol."
+  "minutes": 3,
+  "body": "Our plan is eager: it builds each singleton in its constructor, if nobody asks for it late. This is easy to read, and an exception in a constructor stops the program at the start. A plan with a `Lazy` for each singleton starts faster, but its errors come later. Choose the moment when you want to see an error.\n\nThe log has more to show. With `-Pksp.incremental.log.graph.origin=` and the full name of a class, KSP writes a drawing of who looked at this class. The documentation of KSP has the details. I did not run this option.\n\nThe Kotlin page about KSP has a table of libraries. In the version of 23 November 2026, it says that Dagger and Hilt support KSP officially."
  },
  "sources": [
   {"title": "Dagger: KSP (dagger.dev)", "url": "https://dagger.dev/dev-guide/ksp"},
   {"title": "kotlin-inject (GitHub)", "url": "https://github.com/evant/kotlin-inject"},
-  {"title": "Koin Annotations with KSP (Koin docs)", "url": "https://insert-koin.io/docs/setup/annotations-ksp"},
+  {"title": "Koin Compiler Plugin (Koin docs)", "url": "https://insert-koin.io/docs/intro/koin-compiler-plugin"},
   {"title": "Incremental processing (Kotlin docs)", "url": "https://kotlinlang.org/docs/ksp-incremental.html"},
   {"title": "Lazy properties (Kotlin docs)", "url": "https://kotlinlang.org/docs/delegated-properties.html#lazy-properties"}
  ]
 }
-out = ROOT / "content/lessons/cap5-03.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+if __name__ == "__main__":
+    save(L, 6)
