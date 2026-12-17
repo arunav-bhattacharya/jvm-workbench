@@ -1,0 +1,1444 @@
+{
+ "slug": "dop-02",
+ "lesson": "dop-02",
+ "section": 0,
+ "title": "A lock on the shelf and no grey line: sealed types the compiler can check",
+ "chapter": "Step",
+ "plan": [
+  "The place: your game library. Children borrow board games, and a shelf has one place for each kind of game.",
+  "The people: Rhoda (at the desk, with a sheet that has one line for each kind: the switch) and Lionel (a boy whose",
+  "The stake: Lionel brings a box of a kind that no line on the sheet knows, and he must be at his club before six.",
+  "The steps of the idea: a sealed type closes the list of its direct subtypes (permits, the same file, Kotlin); each",
+  "The first fix that fails: a last line on the sheet for \"all the rest\" (an else, a default). It answers for a kind",
+  "The turn: a lock on the shelf (sealed), one green place for the friend (non-sealed), no white box (abstract), and",
+  "The real thing: SealedBasics, NonSealedDemo, ConcreteParent, the sealed-packages folder and StatusSwitches, two UML",
+  "The cost or the limit: the list is only of direct subtypes; one package or one module; the check is at compile",
+  "The return: Lionel is at his club before six. In your code, look for each default or else in a switch on a sealed"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric game library. Rhoda stands at the left side, and a sheet with one line for each kind of game stands in the middle. Lionel waits at the right side. A shelf with one place for each kind of game is at the back, and a game box, a parcel or a van is in front.",
+ "legend": [
+  [
+   "a game",
+   "req"
+  ],
+  [
+   "a game with no line",
+   "kill"
+  ],
+  [
+   "a look",
+   "ping"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -190,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    190,
+    -186
+   ]
+  }
+ },
+ "things": {
+  "rhoda": {
+   "kind": "Visitor",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Rhoda",
+   "tag": "over",
+   "opts": {
+    "shirt": "green",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "bun": true,
+    "glasses": true,
+    "face": "right"
+   }
+  },
+  "sheet": {
+   "kind": "ClerkSheet",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Sheet",
+   "opts": {
+    "rows": 3
+   }
+  },
+  "lionel": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Lionel",
+   "opts": {
+    "shirt": "yellow",
+    "skin": "light",
+    "hair": "#a5632f",
+    "face": "left"
+   }
+  },
+  "wall": {
+   "kind": "GameWall",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Shelf",
+   "tag": "over",
+   "opts": {
+    "kinds": 3
+   }
+  },
+  "box": {
+   "kind": "GameBox",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "New game",
+   "opts": {
+    "fresh": true
+   }
+  },
+  "guest": {
+   "kind": "Parcel",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "From a friend"
+  },
+  "plain": {
+   "kind": "GameBox",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "White box",
+   "opts": {
+    "plain": true
+   }
+  },
+  "van": {
+   "kind": "Van",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Van of a friend"
+  },
+  "sick": {
+   "kind": "GameBox",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Broken game",
+   "opts": {
+    "broken": true
+   }
+  }
+ },
+ "links": {
+  "rs": [
+   "rhoda",
+   "sheet"
+  ],
+  "sl": [
+   "sheet",
+   "lionel"
+  ],
+  "ws": [
+   "wall",
+   "sheet"
+  ],
+  "bs": [
+   "box",
+   "sheet"
+  ],
+  "gs": [
+   "guest",
+   "sheet"
+  ],
+  "ps": [
+   "plain",
+   "sheet"
+  ],
+  "vs": [
+   "van",
+   "sheet",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "ks": [
+   "sick",
+   "sheet"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Lionel brings a kind that no line knows",
+   "chips": [
+    "One line for each kind",
+    "A new kind on the shelf",
+    "No line fits"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "box"
+   ],
+   "beats": [
+    {
+     "say": "Lionel's club starts at six. He puts a game box on the desk of your game library, and he asks how long he can keep it.",
+     "mark": [
+      "lionel",
+      "box"
+     ],
+     "move": [
+      [
+       "bs",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Rhoda goes down her sheet: board games, cards, dice. No line fits.",
+     "mark": [
+      "sheet"
+     ],
+     "set": {
+      "sheet": {
+       "rows": 4,
+       "gap": 4
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "no line fits",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Yesterday, a helper put a new kind of game on the shelf. Nobody told Rhoda.",
+     "mark": [
+      "wall"
+     ],
+     "move": [
+      [
+       "ws",
+       "kill",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Lionel looks at the clock. How can Rhoda know each kind before it comes?",
+     "mark": [
+      "lionel"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A sealed type names each permitted subtype",
+   "chips": [
+    "`sealed interface Request permits ...`",
+    "The compiler knows the full list",
+    "`Donate` is not in it"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "box"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram. Request is a sealed interface that permits three records: Borrow, Renew and Return. A fourth class, Donate, tries to implement it, and it is not permitted.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"l-borrow\"><line class=\"ln dash\" x1=\"225.0\" y1=\"245.0\" x2=\"374.0\" y2=\"96.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"l-renew\"><line class=\"ln dash\" x1=\"400.0\" y1=\"256.0\" x2=\"400.0\" y2=\"96.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"l-ret\"><line class=\"ln dash\" x1=\"595.1\" y1=\"274.0\" x2=\"424.9\" y2=\"96.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"l-donate\" data-n=\"1\"><line class=\"ln dash\" x1=\"623.0\" y1=\"131.5\" x2=\"467.0\" y2=\"88.5\" marker-end=\"url(#tri)\"/><rect class=\"bg lblbg\" x=\"488.0\" y=\"98.0\" width=\"113.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"545.0\" y=\"114.0\" text-anchor=\"middle\">not permitted</text></g><g data-hi=\"req\"><rect class=\"box\" x=\"335.0\" y=\"46.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"66.0\" text-anchor=\"middle\">«sealed interface»</text><text class=\"t-name\" x=\"400\" y=\"86.0\" text-anchor=\"middle\">Request</text></g><g data-hi=\"borrow\"><rect class=\"box\" x=\"105.0\" y=\"247.0\" width=\"130.0\" height=\"106.0\" rx=\"6\"/><text class=\"t-st\" x=\"170\" y=\"267.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"170\" y=\"287.0\" text-anchor=\"middle\">Borrow</text><line class=\"sep\" x1=\"105.0\" y1=\"295.0\" x2=\"235.0\" y2=\"295.0\"/><text class=\"t-m\" x=\"117.0\" y=\"318.0\">isbn: String</text><text class=\"t-m\" x=\"117.0\" y=\"340.0\">days: int</text></g><g data-hi=\"renew\"><rect class=\"box\" x=\"327.2\" y=\"258.0\" width=\"145.6\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"278.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"400\" y=\"298.0\" text-anchor=\"middle\">Renew</text><line class=\"sep\" x1=\"327.2\" y1=\"306.0\" x2=\"472.8\" y2=\"306.0\"/><text class=\"t-m\" x=\"339.2\" y=\"329.0\">extraDays: int</text></g><g data-hi=\"ret\"><rect class=\"box\" x=\"555.0\" y=\"276.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"620\" y=\"296.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"620\" y=\"316.0\" text-anchor=\"middle\">Return</text></g><g data-hi=\"donate\" data-n=\"1\"><rect class=\"box\" x=\"625.0\" y=\"126.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"690\" y=\"146.0\" text-anchor=\"middle\">«class»</text><text class=\"t-name\" x=\"690\" y=\"166.0\" text-anchor=\"middle\">Donate</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "In the code, a member of a library can ask for three things: borrow a book, renew a loan, or return it.",
+     "hi": [
+      "borrow",
+      "renew",
+      "ret"
+     ],
+     "n": 0
+    },
+    {
+     "say": "With an ordinary interface, each class in each package can add a fourth one. Your chain of if and else does not know it, so the last else gets it.",
+     "hi": [
+      "req"
+     ],
+     "n": 0
+    },
+    {
+     "say": "So you put a lock on the shelf: only the kinds on your list have a place. In the code, that is a sealed type.",
+     "hi": [
+      "req"
+     ],
+     "n": 0
+    },
+    {
+     "say": "`Request` names its permitted subtypes after the word `permits`: borrow, renew and return.",
+     "voice": "Request names its permitted subtypes after the word permits: borrow, renew and return.",
+     "hi": [
+      "req",
+      "borrow",
+      "renew",
+      "ret",
+      "l-borrow",
+      "l-renew",
+      "l-ret"
+     ],
+     "n": 0
+    },
+    {
+     "say": "The three are records, and a record is final. Nothing can extend them.",
+     "hi": [
+      "borrow",
+      "renew",
+      "ret"
+     ],
+     "n": 0
+    },
+    {
+     "say": "Now a class that is not in the list, `Donate`, tries to implement `Request`. Make a guess: does it compile?",
+     "voice": "Now a class that is not in the list, Donate, tries to implement Request. Make a guess: does it compile?",
+     "hi": [
+      "donate",
+      "l-donate"
+     ],
+     "n": 1
+    },
+    {
+     "say": "No. `javac` stopped: class is not allowed to extend sealed class Request.",
+     "voice": "No. Java c stopped: class is not allowed to extend sealed class Request.",
+     "hi": [
+      "donate",
+      "l-donate"
+     ],
+     "n": 1
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The list is of direct subtypes, in one place",
+   "chips": [
+    "No `permits` in one file",
+    "`Renew.isSealed()`: false",
+    "Kotlin: package and module"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "box"
+   ],
+   "set": {
+    "wall": {
+     "lock": true
+    }
+   },
+   "code": {
+    "title": "SealedBasics.java, and the compiler",
+    "lines": [
+     "sealed interface Request",
+     "    permits Borrow, Renew, Return {}",
+     "static final class Donate implements Request",
+     "// error: class is not allowed to extend",
+     "//   sealed class: Request",
+     "",
+     "Renew.isSealed():   false",
+     "// Kotlin: class Donate : Request compiles"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now the shelf has a lock. A new place can come only when you change the list.",
+     "mark": [
+      "wall"
+     ],
+     "notes": [
+      [
+       "left",
+       "Donate: not permitted",
+       "danger"
+      ]
+     ],
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Java has two more rules. If all subtypes are in the same file, you can leave `permits` out. Then `javac` found `Donate` by itself.",
+     "voice": "Java has two more rules. If all subtypes are in the same file, you can leave permits out, and java c found Donate by itself.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "And the list is about direct subtypes only. A record below it is not sealed: is sealed gave false for `Renew`.",
+     "voice": "And the list is about direct subtypes only. A record below it is not sealed: is sealed gave false for Renew.",
+     "mark": [
+      "wall"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "Kotlin has no `permits`. Its list is all direct subtypes in the same package and the same module.",
+     "voice": "Kotlin has no permits. Its list is all direct subtypes in the same package and the same module.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "So in Kotlin, `Donate` compiled next to the others, and the list had four names. In a different package, it did not compile.",
+     "voice": "So in Kotlin, Donate compiled next to the others, and the list had four names. In a different package, it did not compile.",
+     "mark": [
+      "sheet"
+     ],
+     "notes": [
+      [
+       "right",
+       "Kotlin: same package",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The list is also in the class file, so the JVM checks it too. Sealed types came with JDK seventeen.",
+     "mark": [
+      "wall"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "One green place is open for the friend",
+   "chips": [
+    "`final`, `sealed` or `non-sealed`",
+    "One open branch",
+    "Games that nobody can lend"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "guest"
+   ],
+   "set": {
+    "wall": {
+     "lock": true
+    }
+   },
+   "beats": [
+    {
+     "say": "Your friend from the next town has games too. His games come in boxes that you never saw.",
+     "mark": [
+      "guest"
+     ],
+     "move": [
+      [
+       "gs",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "If you lock them out, Lionel has nothing for tonight.",
+     "mark": [
+      "lionel"
+     ]
+    },
+    {
+     "say": "So one place of the shelf gets a green frame. What your friend sends goes there, whatever it is.",
+     "mark": [
+      "wall"
+     ],
+     "set": {
+      "wall": {
+       "kinds": 4,
+       "guest": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "the green place: open",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "And the sheet gets one line for the green place. It is complete again.",
+     "mark": [
+      "sheet"
+     ],
+     "set": {
+      "sheet": {
+       "rows": 4,
+       "hot": 4
+      }
+     }
+    },
+    {
+     "say": "Why does each place need a word? The lock stops at the direct subtypes, so each subtype must say what can come below it.",
+     "mark": [
+      "wall"
+     ],
+     "notes": [
+      [
+       "left",
+       "a word for each branch",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Final, sealed again, or open below",
+   "chips": [
+    "`Book`, `Disc`, `PartnerItem`",
+    "Three words for three branches",
+    "No word: no compile"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "guest"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram. LibraryItem is a sealed interface with three branches: Book, a final record; Disc, a sealed interface with the records Dvd and AudioCd; and PartnerItem, a non-sealed interface. ArchiveBox, a record of a partner library, implements PartnerItem.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"l-book\"><line class=\"ln dash\" x1=\"200.6\" y1=\"148.4\" x2=\"349.9\" y2=\"71.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"l-disc\"><line class=\"ln\" x1=\"400.0\" y1=\"159.0\" x2=\"400.0\" y2=\"71.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"l-partner\"><line class=\"ln\" x1=\"578.3\" y1=\"141.0\" x2=\"448.3\" y2=\"71.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"l-dvd\"><line class=\"ln dash\" x1=\"325.1\" y1=\"316.0\" x2=\"385.1\" y2=\"211.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"l-cd\"><line class=\"ln dash\" x1=\"459.9\" y1=\"316.0\" x2=\"411.9\" y2=\"211.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"l-box\"><line class=\"ln dash\" x1=\"675.0\" y1=\"316.0\" x2=\"665.0\" y2=\"229.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"item\"><rect class=\"box\" x=\"335.0\" y=\"21.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"41.0\" text-anchor=\"middle\">«sealed interface»</text><text class=\"t-name\" x=\"400\" y=\"61.0\" text-anchor=\"middle\">LibraryItem</text></g><g data-hi=\"book\"><rect class=\"box\" x=\"61.4\" y=\"143.0\" width=\"137.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"130\" y=\"163.0\" text-anchor=\"middle\">«record, final»</text><text class=\"t-name\" x=\"130\" y=\"183.0\" text-anchor=\"middle\">Book</text><line class=\"sep\" x1=\"61.4\" y1=\"191.0\" x2=\"198.6\" y2=\"191.0\"/><text class=\"t-m\" x=\"73.4\" y=\"214.0\">title: String</text></g><g data-hi=\"disc\"><rect class=\"box\" x=\"335.0\" y=\"161.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"181.0\" text-anchor=\"middle\">«sealed interface»</text><text class=\"t-name\" x=\"400\" y=\"201.0\" text-anchor=\"middle\">Disc</text></g><g data-hi=\"partner\"><rect class=\"box\" x=\"566.2\" y=\"143.0\" width=\"187.6\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"660\" y=\"163.0\" text-anchor=\"middle\">«non-sealed interface»</text><text class=\"t-name\" x=\"660\" y=\"183.0\" text-anchor=\"middle\">PartnerItem</text><line class=\"sep\" x1=\"566.2\" y1=\"191.0\" x2=\"753.8\" y2=\"191.0\"/><text class=\"t-m\" x=\"578.2\" y=\"214.0\">partnerId(): String</text></g><g data-hi=\"dvd\"><rect class=\"box\" x=\"231.4\" y=\"318.0\" width=\"137.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"300\" y=\"338.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"300\" y=\"358.0\" text-anchor=\"middle\">Dvd</text><line class=\"sep\" x1=\"231.4\" y1=\"366.0\" x2=\"368.6\" y2=\"366.0\"/><text class=\"t-m\" x=\"243.4\" y=\"389.0\">title: String</text></g><g data-hi=\"cd\"><rect class=\"box\" x=\"411.4\" y=\"318.0\" width=\"137.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"480\" y=\"338.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"480\" y=\"358.0\" text-anchor=\"middle\">AudioCd</text><line class=\"sep\" x1=\"411.4\" y1=\"366.0\" x2=\"548.6\" y2=\"366.0\"/><text class=\"t-m\" x=\"423.4\" y=\"389.0\">title: String</text></g><g data-hi=\"box\"><rect class=\"box\" x=\"594.6\" y=\"318.0\" width=\"170.8\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"680\" y=\"338.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"680\" y=\"358.0\" text-anchor=\"middle\">ArchiveBox</text><line class=\"sep\" x1=\"594.6\" y1=\"366.0\" x2=\"765.4\" y2=\"366.0\"/><text class=\"t-m\" x=\"606.6\" y=\"389.0\">partnerId: String</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "A library lends books and discs. It also lends items of partner libraries, and the partners write their own classes.",
+     "hi": [
+      "item"
+     ]
+    },
+    {
+     "say": "`Book` is a record, so it is final: nothing comes below it.",
+     "voice": "Book is a record, so it is final: nothing comes below it.",
+     "hi": [
+      "book",
+      "l-book"
+     ]
+    },
+    {
+     "say": "`Disc` is sealed again, with its own list: a DVD and an audio CD.",
+     "voice": "Disc is sealed again, with its own list: a DVD and an audio CD.",
+     "hi": [
+      "disc",
+      "dvd",
+      "cd",
+      "l-disc",
+      "l-dvd",
+      "l-cd"
+     ]
+    },
+    {
+     "say": "`PartnerItem` is non-sealed: each class, in each package, can implement it. That is the green place.",
+     "voice": "Partner item is non-sealed: each class, in each package, can implement it. That is the green place.",
+     "hi": [
+      "partner",
+      "l-partner"
+     ]
+    },
+    {
+     "say": "A partner wrote `ArchiveBox`, which is not in the file of the library, and it compiled.",
+     "voice": "A partner wrote Archive Box, which is not in the file of the library, and it compiled.",
+     "hi": [
+      "box",
+      "l-box",
+      "partner"
+     ]
+    },
+    {
+     "say": "With no word on `PartnerItem`, `javac` said: sealed or non-sealed modifiers expected.",
+     "voice": "With no word on partner item, java c said: sealed or non-sealed modifiers expected.",
+     "hi": [
+      "partner"
+     ]
+    },
+    {
+     "say": "Kotlin has no non-sealed. A plain interface below a sealed one does the same.",
+     "hi": [
+      "partner"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "One open branch, and the switch is still complete",
+   "chips": [
+    "`case PartnerItem p`",
+    "Three cases, no `default`",
+    "Open types everywhere"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "guest"
+   ],
+   "set": {
+    "wall": {
+     "lock": true,
+     "kinds": 4,
+     "guest": true
+    },
+    "sheet": {
+     "rows": 4,
+     "hot": 4
+    }
+   },
+   "code": {
+    "title": "NonSealedDemo.java, and its output",
+    "lines": [
+     "return switch (item) {",
+     "  case Book b -> \"book \" + b.title();",
+     "  case Disc d -> \"disc \" + d;",
+     "  case PartnerItem p ->",
+     "    \"partner \" + p.partnerId();",
+     "};",
+     "",
+     "partner city-archive"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Does one open branch make the full list useless? No, look at the switch.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "It has three cases and no `default`. One case covers the sealed branch: the DVDs and the audio CDs.",
+     "voice": "It has three cases and no default. One case covers the sealed branch: the DVDs and the audio CDs.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The case for `PartnerItem` gets each partner class, also one that comes next year.",
+     "voice": "The case for partner item gets each partner class, also one that comes next year.",
+     "mark": [
+      "guest"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "The demo gave it an archive box, and the line was: partner city archive.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "partner city-archive",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "So use non-sealed where other people must add types, and only there.",
+     "mark": [
+      "wall"
+     ],
+     "notes": [
+      [
+       "left",
+       "non-sealed: only where needed",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The white box is a game, and no kind of game",
+   "chips": [
+    "`sealed static class Extension`",
+    "Two cases are not enough",
+    "A value with no meaning"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "plain"
+   ],
+   "set": {
+    "wall": {
+     "lock": true
+    }
+   },
+   "code": {
+    "title": "ConcreteParent.java",
+    "lines": [
+     "sealed static class Extension",
+     "    permits FixedDays, SameAgain {}",
+     "// two cases only:",
+     "// error: the switch expression does not",
+     "//   cover all possible input values",
+     "",
+     "case Extension plain -> \"no rule\";",
+     "new Extension():  no rule"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Behind the parcels stands a white box. Rhoda has a line for each place of the shelf, and still the sheet says that something is missing.",
+     "mark": [
+      "plain"
+     ],
+     "set": {
+      "sheet": {
+       "rows": 4,
+       "gap": 4
+      }
+     },
+     "move": [
+      [
+       "ps",
+       "kill",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "It is the white box. Somebody made a game that is only a game, and not one of your kinds.",
+     "mark": [
+      "plain"
+     ]
+    },
+    {
+     "say": "In the code, a renewal adds days: a fixed number, or the length of the loan again. The parent is a sealed class, and a person forgot the word abstract.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "With only the two cases, `javac` said: the switch expression does not cover all possible input values.",
+     "voice": "With only the two cases, java c said: the switch expression does not cover all possible input values.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "The message is correct. You can make an object of the parent, and it is neither of the two kinds.",
+     "mark": [
+      "plain"
+     ],
+     "notes": [
+      [
+       "left",
+       "new Extension(): legal",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With a third case, the switch compiles, and the program has a value with no meaning. Its line says: no rule.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "new Extension(): no rule",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Make the parent abstract, or an interface",
+   "chips": [
+    "`sealed abstract class` or an interface",
+    "The third value cannot exist",
+    "Kotlin: always abstract"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "plain"
+   ],
+   "set": {
+    "wall": {
+     "lock": true
+    }
+   },
+   "code": {
+    "title": "ConcreteParent.java, the repair",
+    "lines": [
+     "sealed abstract static class Extension",
+     "    permits FixedDays, SameAgain {}",
+     "",
+     "new Extension()",
+     "// error: Extension is abstract;",
+     "//   cannot be instantiated",
+     "",
+     "// Kotlin: Extension() does not compile"
+    ]
+   },
+   "beats": [
+    {
+     "say": "It is better that nobody can make such a box. In the code, the parent is then abstract, or an interface.",
+     "mark": [
+      "sheet"
+     ],
+     "set": {
+      "sheet": {
+       "rows": 3,
+       "gap": 0
+      }
+     },
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "With `abstract`, the white box cannot exist. `javac` said: Extension is abstract, and cannot be instantiated.",
+     "voice": "With abstract, the white box cannot exist. Java c said: Extension is abstract, and cannot be instantiated.",
+     "mark": [
+      "plain"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "Extension is abstract",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Now two cases are sufficient. Use this way, and not the third case.",
+     "mark": [
+      "sheet"
+     ]
+    },
+    {
+     "say": "Kotlin does not have this problem. Its documentation says that a sealed class is always abstract.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "An interface is the safest parent, because no object can have only that type.",
+     "mark": [
+      "wall"
+     ],
+     "notes": [
+      [
+       "left",
+       "an interface: the safest",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The list is good only in one house",
+   "chips": [
+    "`permits library.book.Book`",
+    "The unnamed module",
+    "Subtypes in two packages"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "van"
+   ],
+   "set": {
+    "wall": {
+     "lock": true,
+     "kinds": 4,
+     "guest": true
+    }
+   },
+   "code": {
+    "title": "javac/sealed-packages",
+    "lines": [
+     "package library.api;",
+     "public sealed interface LibraryItem",
+     "    permits library.book.Book {}",
+     "// error: class LibraryItem in unnamed",
+     "//   module cannot extend a sealed class",
+     "//   in a different package",
+     "",
+     "+ module-info.java: it compiled"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A van stops at the door. Your friend wants a place on your list, and he wants to keep the games at his house.",
+     "mark": [
+      "van"
+     ],
+     "move": [
+      [
+       "vs",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Rhoda says no. When he adds one at night, her sheet is old in the morning.",
+     "mark": [
+      "rhoda"
+     ],
+     "notes": [
+      [
+       "right",
+       "the list must be complete",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the sealed type is in one package, and the record `Book` is in a different package.",
+     "voice": "In the code, the sealed type is in one package, and the record Book is in a different package.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "`javac` refused the two files: a class in the unnamed module cannot extend a sealed class in a different package.",
+     "voice": "Java c refused the two files: a class in the unnamed module cannot extend a sealed class in a different package.",
+     "mark": [
+      "van"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "in unnamed module cannot extend",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A module is a group of packages, with a file called module info at its root. Most programs do not have this file.",
+     "mark": [
+      "wall"
+     ]
+    },
+    {
+     "say": "Then all the code is in the unnamed module, and the rule is the same package. With a module file, the same two files compiled.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The compiler must see the full list at once",
+   "chips": [
+    "Kotlin: same package, same module",
+    "One promise, one place",
+    "A list from a different project"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "van"
+   ],
+   "set": {
+    "wall": {
+     "lock": true,
+     "kinds": 4,
+     "guest": true
+    }
+   },
+   "code": {
+    "title": "Kotlin, a subtype in package b",
+    "lines": [
+     "package b",
+     "class Bad : a.Status()",
+     "// a class can only extend a sealed class",
+     "//   or interface declared in the same",
+     "//   package"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The rule of Kotlin is the same package and the same module, also with Java modules.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Why is there such a rule? The word sealed promises a full list, and the compiler can keep the promise only if it sees the full list at one time.",
+     "mark": [
+      "wall"
+     ]
+    },
+    {
+     "say": "A subtype in a different project has its own releases, so the list can be old when you read it.",
+     "mark": [
+      "van"
+     ],
+     "notes": [
+      [
+       "left",
+       "a list from far away: old",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In practice, the rule costs nothing. The subtypes are usually small records, and they can be inside the sealed interface itself.",
+     "mark": [
+      "wall"
+     ],
+     "notes": [
+      [
+       "right",
+       "keep them in one package",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "So the games of your friend stay behind the green frame. Yours are small, and they stand in one room.",
+     "mark": [
+      "wall"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A grey line answers for the broken game",
+   "chips": [
+    "`default -> 0`",
+    "Two switches stop, one does not",
+    "Reminder in zero days"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "sick"
+   ],
+   "set": {
+    "wall": {
+     "lock": true
+    }
+   },
+   "flat": {
+    "code": {
+     "title": "StatusSwitches.java",
+     "lines": [
+      "static boolean canLendToday(CopyStatus s) {",
+      "    return switch (s) {          // exhaustive, no default",
+      "        case OnShelf shelf -> true;",
+      "        case OnLoan loan -> false;",
+      "        case OnHold hold -> false;",
+      "        case Missing missing -> false;",
+      "    };",
+      "}",
+      "static int reminderDays(CopyStatus s) {",
+      "    return switch (s) {",
+      "        case OnLoan loan -> loan.daysLeft();",
+      "        case OnHold hold -> 3;",
+      "        default -> 0;            // and anything else",
+      "    };"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Then a child gives back a game with a crack in it. It goes to repair."
+    },
+    {
+     "say": "In the code, one copy of a book can be on the shelf, on loan, on hold, or missing. The library now adds a fifth status: in repair.",
+     "line": [
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "A switch is exhaustive when its cases cover each possible value. For a sealed type, the compiler can check this.",
+     "line": [
+      0,
+      1,
+      6
+     ]
+    },
+    {
+     "say": "`canLendToday` has one case for each status, and no `default`.",
+     "voice": "Can lend today has one case for each status, and no default.",
+     "line": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "`reminderDays` ends with a grey line: `default`, zero days. It means: all the rest.",
+     "voice": "Reminder days ends with a grey line: default, zero days. It means: all the rest.",
+     "line": [
+      8,
+      12
+     ]
+    },
+    {
+     "say": "Make a guess: when you add the status for repair, which functions stop the build?",
+     "line": [
+      0,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "No grey line, so the compiler lists the work",
+   "chips": [
+    "`Add the 'is InRepair' branch`",
+    "A list of the code to change",
+    "A default that nobody chose"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "sick"
+   ],
+   "set": {
+    "wall": {
+     "lock": true,
+     "kinds": 4
+    }
+   },
+   "code": {
+    "title": "The compilers, and the output",
+    "lines": [
+     "StatusSwitches.java:21: error: the switch",
+     "  expression does not cover all possible",
+     "  input values",
+     "StatusSwitches.java:30: error: ...",
+     "kotlinc: Add the 'is InRepair' branch",
+     "  or an 'else' branch.",
+     "",
+     "in repair ...  reminder in 0 days"
+    ]
+   },
+   "beats": [
+    {
+     "say": "`javac` stopped at two of the three functions: the label and the check for today.",
+     "voice": "Java c stopped at two of the three functions: the label and the check for today.",
+     "mark": [
+      "sheet"
+     ],
+     "set": {
+      "sheet": {
+       "rows": 4,
+       "gap": 4
+      }
+     },
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "`kotlinc` found the same two, and it named the branch that is missing.",
+     "voice": "Kotlin c found the same two, and it named the branch that is missing.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "The third function had the grey line, so it compiled. After the repair of the other two, a copy in repair got a reminder in zero days.",
+     "mark": [
+      "sick"
+     ],
+     "set": {
+      "sheet": {
+       "rows": 4,
+       "gap": 0,
+       "other": true,
+       "hot": 4
+      }
+     },
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "reminder in 0 days",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "But the repair has an end date too. The default gave an answer, and nobody chose it.",
+     "mark": [
+      "sick"
+     ]
+    },
+    {
+     "say": "So cut the grey line off, and write one case for each subtype. Then a new subtype gives you a list of the code to change.",
+     "mark": [
+      "sheet"
+     ],
+     "set": {
+      "sheet": {
+       "other": false,
+       "hot": 0
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "no default: a list of work",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A guide from the OpenJDK team says: by default, avoid default. Use it only if all other values is one real answer.",
+     "mark": [
+      "rhoda"
+     ]
+    },
+    {
+     "say": "One limit stays: the check is at compile time. A program that you do not compile again can meet a new subtype.",
+     "mark": [
+      "wall"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Lionel is at his club before six",
+   "chips": [
+    "A sealed list of kinds",
+    "One case for each subtype",
+    "A default that answers for the unknown"
+   ],
+   "show": [
+    "rhoda",
+    "sheet",
+    "lionel",
+    "wall",
+    "box"
+   ],
+   "set": {
+    "wall": {
+     "lock": true,
+     "kinds": 4,
+     "guest": true
+    },
+    "sheet": {
+     "rows": 4,
+     "hot": 2
+    },
+    "box": {
+     "fresh": false
+    }
+   },
+   "beats": [
+    {
+     "say": "Back in your game library. Each kind has a place on the locked shelf, and the friend has his green place.",
+     "mark": [
+      "wall"
+     ]
+    },
+    {
+     "say": "Rhoda finds the line of the game at once. Lionel gets the right card, and he is at his club before six.",
+     "mark": [
+      "lionel"
+     ],
+     "move": [
+      [
+       "sl",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "A sealed type closes the list. Each branch says final, sealed or non-sealed, the parent is abstract, and each switch has one case for each subtype.",
+     "mark": [
+      "sheet"
+     ],
+     "notes": [
+      [
+       "right",
+       "sealed, no default",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for each default or else in a switch on a sealed type.",
+     "mark": [
+      "sheet"
+     ],
+     "notes": [
+      [
+       "left",
+       "a default on a sealed type?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Where does a default of yours answer for something that you do not know?",
+     "mark": [
+      "rhoda"
+     ]
+    }
+   ]
+  }
+ ]
+}

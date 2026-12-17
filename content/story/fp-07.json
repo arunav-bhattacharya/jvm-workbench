@@ -1,0 +1,1576 @@
+{
+ "slug": "fp-07",
+ "lesson": "fp-07",
+ "section": 0,
+ "title": "A red note goes past the oven: errors as values, sealed results and Either",
+ "chapter": "Step",
+ "plan": [
+  "The place: your glass workshop. A museum wants a glass vase from you tomorrow.",
+  "The people: Boris (he mixes the sand: the first step, which can fail), Lydia (she blows the glass: the caller) and",
+  "The stake: when the sand is bad, Boris shouts and goes home, and nobody knows why. Later, a stop order from the",
+  "The steps of the idea: a sealed result puts each expected failure into the return type, and the compiler checks",
+  "The first fix that fails: a net that catches each shout (runCatching, catch (Exception e)). It also catches the",
+  "The turn: a list of the failures that you expect (a sealed type), a red note that goes past the oven (andThen),",
+  "The real thing: Exhaustive, Outcome, RunCatchingTrap, EitherDemo and AtTheEdge, a UML class diagram of the sealed",
+  "The cost or the limit: an error as a value helps only if the caller reads it (no warning); Kotlin has no short form",
+  "The return: the vase stands in the museum. In your code, look for each function that can fail and does not say it,"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric glass workshop. Boris mixes sand at a table at the left side, an oven with a fire is in the middle, and Lydia blows glass at the right side. The man from the museum waits in front. A card with the bad cases or the telephone of the sand shop is at the back.",
+ "legend": [
+  [
+   "sand or glass",
+   "req"
+  ],
+  [
+   "a red note",
+   "kill"
+  ],
+  [
+   "a call",
+   "msg"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   440
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   460
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  }
+ },
+ "things": {
+  "boris": {
+   "kind": "WorkTable",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Boris",
+   "opts": {
+    "shirt": "blue",
+    "skin": "light",
+    "hair": "#a5632f",
+    "item": "sand"
+   }
+  },
+  "oven": {
+   "kind": "GlassOven",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Oven"
+  },
+  "man": {
+   "kind": "Waiter",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Museum man",
+   "opts": {
+    "manager": true,
+    "skin": "mid",
+    "hair": "#3b2a20"
+   }
+  },
+  "lydia": {
+   "kind": "WorkTable",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Lydia",
+   "opts": {
+    "shirt": "purple",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "bun": true,
+    "face": "left",
+    "item": "none"
+   }
+  },
+  "vase": {
+   "kind": "GlassVase",
+   "at": [
+    13,
+    0
+   ],
+   "name": "The vase"
+  },
+  "card": {
+   "kind": "NoteCard",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Reasons",
+   "tag": "over",
+   "opts": {
+    "title": "bad mix",
+    "rows": [
+     "too old",
+     "too little",
+     "no sand"
+    ],
+    "color": "#f2a48a"
+   }
+  },
+  "shop": {
+   "kind": "Telephone",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Sand shop",
+   "tag": "over"
+  }
+ },
+ "links": {
+  "bo": [
+   "boris",
+   "oven"
+  ],
+  "ol": [
+   "oven",
+   "lydia"
+  ],
+  "ov": [
+   "oven",
+   "vase"
+  ],
+  "mo": [
+   "man",
+   "oven"
+  ],
+  "oc": [
+   "oven",
+   "card"
+  ],
+  "os": [
+   "oven",
+   "shop"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Boris shouts, goes home, and nobody knows why",
+   "chips": [
+    "A vase for the museum",
+    "Sand, oven, glass",
+    "Bad sand, and a shout"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "lydia"
+   ],
+   "beats": [
+    {
+     "say": "A museum wants a glass vase from your workshop tomorrow.",
+     "mark": [
+      "man"
+     ]
+    },
+    {
+     "say": "Boris mixes the sand, the oven melts it, and Lydia blows the glass.",
+     "mark": [
+      "boris",
+      "oven",
+      "lydia"
+     ],
+     "move": [
+      [
+       "bo",
+       "req",
+       0
+      ],
+      [
+       "ol",
+       "req",
+       1300
+      ]
+     ]
+    },
+    {
+     "say": "Sometimes the sand is bad. Then Boris shouts, and he goes home.",
+     "mark": [
+      "boris"
+     ],
+     "set": {
+      "oven": {
+       "off": true
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "a shout, and no reason",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Lydia waits for glass that does not come. Nobody told her that the sand can be bad, or why.",
+     "mark": [
+      "lydia"
+     ]
+    },
+    {
+     "say": "How can Boris tell her what went wrong, before she waits?",
+     "mark": [
+      "boris"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The signature says nothing about the empty jar",
+   "chips": [
+    "`fun takeFlour(grams: Int): Int`",
+    "No checked exceptions in Kotlin",
+    "The caller gets no warning"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "lydia"
+   ],
+   "set": {
+    "oven": {
+     "off": true
+    }
+   },
+   "code": {
+    "title": "Kotlin and Java",
+    "lines": [
+     "// Kotlin: it throws, and says nothing",
+     "fun takeFlour(grams: Int): Int",
+     "",
+     "// Java: a checked exception",
+     "int takeFlour(int grams)",
+     "    throws EmptyJarException",
+     "",
+     "require(grams > 0)   // a bug: throw"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The code of this video bakes bread, not glass. The sand is the flour, Boris takes it from a jar, and the vase is the loaf.",
+     "mark": [
+      "boris"
+     ],
+     "notes": [
+      [
+       "left",
+       "the sand is the flour",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A function takes flour from a jar. The jar can be empty, and the bag can be too old.",
+     "mark": [
+      "boris"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "Does its signature tell you that the jar can be empty? No, it returns an `Int`, and that is all.",
+     "voice": "Does its signature tell you that the jar can be empty? No, it returns an Int, and that is all.",
+     "mark": [
+      "boris"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Kotlin does not check exceptions. The exception goes up through the callers until some code catches it.",
+     "mark": [
+      "lydia"
+     ],
+     "notes": [
+      [
+       "right",
+       "Kotlin: no checked exceptions",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In Java, an exception can be checked. The method must list it with `throws`, and the caller must react.",
+     "voice": "In Java, an exception can be checked. The method must list it with throws, and the caller must react.",
+     "mark": [
+      "lydia"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "So first, sort the failures into two groups. An expected failure occurs in normal use, such as an empty jar.",
+     "mark": [
+      "boris"
+     ],
+     "notes": [
+      [
+       "left",
+       "expected: the caller decides",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A bug or a broken machine is not expected, and the caller cannot repair it. Keep exceptions for that group.",
+     "mark": [
+      "oven"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "a bug: an exception",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A list of the bad cases, in the type",
+   "chips": [
+    "`sealed interface JarFailure`",
+    "The compiler knows each case",
+    "A case with no branch"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "vase",
+    "card"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram. TakeResult is a sealed interface with two cases, Taken and Refused. Refused has a reason of type JarFailure, a sealed interface with three cases: InvalidAmount, PastBestBefore and NotEnough.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"l-taken\"><line class=\"ln dash\" x1=\"279.6\" y1=\"135.0\" x2=\"363.2\" y2=\"76.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"l-refused\"><line class=\"ln dash\" x1=\"520.4\" y1=\"135.0\" x2=\"436.8\" y2=\"76.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"l-reason\"><line class=\"ln\" x1=\"570.0\" y1=\"205.0\" x2=\"570.0\" y2=\"274.0\" marker-start=\"url(#dia)\"/><rect class=\"bg lblbg\" x=\"540.5\" y=\"227.5\" width=\"59.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"570.0\" y=\"243.5\" text-anchor=\"middle\">reason</text></g><g data-hi=\"l-inv\"><line class=\"ln dash\" x1=\"220.6\" y1=\"395.7\" x2=\"503.0\" y2=\"318.3\" marker-end=\"url(#tri)\"/></g><g data-hi=\"l-past\"><line class=\"ln dash\" x1=\"415.2\" y1=\"389.0\" x2=\"524.8\" y2=\"326.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"l-short\"><line class=\"ln dash\" x1=\"618.7\" y1=\"380.0\" x2=\"585.8\" y2=\"326.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"tr\"><rect class=\"box\" x=\"335.0\" y=\"26.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"46.0\" text-anchor=\"middle\">«sealed interface»</text><text class=\"t-name\" x=\"400\" y=\"66.0\" text-anchor=\"middle\">TakeResult</text></g><g data-hi=\"taken\"><rect class=\"box\" x=\"157.2\" y=\"137.0\" width=\"145.6\" height=\"66.0\" rx=\"6\"/><text class=\"t-name\" x=\"230\" y=\"159.0\" text-anchor=\"middle\">Taken</text><line class=\"sep\" x1=\"157.2\" y1=\"167.0\" x2=\"302.8\" y2=\"167.0\"/><text class=\"t-m\" x=\"169.2\" y=\"190.0\">leftGrams: Int</text></g><g data-hi=\"refused\"><rect class=\"box\" x=\"480.4\" y=\"137.0\" width=\"179.2\" height=\"66.0\" rx=\"6\"/><text class=\"t-name\" x=\"570\" y=\"159.0\" text-anchor=\"middle\">Refused</text><line class=\"sep\" x1=\"480.4\" y1=\"167.0\" x2=\"659.6\" y2=\"167.0\"/><text class=\"t-m\" x=\"492.4\" y=\"190.0\">reason: JarFailure</text></g><g data-hi=\"jf\"><rect class=\"box\" x=\"505.0\" y=\"276.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"570\" y=\"296.0\" text-anchor=\"middle\">«sealed interface»</text><text class=\"t-name\" x=\"570\" y=\"316.0\" text-anchor=\"middle\">JarFailure</text></g><g data-hi=\"inv\"><rect class=\"box\" x=\"81.4\" y=\"382.0\" width=\"137.2\" height=\"66.0\" rx=\"6\"/><text class=\"t-name\" x=\"150\" y=\"404.0\" text-anchor=\"middle\">InvalidAmount</text><line class=\"sep\" x1=\"81.4\" y1=\"412.0\" x2=\"218.6\" y2=\"412.0\"/><text class=\"t-m\" x=\"93.4\" y=\"435.0\">grams: Int</text></g><g data-hi=\"past\"><rect class=\"box\" x=\"297.2\" y=\"391.0\" width=\"145.6\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"370\" y=\"411.0\" text-anchor=\"middle\">«data object»</text><text class=\"t-name\" x=\"370\" y=\"431.0\" text-anchor=\"middle\">PastBestBefore</text></g><g data-hi=\"short\"><rect class=\"box\" x=\"554.6\" y=\"382.0\" width=\"170.8\" height=\"66.0\" rx=\"6\"/><text class=\"t-name\" x=\"640\" y=\"404.0\" text-anchor=\"middle\">NotEnough</text><line class=\"sep\" x1=\"554.6\" y1=\"412.0\" x2=\"725.4\" y2=\"412.0\"/><text class=\"t-m\" x=\"566.6\" y=\"435.0\">shortByGrams: Int</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "So you give Boris a list of the bad cases that can occur. Now he writes one of them on a red note, and he gives it on."
+    },
+    {
+     "say": "In the code, the list is a sealed type. `sealed` means that the compiler knows each subtype.",
+     "voice": "In the code, the list is a sealed type. Sealed means that the compiler knows each subtype.",
+     "hi": [
+      "jf"
+     ]
+    },
+    {
+     "say": "`JarFailure` has three cases: the amount is not valid, the bag is past its best before date, or the jar does not have enough.",
+     "voice": "Jar failure has three cases: the amount is not valid, the bag is past its best before date, or the jar does not have enough.",
+     "hi": [
+      "jf",
+      "inv",
+      "past",
+      "short",
+      "l-inv",
+      "l-past",
+      "l-short"
+     ]
+    },
+    {
+     "say": "Each case carries its data. `NotEnough` says how many grams are missing.",
+     "voice": "Each case carries its data. Not enough says how many grams are missing.",
+     "hi": [
+      "short"
+     ]
+    },
+    {
+     "say": "The function returns a `TakeResult`. It is `Taken`, with the grams that are left, or `Refused`, with a reason.",
+     "voice": "The function returns a take result. It is Taken, with the grams that are left, or Refused, with a reason.",
+     "hi": [
+      "tr",
+      "taken",
+      "refused",
+      "l-taken",
+      "l-refused"
+     ]
+    },
+    {
+     "say": "The reason is a `JarFailure`. So the signature now says that the call can fail, and how.",
+     "voice": "The reason is a jar failure. So the signature now says that the call can fail, and how.",
+     "hi": [
+      "refused",
+      "l-reason",
+      "jf"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A new case stops each when without it",
+   "chips": [
+    "An exhaustive `when`",
+    "No `else` branch",
+    "`else` hides the new case"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "vase",
+    "card"
+   ],
+   "set": {
+    "card": {
+     "mark": "bad"
+    }
+   },
+   "code": {
+    "title": "Exhaustive.kt",
+    "lines": [
+     "fun advice(failure: JarFailure) =",
+     "  when (failure) {",
+     "    is InvalidAmount -> \"check the amount\"",
+     "    PastBestBefore -> \"open a new bag\"",
+     "    is NotEnough -> \"buy more flour\"",
+     "  }",
+     "// + data object JarMissing:",
+     "// 'when' expression must be exhaustive."
+    ]
+   },
+   "beats": [
+    {
+     "say": "Lydia reads the red note, and she gives the cook one piece of advice for each case.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "A `when` on a sealed type is exhaustive. It has a branch for each case, and it needs no `else`.",
+     "voice": "A when on a sealed type is exhaustive. It has a branch for each case, and it needs no else.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Now a colleague adds a case: the jar is missing. Make a guess: what happens at the next build?",
+     "mark": [
+      "boris"
+     ],
+     "set": {
+      "card": {
+       "rows": [
+        "too old",
+        "too little",
+        "no jar"
+       ]
+      }
+     }
+    },
+    {
+     "say": "Each `when` without the new case stops the compile. The message said: when expression must be exhaustive.",
+     "voice": "Each when without the new case stops the compile. The message said: when expression must be exhaustive.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "the build stops: good",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "That is the reason to use a sealed type. Do not write `else` in such a `when`.",
+     "voice": "That is the reason to use a sealed type. Do not write else in such a when.",
+     "mark": [
+      "card"
+     ]
+    },
+    {
+     "say": "With an `else`, the new case compiles, and the cook gets the wrong advice.",
+     "voice": "With an else, the new case compiles, and the cook gets the wrong advice.",
+     "mark": [
+      "lydia"
+     ],
+     "notes": [
+      [
+       "left",
+       "else: the wrong advice",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Java does the same with a sealed interface, records and a `switch`. It said: the switch expression does not cover all possible input values.",
+     "voice": "Java does the same with a sealed interface, records and a switch. It said: the switch expression does not cover all possible input values.",
+     "mark": [
+      "card"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The red note goes past the oven",
+   "chips": [
+    "`checkBatter`, `mix`, `bake`",
+    "An error skips the rest",
+    "A `when` after each step"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "vase",
+    "card"
+   ],
+   "code": {
+    "title": "Outcome.kt, and its output",
+    "lines": [
+     "fun makeLoaf(b: Batter) = checkBatter(b)",
+     "  .andThen(::mix).andThen(::bake)",
+     "  .map { it.uppercase() }",
+     "",
+     "Batter(flourGrams=5000):",
+     "  check",
+     "  mix",
+     "  -> Err(error=BowlTooSmall)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Where does the red note go? It goes along the same line as the glass.",
+     "mark": [
+      "oven"
+     ],
+     "move": [
+      [
+       "bo",
+       "kill",
+       0
+      ],
+      [
+       "ov",
+       "kill",
+       1300
+      ]
+     ]
+    },
+    {
+     "say": "But the oven does not touch a red note, and the note comes out at the end.",
+     "mark": [
+      "vase"
+     ],
+     "set": {
+      "vase": {
+       "note": "too big"
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "a red note: no bake",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Good sand takes the same way, and it comes out as a vase.",
+     "mark": [
+      "vase"
+     ],
+     "set": {
+      "vase": {
+       "note": ""
+      }
+     },
+     "move": [
+      [
+       "bo",
+       "req",
+       0
+      ],
+      [
+       "ov",
+       "req",
+       1300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "check, mix, bake: Ok",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a loaf has three steps: check the batter, mix it, and bake it. Each step can fail.",
+     "mark": [
+      "oven"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "With a different sealed type for each step, you need a `when` after each one. With one type, a small function does that work.",
+     "voice": "With a different sealed type for each step, you need a when after each one. With one type, a small function does that work.",
+     "mark": [
+      "oven"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "Each step prints its name. Make a guess: what prints for five thousand grams of flour, too much for the bowl?",
+     "mark": [
+      "boris"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "Check and mix printed, and then the error: bowl too small. The bake step did not run.",
+     "mark": [
+      "vase"
+     ],
+     "set": {
+      "vase": {
+       "note": "too big"
+      }
+     },
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "Err(BowlTooSmall): no bake",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "One track for the value, one for the error",
+   "chips": [
+    "`Outcome<out E, out A>` and `andThen`",
+    "`Err` goes on with no change",
+    "Java makes a new `Err`"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "vase",
+    "card"
+   ],
+   "flat": {
+    "code": {
+     "title": "Outcome.kt",
+     "lines": [
+      "sealed interface Outcome<out E, out A> {",
+      "    data class Ok<A>(val value: A) : Outcome<Nothing, A>",
+      "    data class Err<E>(val error: E) : Outcome<E, Nothing>",
+      "}",
+      "",
+      "inline fun <E, A, B> Outcome<E, A>.andThen(",
+      "    f: (A) -> Outcome<E, B>): Outcome<E, B> =",
+      "    when (this) {",
+      "        is Outcome.Ok -> f(value)",
+      "        is Outcome.Err -> this",
+      "    }"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "One generic type joins all the steps. `Outcome` has a value or an error.",
+     "voice": "One generic type joins all the steps. Outcome has a value or an error.",
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "`andThen` runs the next step only for `Ok`. For `Err`, it gives the error on.",
+     "voice": "And then runs the next step only for Ok. For Err, it gives the error on.",
+     "line": [
+      5,
+      6,
+      8,
+      9
+     ]
+    },
+    {
+     "say": "Its sister `map` changes the value with a function that cannot fail.",
+     "voice": "Its sister, map, changes the value with a function that cannot fail.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "This style has a name: railway oriented programming. One track is for success, and one is for failure.",
+     "line": [
+      8,
+      9
+     ]
+    },
+    {
+     "say": "Look at `Err`: it is an `Outcome` of `E` and `Nothing`. `Nothing` is a type with no values, and it is a subtype of each type.",
+     "voice": "Look at Err: it is an Outcome of E and Nothing. Nothing is a type with no values, and it is a subtype of each type.",
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "With `out`, an error outcome fits each value type. So Kotlin gives `this` back, with no new object.",
+     "voice": "With out, an error outcome fits each value type. So Kotlin gives this back, with no new object.",
+     "line": [
+      0,
+      9
+     ]
+    },
+    {
+     "say": "Java has no `Nothing`, and no `out` on a type. So its branch makes a new `Err` each time.",
+     "voice": "Java has no Nothing, and no out on a type. So its branch makes a new Err each time.",
+     "line": [
+      9
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A net catches each shout, also the stop",
+   "chips": [
+    "`runCatching { }`",
+    "Each `Throwable` is caught",
+    "The cancel becomes a value"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "lydia"
+   ],
+   "code": {
+    "title": "Output of RunCatchingTrap",
+    "lines": [
+     "runCatching returned: isFailure=true",
+     "  ex=JobCancellationException",
+     "isActive after swallow = false",
+     "placing the order anyway",
+     "",
+     "orders: [placed the order]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Some machines still shout, so Lydia puts a net at the door of the oven room. Each shout falls into it, and becomes a note.",
+     "mark": [
+      "lydia"
+     ]
+    },
+    {
+     "say": "In the code, the net is `runCatching`. It runs a block and makes a `Result`: a value, or the exception.",
+     "voice": "In the code, the net is run catching. It runs a block and makes a Result: a value, or the exception.",
+     "mark": [
+      "lydia"
+     ],
+     "notes": [
+      [
+       "left",
+       "runCatching: the net",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Then the museum calls: we do not want the vase. You shout: stop the work.",
+     "mark": [
+      "man"
+     ],
+     "move": [
+      [
+       "mo",
+       "msg",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "That shout falls into the net too. Lydia puts the note on the heap, and she blows the next vase.",
+     "mark": [
+      "lydia"
+     ],
+     "move": [
+      [
+       "ol",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the order goes on",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a coroutine is a light task that can pause. To stop it, you cancel it, and its pause ends with a `CancellationException`.",
+     "voice": "In the code, a coroutine is a light task that can pause. To stop it, you cancel it, and its pause ends with a cancellation exception.",
+     "mark": [
+      "man"
+     ]
+    },
+    {
+     "say": "In the demo, a coroutine waits for the shop inside `runCatching`, and the cancel comes after fifty milliseconds.",
+     "voice": "In the demo, a coroutine waits for the shop inside run catching, and the cancel comes after fifty milliseconds.",
+     "mark": [
+      "lydia"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The cancel became a normal value, and the next line placed the order. Nobody wanted it.",
+     "mark": [
+      "lydia"
+     ],
+     "line": [
+      3,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "placing the order anyway",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Throw the cancel again, and keep Result near code that throws",
+   "chips": [
+    "`.onFailure { if (it is CancellationException) throw it }`",
+    "The stop goes on",
+    "`map` does not catch"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "lydia"
+   ],
+   "code": {
+    "title": "RunCatchingTrap.kt",
+    "lines": [
+     "runCatching { delay(1_000); \"basket-1\" }",
+     "  .onFailure {",
+     "    if (it is CancellationException)",
+     "      throw it }",
+     "// cancelled=true, orders: []",
+     "",
+     "runCatching { text.toInt() }",
+     "  .getOrElse { 0 }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So throw that exception again. Then the stop goes on, and the order list stays empty.",
+     "mark": [
+      "lydia"
+     ],
+     "line": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "cancelled=true, orders: []",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In Java, the stop signal of a thread is the `InterruptedException`. A catch for each `Exception` takes it too, and the Java twin also placed the order.",
+     "voice": "In Java, the stop signal of a thread is the interrupted exception. A catch for each Exception takes it too, and the Java twin also placed the order.",
+     "mark": [
+      "oven"
+     ]
+    },
+    {
+     "say": "Is `Result` a good type for the empty jar? No, because its error side is always a `Throwable`, so the signature does not say which failures you expect.",
+     "voice": "Is Result a good type for the empty jar? No, because its error side is always a Throwable, so the signature does not say which failures you expect.",
+     "mark": [
+      "boris"
+     ],
+     "notes": [
+      [
+       "left",
+       "Result: any Throwable",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "It is correct around a library that throws, when you want a value. Here, text that is not a number gives zero.",
+     "mark": [
+      "boris"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "One more trap is in a chain. `map` on a `Result` does not catch, and an error in it threw an `IllegalStateException`.",
+     "voice": "One more trap is in a chain. Map on a Result does not catch, and an error in it threw an illegal state exception.",
+     "mark": [
+      "oven"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Two mistakes on a form, and three letters",
+   "chips": [
+    "A size and a unit",
+    "One error at a time",
+    "The third letter never comes"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "vase",
+    "card"
+   ],
+   "set": {
+    "card": {
+     "title": "order",
+     "rows": [
+      "size: -5",
+      "unit: oz",
+      ""
+     ],
+     "name": "Order form"
+    }
+   },
+   "beats": [
+    {
+     "say": "The museum man sends a form with a size and a unit for the vase. The two are wrong.",
+     "mark": [
+      "card"
+     ],
+     "set": {
+      "card": {
+       "mark": "bad"
+      }
+     },
+     "move": [
+      [
+       "mo",
+       "msg",
+       0
+      ],
+      [
+       "oc",
+       "msg",
+       1200
+      ]
+     ]
+    },
+    {
+     "say": "You write back: the size is wrong. He corrects it.",
+     "mark": [
+      "man"
+     ],
+     "notes": [
+      [
+       "left",
+       "letter one: the size",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The next day, you write: the unit is wrong too.",
+     "mark": [
+      "man"
+     ],
+     "notes": [
+      [
+       "left",
+       "letter two: the unit",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The third time, he does not write at all. So check the full form, and send one letter.",
+     "mark": [
+      "card"
+     ],
+     "notes": [
+      [
+       "right",
+       "one letter, two errors",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Ask one question first: does each check need the one before it? If yes, stop at the first error. If no, collect all errors.",
+     "voice": "Ask one question first: does each check need the one before it? If yes, stop at the first error, and if no, collect all errors.",
+     "mark": [
+      "card"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Stop at the first error, or collect all",
+   "chips": [
+    "`either { }` and `zipOrAccumulate`",
+    "Fail fast, or a full list",
+    "A form that shows one error"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "vase",
+    "card"
+   ],
+   "flat": {
+    "code": {
+     "title": "EitherDemo.kt, and its output",
+     "lines": [
+      "fun Raise<FormError>.validAmount(a: Int): Int {",
+      "    ensure(a > 0) { FormError.InvalidAmount(a) }",
+      "    return a",
+      "}",
+      "fun failFast(a: Int, u: String) = either {",
+      "    Amount(validAmount(a), validUnit(u)) }",
+      "fun accumulate(a: Int, u: String) = either {",
+      "    zipOrAccumulate({ validAmount(a) }, { validUnit(u) })",
+      "        { amount, unit -> Amount(amount, unit) } }",
+      "",
+      "fail fast:  Either.Left(InvalidAmount(amount=-5))",
+      "accumulate: Either.Left([InvalidAmount(amount=-5),",
+      "                         UnsupportedUnit(unit=oz)])"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Arrow is a library for functional programming in Kotlin. Its `Either` is the `Outcome` from before, with other names: `Left` for the error and `Right` for the value.",
+     "voice": "Arrow is a library for functional programming in Kotlin. Its Either is the Outcome from before, with other names: Left for the error, and Right for the value.",
+     "line": [
+      4,
+      6
+     ]
+    },
+    {
+     "say": "A rule is a function that can stop the block. `ensure` stops it when the condition is false.",
+     "voice": "A rule is a function that can stop the block. Ensure stops it when the condition is false.",
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "`Raise` before the name says: you can call this rule only in a block that takes a `FormError`.",
+     "voice": "Raise before the name says: you can call this rule only in a block that takes a form error.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The cook types minus five, with the unit ounces, and the app does not know ounces. What does each function give?",
+     "line": [
+      4,
+      6
+     ]
+    },
+    {
+     "say": "`failFast` stopped at the amount. The unit was not tested.",
+     "voice": "Fail fast stopped at the amount. The unit was not tested.",
+     "line": [
+      4,
+      5,
+      10
+     ]
+    },
+    {
+     "say": "That is correct for steps in a line: you cannot book a basket that you did not reserve. There, `bind` takes the value out of a `Right`.",
+     "voice": "That is correct for steps in a line: you cannot book a basket that you did not reserve. There, bind takes the value out of a Right.",
+     "line": [
+      10
+     ]
+    },
+    {
+     "say": "`zipOrAccumulate` ran the two checks, and its last lambda runs only if all pass. That is correct for a form.",
+     "voice": "Zip or accumulate ran the two checks, and its last lambda runs only if all pass. That is correct for a form.",
+     "line": [
+      7,
+      8,
+      11,
+      12
+     ]
+    },
+    {
+     "say": "The error side is a `NonEmptyList`, a list with one element or more. So a `Left` with no error is not possible.",
+     "voice": "The error side is a non empty list, a list with one element or more. So a Left with no error is not possible.",
+     "line": [
+      11,
+      12
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "At the door, one shout becomes a note",
+   "chips": [
+    "`Either.catch { }.mapLeft { }`",
+    "Only the timeout becomes a value",
+    "A fire alarm on a note"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "vase",
+    "shop"
+   ],
+   "code": {
+    "title": "AtTheEdge.kt",
+    "lines": [
+     "fun reserve(problem: Throwable?)",
+     "  : Either<ShopClosed, String> =",
+     "  Either.catch { post(problem) }",
+     "    .mapLeft {",
+     "      if (it is SocketTimeoutException)",
+     "        ShopClosed",
+     "      else throw it }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One helper still shouts, and it is not yours: the sand shop. When it is closed, its telephone shouts at you.",
+     "mark": [
+      "shop"
+     ],
+     "set": {
+      "shop": {
+       "state": "ring"
+      }
+     },
+     "move": [
+      [
+       "os",
+       "msg",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "That shout you expect. So at your door, this one shout becomes a note: shop closed, try later.",
+     "mark": [
+      "shop"
+     ],
+     "notes": [
+      [
+       "right",
+       "timeout: ShopClosed",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A fire alarm stays a fire alarm. Do not write it on a note.",
+     "mark": [
+      "oven"
+     ],
+     "set": {
+      "oven": {
+       "fire": 2
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "a bug: throw it on",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the client of the shop is a Java library, so it throws. No answer is a `SocketTimeoutException`.",
+     "voice": "In the code, the client of the shop is a Java library, so it throws. No answer is a socket timeout exception.",
+     "mark": [
+      "shop"
+     ],
+     "set": {
+      "oven": {
+       "fire": 1
+      }
+     },
+     "line": [
+      2,
+      4
+     ]
+    },
+    {
+     "say": "`Either.catch` makes a `Left` from an exception. `mapLeft` changes only the error side.",
+     "voice": "Either dot catch makes a Left from an exception. Map left changes only the error side.",
+     "mark": [
+      "shop"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Here, it gives the timeout a name from your domain, and it throws the rest again.",
+     "mark": [
+      "oven"
+     ],
+     "line": [
+      4,
+      5,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Either.catch lets the stop and the crash go on",
+   "chips": [
+    "Four exceptions into two nets",
+    "`CancellationException`, `OutOfMemoryError`",
+    "`runCatching` takes all four"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "vase",
+    "shop"
+   ],
+   "code": {
+    "title": "AtTheEdge: runCatching | Either.catch",
+    "lines": [
+     "SocketTimeoutException  a value   a value",
+     "IllegalStateException   a value   a value",
+     "CancellationException   a value   thrown",
+     "OutOfMemoryError        a value   thrown",
+     "",
+     "reserve(null): Either.Right(basket-1)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The demo threw four exceptions into each net. Make a guess: which ones come out again?",
+     "mark": [
+      "shop"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "`runCatching` took all four. `Either.catch` let the `CancellationException` and the `OutOfMemoryError` go on.",
+     "voice": "Run catching took all four. Either dot catch let the cancellation exception and the out of memory error go on.",
+     "mark": [
+      "oven"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "Either.catch: safer",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "So in a coroutine, `Either.catch` is safer. And `reserve` turned only the timeout into a value.",
+     "voice": "So in a coroutine, Either dot catch is safer. And reserve turned only the timeout into a value.",
+     "mark": [
+      "shop"
+     ],
+     "line": [
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Pick the tool for each kind of failure",
+   "chips": [
+    "A nullable type, a sealed result, `Either`",
+    "Read the result",
+    "A result that nobody reads"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "vase",
+    "shop"
+   ],
+   "flat": {
+    "code": {
+     "title": "What can occur, and what to use",
+     "lines": [
+      "No value, and no reason is necessary    a nullable type",
+      "One function has a few failures         a sealed result",
+      "Many steps in a line, or errors to      Either",
+      "  collect",
+      "A library throws, and you want a value  Either.catch,",
+      "                                          or Result",
+      "A bug, or a broken machine              an exception",
+      "",
+      "accumulate(-5, \"oz\")   // result not read: no warning",
+      "fun load(): Recipe | NotFound",
+      "// KEEP-0441, Kotlin 2.4.21: Syntax error"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Now you have all the tools. When there is no value, and no reason is necessary, use a nullable type.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "When one function has a few failures, use a sealed result. For many steps in a line, or errors to collect, use `Either`.",
+     "voice": "When one function has a few failures, use a sealed result. For many steps in a line, or errors to collect, use Either.",
+     "line": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "When a library throws and you want a value, use `Either.catch` or `Result`. For a bug or a broken machine, use an exception.",
+     "voice": "When a library throws and you want a value, use Either dot catch or Result. For a bug or a broken machine, use an exception.",
+     "line": [
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "say": "Two limits stay. An error as a value helps only if the caller reads it, and a call with no use of its result compiled with no warning.",
+     "line": [
+      8
+     ]
+    },
+    {
+     "say": "And Kotlin has no short form for such types. A proposal describes one, but Kotlin two point four did not compile it.",
+     "line": [
+      9,
+      10
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The vase stands in the museum",
+   "chips": [
+    "Each failure in the type",
+    "Errors that skip the steps",
+    "A function that hides its failure"
+   ],
+   "show": [
+    "boris",
+    "oven",
+    "man",
+    "vase",
+    "card"
+   ],
+   "set": {
+    "card": {
+     "title": "bad mix",
+     "rows": [
+      "too old",
+      "too little",
+      "no jar"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Back in your glass workshop. Good sand goes through the oven, and the vase stands in the museum.",
+     "mark": [
+      "vase"
+     ],
+     "move": [
+      [
+       "bo",
+       "req",
+       0
+      ],
+      [
+       "ov",
+       "req",
+       1300
+      ]
+     ]
+    },
+    {
+     "say": "Bad sand gives a red note with its reason, and the note goes past the oven with no change.",
+     "mark": [
+      "card"
+     ],
+     "move": [
+      [
+       "oc",
+       "kill",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Only the shout that you expect becomes a note. A bug and a stop order go on.",
+     "mark": [
+      "oven"
+     ],
+     "notes": [
+      [
+       "right",
+       "only the expected one",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for each function that can fail, and does not say it in its type.",
+     "mark": [
+      "boris"
+     ],
+     "notes": [
+      [
+       "left",
+       "a failure that hides?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Then look for each `else` in a `when` on a sealed type, and for each `runCatching` around a call that can pause.",
+     "voice": "Then look for each else in a when on a sealed type, and for each run catching around a call that can pause.",
+     "mark": [
+      "oven"
+     ],
+     "notes": [
+      [
+       "left",
+       "a failure that hides?",
+       "sand"
+      ],
+      [
+       "right",
+       "else, or runCatching?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

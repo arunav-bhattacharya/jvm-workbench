@@ -1,0 +1,1808 @@
+{
+ "slug": "gen-05",
+ "lesson": "gen-05",
+ "section": 0,
+ "title": "Top only, no door: in makes a box for all fruit a box for apples",
+ "chapter": "Step",
+ "plan": [
+  "The place: the yard behind a fruit shop, with a green box for old fruit (open top, no door), a crate of old apples,",
+  "The people: Dudley (he cooks apple sauce for a school, and it must be sweet at noon) and Hope (she throws the old",
+  "The stake: a lemon in the sauce pot makes the sauce sour, and the children get it at noon.",
+  "The steps of the idea: a type that only takes T in can be contravariant; one Comparator<Fruit> sorts apples and",
+  "The first fix that fails: let each box take the place of each box. A boy drops a lemon into the apple pot. Then",
+  "The turn: ask what the type does with T. If values only go in, the type for the wider T does the work of the type",
+  "The real thing: BinDemo, ComparatorDemo, HandlerDemo, SignDemo and PecsDemo, with their output and the messages of",
+  "The cost or the limit: a Java interface such as Comparator has no in on its declaration, so you write in or",
+  "The return: at noon, the sauce is sweet. In your code, look for each parameter that only takes values of T, and"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric yard. A green box for old fruit stands in the middle with an open lid. A crate of old apples is at the left. Hope sorts the fruit, and Dudley waits at the right. A blue pot is in front.",
+ "legend": [
+  [
+   "fruit goes in",
+   "req"
+  ],
+  [
+   "a lemon in the wrong place",
+   "kill"
+  ],
+  [
+   "a question",
+   "ping"
+  ],
+  [
+   "an answer",
+   "back"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ],
+   "phone": [
+    0,
+    -202
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ],
+   "phone": [
+    0,
+    -171
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ],
+   "phone": [
+    0,
+    206
+   ]
+  }
+ },
+ "things": {
+  "apples": {
+   "kind": "FruitCrate",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Old apples",
+   "opts": {
+    "label": "apples",
+    "tone": "red",
+    "goods": [
+     "brown",
+     "apple",
+     "brown"
+    ]
+   }
+  },
+  "bin": {
+   "kind": "CompostBox",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Old fruit box",
+   "opts": {
+    "sign": "fruit",
+    "goods": [
+     "brown",
+     "lemon"
+    ]
+   }
+  },
+  "hope": {
+   "kind": "Visitor",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Hope",
+   "tag": "over",
+   "opts": {
+    "shirt": "blue",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "bun": true,
+    "face": "left"
+   }
+  },
+  "dudley": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Dudley",
+   "opts": {
+    "shirt": "orange",
+    "skin": "light",
+    "hair": "#8a8f99",
+    "glasses": true,
+    "face": "left"
+   }
+  },
+  "pot": {
+   "kind": "CompostBox",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Sauce pot",
+   "opts": {
+    "sign": "apples",
+    "tone": "blue",
+    "goods": [
+     "apple",
+     "apple"
+    ]
+   }
+  },
+  "scales": {
+   "kind": "PairScale",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Scales",
+   "opts": {
+    "card": "fruit"
+   }
+  }
+ },
+ "links": {
+  "ab": [
+   "apples",
+   "bin"
+  ],
+  "hb": [
+   "hope",
+   "bin",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "db": [
+   "dudley",
+   "bin",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "pb": [
+   "bin",
+   "pot",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "sb": [
+   "scales",
+   "bin",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "She asks for an apple box, and the fruit box works",
+   "chips": [
+    "Sweet sauce at noon",
+    "A box for apples?",
+    "The box takes each fruit"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "pot"
+   ],
+   "beats": [
+    {
+     "say": "This is the yard behind a fruit shop. Dudley cooks apple sauce for a school, and it must be sweet at noon.",
+     "mark": [
+      "dudley",
+      "pot"
+     ]
+    },
+    {
+     "say": "Hope throws the old apples away. She asks for a box for bruised apples.",
+     "mark": [
+      "hope",
+      "apples"
+     ]
+    },
+    {
+     "say": "The yard has only a box for all old fruit. Apples, lemons, each kind goes in, and nothing comes back.",
+     "mark": [
+      "bin"
+     ]
+    },
+    {
+     "say": "Is that box correct for her? Think of all that she does with it: she drops an apple in.",
+     "mark": [
+      "bin"
+     ],
+     "move": [
+      [
+       "ab",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "The box takes each fruit, so it takes each apple. It does the work of an apple box.",
+     "mark": [
+      "bin",
+      "hope"
+     ],
+     "move": [
+      [
+       "ab",
+       "req",
+       0
+      ],
+      [
+       "ab",
+       "req",
+       800
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "top only, no door",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "In the code, the box is a consumer",
+   "chips": [
+    "`interface Bin<in T>`",
+    "`drop(item: T)`",
+    "A `Bin<Fruit>` for apples"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "pot"
+   ],
+   "code": {
+    "title": "BinDemo.kt",
+    "lines": [
+     "interface Bin<in T> {",
+     "    fun drop(item: T)",
+     "}",
+     "class CompostBin : Bin<Fruit> { ... }",
+     "fun throwOut(apples: List<Apple>,",
+     "             into: Bin<Apple>)",
+     "compost: Gala, 180 g",
+     "compost: Eureka, 120 g"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the box is a `Bin`. Its one function, `drop`, takes a `T` in, and it gives nothing back.",
+     "voice": "In the code, the box is a Bin. Its one function, drop, takes a T in, and it gives nothing back.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "A type that only takes values of `T` in is a consumer.",
+     "voice": "A type that only takes values of T in is a consumer.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "The word `in` before `T` is a sticker on the box: top only, no door.",
+     "voice": "The word in before T is a sticker on the box: top only, no door.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "left",
+       "in: top only, no door",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "`throwOut` is the job of Hope. It needs a bin for apples.",
+     "voice": "Throw out is the job of Hope. It needs a bin for apples.",
+     "mark": [
+      "hope"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "The demo gave it the compost bin, a bin of `Fruit`. It printed Gala, one hundred eighty grams, and Fuji.",
+     "voice": "The demo gave it the compost bin, a bin of Fruit. It printed Gala, one hundred eighty grams, and Fuji.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      3,
+      6
+     ],
+     "move": [
+      [
+       "ab",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Then a lemon, Eureka, went into the same bin, through the type bin of `Apple`.",
+     "voice": "Then a lemon, Eureka, went into the same bin, through the type bin of Apple.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "With in, the arrow turns around",
+   "chips": [
+    "`Apple` is a `Fruit`",
+    "`Bin<Fruit>` is a `Bin<Apple>`",
+    "Contravariance"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "pot"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram: Apple implements Fruit, and the arrow goes up. Bin&lt;Fruit&gt; is a subtype of Bin&lt;Apple&gt;: the arrow of the bins goes the other way.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"af\"><line class=\"ln dash\" x1=\"170.0\" y1=\"303.0\" x2=\"170.0\" y2=\"96.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"fb\"><line class=\"ln\" x1=\"500.0\" y1=\"285.0\" x2=\"500.0\" y2=\"105.0\" marker-end=\"url(#tri)\"/><rect class=\"bg lblbg\" x=\"478.3\" y=\"183.0\" width=\"43.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"500.0\" y=\"199.0\" text-anchor=\"middle\">in T</text></g><g data-hi=\"fruit\"><rect class=\"box\" x=\"105.0\" y=\"46.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"170\" y=\"66.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"170\" y=\"86.0\" text-anchor=\"middle\" font-style=\"italic\">Fruit</text></g><g data-hi=\"apple\"><rect class=\"box\" x=\"105.0\" y=\"305.0\" width=\"130.0\" height=\"30.0\" rx=\"6\"/><text class=\"t-name\" x=\"170\" y=\"327.0\" text-anchor=\"middle\">Apple</text></g><g data-hi=\"ba\"><rect class=\"box\" x=\"414.6\" y=\"37.0\" width=\"170.8\" height=\"66.0\" rx=\"6\"/><text class=\"t-name\" x=\"500\" y=\"59.0\" text-anchor=\"middle\">Bin&lt;Apple&gt;</text><line class=\"sep\" x1=\"414.6\" y1=\"67.0\" x2=\"585.4\" y2=\"67.0\"/><text class=\"t-m\" x=\"426.6\" y=\"90.0\">drop(item: Apple)</text></g><g data-hi=\"bf\"><rect class=\"box\" x=\"414.6\" y=\"287.0\" width=\"170.8\" height=\"66.0\" rx=\"6\"/><text class=\"t-name\" x=\"500\" y=\"309.0\" text-anchor=\"middle\">Bin&lt;Fruit&gt;</text><line class=\"sep\" x1=\"414.6\" y1=\"317.0\" x2=\"585.4\" y2=\"317.0\"/><text class=\"t-m\" x=\"426.6\" y=\"340.0\">drop(item: Fruit)</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here are the types. `Apple` implements `Fruit`, so the arrow goes up from `Apple` to `Fruit`.",
+     "voice": "Here are the types. Apple implements Fruit, so the arrow goes up from Apple to Fruit.",
+     "hi": [
+      "apple",
+      "fruit",
+      "af"
+     ]
+    },
+    {
+     "say": "Now the bins. A bin of `Fruit` is a subtype of a bin of `Apple`.",
+     "voice": "Now the bins. A bin of Fruit is a subtype of a bin of Apple.",
+     "hi": [
+      "bf",
+      "ba",
+      "fb"
+     ]
+    },
+    {
+     "say": "Look at the direction. The arrow of the bins runs against the arrow of the fruit.",
+     "hi": [
+      "af",
+      "fb"
+     ]
+    },
+    {
+     "say": "This property is contravariance. The wider type argument gives the subtype.",
+     "hi": [
+      "fb",
+      "bf"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The other way, a lemon goes into the sauce",
+   "chips": [
+    "`val back: Bin<Fruit> = appleBin`",
+    "`PlainBin<T>` is invariant",
+    "Java: `Bin<? super Apple>`"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "pot"
+   ],
+   "code": {
+    "title": "BinDemo.kt",
+    "lines": [
+     "val back: Bin<Fruit> = appleBin  // 2",
+     "// expected 'Bin<Fruit>',",
+     "// actual 'Bin<Apple>'",
+     "",
+     "interface PlainBin<T> { fun drop(item: T) }",
+     "throwOutPlain(bruised, plainCompost) // 1",
+     "",
+     "// Java: Bin<? super Apple> into"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So may each box take the place of each box? A boy tries it.",
+     "mark": [
+      "pot"
+     ]
+    },
+    {
+     "say": "The sauce pot is a box for apples, and the cook treats each item as an apple.",
+     "mark": [
+      "pot",
+      "dudley"
+     ]
+    },
+    {
+     "say": "The boy uses it as a box for fruit, and he drops a lemon in.",
+     "mark": [
+      "pot"
+     ],
+     "set": {
+      "pot": {
+       "goods": [
+        "apple",
+        "lemon"
+       ]
+      }
+     },
+     "move": [
+      [
+       "pb",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "a lemon in the sauce",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, that line did not compile: expected a bin of `Fruit`, actual a bin of `Apple`.",
+     "voice": "In the code, that line did not compile: expected a bin of Fruit, actual a bin of Apple.",
+     "mark": [
+      "pot"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "`PlainBin` is the same interface with no `in`. The compost bin did not pass as a plain bin of `Apple`.",
+     "voice": "Plain bin is the same interface with no in. The compost bin did not pass as a plain bin of Apple.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Java has no `in` on a declaration. Its method writes a wildcard: a bin of question mark super `Apple`.",
+     "voice": "Java has no in on a declaration. Its method writes a wildcard: a bin of question mark super Apple.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "Read it as: a bin of `Apple`, or of a supertype of `Apple`.",
+     "voice": "Read it as: a bin of Apple, or of a supertype of Apple.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "One pair of scales orders apples and lemons",
+   "chips": [
+    "The light apples first",
+    "Scales for fruit",
+    "They only take"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "scales"
+   ],
+   "set": {
+    "pot": {
+     "goods": [
+      "apple",
+      "apple"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Dudley empties the pot, and he starts again. Now he wants the light apples first.",
+     "mark": [
+      "dudley"
+     ]
+    },
+    {
+     "say": "Must he buy scales for apples? The old scales say fruit, and they take two apples in.",
+     "mark": [
+      "scales"
+     ],
+     "set": {
+      "scales": {
+       "left": "apple",
+       "right": "apple",
+       "low": "left"
+      }
+     },
+     "move": [
+      [
+       "sb",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "After lunch, they weigh lemons with the same scales.",
+     "mark": [
+      "scales"
+     ],
+     "set": {
+      "scales": {
+       "left": "lemon",
+       "right": "lemon",
+       "low": "right"
+      }
+     }
+    },
+    {
+     "say": "The scales do not change, because they only take two fruits in. They give back only an answer.",
+     "mark": [
+      "scales"
+     ],
+     "move": [
+      [
+       "sb",
+       "back",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the scales are a comparator. Its `compare` takes two values in, and returns an `Int`.",
+     "voice": "In the code, the scales are a comparator. Its compare takes two values in, and returns an Int.",
+     "mark": [
+      "scales"
+     ],
+     "notes": [
+      [
+       "left",
+       "compare(a, b): Int",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A comparator of fruit sorts a list of apples",
+   "chips": [
+    "`val byWeight: Comparator<Fruit>`",
+    "`sortedWith`",
+    "`Comparator<Apple>` refuses"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "scales"
+   ],
+   "set": {
+    "scales": {
+     "left": "apple",
+     "right": "apple",
+     "low": "left"
+    }
+   },
+   "code": {
+    "title": "ComparatorDemo.kt",
+    "lines": [
+     "val byWeight: Comparator<Fruit> =",
+     "    compareBy { it.grams }",
+     "apples.sortedWith(byWeight)",
+     "lemons.sortedWith(byWeight)",
+     "[Fuji 150 g, Gala 180 g]",
+     "[Eureka 95 g, Eureka 120 g]",
+     "val strict: Comparator<Apple> = byWeight",
+     "// expected 'Comparator<Apple>'"
+    ]
+   },
+   "beats": [
+    {
+     "say": "`byWeight` is one comparator for all fruit. It compares by grams.",
+     "voice": "By weight is one comparator for all fruit. It compares by grams.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The demo sorted the apples with it: Fuji, one hundred fifty, then Gala, one hundred eighty.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      2,
+      4
+     ]
+    },
+    {
+     "say": "It sorted the lemons too: ninety-five grams, then one hundred twenty.",
+     "mark": [
+      "scales"
+     ],
+     "set": {
+      "scales": {
+       "left": "lemon",
+       "right": "lemon",
+       "low": "right"
+      }
+     },
+     "line": [
+      3,
+      5
+     ]
+    },
+    {
+     "say": "The bin of fruit was a bin of apples, with no extra word. Make a guess: is this comparator a comparator of apples?",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "No. The build stopped: expected a comparator of `Apple`, actual a comparator of `Fruit`.",
+     "voice": "No. The build stopped: expected a comparator of Apple, actual a comparator of Fruit.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "expected 'Comparator<Apple>'",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A Java interface needs the in at the use",
+   "chips": [
+    "`java.util.Comparator<Fruit>`",
+    "`Comparator<in Apple>`",
+    "`lightestStrict` gives a `Fruit`"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "scales"
+   ],
+   "set": {
+    "scales": {
+     "left": "apple",
+     "right": "apple",
+     "low": "left"
+    }
+   },
+   "code": {
+    "title": "ComparatorDemo.kt",
+    "lines": [
+     "val forApples: Comparator<in Apple> =",
+     "    byWeight                   // correct",
+     "fun <T> lightest(items: List<T>,",
+     "    order: Comparator<in T>): T",
+     "",
+     "val lost: Apple =",
+     "    lightestStrict(apples, byWeight)",
+     "// expected 'Apple', actual 'Fruit'"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Why? On the JVM, the Kotlin `Comparator` is the Java interface `java.util.Comparator`.",
+     "voice": "Why? On the JVM, the Kotlin Comparator is the Java interface java dot util dot Comparator.",
+     "mark": [
+      "scales"
+     ],
+     "notes": [
+      [
+       "left",
+       "javap: java.util.Comparator<Fruit>",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A Java interface has no `in` on its declaration, so Kotlin treats it as invariant.",
+     "voice": "A Java interface has no in on its declaration, so Kotlin treats it as invariant.",
+     "mark": [
+      "scales"
+     ]
+    },
+    {
+     "say": "So the `in` goes on the use. A comparator of `in Apple` means: of `Apple`, or of a supertype of `Apple`.",
+     "voice": "So the in goes on the use. A comparator of in Apple means: of Apple, or of a supertype of Apple.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The standard library does the same in `sortedWith`, and your own `lightest` does it too.",
+     "voice": "The standard library does the same in sorted with, and your own lightest does it too.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "A helper with no `in` still compiles. But the compiler takes `Fruit` for `T`, and the result is only a `Fruit`.",
+     "voice": "A helper with no in still compiles. But the compiler takes Fruit for T, and the result is only a Fruit.",
+     "mark": [
+      "dudley"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "expected 'Apple', actual 'Fruit'",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Java writes question mark super at each use. `List.sort` takes a comparator of question mark super `E`.",
+     "voice": "Java writes question mark super at each use. List dot sort takes a comparator of question mark super E.",
+     "mark": [
+      "scales"
+     ],
+     "notes": [
+      [
+       "left",
+       "Comparator<? super E>",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Take more than you must, give what you promise",
+   "chips": [
+    "An apple in, a price card out",
+    "Wider in",
+    "Narrower out"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "scales"
+   ],
+   "set": {
+    "scales": {
+     "left": "apple",
+     "right": null,
+     "low": "left"
+    }
+   },
+   "beats": [
+    {
+     "say": "Hope also writes price cards. You give her an apple, and she gives you a card with the price.",
+     "mark": [
+      "hope"
+     ],
+     "move": [
+      [
+       "hb",
+       "req",
+       0
+      ],
+      [
+       "hb",
+       "back",
+       900,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "You looked for a person who does apples. She does each fruit, so she is correct.",
+     "mark": [
+      "hope"
+     ]
+    },
+    {
+     "say": "You wanted any paper back. She gives a price card, and that is correct too.",
+     "mark": [
+      "hope"
+     ],
+     "move": [
+      [
+       "hb",
+       "back",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "A person who does only apples is wrong for fruit. You bring him a lemon.",
+     "mark": [
+      "dudley"
+     ],
+     "notes": [
+      [
+       "right",
+       "only apples: wrong for fruit",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, Hope is a function value: a lambda that you keep in a variable and call later.",
+     "mark": [
+      "hope"
+     ],
+     "notes": [
+      [
+       "left",
+       "(Fruit) -> String",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A function type takes in, and gives out",
+   "chips": [
+    "`(Apple) -> Any = label`",
+    "`Function1<in P1, out R>`",
+    "Java: `Consumer<? super Apple>`"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "scales"
+   ],
+   "set": {
+    "scales": {
+     "left": "apple",
+     "right": null,
+     "low": "left"
+    }
+   },
+   "code": {
+    "title": "HandlerDemo.kt",
+    "lines": [
+     "val weighAny: (Fruit) -> Unit = { ... }",
+     "val label: (Fruit) -> String = { ... }",
+     "val weighApple: (Apple) -> Unit = weighAny",
+     "val appleLabel: (Apple) -> Any = label",
+     "scale: Gala, 180 g",
+     "price card for Fuji",
+     "// val tooWide: (Fruit) -> Unit =",
+     "//     weighApple                  // 1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A scale for each fruit passes as a scale for apples. The demo printed: scale, Gala, one hundred eighty grams.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      0,
+      2,
+      4
+     ]
+    },
+    {
+     "say": "`appleLabel` takes an `Apple` and gives `Any`. The parameter is narrower than `Fruit`, and the result is wider than `String`.",
+     "voice": "Apple label takes an Apple and gives Any. The parameter is narrower than Fruit, and the result is wider than String.",
+     "mark": [
+      "hope"
+     ],
+     "line": [
+      1,
+      3,
+      5
+     ]
+    },
+    {
+     "say": "The reverse stopped the build. A scale for apples as a scale for each fruit gets a lemon.",
+     "mark": [
+      "dudley"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "expected '(Fruit) -> Unit'",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Where does the rule come from? The type of a function of one parameter is the interface `Function1`.",
+     "voice": "Where does the rule come from? The type of a function of one parameter is the interface Function one.",
+     "mark": [
+      "hope"
+     ],
+     "notes": [
+      [
+       "left",
+       "Function1<in P1, out R>",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "It has `in` on its parameter, and `out` on its result.",
+     "voice": "It has in on its parameter, and out on its result.",
+     "mark": [
+      "hope"
+     ],
+     "notes": [
+      [
+       "left",
+       "Function1<in P1, out R>",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Java has no function types. `Consumer` and `Function` are invariant, so each use writes question mark super.",
+     "voice": "Java has no function types. Consumer and Function are invariant, so each use writes question mark super.",
+     "mark": [
+      "hope"
+     ],
+     "notes": [
+      [
+       "left",
+       "Function1<in P1, out R>",
+       "sand"
+      ],
+      [
+       "left",
+       "Java: Consumer<? super Apple>",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A door in the box, and half a lemon",
+   "chips": [
+    "`fun peek(): T`",
+    "In for the hand that puts in",
+    "Not for the hand that takes"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "pot"
+   ],
+   "beats": [
+    {
+     "say": "The pot needs one more apple. Dudley looks at the box for old fruit.",
+     "mark": [
+      "dudley",
+      "bin"
+     ]
+    },
+    {
+     "say": "He cuts a small door at the bottom of the box.",
+     "mark": [
+      "bin"
+     ],
+     "set": {
+      "bin": {
+       "hole": true
+      }
+     }
+    },
+    {
+     "say": "Hope told him that this is her apple box. So he puts his hand in, and pulls out half a lemon.",
+     "mark": [
+      "dudley"
+     ],
+     "move": [
+      [
+       "db",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "half a lemon",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Nobody lied. It is an apple box for the hand that puts in, and not for the hand that takes out.",
+     "mark": [
+      "bin"
+     ]
+    },
+    {
+     "say": "In the code, the door is a function `peek`, which gives a `T` out.",
+     "voice": "In the code, the door is a function peek, which gives a T out.",
+     "mark": [
+      "bin"
+     ],
+     "notes": [
+      [
+       "left",
+       "fun peek(): T",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Through the type bin of `Apple`, `peek` promises an apple. But the compost bin can hold a lemon.",
+     "voice": "Through the type bin of Apple, peek promises an apple. But the compost bin can hold a lemon.",
+     "mark": [
+      "bin"
+     ],
+     "notes": [
+      [
+       "left",
+       "fun peek(): T",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So `in` is a promise: open top, no door. Dudley closes the door.",
+     "voice": "So in is a promise: open top, no door. Dudley closes the door.",
+     "mark": [
+      "dudley"
+     ],
+     "set": {
+      "bin": {
+       "hole": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "With in, T appears only where values go in",
+   "chips": [
+    "Parameter: in-position",
+    "Return type: out-position",
+    "The mirror of `out`"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "pot"
+   ],
+   "code": {
+    "title": "SignDemo.kt",
+    "lines": [
+     "interface SortingBin<in T> {",
+     "  fun drop(item: T)        // in-position",
+     "  fun dropAll(items: List<T>)",
+     "  // fun peek(): T = TODO()       // 1",
+     "  // val last: T get() = TODO()   // 2",
+     "}",
+     "// 'T' is declared as 'in' but occurs",
+     "// in 'out' position"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The rule is the mirror of the rule for `out`.",
+     "voice": "The rule is the mirror of the rule for out.",
+     "mark": [
+      "bin"
+     ]
+    },
+    {
+     "say": "A parameter type is an in-position: the value comes from the caller. So `drop` compiles.",
+     "voice": "A parameter type is an in-position: the value comes from the caller. So drop compiles.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      1
+     ],
+     "move": [
+      [
+       "ab",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "A return type and a `val` are out-positions: the value goes to the caller.",
+     "voice": "A return type and a val are out-positions: the value goes to the caller.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Line one stopped the build. The message names the position: declared as in, but occurs in out position.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      3,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "occurs in 'out' position",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Line two, the `val`, gave the same message.",
+     "voice": "Line two, the val, gave the same message.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A function type turns a position around",
+   "chips": [
+    "Out is plus, in is minus",
+    "Multiply the signs",
+    "Java: `CAP#1`"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "pot"
+   ],
+   "flat": {
+    "code": {
+     "title": "SignDemo.kt",
+     "lines": [
+      "interface SortingBin<in T> {",
+      "  fun dropper(): (T) -> Unit          // compiles",
+      "  // fun forEachInside(f: (T) -> Unit) {}       // 3",
+      "  fun dropAll(items: List<T>)          // compiles",
+      "  // fun dropInto(crate: MutableList<T>) {}     // 5",
+      "}",
+      "",
+      "// Java",
+      "SortingBin<? super Apple> view = fruitBin;",
+      "view.drop(new Apple(\"Gala\", 180));   // a value goes in",
+      "Object top = view.peek();             // an Object",
+      "// Apple apple = view.peek();",
+      "//   CAP#1 cannot be converted to Apple"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "A function type turns a position around, because a function takes its parameter in. Follow the value.",
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "`dropper` gives the caller a function, and the caller gives it a `T`. The value goes in, so it compiles.",
+     "voice": "Dropper gives the caller a function, and the caller gives it a T. The value goes in, so it compiles.",
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "In line three, the bin calls `f` with a `T`. The value comes out, and the build stopped.",
+     "voice": "In line three, the bin calls f with a T. The value comes out, and the build stopped.",
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "A sign for each position gives the same answer. An out-position is plus, and an in-position is minus.",
+     "line": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "For a type inside a type, multiply the signs. A parameter with a read-only `List` is minus times plus, so it is minus, and it compiles.",
+     "voice": "For a type inside a type, multiply the signs. A parameter with a read-only List is minus times plus, so it is minus, and it compiles.",
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "A mutable list in line five is invariant, so the message says: invariant position.",
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "Java checks at the use. Through a view of question mark super `Apple`, a drop compiles, and a peek gives only an `Object`.",
+     "voice": "Java checks at the use. Through a view of question mark super Apple, a drop compiles, and a peek gives only an Object.",
+     "line": [
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "say": "The demo printed: top of the bin, Gala. A read as an `Apple` stopped: cap one cannot be converted to `Apple`.",
+     "voice": "The demo printed: top of the bin, Gala. A read as an Apple stopped: cap one cannot be converted to Apple.",
+     "line": [
+      11,
+      12
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "One gives and one takes: ask for the direction",
+   "chips": [
+    "The crate gives",
+    "The box takes",
+    "Producer Extends, Consumer Super"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "pot"
+   ],
+   "set": {
+    "apples": {
+     "goods": [
+      "apple",
+      "apple",
+      "apple"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "So where can Dudley take apples from? From the crate.",
+     "mark": [
+      "apples",
+      "dudley"
+     ]
+    },
+    {
+     "say": "The crate gives, and the box takes. Look at the hand, and you know the rule.",
+     "mark": [
+      "apples",
+      "bin"
+     ],
+     "move": [
+      [
+       "ab",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "A thing that gives can be more exact: apples, where you wanted fruit. A thing that takes can be wider.",
+     "mark": [
+      "apples",
+      "bin"
+     ]
+    },
+    {
+     "say": "Java programmers know this rule as PECS: Producer Extends, Consumer Super.",
+     "voice": "Java programmers know this rule as pecs: producer extends, consumer super.",
+     "mark": [
+      "bin"
+     ],
+     "notes": [
+      [
+       "left",
+       "PECS",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The name is from the book Effective Java by Joshua Bloch, item thirty-one.",
+     "mark": [
+      "bin"
+     ],
+     "notes": [
+      [
+       "left",
+       "PECS",
+       "sand"
+      ],
+      [
+       "left",
+       "Effective Java, item 31",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In Kotlin, the same two words are `out` and `in`.",
+     "voice": "In Kotlin, the same two words are out and in.",
+     "mark": [
+      "apples",
+      "bin"
+     ],
+     "notes": [
+      [
+       "left",
+       "PECS",
+       "sand"
+      ],
+      [
+       "left",
+       "Effective Java, item 31",
+       "plain"
+      ],
+      [
+       "right",
+       "extends: out, super: in",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Copy from a producer into a consumer",
+   "chips": [
+    "`from: List<T>`",
+    "`to: MutableList<in T>`",
+    "A lemon cannot go into apples"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "pot"
+   ],
+   "set": {
+    "apples": {
+     "goods": [
+      "apple",
+      "apple",
+      "apple"
+     ]
+    }
+   },
+   "code": {
+    "title": "PecsDemo.kt",
+    "lines": [
+     "fun <T> copyInto(from: List<T>,",
+     "                 to: MutableList<in T>) {",
+     "    for (x in from) to.add(x)",
+     "}",
+     "copyInto(apples, shelf)",
+     "shelf = [Eureka, Gala, Fuji]",
+     "copyInto(shelf, mutableListOf<Apple>())",
+     "// 'MutableList<in Fruit>' was expected"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Ask one question for each parameter: does it give you values of `T`, or does it take them from you?",
+     "voice": "Ask one question for each parameter: does it give you values of T, or does it take them from you?",
+     "mark": [
+      "dudley"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "In `copyInto`, `from` only gives. It is a read-only `List`, and that type has `out` on its declaration.",
+     "voice": "In copy into, from only gives. It is a read-only List, and that type has out on its declaration.",
+     "mark": [
+      "apples"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "`to` only takes, so it gets one `in`.",
+     "voice": "To only takes, so it gets one in.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The demo copied two apples onto a shelf with a lemon. It printed: Eureka, Gala, Fuji.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "move": [
+      [
+       "ab",
+       "req",
+       0
+      ],
+      [
+       "ab",
+       "req",
+       700
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess: can you copy the shelf, with its lemon, into a list of apples?",
+     "mark": [
+      "pot"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "No. The build stopped: a mutable list of `in Fruit` was expected.",
+     "voice": "No. The build stopped: a mutable list of in Fruit was expected.",
+     "mark": [
+      "pot"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "MutableList<in Fruit> expected",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Java needs the two wildcards, as the JDK does",
+   "chips": [
+    "`List<? extends T> from`",
+    "`List<? super T> to`",
+    "Give and take: plain `T`"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "pot"
+   ],
+   "set": {
+    "apples": {
+     "goods": [
+      "apple",
+      "apple",
+      "apple"
+     ]
+    }
+   },
+   "code": {
+    "title": "PecsDemo.java",
+    "lines": [
+     "static <T> void copyInto(",
+     "    List<? extends T> from,",
+     "    List<? super T> to)",
+     "",
+     "// Collections.copy(",
+     "//   List<? super T> dest,",
+     "//   List<? extends T> src)",
+     "slots = [Gala, Fuji]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Java needs the two wildcards, because no Java type has variance on its declaration.",
+     "mark": [
+      "apples",
+      "bin"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The producer gets question mark extends, and the consumer gets question mark super.",
+     "mark": [
+      "apples",
+      "bin"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The JDK has the same form: `Collections.copy`. The Java twin called it, and printed: slots, Gala, Fuji.",
+     "voice": "The JDK has the same form: collections dot copy. The Java twin called it, and printed: slots, Gala, Fuji.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "And a parameter that gives and takes gets the plain `T`. That is why `MutableList` has no `out` and no `in`.",
+     "voice": "And a parameter that gives and takes gets the plain T. That is why MutableList has no out and no in.",
+     "mark": [
+      "pot"
+     ],
+     "notes": [
+      [
+       "right",
+       "gives and takes: plain T",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "At noon, the apple sauce is sweet",
+   "chips": [
+    "Only takes: `in`",
+    "Java: `? super`",
+    "Gives and takes: plain"
+   ],
+   "show": [
+    "apples",
+    "bin",
+    "hope",
+    "dudley",
+    "pot"
+   ],
+   "set": {
+    "apples": {
+     "goods": [
+      "apple",
+      "apple",
+      "apple"
+     ]
+    },
+    "pot": {
+     "goods": [
+      "apple",
+      "apple",
+      "apple"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Back in the yard. Hope drops the old fruit into the box, and nothing comes back out.",
+     "mark": [
+      "hope",
+      "bin"
+     ],
+     "move": [
+      [
+       "ab",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Dudley takes apples only from the crate. The pot has only apples.",
+     "mark": [
+      "dudley",
+      "pot"
+     ]
+    },
+    {
+     "say": "At noon, the sauce is sweet, and a small boy asks for more.",
+     "mark": [
+      "pot"
+     ]
+    },
+    {
+     "say": "In your code, look for each parameter that only takes values of `T`. Give it `in`.",
+     "voice": "In your code, look for each parameter that only takes values of T. Give it in.",
+     "mark": [
+      "bin"
+     ],
+     "notes": [
+      [
+       "left",
+       "only takes? in",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In Java, give it question mark super. And when a parameter gives and takes, keep the plain `T`.",
+     "voice": "In Java, give it question mark super. And when a parameter gives and takes, keep the plain T.",
+     "mark": [
+      "bin"
+     ],
+     "notes": [
+      [
+       "left",
+       "only takes? in",
+       "sand"
+      ],
+      [
+       "left",
+       "Java: ? super",
+       "sand"
+      ],
+      [
+       "right",
+       "gives and takes? T",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,2068 @@
+{
+ "slug": "gen-02",
+ "lesson": "gen-02",
+ "section": 0,
+ "title": "A sign on the door: a bound shuts callers out, and gives the body more",
+ "chapter": "Step",
+ "plan": [
+  "The place: a weigh-in at a fruit shop. The heaviest fruit wins a cake. People bring things to a door, and behind",
+  "The people: Rupert (he brings two apples; he promised the cake to his daughter) and Tanya (behind the door, at the",
+  "The stake: with no sign, a hammer and a letter come in too, and Tanya cannot weigh. The body of a plain T can use",
+  "The steps of the idea: a plain T can do only what Any? can do; an upper bound shuts callers out and gives the body",
+  "The first fix that fails: drop the T and take Fruit as the parameter type. Two apples go in, and only a Fruit",
+  "The turn: keep the T and give it a bound: fun <T : Fruit> heavier(a: T, b: T): T. Two apples in, an Apple out.",
+  "The real thing: UnboundedDemo, HeavierDemo, MaxDemo, WhereDemo and NullBoundDemo, with their output and the",
+  "The cost or the limit: each sign sends callers home; the compiler reads only the declared type (the Pebble);",
+  "The return: Rupert's apple wins the cake. In your code, look for a door with no sign, for a bound type as a"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric door with a sign, at a fruit shop. A crate with different things is in front of it, and a pair of scales on a table is behind it. Tanya has the scales, and Rupert waits with an apple.",
+ "legend": [
+  [
+   "a thing goes in",
+   "req"
+  ],
+  [
+   "it comes back",
+   "back"
+  ],
+  [
+   "refused",
+   "kill"
+  ],
+  [
+   "a look",
+   "ping"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ],
+   "phone": [
+    0,
+    -202
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ],
+   "phone": [
+    0,
+    -171
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ],
+   "phone": [
+    0,
+    206
+   ]
+  }
+ },
+ "things": {
+  "things": {
+   "kind": "FruitCrate",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Things",
+   "opts": {
+    "goods": [
+     "apple",
+     "hammer",
+     "note",
+     "stone",
+     "lemon"
+    ]
+   }
+  },
+  "door": {
+   "kind": "SignDoor",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Door"
+  },
+  "tanya": {
+   "kind": "Visitor",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Tanya",
+   "tag": "over",
+   "opts": {
+    "shirt": "green",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "bun": true,
+    "face": "left"
+   }
+  },
+  "scales": {
+   "kind": "PairScale",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Scales"
+  },
+  "rupert": {
+   "kind": "Person",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Rupert",
+   "opts": {
+    "shirt": "blue",
+    "skin": "light",
+    "hair": "#a5632f",
+    "face": "right"
+   }
+  }
+ },
+ "links": {
+  "td": [
+   "things",
+   "door"
+  ],
+  "ds": [
+   "door",
+   "scales"
+  ],
+  "yd": [
+   "tanya",
+   "door",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "rd": [
+   "rupert",
+   "door"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "A door with no sign lets each thing in",
+   "chips": [
+    "A weigh-in for a cake",
+    "Tanya weighs, Rupert waits",
+    "No sign on the door"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "beats": [
+    {
+     "say": "This is a fruit shop. Today, the heaviest fruit wins a cake.",
+     "mark": [
+      "scales"
+     ]
+    },
+    {
+     "say": "Rupert brings two apples. He promised the cake to his daughter.",
+     "mark": [
+      "rupert"
+     ],
+     "move": [
+      [
+       "rd",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Tanya stands behind the door, at the scales. She must weigh each thing that comes in.",
+     "mark": [
+      "tanya",
+      "scales"
+     ]
+    },
+    {
+     "say": "But the door has no sign. So people bring an apple, a hammer, a letter and a stone.",
+     "mark": [
+      "things",
+      "door"
+     ],
+     "move": [
+      [
+       "td",
+       "req",
+       0
+      ],
+      [
+       "td",
+       "req",
+       900
+      ],
+      [
+       "td",
+       "req",
+       1800
+      ]
+     ]
+    },
+    {
+     "say": "How heavy is a letter? What is the weight of a hammer, as a fruit?",
+     "mark": [
+      "things"
+     ]
+    },
+    {
+     "say": "Tanya knows only one thing about each item: it is a thing. So she cannot start.",
+     "mark": [
+      "tanya"
+     ],
+     "notes": [
+      [
+       "right",
+       "only: it is a thing",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "With no bound, the body knows only Any?",
+   "chips": [
+    "`fun <T> describe(x: T)`",
+    "`toString` and `hashCode` only",
+    "`x.length` does not compile"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "code": {
+    "title": "UnboundedDemo.kt",
+    "lines": [
+     "fun <T> describe(x: T): String =",
+     "    \"value=$x, hash=${x.hashCode()}\"",
+     "",
+     "// fun <T> lengthOf(x: T) = x.length",
+     "",
+     "value=Gala, hash=2211823",
+     "value=180, hash=180",
+     "value=null, hash=0"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the door is the compiler, and Tanya is the body of a function.",
+     "mark": [
+      "door",
+      "tanya"
+     ]
+    },
+    {
+     "say": "The function has a type parameter, `T`, with no bound. A bound is a sign on the door.",
+     "voice": "The function has a type parameter, T, with no bound. A bound is a sign on the door.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "With no sign, `T` stands for each type that a caller can pick. So the body can use only the members of `Any?`.",
+     "voice": "With no sign, T stands for each type that a caller can pick. So the body can use only the members of Any, with a question mark.",
+     "mark": [
+      "tanya"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "`Any?` is the Kotlin type of each value, null included. In Java, `Object` has that role.",
+     "voice": "Any, with a question mark, is the Kotlin type of each value, null included. In Java, Object has that role.",
+     "mark": [
+      "things"
+     ]
+    },
+    {
+     "say": "Each value has a text form and a hash code. So `describe` worked for Gala, for one hundred eighty and for null.",
+     "voice": "Each value has a text form and a hash code. So describe worked for Gala, for one hundred eighty and for null.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "Now make a guess: each caller passes a `String`. Does `x.length` compile?",
+     "voice": "Now make a guess: each caller passes a String. Does x dot length compile?",
+     "mark": [
+      "tanya"
+     ],
+     "line": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The compiler checks the body, not your callers",
+   "chips": [
+    "`Unresolved reference 'length'`",
+    "`T extends Object`",
+    "`a > b` calls `compareTo`"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "flat": {
+    "code": {
+     "title": "Output of the build",
+     "lines": [
+      "e: UnboundedDemo.kt:7:28",
+      "   Unresolved reference 'length'.",
+      "",
+      "javac: error: cannot find symbol",
+      "  symbol: method length()",
+      "  T extends Object declared in method <T>lengthOf(T)",
+      "",
+      "e: UnboundedDemo.kt:8:39 Candidate",
+      "   'fun String.compareTo(other: String, ...): Int'",
+      "   is inapplicable because of a receiver type mismatch.",
+      "",
+      "javac:  symbol: method compareTo(T)"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "No. The build stopped: unresolved reference length.",
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The compiler does not look at your callers. It checks the body one time, for each type that fits the label.",
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "A caller can pass forty-two, and an `Int` has no length.",
+     "voice": "A caller can pass forty-two, and an Int has no length.",
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "Javac says the reason: `T` extends `Object`. For the body, a `T` with no bound is an `Object`.",
+     "voice": "Java C says the reason: T extends Object. For the body, a T with no bound is an Object.",
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "The second wrong line compares two values with a greater-than sign. Its message names a `String`, and you wrote no `String`.",
+     "voice": "The second wrong line compares two values with a greater-than sign. Its message names a String, and you wrote no String.",
+     "line": [
+      7,
+      8,
+      9
+     ]
+    },
+    {
+     "say": "A greater-than sign is a call of `compareTo`. The message says: a `T` does not have this.",
+     "voice": "A greater-than sign is a call of compare to. The message says: a T does not have this.",
+     "line": [
+      8,
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Fruit only: the sign stops the hammer",
+   "chips": [
+    "`<T : Fruit>`",
+    "Fewer callers, more members",
+    "A look-alike stays outside"
+   ],
+   "callout": [
+    "next",
+    "Rule",
+    "A bound shuts callers out, and it gives the body more."
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "set": {
+    "door": {
+     "signs": [
+      "fruit"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Tanya hangs a sign on the door: fruit only.",
+     "mark": [
+      "door"
+     ],
+     "move": [
+      [
+       "yd",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "The man with the hammer goes home. That is the first thing that the sign does.",
+     "mark": [
+      "things",
+      "door"
+     ],
+     "set": {
+      "things": {
+       "goods": [
+        "apple",
+        "stone",
+        "lemon"
+       ]
+      }
+     },
+     "move": [
+      [
+       "td",
+       "kill",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "The second thing is better. Behind the door, each item is a fruit, so Tanya can put it on the scales.",
+     "mark": [
+      "scales",
+      "tanya"
+     ],
+     "set": {
+      "scales": {
+       "left": "apple",
+       "right": "lemon",
+       "low": "left"
+      }
+     },
+     "move": [
+      [
+       "ds",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Then a grey stone comes, with a name and a weight. It never says that it is a fruit, so it stays outside.",
+     "mark": [
+      "things"
+     ],
+     "set": {
+      "things": {
+       "goods": [
+        "apple",
+        "lemon"
+       ]
+      }
+     },
+     "move": [
+      [
+       "td",
+       "kill",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the sign is an upper bound: a type after a colon. `T` must be `Fruit`, or a subtype of `Fruit`.",
+     "voice": "In the code, the sign is an upper bound: a type after a colon. T must be Fruit, or a subtype of Fruit.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "left",
+       "<T : Fruit>",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A subtype is a class that implements or extends the type. Java writes `T extends Fruit`.",
+     "voice": "A subtype is a class that implements or extends the type. Java writes T extends Fruit.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "left",
+       "<T : Fruit>",
+       "plain"
+      ],
+      [
+       "left",
+       "Java: <T extends Fruit>",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "With the bound, the body can read grams",
+   "chips": [
+    "`a.grams` compiles",
+    "`String` is refused",
+    "`Pebble` is refused"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "set": {
+    "door": {
+     "signs": [
+      "fruit"
+     ]
+    },
+    "things": {
+     "goods": [
+      "apple",
+      "apple"
+     ]
+    },
+    "scales": {
+     "left": "apple",
+     "right": "apple",
+     "low": "left"
+    }
+   },
+   "code": {
+    "title": "HeavierDemo.kt",
+    "lines": [
+     "interface Fruit {",
+     "    val name: String; val grams: Int }",
+     "data class Apple(...) : Fruit",
+     "data class Pebble(val name: String,",
+     "    val grams: Int)  // not a Fruit",
+     "fun <T : Fruit> heavier(a: T, b: T): T =",
+     "    if (a.grams >= b.grams) a else b",
+     "heavier(\"Gala\", \"Fuji\")   // error"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Each fruit of the shop implements the interface `Fruit`. It has a name and a weight in grams.",
+     "voice": "Each fruit of the shop implements the interface Fruit. It has a name and a weight in grams.",
+     "mark": [
+      "things"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "`heavier` has the bound. So `a.grams` compiles, because each `T` is a `Fruit`.",
+     "voice": "Heavier has the bound. So a dot grams compiles, because each T is a Fruit.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "Two apples went in, Gala and Fuji. The demo printed Gala, one hundred eighty grams.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "Apple(name=Gala, grams=180)",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A call with two strings stopped the build: actual type is `String`, but `Fruit` was expected.",
+     "voice": "A call with two strings stopped the build: actual type is String, but Fruit was expected.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "'String', but 'Fruit' expected",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Javac said the same in its words: the upper bound is `Fruit`, and the lower bound is `String`.",
+     "voice": "Java C said the same in its words: the upper bound is Fruit, and the lower bound is String.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "The pebble has a name and grams, but its class does not say `Fruit`. The build stopped again.",
+     "voice": "The pebble has a name and grams, but its class does not say Fruit. The build stopped again.",
+     "mark": [
+      "things"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "'Pebble', but 'Fruit' expected",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A person at a real door looks at the item. The compiler reads only the declared type.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Keep the T: an Apple in, an Apple out",
+   "chips": [
+    "`heavierFruit(a: Fruit, b: Fruit)`",
+    "A `Fruit` comes out",
+    "A cast at each caller"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "set": {
+    "door": {
+     "signs": [
+      "fruit"
+     ]
+    },
+    "things": {
+     "goods": [
+      "apple",
+      "apple"
+     ]
+    },
+    "scales": {
+     "left": "apple",
+     "right": "apple",
+     "low": "left"
+    }
+   },
+   "code": {
+    "title": "HeavierDemo.kt",
+    "lines": [
+     "fun heavierFruit(a: Fruit, b: Fruit): Fruit",
+     "",
+     "val lost: Apple = heavierFruit(...)",
+     "// expected 'Apple', actual 'Fruit'",
+     "",
+     "fun <T : Fruit> heavier(a: T, b: T): T",
+     "val apple: Apple = heavier(gala, fuji)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Why a `T` at all? A first idea: drop the `T`, and take two `Fruit`.",
+     "voice": "Why a T at all? A first idea: drop the T, and take two Fruit.",
+     "mark": [
+      "tanya"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "`heavierFruit` does that, and it printed the same apple.",
+     "voice": "Heavier fruit does that, and it printed the same apple.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "But look at the types. Two apples go in, and only a `Fruit` comes out.",
+     "voice": "But look at the types. Two apples go in, and only a Fruit comes out.",
+     "mark": [
+      "rupert"
+     ],
+     "move": [
+      [
+       "rd",
+       "back",
+       0,
+       "back"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Rupert wants his apple back, not a fruit. The line `val lost: Apple` stopped with: expected `Apple`, actual `Fruit`.",
+     "voice": "Rupert wants his apple back, not a fruit. The line val lost of type Apple stopped with: expected Apple, actual Fruit.",
+     "mark": [
+      "rupert"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "expected 'Apple', actual 'Fruit'",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The next step is a cast at each caller. That is the usual mistake.",
+     "mark": [
+      "rupert"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "With `heavier`, two apples in give an `Apple` out, and the caller needs no cast.",
+     "voice": "With heavier, two apples in give an Apple out, and the caller needs no cast.",
+     "mark": [
+      "rupert"
+     ],
+     "move": [
+      [
+       "rd",
+       "back",
+       0,
+       "back"
+      ]
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "two apples in: an Apple out",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Keep the `T` when the type of the result depends on the type of an argument.",
+     "voice": "Keep the T when the type of the result depends on the type of an argument.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Which apple is better? An apple does not say",
+   "chips": [
+    "Better by weight, or by name?",
+    "A natural order",
+    "`Comparable<T>`"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "set": {
+    "door": {
+     "signs": [
+      "order"
+     ]
+    },
+    "things": {
+     "goods": [
+      "apple",
+      "apple"
+     ]
+    },
+    "scales": {
+     "left": "apple",
+     "right": "apple"
+    }
+   },
+   "beats": [
+    {
+     "say": "Two apples are left, and somebody calls: take the better one!",
+     "mark": [
+      "scales"
+     ]
+    },
+    {
+     "say": "Better by weight, or by name? An apple does not say.",
+     "mark": [
+      "things"
+     ]
+    },
+    {
+     "say": "A number says it, and a date says it. They bring their own order with them.",
+     "mark": [
+      "things"
+     ],
+     "notes": [
+      [
+       "left",
+       "Int, String, LocalDate",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is a natural order. A type with a natural order implements the interface `Comparable`.",
+     "voice": "In the code, this is a natural order. A type with a natural order implements the interface Comparable.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "left",
+       "Int, String, LocalDate",
+       "plain"
+      ],
+      [
+       "left",
+       "Comparable<T>: compareTo",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So the new sign is the bound `T : Comparable<T>`. Read it as: a `T` can be compared with a second `T`.",
+     "voice": "So the new sign is the bound T, comparable of T. Read it as: a T can be compared with a second T.",
+     "mark": [
+      "door"
+     ],
+     "move": [
+      [
+       "yd",
+       "ping",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "<T : Comparable<T>>",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The bound names its own `T`, so it is a recursive bound.",
+     "voice": "The bound names its own T, so it is a recursive bound.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "right",
+       "<T : Comparable<T>>",
+       "sand"
+      ],
+      [
+       "right",
+       "a recursive bound",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "With the bound, a > b compiles",
+   "chips": [
+    "`a > b` is `compareTo`",
+    "`Grams : Comparable<Grams>`",
+    "An `Apple` has no order"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "set": {
+    "door": {
+     "signs": [
+      "order"
+     ]
+    },
+    "things": {
+     "goods": [
+      "apple",
+      "apple"
+     ]
+    },
+    "scales": {
+     "left": "apple",
+     "right": "apple"
+    }
+   },
+   "code": {
+    "title": "MaxDemo.kt",
+    "lines": [
+     "fun <T : Comparable<T>> maxOf2(a: T, b: T)",
+     "    : T = if (a > b) a else b",
+     "data class Grams(val value: Int)",
+     "    : Comparable<Grams> { ... }",
+     "maxOf2(180, 150)        // 180",
+     "maxOf2(\"Gala\", \"Fuji\")   // Gala",
+     "maxOf2(Grams(180), Grams(150))",
+     "maxOf2(Apple(...), Apple(...)) // error"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In `maxOf2`, `a > b` compiles now. The greater-than sign is a call of `compareTo`.",
+     "voice": "In max of two, a greater than b compiles now. The greater-than sign is a call of compare to.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Make a guess: what do a number, a name and a date give? The demo printed one hundred eighty, Gala, and the later date.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "180, Gala, 2026-11-02",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "`Grams` is a type of your own. It says `Comparable<Grams>`, and it compares by value.",
+     "voice": "Grams is a type of your own. It says comparable of Grams, and it compares by value.",
+     "mark": [
+      "things"
+     ],
+     "line": [
+      2,
+      3,
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "180, Gala, 2026-11-02",
+       "mint"
+      ],
+      [
+       "right",
+       "Grams(value=180)",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Two apples did not compile. The compiler cannot infer the type for `T`, because an `Apple` is not `Comparable`.",
+     "voice": "Two apples did not compile. The compiler cannot infer the type for T, because an Apple is not Comparable.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "Cannot infer type for 'T'",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A judge gives the order: a Comparator",
+   "chips": [
+    "`maxWith(a, b, order)`",
+    "One `T` is one type",
+    "Java: `Comparable<? super T>`"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "set": {
+    "door": {
+     "signs": [
+      "order"
+     ]
+    },
+    "things": {
+     "goods": [
+      "apple",
+      "apple"
+     ]
+    },
+    "scales": {
+     "left": "apple",
+     "right": "apple"
+    }
+   },
+   "code": {
+    "title": "MaxDemo.kt",
+    "lines": [
+     "fun <T> maxWith(a: T, b: T,",
+     "    order: Comparator<T>): T =",
+     "    if (order.compare(a, b) >= 0) a else b",
+     "",
+     "// Apple(name=Gala, grams=180)",
+     "maxOf2(1, \"a\")   // error",
+     "// Java: LocalDate needs",
+     "// <T extends Comparable<? super T>>"
+    ]
+   },
+   "beats": [
+    {
+     "say": "There are two ways out. The first: give the type a natural order, as `Grams` does.",
+     "voice": "There are two ways out. The first: give the type a natural order, as Grams does.",
+     "mark": [
+      "things"
+     ]
+    },
+    {
+     "say": "The second is a judge. Before the contest, Tanya says: today, weight counts.",
+     "mark": [
+      "tanya"
+     ],
+     "set": {
+      "scales": {
+       "low": "left"
+      }
+     },
+     "move": [
+      [
+       "yd",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the judge is a `Comparator`: an object that compares two values.",
+     "voice": "In the code, the judge is a Comparator: an object that compares two values.",
+     "mark": [
+      "tanya"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "`maxWith` has no bound. The caller gives the order, and the demo printed the Gala apple, one hundred eighty grams.",
+     "voice": "Max with has no bound. The caller gives the order, and the demo printed the Gala apple, one hundred eighty grams.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      2,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "Apple(name=Gala, grams=180)",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "One `T` is one type. A number and a text both have an order, but `maxOf2(1, \"a\")` stopped the build.",
+     "voice": "One T is one type. A number and a text both have an order, but max of two, with one and a, stopped the build.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "'String', but 'Int' expected",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Java needs one more tool for `LocalDate`. A `LocalDate` is a `Comparable` of `ChronoLocalDate`, not of `LocalDate`.",
+     "voice": "Java needs one more tool for LocalDate. A LocalDate is a Comparable of ChronoLocalDate, not of LocalDate.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "open"
+      }
+     },
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "So the Java demo has a second version, with the bound `Comparable<? super T>`. That version printed the date.",
+     "voice": "So the Java demo has a second version, with the bound comparable of question mark super T. That version printed the date.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Two signs on one door, and a thing must pass both",
+   "chips": [
+    "Sort the names",
+    "Know each length",
+    "A number has no length"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "set": {
+    "door": {
+     "signs": [
+      "text",
+      "order"
+     ]
+    },
+    "things": {
+     "goods": [
+      "note",
+      "stone",
+      "note"
+     ]
+    },
+    "scales": {
+     "card": "names"
+    }
+   },
+   "beats": [
+    {
+     "say": "After the weigh-in, Tanya makes the name list for the wall.",
+     "mark": [
+      "tanya",
+      "scales"
+     ]
+    },
+    {
+     "say": "She must sort the names, and she must know how long each name is.",
+     "mark": [
+      "scales"
+     ]
+    },
+    {
+     "say": "So the door gets two signs. One says that it has a length, and the other says that it has an order.",
+     "mark": [
+      "door"
+     ],
+     "move": [
+      [
+       "yd",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "A name passes the two signs.",
+     "mark": [
+      "things"
+     ],
+     "move": [
+      [
+       "td",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "A number has an order, but it has no length. It passes one sign, and it stays outside.",
+     "mark": [
+      "things"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "move": [
+      [
+       "td",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "a number: no length",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "An item must pass each sign on the door.",
+     "mark": [
+      "door"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A where clause gives one T two bounds",
+   "chips": [
+    "`where T : CharSequence, T : Comparable<T>`",
+    "Java: `&`",
+    "Each bound must fit"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "set": {
+    "door": {
+     "signs": [
+      "text",
+      "order"
+     ]
+    },
+    "things": {
+     "goods": [
+      "note",
+      "note"
+     ]
+    },
+    "scales": {
+     "card": "names"
+    }
+   },
+   "code": {
+    "title": "WhereDemo.kt",
+    "lines": [
+     "fun <T> sortedLabel(a: T, b: T): String",
+     "    where T : CharSequence,",
+     "          T : Comparable<T> = ...",
+     "",
+     "sortedLabel(\"kiwi\", \"fig\")",
+     "// fig (3) then kiwi (4)",
+     "sortedLabel(StringBuilder(\"plum\"), ...)",
+     "// lime (4) then plum (4)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The angle brackets of Kotlin hold one bound at most. For two bounds, you write a `where` clause.",
+     "voice": "The angle brackets of Kotlin hold one bound at most. For two bounds, you write a where clause.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The `where` clause goes after the return type, and it lists each bound.",
+     "voice": "The where clause goes after the return type, and it lists each bound.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "`sortedLabel` needs the length from `CharSequence`, and the less-than sign from `Comparable`.",
+     "voice": "Sorted label needs the length from CharSequence, and the less-than sign from Comparable.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "For kiwi and fig, the demo printed: fig, three, then kiwi, four.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Make a guess: does a `StringBuilder` pass? It does: it is a `CharSequence` with a natural order.",
+     "voice": "Make a guess: does a StringBuilder pass? It does: it is a CharSequence with a natural order.",
+     "mark": [
+      "things"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "Java writes the two bounds in the angle brackets, with an and sign between them.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "left",
+       "<T extends CharSequence &",
+       "plain"
+      ],
+      [
+       "left",
+       "  Comparable<T>>",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A type argument must pass each bound",
+   "chips": [
+    "`String`, `StringBuilder`: yes",
+    "`Int`: no length",
+    "One bound can be a class"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram: String and StringBuilder implement CharSequence and Comparable; Int implements only Comparable.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"s1\"><line class=\"ln dash\" x1=\"378.9\" y1=\"67.0\" x2=\"224.7\" y2=\"191.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"s2\"><line class=\"ln dash\" x1=\"419.3\" y1=\"67.0\" x2=\"560.1\" y2=\"191.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"b1\"><line class=\"ln dash\" x1=\"378.9\" y1=\"403.0\" x2=\"224.7\" y2=\"279.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"b2\"><line class=\"ln dash\" x1=\"419.3\" y1=\"403.0\" x2=\"560.1\" y2=\"279.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i2\"><line class=\"ln dash\" x1=\"682.6\" y1=\"403.0\" x2=\"629.0\" y2=\"279.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"cs\"><rect class=\"box\" x=\"105.0\" y=\"193.0\" width=\"130.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"170\" y=\"213.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"170\" y=\"233.0\" text-anchor=\"middle\" font-style=\"italic\">CharSequence</text><line class=\"sep\" x1=\"105.0\" y1=\"241.0\" x2=\"235.0\" y2=\"241.0\"/><text class=\"t-m\" x=\"117.0\" y=\"264.0\">length: Int</text></g><g data-hi=\"cmp\"><rect class=\"box\" x=\"495.2\" y=\"193.0\" width=\"229.6\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"610\" y=\"213.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"610\" y=\"233.0\" text-anchor=\"middle\" font-style=\"italic\">Comparable&lt;T&gt;</text><line class=\"sep\" x1=\"495.2\" y1=\"241.0\" x2=\"724.8\" y2=\"241.0\"/><text class=\"t-m\" x=\"507.2\" y=\"264.0\">compareTo(other: T): Int</text></g><g data-hi=\"str\"><rect class=\"box\" x=\"335.0\" y=\"35.0\" width=\"130.0\" height=\"30.0\" rx=\"6\"/><text class=\"t-name\" x=\"400\" y=\"57.0\" text-anchor=\"middle\">String</text></g><g data-hi=\"sb\"><rect class=\"box\" x=\"331.4\" y=\"405.0\" width=\"137.2\" height=\"30.0\" rx=\"6\"/><text class=\"t-name\" x=\"400\" y=\"427.0\" text-anchor=\"middle\">StringBuilder</text></g><g data-hi=\"int\"><rect class=\"box\" x=\"625.0\" y=\"405.0\" width=\"130.0\" height=\"30.0\" rx=\"6\"/><text class=\"t-name\" x=\"690\" y=\"427.0\" text-anchor=\"middle\">Int</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here are the two signs as types. Each one is an interface.",
+     "hi": [
+      "cs",
+      "cmp"
+     ]
+    },
+    {
+     "say": "A `String` implements the two, so a `String` passes.",
+     "voice": "A String implements the two, so a String passes.",
+     "hi": [
+      "str",
+      "s1",
+      "s2"
+     ]
+    },
+    {
+     "say": "A `StringBuilder` also implements the two.",
+     "voice": "A StringBuilder also implements the two.",
+     "hi": [
+      "sb",
+      "b1",
+      "b2"
+     ]
+    },
+    {
+     "say": "An `Int` implements `Comparable`, but not `CharSequence`.",
+     "voice": "An Int implements Comparable, but not CharSequence.",
+     "hi": [
+      "int",
+      "i2"
+     ]
+    },
+    {
+     "say": "So `sortedLabel(42, 7)` stopped: actual type is `Int`, but `CharSequence` was expected.",
+     "voice": "So sorted label of forty-two and seven stopped: actual type is Int, but CharSequence was expected.",
+     "hi": [
+      "int",
+      "cs"
+     ]
+    },
+    {
+     "say": "Two rules limit the bounds. One bound at most can be a class, because a class has one superclass.",
+     "hi": [
+      "cs",
+      "cmp"
+     ]
+    },
+    {
+     "say": "And Java wants the class first. Kotlin accepts the two orders.",
+     "hi": [
+      "cmp"
+     ]
+    },
+    {
+     "say": "Each bound shuts callers out. Ask only for the members that the body uses.",
+     "hi": [
+      "cs",
+      "cmp"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "An empty plate: nobody came, or a stored null?",
+   "chips": [
+    "`Cache<String, String?>`",
+    "`get` returns `V?`",
+    "One null, two meanings"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "set": {
+    "door": {
+     "signs": [
+      "fruit"
+     ]
+    },
+    "things": {
+     "goods": [
+      "apple",
+      "empty"
+     ]
+    },
+    "scales": {
+     "left": "apple",
+     "right": "empty"
+    }
+   },
+   "beats": [
+    {
+     "say": "Back at the scales, one plate is empty.",
+     "mark": [
+      "scales"
+     ]
+    },
+    {
+     "say": "Did this person not come? Or did the person come, and put an empty plate there on purpose?",
+     "mark": [
+      "scales",
+      "things"
+     ]
+    },
+    {
+     "say": "Tanya cannot see the difference, and the cake waits.",
+     "mark": [
+      "tanya"
+     ]
+    },
+    {
+     "say": "In the code, the plates are a small cache. Its `get` returns null for: no entry.",
+     "voice": "In the code, the plates are a small cache. Its get returns null for: no entry.",
+     "mark": [
+      "scales"
+     ]
+    },
+    {
+     "say": "But the type argument `String?` lets a caller store null as a value.",
+     "voice": "But the type argument String, with a question mark, lets a caller store null as a value.",
+     "mark": [
+      "things"
+     ]
+    },
+    {
+     "say": "The demo stored null for the apples, with the meaning: we checked, no problem. The figs have no entry.",
+     "mark": [
+      "scales"
+     ]
+    },
+    {
+     "say": "It printed apples, null, and figs, null. The caller sees the same null two times.",
+     "mark": [
+      "scales"
+     ],
+     "notes": [
+      [
+       "left",
+       "apples -> null",
+       "danger"
+      ],
+      [
+       "left",
+       "figs -> null",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "T : Any keeps null out of the type argument",
+   "chips": [
+    "`SafeCache<K : Any, V : Any>`",
+    "`String?` is refused",
+    "`orElse -> Gala`"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "set": {
+    "door": {
+     "signs": [
+      "fruit",
+      "full"
+     ]
+    },
+    "things": {
+     "goods": [
+      "apple"
+     ]
+    },
+    "scales": {
+     "left": "apple"
+    }
+   },
+   "code": {
+    "title": "NullBoundDemo.kt",
+    "lines": [
+     "class SafeCache<K : Any, V : Any> {",
+     "    fun get(key: K): V? = entries[key]",
+     "}",
+     "SafeCache<String, String?>()  // error",
+     "safe.put(\"pears\", null)       // error",
+     "",
+     "fun <T : Any> orElse(value: T?,",
+     "    fallback: T): T = value ?: fallback"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Tanya writes a second sign on the door: full plates only.",
+     "mark": [
+      "door",
+      "tanya"
+     ],
+     "move": [
+      [
+       "yd",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the sign is the bound `Any`. `Any` is the type of each value that is not null.",
+     "voice": "In the code, the sign is the bound Any. Any is the type of each value that is not null.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "With `SafeCache`, the type argument `String?` did not pass. The type argument is not within its bounds.",
+     "voice": "With safe cache, the type argument String, with a question mark, did not pass. The type argument is not within its bounds.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "not within its bounds",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A put with null also stopped: null cannot be a value of a non-null type.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "So a null from `get` has one meaning: no entry. The demo printed apples, none, and figs, null.",
+     "voice": "So a null from get has one meaning: no entry. The demo printed apples, none, and figs, null.",
+     "mark": [
+      "scales"
+     ],
+     "set": {
+      "door": {
+       "state": "open"
+      }
+     },
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "apples -> none",
+       "mint"
+      ],
+      [
+       "left",
+       "figs -> null",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The bound helps a function too. `orElse` takes a `T?` and returns a `T`.",
+     "voice": "The bound helps a function too. Or else takes a nullable T, and returns a T.",
+     "mark": [
+      "tanya"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "That difference has a meaning only because `T` is not nullable. The demo printed: or else, Gala.",
+     "voice": "That difference has a meaning only because T is not nullable. The demo printed: or else, Gala.",
+     "mark": [
+      "tanya"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "orElse -> Gala",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Java has no T : Any, only a check at run time",
+   "chips": [
+    "`Objects.requireNonNull`",
+    "It compiles",
+    "`NullPointerException` in `put`"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "set": {
+    "door": {
+     "signs": [
+      "fruit"
+     ]
+    },
+    "things": {
+     "goods": [
+      "apple",
+      "empty"
+     ]
+    },
+    "scales": {
+     "left": "apple",
+     "right": "empty"
+    }
+   },
+   "code": {
+    "title": "NullBoundDemo.java",
+    "lines": [
+     "static class SafeCache<K, V> {",
+     "  void put(K key, V value) {",
+     "    entries.put(key,",
+     "      Objects.requireNonNull(value,",
+     "        \"no null values\"));",
+     "  }",
+     "}",
+     "safe.put(\"pears\", null);  // compiles"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Java has no such sign. A Java type parameter accepts null each time.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "So nobody stops the empty plate at the door. Tanya must look at each plate when it arrives.",
+     "mark": [
+      "tanya",
+      "scales"
+     ],
+     "move": [
+      [
+       "td",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "The Java `SafeCache` calls `Objects.requireNonNull` in `put`. That is a check at run time.",
+     "voice": "The Java safe cache calls objects dot require non null in put. That is a check at run time.",
+     "mark": [
+      "tanya"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "The put with null compiled. Then the run threw a `NullPointerException`: no null values, in `put`, line nineteen.",
+     "voice": "The put with null compiled. Then the run threw a null pointer exception: no null values, in put, line nineteen.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "NullPointerException",
+       "danger"
+      ],
+      [
+       "right",
+       "no null values: put, line 19",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The error came, but only when the program ran. In Kotlin, the same line stopped the build.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Rupert's apple wins the cake",
+   "chips": [
+    "A sign is a bound",
+    "Fewer callers, more members",
+    "Null with one meaning"
+   ],
+   "show": [
+    "things",
+    "door",
+    "tanya",
+    "scales",
+    "rupert"
+   ],
+   "set": {
+    "door": {
+     "signs": [
+      "fruit"
+     ],
+     "state": "go"
+    },
+    "things": {
+     "goods": [
+      "apple",
+      "apple"
+     ]
+    },
+    "scales": {
+     "left": "apple",
+     "right": "apple",
+     "low": "left"
+    }
+   },
+   "beats": [
+    {
+     "say": "Back at the fruit shop. The door has its sign, and only fruit comes in.",
+     "mark": [
+      "door"
+     ],
+     "move": [
+      [
+       "td",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Tanya weighs each fruit. Gala, one hundred eighty grams, is the heaviest.",
+     "mark": [
+      "scales",
+      "tanya"
+     ],
+     "move": [
+      [
+       "ds",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Rupert gets his own apple back, and he carries the cake home.",
+     "mark": [
+      "rupert"
+     ],
+     "move": [
+      [
+       "rd",
+       "back",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for a function with a door with no sign, and a cast inside its body.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "left",
+       "a plain T and a cast?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Look for a parameter of the bound type, where the result depends on the argument.",
+     "mark": [
+      "rupert"
+     ],
+     "notes": [
+      [
+       "left",
+       "a plain T and a cast?",
+       "sand"
+      ],
+      [
+       "left",
+       "Fruit in, Fruit out?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "And look for a null with two meanings. Put the bound `Any` on that type parameter.",
+     "voice": "And look for a null with two meanings. Put the bound Any on that type parameter.",
+     "mark": [
+      "scales"
+     ],
+     "notes": [
+      [
+       "left",
+       "a plain T and a cast?",
+       "sand"
+      ],
+      [
+       "left",
+       "Fruit in, Fruit out?",
+       "sand"
+      ],
+      [
+       "right",
+       "a null with two meanings?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

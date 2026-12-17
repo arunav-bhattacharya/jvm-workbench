@@ -1,0 +1,1908 @@
+{
+ "slug": "pat-07",
+ "lesson": "pat-07",
+ "section": 0,
+ "title": "Pass the one decision that changes, and keep the steps in one place",
+ "chapter": "Step",
+ "plan": [
+  "The place: your parcel shop, with a counter, a van, a bike, a board with the rule of the day and a card with steps.",
+  "The people: Kevin (the clerk at the counter: the context) and Irene (a customer with medicine for her sister).",
+  "The stake: Irene's medicine must be at her sister's door today, but Kevin always takes the cheapest way, and it is slow.",
+  "The steps of the idea: one rule changes (Strategy, a comparator); pin the old price code before a change (a",
+  "The first fix that fails: a second Kevin for each customer; then a short price rule that costs one cent more; then a",
+  "The turn: pass the one decision as a lambda; keep the fixed steps in one place (a final template method, or a",
+  "The real thing: Comparator.comparingLong and sorted(), PinDemo, the javac message of a switch, TemplateDemo with",
+  "The cost or the limit: a strategy must not remember; a map with an enum needs a check at the start; a base class is",
+  "The return: the medicine is at the door in twenty minutes. In your code, look for a default that guesses, and for a"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric parcel shop. Kevin stands behind a yellow counter with a parcel. Irene is on one side, a van is on the other side, and a board with the rule of the day stands behind him.",
+ "legend": [
+  [
+   "a parcel or a wish",
+   "req"
+  ],
+  [
+   "an answer",
+   "back"
+  ],
+  [
+   "an error",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ],
+   "phone": [
+    0,
+    -202
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ],
+   "phone": [
+    0,
+    -171
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ],
+   "phone": [
+    0,
+    206
+   ]
+  }
+ },
+ "things": {
+  "irene": {
+   "kind": "Visitor",
+   "at": [
+    -13,
+    0
+   ],
+   "phone": [
+    -9,
+    1
+   ],
+   "name": "Irene",
+   "tag": "over",
+   "opts": {
+    "shirt": "pink",
+    "skin": "light",
+    "hair": "#8d8d93",
+    "bun": true,
+    "glasses": true,
+    "face": "right"
+   }
+  },
+  "kev": {
+   "kind": "PostCounter",
+   "at": [
+    0,
+    0
+   ],
+   "phone": [
+    0,
+    0
+   ],
+   "name": "Kevin",
+   "opts": {
+    "shirt": "blue",
+    "skin": "deep",
+    "hair": "#2a211b"
+   }
+  },
+  "van": {
+   "kind": "Van",
+   "at": [
+    13,
+    0
+   ],
+   "phone": [
+    9,
+    -1
+   ],
+   "name": "Van"
+  },
+  "bike": {
+   "kind": "Bicycle",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    1,
+    -9
+   ],
+   "name": "Bike"
+  },
+  "drone": {
+   "kind": "Drone",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    1,
+    -9
+   ],
+   "name": "Drone"
+  },
+  "rule": {
+   "kind": "WallBoard",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    -1,
+    9
+   ],
+   "name": "Rule of the day",
+   "tag": "over",
+   "opts": {
+    "rows": [
+     "cheap",
+     "first",
+     ""
+    ]
+   }
+  },
+  "card": {
+   "kind": "StepCard",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    -1,
+    9
+   ],
+   "name": "Step card",
+   "tag": "over"
+  }
+ },
+ "links": {
+  "ik": [
+   "irene",
+   "kev"
+  ],
+  "kv": [
+   "kev",
+   "van"
+  ],
+  "kb": [
+   "kev",
+   "bike"
+  ],
+  "kd": [
+   "kev",
+   "drone"
+  ],
+  "kr": [
+   "kev",
+   "rule"
+  ],
+  "kc": [
+   "kev",
+   "card"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Irene needs the medicine there today",
+   "chips": [
+    "One counter, many customers",
+    "Kevin takes the cheapest way",
+    "The slow way for an urgent parcel"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "bike",
+    "rule"
+   ],
+   "beats": [
+    {
+     "say": "This is your parcel shop. Kevin works at the counter, and each parcel goes out by van or by bike.",
+     "mark": [
+      "kev"
+     ]
+    },
+    {
+     "say": "Irene brings medicine for her sister. It must be at her door today.",
+     "mark": [
+      "irene"
+     ],
+     "move": [
+      [
+       "ik",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "it must arrive today",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Kevin always takes the cheapest way. Today, the cheapest way is the van, and it needs ninety minutes.",
+     "mark": [
+      "van"
+     ],
+     "move": [
+      [
+       "kv",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "cheapest: 90 minutes",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Do you need a second Kevin for urgent parcels? His work is the same for each parcel.",
+     "mark": [
+      "kev"
+     ]
+    },
+    {
+     "say": "He compares the offers, and he takes the first one. Only one question changes: which offer goes first?",
+     "mark": [
+      "kev"
+     ],
+     "notes": [
+      [
+       "low",
+       "one question changes",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "One rule on the board changes the winner",
+   "chips": [
+    "`sorted(order)`",
+    "A comparator decides the order",
+    "A rule that remembers"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "bike",
+    "rule"
+   ],
+   "code": {
+    "title": "Output of StrategyDemo",
+    "lines": [
+     "cheapest: [Big Blue Vans, Pedal Post,",
+     "           Kestrel]",
+     "fastest: [Kestrel, Pedal Post,",
+     "          Big Blue Vans]",
+     "cheapest, then fastest: [Big Blue Vans,",
+     "           Kestrel, Pedal Post]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So you write the rule of the day on a board. Kevin reads the board, and he does the same work as before.",
+     "mark": [
+      "rule"
+     ],
+     "move": [
+      [
+       "kr",
+       "back",
+       600,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "For Irene, you change one word on the board: fast first.",
+     "mark": [
+      "rule"
+     ],
+     "set": {
+      "rule": {
+       "rows": [
+        "fast",
+        "first",
+        ""
+       ]
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "the fastest: 20 minutes",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "This plan is Strategy. You pass in the one decision that changes, and the other code stays the same.",
+     "mark": [
+      "rule"
+     ],
+     "notes": [
+      [
+       "low",
+       "the rule is a strategy",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the rule is a comparator, and the work of Kevin is the sort.",
+     "mark": [
+      "kev"
+     ]
+    },
+    {
+     "say": "Three offers came in. The cheapest rule puts Big Blue Vans first.",
+     "mark": [
+      "rule"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The fastest rule puts Kestrel first. Kestrel needs only twenty minutes.",
+     "mark": [
+      "rule"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Pedal Post and Kestrel have the same price. A second rule decides between them, and Kestrel wins.",
+     "mark": [
+      "rule"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Strategy: the context asks one question",
+   "chips": [
+    "`Comparator.comparingLong`",
+    "A lambda is the full strategy",
+    "No class for each rule"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"UML: Strategy. The context sorted() uses the interface Comparator; two lambdas implement it.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"ask\"><line class=\"ln\" x1=\"240.6\" y1=\"110.0\" x2=\"468.4\" y2=\"110.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"281.9\" y=\"98.0\" width=\"145.3\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"354.5\" y=\"114.0\" text-anchor=\"middle\">asks one question</text></g><g data-hi=\"i1\"><line class=\"ln dash\" x1=\"428.2\" y1=\"316.0\" x2=\"531.8\" y2=\"154.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i2\"><line class=\"ln dash\" x1=\"658.9\" y1=\"316.0\" x2=\"581.1\" y2=\"154.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"ctx\"><rect class=\"box\" x=\"101.4\" y=\"68.0\" width=\"137.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"170\" y=\"88.0\" text-anchor=\"middle\">«context»</text><text class=\"t-name\" x=\"170\" y=\"108.0\" text-anchor=\"middle\">Stream&lt;Quote&gt;</text><line class=\"sep\" x1=\"101.4\" y1=\"116.0\" x2=\"238.6\" y2=\"116.0\"/><text class=\"t-m\" x=\"113.4\" y=\"139.0\">sorted(order)</text></g><g data-hi=\"str\"><rect class=\"box\" x=\"470.4\" y=\"68.0\" width=\"179.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"560\" y=\"88.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"560\" y=\"108.0\" text-anchor=\"middle\" font-style=\"italic\">Comparator&lt;Quote&gt;</text><line class=\"sep\" x1=\"470.4\" y1=\"116.0\" x2=\"649.6\" y2=\"116.0\"/><text class=\"t-m\" x=\"482.4\" y=\"139.0\">compare(a, b): int</text></g><g data-hi=\"c1\"><rect class=\"box\" x=\"281.0\" y=\"318.0\" width=\"238.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"338.0\" text-anchor=\"middle\">«concrete strategy»</text><text class=\"t-name\" x=\"400\" y=\"358.0\" text-anchor=\"middle\">cheapest</text><line class=\"sep\" x1=\"281.0\" y1=\"366.0\" x2=\"519.0\" y2=\"366.0\"/><text class=\"t-m\" x=\"293.0\" y=\"389.0\">comparingLong(priceCents)</text></g><g data-hi=\"c2\"><rect class=\"box\" x=\"573.6\" y=\"318.0\" width=\"212.8\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"680\" y=\"338.0\" text-anchor=\"middle\">«concrete strategy»</text><text class=\"t-name\" x=\"680\" y=\"358.0\" text-anchor=\"middle\">fastest</text><line class=\"sep\" x1=\"573.6\" y1=\"366.0\" x2=\"786.4\" y2=\"366.0\"/><text class=\"t-m\" x=\"585.6\" y=\"389.0\">comparingLong(minutes)</text></g></svg>"
+   },
+   "code": {
+    "title": "StrategyDemo.java",
+    "lines": [
+     "Comparator<Quote> cheapest =",
+     "  Comparator.comparingLong(",
+     "    Quote::priceCents);",
+     "Comparator<Quote> fastest =",
+     "  Comparator.comparingLong(",
+     "    Quote::minutes);",
+     "quotes.stream().sorted(cheapest)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Here are the roles as a class diagram. The context is the code that uses the decision, here `sorted`.",
+     "voice": "Here are the roles as a class diagram. The context is the code that uses the decision, here sorted.",
+     "hi": [
+      "ctx"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "The context asks the strategy one question: which of these two offers goes first?",
+     "hi": [
+      "ask",
+      "str"
+     ]
+    },
+    {
+     "say": "The strategy is the interface `Comparator`, with one method, `compare`.",
+     "hi": [
+      "str"
+     ]
+    },
+    {
+     "say": "Each rule is a concrete strategy. `comparingLong` makes one from a method reference, the price or the minutes.",
+     "voice": "Each rule is a concrete strategy. Comparing long makes one from a method reference, the price or the minutes.",
+     "hi": [
+      "c1",
+      "c2",
+      "i1",
+      "i2"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "You need no class for each rule. A lambda or a method reference is the complete strategy.",
+     "hi": [
+      "c1",
+      "c2"
+     ]
+    },
+    {
+     "say": "The JDK has more strategies. A thread pool asks a rejection handler what to do with a task when the pool is full.",
+     "hi": [
+      "str"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A rule that remembers gives a wrong order",
+   "chips": [
+    "A comparator with a counter",
+    "The answer changes with each call",
+    "No error message"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "bike",
+    "rule"
+   ],
+   "set": {
+    "rule": {
+     "rows": [
+      "fast",
+      "first",
+      ""
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "A strategy must not remember anything. With the same two offers, it must give the same answer.",
+     "mark": [
+      "rule"
+     ],
+     "notes": [
+      [
+       "low",
+       "same inputs, same answer",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In a test, a comparator counted its calls, and it changed its answer with the count.",
+     "mark": [
+      "rule"
+     ],
+     "set": {
+      "rule": {
+       "rows": [
+        "fast",
+        "first",
+        "?",
+        "?"
+       ],
+       "torn": true
+      }
+     }
+    },
+    {
+     "say": "The sort of the numbers zero to ninety-nine then started with fifty-two, seventy-eight, eighty-two and three.",
+     "mark": [
+      "kev"
+     ],
+     "notes": [
+      [
+       "right",
+       "0 to 99: 52, 78, 82, 3",
+       "danger"
+      ],
+      [
+       "right",
+       "no error message",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "When is an interface with a name better than a lambda? When the strategy has two methods, such as book and track.",
+     "mark": [
+      "rule"
+     ],
+     "set": {
+      "rule": {
+       "rows": [
+        "fast",
+        "first",
+        ""
+       ],
+       "torn": false
+      }
+     }
+    },
+    {
+     "say": "A name also helps a reader. `PriceStrategy` is easier to read than a plain function type.",
+     "voice": "A name also helps a reader. Price strategy is easier to read than a plain function type.",
+     "mark": [
+      "rule"
+     ],
+     "notes": [
+      [
+       "left",
+       "two methods: a named interface",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The rule is good. But where does Kevin get his prices?",
+     "mark": [
+      "kev"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The short price rule costs one cent more",
+   "chips": [
+    "An old `if` chain",
+    "One division in place of two",
+    "A price that moves by one cent"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "bike",
+    "rule"
+   ],
+   "set": {
+    "rule": {
+     "rows": [
+      "bike",
+      "van",
+      "pickup"
+     ],
+     "name": "Price board"
+    }
+   },
+   "code": {
+    "title": "PinDemo.java",
+    "lines": [
+     "// old: two divisions",
+     "200 + g * 30 / 1_000 + g * 10 / 1_000",
+     "// new: one division",
+     "200 + g * 40 / 1_000",
+     "",
+     "  bike, 999 g, Hilltop: old 238, new 239",
+     "one division: 30 parcels, 1 different"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The prices come from an old book with many special cases. In the code, the book is one long if and else chain.",
+     "mark": [
+      "rule"
+     ]
+    },
+    {
+     "say": "A bike costs two euros, and thirty cents for each kilogram. Outside the Old Town, there are hills, and each kilogram costs ten cents more.",
+     "mark": [
+      "bike"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "You see thirty and ten, and you write forty. One line looks sufficient.",
+     "mark": [
+      "rule"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Before you use it, Kevin takes thirty parcels, and he asks the old book and the new book for each price.",
+     "mark": [
+      "kev"
+     ],
+     "move": [
+      [
+       "kr",
+       "req",
+       300
+      ],
+      [
+       "kr",
+       "req",
+       1300
+      ],
+      [
+       "kr",
+       "req",
+       2300
+      ]
+     ]
+    },
+    {
+     "say": "One parcel is different. A bike parcel of nine hundred ninety-nine grams costs one cent more.",
+     "mark": [
+      "kev"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "move": [
+      [
+       "kr",
+       "kill",
+       600,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "999 g: old 238, new 239",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A division of integers cuts off the part after the point. The old code cuts two times, and the new code cuts one time.",
+     "mark": [
+      "rule"
+     ],
+     "line": [
+      1,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Pin the old answers before you change the code",
+   "chips": [
+    "A characterization test",
+    "Old and new, same inputs",
+    "A test with the wrong inputs"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "bike",
+    "rule"
+   ],
+   "set": {
+    "rule": {
+     "rows": [
+      "bike",
+      "van",
+      "pickup"
+     ],
+     "name": "Price board"
+    }
+   },
+   "code": {
+    "title": "PinDemo.java",
+    "lines": [
+     "for (String way : ways)",
+     "  for (int grams :",
+     "      new int[] {0, 1, 999, 2_500, 5_000})",
+     "    for (String district : districts)",
+     "      if (candidate.applyAsLong(j)",
+     "          != old(j)) different++;"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A test that only records what the old code does is a characterization test.",
+     "mark": [
+      "kev"
+     ],
+     "notes": [
+      [
+       "low",
+       "a characterization test",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "It does not say that two hundred thirty-eight is a good price. It says that it is the price now.",
+     "mark": [
+      "rule"
+     ]
+    },
+    {
+     "say": "So the change of the code and the change of a price are two different decisions.",
+     "mark": [
+      "kev"
+     ]
+    },
+    {
+     "say": "The test runs the old and the new code with the same parcels, and it counts each different answer.",
+     "mark": [
+      "kev"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "move": [
+      [
+       "kr",
+       "req",
+       300
+      ],
+      [
+       "kr",
+       "back",
+       1500,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Select the inputs for their edges: zero and one, a weight just below a full kilogram, and each district and each way.",
+     "mark": [
+      "bike"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "With one thousand grams in place of nine hundred ninety-nine, the same test found no difference.",
+     "mark": [
+      "kev"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "right",
+       "1,000 g: no difference",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Each weight from zero to five thousand grams found two thousand five hundred fifty differences. A full range is good when it is quick.",
+     "mark": [
+      "kev"
+     ],
+     "notes": [
+      [
+       "right",
+       "1,000 g: no difference",
+       "danger"
+      ],
+      [
+       "right",
+       "0 to 5,000 g: 2,550",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The drone flies, and the price board has no line",
+   "chips": [
+    "A map from the way to a price",
+    "No line for the drone",
+    "The error comes to the customer"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "drone",
+    "rule"
+   ],
+   "set": {
+    "rule": {
+     "rows": [
+      "bike",
+      "van",
+      "pickup"
+     ],
+     "name": "Price board"
+    }
+   },
+   "beats": [
+    {
+     "say": "Now the old chain has a test, so you give it a new form. Each way to deliver gets its own price rule.",
+     "mark": [
+      "rule"
+     ]
+    },
+    {
+     "say": "Then the shop buys a drone. Irene wants to use it at once.",
+     "mark": [
+      "drone"
+     ],
+     "set": {
+      "drone": {
+       "mark": true
+      }
+     },
+     "move": [
+      [
+       "ik",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Kevin looks at the board, and the drone is not on it. He stands there with her parcel.",
+     "mark": [
+      "kev"
+     ],
+     "move": [
+      [
+       "kr",
+       "req",
+       300
+      ],
+      [
+       "ik",
+       "kill",
+       1600,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "a map: an exception at run time",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The error came to the customer, and not to you.",
+     "mark": [
+      "irene"
+     ]
+    },
+    {
+     "say": "With a different plan, the painter of the board asks you first: what does a drone cost? He does not finish before you answer.",
+     "mark": [
+      "rule"
+     ],
+     "set": {
+      "rule": {
+       "rows": [
+        "van",
+        "pickup",
+        "!drone"
+       ]
+      },
+      "drone": {
+       "mark": false
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "a switch: the build stops",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A switch stops the build, and a map fails later",
+   "chips": [
+    "`switch` with no `default`",
+    "The compiler checks each constant",
+    "A map that misses a key"
+   ],
+   "flat": {
+    "code": {
+     "title": "RouterDemo.java",
+     "lines": [
+      "enum Way { BIKE, VAN, PICKUP }   // then add DRONE",
+      "",
+      "static final Map<Way, PriceStrategy> STRATEGIES =",
+      "    new EnumMap<>(Map.of(",
+      "        Way.BIKE, j -> 200 + j.grams() * 30 / 1_000,",
+      "        Way.VAN, j -> 450,",
+      "        Way.PICKUP, j -> 0));",
+      "",
+      "static long priceSwitch(Job j) {",
+      "    return switch (j.way()) {",
+      "        case BIKE -> 200 + j.grams() * 30 / 1_000;",
+      "        case VAN -> 450;",
+      "        case PICKUP -> 0;",
+      "    };   // no default"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Here are the two forms of the price board. The first form is a map from each way to its strategy, a lambda.",
+     "line": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "say": "The second form is a `switch` with no `default`.",
+     "voice": "The second form is a switch with no default.",
+     "line": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+     ]
+    },
+    {
+     "say": "With three ways, the two give the same prices. Then somebody adds the drone to the enum.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The `switch` stops the build. `javac` says: the switch expression does not cover all possible input values.",
+     "voice": "The switch stops the build. Java C says: the switch expression does not cover all possible input values.",
+     "line": [
+      9,
+      13
+     ]
+    },
+    {
+     "say": "The map compiles, and the program starts. Then `Map.get` gives null for the drone, and Java throws a `NullPointerException`.",
+     "voice": "The map compiles, and the program starts. Then map dot get gives null for the drone, and Java throws a null pointer exception.",
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Kotlin says: key drone is missing in the map. The error is the same, and it also comes at run time.",
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "So, if you own the full list of cases, it is a closed set. Use the `switch`, with no `default`.",
+     "voice": "So, if you own the full list of cases, it is a closed set. Use the switch, with no default.",
+     "line": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+     ]
+    },
+    {
+     "say": "If the names come from a settings file or from a plug-in, it is an open set. Use the map, and check it when the program starts.",
+     "line": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The card has all steps, and one line is empty",
+   "chips": [
+    "A start line and an end line",
+    "A failed call forgets the end",
+    "Each kind of call, one blank"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "bike",
+    "card"
+   ],
+   "beats": [
+    {
+     "say": "The prices are complete. But Kevin forgets steps.",
+     "mark": [
+      "kev"
+     ]
+    },
+    {
+     "say": "Before each call to a courier, he writes a start line in the log. After each call, he writes an end line.",
+     "mark": [
+      "kev"
+     ],
+     "move": [
+      [
+       "kv",
+       "req",
+       300
+      ],
+      [
+       "kv",
+       "back",
+       1500,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "When a call fails, he forgets the end line.",
+     "mark": [
+      "kev"
+     ],
+     "move": [
+      [
+       "kv",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "a failed call: no end line",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So you print a card. The first and the last line are fixed, and the middle line is empty.",
+     "mark": [
+      "card"
+     ]
+    },
+    {
+     "say": "For each kind of call, a helper fills in that one line.",
+     "mark": [
+      "card"
+     ],
+     "set": {
+      "card": {
+       "blank": "book",
+       "done": 3
+      }
+     },
+     "move": [
+      [
+       "kc",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "a good call: start, end",
+       "mint"
+      ],
+      [
+       "right",
+       "an exception: start, end",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "This plan is Template Method. The base class has the fixed steps, and a subclass writes the step that changes.",
+     "mark": [
+      "card"
+     ],
+     "notes": [
+      [
+       "low",
+       "the card: a template method",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Template Method: the base class has the steps",
+   "chips": [
+    "`abstract class CourierCall`",
+    "`execute` is `final`",
+    "Hooks that the base class calls"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"UML: Template Method. The abstract class CourierCall has the final execute() and two hooks; Book and Cancel fill them.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"e1\"><line class=\"ln\" x1=\"163.5\" y1=\"324.0\" x2=\"236.4\" y2=\"181.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"e2\"><line class=\"ln\" x1=\"360.2\" y1=\"324.0\" x2=\"298.5\" y2=\"181.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"e3\"><line class=\"ln\" x1=\"650.0\" y1=\"324.0\" x2=\"650.0\" y2=\"181.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"base\"><rect class=\"box\" x=\"155.2\" y=\"51.0\" width=\"229.6\" height=\"128.0\" rx=\"6\"/><text class=\"t-st\" x=\"270\" y=\"71.0\" text-anchor=\"middle\">«abstract»</text><text class=\"t-name\" x=\"270\" y=\"91.0\" text-anchor=\"middle\" font-style=\"italic\">CourierCall&lt;T&gt;</text><line class=\"sep\" x1=\"155.2\" y1=\"99.0\" x2=\"384.8\" y2=\"99.0\"/><text class=\"t-m\" x=\"167.2\" y=\"122.0\">+ execute(): T   {final}</text><text class=\"t-m\" x=\"167.2\" y=\"144.0\"># name(): String</text><text class=\"t-m\" x=\"167.2\" y=\"166.0\"># doCall(): T</text></g><g data-hi=\"book\"><rect class=\"box\" x=\"42.0\" y=\"326.0\" width=\"196.0\" height=\"88.0\" rx=\"6\"/><text class=\"t-name\" x=\"140\" y=\"348.0\" text-anchor=\"middle\">Book</text><line class=\"sep\" x1=\"42.0\" y1=\"356.0\" x2=\"238.0\" y2=\"356.0\"/><text class=\"t-m\" x=\"54.0\" y=\"379.0\">name() = &quot;book&quot;</text><text class=\"t-m\" x=\"54.0\" y=\"401.0\">doCall() = &quot;PP-1250&quot;</text></g><g data-hi=\"cancel\"><rect class=\"box\" x=\"294.6\" y=\"326.0\" width=\"170.8\" height=\"88.0\" rx=\"6\"/><text class=\"t-name\" x=\"380\" y=\"348.0\" text-anchor=\"middle\">Cancel</text><line class=\"sep\" x1=\"294.6\" y1=\"356.0\" x2=\"465.4\" y2=\"356.0\"/><text class=\"t-m\" x=\"306.6\" y=\"379.0\">name() = &quot;cancel&quot;</text><text class=\"t-m\" x=\"306.6\" y=\"401.0\">doCall(): throws</text></g><g data-hi=\"al\"><rect class=\"box\" x=\"568.8\" y=\"51.0\" width=\"162.4\" height=\"128.0\" rx=\"6\"/><text class=\"t-st\" x=\"650\" y=\"71.0\" text-anchor=\"middle\">«abstract»</text><text class=\"t-name\" x=\"650\" y=\"91.0\" text-anchor=\"middle\" font-style=\"italic\">AbstractList&lt;E&gt;</text><line class=\"sep\" x1=\"568.8\" y1=\"99.0\" x2=\"731.2\" y2=\"99.0\"/><text class=\"t-m\" x=\"580.8\" y=\"122.0\">indexOf(o)</text><text class=\"t-m\" x=\"580.8\" y=\"144.0\">reversed()</text><text class=\"t-m\" x=\"580.8\" y=\"166.0\"># get(i), size()</text></g><g data-hi=\"list\"><rect class=\"box\" x=\"585.0\" y=\"326.0\" width=\"130.0\" height=\"88.0\" rx=\"6\"/><text class=\"t-name\" x=\"650\" y=\"348.0\" text-anchor=\"middle\">Couriers</text><line class=\"sep\" x1=\"585.0\" y1=\"356.0\" x2=\"715.0\" y2=\"356.0\"/><text class=\"t-m\" x=\"597.0\" y=\"379.0\">get(i)</text><text class=\"t-m\" x=\"597.0\" y=\"401.0\">size()</text></g></svg>"
+   },
+   "code": {
+    "title": "TemplateDemo.java",
+    "lines": [
+     "public final T execute() {",
+     "  System.out.println(\"  start \" + name());",
+     "  try {",
+     "    return doCall();       // the blank",
+     "  } finally {",
+     "    System.out.println(\"  end   \" + name());",
+     "  }",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The card is the abstract class `CourierCall`. Its method `execute` is the template method, with all the steps.",
+     "voice": "The card is the abstract class Courier Call. Its method execute is the template method, with all the steps.",
+     "hi": [
+      "base"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "`name` and `doCall` are hooks. A hook is a method that the base class calls and the subclass writes.",
+     "voice": "Name and do call are hooks. A hook is a method that the base class calls and the subclass writes.",
+     "hi": [
+      "base"
+     ],
+     "line": [
+      1,
+      3
+     ]
+    },
+    {
+     "say": "`Book` fills the blank with a booking. `Cancel` fills it with a call that throws an exception.",
+     "voice": "Book fills the blank with a booking. Cancel fills it with a call that throws an exception.",
+     "hi": [
+      "book",
+      "cancel",
+      "e1",
+      "e2"
+     ]
+    },
+    {
+     "say": "The end line is in `finally`, so it comes also after the exception. No subclass can forget it.",
+     "voice": "The end line is in finally, so it comes also after the exception. No subclass can forget it.",
+     "hi": [
+      "base"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "`execute` is `final`. If a subclass writes its own `execute`, `javac` says: overridden method is final.",
+     "voice": "Execute is final. If a subclass writes its own execute, Java C says: overridden method is final.",
+     "hi": [
+      "base"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "In Kotlin, a method is final when you do not write `open`.",
+     "voice": "In Kotlin, a method is final when you do not write open.",
+     "hi": [
+      "base"
+     ]
+    },
+    {
+     "say": "The JDK uses this plan too. `Couriers` extends `AbstractList` and writes only `get` and `size`.",
+     "voice": "The JDK uses this plan too. Couriers extends abstract list and writes only get and size.",
+     "hi": [
+      "list",
+      "al",
+      "e3"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The end line comes, also after an error",
+   "chips": [
+    "Output of `TemplateDemo`",
+    "A fixed order of steps",
+    "The fragile base class"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "bike",
+    "card"
+   ],
+   "set": {
+    "card": {
+     "blank": "book",
+     "done": 3
+    }
+   },
+   "code": {
+    "title": "Output of TemplateDemo",
+    "lines": [
+     "  start book",
+     "  end   book",
+     "result: PP-1250",
+     "  start cancel",
+     "  end   cancel",
+     "error:  line busy"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The booking gives a number, and the card has a start line and an end line.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "move": [
+      [
+       "kc",
+       "req",
+       300
+      ],
+      [
+       "kv",
+       "req",
+       1300
+      ]
+     ]
+    },
+    {
+     "say": "The cancel call fails with line busy. The end line still comes, before the error.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ],
+     "set": {
+      "card": {
+       "blank": "cancel",
+       "done": 3
+      }
+     },
+     "move": [
+      [
+       "kv",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "end cancel, then the error",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The plan has a price. A subclass depends on the steps of its parent.",
+     "mark": [
+      "card"
+     ]
+    },
+    {
+     "say": "If a new version of the parent calls a hook two times, or in a different order, the subclass can break. Nobody changed it.",
+     "mark": [
+      "card"
+     ],
+     "set": {
+      "card": {
+       "blank": "cancel",
+       "bad": true
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "the fragile base class",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So write down when each hook is called, and keep the number of hooks small.",
+     "mark": [
+      "card"
+     ],
+     "set": {
+      "card": {
+       "blank": "cancel",
+       "bad": false,
+       "done": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The printer reads the line before anybody writes it",
+   "chips": [
+    "A label made in the constructor",
+    "The hook runs too early",
+    "The word null on the card"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "bike",
+    "card"
+   ],
+   "beats": [
+    {
+     "say": "After a week, a card comes out with a strange word on it: null. Irene asks: who is that?",
+     "mark": [
+      "irene"
+     ],
+     "set": {
+      "card": {
+       "blank": "null",
+       "bad": true
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "start outbound booking via null",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The printer prints a title on each card, and for that it reads the empty line. But the helper writes it later.",
+     "mark": [
+      "card"
+     ]
+    },
+    {
+     "say": "In the code, the base class makes its label one time, in its constructor. The constructor calls the hook `name`.",
+     "voice": "In the code, the base class makes its label one time, in its constructor. The constructor calls the hook name.",
+     "mark": [
+      "card"
+     ]
+    },
+    {
+     "say": "Can a constructor call a method of the subclass? It can, and that is the problem.",
+     "mark": [
+      "kev"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Java builds the base part first",
+   "chips": [
+    "`OutboundCall()` calls `name()`",
+    "`courier` is still empty",
+    "A non-null String reads null"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "bike",
+    "card"
+   ],
+   "set": {
+    "card": {
+     "blank": "null",
+     "bad": true
+    }
+   },
+   "code": {
+    "title": "TemplateHookDemo.java",
+    "lines": [
+     "OutboundCall() {",
+     "  label = \"outbound \" + name();",
+     "}",
+     "BookingCall(String courier) {",
+     "  this.courier = courier;  // later",
+     "}",
+     "String name() {",
+     "  return \"booking via \" + courier; }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Java and Kotlin build an object from the top: first the part of the base class, then the part of the subclass.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      0,
+      3
+     ]
+    },
+    {
+     "say": "So the base constructor calls `name`, and the method of the subclass runs.",
+     "voice": "So the base constructor calls name, and the method of the subclass runs.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      1,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "But `courier` is still empty, because the constructor of the subclass did not start its own work yet.",
+     "voice": "But courier is still empty, because the constructor of the subclass did not start its own work yet.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "In Kotlin, `courier` has the type `String`, and that type has no null. The program read null from it, with no warning.",
+     "voice": "In Kotlin, courier has the type String, and that type has no null. The program read null from it, with no warning.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "Kotlin: null in a String",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The repair: make the label later, in `execute`, when the object is complete. Or give the label to the base constructor.",
+     "voice": "The repair: make the label later, in execute, when the object is complete. Or give the label to the base constructor.",
+     "mark": [
+      "card"
+     ],
+     "set": {
+      "card": {
+       "blank": "name",
+       "bad": false,
+       "done": 3
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "label in execute(): correct",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The rule is short: never call a hook from a constructor.",
+     "mark": [
+      "card"
+     ],
+     "notes": [
+      [
+       "low",
+       "no hook in a constructor",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Irene says the middle line at the counter",
+   "chips": [
+    "One function, one lambda",
+    "No subclass for each call",
+    "`logged(name, body)`"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "bike",
+    "card"
+   ],
+   "code": {
+    "title": "AroundDemo.java",
+    "lines": [
+     "static <T> T logged(String name,",
+     "    IoCall<T> body) throws IOException {",
+     "  System.out.println(\"  start \" + name);",
+     "  try {",
+     "    return body.call();  // the step",
+     "  } finally {",
+     "    System.out.println(\"  end   \" + name);",
+     "  }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "For one empty line, do you need so many cards and so many helpers?",
+     "mark": [
+      "kev"
+     ]
+    },
+    {
+     "say": "No. Kevin keeps one card, and the person at the counter says the middle line.",
+     "mark": [
+      "irene"
+     ],
+     "move": [
+      [
+       "ik",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the card is now one function. It takes the step that changes as a lambda, so you need no subclass.",
+     "mark": [
+      "card"
+     ],
+     "set": {
+      "card": {
+       "blank": "lambda",
+       "done": 3
+      }
+     },
+     "line": [
+      0,
+      1,
+      4
+     ],
+     "move": [
+      [
+       "kc",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "This plan is execute around. The function does the start and the end, and it runs your step in the middle.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      2,
+      4,
+      6
+     ],
+     "notes": [
+      [
+       "low",
+       "execute around",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "You use this plan each day. A try with resources opens a resource, runs your block and closes the resource.",
+     "mark": [
+      "card"
+     ]
+    },
+    {
+     "say": "A function also has no constructor, so the null on the card cannot come back.",
+     "mark": [
+      "card"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The order of two functions decides the log",
+   "chips": [
+    "`logged` around `retrying(3, ...)`",
+    "One start line, or one for each attempt",
+    "Checked exceptions in Java"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "bike",
+    "card"
+   ],
+   "set": {
+    "card": {
+     "blank": "lambda",
+     "done": 3
+    }
+   },
+   "code": {
+    "title": "AroundDemo.java",
+    "lines": [
+     "logged(\"book\", () ->",
+     "    retrying(3, () -> lib.book(address)))",
+     "",
+     "  start book",
+     "  attempt 1: line busy",
+     "  end   book",
+     "12 Mill Lane: PP-1250"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A second function can go inside the first one. Here, the log is outside, and three attempts are inside.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The first attempt failed with line busy. The log shows one start line and one end line.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ],
+     "move": [
+      [
+       "kv",
+       "kill",
+       300
+      ],
+      [
+       "kv",
+       "req",
+       1500
+      ]
+     ]
+    },
+    {
+     "say": "Put the attempts outside, and the log has a start line and an end line for each attempt. The order decides.",
+     "mark": [
+      "card"
+     ],
+     "notes": [
+      [
+       "left",
+       "log outside: 1 start line",
+       "plain"
+      ],
+      [
+       "right",
+       "log inside: 1 for each attempt",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Java has one limit. `Supplier.get` cannot throw an `IOException`, so the demo has its own small interface, `IoCall`.",
+     "voice": "Java has one limit. Supplier dot get cannot throw an IO exception, so the demo has its own small interface, IO call.",
+     "mark": [
+      "card"
+     ]
+    },
+    {
+     "say": "In Kotlin, `inline` copies the function and your lambda to the place of the call. No object is made for the lambda.",
+     "voice": "In Kotlin, inline copies the function and your lambda to the place of the call. No object is made for the lambda.",
+     "mark": [
+      "card"
+     ]
+    },
+    {
+     "say": "Keep a Template Method when many hooks belong together, as in `AbstractList`. For one step, pass a function.",
+     "voice": "Keep a Template Method when many hooks belong together, as in abstract list. For one step, pass a function.",
+     "mark": [
+      "card"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The medicine is at the door in twenty minutes",
+   "chips": [
+    "A strategy, a test, a function",
+    "Same steps, one decision",
+    "A default that guesses"
+   ],
+   "show": [
+    "irene",
+    "kev",
+    "van",
+    "bike",
+    "rule"
+   ],
+   "set": {
+    "rule": {
+     "rows": [
+      "fast",
+      "first",
+      ""
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Back at your counter. Irene says: the fastest, please.",
+     "mark": [
+      "irene"
+     ],
+     "move": [
+      [
+       "ik",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Kevin does the same work as each day. Only the rule on the board is different.",
+     "mark": [
+      "rule"
+     ],
+     "move": [
+      [
+       "kr",
+       "back",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "The medicine is at her sister's door in twenty minutes.",
+     "mark": [
+      "irene"
+     ],
+     "move": [
+      [
+       "kv",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "Kestrel: 20 minutes",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Pass the decision that changes as a lambda. Keep the fixed steps in one function, and pin old answers before a change.",
+     "mark": [
+      "kev"
+     ],
+     "notes": [
+      [
+       "low",
+       "one decision, passed in",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for a `default` that guesses an answer, and for a hook that a constructor calls.",
+     "voice": "In your code, look for a default that guesses an answer, and for a hook that a constructor calls.",
+     "mark": [
+      "kev"
+     ],
+     "notes": [
+      [
+       "left",
+       "a default that guesses?",
+       "sand"
+      ],
+      [
+       "right",
+       "a hook in a constructor?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

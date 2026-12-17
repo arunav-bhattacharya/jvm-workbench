@@ -1,0 +1,1722 @@
+{
+ "slug": "pat-08",
+ "lesson": "pat-08",
+ "section": 0,
+ "title": "Ring one bell for news, and pin a slip only after the work",
+ "chapter": "Step",
+ "plan": [
+  "The place: your windmill, where bread orders come in. A bell hangs behind the mill, a board shows the last sale, and",
+  "The people: Della (the miller: the order desk, the subject) and Ernest (the baker down in the valley), and a helper",
+  "The stake: an order comes in, and Ernest hears nothing and bakes nothing; later, he bakes four breads for an order",
+  "The steps of the idea: one bell and many listeners (Observer, a try for each listener); a listener that never leaves",
+  "The first fix that fails: Della calls each person by name; then one try around the whole loop; then a slip on the",
+  "The turn: a bell with a list, a try around each call, a handle for each listener, a slip on the pin only after the",
+  "The real thing: EventBusDemo, LapsedDemo, SlowListenerDemo, StateVsShared, UndoDemo and SlipDemo, in UML, a sequence",
+  "The cost or the limit: a listener on its own thread loses errors and order; a StateFlow skips values; an outbox",
+  "The return: the bell rings, and Ernest bakes two breads. In your code, look for a listener that does work that must"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric windmill in the middle. Listeners stand on one side, and Ernest the baker is on the other side. A bell, a board or a pin with paper slips is behind the mill.",
+ "legend": [
+  [
+   "news or a slip",
+   "req"
+  ],
+  [
+   "an answer",
+   "back"
+  ],
+  [
+   "an error",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ],
+   "phone": [
+    0,
+    -202
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ],
+   "phone": [
+    0,
+    -171
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ],
+   "phone": [
+    0,
+    206
+   ]
+  }
+ },
+ "things": {
+  "ears": {
+   "kind": "Crowd",
+   "at": [
+    -13,
+    0
+   ],
+   "phone": [
+    -9,
+    1
+   ],
+   "name": "Listeners",
+   "opts": {
+    "people": 3
+   }
+  },
+  "mill": {
+   "kind": "Windmill",
+   "at": [
+    0,
+    0
+   ],
+   "phone": [
+    0,
+    0
+   ],
+   "name": "Della's mill"
+  },
+  "ern": {
+   "kind": "Cook",
+   "at": [
+    13,
+    0
+   ],
+   "phone": [
+    9,
+    -1
+   ],
+   "name": "Ernest",
+   "opts": {
+    "station": "board",
+    "shirt": "orange",
+    "skin": "light",
+    "hair": "#8d8d93",
+    "face": "left"
+   }
+  },
+  "bell": {
+   "kind": "Bell",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    -1,
+    9
+   ],
+   "name": "Bell",
+   "tag": "over"
+  },
+  "board": {
+   "kind": "WallBoard",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    -1,
+    9
+   ],
+   "name": "Board: last sale",
+   "tag": "over",
+   "opts": {
+    "rows": [
+     "nothing",
+     "",
+     ""
+    ]
+   }
+  },
+  "pin": {
+   "kind": "SlipPin",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    -1,
+    9
+   ],
+   "name": "Pin",
+   "tag": "over",
+   "opts": {
+    "slips": []
+   }
+  },
+  "helper": {
+   "kind": "Person",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    1,
+    -9
+   ],
+   "name": "Letter helper",
+   "opts": {
+    "shirt": "green",
+    "skin": "mid",
+    "hair": "#2a211b",
+    "face": "right",
+    "hold": "book"
+   }
+  }
+ },
+ "links": {
+  "me": [
+   "mill",
+   "ears"
+  ],
+  "mr": [
+   "mill",
+   "ern"
+  ],
+  "bm": [
+   "mill",
+   "bell"
+  ],
+  "mb": [
+   "mill",
+   "board"
+  ],
+  "mp": [
+   "mill",
+   "pin"
+  ],
+  "eh": [
+   "ears",
+   "helper",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Della runs to each person by name",
+   "chips": [
+    "`place` calls three parts by name",
+    "One part fails",
+    "The others get nothing"
+   ],
+   "show": [
+    "ears",
+    "mill",
+    "ern"
+   ],
+   "beats": [
+    {
+     "say": "Bread orders come to your windmill. Della, the miller, takes each order.",
+     "mark": [
+      "mill"
+     ]
+    },
+    {
+     "say": "Three people want to know about each order: the stock view, the sales chart, and the email to the customer.",
+     "mark": [
+      "ears"
+     ]
+    },
+    {
+     "say": "Ernest, the baker, also needs each order, because he bakes the bread.",
+     "mark": [
+      "ern"
+     ]
+    },
+    {
+     "say": "So Della runs to each person and tells each one by name.",
+     "mark": [
+      "mill"
+     ],
+     "move": [
+      [
+       "me",
+       "req",
+       300
+      ],
+      [
+       "me",
+       "req",
+       1300
+      ],
+      [
+       "mr",
+       "req",
+       2300
+      ]
+     ]
+    },
+    {
+     "say": "One day, the second person is ill, and she stops at his door. The email and Ernest hear nothing.",
+     "mark": [
+      "ern"
+     ],
+     "move": [
+      [
+       "me",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "one fails, all stop",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "And for a fourth person, Della must learn one more name. How can she tell all, and know none?",
+     "mark": [
+      "mill"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "One bell, and each listener comes",
+   "chips": [
+    "`publish(event)`",
+    "A `try` around each listener",
+    "A listener that throws"
+   ],
+   "show": [
+    "ears",
+    "mill",
+    "ern",
+    "bell"
+   ],
+   "code": {
+    "title": "Output of EventBusDemo",
+    "lines": [
+     "stock view got   Ordered[customer=Ana,",
+     "                  item=rye bread]",
+     "  (a listener failed: the sales chart",
+     "   is down)",
+     "email sender got Ordered[customer=Ana,",
+     "                  item=rye bread]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So you hang up a bell. Della rings it one time, and each person who wants to know listens.",
+     "mark": [
+      "bell"
+     ],
+     "set": {
+      "bell": {
+       "ringing": true
+      }
+     },
+     "move": [
+      [
+       "bm",
+       "req",
+       300
+      ],
+      [
+       "me",
+       "req",
+       1500
+      ],
+      [
+       "mr",
+       "req",
+       1500
+      ]
+     ]
+    },
+    {
+     "say": "A person can come or go, and Della changes nothing. She does not know who listens.",
+     "mark": [
+      "ears"
+     ]
+    },
+    {
+     "say": "This plan is Observer. The object with the list is the subject, and each name on the list is a listener.",
+     "mark": [
+      "mill"
+     ],
+     "notes": [
+      [
+       "low",
+       "the bell: an observer",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In the demo, the second listener always throws an exception. The stock view gets the order.",
+     "mark": [
+      "ears"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Then the sales chart fails, and the bus prints one line about it.",
+     "mark": [
+      "ears"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "move": [
+      [
+       "me",
+       "kill",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The email sender still gets the order. No listener can stop the others.",
+     "mark": [
+      "ears"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "a try for each listener",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Observer: a subject with a list of listeners",
+   "chips": [
+    "`Consumer<E>`, `(E) -> Unit`",
+    "The bus calls each listener",
+    "A try around the loop"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"UML: Observer. EventBus holds a list of Consumer listeners; the stock view, the sales chart and the email sender implement it.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"has\"><line class=\"ln\" x1=\"295.8\" y1=\"120.0\" x2=\"519.4\" y2=\"120.0\" marker-start=\"url(#odia)\"/><rect class=\"bg lblbg\" x=\"366.3\" y=\"108.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"407.6\" y=\"124.0\" text-anchor=\"middle\">0 or more</text></g><g data-hi=\"ia\"><line class=\"ln dash\" x1=\"200.6\" y1=\"340.1\" x2=\"519.4\" y2=\"159.9\" marker-end=\"url(#tri)\"/></g><g data-hi=\"ib\"><line class=\"ln dash\" x1=\"432.2\" y1=\"336.0\" x2=\"557.8\" y2=\"164.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"ic\"><line class=\"ln dash\" x1=\"656.5\" y1=\"336.0\" x2=\"603.5\" y2=\"164.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"subj\"><rect class=\"box\" x=\"106.2\" y=\"51.0\" width=\"187.6\" height=\"138.0\" rx=\"6\"/><text class=\"t-st\" x=\"200\" y=\"71.0\" text-anchor=\"middle\">«subject»</text><text class=\"t-name\" x=\"200\" y=\"91.0\" text-anchor=\"middle\">EventBus&lt;E&gt;</text><line class=\"sep\" x1=\"106.2\" y1=\"99.0\" x2=\"293.8\" y2=\"99.0\"/><text class=\"t-m\" x=\"118.2\" y=\"122.0\">- listeners: List</text><line class=\"sep\" x1=\"106.2\" y1=\"131.0\" x2=\"293.8\" y2=\"131.0\"/><text class=\"t-m\" x=\"118.2\" y=\"154.0\">subscribe(listener)</text><text class=\"t-m\" x=\"118.2\" y=\"176.0\">publish(event)</text></g><g data-hi=\"lis\"><rect class=\"box\" x=\"521.4\" y=\"78.0\" width=\"137.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"590\" y=\"98.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"590\" y=\"118.0\" text-anchor=\"middle\" font-style=\"italic\">Consumer&lt;E&gt;</text><line class=\"sep\" x1=\"521.4\" y1=\"126.0\" x2=\"658.6\" y2=\"126.0\"/><text class=\"t-m\" x=\"533.4\" y=\"149.0\">accept(event)</text></g><g data-hi=\"a\"><rect class=\"box\" x=\"61.4\" y=\"338.0\" width=\"137.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"130\" y=\"358.0\" text-anchor=\"middle\">«listener»</text><text class=\"t-name\" x=\"130\" y=\"378.0\" text-anchor=\"middle\">stock view</text><line class=\"sep\" x1=\"61.4\" y1=\"386.0\" x2=\"198.6\" y2=\"386.0\"/><text class=\"t-m\" x=\"73.4\" y=\"409.0\">accept(event)</text></g><g data-hi=\"b\"><rect class=\"box\" x=\"331.4\" y=\"338.0\" width=\"137.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"358.0\" text-anchor=\"middle\">«listener»</text><text class=\"t-name\" x=\"400\" y=\"378.0\" text-anchor=\"middle\">sales chart</text><line class=\"sep\" x1=\"331.4\" y1=\"386.0\" x2=\"468.6\" y2=\"386.0\"/><text class=\"t-m\" x=\"343.4\" y=\"409.0\">accept(event)</text></g><g data-hi=\"c\"><rect class=\"box\" x=\"601.4\" y=\"338.0\" width=\"137.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"670\" y=\"358.0\" text-anchor=\"middle\">«listener»</text><text class=\"t-name\" x=\"670\" y=\"378.0\" text-anchor=\"middle\">email sender</text><line class=\"sep\" x1=\"601.4\" y1=\"386.0\" x2=\"738.6\" y2=\"386.0\"/><text class=\"t-m\" x=\"613.4\" y=\"409.0\">accept(event)</text></g></svg>"
+   },
+   "code": {
+    "title": "EventBusDemo.java",
+    "lines": [
+     "void publish(E event) {",
+     "  for (Consumer<? super E> l : listeners) {",
+     "    try {",
+     "      l.accept(event);",
+     "    } catch (RuntimeException e) {",
+     "      // isolate each listener",
+     "    }",
+     "  }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Here are the roles. The subject is a small event bus with a list of listeners.",
+     "hi": [
+      "subj",
+      "has"
+     ]
+    },
+    {
+     "say": "A listener needs no interface of its own. In Java, it is a `Consumer`, a function that takes an event.",
+     "voice": "A listener needs no interface of its own. In Java, it is a consumer, a function that takes an event.",
+     "hi": [
+      "lis"
+     ]
+    },
+    {
+     "say": "In Kotlin, the same listener is a function type, from the event to Unit.",
+     "hi": [
+      "lis"
+     ]
+    },
+    {
+     "say": "The stock view, the sales chart and the email sender are three listeners on the list.",
+     "hi": [
+      "a",
+      "b",
+      "c",
+      "ia",
+      "ib",
+      "ic"
+     ]
+    },
+    {
+     "say": "`publish` calls each listener in a loop. Look at the `try`: it is in the loop, and not around the loop.",
+     "voice": "Publish calls each listener in a loop. Look at the try: it is in the loop, and not around the loop.",
+     "hi": [
+      "subj"
+     ],
+     "line": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Without it, the demo printed the first line, and then it stopped with an illegal state exception. The email got nothing.",
+     "hi": [
+      "c"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "The name of the event is in the past: `Ordered`. It says what happened, and not what to do.",
+     "voice": "The name of the event is in the past: Ordered. It says what happened, and not what to do.",
+     "hi": [
+      "subj"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The guests went home, and the bell still calls them",
+   "chips": [
+    "One listener for each visit",
+    "Nobody leaves the list",
+    "A memory leak"
+   ],
+   "show": [
+    "ears",
+    "mill",
+    "ern",
+    "bell"
+   ],
+   "beats": [
+    {
+     "say": "Visitors of the mill also listen for news, and then they go home.",
+     "mark": [
+      "ears"
+     ],
+     "set": {
+      "ears": {
+       "people": 8
+      }
+     }
+    },
+    {
+     "say": "But each name stays on the list. Della keeps a chair and a coat for each one, and the mill gets full.",
+     "mark": [
+      "mill"
+     ],
+     "move": [
+      [
+       "me",
+       "req",
+       300
+      ],
+      [
+       "me",
+       "req",
+       900
+      ],
+      [
+       "me",
+       "req",
+       1500
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the website makes one object for each visit, and the object subscribes to the bus.",
+     "mark": [
+      "ears"
+     ]
+    },
+    {
+     "say": "The listener uses a field of that object, so the garbage collector cannot free it. This is a lapsed listener.",
+     "mark": [
+      "ears"
+     ],
+     "notes": [
+      [
+       "low",
+       "a lapsed listener",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The demo made one thousand visits. Then one order made one thousand calls, and the visits held one hundred one megabytes.",
+     "mark": [
+      "mill"
+     ],
+     "notes": [
+      [
+       "left",
+       "1,000 calls, 101 MB",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A ticket takes the name off the list",
+   "chips": [
+    "`subscribe` returns `AutoCloseable`",
+    "`close()` removes the listener",
+    "A list that changes in the loop"
+   ],
+   "show": [
+    "ears",
+    "mill",
+    "ern",
+    "bell"
+   ],
+   "set": {
+    "ears": {
+     "people": 3
+    }
+   },
+   "code": {
+    "title": "LapsedDemo.java",
+    "lines": [
+     "AutoCloseable subscribe(",
+     "    Consumer<String> listener) {",
+     "  listeners.add(listener);",
+     "  return () -> listeners.remove(listener);",
+     "}",
+     "",
+     "nobody leaves: 1000 calls, 101 MB",
+     "each one leaves: 0 calls, 0 MB"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So each visitor gets a ticket. At the door, the ticket takes the name off the list.",
+     "mark": [
+      "ears"
+     ],
+     "move": [
+      [
+       "me",
+       "back",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `subscribe` returns a handle. `close` on the handle removes the listener.",
+     "voice": "In the code, subscribe returns a handle. Close on the handle removes the listener.",
+     "mark": [
+      "ears"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "The owner keeps the handle, and it closes the handle when its own life ends. Then one order made zero calls.",
+     "mark": [
+      "mill"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "each one leaves: 0 calls, 0 MB",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A listener can also leave while the bus calls it. Then the loop of `publish` is not at its end.",
+     "voice": "A listener can also leave while the bus calls it. Then the loop of publish is not at its end.",
+     "mark": [
+      "ears"
+     ]
+    },
+    {
+     "say": "With a copy on write array list, this works, because the loop reads a copy of the list.",
+     "mark": [
+      "ears"
+     ],
+     "notes": [
+      [
+       "left",
+       "CopyOnWriteArrayList: works",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "With a plain array list, the demo stopped with a concurrent modification exception.",
+     "mark": [
+      "ears"
+     ],
+     "notes": [
+      [
+       "left",
+       "CopyOnWriteArrayList: works",
+       "mint"
+      ],
+      [
+       "left",
+       "ArrayList: an exception",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Each subscribe makes a new copy, and that is slow for a list that changes all the time. Listeners come and go rarely, so it is a good choice.",
+     "mark": [
+      "mill"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Della waits, because one listener writes a letter",
+   "chips": [
+    "`publish` is a plain loop",
+    "The email takes 300 ms",
+    "Each order is slow"
+   ],
+   "show": [
+    "ears",
+    "mill",
+    "ern",
+    "bell",
+    "helper"
+   ],
+   "code": {
+    "title": "Output of SlowListenerDemo",
+    "lines": [
+     "a fast listener          0.01 ms",
+     "the email as a listener  302.18 ms",
+     "the email on its own",
+     "  thread                  0.12 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Why is Della so slow today? She rings, and then she stands still.",
+     "mark": [
+      "mill"
+     ],
+     "set": {
+      "bell": {
+       "ringing": true
+      }
+     }
+    },
+    {
+     "say": "One listener writes a letter to the customer, and she waits for the last word.",
+     "mark": [
+      "ears"
+     ],
+     "move": [
+      [
+       "me",
+       "req",
+       300
+      ],
+      [
+       "me",
+       "back",
+       2600,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "The mail server needs three hundred milliseconds. Make a guess: how long does one order need?",
+     "mark": [
+      "mill"
+     ]
+    },
+    {
+     "say": "With a fast listener, one order needed one hundredth of a millisecond. With the email as a listener, it needed three hundred two milliseconds.",
+     "mark": [
+      "mill"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "email as a listener: 302 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Give the letter to a helper, and the listener comes back at once. The order then needed about one tenth of a millisecond.",
+     "mark": [
+      "helper"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "move": [
+      [
+       "eh",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "own thread: 0.12 ms",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The bus calls one listener after the other",
+   "chips": [
+    "One thread for all listeners",
+    "`mailer.submit(...)`",
+    "Lost errors, lost order, lost tasks"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: the order desk calls each listener in turn on its own thread; the email waits 300 ms, or hands the mail to a mailer thread.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:order desk\"><line class=\"life\" x1=\"100.0\" y1=\"58\" x2=\"100.0\" y2=\"460\"/><rect class=\"box\" x=\"41.2\" y=\"18\" width=\"117.6\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"100.0\" y=\"44\" text-anchor=\"middle\">order desk</text></g><g data-hi=\"p:stock view\"><line class=\"life\" x1=\"300.0\" y1=\"58\" x2=\"300.0\" y2=\"460\"/><rect class=\"box\" x=\"241.2\" y=\"18\" width=\"117.6\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"300.0\" y=\"44\" text-anchor=\"middle\">stock view</text></g><g data-hi=\"p:email\"><line class=\"life\" x1=\"500.0\" y1=\"58\" x2=\"500.0\" y2=\"460\"/><rect class=\"box\" x=\"445.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"500.0\" y=\"44\" text-anchor=\"middle\">email</text></g><g data-hi=\"p:mailer thread\"><line class=\"life\" x1=\"700.0\" y1=\"58\" x2=\"700.0\" y2=\"460\"/><rect class=\"box\" x=\"627.8\" y=\"18\" width=\"144.5\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"700.0\" y=\"44\" text-anchor=\"middle\">mailer thread</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"104.0\" y1=\"96.0\" x2=\"296.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"143.0\" y=\"70.0\" width=\"113.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"86.0\" text-anchor=\"middle\">accept(order)</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln dash\" x1=\"296.0\" y1=\"142.5\" x2=\"104.0\" y2=\"142.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"170.5\" y=\"116.5\" width=\"59.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"132.5\" text-anchor=\"middle\">return</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"104.0\" y1=\"189.0\" x2=\"496.0\" y2=\"189.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"243.0\" y=\"163.0\" width=\"113.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"300.0\" y=\"179.0\" text-anchor=\"middle\">accept(order)</text></g><g data-hi=\"m3\" data-n=\"4\"><path class=\"ln\" d=\"M500.0,227.5 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"557.4\" y=\"226.5\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"610.4\" y=\"242.5\" text-anchor=\"middle\">mail: 300 ms</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln dash\" x1=\"496.0\" y1=\"282.0\" x2=\"104.0\" y2=\"282.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"270.5\" y=\"256.0\" width=\"59.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"300.0\" y=\"272.0\" text-anchor=\"middle\">return</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"104.0\" y1=\"328.5\" x2=\"496.0\" y2=\"328.5\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"243.0\" y=\"302.5\" width=\"113.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"300.0\" y=\"318.5\" text-anchor=\"middle\">accept(order)</text></g><g data-hi=\"m6\" data-n=\"7\"><line class=\"ln\" x1=\"504.0\" y1=\"375.0\" x2=\"696.0\" y2=\"375.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"547.0\" y=\"349.0\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"600.0\" y=\"365.0\" text-anchor=\"middle\">submit(mail)</text></g><g data-hi=\"m7\" data-n=\"8\"><line class=\"ln dash\" x1=\"496.0\" y1=\"421.5\" x2=\"104.0\" y2=\"421.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"239.1\" y=\"395.5\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"300.0\" y=\"411.5\" text-anchor=\"middle\">return at once</text></g></svg>"
+   },
+   "code": {
+    "title": "SlowListenerDemo.java",
+    "lines": [
+     "handOff.subscribe(item ->",
+     "    mailer.submit(() -> mail(item)));"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Here is the order of the calls. `publish` is a normal loop of normal method calls, with no second thread.",
+     "voice": "Here is the order of the calls. Publish is a normal loop of normal method calls, with no second thread.",
+     "n": 0
+    },
+    {
+     "say": "The order desk calls the stock view, and it waits for the return.",
+     "n": 2,
+     "hi": [
+      "m0",
+      "m1"
+     ]
+    },
+    {
+     "say": "Then it calls the email. The email talks to the mail server for three hundred milliseconds, and the order desk waits.",
+     "n": 5,
+     "hi": [
+      "m2",
+      "m3",
+      "m4"
+     ]
+    },
+    {
+     "say": "Two emails of this kind gave six hundred twenty milliseconds, because the times add up.",
+     "n": 5,
+     "hi": [
+      "m3"
+     ]
+    },
+    {
+     "say": "The fix gives the slow work to an executor. The listener only submits a task, and it returns at once.",
+     "n": 8,
+     "hi": [
+      "m5",
+      "m6",
+      "m7"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "This has a price. An exception in the task goes into a future, and nobody reads it.",
+     "n": 8,
+     "hi": [
+      "p:mailer thread"
+     ]
+    },
+    {
+     "say": "The order of two emails is not sure. And if the program stops, the tasks that wait are lost.",
+     "n": 8,
+     "hi": [
+      "m6"
+     ]
+    },
+    {
+     "say": "So a listener does work that is quick and that you can lose, such as a point on a chart.",
+     "n": 8,
+     "hi": [
+      "p:stock view"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The board shows the last sale, and one bread is missing",
+   "chips": [
+    "`StateFlow` and `SharedFlow`",
+    "An equal value is dropped",
+    "One sale too few"
+   ],
+   "show": [
+    "ears",
+    "mill",
+    "ern",
+    "board"
+   ],
+   "code": {
+    "title": "Output of StateVsShared",
+    "lines": [
+     "StateFlow collector saw:",
+     "  [nothing yet, rye bread, jam]",
+     "SharedFlow collector saw:",
+     "  [rye bread, rye bread, jam]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Ernest wants to see the sales, not only hear them. So Della writes each sale on a board.",
+     "mark": [
+      "board"
+     ]
+    },
+    {
+     "say": "A rye bread goes out, then one more rye bread, and then jam.",
+     "mark": [
+      "board"
+     ],
+     "set": {
+      "board": {
+       "rows": [
+        "rye",
+        "",
+        ""
+       ]
+      }
+     },
+     "move": [
+      [
+       "mb",
+       "req",
+       300
+      ],
+      [
+       "mb",
+       "req",
+       1300
+      ],
+      [
+       "mb",
+       "req",
+       2300
+      ]
+     ]
+    },
+    {
+     "say": "For the second rye bread, the board does not change. Ernest counts one rye bread, and he is wrong.",
+     "mark": [
+      "ern"
+     ],
+     "set": {
+      "board": {
+       "rows": [
+        "jam",
+        "",
+        ""
+       ]
+      }
+     },
+     "move": [
+      [
+       "mr",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "StateFlow: 2 of 3 sales",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In Kotlin, the board is a `StateFlow`. It keeps the current value, and it drops a value that is equal to the old one.",
+     "voice": "In Kotlin, the board is a state flow. It keeps the current value, and it drops a value that is equal to the old one.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "A `SharedFlow` gives each event to each collector. Its collector saw the two rye breads.",
+     "voice": "A shared flow gives each event to each collector. Its collector saw the two rye breads.",
+     "mark": [
+      "ern"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "SharedFlow: 3 of 3 sales",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "For a guest who looks now and then, the last value is sufficient. For Ernest, each sale counts.",
+     "mark": [
+      "ears"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Use a StateFlow for a value, a SharedFlow for events",
+   "chips": [
+    "`state.value = update`",
+    "A slow collector skips updates",
+    "A late collector misses events"
+   ],
+   "show": [
+    "ears",
+    "mill",
+    "ern",
+    "board"
+   ],
+   "set": {
+    "board": {
+     "rows": [
+      "jam",
+      "",
+      ""
+     ]
+    }
+   },
+   "code": {
+    "title": "StateVsShared.kt and Java",
+    "lines": [
+     "state.value = update  // drops an equal one",
+     "events.emit(update)    // each value",
+     "",
+     "synchronized void set(T next) {",
+     "  if (Objects.equals(value, next)) return;",
+     "  value = next;",
+     "  observers.forEach(o -> o.accept(next));",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "These two flows are subjects with the list already in them. A collector leaves when its coroutine is cancelled.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "A `StateFlow` also skips fast updates for a slow collector. With five quick values, a slow collector saw only zero, three and five.",
+     "voice": "A state flow also skips fast updates for a slow collector. With five quick values, a slow collector saw only zero, three and five.",
+     "mark": [
+      "ern"
+     ],
+     "notes": [
+      [
+       "left",
+       "slow collector: 0, 3, 5",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A `SharedFlow` with no replay has one more rule. A collector that starts late gets only new events.",
+     "voice": "A shared flow with no replay has one more rule. A collector that starts late gets only new events.",
+     "mark": [
+      "ears"
+     ]
+    },
+    {
+     "say": "The Java library has no `StateFlow`. The demo has a small class, and one line drops an equal value.",
+     "voice": "The Java library has no state flow. The demo has a small class, and one line drops an equal value.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "say": "So put the current value in a `StateFlow`, and the events in a `SharedFlow`. Do not change the two.",
+     "voice": "So put the current value in a state flow, and the events in a shared flow. Do not change the two.",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "low",
+       "value: StateFlow; events: SharedFlow",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A slip on the pin before the work goes wrong",
+   "chips": [
+    "A request as an object",
+    "Record first, then apply",
+    "Undo puts back bread that nobody took"
+   ],
+   "show": [
+    "ears",
+    "mill",
+    "ern",
+    "pin"
+   ],
+   "beats": [
+    {
+     "say": "News is for all. For work, Della writes paper slips: put twelve on the shelf, sell five.",
+     "mark": [
+      "pin"
+     ],
+     "set": {
+      "pin": {
+       "slips": [
+        "put 12",
+        "sell 5"
+       ]
+      }
+     }
+    },
+    {
+     "say": "A slip is a request on paper. You can keep it, do it later, or undo it.",
+     "mark": [
+      "pin"
+     ]
+    },
+    {
+     "say": "After the work, the slip goes on a metal pin. To undo, take the top slip and do the opposite.",
+     "mark": [
+      "pin"
+     ],
+     "move": [
+      [
+       "mp",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "One helper puts the slip on the pin first. Then he tries to sell forty, and the shelf has only seven.",
+     "mark": [
+      "pin"
+     ],
+     "set": {
+      "pin": {
+       "slips": [
+        "put 12",
+        "sell 5",
+        "sell 40"
+       ],
+       "bad": 2
+      }
+     },
+     "move": [
+      [
+       "mp",
+       "kill",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "He takes the top slip to undo it, and he puts back forty breads that nobody took. The shelf says forty-seven.",
+     "mark": [
+      "mill"
+     ],
+     "notes": [
+      [
+       "left",
+       "record first: 47 after one undo",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "This plan is Command. A slip is a command, and the pin is the history.",
+     "mark": [
+      "pin"
+     ],
+     "set": {
+      "pin": {
+       "slips": [
+        "put 12",
+        "sell 5"
+       ],
+       "bad": null
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "a slip: a command",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Command: each slip knows how to do and undo",
+   "chips": [
+    "`interface Command`",
+    "`apply` and `undo`",
+    "A history that lies"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"UML: Command. History holds Command objects; Sell and Restock implement apply and undo, and change the Shelf.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"h\"><line class=\"ln\" x1=\"233.2\" y1=\"110.0\" x2=\"413.0\" y2=\"110.0\" marker-start=\"url(#odia)\"/><rect class=\"bg lblbg\" x=\"289.7\" y=\"98.0\" width=\"66.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"323.1\" y=\"114.0\" text-anchor=\"middle\">the pin</text></g><g data-hi=\"i1\"><line class=\"ln dash\" x1=\"416.9\" y1=\"315.0\" x2=\"463.1\" y2=\"165.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i2\"><line class=\"ln dash\" x1=\"606.2\" y1=\"315.0\" x2=\"513.8\" y2=\"165.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"u\"><line class=\"ln\" x1=\"333.0\" y1=\"370.0\" x2=\"197.0\" y2=\"370.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"231.6\" y=\"358.0\" width=\"66.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"265.0\" y=\"374.0\" text-anchor=\"middle\">changes</text></g><g data-hi=\"inv\"><rect class=\"box\" x=\"68.8\" y=\"41.0\" width=\"162.4\" height=\"138.0\" rx=\"6\"/><text class=\"t-st\" x=\"150\" y=\"61.0\" text-anchor=\"middle\">«invoker»</text><text class=\"t-name\" x=\"150\" y=\"81.0\" text-anchor=\"middle\">History</text><line class=\"sep\" x1=\"68.8\" y1=\"89.0\" x2=\"231.2\" y2=\"89.0\"/><text class=\"t-m\" x=\"80.8\" y=\"112.0\">- history: Deque</text><line class=\"sep\" x1=\"68.8\" y1=\"121.0\" x2=\"231.2\" y2=\"121.0\"/><text class=\"t-m\" x=\"80.8\" y=\"144.0\">run(c, shelf)</text><text class=\"t-m\" x=\"80.8\" y=\"166.0\">undo(shelf)</text></g><g data-hi=\"cmd\"><rect class=\"box\" x=\"415.0\" y=\"57.0\" width=\"130.0\" height=\"106.0\" rx=\"6\"/><text class=\"t-st\" x=\"480\" y=\"77.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"480\" y=\"97.0\" text-anchor=\"middle\" font-style=\"italic\">Command</text><line class=\"sep\" x1=\"415.0\" y1=\"105.0\" x2=\"545.0\" y2=\"105.0\"/><text class=\"t-m\" x=\"427.0\" y=\"128.0\">apply(shelf)</text><text class=\"t-m\" x=\"427.0\" y=\"150.0\">undo(shelf)</text></g><g data-hi=\"sell\"><rect class=\"box\" x=\"335.0\" y=\"317.0\" width=\"130.0\" height=\"106.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"337.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"400\" y=\"357.0\" text-anchor=\"middle\">Sell(units)</text><line class=\"sep\" x1=\"335.0\" y1=\"365.0\" x2=\"465.0\" y2=\"365.0\"/><text class=\"t-m\" x=\"347.0\" y=\"388.0\">apply(s)</text><text class=\"t-m\" x=\"347.0\" y=\"410.0\">undo(s)</text></g><g data-hi=\"rest\"><rect class=\"box\" x=\"567.2\" y=\"317.0\" width=\"145.6\" height=\"106.0\" rx=\"6\"/><text class=\"t-st\" x=\"640\" y=\"337.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"640\" y=\"357.0\" text-anchor=\"middle\">Restock(units)</text><line class=\"sep\" x1=\"567.2\" y1=\"365.0\" x2=\"712.8\" y2=\"365.0\"/><text class=\"t-m\" x=\"579.2\" y=\"388.0\">apply(s)</text><text class=\"t-m\" x=\"579.2\" y=\"410.0\">undo(s)</text></g><g data-hi=\"shelf\"><rect class=\"box\" x=\"65.0\" y=\"328.0\" width=\"130.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"130\" y=\"348.0\" text-anchor=\"middle\">«receiver»</text><text class=\"t-name\" x=\"130\" y=\"368.0\" text-anchor=\"middle\">Shelf</text><line class=\"sep\" x1=\"65.0\" y1=\"376.0\" x2=\"195.0\" y2=\"376.0\"/><text class=\"t-m\" x=\"77.0\" y=\"399.0\">units: int</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here are the roles. `Command` is an interface with two methods, `apply` and `undo`.",
+     "voice": "Here are the roles. Command is an interface with two methods, apply and undo.",
+     "hi": [
+      "cmd"
+     ]
+    },
+    {
+     "say": "`Sell` and `Restock` are records with their data, the number of units. Each one knows how to do its work and how to undo it.",
+     "voice": "Sell and Restock are records with their data, the number of units. Each one knows how to do its work and how to undo it.",
+     "hi": [
+      "sell",
+      "rest",
+      "i1",
+      "i2"
+     ]
+    },
+    {
+     "say": "The shelf is the receiver. The command changes it.",
+     "hi": [
+      "shelf",
+      "u"
+     ]
+    },
+    {
+     "say": "The history is the pin. It keeps the last commands, and that gives you undo.",
+     "hi": [
+      "inv",
+      "h"
+     ]
+    },
+    {
+     "say": "An event says: this happened, and many can listen. A command says: do this, and one receiver does it.",
+     "hi": [
+      "cmd"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Apply first, and record only after it worked",
+   "chips": [
+    "`run(c, s)`",
+    "Check, then change",
+    "`Runnable` is a command too"
+   ],
+   "flat": {
+    "code": {
+     "title": "UndoDemo.java",
+     "lines": [
+      "record Sell(int units) implements Command {",
+      "    public void apply(Shelf s) {",
+      "        if (s.units < units)",
+      "            throw new IllegalStateException(\"not enough\");",
+      "        s.units -= units;",
+      "    }",
+      "    public void undo(Shelf s) { s.units += units; }",
+      "}",
+      "void run(Command c, Shelf s) {",
+      "    c.apply(s);           // 1. apply first",
+      "    history.push(c);      // 2. record only after it worked",
+      "}",
+      "units 7, history [Sell[units=5], Restock[units=12]]",
+      "after one undo: units 12, history [Restock[units=12]]"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The order of two lines in `run` is the important part. First apply the command, and then put it in the history.",
+     "voice": "The order of two lines in run is the important part. First apply the command, and then put it in the history.",
+     "line": [
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "say": "The sale of forty throws, so it never goes into the history.",
+     "line": [
+      2,
+      3,
+      9
+     ]
+    },
+    {
+     "say": "After one undo, the shelf has twelve again, and the history has only the restock.",
+     "line": [
+      12,
+      13
+     ]
+    },
+    {
+     "say": "Change the two lines, and one undo put back forty breads. The demo printed units forty-seven, with no error message.",
+     "line": [
+      9,
+      10
+     ]
+    },
+    {
+     "say": "`Sell` also checks first, and only then it changes the shelf. So a command that fails changes nothing.",
+     "voice": "Sell also checks first, and only then it changes the shelf. So a command that fails changes nothing.",
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "You do not always need a class. A `Runnable` that you give to an executor is a command too.",
+     "voice": "You do not always need a class. A runnable that you give to an executor is a command too."
+    },
+    {
+     "say": "Write a record when you need to read the command in a log, save it, compare it or undo it.",
+     "line": [
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The slip comes two times, and Ernest bakes four",
+   "chips": [
+    "A slip saved with the order",
+    "A job sends it, then marks it",
+    "A crash between the two"
+   ],
+   "show": [
+    "ears",
+    "mill",
+    "ern",
+    "pin"
+   ],
+   "set": {
+    "pin": {
+     "name": "Pin: the outbox"
+    }
+   },
+   "code": {
+    "title": "Output of SlipDemo",
+    "lines": [
+     "the bakery bakes each slip",
+     "  bakery: bake 2 for order 7781",
+     "  the job stopped before the mark",
+     "  bakery: bake 2 for order 7781",
+     "  loaves: 4"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A listener and a history live in memory. If the program stops, they are gone.",
+     "mark": [
+      "mill"
+     ]
+    },
+    {
+     "say": "But Ernest must bake two breads for order seven seven eight one, also after a crash.",
+     "mark": [
+      "ern"
+     ],
+     "notes": [
+      [
+       "right",
+       "order 7781: bake 2",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So Della writes the slip in the same transaction as the order. The two are saved, or none of them is.",
+     "mark": [
+      "pin"
+     ],
+     "set": {
+      "pin": {
+       "slips": [
+        "bake 2"
+       ]
+      }
+     }
+    },
+    {
+     "say": "A job reads the table, sends each slip, and marks it as sent. This plan is a transactional outbox.",
+     "mark": [
+      "pin"
+     ],
+     "move": [
+      [
+       "mr",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "a transactional outbox",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A storm stops the job after the send and before the mark. The job starts again, finds no mark, and sends again.",
+     "mark": [
+      "ern"
+     ],
+     "line": [
+      1,
+      2,
+      3
+     ],
+     "move": [
+      [
+       "mr",
+       "req",
+       300
+      ],
+      [
+       "mr",
+       "req",
+       1700
+      ]
+     ]
+    },
+    {
+     "say": "Ernest bakes four breads for an order of two. This is at least once delivery.",
+     "mark": [
+      "ern"
+     ],
+     "set": {
+      "ern": {
+       "state": "work"
+      }
+     },
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "loaves: 4",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Can the job make the mark first? Then a crash loses the slip, and the demo printed zero loaves.",
+     "mark": [
+      "pin"
+     ],
+     "notes": [
+      [
+       "left",
+       "loaves: 4",
+       "danger"
+      ],
+      [
+       "left",
+       "mark first: loaves 0",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Ernest keeps the order numbers",
+   "chips": [
+    "A receiver that checks",
+    "A command safe to repeat",
+    "A compensation to undo"
+   ],
+   "show": [
+    "ears",
+    "mill",
+    "ern",
+    "pin"
+   ],
+   "set": {
+    "pin": {
+     "name": "Pin: the outbox",
+     "slips": [
+      "bake 2"
+     ]
+    }
+   },
+   "code": {
+    "title": "SlipDemo.java",
+    "lines": [
+     "if (checks && !done.add(order)) {",
+     "  System.out.println(\"  bakery: order \"",
+     "      + order + \" is done, skip it\");",
+     "  return;",
+     "}",
+     "",
+     "  bakery: order 7781 is done, skip it",
+     "  loaves: 2"
+    ]
+   },
+   "beats": [
+    {
+     "say": "No order of the two steps is good alone. So the repair is at the receiver.",
+     "mark": [
+      "ern"
+     ]
+    },
+    {
+     "say": "Ernest writes down the number of each order that he baked.",
+     "mark": [
+      "ern"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The second slip has a number that he knows, so he skips it. The customer gets two breads.",
+     "mark": [
+      "ern"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "move": [
+      [
+       "mr",
+       "req",
+       300
+      ],
+      [
+       "mr",
+       "back",
+       1500,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "with the check: loaves 2",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Now the command is safe to repeat.",
+     "mark": [
+      "ern"
+     ]
+    },
+    {
+     "say": "How do you undo a command that left the program? If the bread is at the customer, the shop sends a new command: collect the parcel.",
+     "mark": [
+      "mill"
+     ]
+    },
+    {
+     "say": "A new command that reverses an old one is a compensation. It can fail too, so save it in the same way.",
+     "mark": [
+      "pin"
+     ],
+     "notes": [
+      [
+       "low",
+       "undo: a compensation",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "One bell for news, one pin for work",
+   "chips": [
+    "Observer and Command",
+    "News for all, work for one",
+    "A listener that must not lose work"
+   ],
+   "show": [
+    "ears",
+    "mill",
+    "ern",
+    "bell"
+   ],
+   "beats": [
+    {
+     "say": "Back at your windmill. An order comes in, and Della rings the bell one time.",
+     "mark": [
+      "bell"
+     ],
+     "set": {
+      "bell": {
+       "ringing": true
+      }
+     },
+     "move": [
+      [
+       "bm",
+       "req",
+       300
+      ],
+      [
+       "me",
+       "req",
+       1300
+      ],
+      [
+       "mr",
+       "req",
+       1300
+      ]
+     ]
+    },
+    {
+     "say": "Each listener has a try around it and a ticket to leave, and the quick ones stay quick.",
+     "mark": [
+      "ears"
+     ]
+    },
+    {
+     "say": "The work for Ernest goes on a slip, saved with the order, and he checks each order number.",
+     "mark": [
+      "ern"
+     ],
+     "notes": [
+      [
+       "right",
+       "Ernest bakes 2",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, ask this for each listener: what happens if the program stops one moment after the order is saved?",
+     "mark": [
+      "ears"
+     ]
+    },
+    {
+     "say": "If a point on a chart is missing, keep the listener. If the customer gets no bread, save a slip.",
+     "mark": [
+      "ears"
+     ],
+     "notes": [
+      [
+       "left",
+       "a chart point: a listener",
+       "sand"
+      ],
+      [
+       "right",
+       "the bread: a saved slip",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1592 @@
+{
+ "slug": "pat-09",
+ "lesson": "pat-09",
+ "section": 0,
+ "title": "One function has the rules of a state, and a chain passes a request on",
+ "chapter": "Step",
+ "plan": [
+  "The place: your teapot shop, with a board of five columns for the orders, a counter for complaints, a book of",
+  "The people: Edna (an old customer), Nathan (the assistant at the counter, up to five) and Vivian (the manager, up to",
+  "The stake: Edna cancels her teapot, and the van still brings it; later, she hears \"we sorted this already\", and",
+  "The steps of the idea: the rules of an order in one pure function (State); no default on a switch over the states",
+  "The first fix that fails: each button checks what its author remembered; then a default label; then the check that",
+  "The turn: sealed states and one transition function; each state its own case; a list in a fixed order with a test;",
+  "The real thing: OrderButtonsDemo, OrderLifeDemo, DefaultLabelDemo, ComplaintDeskDemo, RetryDeskDemo and",
+  "The cost or the limit: the compiler checks only when you compile (a null still comes at run time); no compiler finds",
+  "The return: one good teapot, and each visit in the book. In your code, look for a default that gives an answer for"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric teapot shop. Nathan sits at a desk between Edna, an old customer, and the desk of Vivian, the manager. A board with five columns stands behind him, and a teapot is on a table.",
+ "legend": [
+  [
+   "a complaint",
+   "req"
+  ],
+  [
+   "an answer",
+   "back"
+  ],
+  [
+   "an error",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ],
+   "phone": [
+    0,
+    -202
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ],
+   "phone": [
+    0,
+    -171
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ],
+   "phone": [
+    0,
+    206
+   ]
+  }
+ },
+ "things": {
+  "edna": {
+   "kind": "Visitor",
+   "at": [
+    -13,
+    0
+   ],
+   "phone": [
+    -9,
+    1
+   ],
+   "name": "Edna",
+   "tag": "over",
+   "opts": {
+    "shirt": "pink",
+    "skin": "light",
+    "hair": "#8d8d93",
+    "bun": true,
+    "glasses": true,
+    "face": "right"
+   }
+  },
+  "nat": {
+   "kind": "ServiceDesk",
+   "at": [
+    0,
+    0
+   ],
+   "phone": [
+    0,
+    0
+   ],
+   "name": "Nathan",
+   "opts": {
+    "sign": "to 5.00",
+    "clerk": true
+   }
+  },
+  "viv": {
+   "kind": "StampDesk",
+   "at": [
+    13,
+    0
+   ],
+   "phone": [
+    9,
+    -1
+   ],
+   "name": "Vivian: to 50.00",
+   "opts": {
+    "shirt": "orange",
+    "skin": "light",
+    "hair": "#a5632f",
+    "bun": true,
+    "paper": true
+   }
+  },
+  "plan": {
+   "kind": "PlanBoard",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    -1,
+    9
+   ],
+   "name": "Board of the orders",
+   "tag": "over",
+   "opts": {
+    "at": 1
+   }
+  },
+  "book": {
+   "kind": "Ledger",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    -1,
+    9
+   ],
+   "name": "Book of complaints",
+   "tag": "over"
+  },
+  "pot": {
+   "kind": "Teapot",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    1,
+    -9
+   ],
+   "name": "Teapot"
+  }
+ },
+ "links": {
+  "en": [
+   "edna",
+   "nat"
+  ],
+  "nv": [
+   "nat",
+   "viv"
+  ],
+  "np": [
+   "nat",
+   "plan"
+  ],
+  "nb": [
+   "nat",
+   "book"
+  ],
+  "pn": [
+   "pot",
+   "nat",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Edna cancels, and the van still brings the teapot",
+   "chips": [
+    "Four buttons, one status field",
+    "Each button checks its own rule",
+    "A cancel on the road"
+   ],
+   "show": [
+    "edna",
+    "nat",
+    "plan",
+    "pot"
+   ],
+   "code": {
+    "title": "Output of OrderButtonsDemo",
+    "lines": [
+     "pack     -> PACKED",
+     "ship     -> OUT_FOR_DELIVERY",
+     "cancel   -> CANCELLED",
+     "deliver  -> DELIVERED",
+     "pack     -> DELIVERED"
+    ]
+   },
+   "beats": [
+    {
+     "say": "This is your teapot shop. Each order has a card on this board, and the card moves from column to column.",
+     "mark": [
+      "plan"
+     ],
+     "set": {
+      "plan": {
+       "at": 1
+      }
+     }
+    },
+    {
+     "say": "The screen has four buttons: pack, ship, deliver and cancel. Nathan clicks them.",
+     "mark": [
+      "nat"
+     ],
+     "move": [
+      [
+       "np",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Edna ordered a teapot. It is packed, and it leaves in the van.",
+     "mark": [
+      "edna"
+     ],
+     "set": {
+      "plan": {
+       "at": 3
+      }
+     },
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Then she cancels it. Nathan clicks cancel, and the card moves to the last column.",
+     "mark": [
+      "edna"
+     ],
+     "set": {
+      "plan": {
+       "at": 5
+      }
+     },
+     "move": [
+      [
+       "en",
+       "req",
+       300
+      ],
+      [
+       "np",
+       "req",
+       1300
+      ]
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "But the teapot was in the van already. The driver delivers it, and the card moves again.",
+     "mark": [
+      "plan"
+     ],
+     "set": {
+      "plan": {
+       "at": 4,
+       "bad": true
+      }
+     },
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "cancel on the road: accepted",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The author of the cancel button forgot the van. Each button knew only its own part of the rules.",
+     "mark": [
+      "nat"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "State: one card has all the moves",
+   "chips": [
+    "`sealed interface OrderState`",
+    "A record for each state",
+    "The compiler knows the full list"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"UML: State. A sealed interface OrderState with five records: Placed, Packed, OutForDelivery, Delivered and Cancelled.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"i1\"><line class=\"ln dash\" x1=\"142.5\" y1=\"286.0\" x2=\"347.5\" y2=\"114.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i2\"><line class=\"ln dash\" x1=\"277.8\" y1=\"275.0\" x2=\"373.8\" y2=\"114.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i3\"><line class=\"ln dash\" x1=\"414.9\" y1=\"264.0\" x2=\"403.4\" y2=\"114.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i4\"><line class=\"ln dash\" x1=\"549.8\" y1=\"275.0\" x2=\"432.2\" y2=\"114.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i5\"><line class=\"ln dash\" x1=\"663.0\" y1=\"277.2\" x2=\"455.8\" y2=\"114.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"st\"><rect class=\"box\" x=\"335.0\" y=\"28.0\" width=\"130.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"48.0\" text-anchor=\"middle\">«sealed interface»</text><text class=\"t-name\" x=\"400\" y=\"68.0\" text-anchor=\"middle\">OrderState</text><line class=\"sep\" x1=\"335.0\" y1=\"76.0\" x2=\"465.0\" y2=\"76.0\"/><text class=\"t-m\" x=\"347.0\" y=\"99.0\">orderNo()</text></g><g data-hi=\"s1\"><rect class=\"box\" x=\"25.0\" y=\"288.0\" width=\"130.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"90\" y=\"308.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"90\" y=\"328.0\" text-anchor=\"middle\">Placed</text><line class=\"sep\" x1=\"25.0\" y1=\"336.0\" x2=\"155.0\" y2=\"336.0\"/><text class=\"t-m\" x=\"37.0\" y=\"359.0\">orderNo</text></g><g data-hi=\"s2\"><rect class=\"box\" x=\"180.0\" y=\"277.0\" width=\"130.0\" height=\"106.0\" rx=\"6\"/><text class=\"t-st\" x=\"245\" y=\"297.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"245\" y=\"317.0\" text-anchor=\"middle\">Packed</text><line class=\"sep\" x1=\"180.0\" y1=\"325.0\" x2=\"310.0\" y2=\"325.0\"/><text class=\"t-m\" x=\"192.0\" y=\"348.0\">orderNo</text><text class=\"t-m\" x=\"192.0\" y=\"370.0\">parcels</text></g><g data-hi=\"s3\"><rect class=\"box\" x=\"347.2\" y=\"266.0\" width=\"145.6\" height=\"128.0\" rx=\"6\"/><text class=\"t-st\" x=\"420\" y=\"286.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"420\" y=\"306.0\" text-anchor=\"middle\">OutForDelivery</text><line class=\"sep\" x1=\"347.2\" y1=\"314.0\" x2=\"492.8\" y2=\"314.0\"/><text class=\"t-m\" x=\"359.2\" y=\"337.0\">orderNo</text><text class=\"t-m\" x=\"359.2\" y=\"359.0\">parcels</text><text class=\"t-m\" x=\"359.2\" y=\"381.0\">courier</text></g><g data-hi=\"s4\"><rect class=\"box\" x=\"525.0\" y=\"277.0\" width=\"130.0\" height=\"106.0\" rx=\"6\"/><text class=\"t-st\" x=\"590\" y=\"297.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"590\" y=\"317.0\" text-anchor=\"middle\">Delivered</text><line class=\"sep\" x1=\"525.0\" y1=\"325.0\" x2=\"655.0\" y2=\"325.0\"/><text class=\"t-m\" x=\"537.0\" y=\"348.0\">orderNo</text><text class=\"t-m\" x=\"537.0\" y=\"370.0\">signedBy</text></g><g data-hi=\"s5\"><rect class=\"box\" x=\"665.0\" y=\"277.0\" width=\"130.0\" height=\"106.0\" rx=\"6\"/><text class=\"t-st\" x=\"730\" y=\"297.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"730\" y=\"317.0\" text-anchor=\"middle\">Cancelled</text><line class=\"sep\" x1=\"665.0\" y1=\"325.0\" x2=\"795.0\" y2=\"325.0\"/><text class=\"t-m\" x=\"677.0\" y=\"348.0\">orderNo</text><text class=\"t-m\" x=\"677.0\" y=\"370.0\">reason</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "So take the rules out of the buttons, and hang one card over the board with all the moves.",
+     "hi": [
+      "st"
+     ]
+    },
+    {
+     "say": "A state says where the order is, and it has the data of that place.",
+     "hi": [
+      "s1",
+      "s2",
+      "s3",
+      "s4",
+      "s5"
+     ]
+    },
+    {
+     "say": "Out for delivery has a courier. Placed has none.",
+     "hi": [
+      "s3",
+      "s1"
+     ]
+    },
+    {
+     "say": "The states are records under a sealed interface. Sealed means that the compiler knows the full list of types.",
+     "hi": [
+      "st",
+      "i1",
+      "i2",
+      "i3",
+      "i4",
+      "i5"
+     ]
+    },
+    {
+     "say": "An event is a thing that happens, such as a click on ship or on cancel.",
+     "hi": [
+      "s3"
+     ]
+    },
+    {
+     "say": "The transition function takes a state and an event, and it gives the next state. This plan is State.",
+     "hi": [
+      "st"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The function refuses a cancel on the road",
+   "chips": [
+    "`switch` on the state, then the event",
+    "A guard: `when !who.isBlank()`",
+    "A pure function"
+   ],
+   "flat": {
+    "code": {
+     "title": "OrderLifeDemo.java",
+     "lines": [
+      "case Packed(var no, var parcels) -> switch (e) {",
+      "    case Ship(var courier) ->",
+      "        new OutForDelivery(no, parcels, courier);",
+      "    case Cancel(var reason) -> new Cancelled(no, reason);",
+      "    default -> throw illegal(s, e);",
+      "};",
+      "case OutForDelivery(var no, var parcels, var c) ->",
+      "    switch (e) {",
+      "    case Deliver(var who) when !who.isBlank() ->",
+      "        new Delivered(no, who);",
+      "    default -> throw illegal(s, e);   // Cancel comes here",
+      "};",
+      "",
+      "Cancel   -> refused: Cancel not allowed in OutForDelivery"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Here are two of the five states. The outer case is the state.",
+     "line": [
+      0,
+      6
+     ]
+    },
+    {
+     "say": "The inner case is an event that this state accepts. A packed order can ship, or it can be cancelled.",
+     "line": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "An order out for delivery accepts only deliver. A cancel comes to the default, and it throws.",
+     "line": [
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "say": "A guard is one more condition. With an empty name, the deliver case does not match.",
+     "line": [
+      8
+     ]
+    },
+    {
+     "say": "For the same five clicks, the third line is now: cancel refused in out for delivery.",
+     "line": [
+      13
+     ]
+    },
+    {
+     "say": "The function is pure: it changes nothing outside itself. So a test needs no courier.",
+     "line": [
+      0,
+      6
+     ]
+    },
+    {
+     "say": "A loop over the old events gives you the state again.",
+     "line": [
+      13
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A new column comes, and the old label is wrong",
+   "chips": [
+    "A new state: `OnHold`",
+    "A label with a `default`",
+    "The screen says binned"
+   ],
+   "show": [
+    "edna",
+    "nat",
+    "plan",
+    "pot"
+   ],
+   "set": {
+    "plan": {
+     "at": 2
+    }
+   },
+   "beats": [
+    {
+     "say": "The shop also has returns. A return waits for approval, and later it goes back on the shelf or into the bin.",
+     "mark": [
+      "plan"
+     ]
+    },
+    {
+     "say": "Some returns must wait, so you add a new column: on hold. Which labels and rules must change now?",
+     "mark": [
+      "plan"
+     ]
+    },
+    {
+     "say": "Nathan has a label for each card that he does not know: it is in the bin. So the board says that about Edna's return.",
+     "mark": [
+      "plan"
+     ],
+     "set": {
+      "plan": {
+       "at": 5,
+       "bad": true,
+       "card": "in bin"
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "with a default: no build error",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "She reads it, and she is not pleased. Her return is on a shelf, and it waits.",
+     "mark": [
+      "edna"
+     ],
+     "move": [
+      [
+       "en",
+       "kill",
+       300,
+       "back"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "With no default, the compiler lists your work",
+   "chips": [
+    "An exhaustive `switch`",
+    "Two errors, one for each function",
+    "A `default` that hides one"
+   ],
+   "flat": {
+    "code": {
+     "title": "DefaultLabelDemo.java",
+     "lines": [
+      "static String label(State s) {",
+      "    return switch (s) {",
+      "        case Requested r -> \"waiting for approval\";",
+      "        case Approved a -> \"approved\";",
+      "        default -> \"binned\";   // correct until OnHold came",
+      "    };",
+      "}",
+      "",
+      "rt-31: binned",
+      "rt-33: binned           // rt-33 is on hold",
+      "",
+      "javac: the switch expression does not cover all",
+      "       possible input values"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The demo has two functions with a `switch` over the states. `next` has the rules, and `label` gives the words for the screen.",
+     "voice": "The demo has two functions with a switch over the states. Next has the rules, and label gives the words for the screen.",
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "With no `default`, the new state stopped the build with two errors, one for each function.",
+     "voice": "With no default, the new state stopped the build with two errors, one for each function.",
+     "line": [
+      11,
+      12
+     ]
+    },
+    {
+     "say": "These errors are your list of work. When the build is green, each place has an answer.",
+     "line": [
+      11,
+      12
+     ]
+    },
+    {
+     "say": "A switch that covers each type is exhaustive, and the compiler makes sure of that.",
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "This label has a `default`. It was correct before on hold came.",
+     "voice": "This label has a default. It was correct before on hold came.",
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "Now it says binned for return thirty-three, and that return is on hold. The build gave no message.",
+     "line": [
+      8,
+      9
+     ]
+    },
+    {
+     "say": "The inner switch of the order has a default, and it throws. That is correct, because most events are not allowed in most states.",
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "So the rule is: no `default` on the side that you expect to grow. A null can still come at run time.",
+     "voice": "So the rule is: no default on the side that you expect to grow. A null can still come at run time.",
+     "line": [
+      1,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Nathan cannot answer, so he asks Vivian",
+   "chips": [
+    "A complaint of 18.00",
+    "Answer, or pass it on",
+    "Nobody knows the full line"
+   ],
+   "show": [
+    "edna",
+    "nat",
+    "viv",
+    "book",
+    "pot"
+   ],
+   "beats": [
+    {
+     "say": "Then Edna opens a different parcel, and the teapot has a crack. It cost eighteen.",
+     "mark": [
+      "pot"
+     ],
+     "set": {
+      "pot": {
+       "crack": true
+      }
+     }
+    },
+    {
+     "say": "She comes to the counter. Nathan can settle a complaint of five or less.",
+     "mark": [
+      "edna"
+     ],
+     "move": [
+      [
+       "en",
+       "req",
+       300
+      ]
+     ],
+     "set": {
+      "pot": {
+       "crack": true
+      }
+     }
+    },
+    {
+     "say": "So he passes it on to Vivian, the manager. She can go up to fifty, and she says yes.",
+     "mark": [
+      "viv"
+     ],
+     "set": {
+      "pot": {
+       "crack": true
+      }
+     },
+     "move": [
+      [
+       "nv",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The answer comes back through Nathan. On its way back, it goes into the book of complaints.",
+     "mark": [
+      "book"
+     ],
+     "set": {
+      "pot": {
+       "crack": true
+      }
+     },
+     "move": [
+      [
+       "nv",
+       "back",
+       300,
+       "back"
+      ],
+      [
+       "nb",
+       "req",
+       1300
+      ],
+      [
+       "en",
+       "back",
+       2300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "after next: the reply is there",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Nobody must know the full line. Each person knows one job, and that somebody comes after them.",
+     "mark": [
+      "nat"
+     ],
+     "set": {
+      "pot": {
+       "crack": true
+      }
+     }
+    },
+    {
+     "say": "This plan is Chain of Responsibility. Each handler gives an answer, or it calls the next one.",
+     "mark": [
+      "nat"
+     ],
+     "set": {
+      "pot": {
+       "crack": true
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "a chain of handlers",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Chain: each handler gets the rest of the line",
+   "chips": [
+    "`Handler`: `(c, next) -> Reply`",
+    "`next` is the rest of the chain",
+    "The caller sees one function"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"UML: Chain of Responsibility. Handlers implement handle(c, next); next is a Chain, the rest of the list; head office is the last stop.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"next\"><line class=\"ln\" x1=\"328.4\" y1=\"90.0\" x2=\"516.8\" y2=\"90.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"400.9\" y=\"78.0\" width=\"43.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"422.6\" y=\"94.0\" text-anchor=\"middle\">next</text></g><g data-hi=\"i1\"><line class=\"ln dash\" x1=\"119.6\" y1=\"316.0\" x2=\"200.4\" y2=\"134.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i2\"><line class=\"ln dash\" x1=\"266.0\" y1=\"316.0\" x2=\"229.0\" y2=\"134.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i3\"><line class=\"ln dash\" x1=\"416.7\" y1=\"316.0\" x2=\"258.3\" y2=\"134.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i4\"><line class=\"ln dash\" x1=\"654.4\" y1=\"316.0\" x2=\"610.6\" y2=\"134.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"h\"><rect class=\"box\" x=\"113.6\" y=\"48.0\" width=\"212.8\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"220\" y=\"68.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"220\" y=\"88.0\" text-anchor=\"middle\" font-style=\"italic\">Handler</text><line class=\"sep\" x1=\"113.6\" y1=\"96.0\" x2=\"326.4\" y2=\"96.0\"/><text class=\"t-m\" x=\"125.6\" y=\"119.0\">handle(c, next): Reply</text></g><g data-hi=\"c\"><rect class=\"box\" x=\"518.8\" y=\"48.0\" width=\"162.4\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"600\" y=\"68.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"600\" y=\"88.0\" text-anchor=\"middle\" font-style=\"italic\">Chain</text><line class=\"sep\" x1=\"518.8\" y1=\"96.0\" x2=\"681.2\" y2=\"96.0\"/><text class=\"t-m\" x=\"530.8\" y=\"119.0\">passOn(c): Reply</text></g><g data-hi=\"book\"><rect class=\"box\" x=\"18.8\" y=\"318.0\" width=\"162.4\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"100\" y=\"338.0\" text-anchor=\"middle\">«handler»</text><text class=\"t-name\" x=\"100\" y=\"358.0\" text-anchor=\"middle\">book</text><line class=\"sep\" x1=\"18.8\" y1=\"366.0\" x2=\"181.2\" y2=\"366.0\"/><text class=\"t-m\" x=\"30.8\" y=\"389.0\">next, then write</text></g><g data-hi=\"asst\"><rect class=\"box\" x=\"198.0\" y=\"318.0\" width=\"154.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"275\" y=\"338.0\" text-anchor=\"middle\">«handler»</text><text class=\"t-name\" x=\"275\" y=\"358.0\" text-anchor=\"middle\">assistant</text><line class=\"sep\" x1=\"198.0\" y1=\"366.0\" x2=\"352.0\" y2=\"366.0\"/><text class=\"t-m\" x=\"210.0\" y=\"389.0\">&lt;= 5.00 or next</text></g><g data-hi=\"mgr\"><rect class=\"box\" x=\"373.8\" y=\"318.0\" width=\"162.4\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"455\" y=\"338.0\" text-anchor=\"middle\">«handler»</text><text class=\"t-name\" x=\"455\" y=\"358.0\" text-anchor=\"middle\">manager</text><line class=\"sep\" x1=\"373.8\" y1=\"366.0\" x2=\"536.2\" y2=\"366.0\"/><text class=\"t-m\" x=\"385.8\" y=\"389.0\">&lt;= 50.00 or next</text></g><g data-hi=\"last\"><rect class=\"box\" x=\"592.2\" y=\"318.0\" width=\"145.6\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"665\" y=\"338.0\" text-anchor=\"middle\">«last stop»</text><text class=\"t-name\" x=\"665\" y=\"358.0\" text-anchor=\"middle\">head office</text><line class=\"sep\" x1=\"592.2\" y1=\"366.0\" x2=\"737.8\" y2=\"366.0\"/><text class=\"t-m\" x=\"604.2\" y=\"389.0\">always answers</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here are the roles. A handler is a function of the complaint and `next`.",
+     "voice": "Here are the roles. A handler is a function of the complaint and next.",
+     "hi": [
+      "h"
+     ]
+    },
+    {
+     "say": "`next` is a chain: the rest of the line after this handler.",
+     "voice": "Next is a chain: the rest of the line after this handler.",
+     "hi": [
+      "c",
+      "next"
+     ]
+    },
+    {
+     "say": "The book, the assistant and the manager are handlers in a list.",
+     "hi": [
+      "book",
+      "asst",
+      "mgr",
+      "i1",
+      "i2",
+      "i3"
+     ]
+    },
+    {
+     "say": "Head office is the last stop. It always answers, so the chain always ends.",
+     "hi": [
+      "last",
+      "i4"
+     ]
+    },
+    {
+     "say": "The builder starts at the last stop, and it puts each handler around it, from the last one to the first.",
+     "hi": [
+      "last",
+      "mgr",
+      "asst",
+      "book"
+     ]
+    },
+    {
+     "say": "You call the result like one function. The caller does not see the handlers in it.",
+     "hi": [
+      "c"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Code before next runs in, code after next runs back",
+   "chips": [
+    "`next.passOn(c)`",
+    "The book writes after the reply",
+    "No call of `next`: the trip ends"
+   ],
+   "show": [
+    "edna",
+    "nat",
+    "viv",
+    "book",
+    "pot"
+   ],
+   "set": {
+    "pot": {
+     "crack": true
+    }
+   },
+   "code": {
+    "title": "ComplaintDeskDemo.java",
+    "lines": [
+     "Handler assistant = (c, next) ->",
+     "  c.worthCents() <= 500",
+     "    ? sort(\"assistant\")",
+     "    : next.passOn(c);",
+     "Handler book = (c, next) -> {",
+     "  Reply r = next.passOn(c);",
+     "  System.out.println(\"  book: \" ...);",
+     "  return r; };"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the assistant answers when the value is five hundred cents or less. Else he calls `next`.",
+     "voice": "In the code, the assistant answers when the value is five hundred cents or less. Else he calls next.",
+     "mark": [
+      "nat"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "The book is the first handler. It calls `next` first, and it writes its line after that.",
+     "voice": "The book is the first handler. It calls next first, and it writes its line after that.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "So the place of a line in a handler has a meaning. Code before `next` runs on the way in.",
+     "voice": "So the place of a line in a handler has a meaning. Code before next runs on the way in.",
+     "mark": [
+      "nat"
+     ],
+     "move": [
+      [
+       "en",
+       "req",
+       300
+      ],
+      [
+       "nv",
+       "req",
+       1300
+      ]
+     ]
+    },
+    {
+     "say": "Code after `next` runs on the way back, when the reply is there. With no call of `next`, the trip ends there.",
+     "voice": "Code after next runs on the way back, when the reply is there. With no call of next, the trip ends there.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      6
+     ],
+     "move": [
+      [
+       "nv",
+       "back",
+       300,
+       "back"
+      ],
+      [
+       "nb",
+       "req",
+       1300
+      ]
+     ]
+    },
+    {
+     "say": "The demo printed: book, seven seven eight one, cracked teapot, manager. Then: manager, sorted.",
+     "mark": [
+      "viv"
+     ],
+     "notes": [
+      [
+       "right",
+       "manager: sorted",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The wrong order uses up Edna's only complaint",
+   "chips": [
+    "`receipt` and `oncePerOrder`",
+    "A check that writes, then a check that reads",
+    "1 of 2 complaints sorted"
+   ],
+   "show": [
+    "edna",
+    "nat",
+    "viv",
+    "book",
+    "pot"
+   ],
+   "beats": [
+    {
+     "say": "More people join this line. One check wants a receipt, and one check permits one complaint for each order.",
+     "mark": [
+      "nat"
+     ]
+    },
+    {
+     "say": "Edna brings stale bread for two fifty, and her receipt is at home.",
+     "mark": [
+      "edna"
+     ],
+     "move": [
+      [
+       "en",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The check for one complaint comes first, and it writes down her order number. Then the receipt check sends her home.",
+     "mark": [
+      "edna"
+     ],
+     "move": [
+      [
+       "nb",
+       "req",
+       300
+      ],
+      [
+       "en",
+       "kill",
+       1500,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "She comes back with the receipt, and she hears: we sorted this one already. Nobody did.",
+     "mark": [
+      "edna"
+     ],
+     "move": [
+      [
+       "en",
+       "req",
+       300
+      ],
+      [
+       "en",
+       "kill",
+       1500,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "write first: 1 of 2 sorted",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Put the check that only reads first. With the receipt check first, both visits were sorted.",
+     "mark": [
+      "book"
+     ],
+     "notes": [
+      [
+       "right",
+       "read first: 2 of 2 sorted",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The order of the list is a rule of the shop",
+   "chips": [
+    "The same handlers, a new order",
+    "No compiler finds it",
+    "A test with the two visits"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: with oncePerOrder before receipt, the first visit writes 7782 into the set and is turned away; the second visit is refused.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:book\"><line class=\"life\" x1=\"100.0\" y1=\"58\" x2=\"100.0\" y2=\"460\"/><rect class=\"box\" x=\"45.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"100.0\" y=\"44\" text-anchor=\"middle\">book</text></g><g data-hi=\"p:oncePerOrder\"><line class=\"life\" x1=\"300.0\" y1=\"58\" x2=\"300.0\" y2=\"460\"/><rect class=\"box\" x=\"232.2\" y=\"18\" width=\"135.5\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"300.0\" y=\"44\" text-anchor=\"middle\">oncePerOrder</text></g><g data-hi=\"p:receipt\"><line class=\"life\" x1=\"500.0\" y1=\"58\" x2=\"500.0\" y2=\"460\"/><rect class=\"box\" x=\"445.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"500.0\" y=\"44\" text-anchor=\"middle\">receipt</text></g><g data-hi=\"p:assistant\"><line class=\"life\" x1=\"700.0\" y1=\"58\" x2=\"700.0\" y2=\"460\"/><rect class=\"box\" x=\"645.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"700.0\" y=\"44\" text-anchor=\"middle\">assistant</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"104.0\" y1=\"96.0\" x2=\"296.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"147.0\" y=\"70.0\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"86.0\" text-anchor=\"middle\">passOn(7782)</text></g><g data-hi=\"m1\" data-n=\"2\"><path class=\"ln\" d=\"M300.0,140.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"356.2\" y=\"139.0\" width=\"74.7\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"393.6\" y=\"155.0\" text-anchor=\"middle\">add 7782</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"304.0\" y1=\"200.0\" x2=\"496.0\" y2=\"200.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"347.0\" y=\"174.0\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"190.0\" text-anchor=\"middle\">passOn(7782)</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln dash\" x1=\"496.0\" y1=\"252.0\" x2=\"104.0\" y2=\"252.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"227.4\" y=\"226.0\" width=\"145.3\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"300.0\" y=\"242.0\" text-anchor=\"middle\">bring the receipt</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"104.0\" y1=\"304.0\" x2=\"296.0\" y2=\"304.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"92.1\" y=\"278.0\" width=\"215.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"294.0\" text-anchor=\"middle\">passOn(7782), with receipt</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln dash\" x1=\"296.0\" y1=\"356.0\" x2=\"104.0\" y2=\"356.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"103.8\" y=\"330.0\" width=\"192.3\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"346.0\" text-anchor=\"middle\">sorted this one already</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here is the wrong order, call by call. The book passes the first visit on.",
+     "n": 1,
+     "hi": [
+      "m0"
+     ]
+    },
+    {
+     "say": "The check for one complaint adds seven seven eight two to its set, and it passes the visit on.",
+     "n": 3,
+     "hi": [
+      "m1",
+      "m2"
+     ]
+    },
+    {
+     "say": "The receipt check turns Edna away: please bring the receipt.",
+     "n": 4,
+     "hi": [
+      "m3"
+     ]
+    },
+    {
+     "say": "At the second visit, the number is in the set. The answer is: we sorted this one already.",
+     "n": 6,
+     "hi": [
+      "m4",
+      "m5"
+     ]
+    },
+    {
+     "say": "Each handler is correct, and only the list is wrong. No compiler finds this error.",
+     "n": 6,
+     "hi": [
+      "p:oncePerOrder",
+      "p:receipt"
+     ]
+    },
+    {
+     "say": "So write a test with the two visits, and keep it next to the list.",
+     "n": 6
+    },
+    {
+     "say": "A good start: first the handlers that must see each request, such as the book. Then the checks that only read.",
+     "n": 6,
+     "hi": [
+      "p:book",
+      "p:receipt"
+     ]
+    },
+    {
+     "say": "Then the checks that write, and last the handlers that do the work.",
+     "n": 6,
+     "hi": [
+      "p:oncePerOrder",
+      "p:assistant"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The whole line starts again, and Edna gets two teapots",
+   "chips": [
+    "A retry at the front",
+    "`next` two times",
+    "Two teapots sent"
+   ],
+   "show": [
+    "edna",
+    "nat",
+    "viv",
+    "book",
+    "pot"
+   ],
+   "set": {
+    "pot": {
+     "crack": true
+    }
+   },
+   "code": {
+    "title": "RetryDeskDemo.java",
+    "lines": [
+     "Handler retry = (c, next) -> {",
+     "  Reply r = next.passOn(c);",
+     "  return r.says().equals(\"line busy\")",
+     "    ? next.passOn(c) : r;",
+     "};",
+     "",
+     "retry first: teapots sent: 2",
+     "retry last:  teapots sent: 1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Vivian says yes, and she calls head office. The line is busy.",
+     "mark": [
+      "viv"
+     ],
+     "move": [
+      [
+       "nv",
+       "req",
+       300
+      ],
+      [
+       "nv",
+       "kill",
+       1300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Nathan is kind, so he tries again. But he starts the full line again, from the front.",
+     "mark": [
+      "nat"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "move": [
+      [
+       "en",
+       "req",
+       300
+      ],
+      [
+       "nv",
+       "req",
+       1300
+      ]
+     ]
+    },
+    {
+     "say": "Each time, a person in the line puts a new teapot in the post. So Edna gets two.",
+     "mark": [
+      "pot"
+     ],
+     "set": {
+      "pot": {
+       "crack": false,
+       "n": 2
+      }
+     },
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "retry first: 2 sent",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `next` is not the next person. It is the full rest of the chain.",
+     "voice": "In the code, next is not the next person. It is the full rest of the chain.",
+     "mark": [
+      "nat"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "Put the retry next to the one call that it repeats. With the retry at the end, one teapot went out.",
+     "mark": [
+      "viv"
+     ],
+     "set": {
+      "pot": {
+       "crack": false,
+       "n": 1
+      }
+     },
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "retry last: 1 sent",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "An empty answer is not an answer",
+   "chips": [
+    "`return null` in a handler",
+    "The error names the book",
+    "Kotlin does not compile it"
+   ],
+   "show": [
+    "edna",
+    "nat",
+    "viv",
+    "book",
+    "pot"
+   ],
+   "set": {
+    "pot": {
+     "crack": true
+    }
+   },
+   "code": {
+    "title": "Output of ComplaintDeskDemo",
+    "lines": [
+     "Cannot invoke \"...Reply.from()\"",
+     "  because \"r\" is null",
+     "",
+     "Kotlin:",
+     "Return type mismatch:",
+     "  expected 'Reply', actual 'Reply?'"
+    ]
+   },
+   "beats": [
+    {
+     "say": "What if a handler has no answer, and does not call `next`? In Java, return null compiles.",
+     "voice": "What if a handler has no answer, and does not call next? In Java, return null compiles.",
+     "mark": [
+      "nat"
+     ]
+    },
+    {
+     "say": "With null from the assistant, the demo stopped with a null pointer exception.",
+     "mark": [
+      "nat"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "move": [
+      [
+       "nb",
+       "kill",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The stack trace names a line of the book. The book is correct, and the error is in the assistant.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "the error names the book",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In Kotlin, the same change does not compile, because a reply cannot be null.",
+     "mark": [
+      "nat"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "So a handler that cannot answer says that in a reply, such as: ask at the counter.",
+     "mark": [
+      "nat"
+     ],
+     "notes": [
+      [
+       "right",
+       "a reply, never null",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The cash box is locked, and the book stays empty",
+   "chips": [
+    "An exception after `next`",
+    "The book has no line",
+    "Nobody knows Edna was there"
+   ],
+   "show": [
+    "edna",
+    "nat",
+    "viv",
+    "book",
+    "pot"
+   ],
+   "set": {
+    "pot": {
+     "crack": true
+    }
+   },
+   "beats": [
+    {
+     "say": "One morning, Vivian finds no answer at all. She goes to the cash box, and the box is locked.",
+     "mark": [
+      "viv"
+     ],
+     "move": [
+      [
+       "nv",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The bad news goes back through the line, and it goes past the book. The page stays empty.",
+     "mark": [
+      "book"
+     ],
+     "move": [
+      [
+       "nv",
+       "kill",
+       300,
+       "back"
+      ],
+      [
+       "en",
+       "kill",
+       1500,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "plain book: no line",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Nobody knows that Edna was there. In a book of complaints, that is the visit you want to read about.",
+     "mark": [
+      "edna"
+     ]
+    },
+    {
+     "say": "In the code, the bad news is an exception, and it skips each line after the call of `next`.",
+     "voice": "In the code, the bad news is an exception, and it skips each line after the call of next.",
+     "mark": [
+      "book"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Work for the way back goes in finally",
+   "chips": [
+    "`try { next } finally { log }`",
+    "The exception still goes on",
+    "A `return` in `finally`"
+   ],
+   "flat": {
+    "code": {
+     "title": "BookFinallyDemo.java",
+     "lines": [
+      "static final Handler safeBook = (c, next) -> {",
+      "    String from = \"no reply\";",
+      "    try {",
+      "        Reply r = next.passOn(c);",
+      "        from = r.from();",
+      "        return r;",
+      "    } finally {",
+      "        lines.add(c.orderNo() + \" -> \" + from);",
+      "    }",
+      "};",
+      "",
+      "plain book:   [], caller gets: the cash box is locked",
+      "with finally: [7781 -> no reply],",
+      "              caller gets: the cash box is locked"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The safe book calls `next` in a `try` block, and it writes its line in `finally`.",
+     "voice": "The safe book calls next in a try block, and it writes its line in finally.",
+     "line": [
+      2,
+      3,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "The line comes after a reply, and also after an exception. Now the book has seven seven eight one, no reply.",
+     "line": [
+      7,
+      12
+     ]
+    },
+    {
+     "say": "Look at the end of the two lines. The caller gets the exception each time.",
+     "line": [
+      11,
+      12,
+      13
+     ]
+    },
+    {
+     "say": "A `finally` block does not catch the exception. It does its work, and the exception goes on to the caller.",
+     "voice": "A finally block does not catch the exception. It does its work, and the exception goes on to the caller.",
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "Three jobs belong in `finally`: write the line in a log, stop a timer, and give back a lock or a connection.",
+     "voice": "Three jobs belong in finally: write the line in a log, stop a timer, and give back a lock or a connection.",
+     "line": [
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "say": "Do not write `return` in a `finally` block. In a test, the caller got that reply, and the exception was gone.",
+     "voice": "Do not write return in a finally block. In a test, the caller got that reply, and the exception was gone.",
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "Change an exception into a reply for the customer in one handler at the front, after the book.",
+     "line": [
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "One good teapot, and each visit in the book",
+   "chips": [
+    "State and Chain of Responsibility",
+    "One function, one line of handlers",
+    "A default for a new state"
+   ],
+   "show": [
+    "edna",
+    "nat",
+    "viv",
+    "book",
+    "pot"
+   ],
+   "beats": [
+    {
+     "say": "The next day, the box is open. Edna drinks her tea from one good teapot.",
+     "mark": [
+      "pot"
+     ],
+     "set": {
+      "pot": {
+       "crack": false,
+       "n": 1
+      }
+     }
+    },
+    {
+     "say": "The book has each visit, also the visit with no answer.",
+     "mark": [
+      "book"
+     ],
+     "move": [
+      [
+       "nb",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Keep the rules of an order in one pure function, and give each state its own case.",
+     "mark": [
+      "nat"
+     ],
+     "notes": [
+      [
+       "low",
+       "one function for the rules",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In a chain, answer or call next one time, test the order of the list, and write the log in finally.",
+     "mark": [
+      "nat"
+     ],
+     "move": [
+      [
+       "en",
+       "req",
+       300
+      ],
+      [
+       "nv",
+       "req",
+       1300
+      ],
+      [
+       "nv",
+       "back",
+       2300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, which `default` gives an answer for a state that is new?",
+     "voice": "In your code, which default gives an answer for a state that is new?",
+     "mark": [
+      "nat"
+     ],
+     "notes": [
+      [
+       "left",
+       "a default for a new state?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
