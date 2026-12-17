@@ -1,0 +1,481 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.500
+It is the first day of your pie shop.
+
+00:00:02.800 --> 00:00:05.440
+Eight clerks stand between the pies and the customers.
+
+00:00:05.740 --> 00:00:07.260
+Alfie is one of the clerks.
+
+00:00:07.560 --> 00:00:08.760
+He stands at the pie counter.
+
+00:00:09.060 --> 00:00:12.340
+Florence asks two clerks for the price of one pie.
+
+00:00:12.640 --> 00:00:14.480
+She hears two different prices.
+
+00:00:14.780 --> 00:00:17.740
+So you say to Alfie: one price list for all.
+
+00:00:18.040 --> 00:00:20.200
+Alfie knows at once what you mean.
+
+00:00:20.500 --> 00:00:22.340
+But who writes the list, and when?
+
+00:00:22.640 --> 00:00:24.800
+And how do all clerks find the same list?
+
+00:00:26.200 --> 00:00:30.520
+One price list for all is a short name for a problem that comes back.
+
+00:00:30.820 --> 00:00:34.260
+In software, such a name is a design pattern.
+
+00:00:34.560 --> 00:00:39.440
+A design pattern is a name for a design problem, together with the shape of its solution.
+
+00:00:39.740 --> 00:00:43.100
+Four authors wrote down twenty-three patterns in nineteen ninety-four.
+
+00:00:43.400 --> 00:00:45.400
+People call them the Gang of Four.
+
+00:00:45.700 --> 00:00:50.660
+Today, the language has some patterns, a library has some, and you write the rest.
+
+00:00:50.960 --> 00:00:53.120
+The JDK uses patterns too.
+
+00:00:53.420 --> 00:00:57.900
+Runtime has one instance in each JVM: that is a singleton.
+
+00:00:58.200 --> 00:01:01.400
+A boxed one hundred twenty-seven is one shared object.
+
+00:01:01.700 --> 00:01:04.740
+A boxed one hundred twenty-eight is two objects.
+
+00:01:05.040 --> 00:01:10.240
+Integer.valueOf shares the numbers from minus one hundred twenty-eight to one hundred twenty-seven.
+
+00:01:10.540 --> 00:01:12.380
+That pattern is Flyweight.
+
+00:01:12.680 --> 00:01:16.040
+Line five is a proxy, and line six is a strategy.
+
+00:01:16.340 --> 00:01:18.980
+Today, the pattern of the shop is Singleton.
+
+00:01:20.380 --> 00:01:24.220
+A singleton is a class with one instance and one way to get it.
+
+00:01:24.520 --> 00:01:27.480
+Here, the price list is the singleton.
+
+00:01:27.780 --> 00:01:31.060
+The list is slow to write, because it comes from a file.
+
+00:01:31.360 --> 00:01:33.920
+So nobody writes it before the first customer.
+
+00:01:34.220 --> 00:01:36.540
+Your rule for the clerks: look at the wall.
+
+00:01:36.840 --> 00:01:39.000
+If the wall is empty, write the list.
+
+00:01:39.300 --> 00:01:41.140
+Then eight customers come together.
+
+00:01:41.440 --> 00:01:45.040
+Eight clerks look at the wall, and for each of them it is empty.
+
+00:01:45.340 --> 00:01:48.620
+Make a guess: how many lists does the shop have now?
+
+00:01:48.920 --> 00:01:50.840
+Each clerk writes a list.
+
+00:01:51.140 --> 00:01:54.420
+Now the shop has eight price lists, and the prices can differ.
+
+00:01:55.820 --> 00:01:59.100
+Here are the roles of Singleton in a class diagram.
+
+00:01:59.400 --> 00:02:02.520
+A box is a class, and an arrow shows a use.
+
+00:02:02.820 --> 00:02:05.860
+The client is the code that needs the object.
+
+00:02:06.160 --> 00:02:10.560
+In the shop, the client is a clerk, and in the code it is a thread.
+
+00:02:10.860 --> 00:02:13.100
+A thread is one path of work.
+
+00:02:13.400 --> 00:02:15.880
+It runs at the same time as other threads.
+
+00:02:16.180 --> 00:02:18.660
+The singleton class is PriceList.
+
+00:02:18.960 --> 00:02:22.480
+Its constructor is private, so no other class can call new.
+
+00:02:22.780 --> 00:02:25.020
+A static field keeps the one instance.
+
+00:02:25.320 --> 00:02:27.720
+In the shop, that field is the wall.
+
+00:02:28.020 --> 00:02:31.220
+Each client calls one static getter, racyGet.
+
+00:02:31.520 --> 00:02:33.920
+The getter must give each client the same object.
+
+00:02:35.320 --> 00:02:36.680
+Here is the rule in Java.
+
+00:02:36.980 --> 00:02:40.180
+If the field is null, build a new price list.
+
+00:02:40.480 --> 00:02:43.600
+Thread A reads null, and it starts the load.
+
+00:02:43.900 --> 00:02:46.060
+The load takes twenty milliseconds.
+
+00:02:46.360 --> 00:02:50.360
+Before A stores its list, thread B reads the field.
+
+00:02:50.660 --> 00:02:52.260
+B also reads null.
+
+00:02:52.560 --> 00:02:54.560
+This is a check-then-act race.
+
+00:02:54.860 --> 00:02:58.700
+The check and the act are two steps, and a different thread comes between them.
+
+00:02:59.000 --> 00:03:00.760
+Eight threads came at the same moment.
+
+00:03:01.060 --> 00:03:04.740
+The constructor ran eight times, and the threads saw eight instances.
+
+00:03:05.040 --> 00:03:06.800
+Is a fast load safe?
+
+00:03:07.100 --> 00:03:12.620
+With no load time, one hundred thirty to one hundred seventy-six rounds of one thousand failed.
+
+00:03:12.920 --> 00:03:16.280
+So a short test usually passes, and the error stays.
+
+00:03:16.580 --> 00:03:19.860
+A null check cannot promise one instance.
+
+00:03:21.260 --> 00:03:25.180
+So you build a small room with one door, and the list hangs inside.
+
+00:03:25.480 --> 00:03:27.800
+One clerk goes in and writes the list.
+
+00:03:28.100 --> 00:03:30.020
+The other clerks wait at the door.
+
+00:03:30.320 --> 00:03:33.600
+Then the door opens, and all eight clerks read the same list.
+
+00:03:33.900 --> 00:03:36.220
+In the code, the room is a class.
+
+00:03:36.520 --> 00:03:41.080
+The Java Virtual Machine initializes a class one time, at its first use.
+
+00:03:41.380 --> 00:03:44.180
+One thread does the work under a lock of the class.
+
+00:03:44.480 --> 00:03:47.760
+Each other thread waits, and then it reads the same field.
+
+00:03:48.060 --> 00:03:49.420
+This is the holder idiom.
+
+00:03:49.720 --> 00:03:52.200
+The getter only reads Holder.INSTANCE.
+
+00:03:52.500 --> 00:03:57.140
+With eight threads, the constructor ran one time, and each thread got the same list.
+
+00:03:58.540 --> 00:04:01.820
+The holder is a room inside the room.
+
+00:04:02.120 --> 00:04:04.600
+Only getInstance touches the class Holder.
+
+00:04:04.900 --> 00:04:06.980
+When does each form build its object?
+
+00:04:07.280 --> 00:04:10.240
+Make a guess for each line, then look.
+
+00:04:10.540 --> 00:04:14.860
+A plain static field is built at the first use of its class, for any reason.
+
+00:04:15.160 --> 00:04:17.240
+A call of currency built it.
+
+00:04:17.540 --> 00:04:18.580
+The holder waited.
+
+00:04:18.880 --> 00:04:22.080
+currency built nothing, and getInstance built the list.
+
+00:04:22.380 --> 00:04:25.340
+The short form is an enum with one constant.
+
+00:04:25.640 --> 00:04:29.240
+In Kotlin, object declares a class and its one instance together.
+
+00:04:29.540 --> 00:04:31.540
+Can code make a second instance?
+
+00:04:31.840 --> 00:04:38.320
+With reflection and with serialization, a class with a private constructor gave a second object.
+
+00:04:38.620 --> 00:04:40.220
+The enum did not.
+
+00:04:40.520 --> 00:04:45.000
+A Kotlin object did, so only the enum is safe from the two attacks.
+
+00:04:46.400 --> 00:04:48.880
+Your pie vans drive to different districts.
+
+00:04:49.180 --> 00:04:51.500
+Each van has its own delivery prices.
+
+00:04:51.800 --> 00:04:54.520
+One room for the full shop cannot help here.
+
+00:04:54.820 --> 00:04:57.940
+The holder has one static field for the full program.
+
+00:04:58.240 --> 00:05:01.200
+So each van gets a box with a lock.
+
+00:05:01.500 --> 00:05:04.940
+If the list is in the box, the clerk reads it and takes no key.
+
+00:05:05.240 --> 00:05:07.480
+If the box is empty, the clerk takes the key.
+
+00:05:07.780 --> 00:05:09.540
+Then he looks into the box again.
+
+00:05:09.840 --> 00:05:11.040
+Why the second look?
+
+00:05:11.340 --> 00:05:15.580
+A different clerk with the key can be faster, and the list can be there now.
+
+00:05:15.880 --> 00:05:18.600
+In the code, this is double-checked locking.
+
+00:05:18.900 --> 00:05:21.380
+The key is a lock, and the box is a field.
+
+00:05:22.780 --> 00:05:25.020
+The first read takes no lock.
+
+00:05:25.320 --> 00:05:28.200
+When the table is there, this read is the full cost.
+
+00:05:28.500 --> 00:05:31.300
+Only when the field is null, the thread takes the lock.
+
+00:05:31.600 --> 00:05:34.240
+Under the lock, it reads the field again.
+
+00:05:34.540 --> 00:05:39.420
+A thread that waited at the lock finds the table there, and does not load it again.
+
+00:05:39.720 --> 00:05:41.080
+The field must be volatile.
+
+00:05:41.380 --> 00:05:45.700
+Then a reader gets the full table, and not a table in the middle of its build.
+
+00:05:46.000 --> 00:05:51.920
+Without volatile, one build had seventy-seven to four hundred ninety-two such tables in a round.
+
+00:05:52.220 --> 00:05:54.300
+In Kotlin, write by lazy.
+
+00:05:54.600 --> 00:05:59.320
+Its default is the volatile field, the lock and the second check in one line.
+
+00:06:00.720 --> 00:06:02.960
+by lazy has three modes.
+
+00:06:03.260 --> 00:06:07.660
+Eight threads read each one, and the load takes twenty milliseconds.
+
+00:06:07.960 --> 00:06:11.080
+The default mode, synchronized, ran the function one time.
+
+00:06:11.380 --> 00:06:13.700
+All eight threads saw one object.
+
+00:06:14.000 --> 00:06:16.320
+The mode publication takes no lock.
+
+00:06:16.620 --> 00:06:20.780
+The function ran eight times, and the first stored value won.
+
+00:06:21.080 --> 00:06:22.280
+The program looks correct.
+
+00:06:22.580 --> 00:06:26.500
+But if the function opens a connection, seven connections have no owner.
+
+00:06:26.800 --> 00:06:31.440
+The mode none ran eight times too, and the threads saw six to eight objects.
+
+00:06:31.740 --> 00:06:33.500
+Use it only with one thread.
+
+00:06:33.800 --> 00:06:36.040
+A failed load is not stored.
+
+00:06:36.340 --> 00:06:40.100
+The first read threw, and the second read ran the function again.
+
+00:06:41.500 --> 00:06:43.980
+In the evening, Alfie tests the shop.
+
+00:06:44.280 --> 00:06:47.880
+The basket test buys two loaves, and expects nine hundred cents.
+
+00:06:48.180 --> 00:06:51.860
+Then the sale test writes a price of one cent on the one list.
+
+00:06:52.160 --> 00:06:53.840
+Nobody puts the old price back.
+
+00:06:54.140 --> 00:06:57.340
+Make a guess: what does the basket test get now?
+
+00:06:57.640 --> 00:06:59.000
+It gets two cents.
+
+00:06:59.300 --> 00:07:02.260
+The test did not change, and its result did.
+
+00:07:02.560 --> 00:07:06.320
+The instance lives as long as the JVM, so each change stays.
+
+00:07:06.620 --> 00:07:08.860
+The result depends on the order of the tests.
+
+00:07:09.160 --> 00:07:10.920
+There is a second problem.
+
+00:07:11.220 --> 00:07:15.060
+new GlobalPricer() does not tell you that it reads a price list.
+
+00:07:16.460 --> 00:07:19.500
+So in the morning, you give one list to each clerk.
+
+00:07:19.800 --> 00:07:21.080
+Nobody goes to look for it.
+
+00:07:21.380 --> 00:07:26.020
+In the code, main makes one object, and it gives the object to each constructor.
+
+00:07:26.320 --> 00:07:29.200
+OrderPricer has a field of the interface Prices.
+
+00:07:29.500 --> 00:07:31.900
+Its constructor says what it needs.
+
+00:07:32.200 --> 00:07:33.800
+This is dependency injection.
+
+00:07:34.100 --> 00:07:37.140
+An object gets what it needs, and does not look for it.
+
+00:07:37.440 --> 00:07:39.840
+The program gives the real price list.
+
+00:07:40.140 --> 00:07:42.940
+A test gives a lambda that returns four hundred fifty.
+
+00:07:43.240 --> 00:07:46.760
+A framework such as Spring does this work for you.
+
+00:07:47.060 --> 00:07:50.820
+It makes one object of each class, and gives it to the constructors.
+
+00:07:52.220 --> 00:07:57.340
+Each clerk now holds a list, and the sale test cannot change the list of a different test.
+
+00:07:57.640 --> 00:08:01.320
+The sale test gives its own prices: one cent for each loaf.
+
+00:08:01.620 --> 00:08:02.500
+It gets two.
+
+00:08:02.800 --> 00:08:05.040
+The basket test gives its own prices too.
+
+00:08:05.340 --> 00:08:07.900
+It got nine hundred, also after the sale test.
+
+00:08:08.200 --> 00:08:13.560
+In Kotlin, the test is one lambda: OrderPricer { 450 }.
+
+00:08:13.860 --> 00:08:16.100
+When is a global singleton good?
+
+00:08:16.400 --> 00:08:21.760
+Use it for an object with no state, such as a comparator, and for Runtime.
+
+00:08:22.060 --> 00:08:26.140
+Pass in each object that reads a file, uses the network or holds settings.
+
+00:08:27.540 --> 00:08:29.700
+Florence comes back to your pie shop.
+
+00:08:30.000 --> 00:08:32.400
+She asks two clerks, and she hears one price.
+
+00:08:32.700 --> 00:08:35.180
+A null check gave eight lists.
+
+00:08:35.480 --> 00:08:39.560
+The room of the JVM gave one list, because only one thread builds it.
+
+00:08:39.860 --> 00:08:46.340
+For a lazy field in each object, use by lazy in Kotlin, or double-checked locking with volatile in Java.
+
+00:08:46.640 --> 00:08:49.760
+Then make one instance in main, and pass it in.
+
+00:08:50.060 --> 00:08:53.100
+A test gives its own, and no change stays.
+
+00:08:53.400 --> 00:08:57.080
+In your code, look for a lazy getter with a plain null check.
+
+00:08:57.380 --> 00:09:00.260
+Look also for each class that reads a global instance.
