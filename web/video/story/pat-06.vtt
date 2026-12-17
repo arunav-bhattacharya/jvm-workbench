@@ -1,0 +1,430 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.900
+Your picnic shop is at the edge of a forest.
+
+00:00:03.200 --> 00:00:06.960
+Gemma packs the hampers, and Joel wants one for his wedding day.
+
+00:00:07.260 --> 00:00:10.540
+In it are bread, jam, and a small box with tea.
+
+00:00:10.840 --> 00:00:13.880
+He asks for the price, and Gemma asks the hamper.
+
+00:00:14.180 --> 00:00:16.260
+The hamper asks each thing in it.
+
+00:00:16.560 --> 00:00:19.600
+The small box does the same, and the answers come back.
+
+00:00:19.900 --> 00:00:22.940
+Joel pays 10.00, and the hamper waits for him.
+
+00:00:23.240 --> 00:00:24.440
+He comes on Saturday.
+
+00:00:24.740 --> 00:00:29.780
+Before Saturday, a bottle that costs 30.00 goes into his hamper, and nobody touched his order.
+
+00:00:30.080 --> 00:00:30.640
+How?
+
+00:00:32.040 --> 00:00:34.440
+Here are the roles of Composite in a class diagram.
+
+00:00:34.740 --> 00:00:36.420
+Goods is a sealed interface.
+
+00:00:36.720 --> 00:00:39.200
+It permits two types: Item and Box.
+
+00:00:39.500 --> 00:00:40.940
+An item is a leaf.
+
+00:00:41.240 --> 00:00:43.720
+It knows its price, and nothing is in it.
+
+00:00:44.020 --> 00:00:46.980
+A box is goods too, and it has a list of goods.
+
+00:00:47.280 --> 00:00:48.640
+Some of them are boxes.
+
+00:00:48.940 --> 00:00:50.620
+The client sees only Goods.
+
+00:00:50.920 --> 00:00:54.200
+It does not know if it has one item or a big tree.
+
+00:00:54.500 --> 00:00:58.660
+So one function prices an item, a box, and a box in a box.
+
+00:01:00.060 --> 00:01:02.220
+An item gives its cents.
+
+00:01:02.520 --> 00:01:06.520
+A box asks each thing in it with price, and adds the answers.
+
+00:01:06.820 --> 00:01:10.100
+The function calls itself, so it is recursive.
+
+00:01:10.400 --> 00:01:13.040
+The breakfast box costs 1000 cents.
+
+00:01:13.340 --> 00:01:18.060
+A box of two breakfast boxes cost 2000 cents, and it needed no new code.
+
+00:01:18.360 --> 00:01:21.320
+The switch has no default, because Goods is sealed.
+
+00:01:21.620 --> 00:01:23.620
+The compiler knows each subtype.
+
+00:01:23.920 --> 00:01:25.520
+Add a third type, Deal.
+
+00:01:25.820 --> 00:01:30.300
+Then javac gives two errors, one in price and one in describe.
+
+00:01:30.600 --> 00:01:32.760
+The recursion has a limit.
+
+00:01:33.060 --> 00:01:37.300
+A tree with 100,000 levels stopped with StackOverflowError.
+
+00:01:37.600 --> 00:01:40.800
+If the tree comes from a user, check its depth first.
+
+00:01:42.200 --> 00:01:45.400
+On Friday, a helper writes champagne on Gemma's list.
+
+00:01:45.700 --> 00:01:49.140
+The hamper is not closed, so a bottle goes in.
+
+00:01:49.440 --> 00:01:53.840
+Now the sold hamper costs 30.00 more, and no line of code touched the hamper.
+
+00:01:54.140 --> 00:01:57.660
+In the code, the small box kept the list of the caller.
+
+00:01:57.960 --> 00:02:00.680
+The caller still has that list, and it can change it.
+
+00:02:00.980 --> 00:02:05.140
+So Gemma copies the list when she packs, and then she puts tape on the lid.
+
+00:02:05.440 --> 00:02:08.640
+In Java, the copy goes in the compact constructor.
+
+00:02:08.940 --> 00:02:11.340
+It runs before the record keeps its values.
+
+00:02:11.640 --> 00:02:14.360
+In Kotlin, the type List is not sufficient.
+
+00:02:14.660 --> 00:02:18.100
+It can be the mutable list of the caller, so call toList.
+
+00:02:18.400 --> 00:02:20.400
+A tree from copies has no loops.
+
+00:02:20.700 --> 00:02:24.140
+Many threads can read it with no lock, because nobody writes to it.
+
+00:02:25.540 --> 00:02:29.220
+Gemma has two messages: it is ready, and it is sold out.
+
+00:02:29.520 --> 00:02:32.160
+Each goes by telephone or by letter.
+
+00:02:32.460 --> 00:02:35.340
+With one helper for each pair, she needs four.
+
+00:02:35.640 --> 00:02:38.920
+A third way, such as a postcard, costs two more.
+
+00:02:39.220 --> 00:02:44.260
+In the code, these helpers are classes such as SoldOutSms and SoldOutEmail.
+
+00:02:44.560 --> 00:02:45.920
+They are almost copies.
+
+00:02:46.220 --> 00:02:47.660
+So she divides the work.
+
+00:02:47.960 --> 00:02:51.000
+One person finds the words, and one person brings them.
+
+00:02:51.300 --> 00:02:53.220
+In the code, this is a bridge.
+
+00:02:53.520 --> 00:02:56.640
+Two things change for different reasons, with an interface between them.
+
+00:02:58.040 --> 00:03:00.600
+Here are the roles of Bridge in a class diagram.
+
+00:03:00.900 --> 00:03:02.180
+It has two sides.
+
+00:03:02.480 --> 00:03:04.080
+On the left is what to say.
+
+00:03:04.380 --> 00:03:07.260
+OnItsWay and SoldOut implement Notice.
+
+00:03:07.560 --> 00:03:09.480
+On the right is how it travels.
+
+00:03:09.780 --> 00:03:12.340
+Sms and Email implement Channel.
+
+00:03:12.640 --> 00:03:15.040
+Each notice has a field with a channel.
+
+00:03:15.340 --> 00:03:16.940
+That field is the bridge.
+
+00:03:17.240 --> 00:03:19.320
+Think of a remote control and a TV.
+
+00:03:19.620 --> 00:03:22.820
+The remote says more sound, and the TV knows how.
+
+00:03:23.120 --> 00:03:25.760
+Nobody builds a new remote for each TV.
+
+00:03:26.060 --> 00:03:28.380
+A postcard is one more class on the right.
+
+00:03:29.780 --> 00:03:33.540
+The notice writes the words, and then it gives them to its channel.
+
+00:03:33.840 --> 00:03:37.840
+BridgeDemo printed four lines: two notices, each on two channels.
+
+00:03:38.140 --> 00:03:41.660
+With a postcard, it printed six lines, and no notice changed.
+
+00:03:41.960 --> 00:03:44.440
+In Kotlin, the postcard is one lambda.
+
+00:03:44.740 --> 00:03:46.340
+Is this not an adapter?
+
+00:03:46.640 --> 00:03:49.760
+The structure is the same, and the moment is different.
+
+00:03:50.060 --> 00:03:52.060
+You plan a bridge before you write the code.
+
+00:03:52.360 --> 00:03:55.560
+You write an adapter later, for a class that does not fit.
+
+00:03:55.860 --> 00:03:59.060
+If all notices go by email, only one side changes.
+
+00:03:59.360 --> 00:04:02.000
+Then a field with the mail server is sufficient.
+
+00:04:03.400 --> 00:04:06.120
+Gemma has a drawer with number tags.
+
+00:04:06.420 --> 00:04:10.020
+For a small number, she uses the same tag again and again.
+
+00:04:10.320 --> 00:04:13.280
+For a large number, she writes a new tag each time.
+
+00:04:13.580 --> 00:04:17.500
+Two tags with 128 look equal, and they are two tags.
+
+00:04:17.800 --> 00:04:24.760
+In Java, Integer.valueOf keeps ready objects for the numbers from -128 to 127.
+
+00:04:25.060 --> 00:04:28.900
+On objects, == asks: is it the same object?
+
+00:04:29.200 --> 00:04:32.160
+The method equals asks: is it the same value?
+
+00:04:32.460 --> 00:04:37.500
+A stock check compared 2,500 g with ==, and got false.
+
+00:04:37.800 --> 00:04:40.120
+With 100 g, it got true.
+
+00:04:40.420 --> 00:04:44.180
+So the test with a small number passes, and the shop has the error.
+
+00:04:44.480 --> 00:04:46.960
+Compare boxed numbers with equals.
+
+00:04:47.260 --> 00:04:52.380
+The shared tag is a flyweight: one object that never changes, with many users.
+
+00:04:53.780 --> 00:04:57.700
+Here are the roles of Flyweight in a class diagram, with the products of the shop.
+
+00:04:58.000 --> 00:05:00.960
+Thousands of order lines name one of a few hundred products.
+
+00:05:01.260 --> 00:05:03.980
+The shop wants one object for each code.
+
+00:05:04.280 --> 00:05:07.960
+The constructor of Product is private, so of is the only way in.
+
+00:05:08.260 --> 00:05:10.740
+The pool is a map from the code to the object.
+
+00:05:11.040 --> 00:05:12.960
+It gives the same object for the same code.
+
+00:05:13.260 --> 00:05:17.020
+The product keeps only its code, and the code never changes.
+
+00:05:17.320 --> 00:05:19.560
+Each order line keeps its own quantity.
+
+00:05:19.860 --> 00:05:22.820
+Two calls with the same code gave one object.
+
+00:05:23.120 --> 00:05:25.440
+The demo counted one instance.
+
+00:05:25.740 --> 00:05:28.220
+The JDK has more flyweights.
+
+00:05:28.520 --> 00:05:33.640
+Currency.getInstance gives one object, and each enum constant exists one time.
+
+00:05:35.040 --> 00:05:38.320
+On a busy day, two helpers look for the tag of a new product.
+
+00:05:38.620 --> 00:05:40.460
+The place is empty for both.
+
+00:05:40.760 --> 00:05:44.360
+So each one writes a tag, and the shop has two tags for one product.
+
+00:05:44.660 --> 00:05:47.460
+The new rule: the drawer lets one hand in.
+
+00:05:47.760 --> 00:05:50.400
+The second helper finds the tag of the first one.
+
+00:05:50.700 --> 00:05:55.020
+In the code, the helpers are threads, and the rule is computeIfAbsent.
+
+00:05:56.420 --> 00:05:58.420
+This version of of looks correct.
+
+00:05:58.720 --> 00:06:01.920
+Two threads ask for the same new code at the same time.
+
+00:06:02.220 --> 00:06:05.340
+Each thread looks, and each thread finds nothing.
+
+00:06:05.640 --> 00:06:08.040
+Then each thread builds an object.
+
+00:06:08.340 --> 00:06:12.740
+computeIfAbsent does the look and the put as one step for the key.
+
+00:06:13.040 --> 00:06:14.960
+The second thread waits for the first.
+
+00:06:15.260 --> 00:06:18.460
+In PoolRace, eight threads asked for 1,000 codes.
+
+00:06:18.760 --> 00:06:23.320
+The first version built 1,001 to 1,012 objects in eight runs.
+
+00:06:23.620 --> 00:06:26.580
+The second version built 1,000 each time.
+
+00:06:26.880 --> 00:06:29.920
+The error is rare, so a short test can miss it.
+
+00:06:30.220 --> 00:06:31.980
+A pool has two rules.
+
+00:06:32.280 --> 00:06:35.560
+The objects never change, and the set of keys has a limit.
+
+00:06:35.860 --> 00:06:36.900
+A catalog is good.
+
+00:06:37.200 --> 00:06:40.800
+Names that customers type are not, because the pool keeps each one.
+
+00:06:42.200 --> 00:06:44.760
+It works so well that you share the hamper too.
+
+00:06:45.060 --> 00:06:48.820
+One hamper stands in the window, and all orders point to it.
+
+00:06:49.120 --> 00:06:51.680
+Gemma writes the name of the customer on it: Joel.
+
+00:06:51.980 --> 00:06:55.340
+Then the next customer, Ben, comes, and she writes his name.
+
+00:06:55.640 --> 00:06:57.000
+Joel's name is gone.
+
+00:06:57.300 --> 00:07:01.060
+There is one hamper, so there is one card, and the last write wins.
+
+00:07:01.360 --> 00:07:06.160
+So the name goes on the order, and the hamper keeps only what is the same for all.
+
+00:07:07.560 --> 00:07:12.760
+A colleague put the field orderedBy in the shared box, and both orders showed Ben.
+
+00:07:13.060 --> 00:07:17.300
+Intrinsic state is in the shared object: the contents and the prices.
+
+00:07:17.600 --> 00:07:22.880
+Extrinsic state belongs to one use: the customer, the address, the number of boxes.
+
+00:07:23.180 --> 00:07:24.300
+The order keeps it.
+
+00:07:24.600 --> 00:07:28.040
+One order has one box, and one has two.
+
+00:07:28.340 --> 00:07:32.180
+They cost 1000 and 2000 cents, and they point at one box.
+
+00:07:32.480 --> 00:07:34.720
+Many threads can use the box with no lock.
+
+00:07:35.020 --> 00:07:38.940
+Its fields are final, its list is a copy, and nobody writes to it.
+
+00:07:39.240 --> 00:07:40.680
+Think of a stencil for a letter.
+
+00:07:40.980 --> 00:07:44.500
+The shape is in it, and the place of each letter is not.
+
+00:07:45.900 --> 00:07:47.980
+On Saturday, Joel gets his hamper.
+
+00:07:48.280 --> 00:07:50.680
+The price is 10.00, and no bottle is in it.
+
+00:07:50.980 --> 00:07:55.220
+A composite asks its contents, and a copy of the list closes the box.
+
+00:07:55.520 --> 00:08:00.400
+A bridge puts an interface between two things that change for different reasons.
+
+00:08:00.700 --> 00:08:05.740
+A flyweight is shared, so it never changes, and the name of the customer stays on the order.
+
+00:08:06.040 --> 00:08:09.640
+In your code, which shared object has the name of one user in it?
