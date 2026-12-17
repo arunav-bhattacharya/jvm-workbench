@@ -1261,3 +1261,6 @@ video::cue { font-family: var(--font-text); font-size: 0.95em; background: #0B10
 /* the diagram playlist: the stage in the player place of the playlist; its "Part" links lead to the lesson page, not here */
 .dg .jw-part { display: none; }
 .dg #dg-stage { min-height: 300px; }
+/* the concept videos: the claim under the lesson title in the playlist, and the block after the stage */
+.pl-claim { display: block; font-size: 0.8125rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.block.concept figure.vid { margin-top: 8px; }
