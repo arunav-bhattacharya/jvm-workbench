@@ -431,7 +431,42 @@
     f.load(w).then(function () { if (live) live.redraw(); }, function () {});
   }
 
+  /* ---------------- the story video: the same engine, one beat for each spoken sentence ----------------
+     A video deck (videos/story/<slug>.html, made by site/storydeck.py) calls JWStage.video(el, data) and then
+     beat(s, b, moving) on each cue of the renderer. The renderer runs a virtual clock, so the moves of the packets are
+     the same in each render. The caption is a track of the video, so the frame has no caption box. */
+  function video(el, data) {
+    var uid = 'jwv' + (++n), stops = [], last = {};
+    el.classList.add('jw-stage', 'ido-stage', 'jw-video');
+    el.innerHTML = '<div class="jwv-top"><span class="jwv-no"></span><span class="jwv-name"></span></div>' +
+      '<div class="ido-stage__hud"></div><div class="ido-stage__canvas"></div>';
+    var $ = function (q) { return el.querySelector(q); }, canvas = $('.ido-stage__canvas');
+    var vb = data.view.wide; canvas.style.aspectRatio = vb[2] + ' / ' + vb[3];
+    setMeasure();
+    function beat(s, b, moving) {
+      var step = data.steps[s], lv = ['good', 'good', 'warn'];
+      $('.jwv-no').textContent = (data.chapter || 'Step') + ' ' + (s + 1) + ' of ' + data.steps.length;
+      $('.jwv-name').innerHTML = fmt(step.title);
+      $('.ido-stage__hud').innerHTML = (step.chips || []).map(function (c, i) {
+        var v = Array.isArray(c) ? c[0] : c, level = Array.isArray(c) ? c[1] || lv[i] : lv[i];
+        var changed = last[i] != null && last[i] !== v; last[i] = v;
+        return '<div class="ido-chip' + (changed && moving ? ' is-changed' : '') + '" data-level="' + level + '"><span class="ido-chip__label">' + esc(data.labels[i]) + '</span><span class="ido-chip__value">' + breaks(fmt(v)) + '</span></div>';
+      }).join('');
+      var sc = sceneOf(data, s, b, false, !!moving, uid);
+      stops.forEach(function (f) { f(); }); stops = [];
+      D.Stage(canvas, sc);
+      if (moving) (sc.anims || []).forEach(function (a) {
+        var o = Object.assign({}, a[2] || {}), delay = o.delay || 0; delete o.delay;
+        o.duration = o.duration || 1300; o.pause = 450; o.loop = false;
+        var tm = setTimeout(function () { stops.push(D.animate(canvas, a[0], a[1], o)); }, delay);
+        stops.push(function () { clearTimeout(tm); });
+      });
+    }
+    return { beat: beat };
+  }
+
   window.JWStage = {
+    video: function (el, data) { fonts(); return video(el, data); },
     mount: function (el, data, opts) { hook(); var m = mount(el, data, opts); fonts(); return m; },
     // the page shows no stage now: stop the run and forget the step, so the next visit starts at step 1
     drop: function () { if (live) live.stop(); if (aud) aud.pause(); keep = null; },
