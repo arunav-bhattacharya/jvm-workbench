@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>kt05-contracts: the compiler reads the contract, not the body</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+  .code { font-family: "SF Mono", Menlo, monospace; font-size: 24px; font-weight: 500; }
+  .part.now .code { font-weight: 700; }
+</style>
+</head>
+<body>
+
+<section data-say="The compiler does not look into the body of your check function." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The compiler does not read the body of your check.">
+    <text class="big" x="640" y="316">The compiler does not read</text>
+    <text class="big" x="640" y="396">the body of your check.</text>
+  </svg>
+</section>
+
+<!-- Form: compare. Reason: the same check with and without a contract, same rows. Source: ContractsDemo. -->
+<section data-say="After require paper plain, the next line does not compile, because paper can still be null. Require paper has a contract, so the next line compiles and prints paper equals A four.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Without a contract, the compiler forgets the check">
+    <text class="title" x="640" y="130">Without a contract, the compiler forgets the check</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="130" y="280" width="460" height="200" rx="12"/>
+      <text class="name mid" x="360" y="348">requirePaperPlain</text>
+      <rect class="hl" x="332" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="394">no contract</text>
+      <text class="value mid" x="360" y="434">next line: does not compile</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-mint" x="690" y="280" width="460" height="200" rx="12"/>
+      <text class="name mid" x="920" y="348">requirePaper</text>
+      <rect class="hl" x="892" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="394">with a contract</text>
+      <text class="value mid" x="920" y="434">paper = A4</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Form: code walk. Reason: what two lines of requirePaper do. -->
+<section data-say="The contract is a promise on the outside of the function: if it returns, paper is not null. The compiler reads that promise, and never the body below it.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The compiler reads the contract, not the body">
+    <text class="title" x="640" y="130">The compiler reads the contract, not the body</text>
+    <g class="part">
+      <rect class="shape m-stone" x="200" y="254" width="880" height="244" rx="12"/>
+    </g>
+    <g class="part">
+      <rect x="208" y="272" width="864" height="52" fill="none"/>
+      <rect class="hl" x="216" y="282" width="8" height="32" rx="3"/>
+      <text class="code" x="240" y="306" xml:space="preserve">fun requirePaper(paper: String?) {</text>
+    </g>
+    <g class="part" data-now="1">
+      <rect x="208" y="324" width="864" height="52" fill="none"/>
+      <rect class="hl" x="216" y="334" width="8" height="32" rx="3"/>
+      <text class="code" x="240" y="358" xml:space="preserve">    contract { returns() implies (paper != null) }</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect x="208" y="376" width="864" height="52" fill="none"/>
+      <rect class="hl" x="216" y="386" width="8" height="32" rx="3"/>
+      <text class="code" x="240" y="410" xml:space="preserve">    if (paper == null) throw ...</text>
+    </g>
+    <g class="part">
+      <rect x="208" y="428" width="864" height="52" fill="none"/>
+      <rect class="hl" x="216" y="438" width="8" height="32" rx="3"/>
+      <text class="code" x="240" y="462" xml:space="preserve">}</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Form: compare. Reason: the same step with and without callsInPlace. -->
+<section data-say="Without a contract, the compiler does not know how many times step runs the block, so the val fails. With calls in place, exactly once, the block gives sheets its value, five hundred.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="callsInPlace lets a block give a val its value">
+    <text class="title" x="640" y="130">callsInPlace lets a block give a val its value</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="130" y="280" width="460" height="200" rx="12"/>
+      <text class="name mid" x="360" y="368">No contract</text>
+      <rect class="hl" x="332" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="414">'val' cannot be reassigned.</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-mint" x="690" y="280" width="460" height="200" rx="12"/>
+      <text class="name mid" x="920" y="368">EXACTLY_ONCE</text>
+      <rect class="hl" x="892" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="414">sheets = 500</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Form: flow. Reason: three steps from the false promise to the crash. Source: ContractsDemo and javap -c. -->
+<section data-say="Lying is printed says true to each event, and its contract says that true means printed. The compiler then writes a check cast to printed in the caller. A jammed event ends in a class cast exception.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A false contract compiles, and fails at run time">
+    <text class="title" x="640" y="130">A false contract compiles, and fails at run time</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-sky" x="100" y="285" width="320" height="190" rx="12"/>
+      <text class="name mid" x="260" y="368">lyingIsPrinted()</text>
+      <rect class="hl" x="232" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="260" y="414">true for each event</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="434" y1="380" x2="478" y2="380"/>
+      <polygon class="head" points="492,380 474,371 474,389"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-sky" x="510" y="285" width="260" height="190" rx="12"/>
+      <text class="name mid" x="640" y="368">checkcast</text>
+      <rect class="hl" x="612" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="414">in the caller</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="788" y1="380" x2="832" y2="380"/>
+      <polygon class="head" points="846,380 828,371 828,389"/>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-peach" x="860" y="285" width="320" height="190" rx="12"/>
+      <text class="name mid" x="1020" y="368">Jammed event</text>
+      <rect class="hl" x="992" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="1020" y="414">ClassCastException</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Form: rows. Reason: three rules, one row each. -->
+<section data-say="Write the condition in the contract and in the body, in the same words. Read the build warnings for each function with a contract. If a plain result is enough, return it, and write no contract.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Nobody checks the contract, so you do">
+    <text class="title" x="640" y="130">Nobody checks the contract, so you do</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-mint" x="200" y="212" width="880" height="76" rx="12"/>
+      <text class="name mid" x="640" y="252">Same condition in contract and body</text>
+      <rect class="hl" x="612" y="264" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-mint" x="200" y="332" width="880" height="76" rx="12"/>
+      <text class="name mid" x="640" y="372">Read the build warnings</text>
+      <rect class="hl" x="612" y="384" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-mint" x="200" y="452" width="880" height="76" rx="12"/>
+      <text class="name mid" x="640" y="492">Prefer a plain result</text>
+      <rect class="hl" x="612" y="504" width="56" height="6" rx="3"/>
+    </g>
+  </svg>
+</section>
+
+<section data-say="The compiler believes each contract, so you must keep each contract true." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The compiler believes the contract. Keep it true.">
+    <text class="big" x="640" y="316">The compiler believes the contract.</text>
+    <text class="big" x="640" y="396">Keep it true.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

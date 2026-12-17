@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>dop04-parse: one record for each correct mix of fields</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="Give each correct mix of fields its own record, and nobody can build a wrong mix." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Give each correct mix of fields its own record.">
+<text class="big" x="640" y="316">One record for each</text>
+<text class="big" x="640" y="396">correct mix of fields</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: anatomy. Reason: two factors and their product; the product on the centre line. -->
+<section data-say="The reply class has a status with three values. Each of its four optional fields has a value or null. So the class allows three times two times two times two times two shapes, which is forty-eight.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="HoldReplyDto: 3 statuses, and 4 optional fields with a value or null. 3 × 2 × 2 × 2 × 2 = 48 shapes.">
+<text class="title" x="640" y="124">One class with optional fields</text>
+<g class="part" data-now="1">
+<rect class="shape m-peach" x="150" y="180" width="420" height="150" rx="12"/>
+<text class="name mid" x="360.0" y="230">3 statuses</text>
+<rect class="hl" x="332.0" y="242" width="56" height="6" rx="3"/>
+<text class="value mid" x="360.0" y="276">READY, UNAVAILABLE,</text>
+<text class="value mid" x="360.0" y="310">WAITLISTED</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-peach" x="710" y="180" width="420" height="150" rx="12"/>
+<text class="name mid" x="920.0" y="230">4 optional fields</text>
+<rect class="hl" x="892.0" y="242" width="56" height="6" rx="3"/>
+<text class="value mid" x="920.0" y="276">value or null</text>
+<text class="value mid" x="920.0" y="310">2 choices each</text>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-stone" x="440" y="380" width="400" height="140" rx="12"/>
+<text class="name mid" x="640.0" y="442">48 shapes</text>
+<rect class="hl" x="612.0" y="454" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="488">3×2×2×2×2</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: grid of the 48 shapes. Reason: the figure of the lesson; the count is the claim. Column positions carry no meaning. -->
+<section data-say="Each cell is one shape, sixteen for each status. Only three of the forty-eight shapes make sense, and only the comments say which ones.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Three rows of 16 cells, one row for each status. In each row, one cell is a correct mix: 3 of the 48 shapes make sense.">
+<text class="title" x="640" y="124">48 shapes, and 3 of them make sense</text>
+<g class="part" data-now="1">
+<rect class="card" x="72" y="230" width="208" height="56" rx="8"/>
+<text class="value mid" x="176" y="265">READY</text>
+<rect class="card" x="1000" y="230" width="208" height="56" rx="8"/>
+<text class="value mid" x="1104" y="265">1 of 16</text>
+<rect class="shape m-stone" x="307" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="349" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="391" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="433" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="475" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="517" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="559" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="601" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="643" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="685" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="727" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="769" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="811" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="853" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="895" y="230" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="937" y="230" width="36" height="56" rx="6"/>
+<rect class="card" x="72" y="310" width="208" height="56" rx="8"/>
+<text class="value mid" x="176" y="345">UNAVAILABLE</text>
+<rect class="card" x="1000" y="310" width="208" height="56" rx="8"/>
+<text class="value mid" x="1104" y="345">1 of 16</text>
+<rect class="shape m-stone" x="307" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="349" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="391" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="433" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="475" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="517" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="559" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="601" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="643" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="685" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="727" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="769" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="811" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="853" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="895" y="310" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="937" y="310" width="36" height="56" rx="6"/>
+<rect class="card" x="72" y="390" width="208" height="56" rx="8"/>
+<text class="value mid" x="176" y="425">WAITLISTED</text>
+<rect class="card" x="1000" y="390" width="208" height="56" rx="8"/>
+<text class="value mid" x="1104" y="425">1 of 16</text>
+<rect class="shape m-stone" x="307" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="349" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="391" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="433" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="475" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="517" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="559" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="601" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="643" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="685" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="727" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="769" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="811" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="853" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="895" y="390" width="36" height="56" rx="6"/>
+<rect class="shape m-stone" x="937" y="390" width="36" height="56" rx="6"/>
+<rect class="hl" x="612" y="462" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2">
+<rect class="shape hl m-mint" x="811" y="230" width="36" height="56" rx="6"/>
+<rect class="shape hl m-mint" x="517" y="310" width="36" height="56" rx="6"/>
+<rect class="shape hl m-mint" x="433" y="390" width="36" height="56" rx="6"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: compare. Reason: the class and the record, same rows. Source: IllegalStates. -->
+<section data-say="The class let the demo build a ready reply with no pickup code. The slip printed shelf twelve, code null, and the member stood at the desk with no code. The record Ready needs a code, and its constructor refuses a missing one.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="HoldReplyDto with READY and no code printed: shelf 12, code null. The record Ready requires a pickup code and refuses a missing one.">
+<text class="title" x="640" y="124">A wrong mix printed a slip with no code</text>
+<g class="part" data-now="1 2">
+<rect class="shape m-peach" x="150" y="250" width="440" height="230" rx="12"/>
+<text class="name mid" x="370.0" y="340">HoldReplyDto</text>
+<rect class="hl" x="342.0" y="352" width="56" height="6" rx="3"/>
+<text class="value mid" x="370.0" y="386">READY, no pickup code</text>
+<text class="value mid" x="370.0" y="420">shelf 12, code null</text>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-mint" x="690" y="250" width="440" height="230" rx="12"/>
+<text class="name mid" x="910.0" y="340">record Ready</text>
+<rect class="hl" x="882.0" y="352" width="56" height="6" rx="3"/>
+<text class="value mid" x="910.0" y="386">pickupCode required</text>
+<text class="value mid" x="910.0" y="420">missing code: refused</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: anatomy. Reason: one sealed type and its three records; Unavailable on the centre line. -->
+<section data-say="Each correct mix gets its own record under one sealed interface. A ready book has no place for a reason, so that mix cannot exist. In Kotlin, the type String refuses null, so Ready with a null code did not compile.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="sealed HoldResult has three records: Ready with pickupCode and shelf, Unavailable with reasonCode, Waitlisted with expectedWait.">
+<text class="title" x="640" y="124">Three records, one for each correct mix</text>
+<g class="part" data-now="1">
+<rect class="shape m-sky" x="420" y="172" width="440" height="90" rx="12"/>
+<text class="name mid" x="640.0" y="223">sealed HoldResult</text>
+<rect class="hl" x="612.0" y="235" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2 3">
+<rect class="shape m-mint" x="110" y="320" width="320" height="180" rx="12"/>
+<text class="name mid" x="270.0" y="402">Ready</text>
+<rect class="hl" x="242.0" y="414" width="56" height="6" rx="3"/>
+<text class="value mid" x="270.0" y="448">pickupCode, shelf</text>
+</g>
+<g class="part">
+<rect class="shape m-mint" x="480" y="320" width="320" height="180" rx="12"/>
+<text class="name mid" x="640.0" y="402">Unavailable</text>
+<rect class="hl" x="612.0" y="414" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="448">reasonCode</text>
+</g>
+<g class="part">
+<rect class="shape m-mint" x="850" y="320" width="320" height="180" rx="12"/>
+<text class="name mid" x="1010.0" y="402">Waitlisted</text>
+<rect class="hl" x="982.0" y="414" width="56" height="6" rx="3"/>
+<text class="value mid" x="1010.0" y="448">expectedWait</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 6. Closing. -->
+<section data-say="Give each correct mix its own record, and a wrong mix cannot exist." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Give each correct mix its own record, and a wrong mix cannot exist.">
+<text class="big" x="640" y="316">Give each correct mix its own record,</text>
+<text class="big" x="640" y="396">and a wrong mix cannot exist.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

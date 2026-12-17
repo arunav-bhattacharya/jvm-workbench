@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>dop02-sealed: a sealed type closes the list of its subtypes</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="A sealed type closes the list of its subtypes, and the compiler knows the full list." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A sealed type closes the list of its subtypes.">
+<text class="big" x="640" y="316">A sealed type closes</text>
+<text class="big" x="640" y="396">the list of its subtypes</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: anatomy of one type and its subtypes. Reason: four subtypes in a mirrored row, the type on the centre line. -->
+<section data-say="A library member can ask for three things: borrow a book, renew a loan, or return it. With an ordinary interface, any class in any package can add a fourth, such as Donate. Your if and else chain does not know Donate, so the last else gets it.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Four classes, Borrow, Renew, Return and Donate, extend an ordinary interface Request, and all four compile.">
+<text class="title" x="640" y="124">An ordinary interface takes a fourth class</text>
+<g class="part" data-now="1">
+<rect class="shape m-sky" x="420" y="172" width="440" height="100" rx="12"/>
+<text class="name mid" x="640.0" y="214">interface Request</text>
+<rect class="hl" x="612.0" y="226" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="260">open to each class</text>
+</g>
+<g class="part">
+<rect class="shape m-mint" x="115" y="340" width="240" height="150" rx="12"/>
+<text class="name mid" x="235.0" y="407">Borrow</text>
+<rect class="hl" x="207.0" y="419" width="56" height="6" rx="3"/>
+<text class="value mid" x="235.0" y="453">compiles</text>
+<line class="line" x1="235" y1="336" x2="484.5" y2="286.7"/>
+<polygon class="head" points="498.2,284.0 484.1,294.9 481.0,279.3"/>
+</g>
+<g class="part">
+<rect class="shape m-mint" x="385" y="340" width="240" height="150" rx="12"/>
+<text class="name mid" x="505.0" y="407">Renew</text>
+<rect class="hl" x="477.0" y="419" width="56" height="6" rx="3"/>
+<text class="value mid" x="505.0" y="453">compiles</text>
+<line class="line" x1="505" y1="336" x2="580.7" y2="291.1"/>
+<polygon class="head" points="592.8,284.0 583.1,299.0 574.9,285.3"/>
+</g>
+<g class="part">
+<rect class="shape m-mint" x="655" y="340" width="240" height="150" rx="12"/>
+<text class="name mid" x="775.0" y="407">Return</text>
+<rect class="hl" x="747.0" y="419" width="56" height="6" rx="3"/>
+<text class="value mid" x="775.0" y="453">compiles</text>
+<line class="line" x1="775" y1="336" x2="699.3" y2="291.1"/>
+<polygon class="head" points="687.2,284.0 705.1,285.3 696.9,299.0"/>
+</g>
+<g class="part" data-now="2 3">
+<rect class="shape m-peach" x="925" y="340" width="240" height="150" rx="12"/>
+<text class="name mid" x="1045.0" y="407">Donate</text>
+<rect class="hl" x="1017.0" y="419" width="56" height="6" rx="3"/>
+<text class="value mid" x="1045.0" y="453">compiles</text>
+<line class="line" x1="1045" y1="336" x2="795.5" y2="286.7"/>
+<polygon class="head" points="781.8,284.0 799.0,279.3 795.9,294.9"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 3. The same drawing, sealed. Source: SealedBasics, with and without the slashes before Donate. -->
+<section data-say="A sealed interface names its permitted subtypes: borrow, renew and return. Donate is not in the list, so the compiler said: class is not allowed to extend sealed class.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A sealed interface Request permits Borrow, Renew and Return. Donate is refused: class is not allowed to extend sealed class.">
+<text class="title" x="640" y="124">A sealed interface refuses the fourth class</text>
+<g class="part" data-now="1">
+<rect class="shape m-sky" x="420" y="172" width="440" height="100" rx="12"/>
+<text class="name mid" x="640.0" y="214">sealed interface Request</text>
+<rect class="hl" x="612.0" y="226" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="260">permits Borrow, Renew, Return</text>
+</g>
+<g class="part">
+<rect class="shape m-mint" x="115" y="340" width="240" height="150" rx="12"/>
+<text class="name mid" x="235.0" y="407">Borrow</text>
+<rect class="hl" x="207.0" y="419" width="56" height="6" rx="3"/>
+<text class="value mid" x="235.0" y="453">compiles</text>
+<line class="line" x1="235" y1="336" x2="484.5" y2="286.7"/>
+<polygon class="head" points="498.2,284.0 484.1,294.9 481.0,279.3"/>
+</g>
+<g class="part">
+<rect class="shape m-mint" x="385" y="340" width="240" height="150" rx="12"/>
+<text class="name mid" x="505.0" y="407">Renew</text>
+<rect class="hl" x="477.0" y="419" width="56" height="6" rx="3"/>
+<text class="value mid" x="505.0" y="453">compiles</text>
+<line class="line" x1="505" y1="336" x2="580.7" y2="291.1"/>
+<polygon class="head" points="592.8,284.0 583.1,299.0 574.9,285.3"/>
+</g>
+<g class="part">
+<rect class="shape m-mint" x="655" y="340" width="240" height="150" rx="12"/>
+<text class="name mid" x="775.0" y="407">Return</text>
+<rect class="hl" x="747.0" y="419" width="56" height="6" rx="3"/>
+<text class="value mid" x="775.0" y="453">compiles</text>
+<line class="line" x1="775" y1="336" x2="699.3" y2="291.1"/>
+<polygon class="head" points="687.2,284.0 705.1,285.3 696.9,299.0"/>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-peach" x="925" y="340" width="240" height="150" rx="12" style="stroke-dasharray:9 7"/>
+<text class="name mid" x="1045.0" y="407">Donate</text>
+<rect class="hl" x="1017.0" y="419" width="56" height="6" rx="3"/>
+<text class="value mid" x="1045.0" y="453">refused</text>
+<line class="line" x1="1045" y1="336" x2="832.4" y2="294"/>
+<line class="line" x1="774" y1="288" x2="860" y2="288" style="stroke-width:6;stroke-linecap:butt"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: compare. Reason: the same rule in two languages, same rows. -->
+<section data-say="Java takes the list from permits, or from the one file when you leave permits out. Kotlin has no permits, so Donate compiled in the same package and module, and the list had four names.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Java: the permits list, or all subtypes in one file. Kotlin: all direct subtypes in the same package and module, so Donate compiled and the list had 4 names.">
+<text class="title" x="640" y="124">Java reads a list, Kotlin reads the package</text>
+<g class="part" data-now="1">
+<rect class="shape m-sky" x="150" y="250" width="440" height="230" rx="12"/>
+<text class="name mid" x="370.0" y="340">Java</text>
+<rect class="hl" x="342.0" y="352" width="56" height="6" rx="3"/>
+<text class="value mid" x="370.0" y="386">the permits list</text>
+<text class="value mid" x="370.0" y="420">or all in one file</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-sky" x="690" y="250" width="440" height="230" rx="12"/>
+<text class="name mid" x="910.0" y="340">Kotlin</text>
+<rect class="hl" x="882.0" y="352" width="56" height="6" rx="3"/>
+<text class="value mid" x="910.0" y="386">same package and module</text>
+<text class="value mid" x="910.0" y="420">Donate compiled: 4 names</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: compare under the new subtype. Reason: the switch with no default and the one with a default. Source: StatusSwitches, section 4. -->
+<section data-say="The library adds a new status, in repair, for each copy of a book. Two switches with no default stopped the build, so you get the list of the code to change. The third switch had a default, so it compiled and gave a reminder in zero days.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="After InRepair is added, two switches with no default stop the build. reminderDays has default -&gt; 0, so it compiles and gives a reminder in 0 days.">
+<text class="title" x="640" y="124">A new subtype stopped two switches of three</text>
+<g class="part" data-now="1">
+<rect class="shape m-peach" x="480" y="172" width="320" height="96" rx="12"/>
+<text class="name mid" x="640.0" y="212">InRepair</text>
+<rect class="hl" x="612.0" y="224" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="258">new subtype</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-mint" x="150" y="320" width="440" height="200" rx="12"/>
+<text class="name mid" x="370.0" y="395">2 switches, no default</text>
+<rect class="hl" x="342.0" y="407" width="56" height="6" rx="3"/>
+<text class="value mid" x="370.0" y="441">the build stops</text>
+<text class="value mid" x="370.0" y="475">the list of code to change</text>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-stone" x="690" y="320" width="440" height="200" rx="12"/>
+<text class="name mid" x="910.0" y="395">reminderDays</text>
+<rect class="hl" x="882.0" y="407" width="56" height="6" rx="3"/>
+<text class="value mid" x="910.0" y="441">default -&gt; 0</text>
+<text class="value mid" x="910.0" y="475">compiled: reminder in 0 days</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 6. Closing. -->
+<section data-say="Seal the type, and leave default out of the switch, so the compiler finds each new case." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Seal the type, and leave default out of the switch.">
+<text class="big" x="640" y="316">Seal the type, and leave</text>
+<text class="big" x="640" y="396">default out of the switch.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

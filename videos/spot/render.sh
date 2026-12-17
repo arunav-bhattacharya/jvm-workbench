@@ -22,10 +22,13 @@ grep -q "^0 problems" "stills/$SLUG/check.txt" || { echo "FAIL $SLUG: fix the fr
 node "$R/video/render.mjs" "$SLUG.html" --lines > "clips/$SLUG/lines.tsv"
 "$PY" "$SK/scripts/voice_lines.py" "clips/$SLUG" < "clips/$SLUG/lines.tsv" 2>&1 | grep -v -i warning | tail -3
 
-# 3. render 1920x1080 with the voice and burned-in captions, then level the sound
-node "$R/video/render.mjs" "$SLUG.html" "stills/$SLUG/raw.mp4" --voice "clips/$SLUG" --captions
+# 3. render 1920x1080 with the voice, and the captions as a WebVTT track (the player can switch them off),
+#    then level the sound
+grep -q -- "--vtt" "$R/video/render.mjs" || { echo "FAIL: this render.mjs has no --vtt option (see brief/SPOTLIGHT.md)"; exit 1; }
+node "$R/video/render.mjs" "$SLUG.html" "stills/$SLUG/raw.mp4" --voice "clips/$SLUG" --vtt "stills/$SLUG/raw.vtt"
 ffmpeg -loglevel error -y -i "stills/$SLUG/raw.mp4" -c:v copy -af "loudnorm=I=-16:TP=-1.5:LRA=11" -c:a aac -b:a 128k -ac 1 -ar 48000 \
   -movflags +faststart "$OUT/$SLUG.mp4"
+cp "stills/$SLUG/raw.vtt" "$OUT/$SLUG.vtt"   # after the MP4, so a caption track never sits next to an old MP4 with captions in the picture
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/$SLUG.mp4")
 T=${PAT:-$(python3 -c "print(round($D*0.45,2))")}
 ffmpeg -loglevel error -y -ss "$T" -i "$OUT/$SLUG.mp4" -frames:v 1 -vf scale=1280:-1 -q:v 3 "$OUT/$SLUG.jpg"

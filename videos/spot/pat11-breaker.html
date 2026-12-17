@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pat11-breaker: after three failures, stop the calls</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="When a service fails three times in a row, a circuit breaker stops the calls." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="After three failures, stop the calls.">
+<text class="big" x="640" y="316">After three failures,</text>
+<text class="big" x="640" y="396">stop the calls</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: anatomy. Reason: three states of one thing; the figure puts Half-open in the middle. -->
+<section data-say="In the closed state, calls go through, and the breaker counts the failures in a row. In the open state, each call gets a fast no, and the service gets no call. In the half-open state, the wait is over, and one call goes through as the probe.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Three states: Closed, calls go through and failures are counted. Half-open, one call goes out as the probe. Open, a fast no and no call to the service.">
+<text class="title" x="640" y="124">A circuit breaker has three states</text>
+<g class="part" data-now="1">
+<rect class="shape m-mint" x="110" y="280" width="320" height="200" rx="12"/>
+<text class="name mid" x="270.0" y="355">Closed</text>
+<rect class="hl" x="242.0" y="367" width="56" height="6" rx="3"/>
+<text class="value mid" x="270.0" y="401">calls go through</text>
+<text class="value mid" x="270.0" y="435">counts failures</text>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-sky" x="480" y="280" width="320" height="200" rx="12"/>
+<text class="name mid" x="640.0" y="355">Half-open</text>
+<rect class="hl" x="612.0" y="367" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="401">one call goes out</text>
+<text class="value mid" x="640.0" y="435">the probe</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-peach" x="850" y="280" width="320" height="200" rx="12"/>
+<text class="name mid" x="1010.0" y="355">Open</text>
+<rect class="hl" x="982.0" y="367" width="56" height="6" rx="3"/>
+<text class="value mid" x="1010.0" y="401">a fast no</text>
+<text class="value mid" x="1010.0" y="435">no call goes out</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: bars. Reason: the count of calls after each customer, on one scale. Source: BreakerStatesDemo. -->
+<section data-say="Each failed call adds one to the count, while the breaker stays closed. The third failure in a row opens the breaker for thirty seconds. The fourth customer gets a fast no, and the calls to the vans stay at three.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Calls to the vans after each customer, with a limit of 3: 1, 2, 3, and still 3 when the breaker is open.">
+<text class="title" x="640" y="124">The fourth customer got a fast no</text>
+<g class="part" data-now="1">
+<text class="name" x="240" y="196">Customer 1</text>
+<text class="value end" x="1040" y="196">1 call, Closed</text>
+<rect class="shape m-stone" x="240" y="214" width="800" height="40" rx="8"/>
+<rect class="shape hl m-sky" x="240" y="214" width="266.667" height="40" rx="8"/>
+</g>
+<g class="part">
+<text class="name" x="240" y="286">Customer 2</text>
+<text class="value end" x="1040" y="286">2 calls, Closed</text>
+<rect class="shape m-stone" x="240" y="304" width="800" height="40" rx="8"/>
+<rect class="shape hl m-sky" x="240" y="304" width="533.333" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+<text class="name" x="240" y="376">Customer 3</text>
+<text class="value end" x="1040" y="376">3 calls, Open</text>
+<rect class="shape m-stone" x="240" y="394" width="800" height="40" rx="8"/>
+<rect class="shape hl m-peach" x="240" y="394" width="800.000" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+<text class="name" x="240" y="466">Customer 4</text>
+<text class="value end" x="1040" y="466">still 3 calls, Open</text>
+<rect class="shape m-stone" x="240" y="484" width="800" height="40" rx="8"/>
+<rect class="shape hl m-peach" x="240" y="484" width="800.000" height="40" rx="8"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: flow. Reason: one decision with two outcomes; the probe on the centre line. -->
+<section data-say="Thirty seconds later, the breaker lets one call through as the probe. If the probe fails, the breaker opens again for thirty seconds. If the probe works, the breaker closes, and the count goes back to zero.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="From Half-open: if the probe fails, the breaker is open again for 30 seconds; if the probe works, it is closed and the count is 0.">
+<text class="title" x="640" y="124">After 30 seconds, one probe decides</text>
+<g class="part" data-now="1">
+<rect class="shape m-sky" x="490" y="180" width="300" height="110" rx="12"/>
+<text class="name mid" x="640.0" y="227">Half-open</text>
+<rect class="hl" x="612.0" y="239" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="273">one probe</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-peach" x="160" y="384" width="380" height="140" rx="12"/>
+<text class="name mid" x="350.0" y="446">Open again</text>
+<rect class="hl" x="322.0" y="458" width="56" height="6" rx="3"/>
+<text class="value mid" x="350.0" y="492">probe fails: 30 s more</text>
+<line class="line" x1="590" y1="300" x2="432.9" y2="366.5"/>
+<polygon class="head" points="420.0,372.0 431.6,358.4 437.9,373.1"/>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-mint" x="740" y="384" width="380" height="140" rx="12"/>
+<text class="name mid" x="930.0" y="446">Closed</text>
+<rect class="hl" x="902.0" y="458" width="56" height="6" rx="3"/>
+<text class="value mid" x="930.0" y="492">probe works: count 0</text>
+<line class="line" x1="690" y1="300" x2="847.1" y2="366.5"/>
+<polygon class="head" points="860.0,372.0 842.1,373.1 848.4,358.4"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: bars. Reason: two counts of good rounds on one scale. Source: ProbeRaceDemo, one Java run. -->
+<section data-say="Eight threads find the breaker open at the same moment, five hundred times. With a get and then a set, one probe went out in four hundred forty-three of the five hundred rounds. With compare and set, one probe went out in all five hundred rounds.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="ProbeRaceDemo: 8 threads, 500 rounds. Get, then set gave one probe in 443 of 500 rounds. compareAndSet gave one probe in 500 of 500.">
+<text class="title" x="640" y="124">Only compareAndSet made one probe each time</text>
+<g class="part" data-now="1">
+<rect class="shape m-stone" x="440" y="182" width="400" height="84" rx="12"/>
+<text class="name mid" x="640.0" y="230">8 threads, 500 rounds</text>
+<rect class="hl" x="612.0" y="242" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2">
+<text class="name" x="240" y="316">get, then set</text>
+<text class="value end" x="1040" y="316">one probe: 443 of 500</text>
+<rect class="shape m-stone" x="240" y="334" width="800" height="40" rx="8"/>
+<rect class="shape hl m-sky" x="240" y="334" width="708.800" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+<text class="name" x="240" y="436">compareAndSet</text>
+<text class="value end" x="1040" y="436">one probe: 500 of 500</text>
+<rect class="shape m-stone" x="240" y="454" width="800" height="40" rx="8"/>
+<rect class="shape hl m-mint" x="240" y="454" width="800.000" height="40" rx="8"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: compare. Reason: the simple step and the fix, with the same rows. Source: twelve runs, six for each language. -->
+<section data-say="In twelve runs, the get and the set left nineteen to sixty-one bad rounds in each run. In a bad round, up to four threads called the vans at once. Compare and set had no bad round in all twelve runs.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="In 12 runs, get then set had 19 to 61 bad rounds a run, with up to 4 calls at once. compareAndSet had 0 bad rounds.">
+<text class="title" x="640" y="124">In 12 runs, compareAndSet had no bad round</text>
+<g class="part" data-now="1 2">
+<rect class="shape m-stone" x="150" y="250" width="440" height="240" rx="12"/>
+<text class="name mid" x="370.0" y="345">get, then set</text>
+<rect class="hl" x="342.0" y="357" width="56" height="6" rx="3"/>
+<text class="value mid" x="370.0" y="391">19 to 61 bad rounds a run</text>
+<text class="value mid" x="370.0" y="425">up to 4 calls at once</text>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-mint" x="690" y="250" width="440" height="240" rx="12"/>
+<text class="name mid" x="910.0" y="345">compareAndSet</text>
+<rect class="hl" x="882.0" y="357" width="56" height="6" rx="3"/>
+<text class="value mid" x="910.0" y="391">0 bad rounds</text>
+<text class="value mid" x="910.0" y="425">1 call each round</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing. -->
+<section data-say="Count the failures, stop the calls, and let only one thread make the probe." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Count the failures, stop the calls, and let one thread make the probe.">
+<text class="big" x="640" y="316">Count the failures, stop the calls,</text>
+<text class="big" x="640" y="396">and let one thread probe.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

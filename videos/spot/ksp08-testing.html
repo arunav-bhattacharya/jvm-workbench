@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ksp08-testing: Four checks, and only two find the bug</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="A test that only compiles the generated code can pass with a broken processor." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A test that only compiles can pass with a broken processor.">
+    
+<text class="big" x="640" y="316">A test that only compiles</text><text class="big" x="640" y="396">can pass with a broken processor.</text>  </svg>
+</section>
+
+<!-- Scene 2. Form: compare. Reason: two builders with the same row. Source: ksp-08 section 1. -->
+<section data-say="The correct builder takes a shade that can be null. The bug loses the question mark of each type, so a lamp with no shade is not possible.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The correct builder has shade(shade: String?). The broken builder has shade(shade: String).">
+    <text class="title" x="640" y="130">One lost question mark</text>
+<g class="part" data-now="1"><rect class="shape m-mint" x="130" y="250" width="480" height="230" rx="12"/><text class="name mid" x="370" y="348">Correct builder</text><rect class="hl" x="342" y="360" width="56" height="6" rx="3"/><text class="code mid" x="370" y="400" style="font-family: Menlo, ui-monospace, monospace; font-size: 19px; font-weight: 500;">shade(shade: String?)</text></g>
+<g class="part" data-now="2"><rect class="shape m-stone" x="670" y="250" width="480" height="230" rx="12"/><text class="name mid" x="910" y="348">Broken builder</text><rect class="hl" x="882" y="360" width="56" height="6" rx="3"/><text class="code mid" x="910" y="400" style="font-family: Menlo, ui-monospace, monospace; font-size: 19px; font-weight: 500;">shade(shade: String)</text></g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: anatomy (a stack of four rows). Reason: the four parts of one test, in order. Source: WeakTestsDemo. -->
+<section data-say="Check one, the exit code, passes. Check two finds the class LampBuilder in the text, and it passes too. Check three compares the text with a golden file, and it fails at line eighteen. Check four calls shade with null, and it fails with a null pointer exception.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="With the bug: check 1, exit code OK, passes. Check 2, the text contains LampBuilder, passes. Check 3, golden file, fails at line 18. Check 4, call shade(null), NullPointerException.">
+    <text class="title" x="640" y="130">Only two of four checks find the bug</text>
+<g class="part" data-now="1"><rect class="shape m-stone" x="190" y="190" width="900" height="64" rx="12"/><text class="name" x="230" y="231">1. Exit code is OK</text><text class="value end" x="1050" y="231">passes</text><rect class="hl" x="230" y="240" width="56" height="6" rx="3"/></g>
+<g class="part" data-now="2"><rect class="shape m-stone" x="190" y="272" width="900" height="64" rx="12"/><text class="name" x="230" y="313">2. Text contains LampBuilder</text><text class="value end" x="1050" y="313">passes</text><rect class="hl" x="230" y="322" width="56" height="6" rx="3"/></g>
+<g class="part" data-now="3"><rect class="shape m-sky" x="190" y="354" width="900" height="64" rx="12"/><text class="name" x="230" y="395">3. Golden file</text><text class="value end" x="1050" y="395">fails at line 18</text><rect class="hl" x="230" y="404" width="56" height="6" rx="3"/></g>
+<g class="part" data-now="4"><rect class="shape m-sky" x="190" y="436" width="900" height="64" rx="12"/><text class="name" x="230" y="477">4. Call shade(null)</text><text class="value end" x="1050" y="477">NullPointerException</text><rect class="hl" x="230" y="486" width="56" height="6" rx="3"/></g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: code walk. Reason: two lines compared; the lines are shortened from line 18. -->
+<section data-say="The golden file expects a shade that can be null. The actual line has no question mark, so the golden check finds the change.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Line 18. Expected: public fun shade(shade: String?): LampBuilder. Actual: public fun shade(shade: String): LampBuilder.">
+    <text class="title" x="640" y="130">The golden file finds the lost mark</text>
+<g class="part" data-now="1"><rect class="shape m-stone" x="240" y="290" width="800" height="64" rx="8"/><text class="code" x="268" y="323" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">expected: fun shade(shade: String?)</text><rect class="hl" x="268" y="331" width="56" height="6" rx="3"/></g>
+<g class="part" data-now="2"><rect class="shape m-stone" x="240" y="376" width="800" height="64" rx="8"/><text class="code" x="268" y="409" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">actual:   fun shade(shade: String)</text><rect class="hl" x="268" y="417" width="56" height="6" rx="3"/></g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: code walk. Reason: what the lines of check 4 do; the bulbs line is left out. -->
+<section data-say="The test makes a LampBuilder, as a user does. Then it calls shade with null, and the broken builder throws. The correct builder goes on and builds a lamp with a shade of null.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="val builder = run.newInstance(&quot;movemate.LampBuilder&quot;); run.call(builder, &quot;name&quot;, &quot;desk lamp&quot;); run.call(builder, &quot;shade&quot;, null); run.call(builder, &quot;build&quot;).">
+    <text class="title" x="640" y="130">Check four uses the builder like a user</text>
+<g class="part" data-now="1"><rect class="shape m-stone" x="150" y="230" width="980" height="52" rx="8"/><text class="code" x="178" y="263" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">val builder = run.newInstance(&quot;movemate.LampBuilder&quot;)</text><rect class="hl" x="178" y="271" width="56" height="6" rx="3"/></g>
+<g class="part"><rect class="shape m-stone" x="150" y="292" width="980" height="52" rx="8"/><text class="code" x="178" y="325" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">run.call(builder, &quot;name&quot;, &quot;desk lamp&quot;)</text><rect class="hl" x="178" y="333" width="56" height="6" rx="3"/></g>
+<g class="part" data-now="2"><rect class="shape m-stone" x="150" y="354" width="980" height="52" rx="8"/><text class="code" x="178" y="387" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">run.call(builder, &quot;shade&quot;, null)</text><rect class="hl" x="178" y="395" width="56" height="6" rx="3"/></g>
+<g class="part" data-now="3"><rect class="shape m-stone" x="150" y="416" width="980" height="52" rx="8"/><text class="code" x="178" y="449" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">run.call(builder, &quot;build&quot;)</text><rect class="hl" x="178" y="457" width="56" height="6" rx="3"/></g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: compare. Reason: two test values with the same row. -->
+<section data-say="A lamp with a shade passes, also with the bug. So call the builder with the difficult values: null, an empty list, a missing value.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A lamp with a shade passes with the bug. A lamp with no shade, shade(null), finds the bug.">
+    <text class="title" x="640" y="130">Use the difficult values</text>
+<g class="part" data-now="1"><rect class="shape m-stone" x="150" y="250" width="420" height="230" rx="12"/><text class="name mid" x="360" y="348">Lamp with a shade</text><rect class="hl" x="332" y="360" width="56" height="6" rx="3"/><text class="value mid" x="360" y="400">passes with the bug</text></g>
+<g class="part" data-now="2"><rect class="shape m-sky" x="710" y="250" width="420" height="230" rx="12"/><text class="name mid" x="920" y="348">Lamp with no shade</text><rect class="hl" x="892" y="360" width="56" height="6" rx="3"/><text class="value mid" x="920" y="400">finds the bug</text></g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing. -->
+<section data-say="So call the generated code in your test, with the difficult values." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Call the generated code, with the difficult values.">
+    
+<text class="big" x="640" y="316">Call the generated code,</text><text class="big" x="640" y="396">with the difficult values.</text>  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

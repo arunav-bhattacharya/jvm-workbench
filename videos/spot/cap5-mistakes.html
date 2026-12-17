@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cap5-mistakes: a class on the path is a circle</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="The truck needs the driver, and the driver needs the truck, so nobody can build the first one." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A class on the path is a circle.">
+    <text class="big" x="640" y="316">A class on the path</text>
+    <text class="big" x="640" y="396">is a circle.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Bars: the first walk. -->
+<section data-say="The first walk goes round until the stack is full, at one thousand twenty-four frames. One thousand fourteen of those frames are in our walk. Not one line of the message names the truck or the driver.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="FirstWalkDemo: StackOverflowError with 1,024 frames, 1,014 of them in the walk, and 0 lines that name Truck or Driver.">
+    <text class="title" x="640" y="130">The first walk fills the stack, names nobody</text>
+    <g class="part" data-now="1">
+      <text class="name" x="240" y="222">Stack frames</text>
+      <text class="value end" x="1040" y="222">1,024</text>
+      <rect class="shape m-stone" x="240" y="240" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-stone" x="240" y="240" width="800" height="40" rx="8"/>
+    </g>
+    <g class="part" data-now="2">
+      <text class="name" x="240" y="342">Frames in our walk</text>
+      <text class="value end" x="1040" y="342">1,014</text>
+      <rect class="shape m-stone" x="240" y="360" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-peach" x="240" y="360" width="792.2" height="40" rx="8"/>
+    </g>
+    <g class="part" data-now="3">
+      <text class="name" x="240" y="462">Lines that name Truck or Driver</text>
+      <text class="value end" x="1040" y="462">0</text>
+      <rect class="shape m-stone" x="240" y="480" width="800" height="40" rx="8"/>
+      <rect class="hl" x="240" y="469" width="56" height="6" rx="3"/>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 3. Compare: ready list and path. -->
+<section data-say="The ready list holds the classes that the walk finished, and the truck is not there yet. The path holds the classes that the walk is in now, and the truck is on it.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The ready list has the finished classes, and no Truck. The path has MovingDay, Crew, Truck and Driver.">
+    <text class="title" x="640" y="130">The truck is on the path, not in the ready list</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="140" y="290" width="460" height="190" rx="12"/>
+      <text class="name mid" x="370" y="357">Ready list</text>
+      <rect class="hl" x="342" y="369" width="56" height="6" rx="3"/>
+      <text class="value mid" x="370" y="403">classes the walk finished</text>
+      <text class="value mid" x="370" y="437">no Truck yet</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-peach" x="680" y="290" width="460" height="190" rx="12"/>
+      <text class="name mid" x="910" y="357">Path</text>
+      <rect class="hl" x="882" y="369" width="56" height="6" rx="3"/>
+      <text class="value mid" x="910" y="403">classes the walk is in now</text>
+      <text class="value mid" x="910" y="437">MovingDay, Crew, Truck, Driver</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 4. Flow: the circle on the path. -->
+<section data-say="The driver asks for the truck, and the walk goes back to it. The truck is still on the path, so the walk found a circle. Moving day and the crew lead to the circle, but they are not a part of it.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The path MovingDay, Crew, Truck, Driver. An arrow goes from Driver back to Truck, which is still on the path.">
+    <text class="title" x="640" y="130">The driver asks for a truck the walk is in</text>
+    <g class="part" data-now="3" data-pair>
+      <rect class="shape m-sky" x="115" y="280" width="210" height="100" rx="12"/>
+      <text class="name mid" x="220" y="338">MovingDay</text>
+      <rect class="hl" x="192" y="350" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part">
+      <line class="line" x1="331" y1="330" x2="367" y2="330"/>
+      <polygon class="head" points="385,330 367,339 367,321"/>
+    </g>
+    <g class="part" data-now="3" data-pair>
+      <rect class="shape m-sky" x="395" y="280" width="210" height="100" rx="12"/>
+      <text class="name mid" x="500" y="338">Crew</text>
+      <rect class="hl" x="472" y="350" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part">
+      <line class="line" x1="611" y1="330" x2="647" y2="330"/>
+      <polygon class="head" points="665,330 647,339 647,321"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-peach" x="675" y="280" width="210" height="100" rx="12"/>
+      <text class="name mid" x="780" y="338">Truck</text>
+      <rect class="hl" x="752" y="350" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part">
+      <line class="line" x1="891" y1="330" x2="927" y2="330"/>
+      <polygon class="head" points="945,330 927,339 927,321"/>
+    </g>
+    <g class="part">
+      <rect class="shape m-peach" x="955" y="280" width="210" height="100" rx="12"/>
+      <text class="name mid" x="1060" y="338">Driver</text>
+      <rect class="hl" x="1032" y="350" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part" data-now="1" data-free>
+      <path class="line" d="M 1060 388 V 470 H 780 V 410"/>
+      <polygon class="head" points="780,392 771,410 789,410"/>
+      <text class="cap" x="920" y="456">needs</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 5. Anatomy: the error message. -->
+<section data-say="The real build reports a dependency cycle: truck needs driver needs truck. The error sits on line twelve of the driver file, where the driver asks for the truck. Remove that line, and the circle is open.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Driver.kt:12: Dependency cycle: Truck needs Driver needs Truck.">
+    <text class="title" x="640" y="130">The error names the circle and the line</text>
+    <g class="part" data-now="1">
+      <rect class="shape hl m-peach" x="200" y="258" width="880" height="84" rx="10"/>
+      <text class="name" x="228" y="308">Dependency cycle:</text>
+      <text class="value end" x="1052" y="307">Truck needs Driver needs Truck</text>
+    </g>
+    <g class="part" data-now="2 3">
+      <rect class="shape hl m-sky" x="200" y="378" width="880" height="84" rx="10"/>
+      <text class="name" x="228" y="428">Driver.kt:12</text>
+      <text class="value end" x="1052" y="427">where the driver asks for the truck</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 6. Compare: the order of the checks. -->
+<section data-say="The driver and the moving day both need the route, so the ready list finds it the second time. Only a class that is on the path, and not ready, is a circle.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="First the ready list: the route met two times is shared. Then the path: a class on it is a circle.">
+    <text class="title" x="640" y="130">Check the ready list first, then the path</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="140" y="290" width="460" height="190" rx="12"/>
+      <text class="name mid" x="370" y="357">1. Ready list</text>
+      <rect class="hl" x="342" y="369" width="56" height="6" rx="3"/>
+      <text class="value mid" x="370" y="403">Route, met two times</text>
+      <text class="value mid" x="370" y="437">shared: go back</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-peach" x="680" y="290" width="460" height="190" rx="12"/>
+      <text class="name mid" x="910" y="357">2. Path</text>
+      <rect class="hl" x="882" y="369" width="56" height="6" rx="3"/>
+      <text class="value mid" x="910" y="403">on the path, not ready</text>
+      <text class="value mid" x="910" y="437">a circle: report it</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing. -->
+<section data-say="Look at the path before you go into a class, because a class on the path is a circle." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Check the path first: a class on it is a circle.">
+    <text class="big" x="640" y="316">Check the path first:</text>
+    <text class="big" x="640" y="396">a class on it is a circle.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

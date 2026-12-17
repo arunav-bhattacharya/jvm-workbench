@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:06.980
+The truck needs the driver, and the driver needs the truck, so nobody can build the first one.
+
+00:00:08.380 --> 00:00:12.460
+The first walk goes round until the stack is full, at one thousand twenty-four frames.
+
+00:00:12.760 --> 00:00:15.640
+One thousand fourteen of those frames are in our walk.
+
+00:00:15.940 --> 00:00:20.020
+Not one line of the message names the truck or the driver.
+
+00:00:21.420 --> 00:00:25.900
+The ready list holds the classes that the walk finished, and the truck is not there yet.
+
+00:00:26.200 --> 00:00:30.360
+The path holds the classes that the walk is in now, and the truck is on it.
+
+00:00:31.760 --> 00:00:35.040
+The driver asks for the truck, and the walk goes back to it.
+
+00:00:35.340 --> 00:00:38.780
+The truck is still on the path, so the walk found a circle.
+
+00:00:39.080 --> 00:00:43.000
+Moving day and the crew lead to the circle, but they are not a part of it.
+
+00:00:44.400 --> 00:00:49.120
+The real build reports a dependency cycle: truck needs driver needs truck.
+
+00:00:49.420 --> 00:00:54.620
+The error sits on line twelve of the driver file, where the driver asks for the truck.
+
+00:00:54.920 --> 00:00:57.800
+Remove that line, and the circle is open.
+
+00:00:59.200 --> 00:01:04.320
+The driver and the moving day both need the route, so the ready list finds it the second time.
+
+00:01:04.620 --> 00:01:08.540
+Only a class that is on the path, and not ready, is a circle.
+
+00:01:09.940 --> 00:01:14.980
+Look at the path before you go into a class, because a class on the path is a circle.

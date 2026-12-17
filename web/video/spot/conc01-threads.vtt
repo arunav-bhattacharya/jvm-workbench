@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.540
+Start each thread, and join it before you read its work.
+
+00:00:04.940 --> 00:00:09.740
+The program has six threads before your code starts one, and main runs your code.
+
+00:00:10.040 --> 00:00:14.440
+The other five are daemon threads of the Java machine, such as the finalizer.
+
+00:00:15.840 --> 00:00:18.800
+Each thread has its own stack for its local variables.
+
+00:00:19.100 --> 00:00:23.500
+All threads share one heap, so two threads can change one object at once.
+
+00:00:24.900 --> 00:00:30.180
+With run, all four slices were summed on main, and no new thread ran.
+
+00:00:30.480 --> 00:00:34.960
+With start, four new threads named sales worker zero to three did the work.
+
+00:00:36.360 --> 00:00:40.360
+Without join, main added the slots before the workers wrote them.
+
+00:00:40.660 --> 00:00:45.620
+In fifteen runs, fourteen totals were zero, and one was the sum of one slice.
+
+00:00:45.920 --> 00:00:49.440
+With a join on each worker, all fifteen totals were right.
+
+00:00:50.840 --> 00:00:55.480
+One thread took three hundred twenty-four milliseconds for four hundred million additions.
+
+00:00:55.780 --> 00:00:59.540
+Four threads took eighty-two milliseconds, a quarter of the time.
+
+00:00:59.840 --> 00:01:02.000
+Eight threads took forty-six milliseconds.
+
+00:01:02.300 --> 00:01:08.380
+Thirty-two threads took forty-two, and from eight threads up, three runs stayed between forty-two and fifty-seven.
+
+00:01:09.780 --> 00:01:14.660
+Start the threads, join each one, and give busy work one thread for each core.

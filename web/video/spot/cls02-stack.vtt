@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:06.340
+Each bytecode instruction takes values from a pile, does one job, and puts the result back on the pile.
+
+00:00:07.740 --> 00:00:11.420
+The local slots hold the parameters, and a long takes two slots.
+
+00:00:11.720 --> 00:00:15.160
+The operand stack is the pile that each instruction works on.
+
+00:00:16.560 --> 00:00:20.560
+The two loads copy thirty-two and twelve thousand five hundred onto the pile.
+
+00:00:20.860 --> 00:00:23.340
+I two L makes a long from the int.
+
+00:00:23.640 --> 00:00:27.240
+L mul multiplies them, and four hundred thousand is left.
+
+00:00:27.540 --> 00:00:31.620
+L D C two W puts the constant one thousand on the pile.
+
+00:00:31.920 --> 00:00:35.760
+L div divides, and four hundred is left for the caller.
+
+00:00:37.160 --> 00:00:39.960
+L mul accepts only two long values.
+
+00:00:40.260 --> 00:00:45.060
+The steps value is an int, so i two l must come before L mul.
+
+00:00:45.360 --> 00:00:50.240
+The letter a is a reference, and the verifier checks each letter before the code runs.
+
+00:00:51.640 --> 00:00:54.760
+At its highest point, the pile holds only two values.
+
+00:00:55.060 --> 00:00:59.220
+Each long takes two slots, so javap prints a stack of four.
+
+00:01:00.620 --> 00:01:03.900
+Get static copies the field onto the pile of this thread.
+
+00:01:04.200 --> 00:01:07.720
+Another thread can change the field before put static writes it back.
+
+00:01:09.120 --> 00:01:13.360
+The Java compiler wrote four instructions for cues plus plus.
+
+00:01:13.660 --> 00:01:18.780
+The Kotlin compiler wrote six, because it put the old value into a local slot first.
+
+00:01:20.180 --> 00:01:24.100
+To read bytecode, follow the pile, one instruction at a time.

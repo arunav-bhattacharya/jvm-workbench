@@ -155,6 +155,7 @@
     opts = opts || {};
     if (live) live.stop(!!keep && keep.id === opts.id);   // the same lesson drawn again: the speech goes on
     if (!keep || keep.id !== opts.id) keep = { id: opts.id, s: 0, playing: false, started: false, done: false };
+    if (opts.autoplay) { keep.playing = true; keep.started = true; }   // the diagram playlist goes on to the next lesson
     var L = data, N = L.steps.length, uid = 'jw' + (++n), parts = opts.parts || [];
     // the audio of the stage: { v, steps: [{ src, dur, beats: [{ t, d, s: [[start, length] for each sentence] }] }] }
     var VO = L.voice && L.voice.steps && L.voice.steps.length === N ? L.voice : null;
@@ -306,7 +307,7 @@
       prog(st.t / T.dur);
       if (st.t >= T.dur) {
         if (st.s < N - 1) enter(st.s + 1);
-        else { st.playing = false; st.done = true; if (aud) aud.pause(); stopAnims(); icons(); return; }
+        else { st.playing = false; st.done = true; if (aud) aud.pause(); stopAnims(); icons(); if (opts.onEnd) opts.onEnd(); return; }
       }
       raf = requestAnimationFrame(frame);
     }

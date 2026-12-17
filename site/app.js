@@ -9,7 +9,6 @@
   const PARTS = (C.sections || []).map((p, i) => Object.assign(p, { idx: i + 1 }));
   const partOf = {};
   PARTS.forEach((p) => p.tracks.forEach((id) => { partOf[id] = p; }));
-  const trackTag = (t) => (partOf[t.id] ? `Part ${partOf[t.id].idx} · ` : "") + `Track ${pad(t.idx)}`;
   const ORDER = C.order;
   const PL = C.videos || [];   // every video in course order, for the Video playlist page
   const $ = (s, r = document) => r.querySelector(s);
@@ -125,18 +124,10 @@
     else if (!on && S.done[id]) { delete S.done[id]; S.undone[id] = new Date().toISOString(); for (const k of Object.keys(S.cards)) if (k.startsWith(id + ":c") && !S.cards[k].reps) delete S.cards[k]; save(); toast("Marked not done."); }
     render();
   }
-  // the plan is counted in course weeks and days, never calendar dates: lesson k sits at
-  // week floor(k / pace) + 1, day k % pace + 1, where pace is the study days per week
-  const pace = () => S.pace || 5;
-  const wd = (id) => { const k = ORDER.indexOf(id); return { w: Math.floor(k / pace()) + 1, d: (k % pace()) + 1 }; };
-  const wdLabel = (id) => { const x = wd(id); return `Week ${x.w} · Day ${x.d}`; };
-  const wdShort = (id) => { const x = wd(id); return `W${x.w} · D${x.d}`; };
-  const totalWeeks = () => Math.ceil(ORDER.length / pace());
   function studiedLast7() {
     let n = 0; for (let d = today() - 6; d <= today(); d++) { const e = S.days[ymdOf(d)]; if (e && (e.l || e.r)) n++; }
     return n;
   }
-  const cellState = (id) => (S.done[id] ? "done" : id === nextUp() ? "here" : "");
 
   /* ---------------- tiny UI helpers ---------------- */
   let toastTimer;
@@ -159,6 +150,8 @@
     collapse: '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     search: '<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.6 12.6 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     video: '<svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="4.5" width="12" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13.5 8.6 18.5 6v8l-5-2.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    left: '<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    right: '<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     prev: '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4.5v11M15 5l-6.5 5 6.5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     next: '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M15 4.5v11M5 5l6.5 5L5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     lesson: '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.8h7l3.5 3.5v11H5zM8 9.5h4.5M8 12.8h4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -173,7 +166,6 @@
   // the mark is the plan in miniature: a week done, one lesson more, and the saffron dot that is next
   const brandMark = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">' + [0, 1, 2].map((c) => [0, 1, 2].map((r) => `<circle cx="${4 + c * 6}" cy="${4 + r * 6}" r="${c === 1 && r === 1 ? 2.3 : 1.9}" fill="${c === 0 || (c === 1 && r === 0) ? "var(--ink)" : c === 1 && r === 1 ? "var(--accent)" : "var(--mark-off)"}"/>`).join("")).join("") + "</svg>";
   const vbadge = (id) => (L[id] && L[id].vid ? `<span class="vbadge" title="${L[id].vid === 1 ? "Has a video" : `Has ${L[id].vid} videos`}" aria-label="has a video">${icon.video}</span>` : "");
-  const cells = (ids, big) => `<span class="draft" aria-hidden="true">${ids.map((id) => `<i class="cell${big ? " lg" : ""} ${cellState(id)}"></i>`).join("")}</span>`;
   function codeBox(c, title) {
     if (!c) return "";
     return `<div class="codebox"><div class="bar"><span class="nm">${esc(title || c.title || c.lang)}</span><span class="label">${esc(c.lang || "")}</span><button class="copy" data-act="copy-code" aria-label="Copy code" title="Copy">${copyIcon}</button></div>
@@ -201,17 +193,16 @@
   let mobileOpen = false, deskOpen = true;
   // the Style menu (site/origin-style.js) owns the theme, the accent, the paper and the fonts
   function frame() {
-    const due = dueIds().length;
+    const here = route().split("/")[0];
     app.innerHTML = `
     <header class="top">
       <button class="iconbtn" data-act="menu" aria-label="Show or hide contents">${icon.menu}</button>
       <button class="brand" data-go="home" aria-label="JVM Workbench home">${brandMark}<b>JVM <i>Workbench</i></b></button>
-      <nav class="topnav" aria-label="Pages">${[["home", "Today"], ["review", "Review"], ["practice", "Mixed practice"], ["plan", "Plan and progress"], ...(PL.length ? [["videos", "Videos"]] : []), ["sheets", "Cheat sheets"], ["glossary", "Glossary"], ["setup", "Set up the labs"]].map(([go, label]) => `<button data-go="${go}" class="${route().split("/")[0] === go ? "on" : ""}">${label}</button>`).join("")}</nav>
       <span class="spacer"></span>
+      <nav class="topnav" aria-label="Pages">${[["home", "Course map", "map"], ...(PL.length ? [["videos", "Videos"]] : []), ["diagrams", "Diagrams"], ["review", "Review"], ["practice", "Practice"], ["sheets", "Cheat sheets"], ["glossary", "Glossary"], ["setup", "Set up"]].map(([go, label, sub]) => `<button data-go="${go}"${sub ? ` data-sub="${sub}"` : ""} class="${here === go ? "on" : ""}">${label}</button>`).join("")}</nav>
       <div class="gsearch" id="gsearch-box"><span class="gs-ic">${icon.search}</span>
         <input id="gsearch" type="search" autocomplete="off" spellcheck="false" placeholder="Search everything" aria-label="Search lessons, labs, quizzes, cheat sheets and terms" aria-controls="gres" aria-expanded="false">
         <kbd class="gs-k hide-sm">/</kbd><div class="gres" id="gres" role="listbox" hidden></div></div>
-      <button class="chip ${due ? "" : "quiet"}" data-go="review" title="Spaced review"><span class="dot"></span><span class="tnum">${due}</span><span class="hide-sm">&nbsp;due</span></button>
       <button class="iconbtn" data-act="timer" aria-label="Focus timer" title="35-minute focus timer">${icon.timer}</button>
       <button class="iconbtn" data-act="style" aria-label="Style" title="Style: theme, accent, paper and fonts" aria-haspopup="dialog">${icon.look}</button>
     </header>
@@ -231,6 +222,7 @@
   const pickVoice = (voices) => { const vs = vidVoices(voices); return vs.includes(S.narrator) ? S.narrator : vs.includes("us-f") ? "us-f" : "orig"; };
   /* a video can have two versions: Spotlight (flat frames, one calm highlight on the object the voice names) and the earlier Manim one */
   const VER_LABEL = { spot: "Spotlight", manim: "Manim" };
+  const capsOn = () => S.vcap !== "off";   // captions are a track that the reader can switch off; on by default
   const verOf = (v) => (v.spot ? (S.vver === "manim" ? "manim" : "spot") : "");
   const videoFig = (v0) => {
     const ver = verOf(v0);
@@ -239,10 +231,11 @@
     const sel = (key, label, opts) => `<label class="vpick"><span>${label}</span><select class="field" data-vset="${key}" aria-label="${label} for all videos">${opts}</select></label>`;
     return `<figure class="vid" data-slug="${esc(v0.slug)}" data-voices="${esc(JSON.stringify(v.voices || {}))}">
       <video controls preload="none" playsinline poster="${v.poster}">
-      <source src="${v.src}" type="video/mp4">${v.vtt ? `<track kind="captions" srclang="en" label="English" src="${v.vtt}">` : ""}</video>
+      <source src="${v.src}" type="video/mp4">${v.vtt ? `<track kind="captions" srclang="en" label="English" src="${v.vtt}"${capsOn() ? " default" : ""}>` : ""}</video>
       <figcaption><b>WATCH · ${mmss(v.secs)}</b><span class="vt">${v.title}</span><span class="vpicks">
         ${ver ? sel("vver", "Version", ["spot", "manim"].map((k) => `<option value="${k}"${k === ver ? " selected" : ""}>${VER_LABEL[k]}</option>`).join("")) : ""}
         ${vs.length > 1 ? sel("narrator", "Voice", vs.map((k) => `<option value="${k}"${k === cur ? " selected" : ""}>${VOICE_LABEL[k]}</option>`).join("")) : ""}
+        ${v.vtt ? sel("vcap", "Captions", [["on", "On"], ["off", "Off"]].map(([k, w]) => `<option value="${k}"${(capsOn() ? "on" : "off") === k ? " selected" : ""}>${w}</option>`).join("")) : ""}
         ${sel("vrate", "Speed", RATES.map((r) => `<option value="${r}"${r === rate ? " selected" : ""}>${r}×</option>`).join(""))}</span></figcaption></figure>`;
   };
   let AC = null;
@@ -271,6 +264,7 @@
     const apply = () => {
       if (stop) stop(); stop = null;
       setRate();
+      [...video.textTracks].forEach((x) => { x.mode = capsOn() ? "showing" : "hidden"; });
       const voices = JSON.parse(fig.dataset.voices || "{}");   // read here: the playlist puts the next video in the same figure
       const voice = pickVoice(voices);
       if (voice === "orig") { if (SRCS.has(video) || video.muted) ownAudio(video, true); return; }
@@ -327,8 +321,7 @@
     const curTrack = L[cur] ? L[cur].track : cur.startsWith("track-") ? cur.slice(6) : null;
     const nx = nextUp();
     const nxTrack = nx ? L[nx].track : null;
-    const due = dueIds().length;
-    let h = `<div class="navsec"><span class="label">Tracks · ${doneCount()} of ${ORDER.length} lessons done</span>
+    let h = `<div class="navsec"><span class="label">Course contents</span>
     <input class="field filter" id="lesson-filter" type="search" placeholder="Find a lesson" aria-label="Find a lesson" value="${esc(filterText)}"></div>`;
     const hereTrack = curTrack || nxTrack;
     const partOpen = (p) => filterText ? true : S.open["part-" + p.id] ?? p.tracks.includes(hereTrack);
@@ -336,19 +329,18 @@
       const part = partOf[t.id];
       const hits = (tid) => T[tid].lessons.some((id) => L[id].title.toLowerCase().includes(filterText.toLowerCase()));
       if (part && part.tracks[0] === t.id && (!filterText || part.tracks.some(hits))) {
-        const ids = part.tracks.flatMap((tid) => T[tid].lessons);
         const pOpen = partOpen(part);
         h += `<button class="partsec" data-act="toggle-part" data-id="${part.id}" aria-expanded="${pOpen}">
-          <span class="label">Part ${part.idx} · ${ids.filter(isDone).length} of ${ids.length}</span><i class="chev" aria-hidden="true"></i><b>${esc(part.title)}</b></button>`;
+          <i class="chev" aria-hidden="true"></i><b>${esc(part.title)}</b></button>`;
       }
       if (part && !partOpen(part)) continue;
       const open = filterText ? true : S.open[t.id] ?? (t.id === curTrack || (!curTrack && t.id === nxTrack));
       const shown = t.lessons.filter((id) => !filterText || L[id].title.toLowerCase().includes(filterText.toLowerCase()));
       if (filterText && !shown.length) continue;
       h += `<div class="trk"><button data-act="toggle-track" data-id="${t.id}" aria-expanded="${open}">
-          <span class="tn">${pad(t.idx)}</span><span class="tt">${esc(t.title)}</span><span></span>${cells(t.lessons)}</button>
-        ${open ? `<ul><li><button data-go="track-${t.id}" class="${cur === "track-" + t.id ? "on" : ""}"><span class="cell ghost"></span>Track overview</button></li>
-          ${shown.map((id) => `<li><button data-go="${id}" class="${cur === id ? "on" : ""}"><i class="cell ${cellState(id)}"></i><span>${esc(L[id].title)}${vbadge(id)}</span></button></li>`).join("")}</ul>` : ""}
+          <span class="tn">${pad(t.idx)}</span><span class="tt">${esc(t.title)}</span><span class="tc">${t.lessons.length}</span></button>
+        ${open ? `<ul><li><button data-go="track-${t.id}" class="${cur === "track-" + t.id ? "on" : ""}"><span class="ln"></span>Track overview</button></li>
+          ${shown.map((id) => `<li><button data-go="${id}" class="${cur === id ? "on" : ""}${isDone(id) ? " done" : ""}"><span class="ln">${isDone(id) ? "✓" : L[id].n}</span><span>${esc(L[id].title)}${vbadge(id)}</span></button></li>`).join("")}</ul>` : ""}
       </div>`;
     }
     h += `<p class="label sidenote">Progress is saved in this browser. Move it between devices from Plan and progress.</p>`;
@@ -396,7 +388,7 @@
     gres = searchAll(q); gsel = Math.min(gsel, Math.max(0, gres.length - 1));
     box.innerHTML = gres.length ? `<div class="gs-count">${gres.length === 40 ? "Top 40" : gres.length} result${gres.length === 1 ? "" : "s"} · ↑↓ to move, Enter to open</div>` + gres.map((e, i) => {
       const tr = L[e.r] ? T[L[e.r].track] : T[e.r.replace(/^track-/, "")];
-      const where = L[e.r] ? `${wdShort(e.r)} · ${tr ? esc(tr.title) : ""}` : (tr ? trackTag(tr) : "");
+      const where = tr ? esc(tr.title) : "";
       return `<button class="gs-item ${i === gsel ? "on" : ""}" role="option" aria-selected="${i === gsel}" data-gs="${i}">
         <span class="gs-meta"><span class="gs-kind">${esc(e.k)}</span>${e.v ? `<span class="vbadge">${icon.video}</span>` : ""}<span class="gs-where">${where}</span></span>
         <span class="gs-h">${mark(e.h, words)}</span>${e.x ? `<span class="gs-x">${snippet(e, words)}</span>` : ""}</button>`;
@@ -443,6 +435,7 @@
   function render(keepScroll) {
     const cur = route();
     const onPl = PL.length > 0 && cur.split("/")[0] === "videos";
+    const onDg = cur.split("/")[0] === "diagrams";
     const y = scrollY;
     frame();
     sidebar(cur);
@@ -452,11 +445,12 @@
     else if (cur.startsWith("track-") && T[cur.slice(6)]) html = trackPage(T[cur.slice(6)]);
     else if (cur === "review") html = reviewPage();
     else if (cur === "practice") html = practicePage();
-    else if (cur === "plan") html = planPage();
+    else if (cur === "plan" || cur === "progress") html = progressPage();
     else if (cur === "sheets") html = sheetsPage();
     else if (cur === "glossary") html = glossaryPage();
     else if (cur === "setup") html = setupPage();
     else if (onPl) html = "";
+    else if (onDg) html = dgPage(dgPick(cur.split("/")[1]));
     else html = homePage();
     if (!(onPl && plEl)) liveVids.forEach((w) => w.stop());   // the playlist plays on while its page is drawn again
     page.innerHTML = html;
@@ -466,6 +460,7 @@
     if (window.JWStage) {
       const sg = $("#stage[data-stage]");
       if (sg && L[cur] && L[cur].stage) JWStage.mount(sg, L[cur].stage, { id: cur, parts: L[cur].sections.map((x) => x.h) });
+      else if (onDg) dgMount();
       else JWStage.drop();
     }
     $$(".sim[data-sim]").forEach((el) => simRender(el));
@@ -475,7 +470,7 @@
     timerRender();
     if (L[cur]) watchToc();
     if (keepScroll) scrollTo(0, y);
-    document.title = L[cur] ? `${L[cur].title} · JVM Workbench` : cur.startsWith("track-") && T[cur.slice(6)] ? `${T[cur.slice(6)].title} · JVM Workbench` : onPl ? "Video playlist · JVM Workbench" : "JVM Workbench";
+    document.title = L[cur] ? `${L[cur].title} · JVM Workbench` : cur.startsWith("track-") && T[cur.slice(6)] ? `${T[cur.slice(6)].title} · JVM Workbench` : onPl ? "Video playlist · JVM Workbench" : onDg ? "Diagram playlist · JVM Workbench" : "JVM Workbench";
   }
   addEventListener("hashchange", () => {
     mobileOpen = false; resetPageState();
@@ -503,7 +498,7 @@
     };
     const groups = C.tracks.map((t) => {
       const vs = PL.filter((v) => L[v.lid].track === t.id), part = partOf[t.id];
-      return (part && part.tracks[0] === t.id ? `<h2 class="label">Part ${part.idx} · ${esc(part.title)}</h2>` : "")
+      return (part && part.tracks[0] === t.id ? `<h2 class="label">${esc(part.title)}</h2>` : "")
         + (vs.length ? `<details><summary><b><span class="tn">${pad(t.idx)}</span> ${esc(t.title)}</b><span class="pl-sum" data-track="${t.id}"></span></summary><ul>${vs.map(row).join("")}</ul></details>` : "");
     }).join("");
     return `<header class="lhead"><h1>Video playlist</h1><p class="goal">Every lesson video, in course order. The page keeps your place.</p></header>
@@ -514,6 +509,41 @@
         <button class="iconbtn" data-act="pl-folds" data-open="1" aria-label="Expand all" title="Expand all">${icon.unfold}</button>
         <button class="iconbtn" data-act="pl-folds" data-open="0" aria-label="Collapse all" title="Collapse all">${icon.fold}</button></div>
         <div class="pl-list">${groups}</div><div class="pl-total"></div></aside></div>`;
+  }
+  /* ---------------- diagram playlist ----------------
+     The lesson diagram (the stage) of every lesson, in course order: #diagrams, or #diagrams/<lesson> for one. When one
+     diagram ends, the next one starts, as in the video playlist. The last place is S.dlast. */
+  let dgAuto = false;
+  const DG = () => ORDER.filter((id) => L[id].ready);
+  const dgPick = (id) => (L[id] && L[id].ready ? id : S.dlast && L[S.dlast] ? S.dlast : DG()[0]);
+  function dgPage(id) {
+    const list = DG(), i = list.indexOf(id), l = L[id], t = T[l.track];
+    const groups = C.tracks.map((tr) => {
+      const ids = tr.lessons.filter((x) => L[x].ready), part = partOf[tr.id];
+      return (part && part.tracks[0] === tr.id ? `<h2 class="label">${esc(part.title)}</h2>` : "")
+        + (ids.length ? `<details${tr.id === l.track ? " open" : ""}><summary><b><span class="tn">${pad(tr.idx)}</span> ${esc(tr.title)}</b><span class="pl-sum">${ids.length} diagrams</span></summary><ul>${ids.map((x) =>
+          `<li class="${x === id ? "on" : ""}"><button data-go="diagrams/${x}"${x === id ? ' aria-current="true"' : ""}><span class="pl-ic">${icon.play}</span><span class="pl-t">${esc(L[x].title)}</span><span class="pl-len"></span></button>
+          <a href="#${x}" aria-label="Open the lesson: ${esc(L[x].title)}" title="Open the lesson">${icon.lesson}</a></li>`).join("")}</ul></details>` : "");
+    }).join("");
+    return `<header class="lhead"><div class="lnav"><span class="lnav-t">Playlist</span></div><h1>Diagram playlist</h1><p class="goal">The lesson diagram of every lesson, in course order, with its voice. When one ends, the next one starts.</p></header>
+      <div class="pl dg"><section class="pl-main" aria-label="Diagram"><div class="pl-head"><div class="pl-now"><span class="label">Diagram ${i + 1} of ${list.length} · ${esc(t.title)}</span><a href="#${id}" title="Open the lesson">${esc(l.title)}</a></div>
+        <button class="iconbtn" ${i > 0 ? `data-go="diagrams/${list[i - 1]}"` : "disabled"} aria-label="Previous diagram" title="Previous diagram">${icon.prev}</button>
+        <button class="iconbtn" ${i < list.length - 1 ? `data-go="diagrams/${list[i + 1]}"` : "disabled"} aria-label="Next diagram" title="Next diagram">${icon.next}</button></div>
+        <div id="dg-stage" data-id="${id}"><p class="label">Loading the diagram…</p></div></section>
+      <aside class="pl-side" aria-label="Diagram playlist"><div class="pl-bar"><b>All diagrams</b></div><div class="pl-list">${groups}</div><div class="pl-total"><span>${list.length} diagrams</span></div></aside></div>`;
+  }
+  function dgMount() {
+    const el = $("#dg-stage"); if (!el || !window.JWStage) return;
+    const id = el.dataset.id, l = L[id];
+    S.dlast = id; save();
+    if (l.remote && !l.sections) { loadLesson(l); return; }
+    if (!l.stage) { el.innerHTML = `<p class="note">This lesson has no diagram.</p>`; return; }
+    el.innerHTML = "";
+    const list = DG(), i = list.indexOf(id);
+    JWStage.mount(el, l.stage, { id: "dg:" + id, parts: [], autoplay: dgAuto, onEnd: () => { const here = $("#dg-stage"); if (i < list.length - 1 && here && here.dataset.id === id) { dgAuto = true; go("diagrams/" + list[i + 1]); } } });
+    dgAuto = false;
+    const list2 = $(".dg .pl-list"), on = $(".dg li.on");
+    if (list2 && on) list2.scrollTop += on.getBoundingClientRect().top - list2.getBoundingClientRect().top - list2.clientHeight / 2;
   }
   // slug: the video that the address names. The address follows the video, so a copied link opens the same one.
   function plMount(page, slug) {
@@ -540,7 +570,6 @@
   function plShow(i, t, play) {
     const v = PL[i], fig = $("figure.vid", plEl), video = $("video", fig), muted = video.muted;
     if (!v) return;
-    const caps = [...video.textTracks].some((x) => x.mode === "showing");
     seenVideo(fig); video.pause();
     plI = i;
     const box = document.createElement("template"); box.innerHTML = videoFig(v);
@@ -548,12 +577,11 @@
     Object.assign(fig.dataset, { slug: v.slug, voices: nf.dataset.voices });
     $("figcaption", fig).replaceWith($("figcaption", nf));
     video.poster = nv.getAttribute("poster"); video.src = $("source", nv).getAttribute("src"); video.replaceChildren(...$$("track", nv));
-    if (caps && video.textTracks[0]) video.textTracks[0].mode = "showing";
     liveVids[0].apply(); video.muted = muted;
     video.currentTime = t < plSecs(v) - 1 ? t : 0;   // before the file is there, this is the place where it starts. The other version can be shorter
     if (play) { S.vlast = { slug: v.slug, t }; save(); video.play().catch(() => { /* blocked, or the next choice came first */ }); }
     const l = L[v.lid];
-    $(".pl-now", plEl).innerHTML = `<span class="label">Video ${i + 1} of ${PL.length} · ${trackTag(T[l.track])}</span><a href="#${l.id}" title="Open the lesson">${esc(l.title)}</a>`;
+    $(".pl-now", plEl).innerHTML = `<span class="label">Video ${i + 1} of ${PL.length} · ${esc(T[l.track].title)}</span><a href="#${l.id}" title="Open the lesson">${esc(l.title)}</a>`;
     $('[data-step="-1"]', plEl).disabled = i === 0; $('[data-step="1"]', plEl).disabled = i === PL.length - 1;
     plMark(); plScroll(); plAddress();
   }
@@ -586,84 +614,86 @@
 
   /* ---------------- home ---------------- */
   function homePage() {
-    const nx = nextUp();
-    const due = dueIds().length;
-    const l = nx ? L[nx] : null;
-    const started = doneCount() > 0;
+    const nx = nextUp(), l = nx ? L[nx] : null, done = doneCount(), due = dueIds().length;
+    const pct = Math.round((done / ORDER.length) * 100);
+    const seen = PL.filter((v) => S.vseen[v.slug] === 1).length;
+    const bar = (n, of) => `<span class="pbar"><i style="width:${of ? (n / of) * 100 : 0}%"></i></span>`;
+    const lessonsIn = (p) => p.tracks.reduce((n, id) => n + T[id].lessons.length, 0);
     return `
-    <section class="hero">
-      <div class="row between"><span class="label">${ORDER.length} lessons · ${C.tracks.length} tracks${PARTS.length ? ` in ${PARTS.length} parts` : ""} · about 35 minutes a day</span><span class="label">${totalWeeks()} weeks at ${pace()} days a week</span></div>
-      <h1>JVM <i>Workbench</i></h1>
-      <p>${esc(C.tagline)} Every lesson ends with real code to write and tests that tell you when it works.</p>
-      <div class="plate-wrap">${weekPlate()}</div>
-      <div class="plate-legend">
-        <span><svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="3.4" fill="var(--ink)"/></svg>Done</span>
-        <span><svg width="18" height="18" viewBox="-9 -9 18 18"><circle r="6" fill="none" stroke="var(--accent)" stroke-width="1.2" class="pulse"/><circle r="2.2" fill="var(--accent)"/></svg>Next</span>
-        <span><svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="2.2" fill="var(--mark-off)"/></svg>Later</span>
-        <span>One column per week, one dot per study day. Tap a dot to open that lesson.</span>
+    <section class="hero2">
+      <div class="hero2-text">
+        <span class="eyebrow">For Java and Kotlin engineers</span>
+        <h1>JVM <mark>Workbench</mark></h1>
+        <p class="hero2-lede">Concurrency, the JVM runtime, generics, design patterns and code generation, in Java and Kotlin. Each lesson ends with real code to write and tests that tell you when it works.</p>
+        <div class="hero2-cta">
+          ${l ? `<button class="btn" data-go="${l.id}">${done ? "Continue" : "Start"}: ${esc(l.title)}</button>` : `<button class="btn" data-go="review">Keep your reviews going</button>`}
+          <button class="btn ghost" data-go="home" data-sub="map">See the course map</button>
+          ${!S.seenSetup ? `<button class="btn ghost" data-go="setup">Set up the labs</button>` : ""}
+        </div>
+        <p class="hero2-note">${ORDER.length} lessons in ${C.tracks.length} tracks. Every lab runs on your own machine with JDK 25 and Gradle. Progress stays in this browser.</p>
+      </div>
+      <figure class="specimen">${specimen()}<figcaption>Each mark is one lesson, each column one track, each band one part. Filled marks are done.</figcaption></figure>
+    </section>
+
+    <section class="prog">
+      <div class="prog-main"><h2>Your progress</h2>
+        <div class="prog-big"><b class="tnum">${pct}%</b><span>${done} of ${ORDER.length} lessons done</span></div>${bar(done, ORDER.length)}</div>
+      <div class="prog-side">
+        <button class="prog-row" data-go="review"><span>Review cards due</span><b class="tnum">${due}</b></button>
+        ${PL.length ? `<button class="prog-row" data-go="videos"><span>Videos watched</span><b class="tnum">${seen} of ${PL.length}</b></button>${bar(seen, PL.length)}` : ""}
+        <button class="prog-row" data-go="progress"><span>Move progress to another device</span><b>›</b></button>
       </div>
     </section>
 
-    <div class="sechead"><h2>Today</h2>${l ? `<span class="label">${wdLabel(l.id)} of ${totalWeeks()} weeks</span>` : ""}</div>
-    <section class="today">
-      <div class="panel step ${due ? "now" : ""}">
-        <span class="n">1 · Review · about 10 min</span>
-        <h3>${due ? `${due} card${due === 1 ? "" : "s"} due` : started ? "Nothing due" : "Your deck starts here"}</h3>
-        <p class="note">${due ? "Answer from memory first, then check. This is the part that makes lessons stick. Short on time? Do only this." : started ? "Cards come back just before you would forget them. Check again tomorrow." : "Each finished lesson adds 5 to 7 cards. They come back on a schedule, just before you would forget them."}</p>
-        <div class="row">${due ? `<button class="btn hold" data-go="review">Start review</button>` : `<button class="btn ghost" data-go="practice" ${started ? "" : "disabled"}>Mixed practice</button>`}</div>
-      </div>
-      <div class="panel step ${!due && l ? "now" : ""}">
-        <span class="n">2 · Learn and practice · about 25 min</span>
-        ${l ? `<h3>${esc(l.title)}</h3>
-          <span class="label">${wdLabel(l.id)} · ${esc(T[l.track].title)} · lesson ${l.n} of ${T[l.track].lessons.length}${l.minutes ? ` · ${l.minutes} min` : ""}</span>
-          ${l.ready ? `<p class="goalline">${l.goal}</p>` : `<p class="note">This lesson is still being written.</p>`}
-          <div class="row"><button class="btn" data-go="${l.id}">${started ? "Open lesson" : "Start the first lesson"}</button>${!S.seenSetup ? `<button class="btn ghost" data-go="setup">Set up the labs first</button>` : ""}</div>`
-        : `<h3>Every lesson is done</h3><p class="note">Keep your reviews going. Five minutes a day keeps all of it.</p>`}
-      </div>
-      <div class="panel step">
-        <span class="n">3 · Progress</span>
-        <div class="stat tnum">${doneCount()}<small>of ${ORDER.length} done</small></div>
-        <div class="note">Studied <b class="tnum">${studiedLast7()}</b> of the last 7 days. ${l ? `You are in week <b class="tnum">${wd(l.id).w}</b> of ${totalWeeks()} at ${pace()} days a week.` : "Course finished."}</div>
-        <div class="row"><button class="btn ghost sm" data-go="plan">See the plan</button></div>
-      </div>
+    <section class="how2"><h2>How a lesson works</h2>
+      <p class="sub">Every lesson has the same parts, so you always know where you are.</p>
+      <ol class="how2-cards">
+        <li><span class="n">1</span><b>Diagram</b><span>One picture of the whole lesson, step by step, with a voice</span></li>
+        <li><span class="n">2</span><b>Read</b><span>Short parts, each with real output from a real run</span></li>
+        <li><span class="n">3</span><b>Watch</b><span>A short video for the hardest idea</span></li>
+        <li><span class="n">4</span><b>Practice</b><span>Try-it boxes, then a lab with tests</span></li>
+        <li><span class="n">5</span><b>Review</b><span>A quiz now, and cards that come back later</span></li>
+      </ol>
     </section>
 
-    <div class="sechead"><h2>Tracks</h2><span class="label">Do them in order, or jump to the one you need</span></div>
-    ${(PARTS.length ? PARTS : [{ idx: 0, title: "", short: "", tracks: C.tracks.map((t) => t.id) }]).map((part) => `
-    ${part.idx ? `<div class="parthead"><span class="label">Part ${part.idx} · ${part.tracks.reduce((n, id) => n + T[id].lessons.length, 0)} lessons</span><h3>${esc(part.title)}</h3>${part.short ? `<p>${esc(part.short)}</p>` : ""}</div>` : ""}
-    <section class="tracks">
-      ${part.tracks.map((id) => T[id]).map((t) => `<button class="panel tcard" data-go="track-${t.id}">
-        <span class="label">Track ${pad(t.idx)} · ${t.lessons.length} lessons · labs/${esc(t.lab)}</span>
-        <h3>${esc(t.title)}</h3><p>${esc(t.short)}</p>
-        ${cells(t.lessons, true)}
-        <span class="foot"><span>${trackDone(t)} of ${t.lessons.length} done</span><span>${t.lessons.filter((id) => L[id].ready).length < t.lessons.length ? `${t.lessons.filter((id) => L[id].ready).length} written` : ""}</span></span>
-      </button>`).join("")}
-    </section>`).join("")}
-
-    <div class="sechead"><h2>How a session works</h2></div>
-    <section class="how">
-      <div><b>Review first</b><span>Ten minutes of cards from earlier lessons. Recalling something just before you forget it is what moves it into long-term memory.</span></div>
-      <div><b>Predict, then read</b><span>Each lesson opens with one question you answer before reading. A wrong guess still helps: you read the answer looking for it.</span></div>
-      <div><b>Write the code</b><span>Short "Try it" steps in each section, then a lab with tests in the <code>labs</code> project, and a drill you write from memory.</span></div>
-      <div><b>Check, then let it go</b><span>A five-question quiz with one question from an earlier lesson. Anything you miss comes back in your review deck.</span></div>
+    <section class="cmap" id="map"><h2>The course map</h2>
+      <p class="sub">Five parts, in course order. Do them in order, or open the track you need.</p>
+      ${(PARTS.length ? PARTS : [{ idx: 0, title: "All tracks", short: "", tracks: C.tracks.map((t) => t.id) }]).map((p) => `
+      <div class="cmap-part">
+        <div class="cmap-head"><h3>${esc(p.title)}</h3><span class="lmeta">${lessonsIn(p)} lessons</span>${p.short ? `<p>${esc(p.short)}</p>` : ""}</div>
+        <div class="cmap-rows">${p.tracks.map((id) => T[id]).map((t) => `<button class="cmap-row" data-go="track-${t.id}">
+          <span class="tn">${pad(t.idx)}</span><span class="tt"><b>${esc(t.title)}</b><span>${esc(t.short)}</span></span>
+          <span class="tc">${trackDone(t) ? `${trackDone(t)} of ${t.lessons.length}` : `${t.lessons.length} lessons`}</span></button>`).join("")}</div>
+      </div>`).join("")}
     </section>`;
   }
 
-  // one column per course week, one row per study day; each dot is a lesson
-  function weekPlate() {
-    const weeks = totalWeeks(), days = pace(), sx = 36, sy = 24, x0 = 46, y0 = 30;
-    const W = x0 + (weeks - 1) * sx + 20, H = y0 + (days - 1) * sy + 14;
-    const nx = nextUp();
-    let g = "";
-    for (let w = 0; w < weeks; w++) g += `<text class="wk" x="${x0 + w * sx}" y="12" text-anchor="middle">${w + 1}</text>`;
-    for (let d = 0; d < days; d++) g += `<text class="wk" x="0" y="${y0 + d * sy + 4}">D${d + 1}</text>`;
-    ORDER.forEach((id, k) => {
-      const x = x0 + Math.floor(k / days) * sx, y = y0 + (k % days) * sy;
-      const st = S.done[id] ? "done" : id === nx ? "next" : "later";
-      const mark = st === "done" ? `<circle r="3.6" fill="var(--ink)"/>` : st === "next" ? `<circle r="7.4" fill="none" stroke="var(--accent)" stroke-width="1.3" class="pulse"/><circle r="3.2" fill="var(--accent)"/>` : `<circle r="2.8" fill="var(--mark-off)"/>`;
-      g += `<g transform="translate(${x} ${y})" data-go="${id}" role="link" aria-label="${wdLabel(id)}: ${esc(L[id].title)}"><title>${wdLabel(id)}: ${esc(L[id].title)}</title><circle r="11" fill="transparent"/>${mark}</g>`;
+  // The course as one specimen sheet: a column of marks for each track, a band for each part, and the next lesson in the
+  // accent. Drawn from the course, so it stays true when a lesson moves. Each mark opens its lesson.
+  function specimen() {
+    const parts = PARTS.length ? PARTS : [{ idx: 1, tracks: C.tracks.map((t) => t.id) }];
+    const cw = 14, gap = 20, mh = 12, my = 17, top = 28, nx = nextUp();
+    const tallest = Math.max(...C.tracks.map((t) => t.lessons.length));
+    let x = 10, g = "";
+    const roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
+    parts.forEach((p, pi) => {
+      const x0 = x;
+      p.tracks.forEach((id) => {
+        const t = T[id];
+        t.lessons.forEach((lid, k) => {
+          const y = top + (tallest - 1 - k) * my, st = S.done[lid] ? "done" : lid === nx ? "next" : "";
+          g += `<rect class="sp-m ${st}" x="${x}" y="${y}" width="${cw}" height="${mh}" rx="2" data-go="${lid}"><title>${esc(L[lid].title)}</title></rect>`;
+        });
+        x += cw + 7;
+      });
+      const x1 = x - 7;
+      g += `<line class="sp-base" x1="${x0}" x2="${x1}" y1="${top + tallest * my + 8}" y2="${top + tallest * my + 8}"/>`;
+      g += `<text class="sp-num" x="${(x0 + x1) / 2}" y="${top + tallest * my + 26}" text-anchor="middle">${roman[pi] || pi + 1}</text>`;
+      g += `<text class="sp-count" x="${x0}" y="14">${p.tracks.reduce((n, id) => n + T[id].lessons.length, 0)}</text>`;
+      x = x1 + gap;
     });
-    return `<svg class="plate-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Course plan: ${doneCount()} of ${ORDER.length} lessons done">${g}</svg>`;
+    const W = x - gap + 10, H = top + tallest * my + 34;
+    return `<svg class="sp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="The course: ${ORDER.length} lessons, ${doneCount()} done">${g}</svg>`;
   }
 
   /* ---------------- lesson ---------------- */
@@ -675,7 +705,10 @@
     const t = T[l.track];
     const i = ORDER.indexOf(l.id);
     const prev = i > 0 ? L[ORDER[i - 1]] : null, next = i < ORDER.length - 1 ? L[ORDER[i + 1]] : null;
-    const crumb = `<div class="crumb"><span class="label when">${wdLabel(l.id)}</span><button data-go="track-${t.id}">${trackTag(t)} · ${esc(t.title)}</button><span class="label">Lesson ${l.n} of ${t.lessons.length}${l.minutes ? ` · about ${l.minutes} min` : ""}</span></div>`;
+    const crumb = `<div class="lnav"><button class="lnav-t" data-go="track-${t.id}">${esc(t.title)}</button>
+      <span class="lnav-r"><button class="arrow" ${prev ? `data-go="${prev.id}" title="Previous: ${esc(prev.title)}"` : "disabled"} aria-label="Previous lesson">${icon.left}</button><button class="arrow" ${next ? `data-go="${next.id}" title="Next: ${esc(next.title)}"` : "disabled"} aria-label="Next lesson">${icon.right}</button>
+      ${l.ready ? `<label class="markdone"><input type="checkbox" data-act="markdone" data-id="${l.id}"${isDone(l.id) ? " checked" : ""}><span>Mark as done</span></label>` : ""}</span></div>`;
+    const meta = `<p class="lmeta">${[l.minutes ? `About ${l.minutes} min` : "", l.sections ? `${l.sections.length} parts` : "", l.vid ? (l.vid === 1 ? "1 video" : `${l.vid} videos`) : ""].filter(Boolean).join(" · ")}</p>`;
     if (!l.ready) return `<article class="pending lhead">${crumb}<h1>${esc(l.title)}</h1><p class="goal">This lesson is still being written. It will appear here, at the same link, when it is ready.</p></article>${pager(prev, next)}`;
     if (l.remote && !l.sections) {
       loadLesson(l);
@@ -693,10 +726,7 @@
       return `<section class="group" id="${id}" aria-labelledby="${id}-h"><div class="group__head"><h2 class="group__title" id="${id}-h">${title}</h2><span class="group__meta">${meta}</span></div>${body}</section>`;
     };
     let h = `<div class="lgrid ${S.tocHide ? "toc-off" : ""}"><article>
-      <header class="lhead">${crumb}<h1>${esc(l.title)}</h1><p class="goal">${l.goal}</p>
-        <div class="donebar">${done ? `<span class="done-pill">■ Done</span><button class="btn ghost sm" data-act="undone" data-id="${l.id}">Mark not done</button>` : `<button class="btn ghost sm" data-act="done" data-id="${l.id}">Mark lesson done</button>`}
-        <button class="btn ghost sm" data-act="timer">Start a 35-minute session</button></div>
-      </header>`;
+      <header class="lhead">${crumb}<h1>${esc(l.title)}</h1>${meta}<p class="goal">${l.goal}</p></header>`;
     // the stage: the lesson in steps, as the first thing under the head (site/stage/player.js fills it after the page is drawn)
     if (l.stage && window.JWStage) { contents.push(["stage", "Lesson diagram"]); h += `<div id="stage" data-stage="${l.id}"></div>`; }
     const top = h;
@@ -803,7 +833,7 @@
   function loadLesson(l) {
     if (loading[l.id]) return;
     loading[l.id] = fetch(`lessons/${l.id}.json`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then((b) => { Object.assign(l, b); if (route() === l.id) render(true); })
+      .then((b) => { Object.assign(l, b); if (route() === l.id) render(true); else if (($("#dg-stage") || {}).dataset?.id === l.id) dgMount(); })
       .catch(() => { l.failed = true; delete loading[l.id]; if (route() === l.id) render(true); });
   }
   const figBlock = (f, si) => (f.title
@@ -822,7 +852,7 @@
   }
   function pager(prev, next) {
     return `<nav class="pager">${prev ? `<button data-go="${prev.id}"><span class="label">← Previous</span><b>${esc(prev.title)}</b></button>` : "<span></span>"}
-      ${next ? `<button class="nx" data-go="${next.id}"><span class="label">Next · ${wdLabel(next.id)} →</span><b>${esc(next.title)}</b><span class="label">${esc(T[next.track].title)}</span></button>` : "<span></span>"}</nav>`;
+      ${next ? `<button class="nx" data-go="${next.id}"><span class="label">Next →</span><b>${esc(next.title)}</b><span class="label">${esc(T[next.track].title)}</span></button>` : "<span></span>"}</nav>`;
   }
   // the contents of the page mark the last block that starts above the reading line, under the top bar. The first block of
   // a group starts at the name of the group. At the end of the page the last block is marked, also when it is short.
@@ -980,11 +1010,11 @@
   /* ---------------- track ---------------- */
   function trackPage(t) {
     const best = S.tquiz[t.id];
-    return `<header class="lhead"><div class="crumb"><span class="label">${trackTag(t)} · ${t.lessons.length} lessons · labs/${esc(t.lab)}</span></div>
-      <h1>${esc(t.title)}</h1><p class="goal">${esc(t.short)}</p>${cells(t.lessons, true)}</header>
+    return `<header class="lhead"><div class="lnav"><span class="lnav-t">${partOf[t.id] ? esc(partOf[t.id].title) : "Track"}</span></div>
+      <h1>${esc(t.title)}</h1><p class="lmeta">${t.lessons.length} lessons · labs/${esc(t.lab)}</p><p class="goal">${esc(t.short)}</p></header>
       ${t.intro ? `<div class="prose intro">${t.intro}</div>` : ""}
       <section class="block flush"><span class="label">Lessons</span><div class="plan-list">
-        ${t.lessons.map((id) => { const l = L[id]; return `<div class="pr"><span class="d">${wdShort(id)}</span><i class="cell ${cellState(id)}"></i><button data-go="${id}">${esc(l.title)}${vbadge(id)}${l.ready ? "" : ' <span class="label">being written</span>'}</button><span class="label">${S.quiz[id] != null ? `quiz ${S.quiz[id]}/5` : ""}</span></div>`; }).join("")}
+        ${t.lessons.map((id) => { const l = L[id]; return `<div class="pr"><span class="d">${isDone(id) ? "✓" : l.n}</span><button data-go="${id}">${esc(l.title)}${vbadge(id)}${l.ready ? "" : ' <span class="label">being written</span>'}</button><span class="label">${S.quiz[id] != null ? `quiz ${S.quiz[id]}/5` : ""}</span></div>`; }).join("")}
       </div></section>
       ${t.cheatsheet ? `<section class="block"><span class="label">Cheat sheet</span><h2>The track on one page</h2><div class="prose full">${t.cheatsheet}</div></section>` : ""}
       ${t.recap.length ? `<section class="block"><div class="recap"><span class="label">Remember from this track</span><ul class="prose">${t.recap.map((r) => `<li>${r}</li>`).join("")}</ul></div></section>` : ""}
@@ -1062,38 +1092,21 @@
   }
 
   /* ---------------- plan ---------------- */
-  function planPage() {
-    const nx = nextUp();
-    const weeks = totalWeeks();
-    let grid = "";
-    for (let w = 1; w <= weeks; w++) {
-      const ids = ORDER.slice((w - 1) * pace(), w * pace());
-      const cur = ids.includes(nx);
-      grid += `<div class="wk ${cur ? "cur" : ""}"><span class="label">Week ${w}</span><span class="wkcells">${ids.map((id) => `<button class="cell lg ${cellState(id)}" data-go="${id}" title="${wdLabel(id)}: ${esc(L[id].title)}" aria-label="${wdLabel(id)}: ${esc(L[id].title)}"></button>`).join("")}</span></div>`;
-    }
+  function progressPage() {
     const leeches = Object.entries(S.cards).filter(([, c]) => c.leech).map(([id]) => id);
     const cardsTotal = Object.keys(S.cards).length;
     const mature = Object.values(S.cards).filter((c) => (c.ivl || 0) >= 21).length;
-    const left = ORDER.length - doneCount();
-    return `<header class="lhead"><span class="label">Plan and progress</span><h1>Your plan</h1>
-      <p class="goal">The plan counts course weeks and days, not dates. Skip a day and nothing is "late": you pick up at the next lesson. Change how many days a week you study and the weeks rearrange around it.</p></header>
+    return `<header class="lhead"><div class="lnav"><span class="lnav-t">Progress</span></div><h1>Your progress</h1>
+      <p class="goal">Your progress is saved in this browser. Nothing is late: you pick up at the next lesson.</p></header>
       <section class="kv">
         <div class="panel"><span class="label">Lessons done</span><div class="stat tnum">${doneCount()}<small>of ${ORDER.length}</small></div></div>
-        <div class="panel"><span class="label">Current week</span><div class="stat tnum">${nx ? wd(nx).w : "Done"}<small>${nx ? `of ${weeks} · day ${wd(nx).d}` : ""}</small></div></div>
-        <div class="panel"><span class="label">Still to go</span><div class="stat tnum">${Math.ceil(left / pace())}<small>weeks · ${left} lessons</small></div></div>
+        <div class="panel"><span class="label">Studied</span><div class="stat tnum">${studiedLast7()}<small>of the last 7 days</small></div></div>
         <div class="panel"><span class="label">Cards in deck</span><div class="stat tnum">${cardsTotal}<small>${mature} long-term</small></div></div>
       </section>
-      <section class="block flush"><div class="row between"><span class="label">${weeks} weeks · one row per week · one cell per study day</span>
-        <label class="row" for="pace">Days a week <select class="field" id="pace" data-act="pace">${[3, 4, 5, 6, 7].map((n) => `<option value="${n}" ${pace() === n ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
-        <div class="weeks">${grid}</div>
-        <span class="note">Filled cells are done, the saffron cell is your next lesson. Studied ${studiedLast7()} of the last 7 days. Aim for most days, not every day: one missed day costs almost nothing.</span></section>
       ${leeches.length ? `<section class="block"><span class="label">Cards that keep slipping</span><p class="note">You've forgotten these 8 or more times. That usually means a gap in the lesson behind them. Reread the section, then keep going.</p>
-        <div class="plan-list">${leeches.map((id) => { const d = cardData(id); return d ? `<div class="pr"><span class="d">card</span><i class="cell"></i><button data-go="${d.lid || "track-" + d.tid}">${d.kind === "flash" ? d.front : d.q.q}</button><span></span></div>` : ""; }).join("")}</div></section>` : ""}
-      <section class="block"><span class="label">Schedule</span><div class="plan-list">
-        ${Array.from({ length: weeks }, (_, k) => k + 1).map((w) => `<div class="ptrack">Week ${w}</div>` + ORDER.slice((w - 1) * pace(), w * pace()).map((id) => `<div class="pr"><span class="d">Day ${wd(id).d}</span><i class="cell ${cellState(id)}"></i><button data-go="${id}">${esc(L[id].title)} <span class="label gap">${esc(T[L[id].track].title)}</span></button><span class="label">${S.quiz[id] != null ? `quiz ${S.quiz[id]}/5` : ""}</span></div>`).join("")).join("")}
-      </div></section>
+        <div class="plan-list">${leeches.map((id) => { const d = cardData(id); return d ? `<div class="pr"><span class="d">card</span><button data-go="${d.lid || "track-" + d.tid}">${d.kind === "flash" ? d.front : d.q.q}</button><span></span></div>` : ""; }).join("")}</div></section>` : ""}
       <section class="block"><span class="label">Move your progress</span><h2>Phone and laptop</h2>
-        <p class="note">Progress lives in this browser. To move it, copy it here, then paste it on the other device and import. Importing merges: nothing you've done on either device is lost.</p>
+        <p class="note">To move your progress, copy it here, then paste it on the other device and import. Importing merges: nothing you've done on either device is lost.</p>
         <textarea class="field" id="sync-box" rows="4" placeholder="Paste progress from another device here"></textarea>
         <div class="row"><button class="btn ghost sm" data-act="export">Copy my progress</button><button class="btn sm" data-act="import">Import pasted progress</button></div></section>`;
   }
@@ -1106,8 +1119,10 @@
   /* ---------------- reference pages ---------------- */
   function sheetsPage() {
     const have = C.tracks.filter((t) => t.cheatsheet);
-    return `<header class="lhead"><span class="label">Reference</span><h1>Cheat sheets</h1><p class="goal">One page per track. Come back to these when you need the answer, not the lesson.</p></header>
-      ${have.length ? have.map((t) => `<section class="sheet" id="sheet-${t.id}"><span class="label">${trackTag(t)}</span><h2>${esc(t.title)}</h2><div class="prose full">${t.cheatsheet}</div></section>`).join("") : `<div class="empty">Cheat sheets appear here as tracks are written.</div>`}`;
+    const groups = (PARTS.length ? PARTS : [{ title: "", tracks: C.tracks.map((t) => t.id) }]).map((p) => ({ p, ts: p.tracks.map((id) => T[id]).filter((t) => t.cheatsheet) })).filter((x) => x.ts.length);
+    const toc = `<nav class="sheet-toc" aria-label="Cheat sheets">${groups.map(({ p, ts }) => `<div>${p.title ? `<span class="label">${esc(p.title)}</span>` : ""}<ul>${ts.map((t) => `<li><button data-act="scroll" data-id="sheet-${t.id}">${esc(t.title)}</button></li>`).join("")}</ul></div>`).join("")}</nav>`;
+    return `<header class="lhead"><div class="lnav"><span class="lnav-t">Reference</span></div><h1>Cheat sheets</h1><p class="goal">One page per track. Come back to these when you need the answer, not the lesson.</p></header>
+      ${have.length ? toc + have.map((t) => `<section class="sheet" id="sheet-${t.id}"><div class="sheet-h"><span class="label">${partOf[t.id] ? esc(partOf[t.id].title) : ""}</span><button class="linkish sm" data-act="scroll" data-id="page">Back to contents ↑</button></div><h2>${esc(t.title)}</h2><div class="prose full">${t.cheatsheet}</div></section>`).join("") : `<div class="empty">Cheat sheets appear here as tracks are written.</div>`}`;
   }
   function glossaryPage() {
     const all = [];
@@ -1223,7 +1238,12 @@
   /* ---------------- events ---------------- */
   document.addEventListener("click", (ev) => {
     const g = ev.target.closest("[data-go]");
-    if (g) { ev.preventDefault(); mobileOpen = false; go(g.dataset.go); return; }
+    if (g) {
+      ev.preventDefault(); mobileOpen = false; go(g.dataset.go);
+      // a link to a place on a page (the course map on the home page) scrolls to it after the page is drawn
+      if (g.dataset.sub) requestAnimationFrame(() => { const el = document.getElementById(g.dataset.sub); if (el) el.scrollIntoView({ block: "start" }); });
+      return;
+    }
     const a = ev.target.closest("[data-act]");
     if (!a) return;
     const act = a.dataset.act, id = a.dataset.id;
@@ -1240,6 +1260,7 @@
       case "toggle-part": { const open = a.getAttribute("aria-expanded") === "true"; S.open["part-" + id] = !open; save(); sidebar(route()); break; }
       case "toggle-track": { const el = a.closest(".trk"); const open = a.getAttribute("aria-expanded") === "true"; S.open[id] = !open; save(); sidebar(route()); void el; break; }
       case "done": setDone(id, true); break;
+      case "markdone": setDone(id, a.checked); break;
       case "undone": setDone(id, false); break;
       case "hint": pageState.hints[id] = (pageState.hints[id] || 0) + 1; render(true); break;
       case "lang": { const top = a.getBoundingClientRect().top; setCodePref(a.dataset.lang); scrollBy(0, a.getBoundingClientRect().top - top); break; }
@@ -1277,7 +1298,6 @@
       liveVids.forEach((w) => w.apply());
       return;
     }
-    if (ev.target.id === "pace") { S.pace = +ev.target.value; S.paceAt = new Date().toISOString(); save(); render(true); }
   });
   let explainTimer;
   document.addEventListener("input", (ev) => {

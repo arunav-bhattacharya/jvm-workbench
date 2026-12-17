@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.220
+A class with no interface can still get a stand-in, and the stand-in is a subclass.
+
+00:00:06.620 --> 00:00:11.340
+Cue runner has no interface, so a proxy from Java cannot stand in for it.
+
+00:00:11.640 --> 00:00:17.560
+Timed cue runner overrides run, and super dot run runs the original body on the same object.
+
+00:00:18.960 --> 00:00:21.680
+Subclass names the parent class, cue runner.
+
+00:00:21.980 --> 00:00:24.620
+Method chooses the methods to replace.
+
+00:00:24.920 --> 00:00:28.600
+Intercept gives the interceptor that runs in their place.
+
+00:00:28.900 --> 00:00:31.620
+Load names the loader above the new class.
+
+00:00:33.020 --> 00:00:36.460
+The interceptor can do work before the original body.
+
+00:00:36.760 --> 00:00:41.080
+Original dot call runs super dot run, the original body.
+
+00:00:41.380 --> 00:00:46.020
+Then the interceptor can do work after the body, and give back the result.
+
+00:00:47.420 --> 00:00:50.220
+At origin gives the method that the caller used.
+
+00:00:50.520 --> 00:00:53.720
+At super call gives an object that runs the original body.
+
+00:00:55.120 --> 00:01:00.000
+The generated class declares run and check, and an accessor for each of them.
+
+00:01:00.300 --> 00:01:05.020
+Stage is final, so the subclass inherits it, and no interceptor sees it.
+
+00:01:06.420 --> 00:01:10.980
+A subclass stands in for a class, but only for the methods that it can override.

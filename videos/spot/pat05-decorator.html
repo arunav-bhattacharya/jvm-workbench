@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pat05-decorator: A decorator adds one rule, and the order decides the price</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<!-- Scene 1. Title: the surprising pair of prices. -->
+<section data-say="The same four price rules charge eight or eleven for one parcel. Only the order of the layers changes." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The same four rules cost 8.00 or 11.00.">
+    
+    <text class="big" x="640" y="316">Same four rules:</text><text class="big" x="640" y="396">8.00 or 11.00</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: anatomy, four parts in a row, the gap on the centre line. -->
+<section data-say="The first rule takes fifty cents for each kilometer. The start rule adds two. A parcel over five kilos costs three more. The cap says that no delivery costs more than eight.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Four rules: 0.50 per km, 2.00 to start, 3.00 more over 5 kg, 8.00 at most.">
+    <text class="title" x="640" y="120">Four rules price a delivery</text>
+    <g class="part" data-now="1"><rect class="shape m-sky" x="100" y="300" width="240" height="140" rx="12"/><text class="name mid" x="220" y="354">Per km</text><rect class="hl" x="192" y="366" width="56" height="6" rx="3"/><text class="value mid" x="220" y="404">0.50 each</text></g><g class="part" data-now="2"><rect class="shape m-sky" x="380" y="300" width="240" height="140" rx="12"/><text class="name mid" x="500" y="354">Start</text><rect class="hl" x="472" y="366" width="56" height="6" rx="3"/><text class="value mid" x="500" y="404">+2.00</text></g><g class="part" data-now="3"><rect class="shape m-peach" x="660" y="300" width="240" height="140" rx="12"/><text class="name mid" x="780" y="354">Heavy</text><rect class="hl" x="752" y="366" width="56" height="6" rx="3"/><text class="value mid" x="780" y="404">+3.00 over 5 kg</text></g><g class="part" data-now="4"><rect class="shape m-mint" x="940" y="300" width="240" height="140" rx="12"/><text class="name mid" x="1060" y="354">Cap</text><rect class="hl" x="1032" y="366" width="56" height="6" rx="3"/><text class="value mid" x="1060" y="404">8.00 at most</text></g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: anatomy, a box in a box on the centre line. -->
+<section data-say="Heavy is a fee, and it goes around another fee, as gift paper goes around a parcel. Heavy asks the inner fee first, and then it adds three for a heavy parcel.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Heavy is a Fee around an inner Fee. It asks the inner fee, then adds 3.00 if the parcel is over 5 kg.">
+    <text class="title" x="640" y="120">A decorator asks the inner fee first</text>
+    <g class="part" data-now="1"><rect class="shape m-peach" x="340" y="176" width="600" height="340" rx="16"/><text class="name mid" x="640" y="222">Heavy</text><rect class="hl" x="612" y="234" width="56" height="6" rx="3"/><text class="value mid" x="640" y="272">+3.00 if over 5 kg</text></g><g class="part" data-now="2"><rect class="shape m-sky" x="470" y="306" width="340" height="160" rx="12"/><text class="name mid" x="640" y="370">The inner fee</text><rect class="hl" x="612" y="382" width="56" height="6" rx="3"/><text class="value mid" x="640" y="420">inner.cents(km, grams)</text></g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: bars, the price after each layer, from the centre out. -->
+<section data-say="A parcel of twelve kilos goes twenty kilometers, and the distance costs ten. The start rule makes it twelve. The heavy rule makes it fifteen. The cap is the outer layer, so the customer pays eight.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="12 kg over 20 km, cap outside: 10.00, 12.00, 15.00, then the cap gives 8.00.">
+    <text class="title" x="640" y="120">Cap outside: the customer pays 8.00</text>
+    <g class="part" data-now="1"><text class="name" x="240" y="200">Per km</text><text class="value end" x="1040" y="200">10.00</text><rect class="shape m-stone" x="240" y="218" width="800" height="40" rx="8"/><rect class="shape hl m-sky" x="240" y="218" width="533.333" height="40" rx="8"/></g><g class="part" data-now="2"><text class="name" x="240" y="290">+ Start</text><text class="value end" x="1040" y="290">12.00</text><rect class="shape m-stone" x="240" y="308" width="800" height="40" rx="8"/><rect class="shape hl m-sky" x="240" y="308" width="640" height="40" rx="8"/></g><g class="part" data-now="3"><text class="name" x="240" y="380">+ Heavy</text><text class="value end" x="1040" y="380">15.00</text><rect class="shape m-stone" x="240" y="398" width="800" height="40" rx="8"/><rect class="shape hl m-peach" x="240" y="398" width="800" height="40" rx="8"/></g><g class="part" data-now="4"><text class="name" x="240" y="470">+ Cap</text><text class="value end" x="1040" y="470">8.00</text><rect class="shape m-stone" x="240" y="488" width="800" height="40" rx="8"/><rect class="shape hl m-mint" x="240" y="488" width="426.667" height="40" rx="8"/></g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: bars, the same scale, the cap one layer in. -->
+<section data-say="Move the cap inside, and it makes eight from twelve. The heavy rule comes after the cap, so the customer pays eleven.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="12 kg over 20 km, cap inside: 10.00, 12.00, the cap gives 8.00, then heavy gives 11.00.">
+    <text class="title" x="640" y="120">Cap inside: the customer pays 11.00</text>
+    <g class="part"><text class="name" x="240" y="200">Per km</text><text class="value end" x="1040" y="200">10.00</text><rect class="shape m-stone" x="240" y="218" width="800" height="40" rx="8"/><rect class="shape hl m-sky" x="240" y="218" width="533.333" height="40" rx="8"/></g><g class="part"><text class="name" x="240" y="290">+ Start</text><text class="value end" x="1040" y="290">12.00</text><rect class="shape m-stone" x="240" y="308" width="800" height="40" rx="8"/><rect class="shape hl m-sky" x="240" y="308" width="640" height="40" rx="8"/></g><g class="part" data-now="1"><text class="name" x="240" y="380">+ Cap</text><text class="value end" x="1040" y="380">8.00</text><rect class="shape m-stone" x="240" y="398" width="800" height="40" rx="8"/><rect class="shape hl m-mint" x="240" y="398" width="426.667" height="40" rx="8"/></g><g class="part" data-now="2"><text class="name" x="240" y="470">+ Heavy</text><text class="value end" x="1040" y="470">11.00</text><rect class="shape m-stone" x="240" y="488" width="800" height="40" rx="8"/><rect class="shape hl m-peach" x="240" y="488" width="586.667" height="40" rx="8"/></g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: compare, the two chains. -->
+<section data-say="With the cap outside, the price keeps the promise of eight. With the cap inside, the customer pays eleven, and no compiler finds this error.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Cap outside: 8.00, as promised. Cap inside: 11.00, over the promise. Both compile.">
+    <text class="title" x="640" y="120">Both chains compile, and one breaks a promise</text>
+    <g class="part" data-now="1"><rect class="shape m-mint" x="150" y="250" width="420" height="230" rx="12"/><text class="name mid" x="360" y="332">Cap outside</text><rect class="hl" x="332" y="344" width="56" height="6" rx="3"/><text class="value mid" x="360" y="382">pays 8.00</text><text class="value mid" x="360" y="416">as promised</text></g><g class="part" data-now="2"><rect class="shape m-peach" x="710" y="250" width="420" height="230" rx="12"/><text class="name mid" x="920" y="332">Cap inside</text><rect class="hl" x="892" y="344" width="56" height="6" rx="3"/><text class="value mid" x="920" y="382">pays 11.00</text><text class="value mid" x="920" y="416">over the 8.00 promise</text></g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing: the rule. -->
+<section data-say="The order of the layers is a part of the behavior, so write a test for it." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The order of the layers is behavior. Test it.">
+    
+    <text class="big" x="640" y="316">The order of the layers</text><text class="big" x="640" y="396">is behavior. Test it.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

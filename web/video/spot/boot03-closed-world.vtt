@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.380
+A native image keeps only what its build can reach, and nothing comes in later.
+
+00:00:06.780 --> 00:00:10.060
+The build starts at main, and follows each call that it sees.
+
+00:00:10.360 --> 00:00:13.880
+It runs some static code, and stores the objects in the file.
+
+00:00:14.180 --> 00:00:17.300
+It compiles all the code that it keeps to machine code.
+
+00:00:18.700 --> 00:00:24.220
+With no list, the jar has two classes, and the run fails because it cannot find parcel scanned.
+
+00:00:24.520 --> 00:00:29.560
+With parcel scanned in the list, the run prints a parcel was scanned, and exits with zero.
+
+00:00:30.960 --> 00:00:34.640
+Track request is in, because the code says new track request.
+
+00:00:34.940 --> 00:00:38.940
+Parcel scanned is out, because its name comes from an argument at run time.
+
+00:00:40.340 --> 00:00:45.700
+On the plain J V M, the first request came after four thousand four hundred seventeen milliseconds.
+
+00:00:46.000 --> 00:00:50.080
+With the ahead of time cache, it came after one thousand eight hundred fifty-nine.
+
+00:00:50.380 --> 00:00:54.700
+The native image answered after five hundred eighty-one milliseconds.
+
+00:00:56.100 --> 00:01:01.780
+At full load, the J V M answered thirteen thousand two hundred sixty-five requests each second.
+
+00:01:02.080 --> 00:01:06.880
+The native image answered five thousand four hundred eleven, which is fifty-nine percent fewer.
+
+00:01:08.280 --> 00:01:11.880
+The J V M used three hundred four mebibytes of memory.
+
+00:01:12.180 --> 00:01:14.820
+The native image used ninety-five mebibytes.
+
+00:01:16.220 --> 00:01:20.380
+Before you build a native image, list each class that only data names.

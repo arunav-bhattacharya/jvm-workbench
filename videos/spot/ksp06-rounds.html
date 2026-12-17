@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ksp06-rounds: What a round writes, the next round reads</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="A file that a processor writes in one round becomes visible in the next round, for each processor." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="What a round writes, the next round reads.">
+    
+<text class="big" x="640" y="316">What a round writes,</text><text class="big" x="640" y="396">the next round reads.</text>  </svg>
+</section>
+
+<!-- Scene 2. Form: flow. Reason: five objects in an order (two classes, two processors, the card), LampReceipt on the centre line. -->
+<section data-say="The class Lamp has the Moving note. The receipt processor writes LampReceipt for it, and the receipt has the Inventory note. The card processor writes a card for each class with the Inventory note.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Lamp has @Moving. The receipt processor writes LampReceipt, which has @Inventory. The card processor writes its card.">
+    <text class="title" x="640" y="130">Two processors, one chain</text>
+<g class="part" data-now="1"><rect class="shape m-sky" x="82" y="300" width="196" height="150" rx="12"/><text class="name mid" x="180" y="358">Lamp</text><rect class="hl" x="152" y="370" width="56" height="6" rx="3"/><text class="value mid" x="180" y="410">@Moving</text></g>
+<g class="part" data-now="2"><rect class="shape m-mint" x="312" y="300" width="196" height="150" rx="12"/><text class="name mid" x="410" y="358">Receipt</text><rect class="hl" x="382" y="370" width="56" height="6" rx="3"/><text class="value mid" x="410" y="410">processor</text></g>
+<g class="part"><rect class="shape m-lilac" x="542" y="300" width="196" height="150" rx="12"/><text class="name mid" x="640" y="358">LampReceipt</text><rect class="hl" x="612" y="370" width="56" height="6" rx="3"/><text class="value mid" x="640" y="410">@Inventory</text></g>
+<g class="part" data-now="3"><rect class="shape m-mint" x="772" y="300" width="196" height="150" rx="12"/><text class="name mid" x="870" y="358">Card</text><rect class="hl" x="842" y="370" width="56" height="6" rx="3"/><text class="value mid" x="870" y="410">processor</text></g>
+<g class="part"><rect class="shape m-lilac" x="1002" y="300" width="196" height="150" rx="12"/><text class="name mid" x="1100" y="358">Its card</text><rect class="hl" x="1072" y="370" width="56" height="6" rx="3"/><text class="value mid" x="1100" y="410">a new file</text></g>
+<g class="part"><line class="line" x1="290" y1="375" x2="286" y2="375"/><polygon class="head" points="300,375 282,366 282,384"/></g>
+<g class="part"><line class="line" x1="520" y1="375" x2="516" y2="375"/><polygon class="head" points="530,375 512,366 512,384"/></g>
+<g class="part"><line class="line" x1="750" y1="375" x2="746" y2="375"/><polygon class="head" points="760,375 742,366 742,384"/></g>
+<g class="part"><line class="line" x1="980" y1="375" x2="976" y2="375"/><polygon class="head" points="990,375 972,366 972,384"/></g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: compare. Reason: two rounds with the same two rows. Source: the first four lines of the kspL06Kotlin log. -->
+<section data-say="The receipt processor writes LampReceipt in round one. The card processor runs second, and still it finds only Box, from your source code. The card processor finds LampReceipt in round two.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Round 1: receipts wrote LampReceipt, cards found only Box. Round 2: receipts wrote VanReceipt, cards found LampReceipt.">
+    <text class="title" x="640" y="130">The card comes one round later</text>
+<g class="part"><text class="name mid" x="400" y="214">Round 1</text></g>
+<g class="part"><text class="name mid" x="880" y="214">Round 2</text></g>
+<g class="part" data-now="1"><rect class="shape m-mint" x="200" y="240" width="400" height="120" rx="12"/><text class="name mid" x="400" y="283">receipts</text><rect class="hl" x="372" y="295" width="56" height="6" rx="3"/><text class="value mid" x="400" y="335">wrote LampReceipt</text></g>
+<g class="part"><rect class="shape m-mint" x="680" y="240" width="400" height="120" rx="12"/><text class="name mid" x="880" y="283">receipts</text><rect class="hl" x="852" y="295" width="56" height="6" rx="3"/><text class="value mid" x="880" y="335">wrote VanReceipt</text></g>
+<g class="part" data-now="2"><rect class="shape m-mint" x="200" y="390" width="400" height="120" rx="12"/><text class="name mid" x="400" y="433">cards</text><rect class="hl" x="372" y="445" width="56" height="6" rx="3"/><text class="value mid" x="400" y="485">found only Box</text></g>
+<g class="part" data-now="3"><rect class="shape m-mint" x="680" y="390" width="400" height="120" rx="12"/><text class="name mid" x="880" y="433">cards</text><rect class="hl" x="852" y="445" width="56" height="6" rx="3"/><text class="value mid" x="880" y="485">found LampReceipt</text></g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: compare. Reason: two orders with the same row. -->
+<section data-say="The services file lists the two processors. Swap their order, and the card for LampReceipt still comes in round two.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="In both orders of the services file, the card for LampReceipt came in round 2.">
+    <text class="title" x="640" y="130">The order of the processors changes nothing</text>
+<g class="part" data-now="1"><rect class="shape m-stone" x="150" y="250" width="420" height="230" rx="12"/><text class="name mid" x="360" y="330">First order</text><rect class="hl" x="332" y="342" width="56" height="6" rx="3"/><text class="value mid" x="360" y="382">card for LampReceipt:</text><text class="value mid" x="360" y="418">round 2</text></g>
+<g class="part" data-now="2"><rect class="shape m-stone" x="710" y="250" width="420" height="230" rx="12"/><text class="name mid" x="920" y="330">Swapped order</text><rect class="hl" x="892" y="342" width="56" height="6" rx="3"/><text class="value mid" x="920" y="382">card for LampReceipt:</text><text class="value mid" x="920" y="418">round 2</text></g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: timeline. Reason: events in round order, four equal cards with the gap on the centre line. Source: ksp-06 sections 0 and 1. -->
+<section data-say="Round one writes LampReceipt and the card for Box. Round two writes VanReceipt and the card for LampReceipt. Round three writes the card for VanReceipt. Round four writes nothing, so the rounds end.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Round 1: LampReceipt and the card for Box. Round 2: VanReceipt and the card for LampReceipt. Round 3: the card for VanReceipt. Round 4: nothing new.">
+    <text class="title" x="640" y="130">Five files, four rounds</text>
+<g class="part" data-now="1"><rect class="shape m-lilac" x="122" y="270" width="244" height="200" rx="12"/><text class="name mid" x="244" y="335">Round 1</text><rect class="hl" x="216" y="347" width="56" height="6" rx="3"/><text class="value mid" x="244" y="387">LampReceipt</text><text class="value mid" x="244" y="423">card for Box</text></g>
+<g class="part" data-now="2"><rect class="shape m-lilac" x="386" y="270" width="244" height="200" rx="12"/><text class="name mid" x="508" y="335">Round 2</text><rect class="hl" x="480" y="347" width="56" height="6" rx="3"/><text class="value mid" x="508" y="387">VanReceipt</text><text class="value mid" x="508" y="423">card for LampReceipt</text></g>
+<g class="part" data-now="3"><rect class="shape m-lilac" x="650" y="270" width="244" height="200" rx="12"/><text class="name mid" x="772" y="353">Round 3</text><rect class="hl" x="744" y="365" width="56" height="6" rx="3"/><text class="value mid" x="772" y="405">card for VanReceipt</text></g>
+<g class="part" data-now="4"><rect class="shape m-stone" x="914" y="270" width="244" height="200" rx="12"/><text class="name mid" x="1036" y="353">Round 4</text><rect class="hl" x="1008" y="365" width="56" height="6" rx="3"/><text class="value mid" x="1036" y="405">nothing new</text></g>
+  </svg>
+</section>
+
+<!-- Scene 6. Closing. -->
+<section data-say="So expect a generated file one round later, whatever the order of the processors." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A new file is read one round later.">
+    
+<text class="big" x="640" y="316">A new file is read</text><text class="big" x="640" y="396">one round later.</text>  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

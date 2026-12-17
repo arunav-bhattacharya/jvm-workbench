@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.540
+The processor writes each class into the plan after all the classes that it needs.
+
+00:00:06.940 --> 00:00:11.020
+The walk starts at moving day, and follows the constructors down.
+
+00:00:11.320 --> 00:00:14.760
+The truck needs the driver, and the driver needs the route.
+
+00:00:15.060 --> 00:00:18.500
+The route needs nothing, so it is the first class in the plan.
+
+00:00:19.900 --> 00:00:22.780
+The route is line one, because it needs nothing.
+
+00:00:23.080 --> 00:00:26.920
+The tape roll and the packer come before the crew, because the crew needs them.
+
+00:00:27.220 --> 00:00:29.860
+Moving day is the last line, line seven.
+
+00:00:31.260 --> 00:00:36.540
+The truck is a singleton, so it is a val, and the component builds it one time.
+
+00:00:36.840 --> 00:00:40.840
+Each packer comes from a function, so each call builds a new packer.
+
+00:00:41.140 --> 00:00:45.860
+The crew line calls that function two times, and the app prints two tape rolls.
+
+00:00:47.260 --> 00:00:50.300
+With the route above the driver, the plan compiles.
+
+00:00:50.600 --> 00:00:54.120
+With the driver above the route, the compiler refuses the plan.
+
+00:00:54.420 --> 00:00:59.460
+So a wrong order gives a build that fails, and not a wrong program.
+
+00:01:00.860 --> 00:01:05.340
+Write each class when the walk leaves it, and each line reads only the lines above it.

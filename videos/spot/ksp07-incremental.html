@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ksp07-incremental: A wrong Dependencies makes a list of one</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="A wrong Dependencies value does not stop the build. The list loses its classes later, and the build stays green." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A wrong Dependencies keeps the build green.">
+    
+<text class="big" x="640" y="316">A wrong Dependencies</text><text class="big" x="640" y="396">keeps the build green.</text>  </svg>
+</section>
+
+<!-- Scene 2. Form: flow. Reason: three steps in order. Source: ksp-07 section 2. -->
+<section data-say="A switch in the lab gives the list a Dependencies with aggregating set to false, and each file. An edit of Lamp makes the list dirty. The list then has all classes, so the switch looks correct.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="With listDependencies=isolating the list gets Dependencies(aggregating = false, *files). After an edit of Lamp.kt the list is dirty and has all classes.">
+    <text class="title" x="640" y="130">An edit of Lamp.kt looks correct</text>
+<g class="part" data-now="1"><rect class="shape m-butter" x="120" y="290" width="300" height="170" rx="12"/><text class="name mid" x="270" y="340">The switch</text><rect class="hl" x="242" y="352" width="56" height="6" rx="3"/><text class="value mid" x="270" y="392">aggregating = false</text><text class="value mid" x="270" y="428">with each file</text></g>
+<g class="part" data-now="2"><rect class="shape m-sky" x="490" y="290" width="300" height="170" rx="12"/><text class="name mid" x="640" y="358">Edit Lamp.kt</text><rect class="hl" x="612" y="370" width="56" height="6" rx="3"/><text class="value mid" x="640" y="410">the list is dirty</text></g>
+<g class="part" data-now="3"><rect class="shape m-lilac" x="860" y="290" width="300" height="170" rx="12"/><text class="name mid" x="1010" y="358">The list</text><rect class="hl" x="982" y="370" width="56" height="6" rx="3"/><text class="value mid" x="1010" y="410">all classes</text></g>
+<g class="part"><line class="line" x1="432" y1="375" x2="464" y2="375"/><polygon class="head" points="478,375 460,366 460,384"/></g>
+<g class="part"><line class="line" x1="802" y1="375" x2="834" y2="375"/><polygon class="head" points="848,375 830,366 830,384"/></g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: compare. Reason: the change and its measured result. Source: kspDirtySet.log. -->
+<section data-say="Now add a new class in a new file, Mirror. Only Mirror is dirty, twelve and a half percent of the files.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A new file Mirror.kt. Dirty: Mirror.kt. Dirty / All: 12.50%.">
+    <text class="title" x="640" y="130">A new file makes one file dirty</text>
+<g class="part" data-now="1"><rect class="shape m-peach" x="150" y="250" width="420" height="230" rx="12"/><text class="name mid" x="360" y="348">New file</text><rect class="hl" x="332" y="360" width="56" height="6" rx="3"/><text class="value mid" x="360" y="400">Mirror.kt</text></g>
+<g class="part" data-now="2"><rect class="shape m-stone" x="710" y="250" width="420" height="230" rx="12"/><text class="name mid" x="920" y="330">Dirty / All</text><rect class="hl" x="892" y="342" width="56" height="6" rx="3"/><text class="value mid" x="920" y="382">12.50%</text><text class="value mid" x="920" y="418">only Mirror.kt</text></g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: compare. Reason: two builds with the same rows. Source: ksp-07 section 2 figure. -->
+<section data-say="With aggregating set to true, the processor reads six files, and the list has six names. With aggregating set to false, it reads only Mirror, and it writes a list of one.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A new file Mirror.kt: with aggregating = true the processor reads 6 files and the list has 6 names; with aggregating = false it reads only Mirror.kt and the list has 1 name.">
+    <text class="title" x="640" y="130">A wrong value makes a list of one</text>
+<g class="part" data-now="1"><rect class="shape m-mint" x="150" y="240" width="420" height="250" rx="12"/><text class="name mid" x="360" y="330">aggregating = true</text><rect class="hl" x="332" y="342" width="56" height="6" rx="3"/><text class="value mid" x="360" y="382">reads 6 files</text><text class="value mid" x="360" y="418">list: 6 names</text></g>
+<g class="part" data-now="2"><rect class="shape m-stone" x="710" y="240" width="420" height="250" rx="12"/><text class="name mid" x="920" y="330">aggregating = false</text><rect class="hl" x="892" y="342" width="56" height="6" rx="3"/><text class="value mid" x="920" y="382">reads Mirror.kt</text><text class="value mid" x="920" y="418">list: 1 name</text></g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: flow. Reason: three events in order, the list on the centre line. -->
+<section data-say="The build is green. The new list has one name, Mirror, written over the old list. The program stops with an illegal state exception: the list has no card for Box.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The build is green. MovingDayList: [Mirror]. The program fails: MovingDayList has no card for Box.">
+    <text class="title" x="640" y="130">Green build, broken program</text>
+<g class="part" data-now="1"><rect class="shape m-mint" x="120" y="290" width="300" height="170" rx="12"/><text class="name mid" x="270" y="358">Build</text><rect class="hl" x="242" y="370" width="56" height="6" rx="3"/><text class="value mid" x="270" y="410">green</text></g>
+<g class="part" data-now="2"><rect class="shape m-lilac" x="490" y="290" width="300" height="170" rx="12"/><text class="name mid" x="640" y="358">MovingDayList</text><rect class="hl" x="612" y="370" width="56" height="6" rx="3"/><text class="value mid" x="640" y="410">[Mirror]</text></g>
+<g class="part" data-now="3"><rect class="shape m-peach" x="860" y="290" width="300" height="170" rx="12"/><text class="name mid" x="1010" y="358">Run</text><rect class="hl" x="982" y="370" width="56" height="6" rx="3"/><text class="value mid" x="1010" y="410">no card for Box</text></g>
+<g class="part"><line class="line" x1="432" y1="375" x2="464" y2="375"/><polygon class="head" points="478,375 460,366 460,384"/></g>
+<g class="part"><line class="line" x1="802" y1="375" x2="834" y2="375"/><polygon class="head" points="848,375 830,366 830,384"/></g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: anatomy (three equal cards). Reason: three places that see a correct list, the middle on the centre line. -->
+<section data-say="A build with rerun reads all files, and the six names come back. A test in memory always starts from zero, so it stays green. The build server frequently starts from zero too, so only an old build folder shows the bug.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A build with --rerun reads all files and the list has 6 names again. A test in memory starts from zero. The build server often does too.">
+    <text class="title" x="640" y="130">A build from zero hides the bug</text>
+<g class="part" data-now="1"><rect class="shape m-stone" x="150" y="280" width="300" height="190" rx="12"/><text class="name mid" x="300" y="340">Build with --rerun</text><rect class="hl" x="272" y="352" width="56" height="6" rx="3"/><text class="value mid" x="300" y="392">reads all files</text><text class="value mid" x="300" y="428">6 names</text></g>
+<g class="part" data-now="2"><rect class="shape m-stone" x="490" y="280" width="300" height="190" rx="12"/><text class="name mid" x="640" y="340">Test in memory</text><rect class="hl" x="612" y="352" width="56" height="6" rx="3"/><text class="value mid" x="640" y="392">starts from zero</text><text class="value mid" x="640" y="428">green</text></g>
+<g class="part" data-now="3"><rect class="shape m-stone" x="830" y="280" width="300" height="190" rx="12"/><text class="name mid" x="980" y="340">Build server</text><rect class="hl" x="952" y="352" width="56" height="6" rx="3"/><text class="value mid" x="980" y="392">often from zero</text><text class="value mid" x="980" y="428">green</text></g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing. -->
+<section data-say="So when an output is correct after a clean build and wrong after an edit, its Dependencies are wrong." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Right after a clean build, wrong after an edit? Check its Dependencies.">
+    
+<text class="big" x="640" y="266">Right after a clean build,</text><text class="big" x="640" y="356">wrong after an edit?</text><text class="big" x="640" y="446">Check its Dependencies.</text>  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

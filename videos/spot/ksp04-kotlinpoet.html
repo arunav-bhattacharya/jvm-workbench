@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ksp04-kotlinpoet: Describe the file with specs</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="A text template breaks on ordinary classes. KotlinPoet lets you describe the file with objects, and it writes the text." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Describe the file. KotlinPoet writes the text.">
+    
+<text class="big" x="640" y="316">Describe the file.</text><text class="big" x="640" y="396">KotlinPoet writes the text.</text>  </svg>
+</section>
+
+<!-- Scene 2. Form: code walk. Reason: what four lines do. -->
+<section data-say="The builder starts a function spec with the name greet. Returns gives the type of the result, a String. Add statement gives the body, with a placeholder for the text. Build ends the spec.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="FunSpec.builder(&quot;greet&quot;).returns(STRING).addStatement(&quot;return %S&quot;, &quot;Hello from Lamp&quot;).build()">
+    <text class="title" x="640" y="130">A spec is an object for one piece of code</text>
+<g class="part" data-now="1"><rect class="shape m-stone" x="150" y="240" width="980" height="52" rx="8"/><text class="code" x="178" y="273" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">FunSpec.builder(&quot;greet&quot;)</text><rect class="hl" x="178" y="281" width="56" height="6" rx="3"/></g>
+<g class="part" data-now="2"><rect class="shape m-stone" x="150" y="302" width="980" height="52" rx="8"/><text class="code" x="228.4" y="335" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">.returns(STRING)</text><rect class="hl" x="228.4" y="343" width="56" height="6" rx="3"/></g>
+<g class="part" data-now="3"><rect class="shape m-stone" x="150" y="364" width="980" height="52" rx="8"/><text class="code" x="228.4" y="397" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">.addStatement(&quot;return %S&quot;, &quot;Hello from Lamp&quot;)</text><rect class="hl" x="228.4" y="405" width="56" height="6" rx="3"/></g>
+<g class="part" data-now="4"><rect class="shape m-stone" x="150" y="426" width="980" height="52" rx="8"/><text class="code" x="228.4" y="459" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">.build()</text><rect class="hl" x="228.4" y="467" width="56" height="6" rx="3"/></g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: anatomy. Reason: three parts of one printed line, the middle on the centre line. -->
+<section data-say="KotlinPoet added the word public. It made a short body with an equals sign. It wrote the full name, kotlin dot String, because the function is not in a file yet.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="KotlinPoet printed public fun greet(): kotlin.String = &quot;Hello from Lamp&quot;. It added public, made a short body with =, and wrote the full name kotlin.String.">
+    <text class="title" x="640" y="130">KotlinPoet changed three things</text>
+<g class="part"><rect class="shape m-stone" x="190" y="200" width="900" height="64" rx="8"/><text class="code mid" x="640" y="240" style="font-family: Menlo, ui-monospace, monospace; font-size: 21px; font-weight: 500;">public fun greet(): kotlin.String = &quot;Hello from Lamp&quot;</text></g>
+<g class="part" data-now="1"><rect class="shape m-lilac" x="150" y="320" width="300" height="170" rx="12"/><text class="name mid" x="300" y="388">public</text><rect class="hl" x="272" y="400" width="56" height="6" rx="3"/><text class="value mid" x="300" y="440">added</text></g>
+<g class="part" data-now="2"><rect class="shape m-lilac" x="490" y="320" width="300" height="170" rx="12"/><text class="name mid" x="640" y="388">Short body</text><rect class="hl" x="612" y="400" width="56" height="6" rx="3"/><text class="value mid" x="640" y="440">with =</text></g>
+<g class="part" data-now="3"><rect class="shape m-lilac" x="830" y="320" width="300" height="170" rx="12"/><text class="name mid" x="980" y="388">kotlin.String</text><rect class="hl" x="952" y="400" width="56" height="6" rx="3"/><text class="value mid" x="980" y="440">the full name</text></g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: anatomy. Reason: the parts of one file, five in a row with the middle on the centre line. Source: ksp-04 section 1 figure. -->
+<section data-say="The file spec gives the package and the imports. The type spec gives the class. The property spec gives a field. The function spec gives a function. The parameter spec gives the parameter in the round brackets.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="FileSpec gives the package and the imports, TypeSpec the class, PropertySpec a field, FunSpec a function, ParameterSpec a parameter.">
+    <text class="title" x="640" y="130">Five specs give the pieces of LampBuilder.kt</text>
+<g class="part" data-now="1"><rect class="shape m-mint" x="102" y="290" width="204" height="170" rx="12"/><text class="name mid" x="204" y="358">FileSpec</text><rect class="hl" x="176" y="370" width="56" height="6" rx="3"/><text class="value mid" x="204" y="410">package, imports</text></g>
+<g class="part" data-now="2"><rect class="shape m-mint" x="320" y="290" width="204" height="170" rx="12"/><text class="name mid" x="422" y="358">TypeSpec</text><rect class="hl" x="394" y="370" width="56" height="6" rx="3"/><text class="value mid" x="422" y="410">the class</text></g>
+<g class="part" data-now="3"><rect class="shape m-mint" x="538" y="290" width="204" height="170" rx="12"/><text class="name mid" x="640" y="358">PropertySpec</text><rect class="hl" x="612" y="370" width="56" height="6" rx="3"/><text class="value mid" x="640" y="410">a field</text></g>
+<g class="part" data-now="4"><rect class="shape m-mint" x="756" y="290" width="204" height="170" rx="12"/><text class="name mid" x="858" y="358">FunSpec</text><rect class="hl" x="830" y="370" width="56" height="6" rx="3"/><text class="value mid" x="858" y="410">a function</text></g>
+<g class="part" data-now="5"><rect class="shape m-mint" x="974" y="290" width="204" height="170" rx="12"/><text class="name mid" x="1076" y="358">ParameterSpec</text><rect class="hl" x="1048" y="370" width="56" height="6" rx="3"/><text class="value mid" x="1076" y="410">a parameter</text></g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: compare. Reason: the same four rows in two columns. Source: ksp-04 sections 0 and 1, PoetBuilderDemo. -->
+<section data-say="The template got four ordinary classes wrong: an import, an extra question mark, an outer class, a keyword. KotlinPoet wrote all four correctly, and all builders compile.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The text template gave Unresolved &#x27;Box&#x27;, Redundant &#x27;?&#x27;, Unresolved &#x27;Drawer&#x27; and a syntax error. KotlinPoet wrote import movemate.Box, List&lt;Box?&gt;?, Kitchen.Drawer and fun `in`(`in`: String).">
+    <text class="title" x="640" y="130">The same four classes, now correct</text>
+<g class="part" data-now="1"><rect class="shape m-stone" x="110" y="190" width="480" height="340" rx="12"/><text class="name mid" x="350" y="236">Text template</text><rect class="hl" x="322" y="248" width="56" height="6" rx="3"/><text class="value mid" x="350" y="306">Unresolved &#x27;Box&#x27;</text><text class="value mid" x="350" y="362">Redundant &#x27;?&#x27;</text><text class="value mid" x="350" y="418">Unresolved &#x27;Drawer&#x27;</text><text class="value mid" x="350" y="474">Syntax error</text></g>
+<g class="part" data-now="2"><rect class="shape m-mint" x="690" y="190" width="480" height="340" rx="12"/><text class="name mid" x="930" y="236">KotlinPoet</text><rect class="hl" x="902" y="248" width="56" height="6" rx="3"/><text class="code mid" x="930" y="306" style="font-family: Menlo, ui-monospace, monospace; font-size: 19px; font-weight: 500;">import movemate.Box</text><text class="code mid" x="930" y="362" style="font-family: Menlo, ui-monospace, monospace; font-size: 19px; font-weight: 500;">List&lt;Box?&gt;?</text><text class="code mid" x="930" y="418" style="font-family: Menlo, ui-monospace, monospace; font-size: 19px; font-weight: 500;">Kitchen.Drawer</text><text class="code mid" x="930" y="474" style="font-family: Menlo, ui-monospace, monospace; font-size: 19px; font-weight: 500;">fun `in`(`in`: String)</text></g>
+  </svg>
+</section>
+
+<!-- Scene 6. Closing. -->
+<section data-say="So describe the code with specs, and let KotlinPoet write the text and the imports." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Describe the code with specs. Let KotlinPoet write it.">
+    
+<text class="big" x="640" y="316">Describe the code with specs.</text><text class="big" x="640" y="396">Let KotlinPoet write it.</text>  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>
