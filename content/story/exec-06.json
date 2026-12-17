@@ -1,0 +1,1811 @@
+{
+ "slug": "exec-06",
+ "lesson": "exec-06",
+ "section": 0,
+ "title": "A label with a next step: how CompletableFuture composes work",
+ "chapter": "Step",
+ "plan": [
+  "The place: your piano shop, on a busy day.",
+  "The people: Ryan and Amy, your two couriers. You are there too: you are main.",
+  "The stake: a customer wants the price of a piano in dollars, and the line behind him grows while you wait.",
+  "The steps of the idea: a CompletableFuture takes a next step, so the caller does not wait; thenApply, thenCompose and",
+  "The first fix that fails: a slip with two trips, one after the other (thenCompose for calls that do not need each",
+  "The turn: two trips start at the same time, and the courier who comes back last does the calculation (thenCombine);",
+  "The real thing: Future.get against supplyAsync and thenAccept, StagesDemo, CombineDemo in two modes, SharedPoolDemo,",
+  "The cost or the limit: a plain step runs on a thread that you do not choose; the common pool is shared by the whole",
+  "The return: the next busy day, the line moves. In your code, look for each step that calls join(), and each"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric piano shop. A piano with a price label stands in the middle. Two couriers stand in front of it. Your desk and a line of customers are behind it.",
+ "legend": [
+  [
+   "an answer",
+   "req"
+  ],
+  [
+   "a wait",
+   "ping"
+  ],
+  [
+   "goes away",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -184,
+   700,
+   398
+  ],
+  "phone": [
+   -170,
+   -190,
+   340,
+   382
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -164
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -164
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    176
+   ]
+  },
+  "midl": {
+   "wide": [
+    -250,
+    40
+   ]
+  },
+  "midr": {
+   "wide": [
+    250,
+    40
+   ]
+  }
+ },
+ "things": {
+  "piano": {
+   "kind": "Piano",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Price label"
+  },
+  "you": {
+   "kind": "ServiceDesk",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "You (main)",
+   "opts": {
+    "sign": "Pianos",
+    "shirt": "green",
+    "skin": "mid",
+    "hair": "#2a211b",
+    "face": "right"
+   }
+  },
+  "line": {
+   "kind": "Crowd",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Customers",
+   "tag": "over",
+   "opts": {
+    "people": 4,
+    "from": 3,
+    "face": "left"
+   }
+  },
+  "ryan": {
+   "kind": "Person",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Ryan",
+   "opts": {
+    "face": "right",
+    "shirt": "blue",
+    "skin": "light",
+    "hair": "#a5632f",
+    "hold": "book"
+   }
+  },
+  "amy": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Amy",
+   "opts": {
+    "face": "left",
+    "shirt": "orange",
+    "skin": "deep",
+    "hair": "#1f1a17",
+    "bun": true,
+    "hold": "book"
+   }
+  },
+  "street": {
+   "kind": "Crowd",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Street couriers",
+   "opts": {
+    "people": 8,
+    "face": "right"
+   }
+  },
+  "letter": {
+   "kind": "LetterTray",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Small letter",
+   "opts": {
+    "letters": 1
+   }
+  },
+  "clerk": {
+   "kind": "ServiceDesk",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Bank clerk",
+   "opts": {
+    "sign": "Bank",
+    "shirt": "purple",
+    "skin": "light",
+    "hair": "#8a8f99",
+    "glasses": true,
+    "face": "left"
+   }
+  },
+  "trip": {
+   "kind": "LetterTray",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Trip to the bank",
+   "opts": {
+    "letters": 1
+   }
+  }
+ },
+ "links": {
+  "ly": [
+   "you",
+   "piano",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "lc": [
+   "line",
+   "piano",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "lr": [
+   "ryan",
+   "piano"
+  ],
+  "la": [
+   "amy",
+   "piano"
+  ],
+  "ls": [
+   "street",
+   "piano"
+  ],
+  "lb": [
+   "clerk",
+   "piano"
+  ],
+  "lt": [
+   "trip",
+   "piano",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "You wait at the door, and the line grows",
+   "chips": [
+    "`future.get()`",
+    "main waits 314 ms",
+    "`get()` holds your thread"
+   ],
+   "show": [
+    "piano",
+    "you",
+    "line",
+    "ryan"
+   ],
+   "code": {
+    "title": "A Future and get()",
+    "lines": [
+     "Future<BigDecimal> price =",
+     "    io.submit(() -> prices.priceEur(cart));",
+     "BigDecimal eur = price.get(); // waits",
+     "",
+     "Future: main waited 314 ms in get()"
+    ]
+   },
+   "beats": [
+    {
+     "say": "It is a busy day in your piano shop. A customer asks for the price of a piano, in dollars.",
+     "mark": [
+      "line"
+     ]
+    },
+    {
+     "say": "You send Ryan, your courier, to the maker for the price. In the code, you are `main`, and Ryan is a thread of your pool.",
+     "voice": "You send Ryan, your courier, to the maker for the price. In the code, you are main, and Ryan is a thread of your pool.",
+     "mark": [
+      "ryan"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "midl",
+       "Ryan: a pool thread",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Then you wait at the door until he comes back. In the code, that wait is `get()` on a `Future`.",
+     "voice": "Then you wait at the door until he comes back. In the code, that wait is get on a future.",
+     "set": {
+      "you": {
+       "clerk": false
+      },
+      "line": {
+       "people": 8
+      }
+     },
+     "mark": [
+      "you"
+     ],
+     "line": [
+      2
+     ],
+     "move": [
+      [
+       "ly",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "The call took three hundred milliseconds, and `main` waited about three hundred fourteen. The line grows, and nobody serves it.",
+     "voice": "The call took three hundred milliseconds, and main waited about three hundred fourteen. The line grows, and nobody serves it.",
+     "set": {
+      "you": {
+       "clerk": false
+      },
+      "line": {
+       "people": 8
+      }
+     },
+     "mark": [
+      "line"
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "main waited 314 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Little's law gives the cost. Four hundred checkouts in a second, times three tenths of a second, is one hundred twenty threads that only wait.",
+     "set": {
+      "you": {
+       "clerk": false
+      },
+      "line": {
+       "people": 8
+      }
+     },
+     "mark": [
+      "you"
+     ],
+     "notes": [
+      [
+       "right",
+       "400 x 0.3 s = 120 threads",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A slip with the next step sets you free",
+   "chips": [
+    "`supplyAsync` and `thenAccept`",
+    "main is free after 1 ms",
+    "No thread waits for the price"
+   ],
+   "show": [
+    "piano",
+    "you",
+    "line",
+    "ryan"
+   ],
+   "set": {
+    "piano": {
+     "label": "100.00",
+     "tone": "wait"
+    }
+   },
+   "code": {
+    "title": "NextStepDemo",
+    "lines": [
+     "CompletableFuture<BigDecimal> price =",
+     "  CompletableFuture.supplyAsync(",
+     "      () -> prices.priceEur(cart), io);",
+     "price.thenAccept(eur -> show(eur));",
+     "",
+     "main was free after 1 ms",
+     "the next step got 100.00",
+     "  after 301 ms, on io-1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Ryan gets a slip with the next step: write the price on the label. You go back to the line at once.",
+     "mark": [
+      "ryan"
+     ],
+     "move": [
+      [
+       "lr",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midl",
+       "the slip: a next step",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the label is a `CompletableFuture`: a `Future` that also takes a next step.",
+     "voice": "In the code, the label is a completable future: a future that also takes a next step.",
+     "mark": [
+      "piano"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "midr",
+       "the label: a CompletableFuture",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "`supplyAsync` gives the task to the pool `io` and returns at once. `thenAccept` adds a step for the result, and it also returns at once.",
+     "voice": "Supply async gives the task to the pool i o and returns at once. Then accept adds a step for the result, and it also returns at once.",
+     "mark": [
+      "you"
+     ],
+     "line": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Now `main` was free after one millisecond. The step ran after about three hundred milliseconds, on the thread `io-1`.",
+     "voice": "Now main was free after one millisecond. The step ran after about three hundred milliseconds, on the thread i o one.",
+     "mark": [
+      "you"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "main free after 1 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The thread `io-1` made the call, and then it ran the step. No second thread waited for the price.",
+     "voice": "The thread i o one made the call, and then it ran the step. No second thread waited for the price.",
+     "mark": [
+      "ryan"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "`runAsync` runs a task with no result. A library can also make an empty `CompletableFuture`, and complete it when its answer arrives.",
+     "voice": "Run async runs a task with no result. A library can also make an empty completable future, and complete it when its answer arrives.",
+     "mark": [
+      "piano"
+     ],
+     "notes": [
+      [
+       "right",
+       "complete(value) later",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A calculation on the slip is thenApply",
+   "chips": [
+    "`thenApply(n -> n * 7)`",
+    "A value in, a value out",
+    "A stage: a future and its step"
+   ],
+   "show": [
+    "piano",
+    "you",
+    "line",
+    "ryan"
+   ],
+   "set": {
+    "piano": {
+     "label": "100.00",
+     "tone": "wait"
+    }
+   },
+   "code": {
+    "title": "StagesDemo",
+    "lines": [
+     "amount = six.thenApply(n -> n * 7);",
+     "",
+     "thenApply(n -> n * 7):        42"
+    ]
+   },
+   "beats": [
+    {
+     "say": "But the maker gave the price in euros. For dollars, Ryan also needs the rate from the bank.",
+     "mark": [
+      "piano"
+     ],
+     "notes": [
+      [
+       "low",
+       "100.00 EUR",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The form of the next slip decides the method. A stage is one future together with the step that completes it.",
+     "mark": [
+      "piano"
+     ],
+     "notes": [
+      [
+       "midr",
+       "a stage: future + step",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A calculation is `thenApply`: one number comes in, and one number goes out.",
+     "voice": "A calculation is then apply: one number comes in, and one number goes out.",
+     "mark": [
+      "ryan"
+     ],
+     "line": [
+      0
+     ],
+     "move": [
+      [
+       "lr",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midl",
+       "thenApply: plain code",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In the demo, six becomes forty-two. Each method returns a new `CompletableFuture` for the result of its step.",
+     "voice": "In the demo, six becomes forty-two. Each method returns a new completable future for the result of its step.",
+     "mark": [
+      "piano"
+     ],
+     "line": [
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A new trip on the slip is thenCompose",
+   "chips": [
+    "`thenCompose` and `thenCombine`",
+    "One future, not a future in a future",
+    "`thenApply` for a call"
+   ],
+   "show": [
+    "piano",
+    "you",
+    "line",
+    "ryan"
+   ],
+   "set": {
+    "piano": {
+     "label": "100.00",
+     "tone": "wait"
+    }
+   },
+   "code": {
+    "title": "Output of StagesDemo",
+    "lines": [
+     "thenApply(receiptFor):",
+     "  a CompletableFuture, isDone=false",
+     "thenCompose(receiptFor):",
+     "  receipt for 42 USD",
+     "price.thenCombine(tax, sum):  108"
+    ]
+   },
+   "beats": [
+    {
+     "say": "If the step is a new trip, the label shows no number. It shows only: Ryan is on his way.",
+     "set": {
+      "piano": {
+       "label": "later",
+       "tone": "bad"
+      }
+     },
+     "mark": [
+      "piano"
+     ],
+     "notes": [
+      [
+       "low",
+       "a future in a future",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `thenApply` with a call that returns a future gives a future in a future. `join()` on the outer one gave the inner one, and it was not complete.",
+     "voice": "In the code, then apply with a call that returns a future gives a future in a future. Join on the outer one gave the inner one, and it was not complete.",
+     "set": {
+      "piano": {
+       "label": "later",
+       "tone": "bad"
+      }
+     },
+     "mark": [
+      "piano"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "A trip after a trip is `thenCompose`. It gives one future, and the label waits for the second answer.",
+     "voice": "A trip after a trip is then compose. It gives one future, and the label waits for the second answer.",
+     "set": {
+      "piano": {
+       "label": "",
+       "tone": "wait"
+      }
+     },
+     "mark": [
+      "ryan"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "midl",
+       "thenCompose: one future",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "If you know streams: `thenApply` is `map`, and `thenCompose` is `flatMap`.",
+     "voice": "If you know streams: then apply is map, and then compose is flat map.",
+     "set": {
+      "piano": {
+       "label": "",
+       "tone": "wait"
+      }
+     },
+     "mark": [
+      "piano"
+     ]
+    },
+    {
+     "say": "And `thenCombine` joins two futures, and runs its step with the two results. A price and a tax gave one hundred eight.",
+     "voice": "And then combine joins two futures, and runs its step with the two results. A price and a tax gave one hundred eight.",
+     "set": {
+      "piano": {
+       "label": "",
+       "tone": "wait"
+      }
+     },
+     "mark": [
+      "piano"
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "midr",
+       "thenCombine: two futures",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "One more rule: when a step throws, the steps after it do not run.",
+     "set": {
+      "piano": {
+       "label": "",
+       "tone": "wait"
+      }
+     },
+     "mark": [
+      "piano"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The price is correct, and the customer is gone",
+   "chips": [
+    "`thenCompose` for the rate",
+    "The rate call starts at 324 ms",
+    "A chain with no need for it"
+   ],
+   "show": [
+    "piano",
+    "you",
+    "line",
+    "ryan"
+   ],
+   "set": {
+    "piano": {
+     "label": "",
+     "tone": "wait"
+    }
+   },
+   "code": {
+    "title": "CombineDemo chain",
+    "lines": [
+     "supplyAsync(CombineDemo::priceEur, io)",
+     "  .thenCompose(p -> supplyAsync(",
+     "      CombineDemo::eurToUsd, io)",
+     "    .thenApply(p::multiply));",
+     "",
+     " 324 ms  io-1   price is 100.00 EUR",
+     " 638 ms  io-2   rate is 1.0842",
+     " 640 ms  main   charge 108.42 USD"
+    ]
+   },
+   "beats": [
+    {
+     "say": "You have one courier, so you write a slip with two trips. Ryan goes to the maker, and then to the bank.",
+     "mark": [
+      "ryan"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "move": [
+      [
+       "lr",
+       "req",
+       0
+      ],
+      [
+       "lr",
+       "req",
+       1500
+      ]
+     ]
+    },
+    {
+     "say": "Each trip takes three hundred milliseconds. Make a guess: when is the price in dollars on the label?",
+     "mark": [
+      "piano"
+     ]
+    },
+    {
+     "say": "At six hundred forty milliseconds, the label shows one hundred eight dollars and forty-two cents. That is correct.",
+     "set": {
+      "piano": {
+       "label": "108.42",
+       "tone": "ok"
+      }
+     },
+     "mark": [
+      "piano"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "low",
+       "108.42 USD at 640 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "But the customer is gone. The rate call started only at three hundred twenty-four milliseconds, when the price arrived.",
+     "set": {
+      "piano": {
+       "label": "108.42",
+       "tone": "ok"
+      },
+      "line": {
+       "people": 2
+      }
+     },
+     "mark": [
+      "line"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "move": [
+      [
+       "lc",
+       "kill",
+       0,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the rate starts late",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A step runs only when the stage before it is complete. Here the `supplyAsync` for the rate is inside a step.",
+     "voice": "A step runs only when the stage before it is complete. Here the supply async for the rate is inside a step.",
+     "set": {
+      "piano": {
+       "label": "108.42",
+       "tone": "ok"
+      },
+      "line": {
+       "people": 2
+      }
+     },
+     "mark": [
+      "ryan"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Start both trips, then combine the answers",
+   "chips": [
+    "`price.thenCombine(rate, ...)`",
+    "108.42 at 334 ms",
+    "No error shows the chain"
+   ],
+   "show": [
+    "piano",
+    "you",
+    "line",
+    "ryan",
+    "amy"
+   ],
+   "set": {
+    "piano": {
+     "label": "",
+     "tone": "wait"
+    }
+   },
+   "code": {
+    "title": "CombineDemo",
+    "lines": [
+     "price = supplyAsync(::priceEur, io);",
+     "rate  = supplyAsync(::eurToUsd, io);",
+     "usd = price.thenCombine(rate,",
+     "          BigDecimal::multiply);",
+     "",
+     " 324 ms  io-1   price is 100.00 EUR",
+     " 327 ms  io-2   rate is 1.0842",
+     " 334 ms  main   charge 108.42 USD"
+    ]
+   },
+   "beats": [
+    {
+     "say": "But the bank does not need the price. So you hire Amy, and the two couriers go at the same time.",
+     "mark": [
+      "amy"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "move": [
+      [
+       "lr",
+       "req",
+       0
+      ],
+      [
+       "la",
+       "req",
+       200
+      ]
+     ]
+    },
+    {
+     "say": "The courier who comes back last does the calculation. In the code, that is `thenCombine`.",
+     "voice": "The courier who comes back last does the calculation. In the code, that is then combine.",
+     "mark": [
+      "piano"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Now the price was there at three hundred thirty-four milliseconds. The amount is the same, and the time is almost half.",
+     "set": {
+      "piano": {
+       "label": "108.42",
+       "tone": "ok"
+      }
+     },
+     "mark": [
+      "piano"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "low",
+       "108.42 USD at 334 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In three runs, the chain took about twice as long. No error and no alert shows the difference.",
+     "set": {
+      "piano": {
+       "label": "108.42",
+       "tone": "ok"
+      }
+     },
+     "mark": [
+      "line"
+     ],
+     "notes": [
+      [
+       "right",
+       "chain: 636–649 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The work starts at the call of `supplyAsync`, and not at `thenCombine`. So start each independent call first, and then combine.",
+     "voice": "The work starts at the call of supply async, and not at then combine. So start each independent call first, and then combine.",
+     "set": {
+      "piano": {
+       "label": "108.42",
+       "tone": "ok"
+      }
+     },
+     "mark": [
+      "ryan",
+      "amy"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "start first, then combine",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Use `thenCompose` only when the second call needs the first result. The charge of a card needs the amount, but the rate does not need the price.",
+     "voice": "Use then compose only when the second call needs the first result. The charge of a card needs the amount, but the rate does not need the price.",
+     "set": {
+      "piano": {
+       "label": "108.42",
+       "tone": "ok"
+      }
+     },
+     "mark": [
+      "piano"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Your slow trips take each courier of the street",
+   "chips": [
+    "`supplyAsync(task)`, no pool",
+    "11 slow calls hold 11 threads",
+    "A small task waits 303 ms"
+   ],
+   "show": [
+    "piano",
+    "line",
+    "street"
+   ],
+   "code": {
+    "title": "Output of SharedPoolDemo",
+    "lines": [
+     "threads in the common pool: 11",
+     "11 slow calls of 300 ms, the first",
+     "  on ForkJoinPool.commonPool-worker-1",
+     "a small task with no pool waited",
+     "  303 ms for a thread"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now you want more couriers, and there are eleven on the street. Each shop of the street can use them.",
+     "mark": [
+      "street"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "In the code, they are the common pool. A `supplyAsync` with no pool runs its task on `ForkJoinPool.commonPool()`.",
+     "voice": "In the code, they are the common pool. A supply async with no pool runs its task on the fork join common pool.",
+     "mark": [
+      "street"
+     ],
+     "notes": [
+      [
+       "midl",
+       "the street: the common pool",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The whole Java Virtual Machine shares this pool. It has one thread fewer than the computer has cores: eleven on the test Mac.",
+     "mark": [
+      "street"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Each parallel stream uses it, and each library that calls `supplyAsync` with no pool. It is made for short computation.",
+     "voice": "Each parallel stream uses it, and each library that calls supply async with no pool. It is made for short computation.",
+     "mark": [
+      "street"
+     ],
+     "notes": [
+      [
+       "left",
+       "for short work only",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "You have eleven slow trips, so you take all eleven couriers. Then the baker next door has one small letter.",
+     "add": [
+      "letter"
+     ],
+     "mark": [
+      "letter"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "move": [
+      [
+       "ls",
+       "req",
+       0
+      ],
+      [
+       "ls",
+       "req",
+       400
+      ],
+      [
+       "ls",
+       "req",
+       800
+      ]
+     ]
+    },
+    {
+     "say": "His letter waited three hundred three milliseconds for a courier, and he does not know why.",
+     "mark": [
+      "letter"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "midr",
+       "a small task: 303 ms",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Give each call that waits its own pool",
+   "chips": [
+    "`supplyAsync(task, io)`",
+    "With the pool io: 1 ms",
+    "A small container"
+   ],
+   "show": [
+    "piano",
+    "line",
+    "ryan",
+    "amy"
+   ],
+   "code": {
+    "title": "Measured on the test Mac",
+    "lines": [
+     "supplyAsync(() -> priceEur(cart));",
+     "  // no pool: the common pool",
+     "supplyAsync(() -> priceEur(cart), io);",
+     "  // your pool, for calls that wait",
+     "",
+     "small task: 303 ms -> with io: 1 ms",
+     "parallel stream: 155 ms -> 1,025 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Ryan and Amy make your trips: a pool of your own. With the pool `io`, the small task waited one millisecond.",
+     "voice": "So Ryan and Amy make your trips: a pool of your own. With the pool i o, the small task waited one millisecond.",
+     "mark": [
+      "ryan",
+      "amy"
+     ],
+     "line": [
+      2,
+      3,
+      5
+     ],
+     "move": [
+      [
+       "lr",
+       "req",
+       0
+      ],
+      [
+       "la",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "midl",
+       "with io: 1 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A parallel stream pays too. Next to eleven slow calls, a stream of two hundred forty items took six times as long.",
+     "mark": [
+      "piano"
+     ],
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "stream: 155 to 1,025 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A small container makes it worse. With two processors, the common pool has one thread.",
+     "mark": [
+      "piano"
+     ],
+     "notes": [
+      [
+       "left",
+       "2 CPUs: 1 thread",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "On Java twenty-five, three calls with no pool then ran one after the other. On Java twenty-one, each got a new thread, with no limit.",
+     "mark": [
+      "piano"
+     ]
+    },
+    {
+     "say": "Neither is correct for a call that waits. Give it a fixed pool of a measured size, or a virtual thread for each task.",
+     "mark": [
+      "ryan",
+      "amy"
+     ],
+     "notes": [
+      [
+       "midr",
+       "a pool for each call",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A slip with no name goes to the last",
+   "chips": [
+    "`thenApply` takes no pool",
+    "The last thread runs the step",
+    "A thread that you do not choose"
+   ],
+   "show": [
+    "piano",
+    "you",
+    "line",
+    "ryan"
+   ],
+   "set": {
+    "piano": {
+     "label": "",
+     "tone": "wait"
+    }
+   },
+   "code": {
+    "title": "Output of WhichThreadDemo",
+    "lines": [
+     "1. thenApply on a finished future:",
+     "     main",
+     "2. thenApply attached while running:",
+     "     io-1",
+     "3. thenApplyAsync(fn):",
+     "     ForkJoinPool.commonPool-worker-1",
+     "4. thenApplyAsync(fn, cpu):  cpu-1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Each trip has a courier now. But who does the step on the slip, which has no name on it?",
+     "mark": [
+      "ryan"
+     ]
+    },
+    {
+     "say": "`thenApply`, `thenCompose`, `thenCombine` and `thenAccept` take no pool. So the step runs on a thread that you do not choose.",
+     "voice": "Then apply, then compose, then combine and then accept take no pool. So the step runs on a thread that you do not choose.",
+     "mark": [
+      "piano"
+     ],
+     "notes": [
+      [
+       "midr",
+       "no pool: no choice",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "If the stage still runs, the thread that completes it runs the step. Ryan comes back, and Ryan writes the label.",
+     "set": {
+      "piano": {
+       "label": "108.42",
+       "tone": "ok"
+      }
+     },
+     "mark": [
+      "ryan"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "move": [
+      [
+       "lr",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midl",
+       "still runs: io-1",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "If the stage is already complete, the thread that adds the step runs it at once. Then you write the label yourself.",
+     "set": {
+      "piano": {
+       "label": "108.42",
+       "tone": "ok"
+      }
+     },
+     "mark": [
+      "you"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "complete: main",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "For a short step, that is correct: no queue and no change of thread. A price times a rate is such a step.",
+     "set": {
+      "piano": {
+       "label": "108.42",
+       "tone": "ok"
+      }
+     },
+     "mark": [
+      "piano"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A slow step holds the thread of the bank",
+   "chips": [
+    "`thenApplyAsync(fn, pool)`",
+    "`complete()` returned after 260 ms",
+    "A slow step on a wrong thread"
+   ],
+   "show": [
+    "piano",
+    "you",
+    "line",
+    "ryan",
+    "clerk"
+   ],
+   "set": {
+    "piano": {
+     "label": "",
+     "tone": "wait"
+    }
+   },
+   "code": {
+    "title": "A test on the test Mac",
+    "lines": [
+     "bank-callback-1 calls complete()",
+     "plain step of 250 ms:",
+     "  complete() returned after 260 ms",
+     "",
+     "thenRunAsync(step, io):",
+     "  complete() returned after 0 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One day, the bank sends its own clerk with the rate. In the code, a client library completes its futures on its own thread.",
+     "mark": [
+      "clerk"
+     ],
+     "move": [
+      [
+       "lb",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midr",
+       "a thread of the library",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The thread `bank-callback-1` called `complete()`, so the plain step ran on that thread.",
+     "voice": "The thread bank callback one called complete, so the plain step ran on that thread.",
+     "mark": [
+      "clerk"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Your slip says: clean the piano, a step of two hundred fifty milliseconds. The clerk cleans, and the people at his bank wait.",
+     "mark": [
+      "clerk"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "low",
+       "complete(): after 260 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The `Async` variants move the step. `thenApplyAsync` with no pool gives it to the common pool.",
+     "voice": "The async variants move the step. Then apply async with no pool gives it to the common pool.",
+     "mark": [
+      "piano"
+     ]
+    },
+    {
+     "say": "`thenApplyAsync` with a pool gives it to the pool that you name. With your pool, `complete()` returned after zero milliseconds.",
+     "voice": "Then apply async with a pool gives it to the pool that you name. With your pool, complete returned after zero milliseconds.",
+     "mark": [
+      "ryan"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "low",
+       "with a pool: 0 ms",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Wait one time, at the counter, with a limit",
+   "chips": [
+    "`get(2, TimeUnit.SECONDS)`",
+    "`get` and `join` differ",
+    "`join()` has no limit"
+   ],
+   "show": [
+    "piano",
+    "you",
+    "line",
+    "ryan"
+   ],
+   "set": {
+    "piano": {
+     "label": "108.42",
+     "tone": "ok"
+    }
+   },
+   "code": {
+    "title": "At the edge",
+    "lines": [
+     "Receipt r = checkout",
+     "    .checkout(cart, \"USD\")",
+     "    .get(2, TimeUnit.SECONDS);",
+     "",
+     "get():  ExecutionException, a limit,",
+     "        stops for an interrupt",
+     "join(): CompletionException, no limit"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Somebody must wait for the result one time. Do it at the edge: the place where your code gives the result to the outside.",
+     "mark": [
+      "you"
+     ],
+     "notes": [
+      [
+       "midl",
+       "the edge: one wait",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A request handler, `main` or a test is an edge. There, a thread can wait with `get` and a time limit.",
+     "voice": "A request handler, main or a test is an edge. There, a thread can wait with get and a time limit.",
+     "mark": [
+      "you"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "move": [
+      [
+       "ly",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "`get` throws the checked `ExecutionException`, and `join` throws the unchecked `CompletionException`. Both carry the failure as the cause.",
+     "voice": "Get throws the checked execution exception, and join throws the unchecked completion exception. Both carry the failure as the cause.",
+     "mark": [
+      "piano"
+     ],
+     "line": [
+      4,
+      6
+     ]
+    },
+    {
+     "say": "`get` has a time limit, and `join` has none. A thread in `join()` still waited two hundred milliseconds after an interrupt.",
+     "voice": "Get has a time limit, and join has none. A thread in join still waited two hundred milliseconds after an interrupt.",
+     "mark": [
+      "piano"
+     ],
+     "line": [
+      4,
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "join(): no limit",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So `get` with a time limit is the method for the edge. But never wait inside a step.",
+     "voice": "So get with a time limit is the method for the edge. But never wait inside a step.",
+     "mark": [
+      "you"
+     ],
+     "notes": [
+      [
+       "left",
+       "get with a limit",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Ryan waits for a trip that only he makes",
+   "chips": [
+    "`join()` in a step",
+    "`io-1` is WAITING",
+    "More threads only hide it"
+   ],
+   "show": [
+    "piano",
+    "you",
+    "line",
+    "ryan",
+    "trip"
+   ],
+   "set": {
+    "piano": {
+     "label": "",
+     "tone": "wait"
+    }
+   },
+   "code": {
+    "title": "Output of WaitInsideDemo",
+    "lines": [
+     "price.thenApply(p -> p.multiply(",
+     "  supplyAsync(::eurToUsd, io).join()));",
+     "",
+     "no result after 1024 ms:",
+     "  get(1, SECONDS) threw TimeoutException",
+     "thread io-1 is WAITING",
+     "after shutdownNow(): io-1 is WAITING"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One evening, only Ryan works. His slip says: wait here for the rate, and then multiply.",
+     "mark": [
+      "ryan"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "move": [
+      [
+       "lr",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "But the trip to the bank is the next job for Ryan. He waits, and nobody goes.",
+     "mark": [
+      "trip"
+     ],
+     "notes": [
+      [
+       "midr",
+       "the rate call: in the queue",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the pool `io` has one thread. It runs the step, and the step waits in `join()` for the rate call.",
+     "voice": "In the code, the pool i o has one thread. It runs the step, and the step waits in join for the rate call.",
+     "mark": [
+      "ryan"
+     ],
+     "line": [
+      1,
+      5
+     ]
+    },
+    {
+     "say": "The rate call waits in the queue for that same thread. Neither can end, and even the interrupt of `shutdownNow()` changes nothing.",
+     "voice": "The rate call waits in the queue for that same thread. Neither can end, and even the interrupt of shutdown now changes nothing.",
+     "mark": [
+      "trip"
+     ],
+     "line": [
+      3,
+      4,
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "low",
+       "no result after 1024 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "More threads only hide the problem. A pool of four ended three checkouts, but with four checkouts at the same time, none ended in one second.",
+     "mark": [
+      "line"
+     ],
+     "notes": [
+      [
+       "right",
+       "4 threads, 4 checkouts: none",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With `thenCompose`, Ryan does not wait. He makes the trip, and the price was there after about two hundred thirty milliseconds.",
+     "voice": "With then compose, Ryan does not wait. He makes the trip, and the price was there after about two hundred thirty milliseconds.",
+     "set": {
+      "trip": {
+       "letters": 0
+      },
+      "piano": {
+       "label": "108.42",
+       "tone": "ok"
+      }
+     },
+     "mark": [
+      "ryan"
+     ],
+     "move": [
+      [
+       "lt",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "thenCompose: 226–240 ms",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "On the next busy day, the line moves",
+   "chips": [
+    "Start first, combine, wait at the edge",
+    "Your own pool for each wait",
+    "`join()` in a step"
+   ],
+   "show": [
+    "piano",
+    "you",
+    "line",
+    "ryan",
+    "amy"
+   ],
+   "set": {
+    "piano": {
+     "label": "108.42",
+     "tone": "ok"
+    }
+   },
+   "beats": [
+    {
+     "say": "On the next busy day, Ryan and Amy go at the same time. The last one back does the calculation.",
+     "mark": [
+      "ryan",
+      "amy"
+     ],
+     "move": [
+      [
+       "lr",
+       "req",
+       0
+      ],
+      [
+       "la",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "They are your own couriers, so the street stays free. And only you wait, one time, at the counter, with a limit.",
+     "mark": [
+      "you"
+     ],
+     "notes": [
+      [
+       "left",
+       "one wait, with a limit",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Remember: `thenApply` for plain code, `thenCompose` for a step that returns a future, and `thenCombine` for two futures.",
+     "voice": "Remember: then apply for plain code, then compose for a step that returns a future, and then combine for two futures.",
+     "mark": [
+      "piano"
+     ],
+     "notes": [
+      [
+       "midr",
+       "apply, compose, combine",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for each step that calls `join()`, and each `supplyAsync` with no pool.",
+     "voice": "In your code, look for each step that calls join, and each supply async with no pool.",
+     "mark": [
+      "piano"
+     ],
+     "notes": [
+      [
+       "low",
+       "join() in a step? no pool?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
