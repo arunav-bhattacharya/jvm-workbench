@@ -1,0 +1,2154 @@
+{
+ "slug": "co-02",
+ "lesson": "co-02",
+ "section": 0,
+ "title": "Ask all three shops first: the four coroutine builders",
+ "chapter": "Step",
+ "plan": [
+  "The place: your kitchen, on the evening of a dinner. The table is empty, and the shops close soon.",
+  "The people: Nora (the cook, the one thread of runBlocking), Max (a friend who helps later), and three shops.",
+  "The stake: the questions to the shops take the sum of their times, a function returns while its work is open,",
+  "The steps of the idea: four builders; launch and the Job; the scope and when a block runs; three questions in",
+  "The first fix that fails: async { }.await() in one line; then async for three calculations on one thread.",
+  "The turn: start all, then awaitAll; coroutineScope around the children; async(Dispatchers.Default) for a calculation.",
+  "The real thing: LaunchAndAsync, SequentialVsConcurrent, ScopeWaits and RunBlockingTrap, with their code and output.",
+  "The cost or the limit: async on one thread overlaps only waits; runBlocking in suspend code holds a thread and",
+  "The return: the table is set, with the tomatoes. In your code, look for an await directly after its async, and for"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "Nora stands in the middle of an isometric floor, with a telephone. Three market stalls stand around Nora, and a dinner table stands at the right in front. Each has a link to Nora.",
+ "legend": [
+  [
+   "a question",
+   "req"
+  ],
+  [
+   "an answer",
+   "back"
+  ],
+  [
+   "work of a cook",
+   "mine"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -184,
+   700,
+   400
+  ],
+  "phone": [
+   -170,
+   -190,
+   340,
+   440
+  ]
+ },
+ "slots": {
+  "top": {
+   "wide": [
+    0,
+    -164
+   ],
+   "phone": [
+    0,
+    -172
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    136
+   ],
+   "phone": [
+    0,
+    170
+   ]
+  },
+  "left": {
+   "wide": [
+    -266,
+    44
+   ],
+   "phone": [
+    0,
+    -141
+   ]
+  },
+  "right": {
+   "wide": [
+    266,
+    44
+   ],
+   "phone": [
+    0,
+    201
+   ]
+  }
+ },
+ "things": {
+  "sg": {
+   "kind": "Stall",
+   "at": [
+    -12,
+    0
+   ],
+   "phone": [
+    -8,
+    0
+   ],
+   "name": "Greengrocer"
+  },
+  "sm": {
+   "kind": "Stall",
+   "at": [
+    0,
+    12
+   ],
+   "phone": [
+    0,
+    8
+   ],
+   "name": "Market",
+   "opts": {
+    "mat": "#4f8fd0"
+   }
+  },
+  "sf": {
+   "kind": "Stall",
+   "at": [
+    0,
+    -12
+   ],
+   "phone": [
+    0,
+    -8
+   ],
+   "name": "Farm stand",
+   "opts": {
+    "mat": "#5fae52"
+   }
+  },
+  "ba": {
+   "kind": "Cook",
+   "at": [
+    -12,
+    0
+   ],
+   "phone": [
+    -9,
+    0
+   ],
+   "name": "Dish 1",
+   "opts": {
+    "station": "board",
+    "person": false,
+    "face": "right",
+    "skin": "deep",
+    "hair": "#1f1a17"
+   }
+  },
+  "bb": {
+   "kind": "Cook",
+   "at": [
+    0,
+    12
+   ],
+   "phone": [
+    0,
+    9
+   ],
+   "name": "Dish 2",
+   "opts": {
+    "station": "board",
+    "person": false,
+    "face": "left",
+    "skin": "light",
+    "hair": "#a5632f"
+   }
+  },
+  "bc": {
+   "kind": "Cook",
+   "at": [
+    0,
+    -12
+   ],
+   "phone": [
+    0,
+    -9
+   ],
+   "name": "Dish 3",
+   "opts": {
+    "station": "board",
+    "person": false,
+    "face": "right",
+    "skin": "mid",
+    "hair": "#2a211b"
+   }
+  },
+  "rail": {
+   "kind": "Rail",
+   "at": [
+    0,
+    -12
+   ],
+   "phone": [
+    0,
+    -8
+   ],
+   "name": "Queue",
+   "opts": {
+    "slots": 3
+   }
+  },
+  "table": {
+   "kind": "DinnerTable",
+   "at": [
+    12,
+    0
+   ],
+   "phone": [
+    8,
+    0
+   ],
+   "name": "Table"
+  },
+  "two": {
+   "kind": "Waiter",
+   "at": [
+    12,
+    0
+   ],
+   "phone": [
+    8,
+    0
+   ],
+   "name": "Max",
+   "opts": {
+    "hold": "phone",
+    "face": "left",
+    "skin": "deep",
+    "hair": "#1f1a17"
+   }
+  },
+  "cook": {
+   "kind": "Waiter",
+   "at": [
+    0,
+    0
+   ],
+   "phone": [
+    0,
+    0
+   ],
+   "name": "Nora",
+   "opts": {
+    "hold": "phone",
+    "face": "right",
+    "skin": "light",
+    "hair": "#5a3a24",
+    "bun": true,
+    "shirt": "green"
+   }
+  },
+  "watch": {
+   "kind": "Stopwatch",
+   "at": [
+    -12,
+    0
+   ],
+   "phone": [
+    -8,
+    0
+   ],
+   "name": "Time limit",
+   "opts": {
+    "value": 0.1
+   }
+  }
+ },
+ "links": {
+  "sa": [
+   "cook",
+   "sg",
+   {
+    "heads": "both"
+   }
+  ],
+  "sb": [
+   "cook",
+   "sm",
+   {
+    "heads": "both"
+   }
+  ],
+  "sc": [
+   "cook",
+   "sf",
+   {
+    "heads": "both"
+   }
+  ],
+  "ka": [
+   "cook",
+   "ba"
+  ],
+  "kb": [
+   "cook",
+   "bb"
+  ],
+  "kc": [
+   "cook",
+   "bc"
+  ],
+  "st": [
+   "cook",
+   "table"
+  ],
+  "sr": [
+   "cook",
+   "rail",
+   {
+    "heads": "both"
+   }
+  ],
+  "tw": [
+   "cook",
+   "watch"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "A dinner tonight, and Nora is the only cook",
+   "chips": [
+    "Four builders",
+    "Each one starts a coroutine",
+    "What comes back, and when"
+   ],
+   "show": [
+    "cook",
+    "table"
+   ],
+   "beats": [
+    {
+     "say": "Tonight you give a dinner in your kitchen, and the time is short. The table is empty, and Nora makes the sauce.",
+     "mark": [
+      "table"
+     ],
+     "notes": [
+      [
+       "right",
+       "an empty table",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Nora is the only cook. In the code, Nora is the one thread of `runBlocking`.",
+     "voice": "Nora is the only cook. In the code, Nora is the one thread of run blocking.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "top",
+       "Nora is the one thread",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Each job of the evening is a coroutine. A coroutine builder is a function that starts a coroutine.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "low",
+       "a builder starts a coroutine",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "There are four builders: `launch`, `async`, `coroutineScope` and `runBlocking`.",
+     "voice": "There are four builders: launch, async, coroutine scope and run blocking.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "left",
+       "launch, async",
+       "plain"
+      ],
+      [
+       "right",
+       "coroutineScope, runBlocking",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "They differ in what they return, and in what the caller does during the work. Which builder fits which job?",
+     "mark": [
+      "cook"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "launch puts a ticket on the rail",
+   "chips": [
+    "`launch { setTable() }`",
+    "A `Job` comes back at once",
+    "A `Job` holds no value"
+   ],
+   "show": [
+    "cook",
+    "rail",
+    "table"
+   ],
+   "code": {
+    "title": "Kotlin",
+    "lines": [
+     "val table: Job = launch { setTable() }",
+     "val sauce = makeSauce(\"onions\")",
+     "table.join()   // pause until it is set"
+    ]
+   },
+   "beats": [
+    {
+     "say": "You put a ticket on the rail: set the table. Nora does not stop the sauce.",
+     "mark": [
+      "rail"
+     ],
+     "set": {
+      "rail": {
+       "orders": [
+        "1"
+       ]
+      }
+     },
+     "move": [
+      [
+       "sr",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In the code, that is `launch`. It starts a coroutine and returns a `Job` at once.",
+     "voice": "In the code, that is launch. It starts a coroutine and returns a job at once.",
+     "mark": [
+      "rail"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "top",
+       "launch: a Job at once",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The next line runs during the work of the job. Nora makes the sauce.",
+     "mark": [
+      "cook"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "A `Job` is a handle to one coroutine. It answers is active and is completed, `join()` waits for it, and `cancel()` stops it.",
+     "voice": "A job is a handle to one coroutine. It answers is active and is completed, join waits for it, and cancel stops it.",
+     "mark": [
+      "rail"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "low",
+       "isActive, join(), cancel()",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "But a `Job` holds no value. Use `launch` for work that gives no result, such as a set table.",
+     "voice": "But a job holds no value. Use launch for work that gives no result, such as a set table.",
+     "mark": [
+      "table"
+     ],
+     "notes": [
+      [
+       "right",
+       "a Job holds no value",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The ticket waits until Nora pauses",
+   "chips": [
+    "A scope is the parent",
+    "The block goes into a queue",
+    "Active, and not started"
+   ],
+   "show": [
+    "cook",
+    "rail",
+    "table"
+   ],
+   "code": {
+    "title": "Output of LaunchAndAsync",
+    "lines": [
+     "A: before the builders",
+     "B: builders returned, table.isActive=true",
+     "C: table: start setting it",
+     "D: oven: checking the temperature",
+     "E: oven is at 180 degrees",
+     "F: table: set",
+     "G: table.isCompleted=true"
+    ]
+   },
+   "beats": [
+    {
+     "say": "You can call `launch` only on a scope. A scope keeps a record of the coroutines that start in it, and it is their parent.",
+     "voice": "You can call launch only on a scope. A scope keeps a record of the coroutines that start in it, and it is their parent.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "top",
+       "a scope: the parent",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "`launch` gives the block to the dispatcher, the part of the library that gives coroutines to threads. Then it returns.",
+     "voice": "Launch gives the block to the dispatcher, the part of the library that gives coroutines to threads. Then it returns.",
+     "mark": [
+      "rail"
+     ],
+     "set": {
+      "rail": {
+       "orders": [
+        "1",
+        "2"
+       ]
+      }
+     },
+     "move": [
+      [
+       "sr",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "`LaunchAndAsync` prints seven lines, A to G, all on one thread. Make a guess: does B come before C?",
+     "voice": "Launch and async, the demo, prints seven lines, A to G, all on one thread. Make a guess: does B come before C?",
+     "mark": [
+      "cook"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "B came before C in three runs. The builders only put their blocks into a queue, and Nora still ran the body of main.",
+     "mark": [
+      "rail"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "low",
+       "B before C",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "At line B, the job was active, and its block was not started. A job is active from its creation until it ends.",
+     "mark": [
+      "table"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "table.isActive=true",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "C and D ran when main paused in an await. Then the table got its plates.",
+     "mark": [
+      "table"
+     ],
+     "line": [
+      2,
+      3,
+      5,
+      6
+     ],
+     "set": {
+      "rail": {
+       "orders": []
+      },
+      "table": {
+       "plates": [
+        "empty",
+        "empty",
+        "empty",
+        "empty"
+       ]
+      }
+     },
+     "move": [
+      [
+       "sr",
+       "req",
+       0,
+       "back"
+      ],
+      [
+       "st",
+       "mine",
+       1200
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "F: table: set",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Three questions, one after the other",
+   "chips": [
+    "Three shops: 300, 120, 200 ms",
+    "The times add up",
+    "637 to 645 ms"
+   ],
+   "show": [
+    "cook",
+    "sg",
+    "sm",
+    "sf"
+   ],
+   "beats": [
+    {
+     "say": "Now you need a price for tomatoes, and the shops close soon. Nora telephones three shops.",
+     "mark": [
+      "sg",
+      "sm",
+      "sf"
+     ],
+     "notes": [
+      [
+       "top",
+       "a price for tomatoes",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The greengrocer answers after three hundred milliseconds, the market after one hundred twenty, and the farm stand after two hundred.",
+     "mark": [
+      "sg",
+      "sm",
+      "sf"
+     ],
+     "notes": [
+      [
+       "left",
+       "300 ms",
+       "plain"
+      ],
+      [
+       "right",
+       "120 ms",
+       "plain"
+      ],
+      [
+       "low",
+       "200 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Nora asks one shop, waits for the answer, and then asks the next shop.",
+     "mark": [
+      "cook"
+     ],
+     "move": [
+      [
+       "sa",
+       "req",
+       0
+      ],
+      [
+       "sa",
+       "back",
+       900,
+       "back"
+      ],
+      [
+       "sb",
+       "req",
+       1800
+      ],
+      [
+       "sb",
+       "back",
+       2700,
+       "back"
+      ],
+      [
+       "sc",
+       "req",
+       3600
+      ],
+      [
+       "sc",
+       "back",
+       4500,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In sequence, the three calls need six hundred twenty milliseconds. Three runs took six hundred thirty-seven to six hundred forty-five.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "low",
+       "sequential: 637 to 645 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Each wait comes after the last wait. Can Nora ask all three shops at the same time?",
+     "mark": [
+      "sg",
+      "sm",
+      "sf"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Ask all three first, then read the answers",
+   "chips": [
+    "`async { }`, then `awaitAll()`",
+    "A `Deferred` holds a value later",
+    "The slowest answer sets the time"
+   ],
+   "show": [
+    "cook",
+    "sg",
+    "sm",
+    "sf"
+   ],
+   "code": {
+    "title": "Kotlin",
+    "lines": [
+     "suspend fun allPrices(item: String)",
+     "  : List<Price> = coroutineScope {",
+     "  val pending = grocers.map { g ->",
+     "    async { g.price(item) } }  // 1. start",
+     "  pending.awaitAll()           // 2. wait",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, `async` is `launch` with a result. It starts a coroutine and returns a `Deferred` at once.",
+     "voice": "In the code, async is launch with a result. It starts a coroutine and returns a deferred at once.",
+     "mark": [
+      "cook"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "top",
+       "async: a Deferred at once",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A `Deferred` is a `Job` that holds a value later. `await()` pauses until the value is ready, and it returns the value.",
+     "voice": "A deferred is a job that holds a value later. Await pauses until the value is ready, and it returns the value.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "left",
+       "await(): a value or an error",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Nora sends all three questions first. Only then does she look at the phone.",
+     "mark": [
+      "cook"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "move": [
+      [
+       "sa",
+       "req",
+       0
+      ],
+      [
+       "sb",
+       "req",
+       250
+      ],
+      [
+       "sc",
+       "req",
+       500
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "1. start all three",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "`awaitAll()` waits for the list, and it returns the results in the order of the list.",
+     "voice": "Await all waits for the list, and it returns the results in the order of the list.",
+     "mark": [
+      "sg",
+      "sm",
+      "sf"
+     ],
+     "line": [
+      4
+     ],
+     "set": {
+      "sg": {
+       "answer": true
+      },
+      "sm": {
+       "answer": true
+      },
+      "sf": {
+       "answer": true
+      }
+     },
+     "move": [
+      [
+       "sb",
+       "back",
+       600,
+       "back"
+      ],
+      [
+       "sc",
+       "back",
+       1200,
+       "back"
+      ],
+      [
+       "sa",
+       "back",
+       1800,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "2. then awaitAll()",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Three runs took three hundred nine to three hundred fourteen milliseconds: the time of the slowest shop. The answers were the same.",
+     "mark": [
+      "sg"
+     ],
+     "notes": [
+      [
+       "right",
+       "concurrent: 309 to 314 ms",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "An await too early makes it slow again",
+   "chips": [
+    "`async { }.await()` in one line",
+    "It compiles, and it is correct",
+    "641 to 644 ms"
+   ],
+   "show": [
+    "cook",
+    "sg",
+    "sm",
+    "sf"
+   ],
+   "code": {
+    "title": "Kotlin: the mistake",
+    "lines": [
+     "// each await ends before the next async",
+     "val a = async {",
+     "  greengrocer.price(item) }.await()",
+     "val b = async {",
+     "  market.price(item) }.await()"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A new helper writes `async` in front of each question, and an `await` at the end of the same line.",
+     "voice": "A new helper writes async in front of each question, and an await at the end of the same line.",
+     "mark": [
+      "cook"
+     ],
+     "line": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Nora sends one question and waits for its answer. Only then does she send the next question.",
+     "mark": [
+      "cook"
+     ],
+     "move": [
+      [
+       "sa",
+       "req",
+       0
+      ],
+      [
+       "sa",
+       "back",
+       900,
+       "back"
+      ],
+      [
+       "sb",
+       "req",
+       1800
+      ],
+      [
+       "sb",
+       "back",
+       2700,
+       "back"
+      ],
+      [
+       "sc",
+       "req",
+       3600
+      ],
+      [
+       "sc",
+       "back",
+       4500,
+       "back"
+      ]
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "The code compiles, and the answers are correct. In three runs, it took six hundred forty-one to six hundred forty-four milliseconds.",
+     "mark": [
+      "sg",
+      "sm",
+      "sf"
+     ],
+     "notes": [
+      [
+       "low",
+       "async { }.await(): 641 to 644 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The overlap is between the start of a `Deferred` and its `await`. Keep the `Deferred` values in a list, and await after the last start.",
+     "voice": "The overlap is between the start of a deferred and its await. Keep the deferred values in a list, and await after the last start.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "top",
+       "start all, then await",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "And when no code needs the value, use `launch`. An `async` with no `await` hides the purpose of the code.",
+     "voice": "And when no code needs the value, use launch. An async with no await hides the purpose of the code.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "right",
+       "no value needed: launch",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Nora says done, and no shop answered",
+   "chips": [
+    "Children in the scope of main",
+    "Returned after 1 ms",
+    "Work still in progress"
+   ],
+   "show": [
+    "cook",
+    "sg",
+    "sm",
+    "sf",
+    "table"
+   ],
+   "beats": [
+    {
+     "say": "Next, Nora tells each shop that an order comes later. She does not need the answers.",
+     "mark": [
+      "cook"
+     ],
+     "move": [
+      [
+       "sa",
+       "req",
+       0
+      ],
+      [
+       "sb",
+       "req",
+       250
+      ],
+      [
+       "sc",
+       "req",
+       500
+      ]
+     ]
+    },
+    {
+     "say": "She uses `launch` for each call, in the scope of main, and she says after one millisecond: done.",
+     "voice": "She uses launch for each call, in the scope of main, and she says after one millisecond: done.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "low",
+       "returned after 1 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "But no shop gave its answer yet. The three answers came after that line.",
+     "mark": [
+      "sg",
+      "sm",
+      "sf"
+     ],
+     "move": [
+      [
+       "sb",
+       "back",
+       600,
+       "back"
+      ],
+      [
+       "sc",
+       "back",
+       1200,
+       "back"
+      ],
+      [
+       "sa",
+       "back",
+       1800,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "top",
+       "the work is still open",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The function returned, and its work was still in progress. Who reads the answers now, and who sees an error?",
+     "mark": [
+      "table"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A course goes out when each part is ready",
+   "chips": [
+    "`coroutineScope { }`",
+    "It waits for each child",
+    "307 to 315 ms"
+   ],
+   "show": [
+    "cook",
+    "sg",
+    "sm",
+    "sf",
+    "table"
+   ],
+   "code": {
+    "title": "ScopeWaits",
+    "lines": [
+     "suspend fun callAhead() = coroutineScope {",
+     "  grocers.forEach { (g, ms) ->",
+     "    launch { ask(g, ms) } }",
+     "}",
+     "  market answered after 120 ms",
+     "  farm-stand answered after 200 ms",
+     "  greengrocer answered after 300 ms",
+     "callAhead returned after 313 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So you make a rule: a course goes out only when each part of it is ready.",
+     "mark": [
+      "table"
+     ],
+     "notes": [
+      [
+       "right",
+       "each part, then the course",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, that is `coroutineScope`. It gives a suspend function a scope for its children.",
+     "voice": "In the code, that is coroutine scope. It gives a suspend function a scope for its children.",
+     "mark": [
+      "cook"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "top",
+       "coroutineScope: a scope for children",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "It returns only after its block and each child end. The block ends at once, so the scope waits for the three shops.",
+     "mark": [
+      "sg",
+      "sm",
+      "sf"
+     ],
+     "move": [
+      [
+       "sa",
+       "req",
+       0
+      ],
+      [
+       "sb",
+       "req",
+       250
+      ],
+      [
+       "sc",
+       "req",
+       500
+      ],
+      [
+       "sb",
+       "back",
+       600,
+       "back"
+      ],
+      [
+       "sc",
+       "back",
+       1200,
+       "back"
+      ],
+      [
+       "sa",
+       "back",
+       1800,
+       "back"
+      ]
+     ],
+     "line": [
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "say": "Three runs returned after three hundred seven to three hundred fifteen milliseconds: the time of the slowest child.",
+     "mark": [
+      "table"
+     ],
+     "set": {
+      "sg": {
+       "answer": true
+      },
+      "sm": {
+       "answer": true
+      },
+      "sf": {
+       "answer": true
+      },
+      "table": {
+       "plates": [
+        "full",
+        "full",
+        "full"
+       ]
+      }
+     },
+     "move": [
+      [
+       "st",
+       "back",
+       300
+      ]
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "low",
+       "returned after 307 to 315 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "During the wait, the scope paused, and it did not block. The three children ran on the one thread while the function waited.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "left",
+       "it pauses, it does not block",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "That is the promise of `coroutineScope`. When a suspend function returns, the work that it started is done.",
+     "voice": "That is the promise of coroutine scope. When a suspend function returns, the work that it started is done.",
+     "mark": [
+      "table"
+     ],
+     "notes": [
+      [
+       "top",
+       "returned = done",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "One closed shop cancels the other questions",
+   "chips": [
+    "The market throws",
+    "The scope cancels the others",
+    "131 to 142 ms"
+   ],
+   "show": [
+    "cook",
+    "sg",
+    "sm",
+    "sf",
+    "table"
+   ],
+   "code": {
+    "title": "Output of ScopeWaits fail",
+    "lines": [
+     "  greengrocer: cancelled",
+     "  farm-stand: cancelled",
+     "callAhead threw after 142 ms:",
+     "  the market is closed"
+    ]
+   },
+   "beats": [
+    {
+     "say": "And if the market is closed? In the demo, the market throws an exception after one hundred twenty milliseconds.",
+     "mark": [
+      "sm"
+     ],
+     "set": {
+      "sm": {
+       "closed": true
+      }
+     },
+     "move": [
+      [
+       "sa",
+       "req",
+       0
+      ],
+      [
+       "sb",
+       "req",
+       250
+      ],
+      [
+       "sc",
+       "req",
+       500
+      ],
+      [
+       "sb",
+       "kill",
+       900,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the market is closed",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The scope cancels the two other children, and it waits for them.",
+     "mark": [
+      "sg",
+      "sf"
+     ],
+     "move": [
+      [
+       "sa",
+       "poison",
+       0
+      ],
+      [
+       "sc",
+       "poison",
+       0
+      ]
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "cancelled",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Then it throws the exception of the market to its caller. Three runs threw after one hundred thirty-one to one hundred forty-two milliseconds.",
+     "mark": [
+      "cook"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "low",
+       "threw after 131 to 142 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "No question stays open after a failure. The parent and its children form a tree.",
+     "mark": [
+      "table"
+     ],
+     "notes": [
+      [
+       "top",
+       "no work left open",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The Java twin with an executor waits in the same way. But it does not cancel, and with the failure it returned with no exception.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "low",
+       "Java: no cancel, 323 to 327 ms",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Three dishes to chop, and async gives no gain",
+   "chips": [
+    "A loop in the place of `delay`",
+    "620 ms and 627 ms",
+    "A calculation never pauses"
+   ],
+   "show": [
+    "cook",
+    "ba",
+    "bb",
+    "bc"
+   ],
+   "code": {
+    "title": "SequentialVsConcurrent",
+    "lines": [
+     "val end = System.nanoTime() +",
+     "    latencyMs * 1_000_000",
+     "while (System.nanoTime() < end) { }",
+     "  // a calculation: it never pauses",
+     "",
+     "sequential: ... in 620 ms",
+     "concurrent: ... in 627 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now Nora can do three things at the same time, you think. So you give her three dishes to chop.",
+     "mark": [
+      "ba",
+      "bb",
+      "bc"
+     ]
+    },
+    {
+     "say": "In the test, a loop takes the place of the wait. The loop calculates for the same number of milliseconds.",
+     "mark": [
+      "ba"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "top",
+       "now the work is a calculation",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Nora starts each dish with `async`, as before. Make a guess: is it faster now?",
+     "voice": "Nora starts each dish with async, as before. Make a guess: is it faster now?",
+     "mark": [
+      "cook"
+     ],
+     "move": [
+      [
+       "ka",
+       "mine",
+       0
+      ],
+      [
+       "kb",
+       "mine",
+       1600
+      ],
+      [
+       "kc",
+       "mine",
+       3200
+      ]
+     ],
+     "set": {
+      "ba": {
+       "state": "work"
+      }
+     }
+    },
+    {
+     "say": "The version with `async` took six hundred twenty-seven milliseconds in each run. In sequence, it took six hundred twenty.",
+     "voice": "The version with async took six hundred twenty-seven milliseconds in each run. In sequence, it took six hundred twenty.",
+     "mark": [
+      "cook"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "low",
+       "async on one thread: 627 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A shop works while Nora waits. A cutting board does not work alone.",
+     "mark": [
+      "bb"
+     ],
+     "notes": [
+      [
+       "left",
+       "a wait: the shop works",
+       "plain"
+      ],
+      [
+       "right",
+       "a calculation: Nora works",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The first dish calculates for three hundred milliseconds and never pauses. So the second dish cannot start before the first dish ends.",
+     "mark": [
+      "bb"
+     ],
+     "dim": [
+      "bc"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A calculation needs a cook of its own",
+   "chips": [
+    "`async(Dispatchers.Default)`",
+    "Concurrent or parallel",
+    "Does it wait, or calculate?"
+   ],
+   "show": [
+    "cook",
+    "ba",
+    "bb",
+    "bc"
+   ],
+   "beats": [
+    {
+     "say": "So you call friends, and each dish gets its own cook.",
+     "mark": [
+      "ba",
+      "bb",
+      "bc"
+     ],
+     "set": {
+      "ba": {
+       "person": true,
+       "state": "work"
+      },
+      "bb": {
+       "person": true,
+       "state": "work"
+      },
+      "bc": {
+       "person": true,
+       "state": "work"
+      }
+     }
+    },
+    {
+     "say": "In the code, that is `async(Dispatchers.Default)`. Each child runs on a thread of the default pool.",
+     "voice": "In the code, that is async, with dispatchers dot default. Each child runs on a thread of the default pool.",
+     "mark": [
+      "ba",
+      "bb",
+      "bc"
+     ],
+     "notes": [
+      [
+       "top",
+       "async(Dispatchers.Default)",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The same test then took three hundred four milliseconds in each of three runs.",
+     "mark": [
+      "ba",
+      "bb",
+      "bc"
+     ],
+     "notes": [
+      [
+       "low",
+       "three threads: 304 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Two pieces of work are concurrent when they are in progress in the same period. One thread can do this, if the work pauses.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "left",
+       "concurrent: the same period",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "They are parallel when they run at the same instant, on two cores. That needs two threads.",
+     "mark": [
+      "ba",
+      "bb",
+      "bc"
+     ],
+     "notes": [
+      [
+       "right",
+       "parallel: the same instant",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "So ask about each call: does it wait, or does it calculate? A call that waits pauses, and `async` on one thread is enough.",
+     "voice": "So ask about each call: does it wait, or does it calculate? A call that waits pauses, and async on one thread is enough.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "low",
+       "wait, or calculate?",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "runBlocking holds Nora and Max at the phone",
+   "chips": [
+    "`runBlocking { delay(200) }`",
+    "Eight lookups on two threads",
+    "227 ms against 859 ms"
+   ],
+   "show": [
+    "cook",
+    "two",
+    "sg",
+    "sm",
+    "sf"
+   ],
+   "code": {
+    "title": "RunBlockingTrap",
+    "lines": [
+     "suspend fun lookupBad(id: Int): Int {",
+     "  runBlocking { delay(200) }  // blocks",
+     "  return id",
+     "}",
+     "",
+     "8 lookups of 200 ms on 2 threads",
+     "  (delay): 227 ms",
+     "  (runBlocking inside): 859 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "`runBlocking` is the bridge from usual code into coroutines. It runs a coroutine on the thread of the caller, in an event loop.",
+     "voice": "Run blocking is the bridge from usual code into coroutines. It runs a coroutine on the thread of the caller, in an event loop.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "top",
+       "runBlocking: the bridge",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "An event loop is a queue of pieces of work that one thread runs one at a time. And `runBlocking` blocks its thread until all its children end.",
+     "voice": "An event loop is a queue of pieces of work that one thread runs one at a time. And run blocking blocks its thread until all its children end.",
+     "mark": [
+      "cook"
+     ]
+    },
+    {
+     "say": "Max stays to help, so the kitchen has two threads. They have eight questions of two hundred milliseconds each.",
+     "mark": [
+      "two"
+     ],
+     "notes": [
+      [
+       "right",
+       "2 threads, 8 lookups",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "With `delay`, Nora and Max are free in each wait. The eight waits overlap: two hundred twenty-seven to two hundred thirty-six milliseconds.",
+     "voice": "With delay, Nora and Max are free in each wait. The eight waits overlap: two hundred twenty-seven to two hundred thirty-six milliseconds.",
+     "mark": [
+      "cook",
+      "two"
+     ],
+     "move": [
+      [
+       "sa",
+       "req",
+       0
+      ],
+      [
+       "sb",
+       "req",
+       250
+      ],
+      [
+       "sc",
+       "req",
+       500
+      ],
+      [
+       "sb",
+       "back",
+       600,
+       "back"
+      ],
+      [
+       "sc",
+       "back",
+       1200,
+       "back"
+      ],
+      [
+       "sa",
+       "back",
+       1800,
+       "back"
+      ]
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "low",
+       "delay: 227 to 236 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Then somebody puts `runBlocking` around the wait. Now each lookup holds one of the two threads for two hundred milliseconds.",
+     "voice": "Then somebody puts run blocking around the wait. Now each lookup holds one of the two threads for two hundred milliseconds.",
+     "mark": [
+      "cook",
+      "two"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "move": [
+      [
+       "sa",
+       "req",
+       0
+      ],
+      [
+       "sa",
+       "back",
+       900,
+       "back"
+      ],
+      [
+       "sb",
+       "req",
+       1800
+      ],
+      [
+       "sb",
+       "back",
+       2700,
+       "back"
+      ],
+      [
+       "sc",
+       "req",
+       3600
+      ],
+      [
+       "sc",
+       "back",
+       4500,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Eight lookups on two threads need four rounds. Three runs took eight hundred fifty-three to eight hundred fifty-nine milliseconds.",
+     "mark": [
+      "cook",
+      "two"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "low",
+       "runBlocking inside: 853 to 859 ms",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Nobody at the phone hears the stop",
+   "chips": [
+    "`withTimeoutOrNull(50)`",
+    "A new coroutine with no parent",
+    "The limit does nothing"
+   ],
+   "show": [
+    "cook",
+    "watch",
+    "sm",
+    "sf"
+   ],
+   "beats": [
+    {
+     "say": "`runBlocking` has a second problem. It is no suspend function, so it gets no continuation and no context from its caller.",
+     "voice": "Run blocking has a second problem. It is no suspend function, so it gets no continuation and no context from its caller.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "top",
+       "no continuation, no context",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "It starts a new coroutine with no parent. A cancel of the caller does not reach the work inside.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "low",
+       "no parent: no cancel",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "`withTimeoutOrNull(50)` returns null when its block takes more than fifty milliseconds.",
+     "voice": "With timeout or null, fifty, returns null when its block takes more than fifty milliseconds.",
+     "mark": [
+      "watch"
+     ],
+     "move": [
+      [
+       "tw",
+       "poison",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "withTimeoutOrNull(50)",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Around `delay(200)`, it returned null after fifty-three to fifty-nine milliseconds. The cancel worked.",
+     "voice": "Around delay of two hundred, it returned null after fifty-three to fifty-nine milliseconds. The cancel worked.",
+     "mark": [
+      "watch"
+     ],
+     "set": {
+      "watch": {
+       "value": 0.25
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "delay: null after 53 to 59 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Around `runBlocking`, it returned the value of the block after two hundred three to two hundred ten milliseconds. The limit did nothing.",
+     "voice": "Around run blocking, it returned the value of the block after two hundred three to two hundred ten milliseconds. The limit did nothing.",
+     "mark": [
+      "watch"
+     ],
+     "set": {
+      "watch": {
+       "value": 1
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "runBlocking: 203 to 210 ms",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Keep runBlocking at the front door",
+   "chips": [
+    "`main` and tests only",
+    "Call the suspend function",
+    "`runTest` for a test"
+   ],
+   "show": [
+    "cook",
+    "sg",
+    "sm",
+    "sf",
+    "table"
+   ],
+   "beats": [
+    {
+     "say": "So keep `runBlocking` at the front door: in main, and in tests. Never call it in suspend code.",
+     "voice": "So keep run blocking at the front door: in main, and in tests. Never call it in suspend code.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "top",
+       "runBlocking: main and tests",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Inside the kitchen, call the suspend function directly. For more than one call at the same time, use `coroutineScope` with `async`.",
+     "voice": "Inside the kitchen, call the suspend function directly. For more than one call at the same time, use coroutine scope with async.",
+     "mark": [
+      "cook"
+     ],
+     "move": [
+      [
+       "sa",
+       "req",
+       0
+      ],
+      [
+       "sb",
+       "req",
+       250
+      ],
+      [
+       "sc",
+       "req",
+       500
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "coroutineScope + async",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In a test, use `runTest` from the test library of coroutines. It runs `delay` on a virtual clock.",
+     "voice": "In a test, use run test from the test library of coroutines. It runs delay on a virtual clock.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "right",
+       "a test: runTest",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The table is set, and the tomatoes are on it. Three questions took the time of the slowest shop.",
+     "mark": [
+      "table"
+     ],
+     "set": {
+      "table": {
+       "plates": [
+        "full",
+        "full",
+        "full",
+        "full"
+       ]
+      },
+      "sg": {
+       "answer": true
+      },
+      "sm": {
+       "answer": true
+      },
+      "sf": {
+       "answer": true
+      }
+     },
+     "move": [
+      [
+       "sb",
+       "back",
+       600,
+       "back"
+      ],
+      [
+       "sc",
+       "back",
+       1200,
+       "back"
+      ],
+      [
+       "sa",
+       "back",
+       1800,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "first all questions, then the answers",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for an `await` directly after its `async`, and for `runBlocking` in suspend code.",
+     "voice": "In your code, look for an await directly after its async, and for run blocking in suspend code.",
+     "mark": [
+      "cook"
+     ],
+     "notes": [
+      [
+       "left",
+       "async { }.await()?",
+       "sand"
+      ],
+      [
+       "right",
+       "runBlocking in suspend code?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
