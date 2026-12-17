@@ -373,6 +373,17 @@ DK = """class EventBus<E> {
         }
     }
 }"""
+from pat08_uml import observer as _observer, command as _command
+UML0 = {"title": "The bus holds a list of listeners, and each listener is a function",
+        "lead": "The roles of Observer in EventBusDemo, as a UML class diagram.",
+        "svg": _observer(True), "phone": _observer(False),
+        "caption": "A hollow diamond means: holds. A dashed line with a hollow triangle means: implements. The bus knows only Consumer, so a new listener needs no change in the bus."}
+
+UML4 = {"title": "The log holds the commands, and each command changes the shelf",
+        "lead": "The roles of Command in UndoDemo, as a UML class diagram.",
+        "svg": _command(True), "phone": _command(False),
+        "caption": "A hollow diamond means: holds. A dashed triangle means: implements, and an open arrow means: uses. Each command knows its work and its undo, so the log only keeps the order."}
+
 L = {
  "id": "pat-08", "format": 2,
  "title": "Observer and Command",
@@ -388,7 +399,7 @@ L = {
   "why": "A `StateFlow` compares the new value with the old one, and it does nothing for an equal value. In `StateVsShared`, the second rye bread did not come to the collector. For events, where each one counts, use a `SharedFlow`. Part 4 shows the two."
  },
  "sections": [
-  {"h": "Ring one bell, and let the others listen", "body": S0, "figure": FIG0,
+  {"h": "Ring one bell, and let the others listen", "body": S0, "uml": UML0, "figure": FIG0,
    "try": {"title": "Delete the safety net", "minutes": 5,
     "steps": ["Write the five lines that you expect. Then run the command of the box.",
               "Delete the `try` and the `catch` in `publish`, and keep the call of the listener. Write what you expect, and run.",
@@ -419,7 +430,7 @@ L = {
               "Write the line that changes, and run. Then undo the change."],
     "code": {**demo("StateVsSharedJava", "StateVsShared", first="kotlin")},
     "expect": "First: `[nothing yet, rye bread, jam]` and `[rye bread, rye bread, jam]`. After the change in Kotlin, the events are `[nothing yet, rye bread, jam]`: one sale is gone, and one that never happened is there. After the change in Java, the state is `[nothing yet, rye bread, rye bread, jam]`."}},
-  {"h": "Record a command after it worked", "body": S4, "figure": FIG4,
+  {"h": "Record a command after it worked", "body": S4, "uml": UML4, "figure": FIG4,
    "try": {"title": "Undo a sale that never happened", "minutes": 4,
     "steps": ["Run the command of the box, and read the three lines.",
               "In `CommandLog.run`, put the line of the history first. Write the units after one undo, and run.",

@@ -44,29 +44,10 @@ def B(say, voice=None, **kw):
 SHOP = ["edna", "nat", "plan", "pot"]
 LINE = ["edna", "nat", "viv", "book", "pot"]
 
-STATE_UML = uml(
-    [{"id": "st", "name": "OrderState", "st": "sealed interface", "x": 400, "y": 70, "methods": ["orderNo()"]},
-     {"id": "s1", "name": "Placed", "st": "record", "x": 90, "y": 330, "fields": ["orderNo"]},
-     {"id": "s2", "name": "Packed", "st": "record", "x": 245, "y": 330, "fields": ["orderNo", "parcels"]},
-     {"id": "s3", "name": "OutForDelivery", "st": "record", "x": 420, "y": 330, "fields": ["orderNo", "parcels", "courier"]},
-     {"id": "s4", "name": "Delivered", "st": "record", "x": 590, "y": 330, "fields": ["orderNo", "signedBy"]},
-     {"id": "s5", "name": "Cancelled", "st": "record", "x": 730, "y": 330, "fields": ["orderNo", "reason"]}],
-    [{"id": f"i{k}", "from": f"s{k}", "to": "st", "kind": "implements"} for k in range(1, 6)],
-    label="UML: State. A sealed interface OrderState with five records: Placed, Packed, OutForDelivery, Delivered and Cancelled.")
-
-CHAIN_UML = uml(
-    [{"id": "h", "name": "Handler", "st": "interface", "x": 220, "y": 90, "methods": ["handle(c, next): Reply"]},
-     {"id": "c", "name": "Chain", "st": "interface", "x": 600, "y": 90, "methods": ["passOn(c): Reply"]},
-     {"id": "book", "name": "book", "st": "handler", "x": 100, "y": 360, "methods": ["next, then write"]},
-     {"id": "asst", "name": "assistant", "st": "handler", "x": 275, "y": 360, "methods": ["<= 5.00 or next"]},
-     {"id": "mgr", "name": "manager", "st": "handler", "x": 455, "y": 360, "methods": ["<= 50.00 or next"]},
-     {"id": "last", "name": "head office", "st": "last stop", "x": 665, "y": 360, "methods": ["always answers"]}],
-    [{"id": "next", "from": "h", "to": "c", "kind": "uses", "label": "next"},
-     {"id": "i1", "from": "book", "to": "h", "kind": "implements"},
-     {"id": "i2", "from": "asst", "to": "h", "kind": "implements"},
-     {"id": "i3", "from": "mgr", "to": "h", "kind": "implements"},
-     {"id": "i4", "from": "last", "to": "c", "kind": "implements"}],
-    label="UML: Chain of Responsibility. Handlers implement handle(c, next); next is a Chain, the rest of the list; head office is the last stop.")
+# the UML pictures are the ones of the lesson page and the lesson diagram (brief/gen/pat09_uml.py), spread to the story size
+from pat09_uml import state as _state, chain as _chain  # noqa: E402
+STATE_UML = _state(True, w=800, h=470, mark=())
+CHAIN_UML = _chain(True, w=800, h=470, mark=())
 
 ORDER_SEQ = seq(
     ["book", "oncePerOrder", "receipt", "assistant"],
@@ -130,14 +111,14 @@ STORY = {
          "flat": {"svg": STATE_UML},
          "beats": [
              B("So take the rules out of the buttons, and hang one card over the board with all the moves.",
-               hi=["st"]),
-             B("A state says where the order is, and it has the data of that place.", hi=["s1", "s2", "s3", "s4", "s5"]),
-             B("Out for delivery has a courier. Placed has none.", hi=["s3", "s1"]),
+               hi=["ctx", "ctx.transition"]),
+             B("A state says where the order is, and it has the data of that place.", hi=["st", "s1", "s2", "s3"]),
+             B("Out for delivery has a courier. Placed has none.", hi=["s3.courier", "s1"]),
              B("The states are records under a sealed interface. Sealed means that the compiler knows the full list of types.",
-               hi=["st", "i1", "i2", "i3", "i4", "i5"]),
-             B("An event is a thing that happens, such as a click on ship or on cancel.", hi=["s3"]),
+               hi=["st", "i1", "i2", "i3"]),
+             B("An event is a thing that happens, such as a click on ship or on cancel.", hi=["ev", "ev.Ship", "ev.Cancel"]),
              B("The transition function takes a state and an event, and it gives the next state. This plan is State.",
-               hi=["st"]),
+               hi=["ctx.transition", "s", "e"]),
          ]},
         {"part": 0, "title": "The function refuses a cancel on the road",
          "chips": ["`switch` on the state, then the event", "A guard: `when !who.isBlank()`", "A pure function"],
@@ -241,7 +222,7 @@ STORY = {
          "flat": {"svg": CHAIN_UML},
          "beats": [
              B("Here are the roles. A handler is a function of the complaint and `next`.",
-               "Here are the roles. A handler is a function of the complaint and next.", hi=["h"]),
+               "Here are the roles. A handler is a function of the complaint and next.", hi=["h.handle"]),
              B("`next` is a chain: the rest of the line after this handler.",
                "Next is a chain: the rest of the line after this handler.", hi=["c", "next"]),
              B("The book, the assistant and the manager are handlers in a list.",
@@ -249,7 +230,7 @@ STORY = {
              B("Head office is the last stop. It always answers, so the chain always ends.", hi=["last", "i4"]),
              B("The builder starts at the last stop, and it puts each handler around it, from the last one to the first.",
                hi=["last", "mgr", "asst", "book"]),
-             B("You call the result like one function. The caller does not see the handlers in it.", hi=["c"]),
+             B("You call the result like one function. The caller does not see the handlers in it.", hi=["c.passOn"]),
          ]},
         {"part": 2, "title": "Code before next runs in, code after next runs back",
          "chips": ["`next.passOn(c)`", "The book writes after the reply", "No call of `next`: the trip ends"],

@@ -383,6 +383,22 @@ fun price(g: Goods): Long = when (g) {                  // no else
     is Goods.Item -> g.cents
     is Goods.Box -> g.contents.sumOf { price(it) }
 }"""
+from pat06_uml import composite as _composite, bridge as _bridge, flyweight as _flyweight
+UML0 = {"title": "An item and a box have one type, and a box has a list of that type",
+        "lead": "The roles of Composite in CompositeDemo, as a UML class diagram.",
+        "svg": _composite(True), "phone": _composite(False),
+        "caption": "A dashed line with a hollow triangle means: implements. A filled diamond means: has. The client knows only Goods, so one function prices an item and a box."}
+
+UML2 = {"title": "Each side has its own interface, and one field joins them",
+        "lead": "The roles of Bridge in BridgeDemo, as a UML class diagram.",
+        "svg": _bridge(True), "phone": _bridge(False),
+        "caption": "A dashed triangle means: implements. A filled diamond means: has. The field channel is the bridge, so a new channel needs no new notice."}
+
+UML4 = {"title": "One method gives the shared object, and the pool keeps one for each code",
+        "lead": "The roles of Flyweight in FlyweightDemo, as a UML class diagram.",
+        "svg": _flyweight(True), "phone": _flyweight(False),
+        "caption": "An open arrow means: uses, and a dashed arrow means: shares. A filled diamond means: has. The minus sign marks the private constructor, so of is the only way in."}
+
 L = {
  "id": "pat-06", "format": 2,
  "title": "Composite, Bridge and Flyweight",
@@ -398,7 +414,7 @@ L = {
   "why": "`FlyweightDemo` printed `true` for 127 and `false` for 128. `Integer.valueOf` always shares the objects from -128 to 127. For 128, it made two objects with the same value, and `==` asks for the same object. Part 4 shows where this error hides."
  },
  "sections": [
-  {"h": "A box asks its contents, so one function prices the tree", "body": S0, "figure": FIG0,
+  {"h": "A box asks its contents, so one function prices the tree", "body": S0, "uml": UML0, "figure": FIG0,
    "refs": [{"title": "Sealed classes and interfaces (Kotlin documentation)", "url": "https://kotlinlang.org/docs/sealed-classes.html", "kind": "docs"}],
    "try": {"title": "Add a third type of goods", "minutes": 4,
     "steps": ["Write the price of the box and of the box with two boxes. Then run the command, and compare.",
@@ -413,7 +429,7 @@ L = {
               "Write the last line that you expect, and run. Then undo the change."],
     "code": demo("CompositeDemo", "CompositeDemo"),
     "expect": "With the copy, the last line ends with `(tea 4.50))`. Without it, the line ends with `(tea 4.50 + champagne 30.00))` in the two languages."}},
-  {"h": "Two things that change get two sides", "body": S2, "figure": FIG2,
+  {"h": "Two things that change get two sides", "body": S2, "uml": UML2, "figure": FIG2,
    "refs": [{"title": "Functional (SAM) interfaces (Kotlin documentation)", "url": "https://kotlinlang.org/docs/fun-interfaces.html", "kind": "docs"}],
    "try": {"title": "Add a channel, and touch no notice", "minutes": 5,
     "steps": ["Run the command of the box, and count the lines.",
@@ -430,7 +446,7 @@ L = {
               "Write the last line that you expect, and run. Then undo the change."],
     "code": demo("FlyweightDemo", "FlyweightDemo"),
     "expect": "127 gives `true`, and 128 gives `false`, but `equals` gives `true`. The text from outside gives `false`, and `true` after `intern()`. The currency gives `true`. The product gives `true   instances built: 1`, and without the pool `false   instances built: 2`."}},
-  {"h": "One object for each code, also with eight threads", "body": S4, "figure": FIG4,
+  {"h": "One object for each code, also with eight threads", "body": S4, "uml": UML4, "figure": FIG4,
    "refs": [{"title": "ConcurrentHashMap.computeIfAbsent (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html", "kind": "docs"}],
    "try": {"title": "Count the extra objects", "minutes": 4,
     "steps": ["Run the command of the box three times. Write the number of `get, then put` each time.",

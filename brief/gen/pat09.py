@@ -326,6 +326,17 @@ DK = """fun desk(handlers: List<Handler>, lastStop: (Complaint) -> Reply): (Comp
     handlers.foldRight(lastStop) { h, next -> { c -> h.handle(c, next) } }   // from the last handler to the first
 
 // on the way in: a, b, c, and then the last stop; on the way back: c, b, a"""
+from pat09_uml import state as _state, chain as _chain
+UML0 = {"title": "One function knows the states, and each state is a record",
+        "lead": "The roles of State in OrderLifeDemo, as a UML class diagram.",
+        "svg": _state(True), "phone": _state(False),
+        "caption": "A dashed line with a hollow triangle means: implements. An open arrow means: uses, and a dashed one: depends. OrderState is sealed, so the compiler knows the full list of states."}
+
+UML2 = {"title": "Each handler knows only the rest of the chain",
+        "lead": "The roles of Chain of Responsibility in ComplaintDeskDemo, as a UML class diagram.",
+        "svg": _chain(True), "phone": _chain(False),
+        "caption": "A dashed line with a hollow triangle means: implements. The open arrow next means: a handler uses a Chain. A handler sees one Chain, and not the full list."}
+
 L = {
  "id": "pat-09", "format": 2,
  "title": "State and Chain of Responsibility",
@@ -341,7 +352,7 @@ L = {
   "why": "`RetryDeskDemo` printed `teapots sent: 2`. The handler `retry` calls the full rest of the list, and the handler with the teapot is in it. With `retry` at the end of the list, the demo printed 1. Part 5 shows the steps."
  },
  "sections": [
-  {"h": "One function has all the rules of an order", "body": S0, "figure": FIG0,
+  {"h": "One function has all the rules of an order", "body": S0, "uml": UML0, "figure": FIG0,
    "refs": [{"title": "Guard conditions in when (What's new in Kotlin 2.2.0)", "url": "https://kotlinlang.org/docs/whatsnew22.html", "kind": "docs"}],
    "try": {"title": "Click the buttons in two programs", "minutes": 4,
     "steps": ["Read the two programs: the box has the buttons, and `OrderLifeDemo` is in the same folder. Write the line for Cancel that you expect from each one.",
@@ -359,7 +370,7 @@ L = {
               "Undo the changes."],
     "code": demo("ReturnStateDemo", "ReturnStateDemo"),
     "expect": "The first run ends with `rejected: Collect not allowed in Requested`. With `OnHold`, the build stops with two errors, one in `next` and one in `label`. With the `default` in `label`, one error is left: the compiler no longer tells you about the label."}},
-  {"h": "A complaint stops at the first person who can answer it", "body": S2, "figure": FIG2,
+  {"h": "A complaint stops at the first person who can answer it", "body": S2, "uml": UML2, "figure": FIG2,
    "try": {"title": "Follow four complaints", "minutes": 4,
     "steps": ["Read `main`. For each of the four complaints, write who answers. Then run the command of the box.",
               "Count the lines that start with `book:`.",

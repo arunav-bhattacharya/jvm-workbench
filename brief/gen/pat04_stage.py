@@ -20,6 +20,15 @@ How code is said: `catch` is "catch", `IOException` is "I O exception".
 Ingrid or the reception is in the middle, between Harvey and the taxi. The kitchen is at the lower left.
 """
 
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from pat04_uml import adapter, facade, ports
+# the "In the code" beat of a chapter shows the UML class diagram of its pattern in place of the camp (key "uml" of the
+# step; the beat names the ids that it marks)
+UML_A = {"svg": adapter(True, mark=()), "phone": adapter(False, mark=())}
+UML_F = {"svg": facade(True, mark=()), "phone": facade(False, mark=())}
+UML_P = {"svg": ports(True, mark=()), "phone": ports(False, mark=())}
+
 STAGE = {
     "labels": ["Which code?", "What occurs?", "What can go wrong?"],
     "alt": "An isometric campsite. A woman with two speech bubbles stands between a tent with a hole and a taxi. Later, a reception hut stands in the middle, next to a table with lunch boxes.",
@@ -52,6 +61,7 @@ STAGE = {
             "chips": ["`implements Courier`", "Three things are translated", "An error that nobody translates"],
             "callout": ["next", "Rule", "Translate the request, the answer and the error."],
             "show": ["tent", "ing", "taxi"],
+            "uml": UML_A,
             "beats": [
                 {"say": "It rains into Harvey's tent, and he wants to go to the town. But the taxi office does not speak his language.",
                  "mark": ["tent"]},
@@ -60,7 +70,7 @@ STAGE = {
                 {"say": "Then the office is closed, and she only holds out the telephone. Harvey hears words that he does not know.",
                  "mark": ["tent"], "set": {"ing": {"says": "no"}}, "move": [["ix", "kill", 600, "back"], ["ti", "kill", 2300, "back"]], "notes": [["left", "no catch: IOException: 503", "danger"]]},
                 {"say": "In the code, Ingrid is an adapter. She must translate the error too, and Kotlin does not warn you.",
-                 "mark": ["ing"], "notes": [["right", "with catch: CourierUnavailable", "mint"]]},
+                 "mark": ["ing"], "notes": [["right", "with catch: CourierUnavailable", "mint"]], "uml": ["adapter", "throws", "exc"]},
                 {"say": "But does each small word need a person?",
                  "mark": ["ing"], "set": {"ing": {"says": None}}},
             ],
@@ -88,6 +98,7 @@ STAGE = {
             "title": "Harvey asks one time, and the reception does three things",
             "chips": ["`String order(...)`", "One call, and a fixed order", "A lunch box that nobody gets"],
             "show": ["tent", "hut", "ing2", "food"],
+            "uml": UML_F,
             "beats": [
                 {"say": "He must ask the kitchen, Ingrid and the night guard. Each guest forgets a different one.",
                  "mark": ["tent"]},
@@ -96,7 +107,7 @@ STAGE = {
                 {"say": "One morning, no taxi can come. The lunch box stays there with his name, and no other guest gets it.",
                  "mark": ["food"], "move": [["hi", "kill", 700, "back"]], "notes": [["left", "no undo: 2 reserved, 1 order", "danger"]]},
                 {"say": "In the code, the reception is a facade. It has the order of the steps, and it gives the box back.",
-                 "mark": ["hut"], "set": {"food": {"held": False}}, "move": [["hf", "back", 3600]], "notes": [["right", "with undo: 1 reserved, 1 order", "mint"]]},
+                 "mark": ["hut"], "set": {"food": {"held": False}}, "move": [["hf", "back", 3600]], "notes": [["right", "with undo: 1 reserved, 1 order", "mint"]], "uml": ["desk.order", "s1", "stock.release"]},
                 {"say": "And why does no taxi come? The old company closed.",
                  "mark": ["ing2"]},
             ],
@@ -106,13 +117,14 @@ STAGE = {
             "title": "A new taxi company comes, and only one person is new",
             "chips": ["`interface Store`", "One adapter for each program", "A foreign word in your code"],
             "show": ["tent", "hut", "ing2", "food", "new"],
+            "uml": UML_P,
             "beats": [
                 {"say": "The new company speaks a third language. You do not teach it to Harvey, and you do not learn it.",
                  "mark": ["new"]},
                 {"say": "You hire a second interpreter, who gives the same three answers: yes, no, or try again later.",
                  "mark": ["new"], "move": [["hn", "req", 600], ["hn", "back", 2600, "back"]], "notes": [["left", "51 and -1: the same no", "mint"]]},
                 {"say": "In the code, your reception knows only a port. Each outside program has its own adapter behind it.",
-                 "mark": ["hut"], "notes": [["right", "a timeout: try again later", "sand"]]},
+                 "mark": ["hut"], "notes": [["right", "a timeout: try again later", "sand"]], "uml": ["use", "store", "olds", "news"]},
                 {"say": "The next wet morning, Harvey asks one time. He gets his box, the taxi comes, and he never hears a foreign word.",
                  "mark": ["tent"], "set": {"food": {"boxes": 2}}, "move": [["th", "req", 600], ["hn", "req", 1800], ["th", "back", 4300, "back"]]},
                 {"say": "Search your own code: which words of another program do you find there?",

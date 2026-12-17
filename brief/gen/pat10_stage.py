@@ -20,6 +20,16 @@ How code is said: `accept` is "accept", `switch` is "switch", `while` is "while"
 The pantry is in the middle, between Agatha and Brian. Her lists are at the upper right, and the farm van or the photo is at the lower left.
 """
 
+import pathlib as _pl, sys as _sys
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
+from pat10_uml import visitor, iterator, memento, mediator
+# the "In the code" beat of a chapter shows the UML class diagram of its pattern in place of the scene (key "uml" of the
+# beat: the parts that the voice names). The picture has no mark of its own: the beat marks it.
+UML_V = {"svg": visitor(True, mark=()), "phone": visitor(False, mark=())}
+UML_IT = {"svg": iterator(True, mark=()), "phone": iterator(False, mark=())}
+UML_MM = {"svg": memento(True, mark=()), "phone": memento(False, mark=())}
+UML_MD = {"svg": mediator(True, mark=()), "phone": mediator(False, mark=())}
+
 STAGE = {
     "labels": ["Which code?", "What occurs?", "What can go wrong?"],
     "alt": "An isometric pantry of a youth hostel. A shelf with bread, jam and milk stands between an inspector and a cook. Later, a woman at a telephone stands in the middle.",
@@ -55,6 +65,7 @@ STAGE = {
             "title": "Agatha has one list, and each food picks its own line",
             "chips": ["`g.accept(visitor)`", "The food says its kind", "A new kind, a new method"],
             "show": ["aga", "shelf", "bri", "list"],
+            "uml": UML_V,
             "beats": [
                 {"say": "Your youth hostel opens on Saturday. Agatha, the inspector, comes to the pantry, and you need her yes.",
                  "mark": ["aga"], "move": [["as", "req", 3500]]},
@@ -64,7 +75,7 @@ STAGE = {
                  "mark": ["list"], "move": [["sl", "req", 700]], "notes": [["left", "milk: 120, last day: 60", "plain"], ["right", "the full box: 1060 cents", "mint"]]},
                 {"say": "In the code, Agatha is a visitor. The food has only `accept`, and the job is in her class.",
                  "voice": "In the code, Agatha is a visitor. The food has only accept, and the job is in her class.",
-                 "mark": ["aga"]},
+                 "mark": ["aga"], "uml": ["price", "g.accept"]},
                 {"say": "After lunch, she comes back with a new list.",
                  "mark": ["aga"]},
             ],
@@ -114,6 +125,7 @@ STAGE = {
             "chips": ["`while (... cursor != null)`", "A page comes when you need it", "An empty page in the middle"],
             "show": ["aga", "shelf", "bri", "van"],
             "set": {"shelf": {"milk": False}},
+            "uml": UML_IT,
             "beats": [
                 {"say": "The farm has many crates. Brian asks for one crate, unpacks it, and asks for the next one only when he needs it.",
                  "mark": ["bri"], "move": [["vs", "req", 2300], ["vs", "req", 5300]]},
@@ -122,7 +134,7 @@ STAGE = {
                 {"say": "But the tea was in the third crate, and nobody saw an error.",
                  "mark": ["shelf"]},
                 {"say": "In the code, the crates are pages, and Brian is an iterator. He asks in a loop, until he finds food or the crates end.",
-                 "mark": ["bri"], "move": [["vs", "req", 3200], ["vs", "req", 4400]], "notes": [["right", "with while: 3 pages, all items", "mint"]]},
+                 "mark": ["bri"], "uml": ["page", "pi", "pi.hasNext"], "move": [["vs", "req", 3200], ["vs", "req", 4400]], "notes": [["right", "with while: 3 pages, all items", "mint"]]},
                 {"say": "And he does not always need each crate.",
                  "mark": ["bri"]},
             ],
@@ -153,13 +165,14 @@ STAGE = {
             "chips": ["`new Photo(List.copyOf(items))`", "A copy, in and out", "A photo with the same list"],
             "show": ["aga", "shelf", "bri", "photo"],
             "set": {"shelf": {"milk": False, "jam": False}},
+            "uml": UML_MM,
             "beats": [
                 {"say": "First he takes a photo, so he can go back. Then he puts jam in front, and it looks bad.",
                  "mark": ["photo"], "set": {"shelf": {"jam": True}}, "move": [["ps", "req", 900, "back"]]},
                 {"say": "He clears the shelf, and looks at the photo. It is empty, because it was only a window to the shelf.",
                  "mark": ["photo"], "set": {"shelf": {"bread": False, "jam": False}}, "notes": [["left", "a shared list: restored: []", "danger"]]},
                 {"say": "In the code, the photo is a memento. If it keeps the same list, each change is also in the photo.",
-                 "mark": ["photo"]},
+                 "mark": ["photo"], "uml": ["photo", "ip", "photo.items"]},
                 {"say": "So copy the list when you save, and when you go back. Now the bread is there.",
                  "mark": ["shelf"], "set": {"shelf": {"bread": True}}, "move": [["ps", "back", 900], ["ps", "back", 2500]], "notes": [["right", "copied: [rye bread]", "mint"]]},
                 {"say": "The shelf is good. Who brings the last heavy box?",
@@ -171,6 +184,7 @@ STAGE = {
             "title": "Lorraine knows who must hear what, and the bike knows only her",
             "chips": ["`dispatcher.on(\"too heavy\", van)`", "One place for the rules", "A desk that does all the work"],
             "show": ["aga", "lor", "van2", "bike", "shelf2"],
+            "uml": UML_MD,
             "beats": [
                 {"say": "The bike rider looks at the box: 30 kg, and his limit is 10. He does not know who has a van.",
                  "voice": "The bike rider looks at the box: thirty kg, and his limit is ten. He does not know who has a van.",
@@ -178,7 +192,7 @@ STAGE = {
                 {"say": "He calls Lorraine, as all of them do. She has the rules on her desk, and she calls the van.",
                  "mark": ["lor"], "move": [["lb", "req", 600, "back"], ["lv", "req", 3600]], "notes": [["right", "van: comes for the parcel", "mint"]]},
                 {"say": "In the code, she is a mediator. She passes messages on, and the work stays with the others.",
-                 "mark": ["lor"]},
+                 "mark": ["lor"], "uml": ["d", "d.send", "col.receive"]},
                 {"say": "On Saturday, the box is there, the shelf is full, and Agatha says yes. The first guests have breakfast.",
                  "mark": ["aga"], "move": [["ls", "req", 600]]},
                 {"say": "In your code, which copy still shares its list?",

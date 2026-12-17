@@ -23,7 +23,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from flat import uml  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -40,36 +39,10 @@ DESK = ["bri", "form", "greg"]
 ALL = DESK + ["board", "copy"]
 GOOD = {"names": True, "stamp": True, "ticks": [1, 0, 1, 0, 0, 0, 0]}
 
-# the roles of Builder: the client, the builder that collects, and the product that checks
-BUILDER = uml([
-    {"id": "client", "name": "main()", "st": "client", "x": 110, "y": 90, "methods": ["builder(address)"]},
-    {"id": "builder", "name": "DeliveryRequest.Builder", "st": "builder", "x": 470, "y": 120,
-     "fields": ["- speed = \"STANDARD\"", "- notes: Map", "- retries = 0"],
-     "methods": ["+ speed(s): Builder", "+ note(k, v): Builder", "+ retries(n): Builder", "+ build(): DeliveryRequest"]},
-    {"id": "product", "name": "DeliveryRequest", "st": "record", "x": 470, "y": 390,
-     "methods": ["DeliveryRequest { checks }", "withWindow(w): DeliveryRequest"]},
-], [
-    {"id": "use", "from": "client", "to": "builder", "kind": "uses", "label": "collect"},
-    {"id": "build", "from": "builder", "to": "product", "kind": "depends", "label": "build()"},
-], label="A UML class diagram of Builder: main uses DeliveryRequest.Builder, which collects the values, and build() makes "
-         "the record DeliveryRequest, which has the checks.")
-
-# the roles of Prototype: a client copies an existing object; the copy shares what its fields point to
-PROTO = uml([
-    {"id": "client", "name": "main()", "st": "client", "x": 400, "y": 70, "methods": ["copy(id = \"c2\")"]},
-    {"id": "cart", "name": "Cart", "st": "data class", "x": 170, "y": 230,
-     "fields": ["id: String", "items: MutableList"], "methods": ["copy(...): Cart"]},
-    {"id": "box", "name": "SafeBox", "st": "prototype", "x": 620, "y": 230,
-     "fields": ["customer: String", "tags: List<String>"], "methods": ["forCustomer(name)", "withTag(tag)"]},
-    {"id": "mlist", "name": "MutableList", "x": 170, "y": 410, "st": "can change", "methods": ["[bread, milk]"]},
-    {"id": "ilist", "name": "List.copyOf", "x": 620, "y": 410, "st": "cannot change", "methods": ["[weekly]"]},
-], [
-    {"id": "c1", "from": "client", "to": "cart", "kind": "uses", "label": "copy()"},
-    {"id": "c2", "from": "client", "to": "box", "kind": "uses", "label": "forCustomer()"},
-    {"id": "hm", "from": "cart", "to": "mlist", "kind": "holds", "label": "shared"},
-    {"id": "hi", "from": "box", "to": "ilist", "kind": "holds", "label": "shared, safe"},
-], label="A UML class diagram of Prototype: main copies a Cart, which holds a MutableList that the copies share, and a "
-         "SafeBox, which holds an unmodifiable list.")
+# the UML pictures are the ones of the lesson page and the lesson diagram (brief/gen/pat03_uml.py)
+from pat03_uml import builder, prototype  # noqa: E402
+BUILDER = builder(True, mark=())
+PROTO = prototype(True, mark=())
 
 STORY = {
     "slug": "pat-03", "lesson": "pat-03", "section": 0,
@@ -187,14 +160,14 @@ STORY = {
          "flat": {"svg": BUILDER},
          "beats": [
              B("Here are the roles of Builder in a class diagram."),
-             B("The client asks for a builder, and gives one value after the other.", hi=["client", "use"]),
+             B("The client asks for a builder, and gives one value after the other.", hi=["client.builder", "use"]),
              B("The builder has the fields and the defaults, such as the speed standard and zero retries. It has no rules.",
-               hi=["builder"]),
+               hi=["builder.speed", "builder.retries"]),
              B("Its method `build` makes the product. Here, the product is the record `DeliveryRequest`.",
                "Its method build makes the product. Here, the product is the record delivery request.",
-               hi=["build", "product"]),
+               hi=["builder.build", "build", "product"]),
              B("The record has the rules, in its compact constructor. Each path to a request goes through it.",
-               hi=["product"]),
+               hi=["product.DeliveryRequest"]),
              B("Use a builder when the callers are in Java, or when a loop or an `if` adds the parts. Else, a Kotlin class with defaults is sufficient.",
                "Use a builder when the callers are in Java, or when a loop or an if adds the parts. Else, a Kotlin class with defaults is sufficient.",
                hi=["builder"]),
@@ -307,12 +280,12 @@ STORY = {
              B("Here is Prototype in a class diagram. The client makes a new object from an object that exists."),
              B("A Kotlin data class has `copy`. The client copies the cart, and gives the copy a new id.",
                "A Kotlin data class has copy. The client copies the cart, and gives the copy a new id.",
-               hi=["client", "c1", "cart"]),
+               hi=["client.copy", "c1", "cart.copy"]),
              B("But the field `items` has no list in it. It has a reference: the address of a list.",
-               "But the field items has no list in it. It has a reference: the address of a list.", hi=["cart", "hm"]),
+               "But the field items has no list in it. It has a reference: the address of a list.", hi=["cart.items", "hm"]),
              B("`copy` copies the value of each field, so it copies the address. Two carts point to one list.",
                "Copy copies the value of each field, so it copies the address. Two carts point to one list.",
-               hi=["hm", "mlist"]),
+               hi=["cart.copy", "hm", "mlist"]),
              B("This is a shallow copy. The board is the list, and each form has only its address.", hi=["mlist"]),
              B("The safe prototype is the box on the right. It shares a list that cannot change.",
                hi=["box", "hi", "ilist", "c2"]),

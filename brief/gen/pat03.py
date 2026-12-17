@@ -463,6 +463,16 @@ static Round round(Consumer<RoundBuilder> block) {
     block.accept(b);
     return b.build();
 }"""
+from pat03_uml import builder as _builder, prototype as _prototype
+UML1 = {"title": "The builder collects the values, and the record checks them",
+        "lead": "The roles of Builder in RecordBuilderDemo, as a UML class diagram.",
+        "svg": _builder(True), "phone": _builder(False),
+        "caption": "An open arrow means: uses. A dashed open arrow means: makes. The checks are in the record, so each path to a request runs them."}
+UML3 = {"title": "A copy gets its own fields, and the fields point to the same list",
+        "lead": "The roles of Prototype in CopyTrap and SafeCopy, as a UML class diagram.",
+        "svg": _prototype(True), "phone": _prototype(False),
+        "caption": "A hollow diamond means: holds a reference. Each copy of a Cart holds the same MutableList. A SafeBox holds a list that nobody can change, so to share it is safe."}
+
 L = {
  "id": "pat-03", "format": 2,
  "title": "Builder and Prototype",
@@ -485,7 +495,7 @@ L = {
               "In the Kotlin twin, write one more label with the three arguments `note`, `name` and `address`, in this order. Give each one its name, and run."],
     "code": demo("LabelDemo", "LabelDemo", first="kotlin"),
     "expect": "The first line is `FRAGILE THIS-WAY-UP x2`, and no compiler warns you. The two wrong labels give `refused:` and the reason. Named arguments work in each order. The Java twin ends with the list `[2, 3, 4, 5, 6, 7]`: the sizes of the constructors that `@JvmOverloads` makes."}},
-  {"h": "When a builder is still useful", "body": S1, "figure": FIG1,
+  {"h": "When a builder is still useful", "body": S1, "uml": UML1, "figure": FIG1,
    "refs": [{"title": "JEP 468: Derived Record Creation", "url": "https://openjdk.org/jeps/468", "kind": "docs"}],
    "try": {"title": "Find the place of the rules", "minutes": 4,
     "steps": ["Run the command of the box, and read the four lines.",
@@ -502,7 +512,7 @@ L = {
               "Undo all changes. In the Java twin, remove the `//` in front of `rb.driver(\"oops\")`, and run it."],
     "code": demo("DslScopeJava", "DslScope", first="kotlin"),
     "expect": "With the marker, the build stops: `'var driver: String' cannot be called in this context with an implicit receiver.` Without it, the program prints `driver=oops`, with no warning. The Java twin prints `driver=oops` too. But there, the line itself says `rb.`, so you can see it."}},
-  {"h": "A copy shares the list", "body": S3, "figure": FIG3,
+  {"h": "A copy shares the list", "body": S3, "uml": UML3, "figure": FIG3,
    "refs": [{"title": "Data classes: copying (Kotlin documentation)", "url": "https://kotlinlang.org/docs/data-classes.html", "kind": "docs"}],
    "try": {"title": "Milk in the wrong cart", "minutes": 4,
     "steps": ["Run the command of the box, and read only the first line.",

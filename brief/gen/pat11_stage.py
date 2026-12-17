@@ -20,6 +20,15 @@ How code is said: `compareAndSet` is "compare and set", `finally` is "finally".
 The rail or the telephones are in the middle, between Louise and Vic. The trees are at the lower left, and the fuse box is at the upper right.
 """
 
+import pathlib as _pl, sys as _sys
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
+from pat11_uml import producer_consumer, breaker
+# the "In the code" beat of a chapter shows the UML class diagram of its pattern in place of the scene (key "uml" of the
+# beat: the parts that the voice names). The picture has no mark of its own: the beat marks it. Only Producer-Consumer
+# and Circuit Breaker have classes and roles; the other chapters keep the scene.
+UML_PC = {"svg": producer_consumer(True, mark=()), "phone": producer_consumer(False, mark=())}
+UML_B = {"svg": breaker(True, mark=()), "phone": breaker(False, mark=())}
+
 STAGE = {
     "labels": ["Which code?", "What occurs?", "What can go wrong?"],
     "alt": "An isometric yard with fir trees. A rail with order slips hangs between a woman at a desk and a man who puts a tree into a net. Trees stand in front.",
@@ -50,6 +59,7 @@ STAGE = {
             "title": "Louise and Vic share one rail, and nothing else",
             "chips": ["`rail.put(...)`, `rail.take()`", "A queue with a limit", "One closed card for four packers"],
             "show": ["lou", "rail", "vic", "trees"],
+            "uml": UML_PC,
             "beats": [
                 {"say": "It is a Saturday in December, and all families want a tree today. Louise takes the orders, and Vic's team packs.",
                  "mark": ["lou"], "move": [["lr", "req", 2500]]},
@@ -58,7 +68,7 @@ STAGE = {
                 {"say": "If the rail is full, she must wait. So the slips never fill the yard.",
                  "mark": ["rail"], "set": {"rail": {"orders": ["1", "2", "3", "4"]}}, "move": [["lr", "slow", 600]], "notes": [["left", "packed 1000 of 1000", "mint"]]},
                 {"say": "In the code, the rail is a blocking queue, and the packers are threads. In the evening, each one needs its own card: closed.",
-                 "mark": ["vic"], "notes": [["right", "one card for four: 3 still wait", "danger"]]},
+                 "mark": ["vic"], "uml": ["q", "cons", "closed"], "notes": [["right", "one card for four: 3 still wait", "danger"]]},
                 {"say": "And how many trees are left?",
                  "mark": ["trees"]},
             ],
@@ -108,6 +118,7 @@ STAGE = {
             "title": "After three bad calls, the fuse opens, and nobody calls",
             "chips": ["`case Closed -> new Open(...)`", "Closed, open, half-open", "A retry against the open fuse"],
             "show": ["lou", "phones", "taxi", "trees", "fuse"],
+            "uml": UML_B,
             "beats": [
                 {"say": "Each call rings and rings, and then it fails. She tries again for each family, and all wait for the same no.",
                  "mark": ["taxi"], "move": [["px", "kill", 700], ["px", "kill", 2600], ["px", "kill", 4500]]},
@@ -117,7 +128,7 @@ STAGE = {
                 {"say": "Then the fuse is half open, and one call can go through.",
                  "mark": ["fuse"], "set": {"fuse": {"state": "half"}}, "move": [["px", "req", 1500]]},
                 {"say": "In the code, this is a circuit breaker. It counts failures in a row, and a good answer closes it again.",
-                 "mark": ["fuse"], "set": {"fuse": {"state": "closed"}}, "move": [["px", "back", 3700, "back"]], "notes": [["right", "a good probe: closed, count 0", "mint"]]},
+                 "mark": ["fuse"], "uml": ["br", "c.failures"], "set": {"fuse": {"state": "closed"}}, "move": [["px", "back", 3700, "back"]], "notes": [["right", "a good probe: closed, count 0", "mint"]]},
                 {"say": "But one call only: who makes it?",
                  "mark": ["lou"]},
             ],

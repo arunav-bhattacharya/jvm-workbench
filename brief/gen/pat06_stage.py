@@ -20,6 +20,15 @@ How code is said: `==` is "equals equals", `equals` is "equals", `computeIfAbsen
 The hamper is in the middle, between Gemma and Joel. The drawer is at the upper right, and the order form is at the lower left.
 """
 
+import pathlib as _pl, sys as _sys
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
+from pat06_uml import composite, bridge, flyweight
+# the "In the code" beat of a chapter shows the UML class diagram of its pattern in place of the shop (key "uml" of the
+# beat: the parts that the voice names). The picture has no mark of its own: the beat marks it.
+UML_C = {"svg": composite(True, mark=()), "phone": composite(False, mark=())}
+UML_B = {"svg": bridge(True, mark=()), "phone": bridge(False, mark=())}
+UML_F = {"svg": flyweight(True, mark=()), "phone": flyweight(False, mark=())}
+
 STAGE = {
     "labels": ["Which code?", "What occurs?", "What can go wrong?"],
     "alt": "An isometric picnic shop. An open hamper with bread, jam and a small box stands between a woman at a table and a customer.",
@@ -51,6 +60,7 @@ STAGE = {
             "title": "Joel asks for one price, and the hamper asks each thing in it",
             "chips": ["`case Box b -> ... sum()`", "A box asks its contents", "A tree with 100,000 levels"],
             "show": ["gem", "ham", "joel"],
+            "uml": UML_C,
             "beats": [
                 {"say": "Joel wants a picnic hamper for his wedding day. In it are bread, jam, and a small box with tea.",
                  "mark": ["joel"]},
@@ -59,7 +69,7 @@ STAGE = {
                 {"say": "The hamper asks each thing in it. The small box does the same, and the answers come back.",
                  "mark": ["ham"], "move": [["gh", "back", 2900, "back"], ["hj", "back", 4300]], "notes": [["left", "2.50 + 3.00 + (4.50) = 10.00", "mint"]]},
                 {"say": "In the code, this is a composite. One item and one box have the same type, so one function prices the tree.",
-                 "mark": ["ham"]},
+                 "mark": ["ham"], "uml": ["ii", "ib", "client.price"]},
                 {"say": "Joel pays 10.00, and the hamper waits for him. He will come on Saturday.",
                  "voice": "Joel pays ten, and the hamper waits for him. He will come on Saturday.",
                  "mark": ["joel"], "move": [["hj", "req", 900, "back"]]},
@@ -70,6 +80,7 @@ STAGE = {
             "title": "A bottle goes into a hamper that is already sold",
             "chips": ["`List.copyOf(contents)`", "Copy when you build the box", "The caller still has the list"],
             "show": ["gem", "ham", "joel"],
+            "uml": UML_C,
             "beats": [
                 {"say": "On Friday, a helper writes champagne on Gemma's list. The hamper is not closed, so a bottle goes in.",
                  "mark": ["gem"], "move": [["gh", "kill", 3800]]},
@@ -79,7 +90,7 @@ STAGE = {
                 {"say": "So Gemma copies the list when she packs, and then she puts tape on the lid.",
                  "mark": ["ham"], "set": {"ham": {"champagne": False, "closed": True}}, "move": [["gh", "req", 700]]},
                 {"say": "In the code, the tape is a copy in the constructor. After that, no change can come in.",
-                 "mark": ["ham"], "notes": [["right", "with the copy: no change", "mint"]]},
+                 "mark": ["ham"], "notes": [["right", "with the copy: no change", "mint"]], "uml": ["box.Box"]},
                 {"say": "Joel must know that it is ready. Who tells him, and how?",
                  "mark": ["joel"]},
             ],
@@ -90,6 +101,7 @@ STAGE = {
             "chips": ["`SoldOut(Channel channel)`", "Two sides, one field between", "A class for each pair"],
             "show": ["gem", "ham", "joel", "post", "tel"],
             "set": {"ham": {"closed": True}},
+            "uml": UML_B,
             "beats": [
                 {"say": "Gemma has two messages: it is ready, and it is sold out. Each goes by telephone or by letter.",
                  "mark": ["gem"], "move": [["ht", "req", 3000], ["hp", "req", 4200]]},
@@ -98,7 +110,7 @@ STAGE = {
                 {"say": "So she divides the work. One person finds the words, and one person brings them.",
                  "mark": ["tel"], "notes": [["right", "with a bridge: 1 more class", "mint"]]},
                 {"say": "In the code, this is a bridge: two things change for different reasons, with an interface between them.",
-                 "mark": ["gem"]},
+                 "mark": ["gem"], "uml": ["br", "channel"]},
                 {"say": "The letters go out, and each one needs a number.",
                  "mark": ["post"], "move": [["hp", "req", 500]]},
             ],
@@ -130,6 +142,7 @@ STAGE = {
             "chips": ["`pool.computeIfAbsent(...)`", "Look and put are one step", "A test that finds nothing"],
             "show": ["gem", "ham", "joel", "tags", "help"],
             "set": {"ham": {"closed": True}, "tags": {"tags": []}},
+            "uml": UML_F,
             "beats": [
                 {"say": "Both look for the tag of a new product, and the place is empty for both.",
                  "mark": ["help"], "set": {"tags": {"tags": [], "open": True}}, "move": [["kh", "req", 700], ["kh", "req", 1300]]},
@@ -139,7 +152,7 @@ STAGE = {
                  "mark": ["tags"], "set": {"tags": {"tags": ["p7"]}}, "notes": [["right", "one step: 1,000 of 1,000", "mint"]]},
                 {"say": "In the code, the helpers are threads, and the rule is `computeIfAbsent`. A short test can miss this error.",
                  "voice": "In the code, the helpers are threads, and the rule is compute if absent. A short test can miss this error.",
-                 "mark": ["help"]},
+                 "mark": ["help"], "uml": ["pool.computeIfAbsent"]},
                 {"say": "It works so well that you want to share the hamper too.",
                  "mark": ["ham"]},
             ],

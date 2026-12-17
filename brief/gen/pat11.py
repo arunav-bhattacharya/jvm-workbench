@@ -312,6 +312,17 @@ class Bulkhead(limit: Int) {
         }
     }
 }"""
+from pat11_uml import producer_consumer as _pc, breaker as _breaker
+UML0 = {"title": "The two sides share one queue, and nothing else",
+        "lead": "The roles of Producer-Consumer in ProducerConsumerDemo, as a UML class diagram.",
+        "svg": _pc(True), "phone": _pc(False),
+        "caption": "An open arrow means: uses. A hollow diamond means: keeps a reference. The counter and the packers know only the queue, and the queue holds cards."}
+
+UML3 = {"title": "The breaker has one state at a time, and a clock",
+        "lead": "The roles of Circuit Breaker in BreakerStatesDemo, as a UML class diagram.",
+        "svg": _breaker(True), "phone": _breaker(False),
+        "caption": "A filled diamond means: has. A dashed line with a hollow triangle means: implements. The state is a sealed interface, so each switch over it has all three cases."}
+
 L = {
  "id": "pat-11", "format": 2,
  "title": "Concurrency patterns that tie it all together",
@@ -327,7 +338,7 @@ L = {
   "why": "In `ProbeRaceDemo`, one call went out in 443 of 500 rounds. In the other rounds, two or three threads read `OPEN` before the first one wrote. Part 5 repairs it with one word."
  },
  "sections": [
-  {"h": "Threads share a queue, and nothing else", "body": S0, "figure": FIG0,
+  {"h": "Threads share a queue, and nothing else", "body": S0, "uml": UML0, "figure": FIG0,
    "refs": [{"title": "consumeEach (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.channels/consume-each.html", "kind": "docs"}],
    "try": {"title": "Put one card on the rail", "minutes": 4,
     "steps": ["Run the command of the box, and read the line.",
@@ -351,7 +362,7 @@ L = {
               "Undo the change."],
     "code": demo("BulkheadDemo", "BulkheadDemo"),
     "expect": "First, about 20 served and 180 refused in the second plan. With 200 permits, the two plans serve all 200, and `most at once` is 200. The demo is faster now, because it has no real courier. A real one has 20 lines, and nothing protects them."}},
-  {"h": "After three failures, stop the calls", "body": S3, "figure": FIG3,
+  {"h": "After three failures, stop the calls", "body": S3, "uml": UML3, "figure": FIG3,
    "refs": [{"title": "Circuit Breaker pattern (Azure Architecture Center)", "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker", "kind": "read"}],
    "try": {"title": "Move the clock", "minutes": 5,
     "steps": ["Run the command of the box. Find the line where the breaker says no, and the two probes.",

@@ -20,6 +20,14 @@ How code is said: `by` is "by", `this` is "this", 8.00 is "eight", 11.00 is "ele
 The gate is in the middle, between Seth and the town hall. Hetty or the porter is at the upper right, the book is at the lower left.
 """
 
+import pathlib as _pl, sys as _sys
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
+from pat05_uml import decorator, proxy
+# the "In the code" beat of a chapter shows the UML class diagram of its pattern in place of the town (key "uml" of the
+# beat: the parts that the voice names). The picture has no mark of its own: the beat marks it.
+UML_D = {"svg": decorator(True, mark=()), "phone": decorator(False, mark=())}
+UML_P = {"svg": proxy(True, mark=()), "phone": proxy(False, mark=())}
+
 STAGE = {
     "labels": ["Which code?", "What occurs?", "What can go wrong?"],
     "alt": "An isometric old town. A farmer with a cart stands in front of a gate in a wall. Behind the gate is the town hall with three towers.",
@@ -50,6 +58,7 @@ STAGE = {
             "chips": ["`new Heavy(inner, 300)`", "One gate, one rule", "The same rules, a wrong order"],
             "callout": ["next", "Rule", "The order of the layers is a part of the behavior. Test it."],
             "show": ["seth", "gate", "hall"],
+            "uml": UML_D,
             "beats": [
                 {"say": "It is market day in your old town. Each cart goes through the gates, and each gate has one rule.",
                  "mark": ["seth"], "move": [["sg", "req", 2600], ["gh", "req", 4200]]},
@@ -60,7 +69,7 @@ STAGE = {
                  "voice": "Seth reads the sign, and he pays eleven. The gate for heavy carts comes after the limit.",
                  "mark": ["seth"], "set": {"gate": {"sign": "heavy", "m": "#8fc07a"}}, "move": [["sg", "kill", 3800]], "notes": [["left", "cap inside: 1200, 800, 1100", "danger"]]},
                 {"say": "In the code, each gate is a decorator. It asks the object in it, and then it adds its own small job.",
-                 "mark": ["gate"]},
+                 "mark": ["gate"], "uml": ["start", "heavy", "cap", "start.inner", "heavy.inner", "cap.inner"]},
                 {"say": "So put the limit outside. And what does Hetty see?",
                  "mark": ["gate"], "set": {"gate": {"sign": "8.00", "m": "#f0796d"}}, "notes": [["right", "cap outside: 1200, 1500, 800", "mint"]]},
             ],
@@ -109,13 +118,14 @@ STAGE = {
             "chips": ["`Proxy.newProxyInstance(...)`", "One handler for each method", "The real error in a wrapper"],
             "show": ["seth", "porter", "hall", "book"],
             "set": {"hall": {"busy": False}},
+            "uml": UML_P,
             "beats": [
                 {"say": "No. You put one porter in front of the town hall, and all questions go to him.",
                  "mark": ["porter"], "move": [["sp", "req", 2600]]},
                 {"say": "The mayor's line is busy two times. The porter knocks again, and Seth asks only one time.",
                  "mark": ["porter"], "set": {"hall": {"busy": True}}, "move": [["sp", "req", 300], ["ph", "kill", 1100], ["ph", "kill", 2400], ["ph", "req", 3700], ["sp", "back", 4900, "back"]], "notes": [["left", "1 call outside, 3 calls inside", "mint"]]},
                 {"say": "In the code, the porter is a proxy. The JVM makes his class, and you write one handler.",
-                 "mark": ["porter"]},
+                 "mark": ["porter"], "uml": ["proxy", "hh", "handler"]},
                 {"say": "If the mayor says no, give Seth the words of the mayor, and not the envelope around them.",
                  "mark": ["seth"], "move": [["ph", "kill", 700, "back"], ["sp", "kill", 2100, "back"]], "notes": [["right", "getCause(): the real exception", "sand"]]},
                 {"say": "Then Edmund, the mayor, needs a paper from the next room.",

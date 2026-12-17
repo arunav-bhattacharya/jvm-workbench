@@ -281,6 +281,20 @@ class PostcodeDistricts(private val client: PostcodeClient) : DistrictOf {
             null                                                   // their error stops here
         }
 }"""
+from pat04_uml import adapter as _adapter, facade as _facade, ports as _ports
+UML0 = {"title": "The shop knows only the port, and the adapter has the outside program",
+        "lead": "The roles of Adapter in XmlAdapterDemo, as a UML class diagram.",
+        "svg": _adapter(True), "phone": _adapter(False),
+        "caption": "A dashed line with a hollow triangle means: implements. A filled diamond means: has a field. A dashed open arrow means: throws. No word of the old client goes past the adapter."}
+UML2 = {"title": "Each caller makes one call, and the facade does the steps in order",
+        "lead": "The roles of Facade in FrontDeskDemo, as a UML class diagram.",
+        "svg": _facade(True), "phone": _facade(False),
+        "caption": "An open arrow means: uses. The numbers show the order of the steps. Step 3 gives the stock back when the van fails."}
+UML3 = {"title": "The desk knows one port, and each outside program has its own adapter",
+        "lead": "Ports and adapters in PortsDemo, as a UML class diagram.",
+        "svg": _ports(True), "phone": _ports(False),
+        "caption": "A dashed line with a hollow triangle means: implements. A filled diamond means: has a field. The codes on a line stay in that adapter."}
+
 L = {
  "id": "pat-04", "format": 2,
  "title": "Adapter and Facade",
@@ -295,7 +309,7 @@ L = {
   "why": "Kotlin has no checked exceptions, so the code compiles, and the exception goes through your interface. In Java, the same class does not compile. Part 1 shows the two results."
  },
  "sections": [
-  {"h": "One class translates, and the rest of your code does not know", "body": S0, "figure": FIG0,
+  {"h": "One class translates, and the rest of your code does not know", "body": S0, "uml": UML0, "figure": FIG0,
    "refs": [{"title": "Exceptions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/exceptions.html", "kind": "docs"}],
    "try": {"title": "Delete the catch, and see who complains", "minutes": 5,
     "steps": ["Run the command of the box, and read the three lines.",
@@ -311,14 +325,14 @@ L = {
               "Change `LB` in your row to `OZ`, and run again. Then undo the changes."],
     "code": demo("ExtensionAdaptersJava", "ExtensionAdapters", first="kotlin"),
     "expect": "The new row gives `grams=227` and `inStock=false`, because half a pound is 226.8 grams. With `OZ`, the program stops with `IllegalStateException: unknown unit OZ`."}},
-  {"h": "One call for a job with three steps", "body": S2, "figure": FIG2,
+  {"h": "One call for a job with three steps", "body": S2, "uml": UML2, "figure": FIG2,
    "try": {"title": "Remove the repair", "minutes": 5,
     "steps": ["Run the command of the box, and read the last line.",
               "Delete the `try` and the `catch` around the booking of the van, and keep the booking. Write the new last line, and run.",
               "Undo it. In Java only, rename the component `notifier` of the record to `notify`, also in `order`, and run. Read the error, and undo it."],
     "code": demo("FrontDeskDemo", "FrontDeskDemo"),
     "expect": "The first run ends with `still reserved: [flour]`. Without the `catch`, it ends with `[flour, sugar]`. The new name gives `illegal record component name notify`: each Java object already has a method `notify()`."}},
-  {"h": "A new outside program is one new adapter", "body": S3, "figure": FIG3,
+  {"h": "A new outside program is one new adapter", "body": S3, "uml": UML3, "figure": FIG3,
    "refs": [{"title": "Hexagonal architecture (Alistair Cockburn)", "url": "https://alistair.cockburn.us/hexagonal-architecture", "kind": "read"},
             {"title": "Anti-corruption layer pattern (Azure Architecture Center)", "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/anti-corruption-layer", "kind": "read"}],
    "try": {"title": "One desk, two programs and a fake", "minutes": 4,

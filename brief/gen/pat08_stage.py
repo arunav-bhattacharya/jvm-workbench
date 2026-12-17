@@ -20,6 +20,14 @@ How code is said: `StateFlow` is "state flow", `SharedFlow` is "shared flow", `t
 Della's mill is in the middle, between the customers and Ernest. The bell or the board is at the upper right, and later the pin is there.
 """
 
+import pathlib as _pl, sys as _sys
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
+from pat08_uml import observer, command
+# the "In the code" beat of a chapter shows the UML class diagram of its pattern in place of the mill (key "uml" of the
+# beat: the parts that the voice names). The picture has no mark of its own: the beat marks it.
+UML_O = {"svg": observer(True, mark=()), "phone": observer(False, mark=())}
+UML_C = {"svg": command(True, mark=()), "phone": command(False, mark=())}
+
 STAGE = {
     "labels": ["Which code?", "What occurs?", "What can go wrong?"],
     "alt": "An isometric windmill in the middle. Listeners stand on one side, and a baker with an oven is on the other side. A bell is behind the mill.",
@@ -46,6 +54,7 @@ STAGE = {
             "part": 0,
             "title": "Della rings one bell, and a broken listener stops nobody",
             "chips": ["`bus.publish(event)`", "The desk knows no listener", "One error that stops the others"],
+            "uml": UML_O,
             "show": ["ears", "mill", "ern", "bell"],
             "beats": [
                 {"say": "Bread orders come to your windmill. Della, the miller, runs to three people and tells each one by name.",
@@ -56,7 +65,7 @@ STAGE = {
                  "mark": ["bell"], "set": {"bell": {"ringing": True}}, "move": [["bm", "req", 1700], ["me", "req", 3300], ["mr", "req", 3300]]},
                 {"say": "In the code, this is an observer. A `try` is around each call, so no listener stops the others.",
                  "voice": "In the code, this is an observer. A try is around each call, so no listener stops the others.",
-                 "mark": ["bell"], "notes": [["right", "a try for each: all others hear it", "mint"]]},
+                 "mark": ["bell"], "notes": [["right", "a try for each: all others hear it", "mint"]], "uml": ["subj.publish"]},
                 {"say": "And who takes a name off the list?",
                  "mark": ["ears"]},
             ],
@@ -65,6 +74,7 @@ STAGE = {
             "part": 1,
             "title": "The guests went home, and the bell still rings for them",
             "chips": ["`subscribe()` gives a handle", "The owner closes the handle", "An object that cannot go away"],
+            "uml": UML_O,
             "show": ["ears", "mill", "ern", "bell"],
             "beats": [
                 {"say": "Nobody does. Each visitor of the mill listens for news, and then goes home.",
@@ -75,7 +85,7 @@ STAGE = {
                  "mark": ["ears"], "set": {"ears": {"people": 3}}, "move": [["me", "back", 1500, "back"]], "notes": [["right", "each one leaves: 0 calls, 0 MB", "mint"]]},
                 {"say": "In the code, the ticket is a handle with `close()`. A listener in the list keeps its owner in memory.",
                  "voice": "In the code, the ticket is a handle with close. A listener in the list keeps its owner in memory.",
-                 "mark": ["ears"]},
+                 "mark": ["ears"], "uml": ["subj.subscribe", "has"]},
                 {"say": "The list is short again. But why is Della so slow today?",
                  "mark": ["mill"]},
             ],
@@ -121,6 +131,7 @@ STAGE = {
             "part": 4,
             "title": "A slip goes on the pin only after the work is done",
             "chips": ["`c.apply(s); history.push(c)`", "Work first, then record", "Bread that nobody took"],
+            "uml": UML_C,
             "callout": ["next", "Rule", "Record a command only after it worked."],
             "show": ["ears", "mill", "ern", "pin"],
             "beats": [
@@ -133,7 +144,7 @@ STAGE = {
                  "voice": "He takes the top slip to undo it, and he puts back forty breads that nobody took.",
                  "mark": ["mill"], "notes": [["left", "record first: 47 after one undo", "danger"]]},
                 {"say": "In the code, a slip is a command, and the pin is the history. Record it only after it worked.",
-                 "mark": ["pin"], "set": {"pin": {"slips": ["put 12", "sell 5"], "bad": None}}, "notes": [["right", "record after: 12 after one undo", "mint"]]},
+                 "mark": ["pin"], "set": {"pin": {"slips": ["put 12", "sell 5"], "bad": None}}, "notes": [["right", "record after: 12 after one undo", "mint"]], "uml": ["cmd", "h", "inv.history"]},
                 {"say": "And the slip for Ernest must go down to the valley.",
                  "mark": ["ern"]},
             ],

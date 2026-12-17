@@ -20,6 +20,14 @@ How code is said: `List.of` is "list of", `new` is "new", `default` is "default"
 Cedric is in the middle, between the orders and Toni. The locks are at the upper right, and the boat is at the lower left.
 """
 
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from pat02_uml import factory_method, abstract_factory
+# the "In the code" beat of a chapter shows the UML class diagram of its pattern in place of the shop (key "uml" of the
+# step; the beat names the ids that it marks)
+UML_FM = {"svg": factory_method(True, mark=()), "phone": factory_method(False, mark=())}
+UML_AF = {"svg": abstract_factory(True, mark=()), "phone": abstract_factory(False, mark=())}
+
 STAGE = {
     "labels": ["Which code?", "What occurs?", "What can go wrong?"],
     "alt": "An isometric locksmith's shop. A locksmith stands behind his bench in the middle. An order form is on one side, and a customer with a boat is on the other side.",
@@ -64,6 +72,7 @@ STAGE = {
             "title": "For a test, Cedric has a paper lock, and Toni asks as before",
             "chips": ["`Supplier<Messenger>`", "A function picks the class", "One subclass for each lock"],
             "show": ["form", "ced", "toni", "lock", "boat"],
+            "uml": UML_FM,
             "beats": [
                 {"say": "You do. In the morning, you tell him which lock to give, and Toni asks as before.",
                  "mark": ["ced"]},
@@ -72,7 +81,7 @@ STAGE = {
                 {"say": "The old book has a full new locksmith for each kind of lock. That works, and it costs a class each time.",
                  "mark": ["ced"], "notes": [["left", "a subclass for each kind", "danger"]]},
                 {"say": "In the code, one function is sufficient. You pass in the constructor, and the shop calls it.",
-                 "mark": ["ced"], "notes": [["right", "a function: no new class", "mint"]]},
+                 "mark": ["ced"], "notes": [["right", "a function: no new class", "mint"]], "uml": ["notices.messengers", "notices.orderLeft"]},
                 {"say": "The paper lock stays on the wall after the test. That is a bad place for it.",
                  "mark": ["lock"]},
             ],
@@ -121,13 +130,14 @@ STAGE = {
             "title": "Lock and key come from one maker, and the key turns",
             "chips": ["`interface CourierServices`", "One choice for a full set", "A pair that does not match"],
             "show": ["form", "ced", "toni", "lock", "boat"],
+            "uml": UML_AF,
             "beats": [
                 {"say": "Cedric has two makers, and he picked the lock from one and the key from the other. It does not turn.",
                  "mark": ["lock"], "set": {"lock": {"k": "#f0796d"}}, "move": [["cl", "kill", 3200, "back"]], "notes": [["left", "two factories: a wrong pair", "danger"]]},
                 {"say": "So he chooses only one time: the maker. Then lock and key come out of one box.",
                  "mark": ["lock"], "set": {"lock": {"m": "#8fc07a", "k": "#8fc07a"}}, "move": [["cl", "back", 2300, "back"]]},
                 {"say": "In the code, this is an abstract factory: one interface that makes each object of a set.",
-                 "mark": ["ced"]},
+                 "mark": ["ced"], "uml": ["af", "mb", "mt"]},
                 {"say": "A new maker costs one line. A third thing in the box changes each maker.",
                  "mark": ["lock"], "notes": [["right", "a new method: 2 errors", "sand"]]},
                 {"say": "The thief comes back, and the boat is closed. In your code, which `default` gives a lock of paper?",
