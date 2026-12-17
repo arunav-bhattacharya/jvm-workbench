@@ -1,0 +1,36 @@
+#!/bin/bash
+# Voice and render one story video, and put it in web/video/story/.
+# Usage: videos/story/render.sh <slug> [poster_seconds]     (the story is content/story/<slug>.json; see brief/STORY.md)
+# Needs: Google Chrome, ffmpeg, the renderer copy of the explainer-video skill with --vtt (EV_HOME, default
+#        ~/.cache/explainer-video), and a Python with mlx_audio for the Algieba voice (VOICE_PY).
+set -e
+cd "$(dirname "$0")/../.."
+SLUG=$1; PAT=${2:-}
+R=${EV_HOME:-$HOME/.cache/explainer-video}
+SK=${EV_SKILL:-$HOME/.claude/skills/explainer-video}
+PY=${VOICE_PY:-$HOME/voice-samples/.venv/bin/python}
+PYS=${SITE_PY:-/Library/Frameworks/Python.framework/Versions/3.14/bin/python3}
+OUT=web/video/story; W=videos/story; mkdir -p "$OUT" "$W/clips/$SLUG" "$W/stills/$SLUG"
+grep -q -- "--vtt" "$R/video/render.mjs" || { echo "FAIL: this render.mjs has no --vtt option"; exit 1; }
+
+# 1. the deck from the story file (it stops on a digit in the voice, or a sentence over 25 words)
+"$PYS" site/storydeck.py "$SLUG"
+cd "$W"
+# 2. stills: one for each step, at its last beat, to look at before the voice is made
+NODE_PATH=$R/node_modules node "$R/video/render.mjs" "$SLUG.html" --stills > /dev/null
+rm -rf "stills/$SLUG/steps"; mv "$SLUG.stills" "stills/$SLUG/steps"
+# 3. one voice clip for each sentence (a clip that exists is kept)
+node "$R/video/render.mjs" "$SLUG.html" --lines > "clips/$SLUG/lines.tsv"
+"$PY" "$SK/scripts/voice_lines.py" "clips/$SLUG" < "clips/$SLUG/lines.tsv" 2>&1 | grep -v -i warning | tail -2
+# 4. render with the voice; the captions are a WebVTT track, then level the sound
+node "$R/video/render.mjs" "$SLUG.html" "stills/$SLUG/raw.mp4" --voice "clips/$SLUG" --vtt "stills/$SLUG/raw.vtt"
+cd ../..
+ffmpeg -loglevel error -y -i "$W/stills/$SLUG/raw.mp4" -c:v copy -af "loudnorm=I=-16:TP=-1.5:LRA=11" -c:a aac -b:a 128k -ac 1 -ar 48000 \
+  -movflags +faststart "$OUT/$SLUG.mp4"
+cp "$W/stills/$SLUG/raw.vtt" "$OUT/$SLUG.vtt"
+D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/$SLUG.mp4")
+T=${PAT:-$(python3 -c "print(round($D*0.3,2))")}
+ffmpeg -loglevel error -y -ss "$T" -i "$OUT/$SLUG.mp4" -frames:v 1 -vf scale=1280:-1 -q:v 3 "$OUT/$SLUG.jpg"
+printf '{"secs": %s, "res": "1920,1080"}\n' "$(python3 -c "print(round($D))")" > "$OUT/$SLUG.json"
+ffmpeg -loglevel error -y -i "$OUT/$SLUG.mp4" -vf "fps=1/10,scale=480:-1,tile=4x6" -frames:v 1 "$W/stills/$SLUG/frames.png"
+echo "$SLUG ${D%.*}s  look at: $W/stills/$SLUG/steps/ and frames.png"
