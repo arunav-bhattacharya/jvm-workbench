@@ -1,0 +1,391 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.060
+It is market day in your old town.
+
+00:00:03.360 --> 00:00:08.000
+Seth brings his cart to the town hall, through the gates in the walls.
+
+00:00:08.300 --> 00:00:10.380
+Each gate has one toll rule.
+
+00:00:10.680 --> 00:00:15.480
+One gate takes a toll for the distance, and one gate takes more for a heavy cart.
+
+00:00:15.780 --> 00:00:18.820
+One gate has a sign: eight at most.
+
+00:00:19.120 --> 00:00:21.280
+Seth reads the sign, and he is happy.
+
+00:00:21.580 --> 00:00:23.020
+At the end, he pays eleven.
+
+00:00:23.320 --> 00:00:26.200
+The gate for heavy carts comes after the gate with the limit.
+
+00:00:26.500 --> 00:00:28.500
+Each gate did its job correctly.
+
+00:00:28.800 --> 00:00:29.920
+So what went wrong?
+
+00:00:31.320 --> 00:00:33.800
+In the code, the toll is a delivery fee.
+
+00:00:34.100 --> 00:00:36.740
+Here are the roles of Decorator in a class diagram.
+
+00:00:37.040 --> 00:00:40.880
+The interface Fee has one method: the cents for a distance and a weight.
+
+00:00:41.180 --> 00:00:42.460
+PerKm is the center.
+
+00:00:42.760 --> 00:00:47.000
+It takes fifty cents for each kilometer, and it has no fee in it.
+
+00:00:47.300 --> 00:00:49.780
+Each other class is a decorator.
+
+00:00:50.080 --> 00:00:54.000
+It is a Fee, and it also has a Fee in its field inner.
+
+00:00:54.300 --> 00:00:59.180
+A decorator asks the object in it first, and then it does its own small job.
+
+00:00:59.480 --> 00:01:00.840
+It adds one rule.
+
+00:01:01.140 --> 00:01:02.420
+Think of gift paper.
+
+00:01:02.720 --> 00:01:06.800
+The paper goes around the parcel, and a parcel in paper is still a parcel.
+
+00:01:07.100 --> 00:01:10.060
+So the caller cannot see how many layers there are.
+
+00:01:10.360 --> 00:01:14.920
+Start adds two, heavy adds three, and cap stops at eight.
+
+00:01:16.320 --> 00:01:21.920
+The demo sends a parcel of twelve kilograms over twenty kilometers through two chains.
+
+00:01:22.220 --> 00:01:27.180
+The same four rules are in each chain, and only the place of the cap is different.
+
+00:01:27.480 --> 00:01:29.560
+Make a guess: do they give the same price?
+
+00:01:29.860 --> 00:01:33.460
+Read each line from the left: the object in the center answers first.
+
+00:01:33.760 --> 00:01:38.960
+With the cap outside, the price goes to ten, twelve, fifteen, and then the cap makes eight.
+
+00:01:39.260 --> 00:01:42.220
+With the cap inside, the cap makes eight from twelve.
+
+00:01:42.520 --> 00:01:45.160
+Then the rule for heavy parcels adds three.
+
+00:01:45.460 --> 00:01:48.820
+Both chains compile, and no compiler can find this error.
+
+00:01:49.120 --> 00:01:53.360
+The order of the layers is a part of the behavior, so write a test for it.
+
+00:01:54.760 --> 00:01:58.120
+Hetty stands at a gate and writes each knock into a book.
+
+00:01:58.420 --> 00:02:00.740
+The door of the town hall is slow today.
+
+00:02:01.040 --> 00:02:03.920
+The guard knocks two times, and nobody opens.
+
+00:02:04.220 --> 00:02:06.540
+At the third knock, the door opens.
+
+00:02:06.840 --> 00:02:10.760
+Hetty stood behind the guard, so her book has three lines for one cart.
+
+00:02:11.060 --> 00:02:13.860
+In front of the guard, she writes only one line.
+
+00:02:14.160 --> 00:02:17.600
+Both books are correct, and they answer two questions.
+
+00:02:17.900 --> 00:02:23.020
+In the code, Hetty is a log decorator, and the guard is a retry decorator.
+
+00:02:24.420 --> 00:02:28.820
+Logging writes one line for each call that it sees, and then it passes the call on.
+
+00:02:29.120 --> 00:02:31.280
+Retrying tries three times at most.
+
+00:02:31.580 --> 00:02:35.180
+The line of the courier is busy two times, and then it books.
+
+00:02:35.480 --> 00:02:38.280
+The caller got the same reference in both orders.
+
+00:02:38.580 --> 00:02:41.540
+The log is different: three lines, or one line.
+
+00:02:41.840 --> 00:02:44.720
+To count the orders of the shop, put the log outside.
+
+00:02:45.020 --> 00:02:48.220
+To count the busy answers of the line, put the log inside.
+
+00:02:48.520 --> 00:02:52.520
+The JDK has the same plan in java.io.
+
+00:02:52.820 --> 00:02:56.420
+Each layer is an output stream, and it has an output stream in it.
+
+00:02:56.720 --> 00:03:02.080
+One layer writes typed values, one collects bytes, and one makes them smaller.
+
+00:03:03.480 --> 00:03:05.320
+Now the book counts the carts.
+
+00:03:05.620 --> 00:03:08.260
+The old guard retires, and a new guard comes.
+
+00:03:08.560 --> 00:03:11.440
+The new guard learns all the habits of the old guard.
+
+00:03:11.740 --> 00:03:14.700
+The old guard called each cart of a group by name.
+
+00:03:15.000 --> 00:03:18.440
+So the new guard counts the group of three, and then each cart again.
+
+00:03:18.740 --> 00:03:20.020
+The book says six.
+
+00:03:20.320 --> 00:03:22.640
+The next guard does not learn the habits.
+
+00:03:22.940 --> 00:03:26.700
+He only asks the old guard for each job, and he counts alone.
+
+00:03:27.000 --> 00:03:30.120
+In the code, the first guard is a subclass.
+
+00:03:30.420 --> 00:03:33.300
+The second guard is a decorator with by of Kotlin.
+
+00:03:34.700 --> 00:03:38.700
+A mutable set has many methods, and most of them only pass a call on.
+
+00:03:39.000 --> 00:03:41.480
+Forwarding is the name for that work.
+
+00:03:41.780 --> 00:03:46.260
+In Kotlin, write by inner, and the compiler writes each forwarding method.
+
+00:03:46.560 --> 00:03:49.520
+You override only the methods that must do more.
+
+00:03:49.820 --> 00:03:52.620
+Add three items with one call of addAll.
+
+00:03:52.920 --> 00:03:55.800
+Kotlin printed three, and Java printed six.
+
+00:03:56.100 --> 00:04:01.860
+In Java, HashSet.addAll calls add for each item, and that add is your override.
+
+00:04:02.160 --> 00:04:04.480
+So you count each item two times.
+
+00:04:04.780 --> 00:04:07.660
+With by, the inner object calls its own add.
+
+00:04:07.960 --> 00:04:09.800
+It does not know your class.
+
+00:04:10.100 --> 00:04:11.700
+The same rule has a cost.
+
+00:04:12.000 --> 00:04:19.120
+CountingMap overrides only put, so putAll went to the inner map, and the count missed two entries.
+
+00:04:19.420 --> 00:04:22.860
+With a subclass, your number depends on the code of the parent.
+
+00:04:23.160 --> 00:04:26.600
+With by, it depends only on your class.
+
+00:04:28.000 --> 00:04:29.760
+The town hall has many doors.
+
+00:04:30.060 --> 00:04:31.740
+Does each door need its own guard?
+
+00:04:32.040 --> 00:04:32.440
+No.
+
+00:04:32.740 --> 00:04:36.580
+You put one porter in front of the town hall, and all questions go to him.
+
+00:04:36.880 --> 00:04:39.760
+The line of the mayor, Edmund, is busy two times.
+
+00:04:40.060 --> 00:04:43.340
+The porter knocks again, and Seth asks only one time.
+
+00:04:43.640 --> 00:04:46.360
+In the code, the porter is a proxy.
+
+00:04:46.660 --> 00:04:50.820
+A proxy stands in front of an object and decides if and when a call goes on.
+
+00:04:51.120 --> 00:04:56.560
+If the mayor says no, the porter gives Seth the words of the mayor, and not the envelope around them.
+
+00:04:57.960 --> 00:05:00.840
+Here are the roles of a dynamic proxy in a class diagram.
+
+00:05:01.140 --> 00:05:03.940
+The caller knows only the interface, CourierLine.
+
+00:05:04.240 --> 00:05:06.640
+The target is the real object.
+
+00:05:06.940 --> 00:05:09.820
+Its line is busy two times, and then it books.
+
+00:05:10.120 --> 00:05:15.080
+Proxy.newProxyInstance makes a class that implements the interface, while the program runs.
+
+00:05:15.380 --> 00:05:20.260
+Each call on that class comes to one method: invoke of the invocation handler.
+
+00:05:20.560 --> 00:05:22.000
+You write only the handler.
+
+00:05:22.300 --> 00:05:25.500
+The handler calls the real object with method.invoke.
+
+00:05:25.800 --> 00:05:28.280
+It can call it again, or not at all.
+
+00:05:29.680 --> 00:05:32.560
+The handler tries the target three times at most.
+
+00:05:32.860 --> 00:05:36.060
+The caller made one call, and the target got three calls.
+
+00:05:36.360 --> 00:05:38.360
+The important line is in the catch.
+
+00:05:38.660 --> 00:05:44.420
+method.invoke puts each exception of the target in an invocation target exception.
+
+00:05:44.720 --> 00:05:47.440
+Take the real exception out with getCause.
+
+00:05:47.740 --> 00:05:51.340
+If you throw the wrapper, the caller gets two wrappers around line busy.
+
+00:05:51.640 --> 00:05:54.600
+No catch of the real exception works now.
+
+00:05:54.900 --> 00:05:57.300
+A proxy of the JDK needs an interface.
+
+00:05:57.600 --> 00:06:00.800
+For a class, it stops with an illegal argument exception.
+
+00:06:01.100 --> 00:06:03.100
+And the handler repeats each method.
+
+00:06:03.400 --> 00:06:07.560
+A second attempt of an order can be a second order: rye bread, rye bread.
+
+00:06:08.960 --> 00:06:11.680
+Edmund needs two papers from the next room.
+
+00:06:11.980 --> 00:06:13.980
+He walks through the door between the rooms.
+
+00:06:14.280 --> 00:06:16.920
+The porter sits outside, so he writes nothing.
+
+00:06:17.220 --> 00:06:20.740
+Three things occurred, and the book of the porter has one line.
+
+00:06:21.040 --> 00:06:26.080
+In the code, the stockroom has two methods, and pickBoth calls pick two times.
+
+00:06:26.380 --> 00:06:28.620
+The shop called pickBoth on the proxy.
+
+00:06:28.920 --> 00:06:30.920
+The proxy saw one name.
+
+00:06:31.220 --> 00:06:36.420
+pick(first) is short for this.pick(first), and this is the real stockroom.
+
+00:06:36.720 --> 00:06:39.120
+Such a call is self-invocation.
+
+00:06:39.420 --> 00:06:44.460
+It is the same for the retry: an inner call that fails gets no second attempt.
+
+00:06:45.860 --> 00:06:47.700
+The porter is not broken.
+
+00:06:48.000 --> 00:06:52.240
+He is a different object, and he gets only the calls that somebody makes on him.
+
+00:06:52.540 --> 00:06:57.020
+First repair: Seth asks for each paper himself, through the porter.
+
+00:06:57.320 --> 00:06:59.240
+Then the proxy saw pick, pick.
+
+00:06:59.540 --> 00:07:04.580
+Second repair: put pick in its own class, and put a proxy in front of that class too.
+
+00:07:04.880 --> 00:07:07.600
+Spring uses such a proxy for @Transactional.
+
+00:07:07.900 --> 00:07:11.740
+Its documentation says that self-invocation goes around the advice.
+
+00:07:12.040 --> 00:07:16.120
+A decorator and a proxy have the same structure, and a different purpose.
+
+00:07:16.420 --> 00:07:20.100
+A decorator adds behavior, and a proxy controls the access.
+
+00:07:21.500 --> 00:07:25.420
+Next market day, the gate with the limit is the last gate.
+
+00:07:25.720 --> 00:07:28.760
+Seth pays eight, as the sign says.
+
+00:07:29.060 --> 00:07:32.340
+A decorator has the same interface as the object in it.
+
+00:07:32.640 --> 00:07:35.600
+It adds one rule, and the outer layer decides last.
+
+00:07:35.900 --> 00:07:38.140
+In Kotlin, by writes the forwarding.
+
+00:07:38.440 --> 00:07:42.040
+A proxy sends each call of an interface to one handler.
+
+00:07:42.340 --> 00:07:44.980
+In your code, test the order of your layers.
+
+00:07:45.280 --> 00:07:48.960
+Then look for each call through this that must pass the door.

@@ -1,0 +1,457 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.380
+Your company lends tables, chairs and glasses for parties.
+
+00:00:03.680 --> 00:00:06.640
+Today, a box of glasses must be at a party.
+
+00:00:06.940 --> 00:00:10.220
+Bridget writes the forms, and Greg drives the van.
+
+00:00:10.520 --> 00:00:14.280
+Bridget wants two ticks on the form: fragile, and fast.
+
+00:00:14.580 --> 00:00:18.740
+The form has a row of seven empty boxes, and no words.
+
+00:00:19.040 --> 00:00:21.840
+She puts the second tick one box too early.
+
+00:00:22.140 --> 00:00:25.900
+Greg reads fragile and this way up, so he drives there last.
+
+00:00:26.200 --> 00:00:28.920
+The glasses come late, and nobody saw an error.
+
+00:00:29.220 --> 00:00:31.460
+How can a form stop such a mistake?
+
+00:00:32.860 --> 00:00:37.900
+In the code, the form is a constructor call, and a tick is a true in a row of arguments.
+
+00:00:38.200 --> 00:00:42.200
+The old label has seven parameters, and three of them are booleans.
+
+00:00:42.500 --> 00:00:45.060
+Only the position says what each one means.
+
+00:00:45.360 --> 00:00:47.760
+The second true was one place too early.
+
+00:00:48.060 --> 00:00:50.860
+The label said fragile, this way up, two copies.
+
+00:00:51.160 --> 00:00:55.000
+The compiler said nothing, because each argument has the correct type.
+
+00:00:55.300 --> 00:00:57.460
+Kotlin has the repair in the language.
+
+00:00:57.760 --> 00:01:01.680
+Give each optional parameter a default, and name the arguments at the call.
+
+00:01:01.980 --> 00:01:03.820
+Now each box has a word.
+
+00:01:04.120 --> 00:01:09.160
+A named argument cannot go to the wrong place, and the other ones keep their defaults.
+
+00:01:09.460 --> 00:01:11.460
+The block init has the rules.
+
+00:01:11.760 --> 00:01:14.800
+It runs each time that an object is made.
+
+00:01:15.100 --> 00:01:19.660
+copy also makes an object, so a copy with zero copies was refused.
+
+00:01:21.060 --> 00:01:23.860
+Java has no named arguments and no defaults.
+
+00:01:24.160 --> 00:01:28.720
+It sees the Kotlin label as one constructor with seven parameters.
+
+00:01:29.020 --> 00:01:34.060
+Add @JvmOverloads, and Java sees six constructors, with two to seven parameters.
+
+00:01:34.360 --> 00:01:37.320
+They leave out parameters only from the end.
+
+00:01:37.620 --> 00:01:40.020
+So the problem of the position comes back.
+
+00:01:40.320 --> 00:01:41.920
+A Java team writes a builder.
+
+00:01:42.220 --> 00:01:46.220
+Each method has a name: fragile, copies, and then build.
+
+00:01:47.620 --> 00:01:48.820
+Bridget takes a pad.
+
+00:01:49.120 --> 00:01:54.320
+On the telephone, a customer tells her one wish after the other, and she writes each one down.
+
+00:01:54.620 --> 00:01:57.260
+At the end, she makes one form from the pad.
+
+00:01:57.560 --> 00:01:59.800
+In the code, the pad is a builder.
+
+00:02:00.100 --> 00:02:01.860
+A builder is a helper object.
+
+00:02:02.160 --> 00:02:06.080
+It collects the values, and its method build makes the finished object.
+
+00:02:06.380 --> 00:02:07.420
+Where does the check go?
+
+00:02:07.720 --> 00:02:11.160
+Not on the pad, because some forms come by a different way.
+
+00:02:11.460 --> 00:02:14.340
+So each form gets a stamp when it is made.
+
+00:02:14.640 --> 00:02:18.720
+In the code, the stamp is the compact constructor of a record.
+
+00:02:20.120 --> 00:02:23.000
+Here are the roles of Builder in a class diagram.
+
+00:02:23.300 --> 00:02:27.060
+The client asks for a builder, and gives one value after the other.
+
+00:02:27.360 --> 00:02:32.400
+The builder has the fields and the defaults, such as the speed standard and zero retries.
+
+00:02:32.700 --> 00:02:33.740
+It has no rules.
+
+00:02:34.040 --> 00:02:36.360
+Its method build makes the product.
+
+00:02:36.660 --> 00:02:39.780
+Here, the product is the record DeliveryRequest.
+
+00:02:40.080 --> 00:02:43.680
+The record has the rules, in its compact constructor.
+
+00:02:43.980 --> 00:02:45.900
+Each path to a request goes through it.
+
+00:02:46.200 --> 00:02:51.560
+Use a builder when the callers are in Java, or when a loop or an if adds the parts.
+
+00:02:51.860 --> 00:02:55.380
+Else, a Kotlin class with defaults is sufficient.
+
+00:02:56.780 --> 00:03:01.500
+A compact constructor is the constructor of a record with no list of parameters.
+
+00:03:01.800 --> 00:03:04.680
+Its body runs before Java stores the fields.
+
+00:03:04.980 --> 00:03:09.540
+So the line with Map.copyOf changes the value that the record stores.
+
+00:03:09.840 --> 00:03:14.320
+A wither, such as withRetries, returns a copy with one field changed.
+
+00:03:14.620 --> 00:03:17.260
+Java twenty-five has no syntax for it.
+
+00:03:17.560 --> 00:03:21.960
+Three paths make a request: build, each wither, and new.
+
+00:03:22.260 --> 00:03:24.980
+All three go through the compact constructor.
+
+00:03:25.280 --> 00:03:27.600
+The demo called the wither with minus one.
+
+00:03:27.900 --> 00:03:29.500
+The check of the record refused it.
+
+00:03:29.800 --> 00:03:34.040
+With the rule only in build, the wither and new go around it.
+
+00:03:35.440 --> 00:03:39.120
+A round of Greg has one driver and many stops.
+
+00:03:39.420 --> 00:03:43.260
+Each stop has its own small form, inside the large one.
+
+00:03:43.560 --> 00:03:46.120
+Bridget writes a note in the block of a stop.
+
+00:03:46.420 --> 00:03:49.780
+But the pen goes to the large form, and the driver changes.
+
+00:03:50.080 --> 00:03:53.040
+In the code, the round is a DSL.
+
+00:03:53.340 --> 00:03:58.860
+A DSL is a small language for one job, and in Kotlin you write it with lambdas.
+
+00:03:59.160 --> 00:04:05.160
+In the inner block, two builders listen: the one for the stops, and the outer one for the round.
+
+00:04:05.460 --> 00:04:08.660
+A marker on each builder lets only the nearest one listen.
+
+00:04:08.960 --> 00:04:11.520
+Then the same line stops the build.
+
+00:04:12.920 --> 00:04:14.440
+This is the round in Kotlin.
+
+00:04:14.740 --> 00:04:18.900
+Sam is the driver, and each stop has an order and a number of parcels.
+
+00:04:19.200 --> 00:04:21.600
+The function round takes a lambda with receiver.
+
+00:04:21.900 --> 00:04:25.900
+In this lambda, this is the builder, so driver needs no prefix.
+
+00:04:26.200 --> 00:04:28.520
+Java has no such lambda.
+
+00:04:28.820 --> 00:04:33.380
+It gives the builder to the block as a parameter, and you write its name each time.
+
+00:04:33.680 --> 00:04:34.640
+Now the trap.
+
+00:04:34.940 --> 00:04:39.820
+The line driver = "oops" is in the block of the stops, but it finds the outer builder.
+
+00:04:40.120 --> 00:04:42.280
+Without a marker, it compiled.
+
+00:04:42.580 --> 00:04:45.940
+The round printed the driver oops, and nothing warned you.
+
+00:04:46.240 --> 00:04:50.720
+Declare an annotation with @DslMarker, and put it on each builder.
+
+00:04:51.020 --> 00:04:54.220
+Then only the nearest builder works with no prefix.
+
+00:04:54.520 --> 00:04:56.760
+The same line gave a compiler error.
+
+00:04:57.060 --> 00:05:02.100
+Use a DSL only for data in levels, and named arguments for a flat label.
+
+00:05:03.500 --> 00:05:05.580
+The next customer wants the same party.
+
+00:05:05.880 --> 00:05:11.160
+So Bridget puts the form into the copy machine, and writes a new name on the copy.
+
+00:05:11.460 --> 00:05:17.460
+In the code, this is the pattern Prototype: copy an object that exists, and change some fields.
+
+00:05:17.760 --> 00:05:21.200
+On the form is one line: the list is on the board.
+
+00:05:21.500 --> 00:05:25.980
+The second customer also wants glasses, so Bridget writes them there.
+
+00:05:26.280 --> 00:05:28.600
+Make a guess: what does the first party get?
+
+00:05:28.900 --> 00:05:30.660
+The first party gets glasses too.
+
+00:05:30.960 --> 00:05:32.160
+Nobody asked for them.
+
+00:05:33.560 --> 00:05:35.800
+Here is Prototype in a class diagram.
+
+00:05:36.100 --> 00:05:39.140
+The client makes a new object from an object that exists.
+
+00:05:39.440 --> 00:05:41.920
+A Kotlin data class has copy.
+
+00:05:42.220 --> 00:05:45.820
+The client copies the cart, and gives the copy a new id.
+
+00:05:46.120 --> 00:05:48.760
+But the field items has no list in it.
+
+00:05:49.060 --> 00:05:51.860
+It has a reference: the address of a list.
+
+00:05:52.160 --> 00:05:55.840
+copy copies the value of each field, so it copies the address.
+
+00:05:56.140 --> 00:05:58.220
+Two carts point to one list.
+
+00:05:58.520 --> 00:06:00.360
+This is a shallow copy.
+
+00:06:00.660 --> 00:06:04.500
+The board is the list, and each form has only its address.
+
+00:06:04.800 --> 00:06:07.360
+The safe prototype is the box on the right.
+
+00:06:07.660 --> 00:06:09.980
+It shares a list that cannot change.
+
+00:06:11.380 --> 00:06:15.940
+The demo makes a cart with bread, copies it, and adds milk to the copy.
+
+00:06:16.240 --> 00:06:18.800
+Nobody put milk into the first cart.
+
+00:06:19.100 --> 00:06:23.420
+But Java and Kotlin printed the same line: bread, milk.
+
+00:06:23.720 --> 00:06:28.280
+For a number or a String, this is not a problem, because nobody can change them.
+
+00:06:28.580 --> 00:06:34.180
+It is a problem for a field that can change: a mutable list, a hash map, an array.
+
+00:06:34.480 --> 00:06:36.480
+And val does not help.
+
+00:06:36.780 --> 00:06:40.300
+It stops a new address in the field, and not a change of the list.
+
+00:06:41.700 --> 00:06:45.140
+Bridget makes one model form, with a printed list on it.
+
+00:06:45.440 --> 00:06:47.120
+Nobody can write on a print.
+
+00:06:47.420 --> 00:06:50.940
+Each copy can share the print, and that costs nothing.
+
+00:06:51.240 --> 00:06:53.960
+A customer with an extra wish gets a new print.
+
+00:06:54.260 --> 00:06:58.420
+The first of three boxes uses clone, the old tool of Java.
+
+00:06:58.720 --> 00:07:00.960
+The template got the tag no nuts of Anna.
+
+00:07:01.260 --> 00:07:03.420
+Object.clone is shallow too.
+
+00:07:03.720 --> 00:07:04.760
+Do not use it.
+
+00:07:05.060 --> 00:07:07.540
+The second box stores the list of the caller.
+
+00:07:07.840 --> 00:07:10.880
+The caller adds to it later, so the template changes.
+
+00:07:11.180 --> 00:07:14.220
+The third box owns its own unmodifiable copy.
+
+00:07:14.520 --> 00:07:18.280
+The template stays the same, and an add is refused.
+
+00:07:19.680 --> 00:07:24.160
+In the code, the print is an unmodifiable copy of the list.
+
+00:07:24.460 --> 00:07:26.380
+The compact constructor makes it.
+
+00:07:26.680 --> 00:07:29.080
+A new customer shares the list with the template.
+
+00:07:29.380 --> 00:07:32.260
+That is safe, because nobody can change the list.
+
+00:07:32.560 --> 00:07:36.480
+A new tag makes a new list, and the old list stays as it was.
+
+00:07:36.780 --> 00:07:39.020
+In Kotlin, plus gives a new list.
+
+00:07:39.320 --> 00:07:43.320
+A Kotlin List is read-only: the type has no add.
+
+00:07:43.620 --> 00:07:47.380
+But a person with a mutable list can still change the list behind it.
+
+00:07:47.680 --> 00:07:50.720
+A copy is as safe as the parts that it shares.
+
+00:07:51.020 --> 00:07:53.500
+So share only parts that cannot change.
+
+00:07:54.900 --> 00:07:57.060
+Bridget checks each form at her desk.
+
+00:07:57.360 --> 00:08:01.600
+But the copy machine is behind the desk, and it asks nobody.
+
+00:08:01.900 --> 00:08:06.780
+In the code, the desk is a factory with a check, and the constructor of Email is private.
+
+00:08:07.080 --> 00:08:11.640
+The copy of a data class is public, although the constructor is private.
+
+00:08:11.940 --> 00:08:14.740
+So a copy made an email with no at sign.
+
+00:08:15.040 --> 00:08:17.040
+Kotlin two point four warns at the call.
+
+00:08:17.340 --> 00:08:20.060
+In version two point five, it becomes an error.
+
+00:08:20.360 --> 00:08:23.000
+The first repair: put the rule into init.
+
+00:08:23.300 --> 00:08:26.660
+copy calls the constructor, so the rule runs.
+
+00:08:26.960 --> 00:08:30.160
+The second repair: @ConsistentCopyVisibility.
+
+00:08:30.460 --> 00:08:33.020
+Then copy is as private as the constructor.
+
+00:08:33.320 --> 00:08:35.640
+A Java record never had this hole.
+
+00:08:35.940 --> 00:08:39.300
+Its constructor cannot be more private than the record.
+
+00:08:40.700 --> 00:08:42.220
+The next glasses go out.
+
+00:08:42.520 --> 00:08:47.320
+Each box has its word, the list is in print, and each form has its stamp.
+
+00:08:47.620 --> 00:08:50.820
+Greg drives there first, and the glasses come in time.
+
+00:08:51.120 --> 00:08:53.520
+Name the arguments, and give them defaults.
+
+00:08:53.820 --> 00:08:58.140
+Write a builder for Java callers, and put each rule into the type.
+
+00:08:58.440 --> 00:09:03.080
+A copy is shallow, so a template owns a list that nobody can change.
+
+00:09:03.380 --> 00:09:09.700
+In your code, look for a row of booleans, and for a rule only in a builder or a factory.
+
+00:09:10.000 --> 00:09:12.880
+Look also for a copy that shares a list that can change.

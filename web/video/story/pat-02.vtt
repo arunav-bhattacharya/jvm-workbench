@@ -1,0 +1,448 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.660
+A thief walks along the river at night.
+
+00:00:02.960 --> 00:00:06.240
+Toni lives on a boat there, so she comes to your locksmith's shop.
+
+00:00:06.540 --> 00:00:09.580
+She knows no names of locks.
+
+00:00:09.880 --> 00:00:12.200
+She says: a lock for my boat door, please.
+
+00:00:12.500 --> 00:00:14.580
+Cedric, your locksmith, turns to the wall.
+
+00:00:14.880 --> 00:00:17.280
+He picks a lock that is good against water.
+
+00:00:17.580 --> 00:00:21.340
+Toni gets a good lock, and she never chose its kind.
+
+00:00:21.640 --> 00:00:23.240
+Cedric made the choice for her.
+
+00:00:23.540 --> 00:00:26.340
+Who picks the lock: the customer or the locksmith?
+
+00:00:26.640 --> 00:00:30.000
+And what does Cedric do with an order that he does not know?
+
+00:00:31.400 --> 00:00:33.720
+In the code, Cedric is a factory.
+
+00:00:34.020 --> 00:00:38.660
+A factory is a method that makes an object, and that can choose its class.
+
+00:00:38.960 --> 00:00:43.360
+A static factory method is a static method that returns an object of its type.
+
+00:00:43.660 --> 00:00:45.580
+List.of is one.
+
+00:00:45.880 --> 00:00:51.240
+Make a guess: does List.of with one element give the same class as List.of with three?
+
+00:00:51.540 --> 00:00:51.940
+No.
+
+00:00:52.240 --> 00:00:57.600
+One element gave the class List12, and three elements gave ListN.
+
+00:00:57.900 --> 00:01:05.820
+EnumSet.noneOf picks RegularEnumSet for sixty-four constants or fewer, and JumboEnumSet for more.
+
+00:01:06.120 --> 00:01:07.880
+These classes are not public.
+
+00:01:08.180 --> 00:01:11.860
+You cannot write their names in your code, and you do not need them.
+
+00:01:13.260 --> 00:01:17.260
+A constructor makes one new object of exactly its own class.
+
+00:01:17.560 --> 00:01:20.200
+A static factory can do four more things.
+
+00:01:20.500 --> 00:01:22.020
+First, it has a name.
+
+00:01:22.320 --> 00:01:27.120
+Duration.ofMinutes and Duration.ofSeconds take the same type, and the name tells you the unit.
+
+00:01:27.420 --> 00:01:30.380
+Two constructors with one long do not compile.
+
+00:01:30.680 --> 00:01:34.280
+The compiler says that the constructor is already defined.
+
+00:01:34.580 --> 00:01:37.780
+Second, it can give an object that exists already.
+
+00:01:38.080 --> 00:01:42.160
+Integer.valueOf(100) gave the same object two times.
+
+00:01:42.460 --> 00:01:45.180
+Third, it can choose the class from the input.
+
+00:01:45.480 --> 00:01:50.040
+Fourth, it can return a class that did not exist when the factory was written.
+
+00:01:50.340 --> 00:01:54.500
+DriverManager.getConnection asks each database driver that it finds at run time.
+
+00:01:54.800 --> 00:01:58.320
+Use the usual names: of, from, value of, parse, create.
+
+00:01:58.620 --> 00:02:02.060
+Make the constructor private, so each object comes through your checks.
+
+00:02:02.360 --> 00:02:03.320
+The cost is small.
+
+00:02:03.620 --> 00:02:08.900
+A class with only private constructors cannot have a subclass outside its own file.
+
+00:02:10.300 --> 00:02:12.220
+Who tells Cedric what to pick?
+
+00:02:12.520 --> 00:02:15.320
+You tell him each morning which lock to give.
+
+00:02:15.620 --> 00:02:18.180
+For a test of the shop, you say: give the lock of paper.
+
+00:02:18.480 --> 00:02:21.520
+Toni asks as before, and she gets the paper lock.
+
+00:02:21.820 --> 00:02:25.180
+In the code, the shop sends a notice when an order leaves.
+
+00:02:25.480 --> 00:02:28.360
+A messenger sends it by text message or by email.
+
+00:02:28.660 --> 00:02:32.100
+A test must use a fake messenger that sends nothing.
+
+00:02:32.400 --> 00:02:35.760
+So the code that writes the notice must not pick the messenger.
+
+00:02:36.060 --> 00:02:38.060
+Toni is the code that writes the notice.
+
+00:02:38.360 --> 00:02:42.280
+The lock is the messenger, and the paper lock is the fake.
+
+00:02:43.680 --> 00:02:47.760
+The book of nineteen ninety-four has an answer: the pattern Factory Method.
+
+00:02:48.060 --> 00:02:50.140
+Here are its roles in a class diagram.
+
+00:02:50.440 --> 00:02:52.600
+The creator is an abstract class.
+
+00:02:52.900 --> 00:02:56.980
+It declares the method that makes the object, createMessenger.
+
+00:02:57.280 --> 00:03:01.520
+Its method orderLeft calls createMessenger, and then it sends the notice.
+
+00:03:01.820 --> 00:03:03.980
+It never names a messenger class.
+
+00:03:04.280 --> 00:03:06.200
+The product is the interface Messenger.
+
+00:03:06.500 --> 00:03:10.580
+The concrete products are the fake messenger and the text message messenger.
+
+00:03:10.880 --> 00:03:12.720
+A subclass picks the class.
+
+00:03:13.020 --> 00:03:15.660
+FakeNotices makes a new FakeMessenger.
+
+00:03:15.960 --> 00:03:16.920
+This works.
+
+00:03:17.220 --> 00:03:21.540
+But it needs one subclass for each messenger, only to pick a constructor.
+
+00:03:22.940 --> 00:03:24.940
+A function can do the same job.
+
+00:03:25.240 --> 00:03:28.040
+In Java, it is a Supplier of a messenger.
+
+00:03:28.340 --> 00:03:31.940
+orderLeft calls the function, and the function makes the messenger.
+
+00:03:32.240 --> 00:03:36.480
+Read FakeMessenger::new as: call this constructor.
+
+00:03:36.780 --> 00:03:40.540
+The program gives one constructor, and a test gives a different one.
+
+00:03:40.840 --> 00:03:45.560
+In Kotlin, the function has the type: no arguments, and a messenger back.
+
+00:03:45.860 --> 00:03:48.020
+The test gives the constructor reference.
+
+00:03:48.320 --> 00:03:51.440
+Both forms printed: fake, nothing sent.
+
+00:03:51.740 --> 00:03:54.540
+Use the function when you only pick a constructor.
+
+00:03:54.840 --> 00:03:57.480
+Keep the subclass when it has more methods to change.
+
+00:03:57.780 --> 00:03:59.220
+Two names look the same.
+
+00:03:59.520 --> 00:04:04.800
+A static factory method makes objects of its own class, and Factory Method is the pattern.
+
+00:04:06.200 --> 00:04:08.520
+Now the order form decides the lock.
+
+00:04:08.820 --> 00:04:12.820
+Each customer writes a kind on the form, and Cedric reads it.
+
+00:04:13.120 --> 00:04:18.640
+Your helper writes a rule for the wall: for each order that we do not know, take the paper lock.
+
+00:04:18.940 --> 00:04:22.380
+Then a new kind of order comes, for a boat gate.
+
+00:04:22.680 --> 00:04:25.320
+Nobody knows it, so Toni gets the paper lock.
+
+00:04:25.620 --> 00:04:28.500
+Nobody sees an alarm, and nobody gets a message.
+
+00:04:28.800 --> 00:04:31.440
+At night, the gate of her boat is open.
+
+00:04:31.740 --> 00:04:34.220
+In the code, the rule is the default of a switch.
+
+00:04:34.520 --> 00:04:35.640
+What occurs without it?
+
+00:04:37.040 --> 00:04:40.320
+A factory changes the channel of a customer into a messenger.
+
+00:04:40.620 --> 00:04:43.900
+The switch has one case for each channel, and no default.
+
+00:04:44.200 --> 00:04:47.240
+Now the shop adds a new channel to the enum: pigeon.
+
+00:04:47.540 --> 00:04:49.380
+Make a guess: what occurs?
+
+00:04:49.680 --> 00:04:50.800
+The build stopped.
+
+00:04:51.100 --> 00:04:54.060
+Each compiler named the one line that needs a decision.
+
+00:04:54.360 --> 00:04:59.320
+The Kotlin message offers two repairs: a branch for pigeon, or an else branch.
+
+00:04:59.620 --> 00:05:00.500
+Take the first one.
+
+00:05:00.800 --> 00:05:03.920
+With a default that gives the fake, the build passed.
+
+00:05:04.220 --> 00:05:07.020
+The demo printed: pigeon, fake, nothing sent.
+
+00:05:07.320 --> 00:05:12.120
+A real customer gets no notice, and no compiler, test or log tells you.
+
+00:05:12.420 --> 00:05:14.420
+The same rule is good for a sealed type.
+
+00:05:14.720 --> 00:05:19.520
+For a String or an int, change the value into an enum at the edge of your program.
+
+00:05:20.920 --> 00:05:23.960
+Toni wants the lock at her boat at a fixed hour.
+
+00:05:24.260 --> 00:05:26.740
+She writes on the form: Friday, twenty-three.
+
+00:05:27.040 --> 00:05:32.000
+Before, Cedric shouted at such a form, and the work of the full shop stopped.
+
+00:05:32.300 --> 00:05:37.660
+Now he gives one of three answers: yes, no such day, or not at this hour.
+
+00:05:37.960 --> 00:05:42.440
+In the code, the constructor of Slot is private, so parse is the only way in.
+
+00:05:42.740 --> 00:05:47.380
+parse returns a sealed result with three types: Ok, BadDay and BadHour.
+
+00:05:47.680 --> 00:05:53.280
+The shop delivers from eight to nineteen, so Friday at twenty-three gives a bad hour, and nothing throws.
+
+00:05:53.580 --> 00:05:58.940
+A switch over the result has no default, so the compiler makes sure that the caller handles each type.
+
+00:05:59.240 --> 00:06:03.240
+Bad input from a customer is an answer, so return it.
+
+00:06:03.540 --> 00:06:05.300
+Throw for an error in the program.
+
+00:06:06.700 --> 00:06:09.260
+Kotlin has no static methods.
+
+00:06:09.560 --> 00:06:12.360
+A factory goes into the companion object of the class.
+
+00:06:12.660 --> 00:06:18.820
+With operator fun invoke, the call Fee(250) looks like a constructor, and it calls your function.
+
+00:06:19.120 --> 00:06:22.000
+Two calls with two hundred fifty gave one object.
+
+00:06:22.300 --> 00:06:24.060
+Two calls with four hundred gave two.
+
+00:06:24.360 --> 00:06:27.400
+Use it rarely, because a reader expects a new object.
+
+00:06:27.700 --> 00:06:32.260
+A factory can also be a function at the top of a file with the name of the interface.
+
+00:06:32.560 --> 00:06:34.480
+Job() gave a JobImpl.
+
+00:06:34.780 --> 00:06:37.580
+She writes a better hour, and the lock comes.
+
+00:06:37.880 --> 00:06:40.120
+But the key in the bag is from a different maker.
+
+00:06:41.520 --> 00:06:45.440
+Cedric took the lock from one maker and the key from a different maker.
+
+00:06:45.740 --> 00:06:47.100
+The key does not turn.
+
+00:06:47.400 --> 00:06:54.360
+In the code, the shop has two courier companies: Pedal Post goes by bike, and Big Blue Vans has vans.
+
+00:06:54.660 --> 00:06:56.820
+Each company gives two services.
+
+00:06:57.120 --> 00:07:01.360
+A booker books a parcel, and a tracker finds the parcel from its reference.
+
+00:07:01.660 --> 00:07:05.100
+The reference of one company means nothing to the other company.
+
+00:07:05.400 --> 00:07:09.960
+When each part of the program picks its own booker and tracker, a wrong pair is possible.
+
+00:07:10.260 --> 00:07:12.340
+The demo made two wrong pairs.
+
+00:07:13.740 --> 00:07:16.860
+So Cedric chooses only one time: the maker.
+
+00:07:17.160 --> 00:07:20.440
+Then the lock and the key come out of one box.
+
+00:07:20.740 --> 00:07:25.940
+In the code, this is the pattern Abstract Factory: one interface that makes each object of a set.
+
+00:07:26.240 --> 00:07:29.840
+CourierServices has two methods: booker and tracker.
+
+00:07:30.140 --> 00:07:31.740
+They are the products of the set.
+
+00:07:32.040 --> 00:07:34.200
+The concrete factories implement it.
+
+00:07:34.500 --> 00:07:38.900
+CompanyServices is one company, with a name and the start of its references.
+
+00:07:39.200 --> 00:07:42.240
+A test gives its own set, FakeServices.
+
+00:07:42.540 --> 00:07:46.620
+The client, ship, gets the interface and takes both services from it.
+
+00:07:46.920 --> 00:07:49.560
+It never names a company, so it cannot mix two.
+
+00:07:50.960 --> 00:07:53.200
+One factory picks the company.
+
+00:07:53.500 --> 00:07:56.700
+Its switch has no default, as before.
+
+00:07:57.000 --> 00:07:59.240
+You do not need two trees of classes.
+
+00:07:59.540 --> 00:08:03.220
+Each company is one small class with two settings.
+
+00:08:03.520 --> 00:08:06.960
+With one choice, the booker and the tracker always match.
+
+00:08:07.260 --> 00:08:10.060
+What is cheap, and what is expensive?
+
+00:08:10.360 --> 00:08:13.160
+A new company is cheap: one branch in the factory.
+
+00:08:13.460 --> 00:08:15.060
+A new service is expensive.
+
+00:08:15.360 --> 00:08:20.320
+A third method, canceller, gave two errors: one for each class that makes a set.
+
+00:08:20.620 --> 00:08:22.700
+Do you have one set for the full program?
+
+00:08:23.000 --> 00:08:26.200
+Then pick it one time in main, and write no factory.
+
+00:08:27.600 --> 00:08:29.920
+The thief comes back to the river at night.
+
+00:08:30.220 --> 00:08:32.860
+The key turns, and the boat of Toni is closed.
+
+00:08:33.160 --> 00:08:35.560
+Toni asked for a lock, and Cedric picked it.
+
+00:08:35.860 --> 00:08:38.580
+A factory picks the class, and the caller only asks.
+
+00:08:38.880 --> 00:08:41.600
+For a test, pass in a function that makes the fake.
+
+00:08:41.900 --> 00:08:44.700
+A subclass for each class is not necessary.
+
+00:08:45.000 --> 00:08:50.360
+A bad order gets a typed answer, and an order that nobody knows stops the build.
+
+00:08:50.660 --> 00:08:53.780
+In your code, look for a default in the switch of a factory.
+
+00:08:54.080 --> 00:08:58.000
+Look also for parts that pick their own pieces of one set.
