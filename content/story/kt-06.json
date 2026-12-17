@@ -1,0 +1,1972 @@
+{
+ "slug": "kt-06",
+ "lesson": "kt-06",
+ "section": 0,
+ "title": "A note on the case does nothing until the machine reads it",
+ "chapter": "Step",
+ "plan": [
+  "The place: your suitcase factory. Each case goes through a machine on the line, and then to a hotel.",
+  "The people: Thelma (she sews a secret pocket into each case: the library that makes a proxy) and Gilbert (he runs",
+  "The stake: the machine locks each case, so Thelma cannot sew her pocket, and the hotel waits.",
+  "The steps of the idea: a Kotlin class is final, so a proxy cannot extend it; all-open removes final, but only when",
+  "The first fix that fails: a note \"open\" on the case with no sign on the machine. The case comes out locked.",
+  "The turn: Gilbert writes the full name of the note on the sign, and the case comes out open.",
+  "The real thing: TimedPrintQueue and the compiler messages, the build lines, the javap output, the OpenRulesDemo",
+  "The cost or the limit: a preset can be older than your framework; the empty constructor sets no field; a missing",
+  "The return: the hotel gets its cases with the pocket. In your code, look for an annotation and ask which line of the"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric suitcase factory. A machine with a sign and a lamp stands in the middle. A suitcase with a paper note comes from the left, and a finished one is at the right. Gilbert runs the line, and Thelma sews.",
+ "legend": [
+  [
+   "a case on the line",
+   "req"
+  ],
+  [
+   "a case that fails",
+   "kill"
+  ],
+  [
+   "a new paper",
+   "mine"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "gilbert": {
+   "kind": "Visitor",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Gilbert",
+   "tag": "over",
+   "opts": {
+    "shirt": "green",
+    "skin": "light",
+    "hair": "#8d8d93",
+    "cap": "#e0762f",
+    "face": "left"
+   }
+  },
+  "case": {
+   "kind": "Suitcase",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Case",
+   "opts": {
+    "note": "open"
+   }
+  },
+  "machine": {
+   "kind": "CaseMachine",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Machine",
+   "opts": {
+    "sign": ""
+   }
+  },
+  "done": {
+   "kind": "Suitcase",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Finished case",
+   "opts": {
+    "note": "open"
+   }
+  },
+  "thelma": {
+   "kind": "Person",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Thelma",
+   "opts": {
+    "shirt": "purple",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "bun": true,
+    "face": "right"
+   }
+  },
+  "hotel": {
+   "kind": "Hotel",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Hotel",
+   "tag": "over"
+  },
+  "paper": {
+   "kind": "LetterTray",
+   "at": [
+    0,
+    13
+   ],
+   "name": "New papers",
+   "tag": "over"
+  }
+ },
+ "links": {
+  "cm": [
+   "case",
+   "machine"
+  ],
+  "md": [
+   "machine",
+   "done"
+  ],
+  "gm": [
+   "gilbert",
+   "machine"
+  ],
+  "mp": [
+   "machine",
+   "paper"
+  ],
+  "hm": [
+   "hotel",
+   "machine"
+  ],
+  "td": [
+   "thelma",
+   "done"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "The machine locks each case, and Thelma waits",
+   "chips": [
+    "A factory for suitcases",
+    "A pocket in each case",
+    "A locked case"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma"
+   ],
+   "beats": [
+    {
+     "say": "This is your suitcase factory. Each case goes through a machine, and then to a hotel.",
+     "mark": [
+      "machine"
+     ],
+     "move": [
+      [
+       "cm",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Thelma sews a secret pocket into each case. The hotel pays for the pocket.",
+     "mark": [
+      "thelma"
+     ],
+     "notes": [
+      [
+       "left",
+       "a pocket in each case",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "But the machine locks each case. A locked case has no place for her needle.",
+     "add": [
+      "done"
+     ],
+     "set": {
+      "done": {
+       "locked": true
+      }
+     },
+     "mark": [
+      "done"
+     ],
+     "move": [
+      [
+       "md",
+       "kill",
+       200
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the case is locked",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Gilbert runs the line. Why does the machine lock the cases, and how does he stop it?",
+     "mark": [
+      "gilbert"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A proxy is a subclass; Kotlin classes are final",
+   "chips": [
+    "`TimedPrintQueue : PrintQueue()`",
+    "Each Kotlin class is `final`",
+    "A proxy that does not compile"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma",
+    "done"
+   ],
+   "set": {
+    "done": {
+     "locked": true
+    }
+   },
+   "code": {
+    "title": "TimedPrintQueue.kt",
+    "lines": [
+     "class TimedPrintQueue : PrintQueue() {",
+     "  override fun print(job: String): String {",
+     "    val start = System.nanoTime()",
+     "    try { return super.print(job) }",
+     "    finally { println(\"took ...\") } }",
+     "}",
+     "This type is final, so it cannot be",
+     "  extended."
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now the code. In the code, a case is a class, and the pocket of Thelma is a proxy.",
+     "mark": [
+      "done",
+      "thelma"
+     ],
+     "notes": [
+      [
+       "left",
+       "a case is a class",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A proxy is a subclass or a wrapper of your class. Here, a library wants the time of each call to `print`.",
+     "voice": "A proxy is a subclass or a wrapper of your class. Here, a library wants the time of each call to print.",
+     "mark": [
+      "thelma"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Its subclass starts a clock, and calls your method through `super`.",
+     "voice": "Its subclass starts a clock, and calls your method through super.",
+     "mark": [
+      "thelma"
+     ],
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "In Kotlin, each class and each method is `final`, unless you write `open`. A final class is a locked case.",
+     "voice": "In Kotlin, each class and each method is final, unless you write open. A final class is a locked case.",
+     "mark": [
+      "done"
+     ],
+     "notes": [
+      [
+       "right",
+       "final is a lock",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "So the subclass does not compile. Kotlin says: this type is final, so it cannot be extended.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "You can write `open` before the class and each method. But somebody forgets one method, and the proxy does not see its calls.",
+     "voice": "You can write open before the class and each method. But somebody forgets one method, and the proxy does not see its calls.",
+     "mark": [
+      "thelma"
+     ],
+     "notes": [
+      [
+       "low",
+       "one open forgotten",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The note alone does nothing; the sign counts",
+   "chips": [
+    "`@OpenForProxies` on the class",
+    "`allOpen { annotation(...) }`",
+    "A note with no sign"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma",
+    "done"
+   ],
+   "set": {
+    "done": {
+     "locked": true
+    },
+    "machine": {
+     "off": true
+    }
+   },
+   "code": {
+    "title": "build.gradle.kts",
+    "lines": [
+     "plugins { kotlin(\"plugin.allopen\") }",
+     "",
+     "allOpen {",
+     "  annotation(",
+     "    \"workbench.kotlin.OpenForProxies\")",
+     "}",
+     "",
+     "@OpenForProxies class PrintQueue"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Gilbert puts a note on the case: open. The case comes out of the machine, and it is locked.",
+     "mark": [
+      "case"
+     ],
+     "line": [
+      7
+     ],
+     "move": [
+      [
+       "cm",
+       "req",
+       0
+      ],
+      [
+       "md",
+       "kill",
+       1400
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "a note: still locked",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The machine does not know which note counts. So Gilbert writes the note on the sign of the machine.",
+     "mark": [
+      "gilbert"
+     ],
+     "set": {
+      "machine": {
+       "sign": "open",
+       "off": false,
+       "on": true
+      }
+     },
+     "move": [
+      [
+       "gm",
+       "ping",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Now the case comes out open, and Thelma sews her pocket.",
+     "set": {
+      "done": {
+       "locked": false,
+       "open": true,
+       "pocket": true
+      }
+     },
+     "mark": [
+      "done"
+     ],
+     "move": [
+      [
+       "md",
+       "req",
+       0
+      ],
+      [
+       "td",
+       "mine",
+       1200
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "open: a pocket",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A compiler plugin is a library that the Kotlin compiler loads. It changes what the compiler writes into the class file.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "low",
+       "the machine is a plugin",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The plugin all-open removes `final` from each class with your annotation. The build file needs two things: the plugin, and the full name of the annotation.",
+     "voice": "The plugin all open removes final from each class with your annotation. The build file needs two things: the plugin, and the full name of the annotation.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      0,
+      2,
+      3,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "javap shows that final is gone",
+   "chips": [
+    "`javap PrintQueue`",
+    "`public class`, no `final`",
+    "Remove the sign: errors again"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma",
+    "done"
+   ],
+   "set": {
+    "machine": {
+     "sign": "open",
+     "on": true
+    },
+    "done": {
+     "open": true,
+     "pocket": true
+    }
+   },
+   "code": {
+    "title": "javap PrintQueue",
+    "lines": [
+     "public class PrintQueue {",
+     "  private final int traySize;",
+     "  public int getTraySize();",
+     "  public java.lang.String print(",
+     "      java.lang.String);",
+     "  private int secret();",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The tool `javap` shows the class file. The class is `public class PrintQueue`, and the word `final` is gone.",
+     "voice": "The tool java p shows the class file. The class is public class print queue, and the word final is gone.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The method `print` is open too, so the subclass of the library compiles.",
+     "voice": "The method print is open too, so the subclass of the library compiles.",
+     "mark": [
+      "thelma"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Then the test removed only the line `allOpen` from the build file. The annotation stayed on the class.",
+     "voice": "Then the test removed only the line all open from the build file. The annotation stayed on the class.",
+     "mark": [
+      "gilbert"
+     ],
+     "set": {
+      "machine": {
+       "sign": "",
+       "on": false,
+       "off": true
+      }
+     }
+    },
+    {
+     "say": "The old errors came back. The annotation is only a note, and the build file tells the plugin which note to read.",
+     "mark": [
+      "done"
+     ],
+     "set": {
+      "done": {
+       "open": false,
+       "pocket": false,
+       "locked": true
+      }
+     },
+     "move": [
+      [
+       "md",
+       "kill",
+       200
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "a note needs a reader",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A note from a different factory looks the same",
+   "chips": [
+    "`OpenRulesDemo`, four desks",
+    "The full name counts",
+    "A note on a note"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma",
+    "done"
+   ],
+   "set": {
+    "machine": {
+     "sign": "open",
+     "on": true
+    },
+    "done": {
+     "locked": true
+    }
+   },
+   "code": {
+    "title": "Output of OpenRulesDemo",
+    "lines": [
+     "FrontDesk: open class; print:open",
+     "NightDesk: open class; lock:open",
+     "PackingDesk: open class; print:open",
+     "BackDesk: final class; print:final"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One day, a case comes out locked again. It has the note, and the word on the note is correct.",
+     "mark": [
+      "done"
+     ],
+     "move": [
+      [
+       "md",
+       "kill",
+       200
+      ]
+     ]
+    },
+    {
+     "say": "Gilbert reads the small line below the word. The note comes from a different factory.",
+     "mark": [
+      "gilbert"
+     ],
+     "notes": [
+      [
+       "left",
+       "same word, other factory",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A demo has four classes, four desks of a shop. Three desks are open, and one is final.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "`FrontDesk` has the annotation on the class. `NightDesk` has it on its superclass, and that counts too.",
+     "voice": "Front desk has the annotation on the class. Night desk has it on its superclass, and that counts too.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "`PackingDesk` has a second annotation, and that annotation has the note. A note on a note counts too.",
+     "voice": "Packing desk has a second annotation, and that annotation has the note. A note on a note counts too.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "right",
+       "a note on a note",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "`BackDesk` has an annotation with the same short name, from a different package. The plugin compares the full name, so it stays final.",
+     "voice": "Back desk has an annotation with the same short name, from a different package. The plugin compares the full name, so it stays final.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "full name, with package",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Some parts stay closed; a preset can be old",
+   "chips": [
+    "`private` and `val` stay closed",
+    "`kotlin-spring`: a preset",
+    "`javax` or `jakarta`"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma",
+    "done"
+   ],
+   "set": {
+    "machine": {
+     "sign": "open",
+     "on": true
+    },
+    "done": {
+     "open": true,
+     "pocket": true
+    }
+   },
+   "code": {
+    "title": "Java and Kotlin",
+    "lines": [
+     "class NightDeskJava {        // Java: open",
+     "  public String print() {",
+     "    return \"night\"; } }",
+     "",
+     "class NightDesk : MarkedDesk() {",
+     "  fun lock() = \"locked\"",
+     "}   // open: MarkedDesk has the note"
+    ]
+   },
+   "beats": [
+    {
+     "say": "An open case still has closed parts. A `private` method stays private, and the field of a `val` stays `final`.",
+     "voice": "An open case still has closed parts. A private method stays private, and the field of a val stays final.",
+     "mark": [
+      "done"
+     ],
+     "notes": [
+      [
+       "left",
+       "private and val: closed",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A method with the word `final` stays final. In a data class, `copy` and `component1` stay final too.",
+     "voice": "A method with the word final stays final. In a data class, copy and component one stay final too.",
+     "mark": [
+      "done"
+     ]
+    },
+    {
+     "say": "Java needs no plugin. A Java class is open until you write `final`, and a Kotlin class is closed until a note opens it.",
+     "voice": "Java needs no plugin. A Java class is open until you write final, and a Kotlin class is closed until a note opens it.",
+     "mark": [
+      "case"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "say": "A framework often brings a ready list of notes, a preset. The plugin `kotlin-spring` is all-open with `@Component`, `@Transactional` and `@Async`.",
+     "voice": "A framework often brings a ready list of notes, a preset. The plugin kotlin spring is all open with Component, Transactional and Async.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "right",
+       "a preset: ready notes",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "`@Service` is not in that list. But Spring puts `@Component` on `@Service`, so a note on a note opens it.",
+     "voice": "Service is not in that list. But Spring puts Component on Service, so a note on a note opens it.",
+     "mark": [
+      "machine"
+     ]
+    },
+    {
+     "say": "A preset can be older than your framework. The preset `quarkus` knows only `javax` names, so a `jakarta` class stays final.",
+     "voice": "A preset can be older than your framework. The preset quarkus knows only javax names, so a jakarta class stays final.",
+     "mark": [
+      "done"
+     ],
+     "set": {
+      "done": {
+       "open": false,
+       "pocket": false,
+       "locked": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "an old preset",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A mover wants an empty case first",
+   "chips": [
+    "`noArg { annotation(...) }`",
+    "A constructor with no parameters",
+    "Hidden from Kotlin"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma",
+    "done"
+   ],
+   "set": {
+    "case": {
+     "note": "form"
+    },
+    "machine": {
+     "sign": "form",
+     "on": true
+    },
+    "done": {
+     "note": "form",
+     "open": true
+    }
+   },
+   "code": {
+    "title": "JobRow.kt",
+    "lines": [
+     "@NoArgEntity",
+     "class JobRow(val id: String,",
+     "             var pages: Int) {",
+     "  var status: String = \"NEW\"",
+     "}",
+     "",
+     "noArg { annotation(",
+     "  \"workbench.kotlin.NoArgEntity\") }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A mover orders cases. He wants each case empty first, and he fills it later, one thing after the other.",
+     "mark": [
+      "case"
+     ],
+     "move": [
+      [
+       "cm",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the mover is a library that reads rows from a database. It makes an object in two steps.",
+     "mark": [
+      "done"
+     ],
+     "notes": [
+      [
+       "left",
+       "the mover is a library",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "First it calls a constructor with no parameters. Then it sets each field from the row.",
+     "mark": [
+      "done"
+     ],
+     "move": [
+      [
+       "md",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "`JobRow` needs an id and a number of pages, so it has no such constructor.",
+     "voice": "Job row needs an id and a number of pages, so it has no such constructor.",
+     "mark": [
+      "case"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "The plugin no-arg adds that constructor to each class with your annotation. Again, the build file names the annotation.",
+     "voice": "The plugin no arg adds that constructor to each class with your annotation. Again, the build file names the annotation.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "no-arg: an empty constructor",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Java and a library can call it through reflection: code that looks for a constructor at run time.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "low",
+       "reflection finds it",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In Kotlin, `JobRow()` gives: no value passed for parameter id. So nobody makes an empty row by mistake.",
+     "voice": "In Kotlin, job row with no arguments gives: no value passed for parameter id. So nobody makes an empty row by mistake.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The form says NEW, and the field is null",
+   "chips": [
+    "`status: String = \"NEW\"`",
+    "Three instructions, no field set",
+    "`invokeInitializers = true`"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma",
+    "done"
+   ],
+   "set": {
+    "case": {
+     "note": "form"
+    },
+    "machine": {
+     "sign": "form",
+     "on": true
+    },
+    "done": {
+     "note": "form",
+     "open": true,
+     "form": true
+    }
+   },
+   "code": {
+    "title": "Output of the no-arg demo",
+    "lines": [
+     "blank.pages = 0",
+     "blank.status is null: true",
+     "",
+     "// blank.status.length",
+     "//   compiles, then NullPointerException",
+     "",
+     "noArg { invokeInitializers = true }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The case comes with an empty form. Your catalogue says that each form has the word new on it.",
+     "mark": [
+      "done"
+     ],
+     "notes": [
+      [
+       "left",
+       "the catalogue says NEW",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Thelma reaches for the word on the form. Her hand comes back empty.",
+     "mark": [
+      "thelma"
+     ],
+     "move": [
+      [
+       "td",
+       "kill",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Now make a guess: what does `status` hold in an empty row?",
+     "voice": "Now make a guess: what does status hold in an empty row?",
+     "mark": [
+      "done"
+     ]
+    },
+    {
+     "say": "The demo printed: pages is zero, and status is null. The type is `String`, and the value is `null`.",
+     "voice": "The demo printed: pages is zero, and status is null. The type is String, and the value is null.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "right",
+       "String, and null",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "`javap -c` shows why. The new constructor has three instructions: load the object, call the constructor of `Object`, and return.",
+     "voice": "Java p with dash c shows why. The new constructor has three instructions: load the object, call the constructor of Object, and return.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "low",
+       "no instruction sets a field",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "So `blank.status.length` compiles, and it stops with a `NullPointerException`.",
+     "voice": "So blank dot status dot length compiles, and it stops with a null pointer exception.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "For a library that sets each field, all is well. Else the option `invokeInitializers` sets the defaults, and `status` was not null.",
+     "voice": "For a library that sets each field, all is well. Else the option invoke initializers sets the defaults, and status was not null.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "invokeInitializers: not null",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "JPA is the Java standard for database classes. The plugin `kotlin-jpa` already knows `@Entity` and two more names.",
+     "voice": "J P A is the Java standard for database classes. The plugin kotlin J P A already knows Entity and two more names.",
+     "mark": [
+      "machine"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The third machine writes a list into the lid",
+   "chips": [
+    "`@Serializable`",
+    "JSON: names and values as text",
+    "Java writes it by hand"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma",
+    "done"
+   ],
+   "set": {
+    "case": {
+     "note": "list"
+    },
+    "machine": {
+     "sign": "list",
+     "on": true
+    },
+    "done": {
+     "note": "list",
+     "open": true,
+     "shirt": true
+    }
+   },
+   "code": {
+    "title": "Queued.kt",
+    "lines": [
+     "@Serializable",
+     "@SerialName(\"queued\")",
+     "data class Queued(",
+     "  override val jobId: String,",
+     "  val pages: Int,",
+     "  val paper: String = \"A4\") : JobEvent",
+     "Json.encodeToString(Queued(\"job-2\", 1))",
+     "// {\"jobId\":\"job-2\",\"pages\":1}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Some cases go on a ship, and in a ship nobody opens them. So a third machine writes a list of all things into the lid.",
+     "mark": [
+      "done"
+     ],
+     "set": {
+      "done": {
+       "list": true
+      }
+     },
+     "move": [
+      [
+       "md",
+       "mine",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "a list in the lid",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the list is JSON: names and values as text, in braces. The shop saves each event of a print job this way.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "the list is JSON",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In Java, you write the code to JSON and back by hand. In Kotlin, you write `@Serializable` on the class.",
+     "voice": "In Java, you write the code to JSON and back by hand. In Kotlin, you write the annotation serializable on the class.",
+     "mark": [
+      "case"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Then `Json.encodeToString` gives the text: job id job two, pages one.",
+     "voice": "Then Json dot encode to string gives the text: job id job two, pages one.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The plugin writes a second class for you",
+   "chips": [
+    "`Queued$$serializer`",
+    "`serialize` and `deserialize`",
+    "A class you never see"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma",
+    "done"
+   ],
+   "set": {
+    "case": {
+     "note": "list"
+    },
+    "machine": {
+     "sign": "list",
+     "on": true
+    },
+    "done": {
+     "note": "list",
+     "open": true,
+     "shirt": true,
+     "list": true
+    }
+   },
+   "code": {
+    "title": "After the build",
+    "lines": [
+     "Queued$$serializer   // you did not write it",
+     "  serialize(...)",
+     "  deserialize(...)",
+     "",
+     "Queued.serializer()            // Kotlin",
+     "Queued.Companion.serializer()  // Java"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The machine does not search in the case. It knows each place, because it saw the plan of the case.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "left",
+       "it saw the plan",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "After the build, the folder has a class that you did not write. Its name is `Queued$$serializer`.",
+     "voice": "After the build, the folder has a class that you did not write. Its name is queued dollar dollar serializer.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "right",
+       "a class nobody wrote",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "`javap -p` shows two methods in it: `serialize` and `deserialize`.",
+     "voice": "Java p with dash p shows two methods in it: serialize and deserialize.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "`javap -c` shows how it reads the values. It calls `getJobId`, and it reads the field `pages`.",
+     "voice": "Java p with dash c shows how it reads the values. It calls get job id, and it reads the field pages.",
+     "mark": [
+      "done"
+     ]
+    },
+    {
+     "say": "There is no search for fields at run time. The compiler knew them.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "low",
+       "the compiler knew the fields",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Kotlin gets this object with `Queued.serializer()`. Java writes `Queued.Companion.serializer()`.",
+     "voice": "Kotlin gets this object with queued dot serializer. Java writes queued dot companion dot serializer.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Forget the note, and the build stays green",
+   "chips": [
+    "The plugin and `@Serializable`",
+    "One error at compile time",
+    "One error at run time"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma",
+    "done"
+   ],
+   "set": {
+    "case": {
+     "note": ""
+    },
+    "machine": {
+     "sign": "list",
+     "on": true
+    },
+    "done": {
+     "note": "",
+     "open": true,
+     "shirt": true
+    }
+   },
+   "code": {
+    "title": "The two errors",
+    "lines": [
+     "// no plugin in the build: compile time",
+     "Unresolved reference 'serializer'.",
+     "",
+     "// no @Serializable: run time",
+     "Serializer for class 'Ticket' is not found."
+    ]
+   },
+   "beats": [
+    {
+     "say": "There are two parts, the plugin in the build and the note on the class. You can forget one of them.",
+     "mark": [
+      "machine",
+      "case"
+     ]
+    },
+    {
+     "say": "No plugin, and the compiler stops at `Queued.serializer()`: unresolved reference serializer.",
+     "voice": "No plugin, and the compiler stops at queued dot serializer: unresolved reference serializer.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "No note on the class, and the factory is still happy. The ship complains some days later.",
+     "mark": [
+      "case"
+     ],
+     "move": [
+      [
+       "md",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "the build is green",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the error comes at run time: serializer for class Ticket is not found.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "So write a small test that saves each class one time, and reads it back.",
+     "mark": [
+      "gilbert"
+     ],
+     "notes": [
+      [
+       "right",
+       "save, read, compare",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The plugin also checks your class. A property of the type `LocalDate` gives an error, because it has no serializer for it.",
+     "voice": "The plugin also checks your class. A property of the type local date gives an error, because it has no serializer for it.",
+     "mark": [
+      "machine"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Each kind of case gets one fixed word",
+   "chips": [
+    "`@SerialName(\"queued\")`",
+    "The key `type`",
+    "Defaults are not written"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma",
+    "done"
+   ],
+   "set": {
+    "case": {
+     "note": "list"
+    },
+    "machine": {
+     "sign": "list",
+     "on": true
+    },
+    "done": {
+     "note": "list",
+     "open": true,
+     "shirt": true,
+     "list": true
+    }
+   },
+   "code": {
+    "title": "Output of the type demo",
+    "lines": [
+     "static type Queued:",
+     "  {\"jobId\":\"job-2\",\"pages\":1}",
+     "static type JobEvent:",
+     "  {\"type\":\"queued\",\"jobId\":\"job-2\",",
+     "   \"pages\":1}",
+     "",
+     "no @SerialName:",
+     "  workbench.kotlin.l06.demo.Queued"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Old lists lie in many houses for years. Your factory changes the names of its machines each spring.",
+     "mark": [
+      "gilbert"
+     ]
+    },
+    {
+     "say": "`JobEvent` is a sealed interface, so the compiler knows all its classes. A list of events needs one more thing: which class is this?",
+     "voice": "Job event is a sealed interface, so the compiler knows all its classes. A list of events needs one more thing: which class is this?",
+     "mark": [
+      "done"
+     ]
+    },
+    {
+     "say": "The plugin writes it as the key `type`, but only when the compiler sees the type `JobEvent`.",
+     "voice": "The plugin writes it as the key type, but only when the compiler sees the type job event.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "With `@SerialName`, the type is the fixed word queued. The test removed the annotation, and the type was the full name of the class.",
+     "voice": "With serial name, the type is the fixed word queued. The test removed the annotation, and the type was the full name of the class.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "a fixed word",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Move the class to a different package, and the old lists do not fit your program.",
+     "mark": [
+      "case"
+     ],
+     "notes": [
+      [
+       "left",
+       "old lists fail",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The paper size is not in the text. It has its default value, A four, and `Json` does not write defaults.",
+     "voice": "The paper size is not in the text. It has its default value, A four, and Json does not write defaults.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "An old reader meets a new key",
+   "chips": [
+    "`ignoreUnknownKeys = true`",
+    "A default for each new property",
+    "One `Json` object"
+   ],
+   "show": [
+    "gilbert",
+    "case",
+    "machine",
+    "thelma",
+    "done"
+   ],
+   "set": {
+    "case": {
+     "note": "list"
+    },
+    "machine": {
+     "sign": "list",
+     "on": true
+    },
+    "done": {
+     "note": "list",
+     "open": true,
+     "shirt": true,
+     "list": true
+    }
+   },
+   "code": {
+    "title": "OldReaderDemo: code and results",
+    "lines": [
+     "val tolerant = Json {",
+     "  ignoreUnknownKeys = true }",
+     "tolerant.decodeFromString<EventV1>(newText)",
+     "",
+     "plain Json: unknown key 'tray'",
+     "tolerant: PrintedV1(jobId=job-7, pages=12)",
+     "new, no default: Field 'tray' is required",
+     "new, tray: String? = null: tray is null"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Then the list gets one more line. The event printed has version two, with a new property: the tray.",
+     "mark": [
+      "done"
+     ],
+     "notes": [
+      [
+       "left",
+       "version 2: a tray",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The label printer still reads version one. With the plain `Json`, it stops: encountered an unknown key tray.",
+     "voice": "The label printer still reads version one. With the plain Json, it stops: encountered an unknown key tray.",
+     "mark": [
+      "thelma"
+     ],
+     "line": [
+      4
+     ],
+     "move": [
+      [
+       "td",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "unknown key 'tray'",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Give the old reader the option `ignoreUnknownKeys`. Then it reads job seven with twelve pages, and it ignores the tray.",
+     "voice": "Give the old reader the option ignore unknown keys. Then it reads job seven with twelve pages, and it ignores the tray.",
+     "mark": [
+      "thelma"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "ignore unknown keys",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The other way: a new reader reads an old list. With no default for `tray`, it stops: field tray is required.",
+     "voice": "The other way: a new reader reads an old list. With no default for tray, it stops: field tray is required.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "With a default of `null`, the tray is null, and the read works.",
+     "voice": "With a default of null, the tray is null, and the read works.",
+     "mark": [
+      "done"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "low",
+       "each new property: a default",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Make one `Json` object, and use it in all places. The documentation says that it is safe for many threads.",
+     "voice": "Make one Json object, and use it in all places. The documentation says that it is safe for many threads.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "One helper never touches the case",
+   "chips": [
+    "`ksp(...)` or `kapt(...)`",
+    "A new source file",
+    "Stubs cost build time"
+   ],
+   "show": [
+    "case",
+    "machine",
+    "thelma",
+    "done",
+    "paper"
+   ],
+   "set": {
+    "case": {
+     "note": "copy"
+    },
+    "machine": {
+     "sign": "read",
+     "on": true
+    },
+    "done": {
+     "note": "copy"
+    }
+   },
+   "code": {
+    "title": "build.gradle.kts: one of the two",
+    "lines": [
+     "kapt(\"com.google.dagger:",
+     "     dagger-compiler:2.48\")",
+     "",
+     "ksp(\"com.google.dagger:",
+     "    dagger-compiler:2.48\")"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The last machine of the line never changes a case. It reads the notes, and it writes a new paper.",
+     "mark": [
+      "paper"
+     ],
+     "move": [
+      [
+       "cm",
+       "ping",
+       300
+      ],
+      [
+       "mp",
+       "mine",
+       1500
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "a new paper",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the paper is a new source file. The compiler then compiles it with your files.",
+     "mark": [
+      "paper"
+     ]
+    },
+    {
+     "say": "A program that writes such a file from your annotations is an annotation processor. Many libraries have one.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "right",
+       "an annotation processor",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Kotlin has two tools for processors. Kapt runs processors that were made for Java, and these cannot read Kotlin.",
+     "voice": "Kotlin has two tools for processors. K apt runs processors that were made for Java, and these cannot read Kotlin.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "So kapt first writes a Java outline of each Kotlin class, a stub. The stubs cost build time.",
+     "voice": "So K apt first writes a Java outline of each Kotlin class, a stub. The stubs cost build time.",
+     "mark": [
+      "paper"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "low",
+       "kapt: stubs first",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "KSP, Kotlin Symbol Processing, has no stubs. Its processor reads the Kotlin declarations themselves.",
+     "voice": "K S P, Kotlin Symbol Processing, has no stubs. Its processor reads the Kotlin declarations themselves.",
+     "mark": [
+      "paper"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "low",
+       "KSP: no stubs",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "If the library has a processor for KSP, take KSP. If it has only one for Java, take kapt.",
+     "voice": "If the library has a processor for K S P, take K S P. If it has only one for Java, take K apt.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      0,
+      1,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "The two can work in one project, so you can change one library at a time.",
+     "mark": [
+      "machine"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The hotel gets its cases with the pocket",
+   "chips": [
+    "A plugin changes the class file",
+    "KSP writes new files",
+    "`javap -p` for a surprise"
+   ],
+   "show": [
+    "case",
+    "machine",
+    "thelma",
+    "done",
+    "hotel"
+   ],
+   "set": {
+    "case": {
+     "note": "open"
+    },
+    "machine": {
+     "sign": "open",
+     "on": true
+    },
+    "done": {
+     "note": "open",
+     "open": true,
+     "pocket": true
+    }
+   },
+   "beats": [
+    {
+     "say": "So take a compiler plugin to change a class that you have. Take KSP to get a new source file.",
+     "voice": "So take a compiler plugin to change a class that you have. Take K S P to get a new source file.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "left",
+       "plugin: change the class",
+       "sand"
+      ],
+      [
+       "left",
+       "KSP: a new file",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "One limit is the same for all these tools: your source does not show what they did.",
+     "mark": [
+      "case"
+     ],
+     "notes": [
+      [
+       "right",
+       "the source hides it",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "For a surprise, look at the class with `javap -p`. Then look in the build file for the tool that wrote it.",
+     "voice": "For a surprise, look at the class with java p, dash p. Then look in the build file for the tool that wrote it.",
+     "mark": [
+      "done"
+     ]
+    },
+    {
+     "say": "Back in your factory, the hotel gets its cases. The pocket of Thelma is in each one.",
+     "mark": [
+      "hotel",
+      "done"
+     ],
+     "move": [
+      [
+       "hm",
+       "req",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look at each annotation, and ask one question: which line in the build file reads it?",
+     "mark": [
+      "case"
+     ],
+     "notes": [
+      [
+       "low",
+       "which line reads it?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
