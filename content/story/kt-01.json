@@ -1,0 +1,1780 @@
+{
+ "slug": "kt-01",
+ "lesson": "kt-01",
+ "section": 0,
+ "title": "A copy of the refrain in each folder: what inline does",
+ "chapter": "Step",
+ "plan": [
+  "The place: your concert hall, on the evening of the big concert of your choir.",
+  "The people: Gloria (she sings the solo: the caller), Edgar (he plays the organ: the helper behind @PublishedApi)",
+  "The stake: at each refrain, Gloria walks to the master book at the back, and the hall hears her shoes.",
+  "The steps of the idea: inline copies the function and the lambda into the caller (no object, no invoke, no",
+  "The first fix that fails: copy each long refrain into each folder: a stop in her own line ends the song, a line for",
+  "The turn: a short copy with her own line in it, one slip for the board, a promise of no stop for the boy, and the",
+  "The real thing: timed and timedNotInline, the javap lines, the LambdaCostDemo table, firstJammed and countDone,",
+  "The cost or the limit: each caller gets all the code; a caller keeps its old copy until its next build; no inline",
+  "The return: the refrain comes, Gloria stands still, and nobody hears a shoe. In your code, look for a long inline"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric concert hall. Gloria stands behind a music stand in the middle. One large book lies on a table at the back, the audience is in front, and an organ, a notice board or a boy in a tower is at the side.",
+ "legend": [
+  [
+   "a walk to the book",
+   "req"
+  ],
+  [
+   "a line of the song",
+   "mine"
+  ],
+  [
+   "a sound",
+   "ping"
+  ],
+  [
+   "a stop, or a wrong note",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "book": {
+   "kind": "MasterBook",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Master book"
+  },
+  "gloria": {
+   "kind": "SongStand",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Gloria",
+   "opts": {
+    "shirt": "purple",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "bun": true,
+    "face": "left"
+   }
+  },
+  "hall": {
+   "kind": "Crowd",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "The hall",
+   "opts": {
+    "people": 5
+   }
+  },
+  "edgar": {
+   "kind": "PipeOrgan",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Edgar",
+   "tag": "over"
+  },
+  "board": {
+   "kind": "WallBoard",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Notice board",
+   "tag": "over",
+   "opts": {
+    "rows": [
+     "",
+     ""
+    ]
+   }
+  },
+  "boy": {
+   "kind": "Visitor",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Boy in the tower",
+   "tag": "over",
+   "opts": {
+    "shirt": "orange",
+    "skin": "light",
+    "hair": "#a5632f",
+    "face": "left",
+    "cap": "#4f8fd0"
+   }
+  },
+  "clock": {
+   "kind": "Stopwatch",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Your clock"
+  },
+  "choir": {
+   "kind": "Crowd",
+   "at": [
+    13,
+    0
+   ],
+   "name": "The choir",
+   "opts": {
+    "people": 4,
+    "from": 3
+   }
+  }
+ },
+ "links": {
+  "gb": [
+   "gloria",
+   "book"
+  ],
+  "gh": [
+   "gloria",
+   "hall"
+  ],
+  "ge": [
+   "gloria",
+   "edgar"
+  ],
+  "gn": [
+   "gloria",
+   "board"
+  ],
+  "gt": [
+   "gloria",
+   "boy"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Gloria walks to the book at each refrain",
+   "chips": [
+    "A concert tonight",
+    "One book for all refrains",
+    "A walk at each refrain"
+   ],
+   "show": [
+    "book",
+    "gloria",
+    "hall",
+    "edgar"
+   ],
+   "set": {
+    "gloria": {
+     "rows": [
+      "old",
+      "old"
+     ],
+     "slip": true
+    }
+   },
+   "beats": [
+    {
+     "say": "Tonight is the big concert of your choir, and Gloria sings the solo.",
+     "mark": [
+      "gloria"
+     ],
+     "set": {
+      "gloria": {
+       "sing": true
+      }
+     }
+    },
+    {
+     "say": "Each refrain is in one master book, at the back of the hall. So at each refrain, she walks there.",
+     "mark": [
+      "book"
+     ],
+     "set": {
+      "gloria": {
+       "sing": false
+      }
+     },
+     "move": [
+      [
+       "gb",
+       "req",
+       700
+      ]
+     ]
+    },
+    {
+     "say": "One line of each refrain is her own line. She brings it on a slip of paper.",
+     "mark": [
+      "gloria"
+     ],
+     "move": [
+      [
+       "gb",
+       "mine",
+       600
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "a slip: her own line",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The hall hears her shoes, each time.",
+     "mark": [
+      "hall"
+     ],
+     "move": [
+      [
+       "gh",
+       "ping",
+       200
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "a walk at each refrain",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Can she stay at her place, and still sing the refrain?",
+     "mark": [
+      "gloria"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A call needs an object, an invoke and a box",
+   "chips": [
+    "`timedNotInline(label) { ... }`",
+    "A lambda object for `pages`",
+    "A `Long` that comes back"
+   ],
+   "show": [
+    "book",
+    "gloria",
+    "hall",
+    "edgar"
+   ],
+   "set": {
+    "gloria": {
+     "rows": [
+      "old",
+      "old"
+     ],
+     "slip": true
+    }
+   },
+   "code": {
+    "title": "InlineDemo.kt",
+    "lines": [
+     "fun <T> timedNotInline(label: String,",
+     "    block: () -> T): T {",
+     "  val start = System.nanoTime()",
+     "  try { return block() }",
+     "  finally { println(\"$label took ...\") }",
+     "fun inkNotInline(pages: Long): Long =",
+     "  timedNotInline(\"not inline\") {",
+     "    pages * 3 / 100 }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now the code. A print shop has a helper that runs one step of a job, and prints the time of the step.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      2,
+      4
+     ]
+    },
+    {
+     "say": "The step here: how much ink do the pages need? The shop counts three millilitres for one hundred pages.",
+     "mark": [
+      "gloria"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "The text in braces is a lambda: a small function that you write in place, and pass as a value.",
+     "mark": [
+      "gloria"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "a slip is a lambda",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In the story, the master book is the helper, and the slip is the lambda.",
+     "mark": [
+      "book",
+      "gloria"
+     ],
+     "notes": [
+      [
+       "left",
+       "a slip is a lambda",
+       "sand"
+      ],
+      [
+       "left",
+       "the book is the helper",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "One call needs an object for the lambda, because the lambda keeps a copy of `pages`.",
+     "voice": "One call needs an object for the lambda, because the lambda keeps a copy of pages.",
+     "mark": [
+      "gloria"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "It needs a call of `invoke` through an interface. That is the walk to the book.",
+     "voice": "It needs a call of invoke through an interface. That is the walk to the book.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      3
+     ],
+     "move": [
+      [
+       "gb",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "And it needs an unboxing. The helper works for each type, so the number comes back as a `Long` object.",
+     "voice": "And it needs an unboxing. The helper works for each type, so the number comes back as a Long object.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "inline copies the refrain into her folder",
+   "chips": [
+    "`inline fun timed`",
+    "`javap -c`: no `invokedynamic`",
+    "Two copies of `println`"
+   ],
+   "show": [
+    "book",
+    "gloria",
+    "hall",
+    "edgar"
+   ],
+   "set": {
+    "gloria": {
+     "rows": [
+      "copy",
+      "copy",
+      "own",
+      "copy"
+     ],
+     "slip": false
+    }
+   },
+   "links": {
+    "gb": "hide"
+   },
+   "code": {
+    "title": "javap -c InlineDemoKt",
+    "lines": [
+     "inkNotInline:",
+     "  invokedynamic  invoke",
+     "  invokestatic   timedNotInline",
+     "  checkcast      Number",
+     "inkInline:",
+     "  invokestatic   System.nanoTime",
+     "  lmul",
+     "  ldiv"
+    ]
+   },
+   "beats": [
+    {
+     "say": "You copy the refrain into her folder, with her own line in the middle. No walk, and no slip.",
+     "mark": [
+      "gloria"
+     ],
+     "notes": [
+      [
+       "right",
+       "inline: no object, no call",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, you write `inline` before the function. The compiler copies its body, and the body of the lambda, into each caller.",
+     "voice": "In the code, you write inline before the function. The compiler copies its body, and the body of the lambda, into each caller.",
+     "mark": [
+      "gloria"
+     ]
+    },
+    {
+     "say": "`javap` is a tool of the JDK. It shows the bytecode of a class file: the instructions for the JVM.",
+     "voice": "Java P is a tool of the JDK. It shows the bytecode of a class file: the instructions for the JVM.",
+     "mark": [
+      "gloria"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "In the caller with no `inline`, `invokedynamic` makes the object for the lambda. Then comes the call, and a cast to `Number`.",
+     "voice": "In the caller with no inline, invoke dynamic makes the object for the lambda. Then comes the call, and a cast to Number.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "In the inline caller, the multiply and the divide of the lambda stand between the two calls of `nanoTime`.",
+     "voice": "In the inline caller, the multiply and the divide of the lambda stand between the two calls of nano time.",
+     "mark": [
+      "gloria"
+     ],
+     "line": [
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "You also see the price. `println` is two times in the copy, because the `finally` block has one copy for each exit.",
+     "voice": "You also see the price. Print line is two times in the copy, because the finally block has one copy for each exit.",
+     "mark": [
+      "gloria"
+     ],
+     "notes": [
+      [
+       "right",
+       "inline: no object, no call",
+       "mint"
+      ],
+      [
+       "left",
+       "more code in each caller",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Many functions of the standard library are inline, such as `forEach`, `map`, `filter`, `let`, `apply` and `use`.",
+     "voice": "Many functions of the standard library are inline, such as for each, map, filter, let, apply and use.",
+     "mark": [
+      "gloria"
+     ]
+    },
+    {
+     "say": "Java gets no copy, because `javac` cannot inline Kotlin code. For Java, the helper is an ordinary static method.",
+     "voice": "Java gets no copy, because the Java compiler cannot inline Kotlin code. For Java, the helper is an ordinary static method.",
+     "mark": [
+      "book"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "With one slip, she learns the refrain by heart",
+   "chips": [
+    "`sumPlain` and `sumInline`",
+    "The JIT compiler copies too",
+    "A copy that gives no speed"
+   ],
+   "show": [
+    "book",
+    "gloria",
+    "hall",
+    "edgar",
+    "clock"
+   ],
+   "set": {
+    "gloria": {
+     "rows": [
+      "old",
+      "old"
+     ],
+     "slip": true
+    }
+   },
+   "beats": [
+    {
+     "say": "Is the copy always faster? You take the time with your clock.",
+     "mark": [
+      "clock"
+     ],
+     "set": {
+      "clock": {
+       "value": 0.3
+      }
+     }
+    },
+    {
+     "say": "With one slip, all evening, Gloria soon knows the refrain by heart. She stays at her place, and you copied nothing.",
+     "mark": [
+      "gloria"
+     ],
+     "links": {
+      "gb": "hide"
+     },
+     "set": {
+      "gloria": {
+       "slip": false,
+       "sing": true
+      }
+     }
+    },
+    {
+     "say": "In the code, the JIT compiler makes this copy. It changes busy code into machine code while the program runs.",
+     "voice": "In the code, the J I T compiler makes this copy. It changes busy code into machine code while the program runs.",
+     "mark": [
+      "gloria"
+     ],
+     "notes": [
+      [
+       "left",
+       "the JIT copies one lambda",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Then she gets four different slips. She mixes them up, and she walks to the book again.",
+     "mark": [
+      "book"
+     ],
+     "links": {
+      "gb": "solid"
+     },
+     "set": {
+      "gloria": {
+       "slip": true,
+       "sing": false
+      }
+     },
+     "move": [
+      [
+       "gb",
+       "req",
+       300
+      ],
+      [
+       "gb",
+       "req",
+       1600
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "four slips: walks again",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Four lambdas through one loop keep the objects",
+   "chips": [
+    "48 bytes: two `Long` objects",
+    "0.7 ns with one lambda",
+    "4.8 to 5.3 ns with four"
+   ],
+   "show": [
+    "book",
+    "gloria",
+    "hall",
+    "edgar",
+    "clock"
+   ],
+   "set": {
+    "gloria": {
+     "rows": [
+      "old",
+      "old"
+     ],
+     "slip": true
+    }
+   },
+   "code": {
+    "title": "Output of LambdaCostDemo, for each job",
+    "lines": [
+     "not inline, first 2,000:  48 B  132-150 ns",
+     "inline, one lambda:        0 B     0.7 ns",
+     "not inline, one lambda:    0 B     0.7 ns",
+     "inline, four lambdas:      0 B     0.5 ns",
+     "not inline, four lambdas: 48 B  4.8-5.3 ns"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The demo runs one small loop in two versions. The lambda runs one time for each job.",
+     "mark": [
+      "clock"
+     ]
+    },
+    {
+     "say": "At the start, with no `inline`, each job made forty-eight bytes of new objects. That is two `Long` objects: one in, one out.",
+     "voice": "At the start, with no inline, each job made forty-eight bytes of new objects. That is two Long objects: one in, one out.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Later, with one lambda, both versions needed zero point seven nanoseconds, and made zero bytes.",
+     "mark": [
+      "gloria"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "one lambda: the same",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The JIT compiler saw only one lambda at this call, so it made a copy too, and the objects went away.",
+     "voice": "The J I T compiler saw only one lambda at this call, so it made a copy too, and the objects went away.",
+     "mark": [
+      "gloria"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Make a guess: what occurs with four lambdas through the same loop?",
+     "mark": [
+      "clock"
+     ]
+    },
+    {
+     "say": "With no `inline`, the objects stayed: forty-eight bytes, and about five nanoseconds. The inline loop stayed at zero bytes.",
+     "voice": "With no inline, the objects stayed: forty-eight bytes, and about five nanoseconds. The inline loop stayed at zero bytes.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "four lambdas: 48 bytes",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So use `inline` for a helper that many callers use with many lambdas, such as `map` or `timed`.",
+     "voice": "So use inline for a helper that many callers use with many lambdas, such as map or timed.",
+     "mark": [
+      "gloria"
+     ]
+    },
+    {
+     "say": "Java has a different answer: a `LongUnaryOperator` takes a `long` and gives a `long`. With four lambdas, it made zero bytes.",
+     "voice": "Java has a different answer: a long unary operator takes a long and gives a long. With four lambdas, it made zero bytes.",
+     "mark": [
+      "book"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The word stop in her folder ends the song",
+   "chips": [
+    "`return` in a `forEach`",
+    "The lambda is her own code",
+    "A song that ends too early"
+   ],
+   "show": [
+    "book",
+    "gloria",
+    "hall",
+    "edgar"
+   ],
+   "set": {
+    "gloria": {
+     "rows": [
+      "copy",
+      "copy",
+      "own",
+      "copy"
+     ],
+     "slip": false
+    }
+   },
+   "links": {
+    "gb": "hide"
+   },
+   "beats": [
+    {
+     "say": "Back to the copy in her folder. Gloria wants to leave out one line, so she writes there: stop.",
+     "mark": [
+      "gloria"
+     ],
+     "set": {
+      "gloria": {
+       "rows": [
+        "copy",
+        "copy",
+        "stop",
+        "copy"
+       ]
+      }
+     }
+    },
+    {
+     "say": "In the rehearsal, she reads stop, and the song is at its end. Edgar looks up from his organ, and nobody sings the rest.",
+     "mark": [
+      "edgar"
+     ],
+     "move": [
+      [
+       "gh",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "return: the full song ends",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "On a slip, such a word ends only the slip. But this is her own folder, so her stop ends the full song.",
+     "mark": [
+      "gloria"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "return leaves the function, return@forEach the lambda",
+   "chips": [
+    "`return it` and `return@forEach`",
+    "A non-local return",
+    "Java: a return ends the lambda"
+   ],
+   "flat": {
+    "code": {
+     "title": "NonLocalReturnDemo.kt",
+     "lines": [
+      "fun firstJammed(log: List<String>): String? {",
+      "    log.forEach { if (it.startsWith(\"JAMMED\")) return it }",
+      "    return null",
+      "}",
+      "fun countDone(log: List<String>): Int {",
+      "    var done = 0",
+      "    log.forEach {",
+      "        if (!it.startsWith(\"DONE\")) return@forEach",
+      "        done++",
+      "    }",
+      "    return done",
+      "}",
+      "firstJammed = JAMMED job_2 in tray 2",
+      "countDone = 2"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The printers of the shop write one line for each job: done, or jammed in a tray.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "In `firstJammed`, the `return it` leaves the full function, with the first jammed line.",
+     "voice": "In first jammed, the return it leaves the full function, with the first jammed line.",
+     "line": [
+      1,
+      12
+     ]
+    },
+    {
+     "say": "This is a non-local return. It is possible because `forEach` is inline, so the lambda is code of `firstJammed`.",
+     "voice": "This is a non-local return. It is possible because for each is inline, so the lambda is code of first jammed.",
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "In an ordinary lambda, the compiler stops you: return is prohibited here.",
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "`return@forEach` ends one call of the lambda only. It is the same as `continue` in a loop, and `countDone` gave two.",
+     "voice": "Return at for each ends one call of the lambda only. It is the same as continue in a loop, and count done gave two.",
+     "line": [
+      7,
+      13
+     ]
+    },
+    {
+     "say": "Java has no such return. A Java lambda is a method of its own, so `return` only ends that lambda.",
+     "voice": "Java has no such return. A Java lambda is a method of its own, so return only ends that lambda.",
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "This makes a bug for people who learned Java first. In a Kotlin `forEach`, a bare `return` leaves the full function, with no warning.",
+     "voice": "This makes a bug for people who learned Java first. In a Kotlin for each, a bare return leaves the full function, with no warning.",
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "From Kotlin two point two, `break` and `continue` also work in such a lambda.",
+     "voice": "From Kotlin two point two, break and continue also work in such a lambda.",
+     "line": [
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A line for the notice board stays a slip",
+   "chips": [
+    "`noinline listener`",
+    "This lambda stays an object",
+    "The build stops without it"
+   ],
+   "show": [
+    "book",
+    "gloria",
+    "hall",
+    "board"
+   ],
+   "set": {
+    "gloria": {
+     "rows": [
+      "copy",
+      "copy",
+      "own",
+      "copy"
+     ],
+     "slip": false
+    }
+   },
+   "links": {
+    "gb": "hide"
+   },
+   "code": {
+    "title": "ModifiersDemo.kt",
+    "lines": [
+     "inline fun subscribe(",
+     "    log: (String) -> Unit,",
+     "    noinline listener: (String) -> Unit) {",
+     "  log(\"subscribing listener #...\")",
+     "  listeners += listener",
+     "}",
+     "e: Illegal usage of inline parameter",
+     "   'listener: (String) -> Unit'."
+    ]
+   },
+   "beats": [
+    {
+     "say": "Somebody asks for her line, for the encore. You want to hang it on the notice board, and use it later.",
+     "mark": [
+      "board"
+     ],
+     "move": [
+      [
+       "gn",
+       "mine",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "But her line is ink in her folder now. You cannot hang ink on a nail.",
+     "mark": [
+      "gloria"
+     ],
+     "notes": [
+      [
+       "left",
+       "ink is not a slip",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So this one line stays a slip, and all the other lines go into the folder.",
+     "mark": [
+      "board"
+     ],
+     "set": {
+      "gloria": {
+       "slip": true
+      },
+      "board": {
+       "rows": [
+        "",
+        "encore"
+       ]
+      }
+     },
+     "move": [
+      [
+       "gn",
+       "mine",
+       400
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "noinline: one object",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the app of the shop has listeners. `subscribe` calls `log` at once, and it puts `listener` into a list.",
+     "voice": "In the code, the app of the shop has listeners. Subscribe calls log at once, and it puts the listener into a list.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Delete `noinline`, and the build stops at the line with the list: illegal usage of inline parameter.",
+     "voice": "Delete noinline, and the build stops at the line with the list: illegal usage of inline parameter.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "With `noinline`, the one parameter is an ordinary object again, and `log` is still code in the caller.",
+     "voice": "With noinline, the one parameter is an ordinary object again, and log is still code in the caller.",
+     "mark": [
+      "gloria"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "You need it to keep the lambda in a field or a list, to pass it to a plain function, or to return it.",
+     "mark": [
+      "board"
+     ]
+    },
+    {
+     "say": "Are all lambda parameters `noinline`? Then delete `inline`, because the copy removes nothing.",
+     "voice": "Are all lambda parameters noinline? Then delete inline, because the copy removes nothing.",
+     "mark": [
+      "gloria"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The boy sings later, so his line has no stop",
+   "chips": [
+    "`crossinline task`",
+    "A different thread calls it",
+    "A return with no function"
+   ],
+   "show": [
+    "book",
+    "gloria",
+    "hall",
+    "boy"
+   ],
+   "set": {
+    "gloria": {
+     "rows": [
+      "copy",
+      "copy",
+      "own",
+      "copy"
+     ],
+     "slip": false
+    }
+   },
+   "links": {
+    "gb": "hide"
+   },
+   "code": {
+    "title": "ModifiersDemo.kt",
+    "lines": [
+     "inline fun runInBackground(",
+     "    executor: Executor,",
+     "    crossinline task: () -> Unit) {",
+     "  executor.execute { task() }",
+     "}",
+     "e: Cannot inline 'task: () -> Unit' here:",
+     "   it might contain non-local returns.",
+     "runInBackground(pool) { return } // e:"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One more line is for a boy in the tower. He sings the echo, some moments after the song.",
+     "mark": [
+      "boy"
+     ],
+     "move": [
+      [
+       "gt",
+       "mine",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "What if his line says: stop the song? The song is over, and that stop has no song to end.",
+     "mark": [
+      "gloria"
+     ],
+     "move": [
+      [
+       "gt",
+       "kill",
+       600,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "a stop with no song",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So you permit his line only with a promise: it has no stop in it.",
+     "mark": [
+      "boy"
+     ],
+     "notes": [
+      [
+       "right",
+       "crossinline: no return",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the shop prints flyers at night. `runInBackground` gives the task to an executor, an object that runs tasks on its own threads.",
+     "voice": "In the code, the shop prints flyers at night. Run in background gives the task to an executor, an object that runs tasks on its own threads.",
+     "mark": [
+      "boy"
+     ],
+     "line": [
+      0,
+      1,
+      3
+     ]
+    },
+    {
+     "say": "The task is called in a second lambda, the one for `execute`. Without `crossinline`, the compiler stops.",
+     "voice": "The task is called in a second lambda, the one for execute. Without crossinline, the compiler stops.",
+     "mark": [
+      "boy"
+     ],
+     "line": [
+      3,
+      5,
+      6
+     ]
+    },
+    {
+     "say": "With `crossinline`, a `return` in the task gives: return is prohibited here.",
+     "voice": "With crossinline, a return in the task gives: return is prohibited here.",
+     "mark": [
+      "boy"
+     ],
+     "line": [
+      2,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "execute returns before the task starts",
+   "chips": [
+    "`execute` comes back at once",
+    "The thread `night-shift`",
+    "Still inlined, with no object"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: main gives the task to the executor, execute returns at once, main goes on, and later the thread night-shift runs the task.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:main\"><line class=\"life\" x1=\"133.3\" y1=\"58\" x2=\"133.3\" y2=\"460\"/><rect class=\"box\" x=\"78.3\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"133.3\" y=\"44\" text-anchor=\"middle\">main</text></g><g data-hi=\"p:executor\"><line class=\"life\" x1=\"400.0\" y1=\"58\" x2=\"400.0\" y2=\"460\"/><rect class=\"box\" x=\"345.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"400.0\" y=\"44\" text-anchor=\"middle\">executor</text></g><g data-hi=\"p:night-shift\"><line class=\"life\" x1=\"666.7\" y1=\"58\" x2=\"666.7\" y2=\"460\"/><rect class=\"box\" x=\"603.4\" y=\"18\" width=\"126.6\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"666.7\" y=\"44\" text-anchor=\"middle\">night-shift</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"137.3\" y1=\"96.0\" x2=\"396.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"190.1\" y=\"70.0\" width=\"153.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"86.0\" text-anchor=\"middle\">execute { task() }</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln dash\" x1=\"396.0\" y1=\"148.0\" x2=\"137.3\" y2=\"148.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"201.9\" y=\"122.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"138.0\" text-anchor=\"middle\">returns at once</text></g><g data-hi=\"m2\" data-n=\"3\"><path class=\"ln\" d=\"M133.3,192.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"191.0\" y=\"191.0\" width=\"113.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"247.9\" y=\"207.0\" text-anchor=\"middle\">goes on, ends</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"404.0\" y1=\"252.0\" x2=\"662.7\" y2=\"252.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"507.7\" y=\"226.0\" width=\"51.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"242.0\" text-anchor=\"middle\">run()</text></g><g data-hi=\"m4\" data-n=\"5\"><path class=\"ln\" d=\"M666.7,296.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"722.3\" y=\"295.0\" width=\"59.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"751.9\" y=\"311.0\" text-anchor=\"middle\">task()</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here is the order of the calls. `main` gives the task to the executor.",
+     "voice": "Here is the order of the calls. Main gives the task to the executor.",
+     "n": 1,
+     "hi": [
+      "p:main",
+      "m0"
+     ]
+    },
+    {
+     "say": "`execute` comes back at once.",
+     "voice": "Execute comes back at once.",
+     "n": 2,
+     "hi": [
+      "m1"
+     ]
+    },
+    {
+     "say": "The caller goes on, and it can be at its end already.",
+     "n": 3,
+     "hi": [
+      "m2"
+     ]
+    },
+    {
+     "say": "Later, the thread with the name night shift runs the task.",
+     "n": 5,
+     "hi": [
+      "p:night-shift",
+      "m3",
+      "m4"
+     ]
+    },
+    {
+     "say": "So a `return` from the task has no function to leave. `crossinline` is the promise of the caller: no `return` in this lambda.",
+     "voice": "So a return from the task has no function to leave. Crossinline is the promise of the caller: no return in this lambda.",
+     "n": 5,
+     "hi": [
+      "m4"
+     ]
+    },
+    {
+     "say": "Is the lambda still inlined? Yes, the compiler made a class for this one caller, and its `run` method has the code of `main`.",
+     "voice": "Is the lambda still inlined? Yes, the compiler made a class for this one caller, and its run method has the code of main.",
+     "n": 5,
+     "hi": [
+      "p:night-shift"
+     ]
+    },
+    {
+     "say": "The rule: if you keep the lambda, write `noinline`. If a different place calls it, write `crossinline`.",
+     "voice": "The rule: if you keep the lambda, write noinline. If a different place calls it, write crossinline.",
+     "n": 5,
+     "hi": [
+      "m0",
+      "m3"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "You correct the book, and Gloria sings the old note",
+   "chips": [
+    "A new jar with version 2",
+    "The caller runs its old copy",
+    "A fix that never arrives"
+   ],
+   "show": [
+    "book",
+    "gloria",
+    "hall",
+    "choir"
+   ],
+   "links": {
+    "gb": "hide"
+   },
+   "set": {
+    "gloria": {
+     "rows": [
+      "copy",
+      "stop",
+      "own",
+      "copy"
+     ]
+    },
+    "book": {
+     "bad": true
+    }
+   },
+   "code": {
+    "title": "Output of FrozenCopyDemo",
+    "lines": [
+     "old jar:  inline: v1 flyer",
+     "          not inline: v1 flyer",
+     "new jar:  inline: v1 flyer",
+     "          not inline: v2 flyer"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One hour before the concert, you find a wrong note in the master book.",
+     "mark": [
+      "book"
+     ]
+    },
+    {
+     "say": "You correct it in the book. The choir reads from the book, so the choir sings it right.",
+     "mark": [
+      "book",
+      "choir"
+     ],
+     "set": {
+      "book": {
+       "bad": false,
+       "fix": true,
+       "label": "v2"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "not inline: v2",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Gloria opens her folder, and sings the old note.",
+     "mark": [
+      "gloria"
+     ],
+     "set": {
+      "gloria": {
+       "sing": true
+      }
+     },
+     "move": [
+      [
+       "gh",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "inline: still v1",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the app of the shop was built against version one of a small library. Then the library gets a new jar, version two.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "set": {
+      "gloria": {
+       "sing": false
+      }
+     }
+    },
+    {
+     "say": "The ordinary call found the new code. The inline call ran its own copy from the day of the build.",
+     "mark": [
+      "gloria"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "So a correction in an inline function of a library does not reach an app, until somebody builds that app again.",
+     "mark": [
+      "gloria"
+     ]
+    },
+    {
+     "say": "The Java twin printed version two, two times, because `javac` copied nothing.",
+     "voice": "The Java twin printed version two, two times, because the Java compiler copied nothing.",
+     "mark": [
+      "choir"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "When inline is the wrong word",
+   "chips": [
+    "Size: 200 copies of 40 lines",
+    "Four compiler messages",
+    "Good reasons: a lambda, reified"
+   ],
+   "show": [
+    "book",
+    "gloria",
+    "hall",
+    "choir"
+   ],
+   "links": {
+    "gb": "hide"
+   },
+   "set": {
+    "gloria": {
+     "rows": [
+      "copy",
+      "copy",
+      "own",
+      "copy"
+     ]
+    },
+    "book": {
+     "fix": true,
+     "label": "v2"
+    }
+   },
+   "code": {
+    "title": "The compiler, about inline",
+    "lines": [
+     "Expected performance impact from",
+     "  inlining is insignificant.",
+     "Inline function ... cannot be recursive.",
+     "Local functions are not yet supported",
+     "  in inline functions."
+    ]
+   },
+   "beats": [
+    {
+     "say": "So you correct her folder too, with a pen. With long pages and many folders, that is a long evening.",
+     "mark": [
+      "gloria"
+     ]
+    },
+    {
+     "say": "The second price is size. A body with forty lines and two hundred callers gives two hundred copies.",
+     "mark": [
+      "gloria"
+     ],
+     "notes": [
+      [
+       "left",
+       "200 callers x 40 lines",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "When is `inline` wrong? First, when the function has no lambda: the compiler says that the gain is insignificant.",
+     "voice": "When is inline wrong? First, when the function has no lambda: the compiler says that the gain is insignificant.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "When the function is long, when it calls itself, or when it has a local function in it.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Good reasons are a small body with a lambda, a `return` that must leave the caller, and `reified`.",
+     "voice": "Good reasons are a small body with a lambda, a return that must leave the caller, and reified.",
+     "mark": [
+      "gloria"
+     ],
+     "notes": [
+      [
+       "right",
+       "small body + a lambda",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A reified type parameter needs the copy, because only the caller knows the type.",
+     "mark": [
+      "gloria"
+     ]
+    },
+    {
+     "say": "Can the copy be shorter?",
+     "mark": [
+      "book"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 6,
+   "title": "Three lines in the folder, and Edgar plays the rest",
+   "chips": [
+    "`@PublishedApi internal`",
+    "A small copy calls a helper",
+    "`[trace-1] start ...`"
+   ],
+   "show": [
+    "book",
+    "gloria",
+    "hall",
+    "edgar"
+   ],
+   "links": {
+    "gb": "hide"
+   },
+   "set": {
+    "gloria": {
+     "rows": [
+      "copy",
+      "copy",
+      "own",
+      "copy"
+     ]
+    },
+    "book": {
+     "fix": true,
+     "label": "v2"
+    }
+   },
+   "code": {
+    "title": "PublishedApiDemo.kt",
+    "lines": [
+     "inline fun <T> traced(operation: String,",
+     "    block: () -> T): T {",
+     "  val id = nextTraceId()",
+     "  ...",
+     "}",
+     "@PublishedApi",
+     "internal fun nextTraceId(): String =",
+     "  \"trace-\" + counter.incrementAndGet()"
+    ]
+   },
+   "beats": [
+    {
+     "say": "It can. You leave three lines in the folder: the start, her own line and the end.",
+     "mark": [
+      "gloria"
+     ],
+     "set": {
+      "gloria": {
+       "rows": [
+        "copy",
+        "own",
+        "nod"
+       ]
+      }
+     }
+    },
+    {
+     "say": "For the rest, she nods to Edgar. The notes are in his book, so a correction there changes no folder.",
+     "mark": [
+      "edgar"
+     ],
+     "move": [
+      [
+       "ge",
+       "req",
+       600
+      ]
+     ],
+     "set": {
+      "edgar": {
+       "play": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "the helper: no copy",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, an inline body goes into callers, also into the code of other modules. A module is a part that you compile alone, such as a library.",
+     "mark": [
+      "gloria"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "So the body can use only what those callers can use. The shop wants a trace id for each step, and `traced` needs `nextTraceId`.",
+     "voice": "So the body can use only what those callers can use. The shop wants a trace id for each step, and traced needs next trace id.",
+     "mark": [
+      "gloria"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "With a private helper, the compiler stops: public API inline function cannot access non-public API function.",
+     "mark": [
+      "edgar"
+     ],
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "private: does not compile",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "`@PublishedApi internal` is the middle way. Other Kotlin modules cannot call the helper, but in the bytecode it is public, so each copy can call it.",
+     "voice": "Published A P I internal is the middle way. Other Kotlin modules cannot call the helper, but in the bytecode it is public, so each copy can call it.",
+     "mark": [
+      "edgar"
+     ],
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "Kotlin printed trace one, start, weigh parcel, job seven. The Java twin called the helper itself, and got trace two.",
+     "mark": [
+      "edgar"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "Because the helper is not inline, its body has no copy. You can change it, and the old callers get the change.",
+     "mark": [
+      "edgar"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 6,
+   "title": "The refrain comes, and nobody hears a shoe",
+   "chips": [
+    "A short copy in each caller",
+    "One slip, one promise",
+    "Edgar plays the rest"
+   ],
+   "show": [
+    "book",
+    "gloria",
+    "hall",
+    "edgar"
+   ],
+   "links": {
+    "gb": "hide"
+   },
+   "set": {
+    "gloria": {
+     "rows": [
+      "copy",
+      "own",
+      "nod"
+     ]
+    },
+    "book": {
+     "fix": true,
+     "label": "v2"
+    }
+   },
+   "beats": [
+    {
+     "say": "The concert starts. The refrain comes, Gloria stands still, and Edgar plays.",
+     "mark": [
+      "gloria"
+     ],
+     "set": {
+      "gloria": {
+       "sing": true
+      },
+      "edgar": {
+       "play": true
+      }
+     },
+     "move": [
+      [
+       "ge",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Nobody in the hall hears a shoe.",
+     "mark": [
+      "hall"
+     ],
+     "move": [
+      [
+       "gh",
+       "ping",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for a long inline function, and move its work into a helper with published API internal.",
+     "mark": [
+      "gloria"
+     ],
+     "notes": [
+      [
+       "left",
+       "a long inline function?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "And look for a bare `return` in a `forEach`. It leaves the full function.",
+     "voice": "And look for a bare return in a for each. It leaves the full function.",
+     "mark": [
+      "gloria"
+     ],
+     "notes": [
+      [
+       "left",
+       "a long inline function?",
+       "sand"
+      ],
+      [
+       "left",
+       "return in forEach?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
