@@ -561,8 +561,6 @@ dd .tag.go { margin-left: 4px; }
 .terms div { border-top: 1px solid var(--hair); padding: 12px 0 12px; }
 .terms dt { font: 600 15px/1.4 var(--font-text); }
 .terms dd { margin: 3px 0 0; color: var(--muted); font-size: 15.5px; line-height: 1.55; }
-.cards-preview { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
-.cards-preview div { border: 1px solid var(--hair); border-radius: var(--r); padding: 10px 12px; font: 14px/1.5 var(--font-text); color: var(--muted); background: var(--sheet); }
 .refs { display: grid; gap: 6px; font: 14.5px/1.5 var(--font-text); border-top: 1px solid var(--hair); padding-top: 12px; }
 .refs a { color: var(--ink); text-decoration-color: var(--hair-2); overflow-wrap: anywhere; }
 .refs a:hover { color: var(--ink); text-decoration-color: var(--ink); }
@@ -580,16 +578,6 @@ dd .tag.go { margin-left: 4px; }
 .rv.wider { max-width: 860px; }
 .rv h1 { font-size: clamp(28px, 3.2vw, 38px); line-height: 1.15; }
 .rv > p.mute { margin: 0; font-size: 17px; line-height: 1.6; max-width: 38em; }
-.flash { border: 1px solid var(--hair); border-radius: 6px; background: var(--sheet); padding: 30px 30px 26px; display: grid; gap: 18px; min-height: 250px; align-content: start; }
-.flash .front { font: 400 23px/1.4 var(--font-text); }
-.flash .front code { font-size: .8em; }
-.flash .back { border-top: 1px solid var(--hair); padding-top: 18px; font-size: 17.5px; }
-.grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.grades button { display: grid; gap: 3px; justify-items: center; padding: 9px 6px; border-radius: 5px; border: 1px solid var(--hair); background: var(--sheet); cursor: pointer; font: 600 14px var(--font-text); color: var(--ink); transition: border-color .12s; }
-.grades button small { font: 400 12px var(--font-text); color: var(--muted); }
-.grades button:hover { border-color: var(--hair-2); }
-.grades .g1 { color: var(--bad); }
-.grades .g3 { border-color: var(--ink); color: var(--ink); }
 .meter { height: 3px; background: var(--hair); border-radius: 2px; overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--ink); }
 
@@ -648,7 +636,7 @@ label.row { gap: 8px; font: 14px var(--font-text); color: var(--muted); }
 .setup > .row { margin-top: 36px; }
 
 /* grids that hold code never grow past their column */
-.lsec, .block, .tryit, .lab, .quiz, .qcard, .rv, .flash, .step, .lhead, .cmp, .call, .tcard, .recap, .sheet, .score > div { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.lsec, .block, .tryit, .lab, .quiz, .qcard, .rv, .step, .lhead, .cmp, .call, .tcard, .recap, .sheet, .score > div { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .tryit .label, .crumb .label { overflow-wrap: anywhere; }
 .lab ol, .tryit ol, .recap ul { grid-template-columns: minmax(0, 1fr); }
 .lab ol li, .tryit ol li, .recap ul li { min-width: 0; }
@@ -858,7 +846,7 @@ h1 code, h2 code, h3 code { font-weight: 500; }
 .toast { border-radius: var(--r-2); }
 
 /* ---- blocks: one skeleton, a tint, no border ---- */
-.panel, .tryit, .lab, .qcard, .score, .flash, .sim, .cards-preview div, .call { border: 0; border-radius: var(--r-3); background: var(--sheet); }
+.panel, .tryit, .lab, .qcard, .score, .sim, .call { border: 0; border-radius: var(--r-3); background: var(--sheet); }
 .tryit, .lab, .call { padding: 24px; max-width: none; }
 .qcard { padding: 20px 24px 12px; }
 .call > .label { margin-bottom: 8px; }
@@ -913,9 +901,6 @@ ul.before li span { color: var(--muted); }
 .btn.nx:focus-visible { border-radius: var(--r-2); }
 .refs { border-top: 0; padding-top: 0; font-size: 15px; }
 .refs a:hover { color: var(--ink); }
-.grades button { border: 0; border-radius: var(--r-2); background: var(--sheet); }
-.grades button:hover { background: var(--hair); }
-.grades .g3 { box-shadow: inset 0 0 0 1.5px var(--ink); }
 
 /* ---- code: the IntelliJ Islands look. A frame holds a bar and one island with the code ---- */
 .codebox { border: 0; border-radius: var(--r-3); background: var(--c-frame); padding: 0 6px 6px; }
@@ -947,7 +932,6 @@ pre.code { border: 6px solid var(--c-frame); border-radius: var(--r-3); backgrou
 .how div { border-top: 0; padding-top: 0; }
 .wk { border: 0; border-radius: var(--r-2); }
 .plan-list .ptrack { border-bottom: 0; }
-.flash .back { border-top-color: var(--hair); }
 .meter, .timer .tbar i { background: var(--hair); }
 
 /* ---- figures: a number, a claim, a sheet with one drawing, a caption. The sheet has no frame ---- */
@@ -1248,13 +1232,19 @@ button.lnav-t:hover { color: var(--ink); }
 @media (max-width: 900px) { .hero2, .prog { grid-template-columns: minmax(0, 1fr); gap: 28px; } .how2-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cmap-part { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
 @media (max-width: 480px) { .how2-cards { grid-template-columns: minmax(0, 1fr); } .prog { padding: 20px; } }
 
-/* cheat sheets: contents grouped by part */
-.sheet-toc { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px 28px; padding: 22px 24px; margin-bottom: 40px; border-radius: var(--r-3, 14px); background: var(--sheet); }
-.sheet-toc ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
-.sheet-toc button { background: none; border: 0; padding: 4px 0; text-align: left; color: var(--ink); font: 500 14.5px/1.35 var(--font-text); cursor: pointer; }
-.sheet-toc button:hover { text-decoration: underline; text-underline-offset: 3px; }
-.sheet-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.sheet { scroll-margin-top: calc(var(--top) + 16px); }
+/* cheat sheets: the home lists each sheet and its topics; a sheet page has its contents on the right, as a lesson */
+.cs-part { margin-top: 40px; }
+.cs-part > .label { display: block; margin-bottom: 14px; }
+.cs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.cs-card { display: grid; align-content: start; gap: 8px; padding: 18px 20px; border-radius: var(--r-3); background: var(--sheet); }
+.cs-title { display: flex; gap: 10px; align-items: baseline; background: none; border: 0; padding: 0; text-align: left; color: var(--ink); font: 600 17px/1.3 var(--font-text); cursor: pointer; }
+.cs-title .tn { color: var(--muted); font: 500 13px var(--font-text); font-variant-numeric: tabular-nums; }
+.cs-title:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.cs-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.cs-card li button { background: none; border: 0; padding: 3px 0; text-align: left; color: var(--muted); font: 400 14.5px/1.35 var(--font-text); cursor: pointer; }
+.cs-card li button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.cs-body h2[id] { scroll-margin-top: calc(var(--top) + 20px); }
+.cs-body > h2:first-child { margin-top: 8px; }
 .linkish.sm { font-size: 13px; color: var(--muted); }
 /* video captions from a track */
 video::cue { font-family: var(--font-text); font-size: 0.95em; background: #0B1020CC; color: #fff; }
@@ -1264,3 +1254,10 @@ video::cue { font-family: var(--font-text); font-size: 0.95em; background: #0B10
 /* the concept videos: the claim under the lesson title in the playlist, and the block after the stage */
 .pl-claim { display: block; font-size: 0.8125rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
 .block.concept figure.vid { margin-top: 8px; }
+/* the two playlists: a switch on top of the side panel */
+.pl-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px; border-bottom: 1px solid var(--hair); }
+.pl-tabs button { display: flex; justify-content: center; align-items: baseline; gap: 6px; padding: 8px 10px; border: 0; border-radius: var(--r-2); background: none; color: var(--muted); font: 500 14px/1.2 var(--font-text); cursor: pointer; }
+.pl-tabs button small { font-size: 12px; color: var(--muted); }
+.pl-tabs button:hover { color: var(--ink); background: var(--hair); }
+.pl-tabs button.on { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(23, 35, 63, .08); }
+.pl-list[hidden] { display: none; }

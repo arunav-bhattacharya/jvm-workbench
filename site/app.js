@@ -18,7 +18,7 @@
 
   /* ---------------- storage ---------------- */
   const KEY = "jvmwb-v1";
-  const blank = () => ({ v: 1, theme: null, code: "both", done: {}, undone: {}, paceAt: "", quiz: {}, tquiz: {}, cards: {}, explain: {}, days: {}, pace: 5, open: {}, timer: null, seenSetup: false, vseen: {}, vlast: null });
+  const blank = () => ({ v: 1, theme: null, code: "both", done: {}, undone: {}, paceAt: "", quiz: {}, tquiz: {}, explain: {}, days: {}, pace: 5, open: {}, timer: null, seenSetup: false, vseen: {}, vlast: null });
   let S = blank();
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* private window or blocked storage */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
@@ -26,7 +26,7 @@
   /* ---------------- moving progress between devices ----------------
      Progress lives in this browser. The Plan page copies it out as text and imports it on another
      device; importing merges, so nothing done on either device is lost. */
-  const SYNC = ["done", "undone", "quiz", "tquiz", "cards", "days", "explain", "pace", "paceAt"];
+  const SYNC = ["done", "undone", "quiz", "tquiz", "days", "explain", "pace", "paceAt"];
   const syncDoc = () => Object.fromEntries(SYNC.map((k) => [k, S[k]]));
   const later = (a, b) => (!a ? b : !b ? a : a > b ? a : b);
   function mergeInto(x) {
@@ -40,10 +40,6 @@
     }
     S.done = done; S.undone = undone;
     for (const k of ["quiz", "tquiz"]) for (const [id, v] of Object.entries(x[k] || {})) S[k][id] = Math.max(S[k][id] || 0, +v || 0);
-    for (const [id, c] of Object.entries(x.cards || {})) {
-      const cur = S.cards[id];
-      if (!cur || (c.reps || 0) > (cur.reps || 0) || ((c.reps || 0) === (cur.reps || 0) && (c.last || 0) > (cur.last || 0))) S.cards[id] = c;
-    }
     for (const [d, e] of Object.entries(x.days || {})) { const cur = S.days[d] || { l: 0, r: 0 }; S.days[d] = { l: Math.max(cur.l || 0, e.l || 0), r: Math.max(cur.r || 0, e.r || 0) }; }
     for (const [id, t] of Object.entries(x.explain || {})) if (t && !S.explain[id]) S.explain[id] = t;
     if (x.pace && (x.paceAt || "") > (S.paceAt || "")) { S.pace = x.pace; S.paceAt = x.paceAt; }
@@ -62,66 +58,16 @@
     S.days[d] = e;
   }
 
-  /* ---------------- spaced repetition: FSRS-4.5, default weights, target retention 0.9 ---------------- */
-  const W = [0.4872, 1.4003, 3.7145, 13.8206, 5.1618, 1.2298, 0.8975, 0.031, 1.6474, 0.1367, 1.0461, 2.1072, 0.0793, 0.3246, 1.587, 0.2272, 2.8755];
-  const DECAY = -0.5, FACTOR = 19 / 81, TARGET = 0.9;
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-  const recall = (t, s) => Math.pow(1 + FACTOR * t / s, DECAY);
-  const ivlOf = (s) => Math.max(1, Math.round((s / FACTOR) * (Math.pow(TARGET, 1 / DECAY) - 1)));
-  const D0 = (g) => clamp(W[4] - (g - 3) * W[5], 1, 10);
-  const nextD = (d, g) => clamp(W[7] * D0(3) + (1 - W[7]) * (d - W[6] * (g - 3)), 1, 10);
-  const sUp = (d, s, r, g) => s * (Math.exp(W[8]) * (11 - d) * Math.pow(s, -W[9]) * (Math.exp(W[10] * (1 - r)) - 1) * (g === 2 ? W[15] : 1) * (g === 4 ? W[16] : 1) + 1);
-  const sLapse = (d, s, r) => W[11] * Math.pow(d, -W[12]) * (Math.pow(s + 1, W[13]) - 1) * Math.exp(W[14] * (1 - r));
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
-  function schedule(c, g, id, dry) {
-    const now = today();
-    const x = Object.assign({}, c);
-    if (x.s == null) { x.s = W[g - 1]; x.d = D0(g); }
-    else {
-      const r = recall(Math.max(0, now - x.last), x.s);
-      const s = g === 1 ? Math.min(x.s, sLapse(x.d, x.s, r)) : sUp(x.d, x.s, r, g);
-      x.d = nextD(x.d, g); x.s = s;
-      if (g === 1) x.lapses = (x.lapses || 0) + 1;
-    }
-    let ivl = g === 1 ? 1 : ivlOf(x.s);
-    if (ivl > 2) ivl = Math.max(2, Math.round(ivl * (0.95 + 0.1 * hash(id + ":" + now)))); // small fuzz spreads siblings apart
-    x.reps = (x.reps || 0) + 1; x.last = now; x.due = now + ivl; x.ivl = ivl;
-    if ((x.lapses || 0) >= 8) x.leech = true;
-    if (!dry) S.cards[id] = x;
-    return x;
-  }
-  const ivlLabel = (n) => (n < 30 ? `${n}d` : n < 365 ? `${Math.round(n / 30)}mo` : `${(n / 365).toFixed(1)}y`);
-  function addCards(lid) {
-    const l = L[lid]; if (!l || !l.ready) return 0;
-    let n = 0;
-    l.cards.forEach((_, i) => { const id = `${lid}:c${i}`; if (!S.cards[id]) { S.cards[id] = { due: today() + 1, added: today() }; n++; } });
-    return n;
-  }
-  function addMissed(key, qi) {
-    const id = `${key}:q${qi}`;
-    if (!S.cards[id]) S.cards[id] = { due: today() + 1, added: today() };
-  }
-  function cardData(id) {
-    const [key, k] = id.split(":");
-    const i = +k.slice(1);
-    if (k[0] === "c") { const l = L[key]; return l && l.cards && l.cards[i] ? { kind: "flash", lid: key, front: l.cards[i].front, back: l.cards[i].back } : null; }
-    if (k[0] === "q") {
-      if (L[key]) { const q = L[key].quiz && L[key].quiz[i]; return q ? { kind: "mcq", lid: key, q } : null; }
-      const t = T[key]; const q = t && t.quiz[i]; return q ? { kind: "mcq", tid: key, q } : null;
-    }
-    return null;
-  }
-  const dueIds = () => Object.entries(S.cards).filter(([id, c]) => c.due <= today() && cardData(id)).sort((a, b) => a[1].due - b[1].due || hash(a[0]) - hash(b[0])).map(([id]) => id);
-  const DAILY_CAP = 40;
-
   /* ---------------- progress helpers ---------------- */
   const isDone = (id) => !!S.done[id];
   const nextUp = () => ORDER.find((id) => !S.done[id]) || null;
   const doneCount = () => ORDER.filter((id) => S.done[id]).length;
   const trackDone = (t) => t.lessons.filter((id) => S.done[id]).length;
   function setDone(id, on) {
-    if (on && !S.done[id]) { S.done[id] = new Date().toISOString(); const n = addCards(id); logDay("l"); save(); toast(n ? `Done. ${n} cards join your review from tomorrow.` : "Marked done."); }
-    else if (!on && S.done[id]) { delete S.done[id]; S.undone[id] = new Date().toISOString(); for (const k of Object.keys(S.cards)) if (k.startsWith(id + ":c") && !S.cards[k].reps) delete S.cards[k]; save(); toast("Marked not done."); }
+    if (on && !S.done[id]) { S.done[id] = new Date().toISOString(); logDay("l"); save(); toast("Marked done."); }
+    else if (!on && S.done[id]) { delete S.done[id]; S.undone[id] = new Date().toISOString(); save(); toast("Marked not done."); }
     render();
   }
   function studiedLast7() {
@@ -199,7 +145,7 @@
       <button class="iconbtn" data-act="menu" aria-label="Show or hide contents">${icon.menu}</button>
       <button class="brand" data-go="home" aria-label="JVM Workbench home">${brandMark}<b>JVM <i>Workbench</i></b></button>
       <span class="spacer"></span>
-      <nav class="topnav" aria-label="Pages">${[["home", "Course map", "map"], ...(PL.length ? [["videos", "Videos"]] : []), ["diagrams", "Diagrams"], ["review", "Review"], ["practice", "Practice"], ["sheets", "Cheat sheets"], ["glossary", "Glossary"], ["setup", "Set up"]].map(([go, label, sub]) => `<button data-go="${go}"${sub ? ` data-sub="${sub}"` : ""} class="${here === go ? "on" : ""}">${label}</button>`).join("")}</nav>
+      <nav class="topnav" aria-label="Pages">${[["home", "Course map", "map"], ...(PL.length ? [["videos", "Videos"]] : []), ["diagrams", "Diagrams"], ["practice", "Practice"], ["sheets", "Cheat sheets"], ["glossary", "Glossary"], ["setup", "Set up"]].map(([go, label, sub]) => `<button data-go="${go}"${sub ? ` data-sub="${sub}"` : ""} class="${here === go ? "on" : ""}">${label}</button>`).join("")}</nav>
       <div class="gsearch" id="gsearch-box"><span class="gs-ic">${icon.search}</span>
         <input id="gsearch" type="search" autocomplete="off" spellcheck="false" placeholder="Search everything" aria-label="Search lessons, labs, quizzes, cheat sheets and terms" aria-controls="gres" aria-expanded="false">
         <kbd class="gs-k hide-sm">/</kbd><div class="gres" id="gres" role="listbox" hidden></div></div>
@@ -447,10 +393,9 @@
     let html;
     if (L[cur]) html = lessonPage(L[cur]);
     else if (cur.startsWith("track-") && T[cur.slice(6)]) html = trackPage(T[cur.slice(6)]);
-    else if (cur === "review") html = reviewPage();
     else if (cur === "practice") html = practicePage();
     else if (cur === "plan" || cur === "progress") html = progressPage();
-    else if (cur === "sheets") html = sheetsPage();
+    else if (cur.split("/")[0] === "sheets") html = sheetsPage(cur);
     else if (cur === "glossary") html = glossaryPage();
     else if (cur === "setup") html = setupPage();
     else if (onPl) html = "";
@@ -472,9 +417,9 @@
     else { plEl = null; liveVids = $$("figure.vid").map(wireVideo); }
     jumpPending();
     timerRender();
-    if (L[cur]) watchToc();
+    if (L[cur] || cur.startsWith("sheets/")) watchToc();
     if (keepScroll) scrollTo(0, y);
-    document.title = L[cur] ? `${L[cur].title} · JVM Workbench` : cur.startsWith("track-") && T[cur.slice(6)] ? `${T[cur.slice(6)].title} · JVM Workbench` : onPl ? "Video playlist · JVM Workbench" : onDg ? "Diagram playlist · JVM Workbench" : "JVM Workbench";
+    document.title = L[cur] ? `${L[cur].title} · JVM Workbench` : cur.startsWith("track-") && T[cur.slice(6)] ? `${T[cur.slice(6)].title} · JVM Workbench` : cur.split("/")[0] === "sheets" ? (T[cur.split("/")[1]] && T[cur.split("/")[1]].cheatsheet ? `${T[cur.split("/")[1]].title}: cheat sheet · JVM Workbench` : "Cheat sheets · JVM Workbench") : onPl ? "Video playlists · JVM Workbench" : onDg ? "Diagram playlist · JVM Workbench" : "JVM Workbench";
   }
   addEventListener("hashchange", () => {
     mobileOpen = false; resetPageState();
@@ -494,29 +439,32 @@
   const plTime = (vs) => span(vs.reduce((n, v) => n + plSecs(v), 0));
   const plWatched = (vs) => vs.filter((v) => S.vseen[v.slug] === 1).length;
   const plCount = (vs) => `${vs.length} video${vs.length === 1 ? "" : "s"}`;
+  // two playlists: the concept videos (one story for each concept lesson) and the lesson videos (the short videos of the
+  // parts). Each one plays on to its own end, and each one keeps its own last video (S.vk)
+  const KINDS = [["concept", "Concept videos"], ["lesson", "Lesson videos"]];
+  const kindOf = (v) => (v.concept ? "concept" : "lesson");
+  const plOf = (k) => PL.filter((v) => kindOf(v) === k);
   function playlistPage() {
     const row = (v) => {
-      const i = PL.indexOf(v), same = PL.filter((x) => x.lid === v.lid && !x.concept), title = L[v.lid].title + (same.length > 1 ? ` (${same.indexOf(v) + 1} of ${same.length})` : "");
-      return `<li><button data-act="pl-play" data-i="${i}"><span class="pl-ic"></span><span class="pl-t">${esc(title)}</span><span class="pl-len tnum"></span></button>
+      const i = PL.indexOf(v), same = PL.filter((x) => x.lid === v.lid && !x.concept), title = L[v.lid].title + (!v.concept && same.length > 1 ? ` (${same.indexOf(v) + 1} of ${same.length})` : "");
+      return `<li><button data-act="pl-play" data-i="${i}"><span class="pl-ic"></span><span class="pl-t">${esc(title)}${v.concept ? `<small class="pl-claim">${v.title}</small>` : ""}</span><span class="pl-len tnum"></span></button>
         <a href="#${v.lid}" aria-label="Open the lesson: ${esc(L[v.lid].title)}" title="Open the lesson">${icon.lesson}</a></li>`;
     };
-    const cvs = PL.filter((v) => v.concept);
-    const crow = (v) => `<li><button data-act="pl-play" data-i="${PL.indexOf(v)}"><span class="pl-ic"></span><span class="pl-t">${esc(L[v.lid].title)}<small class="pl-claim">${v.title}</small></span><span class="pl-len tnum"></span></button>
-        <a href="#${v.lid}" aria-label="Open the lesson: ${esc(L[v.lid].title)}" title="Open the lesson">${icon.lesson}</a></li>`;
-    const concept = cvs.length ? `<details open><summary><b>Concept videos</b><span class="pl-sum" data-track="concept"></span></summary><ul>${cvs.map(crow).join("")}</ul></details><h2 class="label">Lesson videos</h2>` : "";
-    const groups = concept + C.tracks.map((t) => {
-      const vs = PL.filter((v) => !v.concept && L[v.lid].track === t.id), part = partOf[t.id];
-      return (part && part.tracks[0] === t.id ? `<h2 class="label">${esc(part.title)}</h2>` : "")
-        + (vs.length ? `<details><summary><b><span class="tn">${pad(t.idx)}</span> ${esc(t.title)}</b><span class="pl-sum" data-track="${t.id}"></span></summary><ul>${vs.map(row).join("")}</ul></details>` : "");
+    const list = (k) => C.tracks.map((t) => {
+      const vs = PL.filter((v) => kindOf(v) === k && L[v.lid].track === t.id), part = partOf[t.id];
+      const head = part && part.tracks.find((id) => PL.some((v) => kindOf(v) === k && L[v.lid].track === id)) === t.id ? `<h2 class="label">${esc(part.title)}</h2>` : "";
+      return vs.length ? head + `<details><summary><b><span class="tn">${pad(t.idx)}</span> ${esc(t.title)}</b><span class="pl-sum" data-kind="${k}" data-track="${t.id}"></span></summary><ul>${vs.map(row).join("")}</ul></details>` : "";
     }).join("");
-    return `<header class="lhead"><h1>Video playlist</h1><p class="goal">The concept videos first: one story for each concept lesson. Then every short lesson video, in course order. The page keeps your place.</p></header>
+    const kinds = KINDS.filter(([k]) => plOf(k).length);
+    return `<header class="lhead"><h1>Video playlists</h1><p class="goal">Two playlists. Concept videos: one story that explains the whole idea of a lesson. Lesson videos: the short videos of the parts of each lesson. Each playlist keeps your place.</p></header>
       <div class="pl"><section class="pl-main" aria-label="Player"><div class="pl-head"><div class="pl-now"></div>
         <button class="iconbtn" data-act="pl-step" data-step="-1" aria-label="Previous video" title="Previous video">${icon.prev}</button>
         <button class="iconbtn" data-act="pl-step" data-step="1" aria-label="Next video" title="Next video">${icon.next}</button></div>${videoFig(PL[plI])}</section>
-      <aside class="pl-side" aria-label="Playlist"><div class="pl-bar"><b>Course playlist</b>
+      <aside class="pl-side" aria-label="Playlists">${kinds.length > 1 ? `<div class="pl-tabs" role="tablist">${kinds.map(([k, n]) => `<button role="tab" data-act="pl-kind" data-kind="${k}">${n}<small class="tnum">${plOf(k).length}</small></button>`).join("")}</div>` : ""}
+        <div class="pl-bar"><b class="pl-name"></b>
         <button class="iconbtn" data-act="pl-folds" data-open="1" aria-label="Expand all" title="Expand all">${icon.unfold}</button>
         <button class="iconbtn" data-act="pl-folds" data-open="0" aria-label="Collapse all" title="Collapse all">${icon.fold}</button></div>
-        <div class="pl-list">${groups}</div><div class="pl-total"></div></aside></div>`;
+        ${kinds.map(([k]) => `<div class="pl-list" data-kind="${k}">${list(k)}</div>`).join("")}<div class="pl-total"></div></aside></div>`;
   }
   /* ---------------- diagram playlist ----------------
      The lesson diagram (the stage) of every lesson, in course order: #diagrams, or #diagrams/<lesson> for one. When one
@@ -557,6 +505,7 @@
   function plMount(page, slug) {
     let i = PL.findIndex((v) => v.slug === slug);
     const last = S.vlast, li = last ? PL.findIndex((v) => v.slug === last.slug) : -1;
+    if (i < 0 && (slug === "concept" || slug === "lessons")) i = plStart(slug === "concept" ? "concept" : "lesson");
     if (i < 0) i = plEl ? plI : Math.max(li, 0);
     const first = !plEl;
     if (first) {
@@ -565,7 +514,7 @@
       const keep = () => { if (video.readyState) { S.vlast = { slug: fig.dataset.slug, t: video.ended ? 0 : video.currentTime }; plSaved = Date.now(); save(); } };
       video.addEventListener("timeupdate", () => { if (Date.now() - plSaved > 3000) keep(); });
       video.addEventListener("pause", keep);
-      video.addEventListener("ended", () => { if (plI < PL.length - 1 && !PL[plI + 1].concept === !PL[plI].concept) plShow(plI + 1, 0, true); });   // a group plays on to its own end
+      video.addEventListener("ended", () => { const n = plNext(1); if (n >= 0) plShow(n, 0, true); });   // a playlist plays on to its own end
       video.addEventListener("error", () => toast("This video did not load. Press it in the list to try again, or go to the next one."));
       liveVids = [wireVideo(fig)];
     }
@@ -573,6 +522,10 @@
     if (first || i !== plI) plShow(i, i === li ? last.t : 0, false);
     else { plScroll(); plAddress(); }
   }
+  // the video where a playlist starts: its last video, else its first
+  const plStart = (k) => { const s = (S.vk || {})[k], i = s ? PL.findIndex((v) => v.slug === s) : -1; return i >= 0 ? i : PL.indexOf(plOf(k)[0]); };
+  // the video before or after the current one, in the same playlist (-1 at its end)
+  const plNext = (d) => { const vs = plOf(kindOf(PL[plI])), k = vs.indexOf(PL[plI]) + d; return k >= 0 && k < vs.length ? PL.indexOf(vs[k]) : -1; };
   const plAddress = () => history.replaceState(history.state, "", "#videos/" + PL[plI].slug);
   // put video i in the figure at time t. The new src does not load before the reader plays (preload is "none"). load() would start it at once.
   function plShow(i, t, play) {
@@ -587,28 +540,40 @@
     video.poster = nv.getAttribute("poster"); video.src = $("source", nv).getAttribute("src"); video.replaceChildren(...$$("track", nv));
     liveVids[0].apply(); video.muted = muted;
     video.currentTime = t < plSecs(v) - 1 ? t : 0;   // before the file is there, this is the place where it starts. The other version can be shorter
+    S.vk = Object.assign(S.vk || {}, { [kindOf(v)]: v.slug });
     if (play) { S.vlast = { slug: v.slug, t }; save(); video.play().catch(() => { /* blocked, or the next choice came first */ }); }
     const l = L[v.lid];
-    $(".pl-now", plEl).innerHTML = `<span class="label">Video ${i + 1} of ${PL.length} · ${esc(T[l.track].title)}</span><a href="#${l.id}" title="Open the lesson">${esc(l.title)}</a>`;
-    $('[data-step="-1"]', plEl).disabled = i === 0; $('[data-step="1"]', plEl).disabled = i === PL.length - 1;
+    const k = kindOf(v), vs = plOf(k), name = KINDS.find((x) => x[0] === k)[1];
+    $(".pl-now", plEl).innerHTML = `<span class="label">${name.replace(/s$/, "")} ${vs.indexOf(v) + 1} of ${vs.length} · ${esc(T[l.track].title)}</span><a href="#${l.id}" title="Open the lesson">${esc(l.title)}</a>`;
+    $('[data-step="-1"]', plEl).disabled = plNext(-1) < 0; $('[data-step="1"]', plEl).disabled = plNext(1) < 0;
+    plKind(k);
     plMark(); plScroll(); plAddress();
+  }
+  // show one playlist in the side panel (the one of the video that plays, or the tab the reader pressed)
+  let plShown = "concept";
+  function plKind(k) {
+    plShown = k;
+    $$(".pl-list", plEl).forEach((el) => { el.hidden = el.dataset.kind !== k; });
+    $$(".pl-tabs [data-kind]", plEl).forEach((b) => { const on = b.dataset.kind === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+    $(".pl-name", plEl).textContent = KINDS.find((x) => x[0] === k)[1];
+    if ($(".pl-total", plEl).innerHTML) plMark();
   }
   // the marks of the list: the current video, the watched ones, the lengths of the version that plays, and the sums
   function plMark() {
-    const list = $(".pl-list", plEl);
-    $$("[data-i]", list).forEach((b) => {
+    $$(".pl-list [data-i]", plEl).forEach((b) => {
       const i = +b.dataset.i, now = i === plI, seen = S.vseen[PL[i].slug] === 1;
       b.parentNode.classList.toggle("on", now); b.parentNode.classList.toggle("seen", seen);
       if (now) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
       $(".pl-len", b).textContent = mmss(plSecs(PL[i]));
       $(".pl-ic", b).innerHTML = seen && !now ? icon.check + '<span class="sr">Watched: </span>' : icon.play;
     });
-    $$(".pl-sum", list).forEach((el) => { const vs = PL.filter((v) => (el.dataset.track === "concept" ? v.concept : !v.concept && L[v.lid].track === el.dataset.track)); el.textContent = `${plCount(vs)} · ${plTime(vs)} · ${plWatched(vs)} watched`; });
-    $(".pl-total", plEl).innerHTML = `<span>${plCount(PL)} · ${plWatched(PL)} watched</span><b>${plTime(PL)}</b>`;
+    $$(".pl-sum", plEl).forEach((el) => { const vs = PL.filter((v) => kindOf(v) === el.dataset.kind && L[v.lid].track === el.dataset.track); el.textContent = `${plCount(vs)} · ${plTime(vs)} · ${plWatched(vs)} watched`; });
+    const all = plOf(plShown);
+    $(".pl-total", plEl).innerHTML = `<span>${plCount(all)} · ${plWatched(all)} watched</span><b>${plTime(all)}</b>`;
   }
   // the list scrolls to the current video, the page does not
   function plScroll() {
-    const list = $(".pl-list", plEl), on = $("li.on", list); on.closest("details").open = true;
+    const list = $(`.pl-list[data-kind="${plShown}"]`, plEl), on = $("li.on", list); if (!on) return; on.closest("details").open = true;
     const r = on.getBoundingClientRect(), box = list.getBoundingClientRect();
     list.scrollTop += r.top - box.top - (box.height - r.height) / 2;
   }
@@ -622,7 +587,7 @@
 
   /* ---------------- home ---------------- */
   function homePage() {
-    const nx = nextUp(), l = nx ? L[nx] : null, done = doneCount(), due = dueIds().length;
+    const nx = nextUp(), l = nx ? L[nx] : null, done = doneCount();
     const pct = Math.round((done / ORDER.length) * 100);
     const seen = PL.filter((v) => S.vseen[v.slug] === 1).length;
     const bar = (n, of) => `<span class="pbar"><i style="width:${of ? (n / of) * 100 : 0}%"></i></span>`;
@@ -634,7 +599,7 @@
         <h1>JVM <mark>Workbench</mark></h1>
         <p class="hero2-lede">Concurrency, the JVM runtime, generics, design patterns and code generation, in Java and Kotlin. Each lesson ends with real code to write and tests that tell you when it works.</p>
         <div class="hero2-cta">
-          ${l ? `<button class="btn" data-go="${l.id}">${done ? "Continue" : "Start"}: ${esc(l.title)}</button>` : `<button class="btn" data-go="review">Keep your reviews going</button>`}
+          ${l ? `<button class="btn" data-go="${l.id}">${done ? "Continue" : "Start"}: ${esc(l.title)}</button>` : `<button class="btn" data-go="practice">Practice what you finished</button>`}
           <button class="btn ghost" data-go="home" data-sub="map">See the course map</button>
           ${!S.seenSetup ? `<button class="btn ghost" data-go="setup">Set up the labs</button>` : ""}
         </div>
@@ -647,7 +612,6 @@
       <div class="prog-main"><h2>Your progress</h2>
         <div class="prog-big"><b class="tnum">${pct}%</b><span>${done} of ${ORDER.length} lessons done</span></div>${bar(done, ORDER.length)}</div>
       <div class="prog-side">
-        <button class="prog-row" data-go="review"><span>Review cards due</span><b class="tnum">${due}</b></button>
         ${PL.length ? `<button class="prog-row" data-go="videos"><span>Videos watched</span><b class="tnum">${seen} of ${PL.length}</b></button>${bar(seen, PL.length)}` : ""}
         <button class="prog-row" data-go="progress"><span>Move progress to another device</span><b>›</b></button>
       </div>
@@ -660,7 +624,7 @@
         <li><span class="n">2</span><b>Read</b><span>Short parts, each with real output from a real run</span></li>
         <li><span class="n">3</span><b>Watch</b><span>A short video for the hardest idea</span></li>
         <li><span class="n">4</span><b>Practice</b><span>Try-it boxes, then a lab with tests</span></li>
-        <li><span class="n">5</span><b>Review</b><span>A quiz now, and cards that come back later</span></li>
+        <li><span class="n">5</span><b>Check</b><span>A short quiz, then mixed practice across lessons</span></li>
       </ol>
     </section>
 
@@ -818,7 +782,6 @@
       toc.push(["terms", "Key terms"]);
       h += `<section class="block" id="terms"><span class="label">Key terms</span><dl class="terms">${l.terms.map((x) => `<div><dt>${x.term}</dt><dd>${x.plain}</dd></div>`).join("")}</dl></section>`;
     }
-    if (l.cards.length) h += `<section class="block"><span class="label">${done ? "In your review deck" : "These cards join your review deck when you finish"}</span><div class="cards-preview">${l.cards.map((c) => `<div>${c.front}</div>`).join("")}</div></section>`;
     if (l.deeper || l.sources.length) {
       const name = !l.deeper ? "Sources" : l.sources.length ? "Go deeper and sources" : "Go deeper";
       toc.push(["deeper", name]);
@@ -927,7 +890,7 @@
       const missed = qs.map((q, i) => (st[i] !== q.answer ? i : -1)).filter((i) => i >= 0);
       const need = Math.ceil(n * 0.8);
       h += `<div class="score"><div><span class="label">Score</span><div><b class="tnum">${right} / ${n}</b></div></div>
-        <div class="note">${missed.length ? `Missed ${missed.length}. They come back in tomorrow's review. Try them once more below while the explanation is fresh.` : "All right. Clean."}${kind === "lesson" ? (right >= need ? " The lesson is marked done." : ` You need ${need} to mark the lesson done. Reread the sections behind the ones you missed, then retake it.`) : ""}</div>
+        <div class="note">${missed.length ? `Missed ${missed.length}. Try them once more below while the explanation is fresh.` : "All right. Clean."}${kind === "lesson" ? (right >= need ? " The lesson is marked done." : ` You need ${need} to mark the lesson done. Reread the sections behind the ones you missed, then retake it.`) : ""}</div>
         <button class="btn ghost sm" data-act="retake" data-key="${esc(key)}">Retake</button></div>`;
       if (missed.length) {
         const rs = pageState.quiz[retryKey] || (pageState.quiz[retryKey] = {});
@@ -945,16 +908,15 @@
     if (key.startsWith("w:")) return render(true);
     if (key.endsWith(":retry")) return render(true);
     let qs, cardKey;
-    if (key === "mix") { const item = pageState.mix[qi]; qs = null; if (k !== item.q.answer) addMissed(item.key, item.qi); }
+    if (key === "mix") { const item = pageState.mix[qi]; qs = null; }
     else if (key.startsWith("t:")) { qs = T[key.slice(2)].quiz; cardKey = key.slice(2); }
     else { qs = L[key].quiz; cardKey = key; }
-    if (qs && k !== qs[qi].answer) addMissed(cardKey, qi);
     if (qs && qs.every((_, i) => st[i] !== undefined)) {
       const right = qs.filter((q, i) => st[i] === q.answer).length;
       if (key.startsWith("t:")) { S.tquiz[cardKey] = Math.max(S.tquiz[cardKey] || 0, right); }
       else {
         S.quiz[key] = Math.max(S.quiz[key] || 0, right);
-        if (right >= Math.ceil(qs.length * 0.8) && !S.done[key]) { S.done[key] = new Date().toISOString(); const n = addCards(key); logDay("l"); toast(`Lesson done. ${n} cards join your review from tomorrow.`); }
+        if (right >= Math.ceil(qs.length * 0.8) && !S.done[key]) { S.done[key] = new Date().toISOString(); logDay("l"); toast("Lesson done."); }
       }
     }
     save();
@@ -1032,51 +994,6 @@
       ${t.quiz.length ? `<section class="block"><span class="label">Track quiz · ${t.quiz.length} questions${best != null ? ` · best ${best}/${t.quiz.length}` : ""}</span><h2>Mix it all together</h2><p class="note">Take it when you finish the track, and again a week later. Missed questions join your review deck.</p>${quizBlock(t.quiz, "t:" + t.id, "track")}</section>` : ""}`;
   }
 
-  /* ---------------- review ---------------- */
-  function reviewPage() {
-    const ids = dueIds();
-    const rs = pageState.review || (pageState.review = { queue: ids.slice(0, DAILY_CAP), i: 0, shown: false, done: 0, again: 0, pick: undefined });
-    if (rs.i >= rs.queue.length) {
-      const nextDue = Object.values(S.cards).filter((c) => c.due > today()).map((c) => c.due).sort((a, b) => a - b)[0];
-      const total = Object.keys(S.cards).length;
-      return `<div class="rv"><span class="label">Spaced review</span><h1>${rs.done ? "Review done" : "Nothing due right now"}</h1>
-        ${rs.done ? `<p class="mute">You reviewed ${rs.done} card${rs.done === 1 ? "" : "s"}${rs.again ? `, and ${rs.again} will come back tomorrow` : ""}. That is the most valuable ten minutes of the day.</p>` : ""}
-        <div class="empty">${total ? `You have ${total} cards in your deck. ${nextDue ? `The next one is due ${inDays(nextDue - today())}.` : ""} Cards come back just before you would forget them, so an empty queue is the system working.` : "Your deck is empty. Each finished lesson adds 5 to 7 cards, and every quiz question you miss joins them. They start coming back the day after."}</div>
-        <div class="row">${nextUp() ? `<button class="btn" data-go="${nextUp()}">Go to the next lesson</button>` : ""}${doneCount() ? `<button class="btn ghost" data-go="practice">Mixed practice</button>` : ""}</div></div>`;
-    }
-    const id = rs.queue[rs.i];
-    const c = S.cards[id], d = cardData(id);
-    const src = d.lid ? L[d.lid] : null;
-    const meta = `<div class="row between"><span class="label">Card ${rs.i + 1} of ${rs.queue.length}${ids.length > rs.queue.length ? ` · ${ids.length - rs.queue.length} more wait for tomorrow` : ""}</span>${src ? `<button class="tag go" data-go="${src.id}">${esc(src.title)}</button>` : d.tid ? `<span class="tag">${esc(T[d.tid].title)} quiz</span>` : ""}</div>
-      <div class="meter"><i style="width:${Math.round((rs.i / rs.queue.length) * 100)}%"></i></div>`;
-    if (d.kind === "mcq") {
-      const answered = rs.pick !== undefined;
-      return `<div class="rv">${meta}<div class="qcard"><span class="label">A question you missed before</span><div class="q prose full">${d.q.q}</div>
-        <div class="opts" role="radiogroup" aria-label="Answers">${d.q.options.map((o, k) => `<button class="opt ${answered ? (k === d.q.answer ? "right" : k === rs.pick ? "wrong" : "fade") : ""}" role="radio" aria-checked="${k === rs.pick}" data-act="rv-pick" data-k="${k}" ${answered ? "disabled" : ""}><span class="ring" aria-hidden="true"></span><span class="ot">${o}${answered && k === d.q.answer ? '<span class="sr">, the right answer</span>' : ""}</span></button>`).join("")}</div>
-        ${answered ? `<div class="why"><b>${rs.pick === d.q.answer ? "Right." : "Not this one. The right answer is marked."}</b> ${d.q.why}</div>` : ""}</div>
-        ${answered ? `<div class="row"><button class="btn nx" data-act="rv-grade" data-g="${rs.pick === d.q.answer ? 3 : 1}">Next card</button></div>` : ""}</div>`;
-    }
-    const opts = [1, 2, 3, 4].map((g) => schedule(c, g, id, true).ivl);
-    return `<div class="rv">${meta}
-      <div class="flash"><div class="front">${d.front}</div>${rs.shown ? `<div class="back prose full">${d.back}</div>` : ""}</div>
-      ${rs.shown ? `<div class="grades">
-        <button class="g1" data-act="rv-grade" data-g="1">Forgot<small>${ivlLabel(opts[0])}</small></button>
-        <button data-act="rv-grade" data-g="2">Hard<small>${ivlLabel(opts[1])}</small></button>
-        <button class="g3" data-act="rv-grade" data-g="3">Got it<small>${ivlLabel(opts[2])}</small></button>
-        <button data-act="rv-grade" data-g="4">Easy<small>${ivlLabel(opts[3])}</small></button></div>
-        <p class="note">Be honest. "Got it" means you recalled it without peeking. The number is when you'll see the card again.</p>`
-        : `<div class="row"><button class="btn hold" data-act="rv-show">Show answer</button><span class="note">Say or write your answer first.</span></div>`}
-    </div>`;
-  }
-  function rvGrade(g) {
-    const rs = pageState.review; const id = rs.queue[rs.i];
-    schedule(S.cards[id], g, id);
-    rs.done++; if (g === 1) rs.again++;
-    logDay("r"); save();
-    rs.i++; rs.shown = false; rs.pick = undefined;
-    render(); scrollTo(0, 0);
-  }
-
   /* ---------------- mixed practice ---------------- */
   function practicePage() {
     const doneIds = ORDER.filter((id) => S.done[id] && L[id].ready);
@@ -1099,23 +1016,17 @@
       <h1>Tell similar ideas apart</h1>
       <p class="mute">Questions come from all your finished lessons, older ones more often. Mixing topics feels harder than practicing one at a time. That difficulty is what helps you pick the right tool later.</p>
       <div class="quiz">${pageState.mix.map((x, i) => mcqCard(x.q, "mix", i, { num: true, lessonTag: `<span class="tag">${esc(L[x.key].title)}</span>` })).join("")}
-      ${all ? `<div class="score"><div><span class="label">Score</span><div><b>${right} / ${pageState.mix.length}</b></div></div><span class="note">Missed questions join your review deck.</span><button class="btn" data-act="new-mix">New set</button></div>` : ""}</div></div>`;
+      ${all ? `<div class="score"><div><span class="label">Score</span><div><b>${right} / ${pageState.mix.length}</b></div></div><span class="note">Read the explanation of each missed question, then take a new set.</span><button class="btn" data-act="new-mix">New set</button></div>` : ""}</div></div>`;
   }
 
   /* ---------------- plan ---------------- */
   function progressPage() {
-    const leeches = Object.entries(S.cards).filter(([, c]) => c.leech).map(([id]) => id);
-    const cardsTotal = Object.keys(S.cards).length;
-    const mature = Object.values(S.cards).filter((c) => (c.ivl || 0) >= 21).length;
     return `<header class="lhead"><div class="lnav"><span class="lnav-t">Progress</span></div><h1>Your progress</h1>
       <p class="goal">Your progress is saved in this browser. Nothing is late: you pick up at the next lesson.</p></header>
       <section class="kv">
         <div class="panel"><span class="label">Lessons done</span><div class="stat tnum">${doneCount()}<small>of ${ORDER.length}</small></div></div>
         <div class="panel"><span class="label">Studied</span><div class="stat tnum">${studiedLast7()}<small>of the last 7 days</small></div></div>
-        <div class="panel"><span class="label">Cards in deck</span><div class="stat tnum">${cardsTotal}<small>${mature} long-term</small></div></div>
       </section>
-      ${leeches.length ? `<section class="block"><span class="label">Cards that keep slipping</span><p class="note">You've forgotten these 8 or more times. That usually means a gap in the lesson behind them. Reread the section, then keep going.</p>
-        <div class="plan-list">${leeches.map((id) => { const d = cardData(id); return d ? `<div class="pr"><span class="d">card</span><button data-go="${d.lid || "track-" + d.tid}">${d.kind === "flash" ? d.front : d.q.q}</button><span></span></div>` : ""; }).join("")}</div></section>` : ""}
       <section class="block"><span class="label">Move your progress</span><h2>Phone and laptop</h2>
         <p class="note">To move your progress, copy it here, then paste it on the other device and import. Importing merges: nothing you've done on either device is lost.</p>
         <textarea class="field" id="sync-box" rows="4" placeholder="Paste progress from another device here"></textarea>
@@ -1128,12 +1039,30 @@
   }
 
   /* ---------------- reference pages ---------------- */
-  function sheetsPage() {
-    const have = C.tracks.filter((t) => t.cheatsheet);
+  // cheat sheets: a home with each sheet and its topics (#sheets), and one page for each track (#sheets/<track>, and
+  // #sheets/<track>/<topic> to open it at a topic), with its contents on the right as on a lesson page
+  const SHEETS = C.tracks.filter((t) => t.cheatsheet);
+  const sheetTopics = (t) => [...t.cheatsheet.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)].map((m) => [m[1], m[2]]);
+  function sheetsPage(cur) {
+    const [, tid, at] = cur.split("/");
+    if (tid && T[tid] && T[tid].cheatsheet) { if (at) pendingAnchor = at; return sheetPage(T[tid]); }
     const groups = (PARTS.length ? PARTS : [{ title: "", tracks: C.tracks.map((t) => t.id) }]).map((p) => ({ p, ts: p.tracks.map((id) => T[id]).filter((t) => t.cheatsheet) })).filter((x) => x.ts.length);
-    const toc = `<nav class="sheet-toc" aria-label="Cheat sheets">${groups.map(({ p, ts }) => `<div>${p.title ? `<span class="label">${esc(p.title)}</span>` : ""}<ul>${ts.map((t) => `<li><button data-act="scroll" data-id="sheet-${t.id}">${esc(t.title)}</button></li>`).join("")}</ul></div>`).join("")}</nav>`;
-    return `<header class="lhead"><div class="lnav"><span class="lnav-t">Reference</span></div><h1>Cheat sheets</h1><p class="goal">One page per track. Come back to these when you need the answer, not the lesson.</p></header>
-      ${have.length ? toc + have.map((t) => `<section class="sheet" id="sheet-${t.id}"><div class="sheet-h"><span class="label">${partOf[t.id] ? esc(partOf[t.id].title) : ""}</span><button class="linkish sm" data-act="scroll" data-id="page">Back to contents ↑</button></div><h2>${esc(t.title)}</h2><div class="prose full">${t.cheatsheet}</div></section>`).join("") : `<div class="empty">Cheat sheets appear here as tracks are written.</div>`}`;
+    const card = (t) => `<div class="cs-card"><button class="cs-title" data-go="sheets/${t.id}"><span class="tn">${pad(t.idx)}</span><b>${esc(t.title)}</b></button>
+      <ul>${sheetTopics(t).map(([id, h]) => `<li><button data-go="sheets/${t.id}/${id}">${h}</button></li>`).join("")}</ul></div>`;
+    return `<header class="lhead"><div class="lnav"><span class="lnav-t">Reference</span></div><h1>Cheat sheets</h1><p class="goal">One sheet for each track. Open a sheet, or go straight to one topic. Come back to these when you need the answer, not the lesson.</p></header>
+      ${SHEETS.length ? groups.map(({ p, ts }) => `<section class="cs-part">${p.title ? `<h2 class="label">${esc(p.title)}</h2>` : ""}<div class="cs-grid">${ts.map(card).join("")}</div></section>`).join("") : `<div class="empty">Cheat sheets appear here as tracks are written.</div>`}`;
+  }
+  function sheetPage(t) {
+    const i = SHEETS.indexOf(t), prev = SHEETS[i - 1], next = SHEETS[i + 1], tops = sheetTopics(t);
+    const pg = (x, cls, lab) => x ? `<button class="${cls}" data-go="sheets/${x.id}"><span class="label">${lab}</span><b>${esc(x.title)}</b></button>` : "<span></span>";
+    return `<div class="lgrid ${S.tocHide ? "toc-off" : ""}"><article>
+      <header class="lhead"><div class="lnav"><button class="lnav-t" data-go="sheets">Cheat sheets</button></div><h1>${esc(t.title)}</h1>
+        <p class="lmeta">${partOf[t.id] ? esc(partOf[t.id].title) + " · " : ""}${tops.length} topics · <button class="linkish" data-go="track-${t.id}">Open the track</button></p></header>
+      <div class="prose full cs-body">${t.cheatsheet}</div>
+      <nav class="pager">${pg(prev, "", "← Previous sheet")}${pg(next, "nx", "Next sheet →")}</nav></article>
+      <button class="toc-open" data-act="toc-toggle" aria-label="Show the contents of this page" title="Show contents">${icon.toc}<span>Contents</span></button>
+      <aside class="toc" aria-label="On this page"><div class="toc-h"><span class="label">On this page</span><button class="toc-x" data-act="toc-toggle" aria-label="Hide the contents and widen the page" title="Hide contents">${icon.collapse}</button></div>
+        <ul>${tops.map(([id, h], k) => `<li data-toc="${id}"><button data-act="scroll" data-id="${id}"><span class="label">${pad(k + 1)}</span><span>${h}</span></button></li>`).join("")}</ul></aside></div>`;
   }
   function glossaryPage() {
     const all = [];
@@ -1174,8 +1103,8 @@
       </div>`;
   }
 
-  /* ---------------- focus timer: review 10, learn 12, practice 13 ---------------- */
-  const PHASES = [["Review", 10], ["Learn", 12], ["Practice", 13]];
+  /* ---------------- focus timer: learn 20, practice 15 ---------------- */
+  const PHASES = [["Learn", 20], ["Practice", 15]];
   const TOTAL = PHASES.reduce((a, b) => a + b[1], 0) * 60000;
   let tick;
   function elapsed() { const tm = S.timer; if (!tm) return 0; return Math.min(TOTAL, tm.acc + (tm.run ? Date.now() - tm.run : 0)); }
@@ -1282,15 +1211,13 @@
       case "copy-code": { const pre = a.closest(".codebox").querySelector("pre"); copyText(pre.innerText, a); break; }
       case "sim-step": simStep(id, +a.dataset.ti); simRender(a.closest(".sim")); break;
       case "sim-reset": simReset(id); simRender(a.closest(".sim")); break;
-      case "rv-show": pageState.review.shown = true; render(); break;
-      case "rv-pick": pageState.review.pick = +a.dataset.k; render(); break;
-      case "rv-grade": rvGrade(+a.dataset.g); break;
       case "new-mix": delete pageState.mix; delete pageState.quiz.mix; render(); scrollTo(0, 0); break;
       case "export": copyText(JSON.stringify(syncDoc()), null).then(() => toast("Progress copied. Paste it on the other device.")); break;
       case "import": importProgress($("#sync-box").value); break;
       case "pl-play": plShow(+a.dataset.i, 0, true); break;
-      case "pl-step": plShow(plI + +a.dataset.step, 0, true); break;
-      case "pl-folds": $$("details", plEl).forEach((d) => { d.open = a.dataset.open === "1"; }); break;
+      case "pl-step": { const n = plNext(+a.dataset.step); if (n >= 0) plShow(n, 0, true); break; }
+      case "pl-kind": if (kindOf(PL[plI]) === a.dataset.kind) plKind(a.dataset.kind); else plShow(plStart(a.dataset.kind), 0, false); break;
+      case "pl-folds": $$(`.pl-list[data-kind="${plShown}"] details`, plEl).forEach((d) => { d.open = a.dataset.open === "1"; }); break;
       case "timer": if (!S.timer) S.timer = { acc: 0, run: Date.now() }; save(); timerRender(); break;
       case "timer-pause": if (S.timer.run) { S.timer.acc += Date.now() - S.timer.run; S.timer.run = null; } else S.timer.run = Date.now(); save(); timerRender(); break;
       case "timer-stop": S.timer = null; save(); timerRender(); break;
@@ -1319,13 +1246,6 @@
   });
   addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && mobileOpen) { mobileOpen = false; render(true); }
-    if (route() === "review" && pageState.review && !ev.target.closest("input,textarea,select")) {
-      const rs = pageState.review;
-      if (rs.i < rs.queue.length && cardData(rs.queue[rs.i]).kind === "flash") {
-        if (!rs.shown && (ev.key === " " || ev.key === "Enter")) { ev.preventDefault(); rs.shown = true; render(); }
-        else if (rs.shown && "1234".includes(ev.key) && ev.key.length === 1) rvGrade(+ev.key);
-      }
-    }
   });
   let wasDesk = isDesk();
   addEventListener("resize", () => { if (isDesk() !== wasDesk) { wasDesk = isDesk(); render(true); } });

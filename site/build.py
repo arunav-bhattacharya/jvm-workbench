@@ -87,6 +87,18 @@ def inline(text):
     return m.group(1) if m and "<p>" not in m.group(1) else h
 
 
+def sheet_ids(html):
+    """Each topic (h2) of a cheat sheet gets an id, so the sheet page has contents and a search result lands on it."""
+    seen = set()
+    def one(m):
+        base = "cs-" + (re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>", "", m.group(1)).lower()).strip("-")[:48] or "topic")
+        k, n = base, 2
+        while k in seen: k, n = f"{base}-{n}", n + 1
+        seen.add(k)
+        return f'<h2 id="{k}">{m.group(1)}</h2>'
+    return re.sub(r"<h2>(.*?)</h2>", one, html)
+
+
 def mcq(q, lid=None):
     return {"q": inline(q["q"]), "options": [inline(o) for o in q["options"]], "answer": q["answer"],
             "why": inline(q.get("why", "")), "from": q.get("from")}
@@ -153,7 +165,6 @@ def lesson(L, n, track):
                   "answer": code(L["drill"]["answer"])} if L.get("drill") else None,
         "recap": [inline(x) for x in L.get("recap", [])],
         "quiz": [mcq(q) for q in L.get("quiz", [])],
-        "cards": [{"front": inline(c["front"]), "back": md(c["back"])} for c in L.get("flashcards", [])],
         "terms": [{"term": inline(t["term"]), "plain": inline(t["plain"])} for t in L.get("terms", [])],
         "explain": {"prompt": inline(L["explain_back"]["prompt"]), "answer": md(L["explain_back"]["answer"])} if L.get("explain_back") else None,
         "deeper": {"minutes": L["deeper"].get("minutes", 10), "html": md(L["deeper"].get("body", ""))} if L.get("deeper") else None,
@@ -277,7 +288,7 @@ def compile_course():
             out["lessons"][ref["id"]] = {"id": ref["id"], "track": t["id"], "n": i, "title": ref["title"], "ready": False}
         out["tracks"].append({
             "id": t["id"], "lab": t["lab"], "title": t["title"], "short": t["short"], "lessons": ids,
-            "intro": md(T.get("intro", "")), "cheatsheet": md(T.get("cheatsheet", "")),
+            "intro": md(T.get("intro", "")), "cheatsheet": sheet_ids(md(T.get("cheatsheet", ""))),
             "recap": [inline(x) for x in T.get("recap", [])], "quiz": [mcq(q) for q in T.get("quiz", [])],
         })
     # the Video playlist page: every video in the order of the sidebar. It is in the page, because a lesson body loads later
@@ -355,7 +366,7 @@ def page(course, mode, data=None):
             + "</body>\n</html>\n")
 
 
-CORE = {"id", "track", "n", "title", "ready", "minutes", "goal", "quiz", "cards", "terms", "vid"}
+CORE = {"id", "track", "n", "title", "ready", "minutes", "goal", "quiz", "terms", "vid"}
 
 
 SKIP_KEYS = {"concept", "svg", "phone", "spot", "story", "src", "url", "poster", "vtt", "voices", "sim", "secs", "lang", "answer", "from", "id", "track", "n", "ready", "minutes"}
@@ -396,7 +407,12 @@ def search_index(course):
         tr = f"track-{t['id']}"
         add(tr, "", "Track", t["title"], [t["short"], t["intro"], t["recap"]])
         if t["cheatsheet"]:
-            add(tr, "", "Cheat sheet", t["title"] + ": cheat sheet", t["cheatsheet"])
+            # one entry for each topic of the sheet, on the page of the sheet (#sheets/<track>)
+            parts = re.split(r'(?=<h2 id=")', t["cheatsheet"])
+            add(f"sheets/{t['id']}", "", "Cheat sheet", t["title"] + ": cheat sheet", parts[0])
+            for part in parts[1:]:
+                m = re.match(r'<h2 id="([^"]+)">(.*?)</h2>', part)
+                if m: add(f"sheets/{t['id']}", m.group(1), "Cheat sheet", f"{t['title']} · {m.group(2)}", part[m.end():])
         if t["quiz"]:
             add(tr, "", "Track quiz", t["title"] + ": track quiz", t["quiz"])
         for lid in t["lessons"]:
@@ -418,7 +434,7 @@ def search_index(course):
                                      ("deeper", "deeper", "Go deeper", "Go deeper")]:
                 part = L.get(key)
                 if key == "terms":
-                    part = [L.get("terms"), L.get("cards")]
+                    part = L.get("terms")
                 if part:
                     add(lid, a, k, f"{L['title']} · {label}", [part, L.get("goal") if key == "lab" else ""])
     return idx
