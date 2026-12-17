@@ -1,0 +1,439 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.220
+It is Friday evening in the mail room of your company.
+
+00:00:03.520 --> 00:00:05.600
+You want to lock the door and go home.
+
+00:00:05.900 --> 00:00:09.980
+Vera takes each letter from the out tray, and she puts it in the post box.
+
+00:00:10.280 --> 00:00:13.720
+When the tray is empty, she sleeps for two hundred milliseconds.
+
+00:00:14.020 --> 00:00:16.820
+Then she looks at the tray again.
+
+00:00:17.120 --> 00:00:19.040
+You put a note on her desk: stop.
+
+00:00:19.340 --> 00:00:22.300
+Five seconds later, Vera is still in the room.
+
+00:00:22.600 --> 00:00:23.960
+Why does she not stop?
+
+00:00:24.260 --> 00:00:26.580
+And when can you lock the door?
+
+00:00:27.980 --> 00:00:32.220
+In the code, Vera is a thread, and you are the thread main.
+
+00:00:32.520 --> 00:00:35.080
+A thread is one path of work in a program.
+
+00:00:35.380 --> 00:00:38.340
+Ask a thread for its state, and it gives one of six answers.
+
+00:00:38.640 --> 00:00:40.640
+Before start, Vera is new.
+
+00:00:40.940 --> 00:00:45.020
+She is only an object, and the operating system has no thread for her.
+
+00:00:45.320 --> 00:00:46.840
+After start, she is runnable.
+
+00:00:47.140 --> 00:00:50.020
+She works, or she is ready and waits for her turn.
+
+00:00:50.320 --> 00:00:55.520
+In the code, start makes the thread of the operating system, and that thread calls the run method.
+
+00:00:55.820 --> 00:00:59.260
+In her sleep of two hundred milliseconds, she is timed waiting.
+
+00:00:59.560 --> 00:01:01.000
+She waits with a time limit.
+
+00:01:01.300 --> 00:01:04.980
+When her run method returns or throws an exception, she is terminated.
+
+00:01:05.280 --> 00:01:06.640
+That state is final.
+
+00:01:08.040 --> 00:01:09.560
+Two more states also wait.
+
+00:01:09.860 --> 00:01:13.860
+A synchronized block is a door with one key, and the key is a lock.
+
+00:01:14.160 --> 00:01:16.080
+Only the thread with the key goes in.
+
+00:01:16.380 --> 00:01:18.620
+A thread at a locked door is blocked.
+
+00:01:18.920 --> 00:01:22.120
+A thread that waits for a second thread, with no time limit, is waiting.
+
+00:01:22.420 --> 00:01:24.340
+Join and wait lead there.
+
+00:01:24.640 --> 00:01:26.480
+Each wait has its own end.
+
+00:01:26.780 --> 00:01:29.020
+A free lock ends the blocked state.
+
+00:01:29.320 --> 00:01:31.800
+A second thread ends the waiting state.
+
+00:01:32.100 --> 00:01:34.900
+A second thread or the clock ends the timed wait.
+
+00:01:35.200 --> 00:01:37.120
+A state is only a snapshot.
+
+00:01:37.420 --> 00:01:40.700
+One microsecond later, the thread can be in a different state.
+
+00:01:42.100 --> 00:01:45.860
+Five seconds after the note, you write a report about each person in the room.
+
+00:01:46.160 --> 00:01:49.120
+In the code, this report is a thread dump.
+
+00:01:49.420 --> 00:01:53.100
+A tool of the Java kit, J C M D, makes the dump.
+
+00:01:53.400 --> 00:01:56.440
+You give it the process id, the number of the program.
+
+00:01:56.740 --> 00:02:00.820
+The dump gives two things for each thread: the state, and the stack.
+
+00:02:01.120 --> 00:02:04.080
+The stack is the list of method calls of the thread.
+
+00:02:04.380 --> 00:02:07.660
+The state line of Vera says timed waiting, sleeping.
+
+00:02:07.960 --> 00:02:12.920
+Her stack says where: in sleep, from line thirty-nine of the run method of the relay.
+
+00:02:13.220 --> 00:02:16.980
+So Vera got your note, and then she went to sleep again.
+
+00:02:18.380 --> 00:02:20.220
+Two states need care in a dump.
+
+00:02:20.520 --> 00:02:23.160
+First, runnable is not always work.
+
+00:02:23.460 --> 00:02:26.260
+A thread that waited for a network connection showed runnable.
+
+00:02:26.560 --> 00:02:29.280
+It did no work: it only waited for a call.
+
+00:02:29.580 --> 00:02:31.820
+Second, blocked is only for synchronized.
+
+00:02:32.120 --> 00:02:36.360
+A thread at a reentrant lock, the second type of lock, showed waiting.
+
+00:02:36.660 --> 00:02:40.260
+So the state is a hint, and the stack is the evidence.
+
+00:02:40.560 --> 00:02:43.440
+Take two or three dumps, five seconds apart.
+
+00:02:43.740 --> 00:02:46.940
+A thread at the same line in each dump is stuck there.
+
+00:02:48.340 --> 00:02:50.260
+You cannot pull Vera out of the room.
+
+00:02:50.560 --> 00:02:54.160
+Java has no call that stops a thread by force.
+
+00:02:54.460 --> 00:02:59.340
+The old call, thread stop, ended a thread at any line, in the middle of an update.
+
+00:02:59.640 --> 00:03:02.200
+In Java twenty-five, that call throws an exception.
+
+00:03:02.500 --> 00:03:05.380
+The pages of Java twenty-six no longer list it.
+
+00:03:05.680 --> 00:03:08.880
+You can only leave a note, and the note is interrupt.
+
+00:03:09.180 --> 00:03:11.820
+It sets a flag in the thread: the interrupt flag.
+
+00:03:12.120 --> 00:03:15.160
+If she sleeps, the alarm wakes her at once.
+
+00:03:15.460 --> 00:03:18.260
+Then sleep throws an interrupted exception.
+
+00:03:18.560 --> 00:03:21.200
+If she works, the note only lies on the desk.
+
+00:03:21.500 --> 00:03:24.220
+Nothing occurs until her code looks at the flag.
+
+00:03:25.620 --> 00:03:30.420
+A test shows the two cases with three threads, one at each desk.
+
+00:03:30.720 --> 00:03:33.040
+The first thread sleeps for ten seconds.
+
+00:03:33.340 --> 00:03:35.660
+The second thread does short batches of work.
+
+00:03:35.960 --> 00:03:38.200
+It looks at its flag after each batch.
+
+00:03:38.500 --> 00:03:42.740
+The third thread does twenty thousand batches, and it never looks at its flag.
+
+00:03:43.040 --> 00:03:46.720
+After two hundred milliseconds, main interrupts all three threads.
+
+00:03:47.020 --> 00:03:47.820
+What do you expect?
+
+00:03:48.120 --> 00:03:53.000
+The sleeper woke at once, and it stopped eighteen milliseconds after the request.
+
+00:03:53.300 --> 00:03:56.500
+The second thread saw the flag after three thousand fifty-two batches.
+
+00:03:56.800 --> 00:03:59.360
+It also stopped after eighteen milliseconds.
+
+00:03:59.660 --> 00:04:02.700
+The third thread did all twenty thousand batches.
+
+00:04:03.000 --> 00:04:07.240
+It had the flag for one point two six seconds, and it did not stop.
+
+00:04:07.540 --> 00:04:10.180
+So a stop in Java is cooperation.
+
+00:04:10.480 --> 00:04:14.400
+The interrupt asks, and the thread reads the flag when its data is complete.
+
+00:04:15.800 --> 00:04:17.240
+Now back to Vera.
+
+00:04:17.540 --> 00:04:19.060
+She was asleep when your note came.
+
+00:04:19.360 --> 00:04:21.200
+The alarm rings, and Vera wakes up.
+
+00:04:21.500 --> 00:04:24.460
+In the code, sleep throws an interrupted exception.
+
+00:04:24.760 --> 00:04:27.720
+Before the exception goes out, it clears the flag.
+
+00:04:28.020 --> 00:04:29.780
+So the alarm takes your note away.
+
+00:04:30.080 --> 00:04:33.600
+Vera catches the exception, prints one line, and goes back to her loop.
+
+00:04:33.900 --> 00:04:36.540
+She finds an empty desk, and she sleeps again.
+
+00:04:36.840 --> 00:04:39.960
+Only her catch block knew about the request, and it told nobody.
+
+00:04:41.360 --> 00:04:43.200
+The fix has two parts.
+
+00:04:43.500 --> 00:04:47.820
+In the catch block, Vera sets the flag again, and then she returns.
+
+00:04:48.120 --> 00:04:52.280
+Now the note is on the desk again, and the loop sees it and ends.
+
+00:04:52.580 --> 00:04:55.860
+A second correct way: do not catch the exception.
+
+00:04:56.160 --> 00:04:58.480
+Let it go up to the caller of the method.
+
+00:04:58.780 --> 00:05:00.620
+Two calls read the flag.
+
+00:05:00.920 --> 00:05:02.920
+Is interrupted only reads it.
+
+00:05:03.220 --> 00:05:07.780
+The static call thread dot interrupted reads the flag, and it also clears it.
+
+00:05:08.080 --> 00:05:11.040
+So use is interrupted in the condition of a loop.
+
+00:05:11.340 --> 00:05:13.180
+Now Vera stops.
+
+00:05:13.480 --> 00:05:15.800
+But she can still have one letter in her hand.
+
+00:05:17.200 --> 00:05:19.600
+Before you lock the door, Vera must be out.
+
+00:05:19.900 --> 00:05:23.660
+In the code, main must wait before it closes the mail connection.
+
+00:05:23.960 --> 00:05:28.760
+The first idea: interrupt her, sleep for two seconds, and then lock the door.
+
+00:05:29.060 --> 00:05:32.020
+A sleep always costs two full seconds.
+
+00:05:32.320 --> 00:05:34.080
+And it makes no promise about Vera.
+
+00:05:34.380 --> 00:05:36.140
+Join waits for the thread itself.
+
+00:05:36.440 --> 00:05:38.360
+It returns when the thread ends.
+
+00:05:38.660 --> 00:05:42.580
+After join returns, you also see each value that the thread wrote.
+
+00:05:42.880 --> 00:05:44.880
+But a plain join waits with no limit.
+
+00:05:45.180 --> 00:05:49.980
+A Vera with the bug never ends, so you wait until you press Control C.
+
+00:05:51.380 --> 00:05:55.300
+So give the wait a limit: join with a duration of five seconds.
+
+00:05:55.600 --> 00:05:58.960
+Since Java nineteen, this call returns true if the thread ended.
+
+00:05:59.260 --> 00:06:01.260
+Does a limit make the wait longer?
+
+00:06:01.560 --> 00:06:02.360
+Make a guess.
+
+00:06:02.660 --> 00:06:07.380
+In a test, a worker got a price from a slow service after five hundred milliseconds.
+
+00:06:07.680 --> 00:06:13.520
+With a limit of one hundred milliseconds, join returned after one hundred thirteen to one hundred eighteen milliseconds.
+
+00:06:13.820 --> 00:06:16.460
+The worker was not done, and the price was zero.
+
+00:06:16.760 --> 00:06:23.320
+With a limit of two seconds, join returned after five hundred nine to five hundred twenty milliseconds, with the price.
+
+00:06:23.620 --> 00:06:26.500
+The second call did not use its two seconds.
+
+00:06:26.800 --> 00:06:28.400
+It returned when the worker ended.
+
+00:06:28.700 --> 00:06:32.780
+Keep sleep for a pause, such as the pause of Vera between two looks at the tray.
+
+00:06:34.180 --> 00:06:36.260
+Felix also works in the mail room.
+
+00:06:36.560 --> 00:06:41.360
+He counts the letters, and he writes one line each two hundred milliseconds.
+
+00:06:41.660 --> 00:06:43.100
+You made Felix a daemon.
+
+00:06:43.400 --> 00:06:47.720
+A daemon is a thread that the Java Virtual Machine does not wait for.
+
+00:06:48.020 --> 00:06:49.220
+You set this before start.
+
+00:06:49.520 --> 00:06:53.200
+After start, the call throws an illegal thread state exception.
+
+00:06:53.500 --> 00:06:57.340
+The program ends when the last thread that is not a daemon ends.
+
+00:06:57.640 --> 00:06:58.680
+Vera is done.
+
+00:06:58.980 --> 00:07:03.060
+You go home after seven hundred milliseconds, and Felix wrote four lines.
+
+00:07:03.360 --> 00:07:04.880
+The light goes out at once.
+
+00:07:05.180 --> 00:07:10.140
+The Java Virtual Machine did not stop Felix: it left him in the middle of his work.
+
+00:07:10.440 --> 00:07:15.080
+His finally block did not run, so his cleanup did not occur.
+
+00:07:15.380 --> 00:07:16.660
+Three runs showed the same.
+
+00:07:18.060 --> 00:07:20.540
+The clean way is a request and a wait.
+
+00:07:20.840 --> 00:07:23.160
+Felix is not a daemon now.
+
+00:07:23.460 --> 00:07:26.420
+Before main returns, it interrupts Felix and joins him.
+
+00:07:26.720 --> 00:07:29.840
+Now his finally block runs, and then main ends.
+
+00:07:30.140 --> 00:07:32.220
+So when is a daemon correct?
+
+00:07:32.520 --> 00:07:35.480
+Only for work that you can lose at any line.
+
+00:07:35.780 --> 00:07:37.140
+You can lose a count.
+
+00:07:37.440 --> 00:07:42.560
+Vera must not stop between sent and marked as sent, so she is never a daemon.
+
+00:07:43.960 --> 00:07:47.480
+Next Friday, in the same mail room, you put the note on the desk again.
+
+00:07:47.780 --> 00:07:49.860
+In the code, that is interrupt.
+
+00:07:50.160 --> 00:07:53.040
+The alarm wakes Vera, and she puts the note back.
+
+00:07:53.340 --> 00:07:54.940
+She ends after a full batch.
+
+00:07:55.240 --> 00:07:57.880
+You wait at the door with a limit of five seconds.
+
+00:07:58.180 --> 00:08:00.340
+She comes out, and you lock the door.
+
+00:08:00.640 --> 00:08:04.960
+In your code, look for each catch of an interrupted exception that throws the note away.
+
+00:08:05.260 --> 00:08:09.420
+And look for each sleep that waits for a thread, in place of join with a limit.
