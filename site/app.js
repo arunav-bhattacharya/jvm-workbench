@@ -145,7 +145,7 @@
       <button class="iconbtn" data-act="menu" aria-label="Show or hide contents">${icon.menu}</button>
       <button class="brand" data-go="home" aria-label="JVM Workbench home">${brandMark}<b>JVM <i>Workbench</i></b></button>
       <span class="spacer"></span>
-      <nav class="topnav" aria-label="Pages">${[["home", "Course map", "map"], ...(PL.length ? [["videos", "Videos"]] : []), ["diagrams", "Diagrams"], ["practice", "Practice"], ["sheets", "Cheat sheets"], ["glossary", "Glossary"], ["setup", "Set up"]].map(([go, label, sub]) => `<button data-go="${go}"${sub ? ` data-sub="${sub}"` : ""} class="${here === go ? "on" : ""}">${label}</button>`).join("")}</nav>
+      <nav class="topnav" aria-label="Pages">${[["home", "Course map", "map"], ...(PL.length ? [["videos", "Videos"]] : []), ["diagrams", "Diagrams"], ["sheets", "Cheat sheets"], ["glossary", "Glossary"], ["setup", "Set up"]].map(([go, label, sub]) => `<button data-go="${go}"${sub ? ` data-sub="${sub}"` : ""} class="${here === go ? "on" : ""}">${label}</button>`).join("")}</nav>
       <div class="gsearch" id="gsearch-box"><span class="gs-ic">${icon.search}</span>
         <input id="gsearch" type="search" autocomplete="off" spellcheck="false" placeholder="Search everything" aria-label="Search lessons, labs, quizzes, cheat sheets and terms" aria-controls="gres" aria-expanded="false">
         <kbd class="gs-k hide-sm">/</kbd><div class="gres" id="gres" role="listbox" hidden></div></div>
