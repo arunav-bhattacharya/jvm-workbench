@@ -1,0 +1,2135 @@
+{
+ "slug": "dop-04",
+ "lesson": "dop-04",
+ "section": 0,
+ "title": "Three cards, not one form: a wrong mix that cannot exist",
+ "chapter": "Step",
+ "plan": [
+  "The place: your costume shop, on the day of the carnival. The parade starts at eight.",
+  "The people: Mavis (behind the counter: the code that reads the answers of the store) and Nigel (he wants a pirate",
+  "The stake: Nigel gets a paper that says ready, with no number of a coat on it, and he stands at the counter with",
+  "The steps of the idea: one class with optional fields allows 48 mixes, and only 3 make sense; one record for each",
+  "The first fix that fails: each helper checks the letters again, in a different way, in front of the rail.",
+  "The turn: three small cards that have no box for a wrong mix, and one letter box that only Mavis opens.",
+  "The real thing: HoldReplyDto, the sealed interface HoldResult with its records, parse(RawHold), historyLine,",
+  "The cost or the limit: a new kind of record costs a change in each switch; records still have an identity today;",
+  "The return: Nigel walks in the first row in his coat. In your code, look for a class with optional fields whose"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric costume shop. Mavis stands behind a counter, a rail with costumes is at her left, Nigel, who wants a pirate coat, is at her right, and a round carnival tent is in front.",
+ "legend": [
+  [
+   "a letter",
+   "req"
+  ],
+  [
+   "a good answer",
+   "back"
+  ],
+  [
+   "it does not pass",
+   "kill"
+  ],
+  [
+   "a card",
+   "write"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -190,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    190,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "rack": {
+   "kind": "CostumeRack",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Costumes",
+   "tag": "over"
+  },
+  "mavis": {
+   "kind": "ServiceDesk",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Mavis",
+   "opts": {
+    "bun": true,
+    "glasses": true,
+    "skin": "light",
+    "shirt": "green",
+    "hair": "#a5632f"
+   }
+  },
+  "nigel": {
+   "kind": "PirateGuest",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Nigel",
+   "opts": {
+    "skin": "deep",
+    "hair": "#2a211b"
+   }
+  },
+  "tent": {
+   "kind": "CircusTent",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Carnival",
+   "tag": "over"
+  },
+  "form": {
+   "kind": "Form",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Old form",
+   "opts": {
+    "rows": [
+     {},
+     {},
+     {},
+     {}
+    ]
+   }
+  },
+  "cards": {
+   "kind": "CardRing",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Three cards",
+   "opts": {
+    "cards": 3,
+    "word": "ready"
+   }
+  },
+  "door": {
+   "kind": "PostBox",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Letter box"
+  },
+  "rules": {
+   "kind": "LogBook",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Rule book",
+   "opts": {
+    "lines": 2
+   }
+  },
+  "twin": {
+   "kind": "CostumeRack",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Two red coats",
+   "opts": {
+    "twin": true
+   }
+  },
+  "plan": {
+   "kind": "PlanBoard",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Plan"
+  },
+  "slip": {
+   "kind": "Form",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Ticket",
+   "opts": {
+    "rows": [
+     {}
+    ]
+   }
+  }
+ },
+ "links": {
+  "rm": [
+   "rack",
+   "mavis"
+  ],
+  "mn": [
+   "mavis",
+   "nigel"
+  ],
+  "tm": [
+   "tent",
+   "mavis",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "fm": [
+   "form",
+   "mavis"
+  ],
+  "cm": [
+   "cards",
+   "mavis"
+  ],
+  "dm": [
+   "door",
+   "mavis"
+  ],
+  "um": [
+   "rules",
+   "mavis"
+  ],
+  "wm": [
+   "twin",
+   "mavis"
+  ],
+  "pm": [
+   "plan",
+   "mavis",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "sm": [
+   "slip",
+   "mavis"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Nigel needs a pirate coat before eight",
+   "chips": [
+    "A costume shop on carnival day",
+    "An answer from the store",
+    "A coat that does not come"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent"
+   ],
+   "beats": [
+    {
+     "say": "This is your costume shop, on the day of the carnival. The parade starts at eight tonight.",
+     "mark": [
+      "tent"
+     ],
+     "notes": [
+      [
+       "right",
+       "the parade: at eight",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Nigel walks in the first row. He wants a pirate coat, and he has only the hat.",
+     "mark": [
+      "nigel"
+     ],
+     "set": {
+      "nigel": {
+       "half": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "the parade: at eight",
+       "plain"
+      ],
+      [
+       "right",
+       "a hat, no coat",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Mavis works behind the counter. She orders the coat from the store of the region.",
+     "mark": [
+      "mavis"
+     ],
+     "move": [
+      [
+       "mn",
+       "req",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "The store answers each order with a letter: the coat is ready, or it is not here, or Nigel must wait.",
+     "mark": [
+      "mavis"
+     ],
+     "add": [
+      "form"
+     ],
+     "move": [
+      [
+       "fm",
+       "req",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "Can a letter say ready, and still give Nigel no coat?",
+     "mark": [
+      "form"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "One form with a box for everything",
+   "chips": [
+    "`HoldReplyDto`",
+    "Five fields, each one can be empty",
+    "Ready, and no code"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "form"
+   ],
+   "set": {
+    "nigel": {
+     "half": true
+    }
+   },
+   "code": {
+    "title": "IllegalStates.java",
+    "lines": [
+     "static final class HoldReplyDto {",
+     "  final String status;     // READY, ...",
+     "  final String pickupCode; // only ready",
+     "  final String reasonCode; // only unavail.",
+     "  final Integer waitDays;  // only waitlist",
+     "  final Integer holdShelf; // only ready",
+     "}",
+     "print slip: shelf 12, code null"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The letter of the store is a form. It has a box for each thing: the status, the code of the coat, a reason, the days to wait and a shelf.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Today the box ready has a tick. The box for the code is empty.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "rows": [
+        {
+         "mark": "ok"
+        },
+        {
+         "mark": "bad"
+        },
+        {},
+        {}
+       ]
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "ready, and no code",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Mavis prints the slip for Nigel. It says shelf twelve, and code null.",
+     "mark": [
+      "mavis"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "ready, and no code",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the form is one class with optional fields. The demo calls it `HoldReplyDto`.",
+     "voice": "In the code, the form is one class with optional fields. The demo calls it hold reply D T O.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Make a guess: how many mixes can this class hold?",
+     "mark": [
+      "form"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Forty-eight mixes, and only three make sense",
+   "chips": [
+    "3 × 2 × 2 × 2 × 2 = 48",
+    "Only the comments say which",
+    "Ready and lost at one time"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "form"
+   ],
+   "set": {
+    "nigel": {
+     "half": true
+    },
+    "form": {
+     "rows": [
+      {
+       "mark": "ok"
+      },
+      {
+       "mark": "bad"
+      },
+      {},
+      {}
+     ]
+    }
+   },
+   "code": {
+    "title": "The count, and the output of IllegalStates",
+    "lines": [
+     "status:     3 values",
+     "pickupCode: a value or null   x 2",
+     "reasonCode: a value or null   x 2",
+     "waitDays:   a value or null   x 2",
+     "holdShelf:  a value or null   x 2",
+     "",
+     "shapes the DTO allows: 48,",
+     "  shapes that make sense: 3"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The status has three values. Each of the four other fields has a value, or it is empty.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "So the class can hold forty-eight mixes. Only three of them make sense.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "48 mixes, 3 make sense",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Nobody stops a wrong mix. Only the comments say which mix is correct, and the compiler does not read comments.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "So one form can say ready and not here at the same time.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "right",
+       "48 mixes, 3 make sense",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Three cards, and each card has only its boxes",
+   "chips": [
+    "`sealed interface HoldResult`",
+    "One record for each good mix",
+    "Make illegal states unrepresentable"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "cards"
+   ],
+   "set": {
+    "nigel": {
+     "half": true
+    }
+   },
+   "code": {
+    "title": "IllegalStates.java",
+    "lines": [
+     "sealed interface HoldResult",
+     "  permits Ready, Unavailable, Waitlisted {}",
+     "",
+     "record Ready(String pickupCode, int shelf)",
+     "    implements HoldResult {",
+     "  Ready { requireNonNull(pickupCode);",
+     "          if (shelf < 1) throw ... }",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "You tear up the form. You print three small cards: ready, not here, and wait.",
+     "mark": [
+      "mavis"
+     ],
+     "move": [
+      [
+       "cm",
+       "write",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "Each card has only its own boxes. The card ready has a box for the code and a box for the shelf, and no box for a reason.",
+     "mark": [
+      "cards"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "In the code, each card is a record. A record is a class that only holds its data.",
+     "mark": [
+      "cards"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "a card is a record",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The sealed interface `HoldResult` permits only these three records. No fourth kind of answer can exist.",
+     "voice": "The sealed interface hold result permits only these three records. No fourth kind of answer can exist.",
+     "mark": [
+      "cards"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "A ready answer with a reason is not possible now, because `Ready` has no place for it.",
+     "voice": "A ready answer with a reason is not possible now, because Ready has no place for it.",
+     "mark": [
+      "cards"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "The constructor refuses the other mistakes: a missing code, or a shelf below one.",
+     "mark": [
+      "cards"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "a card is a record",
+       "sand"
+      ],
+      [
+       "left",
+       "no code: refused",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In Kotlin, the type `String` refuses the null. So `Ready(null, 12)` did not compile.",
+     "voice": "In Kotlin, the type String refuses the null. So ready with null and twelve did not compile.",
+     "mark": [
+      "cards"
+     ]
+    },
+    {
+     "say": "This style has a name: data-oriented programming. Brian Goetz described it in an article of twenty twenty-two.",
+     "mark": [
+      "cards"
+     ],
+     "notes": [
+      [
+       "right",
+       "data-oriented programming",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "One of his rules: make illegal states unrepresentable. A wrong mix cannot exist as an object.",
+     "mark": [
+      "cards"
+     ],
+     "notes": [
+      [
+       "right",
+       "data-oriented programming",
+       "sand"
+      ],
+      [
+       "right",
+       "illegal states: no shape",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "All letters fall into one box",
+   "chips": [
+    "The edge of your program",
+    "One place reads the outside",
+    "A value, or a reason"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "door"
+   ],
+   "set": {
+    "nigel": {
+     "half": true
+    }
+   },
+   "beats": [
+    {
+     "say": "The cards cannot hold a wrong mix. But the letter of the store is still only text, and it can have each mistake.",
+     "mark": [
+      "door"
+     ]
+    },
+    {
+     "say": "Yesterday, each helper read the letters again, in front of the rail. Each helper found a different mistake.",
+     "mark": [
+      "rack"
+     ],
+     "move": [
+      [
+       "rm",
+       "kill",
+       500
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "each helper: own checks",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Now all letters fall into one box, and only Mavis opens it.",
+     "mark": [
+      "door"
+     ],
+     "move": [
+      [
+       "dm",
+       "req",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "She writes a card, or she sends the letter back with a reason.",
+     "mark": [
+      "mavis"
+     ],
+     "move": [
+      [
+       "dm",
+       "kill",
+       600,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "a card, or a reason",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this place is the edge of your program. It changes the outside text into records.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "right",
+       "a card, or a reason",
+       "mint"
+      ],
+      [
+       "right",
+       "one place: the edge",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "parse() gives a record, or a reason",
+   "chips": [
+    "`parse(RawHold raw)`",
+    "`Ok` or `Rejected`",
+    "No throw for a bad letter"
+   ],
+   "flat": {
+    "code": {
+     "title": "EdgeDemo.java",
+     "lines": [
+      "static Parsed parse(RawHold raw) {",
+      "  try {",
+      "    return switch (raw.status()) {",
+      "      case \"READY\" -> raw.pickupCode() == null",
+      "              || raw.holdShelf() == null",
+      "          ? new Rejected(\"ready with no code or no shelf\")",
+      "          : new Ok(new Ready(raw.pickupCode(),",
+      "                             raw.holdShelf()));",
+      "      case \"WAITLISTED\" -> ...",
+      "      case null, default -> new Rejected(\"unknown status\");",
+      "    };",
+      "  } catch (IllegalArgumentException e) {",
+      "    return new Rejected(e.getMessage()); // refused",
+      "  }"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Here is the function at the edge. It takes the raw letter, and it gives back `Ok` or `Rejected`.",
+     "voice": "Here is the function at the edge. It takes the raw letter, and it gives back OK or Rejected.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "It looks at the status, and at the fields that can be missing.",
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Ready with no code gives `Rejected`, with the reason in words.",
+     "voice": "Ready with no code gives Rejected, with the reason in words.",
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "A good letter gives `Ok`, with a new `Ready` record in it.",
+     "voice": "A good letter gives OK, with a new Ready record in it.",
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "A status that nobody knows, or no status at all, goes to the last case.",
+     "line": [
+      9
+     ]
+    },
+    {
+     "say": "The function does not check the values. The constructor of `Ready` knows that a shelf starts at one.",
+     "voice": "The function does not check the values. The constructor of Ready knows that a shelf starts at one.",
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "If a constructor refuses a value, `parse` catches the exception, and makes a `Rejected` from it.",
+     "voice": "If a constructor refuses a value, parse catches the exception, and makes a Rejected from it.",
+     "line": [
+      11,
+      12
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Four of five letters go back",
+   "chips": [
+    "Five replies to `parse`",
+    "One `Ok`, four `Rejected`",
+    "A second place with its own rules"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "door"
+   ],
+   "set": {
+    "nigel": {
+     "half": true
+    }
+   },
+   "code": {
+    "title": "EdgeDemo.java",
+    "lines": [
+     "new RawHold(\"READY\", \"K7P2QX\", 12, null),",
+     "new RawHold(\"READY\", null, 12, null),",
+     "new RawHold(\"READY \", \"K7P2QX\", 12, null),",
+     "new RawHold(\"WAITLISTED\", null, null, 0),",
+     "new RawHold(null, null, null, null),"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The demo sends five letters to the edge. Guess: how many come through?",
+     "mark": [
+      "door"
+     ]
+    },
+    {
+     "say": "One letter is good, and it becomes a card.",
+     "mark": [
+      "mavis"
+     ],
+     "line": [
+      0
+     ],
+     "move": [
+      [
+       "dm",
+       "back",
+       400
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "1 Ok",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The second letter has no code. The third says ready with a space at the end.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "move": [
+      [
+       "dm",
+       "kill",
+       400,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "1 Ok",
+       "mint"
+      ],
+      [
+       "left",
+       "4 Rejected",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The fourth asks for a wait of zero days, and the constructor refuses it. The fifth has no status.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "move": [
+      [
+       "dm",
+       "kill",
+       400,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Why does `parse` not throw? A wrong letter from outside is not a bug in your program.",
+     "voice": "Why does parse not throw? A wrong letter from outside is not a bug in your program.",
+     "mark": [
+      "mavis"
+     ]
+    },
+    {
+     "say": "Such a letter comes each day.",
+     "mark": [
+      "door"
+     ]
+    },
+    {
+     "say": "With a result, the caller must decide: ask again, or tell Nigel to come to the counter.",
+     "mark": [
+      "nigel"
+     ],
+     "move": [
+      [
+       "mn",
+       "req",
+       400
+      ]
+     ]
+    },
+    {
+     "say": "After the edge, no code checks again. A method that gets a `Ready` gets a code and a real shelf.",
+     "voice": "After the edge, no code checks again. A method that gets a Ready gets a code and a real shelf.",
+     "mark": [
+      "mavis"
+     ],
+     "notes": [
+      [
+       "right",
+       "after the edge: no checks",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The edge has one weak point. A colleague can make records in a second place, with its own rules.",
+     "mark": [
+      "door"
+     ]
+    },
+    {
+     "say": "So keep one function at the edge.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "right",
+       "after the edge: no checks",
+       "mint"
+      ],
+      [
+       "right",
+       "keep one function",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "One rule stands on one page",
+   "chips": [
+    "Data in records, rules outside",
+    "A new rule: a new page",
+    "A new kind: each page"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "rules"
+   ],
+   "set": {
+    "nigel": {
+     "half": true
+    }
+   },
+   "beats": [
+    {
+     "say": "Before, each costume had its own rules on a paper in its pocket. To change one rule, you went to each pocket.",
+     "mark": [
+      "rack"
+     ]
+    },
+    {
+     "say": "Now there is one rule book, with one page for each rule. Mavis reads the page for hats.",
+     "mark": [
+      "rules"
+     ],
+     "move": [
+      [
+       "um",
+       "req",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "A new rule for the carnival is only a new page. No costume changes.",
+     "mark": [
+      "rules"
+     ],
+     "set": {
+      "rules": {
+       "lines": 4
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "a new rule: no old line",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A new kind of costume costs more. Each page must get a line for it.",
+     "mark": [
+      "rules"
+     ],
+     "notes": [
+      [
+       "left",
+       "a new rule: no old line",
+       "mint"
+      ],
+      [
+       "right",
+       "a new kind: each page",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the costumes are records with only data. Each rule is a function outside them, with one switch.",
+     "mark": [
+      "rules"
+     ],
+     "notes": [
+      [
+       "right",
+       "a rule is a function",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "historyLine: one switch over three records",
+   "chips": [
+    "`historyLine(Activity a)`",
+    "`sendsReceipt`: no old line",
+    "`Lost`: an error in each switch"
+   ],
+   "flat": {
+    "code": {
+     "title": "ExpressionProblem.java",
+     "lines": [
+      "sealed interface Activity",
+      "    permits Borrowed, Returned, Renewed {}",
+      "record Borrowed(String title, int days) ...",
+      "record Returned(String title) ...",
+      "record Renewed(String title, int extraDays) ...",
+      "// ... implements Activity {}",
+      "static String historyLine(Activity a) {",
+      "  return switch (a) {",
+      "    case Borrowed(var title, var days) -> \"borrowed \" ...;",
+      "    case Returned(var title) -> \"returned \" + title;",
+      "    case Renewed(var title, var extra) -> \"renewed \" ...;",
+      "  };",
+      "}",
+      "// add Lost to permits: an error in each switch"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The demo of this rule is a library, where a member can borrow, return or renew a book.",
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Each activity is a small record with only its data.",
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "The rule `historyLine` is one function. Its switch has one case for each record.",
+     "voice": "The rule history line is one function. Its switch has one case for each record.",
+     "line": [
+      6,
+      7,
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "say": "A third rule, `sendsReceipt`, came into the demo, and no old line changed.",
+     "voice": "A third rule, sends receipt, came into the demo, and no old line changed.",
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "Then a new type, `Lost`, came into the list. The compiler gave an error in each switch.",
+     "voice": "Then a new type, Lost, came into the list. The compiler gave an error in each switch.",
+     "line": [
+      13
+     ]
+    },
+    {
+     "say": "With methods in the classes, it is the other way around. A new type is one class, and a new rule changes each class.",
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "So each design makes one change cheap, and the other change expensive. This is the expression problem, which you know from the pattern Visitor.",
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "In a library, the kinds of activity stay the same for years, and new reports come each month. There, the functions are better.",
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "Use methods in an interface when other people add the types, such as the items of partner libraries.",
+     "line": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Two equal coats are two coats",
+   "chips": [
+    "`a.equals(b)` and `a == b`",
+    "Same data, two objects",
+    "Do not ask: is it this one?"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "twin"
+   ],
+   "set": {
+    "nigel": {
+     "half": true
+    }
+   },
+   "code": {
+    "title": "IdentityDemo.java, and its output",
+    "lines": [
+     "Copy a = new Copy(\"9780441013593\", 1);",
+     "Copy b = new Copy(\"9780441013593\", 1);",
+     "",
+     "equals: true, ==: false",
+     "",
+     "Copy[] shelf = { a, b, a };",
+     "shelf[0] == shelf[2]: true,",
+     "  shelf[0] == shelf[1]: false"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Nigel points to a red coat, and there are two of them. They have the same size, the same buttons and the same price.",
+     "mark": [
+      "twin"
+     ]
+    },
+    {
+     "say": "Are the two coats the same?",
+     "mark": [
+      "twin"
+     ]
+    },
+    {
+     "say": "For Nigel, yes. He takes either one, because he looks at the data.",
+     "mark": [
+      "nigel"
+     ],
+     "notes": [
+      [
+       "left",
+       "the data: equal",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "For the rail, no. It knows two hooks, and a coat on each hook.",
+     "mark": [
+      "twin"
+     ],
+     "notes": [
+      [
+       "left",
+       "the data: equal",
+       "mint"
+      ],
+      [
+       "right",
+       "two hooks, two coats",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, two records with the same book and copy number. `equals` looks at the data, and it says true.",
+     "voice": "In the code, two records with the same book and copy number. Equals looks at the data, and it says true.",
+     "mark": [
+      "twin"
+     ],
+     "line": [
+      0,
+      1,
+      3
+     ]
+    },
+    {
+     "say": "The double equals sign asks a different question: is this the same object? Each `new` makes a new object, so it says false.",
+     "voice": "The double equals sign asks a different question: is this the same object? Each new makes a new object, so it says false.",
+     "mark": [
+      "twin"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "This property of an object has a name: identity. In Kotlin, double equals calls `equals`, and triple equals asks for the same object.",
+     "voice": "This property of an object has a name: identity. In Kotlin, double equals calls equals, and triple equals asks for the same object.",
+     "mark": [
+      "twin"
+     ],
+     "notes": [
+      [
+       "right",
+       "identity: which object",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "An array of records does not hold the records. It holds references, and each reference goes to an object on the heap.",
+     "mark": [
+      "rack"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "Slots zero and two go to one object. Slot one goes to a second object with the same data.",
+     "mark": [
+      "twin"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Never ask for the coat on the left hook",
+   "chips": [
+    "`Integer` 127 and 128",
+    "Identity leaks into `==`",
+    "No `==`, no `synchronized`"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "twin"
+   ],
+   "set": {
+    "nigel": {
+     "half": true
+    }
+   },
+   "code": {
+    "title": "IdentityDemo.java, and its output",
+    "lines": [
+     "Integer x = 127, y = 127,",
+     "        p = 128, q = 128;",
+     "",
+     "Integer 127 == 127: true,",
+     "  128 == 128: false",
+     "",
+     "synchronized (a) { ... }",
+     "// allowed: a record has an identity"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Boxed numbers show how easy a mistake is. For two boxed one hundred twenty-sevens, the double equals sign said true.",
+     "mark": [
+      "twin"
+     ],
+     "line": [
+      0,
+      3
+     ]
+    },
+    {
+     "say": "For two boxed one hundred twenty-eights, it said false. Java keeps one object for each small number, and makes a new one for one hundred twenty-eight.",
+     "mark": [
+      "twin"
+     ],
+     "line": [
+      1,
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "128 == 128: false",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A record has an identity too, so you can use it in a `synchronized` block. The demo did that.",
+     "voice": "A record has an identity too, so you can use it in a synchronized block. The demo did that.",
+     "mark": [
+      "twin"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "So never ask for the coat on the left hook. Tomorrow, somebody hangs the coats the other way around.",
+     "mark": [
+      "mavis"
+     ],
+     "notes": [
+      [
+       "right",
+       "ask for the data",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code: no double equals on a record, no `synchronized` on it, and no map with identity keys.",
+     "voice": "In the code: no double equals on a record, no synchronized on it, and no map with identity keys.",
+     "mark": [
+      "twin"
+     ],
+     "notes": [
+      [
+       "right",
+       "ask for the data",
+       "mint"
+      ],
+      [
+       "right",
+       "no ==, no synchronized",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "There is a second reason for this rule. It hangs on the wall.",
+     "mark": [
+      "mavis"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The plan on the wall is not a rail",
+   "chips": [
+    "`value record Spot(...)`",
+    "A preview in JDK 28",
+    "JDK 25: no measurement"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "plan"
+   ],
+   "set": {
+    "nigel": {
+     "half": true
+    }
+   },
+   "code": {
+    "title": "ValueRecord.java",
+    "lines": [
+     "value record Spot(short floor, short row) {}",
+     "// JDK 28, with --enable-preview",
+     "",
+     "JDK 25 on the test Mac:",
+     "  class, interface, annotation type,",
+     "  enum, record, method or field expected"
+    ]
+   },
+   "beats": [
+    {
+     "say": "On the wall hangs a plan for a new rail. It has no hooks, and the coats lie flat in one box.",
+     "mark": [
+      "plan"
+     ]
+    },
+    {
+     "say": "In the code, that is Project Valhalla, a project of OpenJDK. Its value objects have no identity.",
+     "mark": [
+      "plan"
+     ]
+    },
+    {
+     "say": "Only the values of the fields count.",
+     "mark": [
+      "plan"
+     ],
+     "notes": [
+      [
+       "left",
+       "Valhalla: no identity",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "You write one word more: `value record`.",
+     "voice": "You write one word more: value record.",
+     "mark": [
+      "plan"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Which JDK has it? JDK twenty-eight has it, as a preview feature.",
+     "mark": [
+      "plan"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "A preview is off until you use the option, and it can still change.",
+     "mark": [
+      "plan"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "Valhalla: no identity",
+       "sand"
+      ],
+      [
+       "left",
+       "JDK 28: a preview",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The planned date of JDK twenty-eight is the twenty-third of March, twenty twenty-seven. JDK twenty-seven does not have the feature.",
+     "mark": [
+      "plan"
+     ],
+     "notes": [
+      [
+       "right",
+       "JDK 28: 23 March 2027",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "On the test Mac, JDK twenty-five did not compile the line, also with the preview option. So this part has no measurement.",
+     "mark": [
+      "plan"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Nigel cannot wear a plan. The carnival is tonight.",
+     "mark": [
+      "nigel"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Flat data, but only when the value is small",
+   "chips": [
+    "Flattening and scalarization",
+    "64 bits or more: not flat",
+    "Write records, and wait for nothing"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "plan"
+   ],
+   "set": {
+    "nigel": {
+     "half": true
+    }
+   },
+   "code": {
+    "title": "Project Valhalla, from its documents",
+    "lines": [
+     "Flattening: a field or an array has",
+     "  the data itself, not a reference.",
+     "Scalarization: code from the JIT keeps",
+     "  the fields apart, and makes no object.",
+     "Limit: 64 bits or more of data are",
+     "  normally not flat.",
+     "A variable in generic code: not flat."
+    ]
+   },
+   "beats": [
+    {
+     "say": "With no identity, the JVM does not need one place for each object. The documents name two things that it can do.",
+     "mark": [
+      "plan"
+     ]
+    },
+    {
+     "say": "Flattening: a field or an array holds the data itself, and not a reference.",
+     "mark": [
+      "plan"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "flattening: data, no reference",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Scalarization: code from the JIT compiler keeps the fields apart, and makes no object.",
+     "voice": "Scalarization: code from the J I T compiler keeps the fields apart, and makes no object.",
+     "mark": [
+      "plan"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "flattening: data, no reference",
+       "sand"
+      ],
+      [
+       "left",
+       "scalarization: no object",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Size is a limit. A value with sixty-four bits or more of data cannot normally be flat.",
+     "mark": [
+      "plan"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "64 bits or more: not flat",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So a record with one `long` is too large, and two `short` fields are small enough.",
+     "voice": "So a record with one long is too large, and two short fields are small enough.",
+     "mark": [
+      "plan"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "A variable in generic code is not flat either. Types that refuse null are a separate plan, and it is still a draft.",
+     "mark": [
+      "plan"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "What do you do now? Write records, and do not use their identity.",
+     "mark": [
+      "mavis"
+     ]
+    },
+    {
+     "say": "Then the word `value` is a small change later.",
+     "voice": "Then the word value is a small change later.",
+     "mark": [
+      "mavis"
+     ],
+     "notes": [
+      [
+       "right",
+       "records now, value later",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Two numbers on the ticket look the same",
+   "chips": [
+    "`value class Isbn`",
+    "A type of its own",
+    "A String in the place of an Isbn"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "slip"
+   ],
+   "set": {
+    "nigel": {
+     "half": true
+    }
+   },
+   "code": {
+    "title": "IdentityDemo.kt",
+    "lines": [
+     "@JvmInline",
+     "value class Isbn(val value: String)",
+     "",
+     "fun describeIsbn(isbn: Isbn): String =",
+     "  \"ISBN ending ${isbn.value.takeLast(4)}\"",
+     "",
+     "describeIsbn(\"9780441013593\")",
+     "// Argument type mismatch"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Mavis writes the ticket for the coat, and her pen stops. Is this the number of the coat, or the phone of Nigel?",
+     "mark": [
+      "slip"
+     ],
+     "move": [
+      [
+       "sm",
+       "write",
+       600,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Two numbers stand on the ticket, and they look the same. So Mavis puts a colour on each kind of number.",
+     "mark": [
+      "slip"
+     ],
+     "set": {
+      "slip": {
+       "rows": [
+        {
+         "mark": "ok"
+        },
+        {
+         "mark": "ok"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "say": "In the code, the book number and a phone number are both a `String`, so you can mix them up.",
+     "voice": "In the code, the book number and a phone number are both a String, so you can mix them up.",
+     "mark": [
+      "slip"
+     ]
+    },
+    {
+     "say": "The colour is a value class of Kotlin. It holds one value, and it is a type of its own.",
+     "mark": [
+      "slip"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "the colour: a value class",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Give `describeIsbn` a plain `String`, and the compiler says: argument type mismatch.",
+     "voice": "Give describe I S B N a plain String, and the compiler says: argument type mismatch.",
+     "mark": [
+      "slip"
+     ],
+     "line": [
+      3,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "the colour: a value class",
+       "sand"
+      ],
+      [
+       "left",
+       "a String: refused",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "What does the colour cost when the program runs?",
+     "mark": [
+      "slip"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "In the class file, the Isbn is a String",
+   "chips": [
+    "`describeIsbn-3aCjwxg(String)`",
+    "No object in most places",
+    "A box in a List"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "slip"
+   ],
+   "set": {
+    "nigel": {
+     "half": true
+    },
+    "slip": {
+     "rows": [
+      {
+       "mark": "ok"
+      },
+      {
+       "mark": "ok"
+      }
+     ]
+    }
+   },
+   "code": {
+    "title": "javap -p IdentityDemoKt.class",
+    "lines": [
+     "public static final java.lang.String",
+     "  describeIsbn-3aCjwxg(java.lang.String);",
+     "",
+     "isbn as Any:     an Isbn object",
+     "isbn in a List:  an Isbn object"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The tool `javap` shows the methods of a class file. For `describeIsbn`, the parameter is a `String`, and not an `Isbn`.",
+     "voice": "The tool java P shows the methods of a class file. For describe I S B N, the parameter is a String, and not an I S B N.",
+     "mark": [
+      "slip"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "no object here",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The compiler took the class away. It also put a code into the name, so a function with a `String` parameter can have the same name.",
+     "voice": "The compiler took the class away. It also put a code into the name, so a function with a String parameter can have the same name.",
+     "mark": [
+      "slip"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "In two places, the object came back: with the type `Any`, and as an element of a list.",
+     "voice": "In two places, the object came back: with the type Any, and as an element of a list.",
+     "mark": [
+      "slip"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "Any, List: a box",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "This step is boxing. The code there works for all types, so the value gets an object around it.",
+     "mark": [
+      "slip"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Is this Valhalla? No, because here the Kotlin compiler does the work, and not the JVM.",
+     "mark": [
+      "mavis"
+     ]
+    },
+    {
+     "say": "So it works on each JDK today.",
+     "mark": [
+      "mavis"
+     ],
+     "notes": [
+      [
+       "right",
+       "kotlinc, on each JDK",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "And a value class has one property. A value record can have more.",
+     "mark": [
+      "slip"
+     ]
+    },
+    {
+     "say": "A data class is an ordinary object with identity, the same as a record.",
+     "mark": [
+      "slip"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Nigel walks in the first row",
+   "chips": [
+    "Three cards, one letter box",
+    "One page for each rule",
+    "Ask for the data, not the hook"
+   ],
+   "show": [
+    "rack",
+    "mavis",
+    "nigel",
+    "tent",
+    "cards"
+   ],
+   "beats": [
+    {
+     "say": "The letter from the store comes in. Mavis opens it at the letter box, and writes the card ready, with a code and a shelf.",
+     "mark": [
+      "cards"
+     ],
+     "set": {
+      "nigel": {
+       "half": true
+      }
+     },
+     "move": [
+      [
+       "cm",
+       "write",
+       400
+      ]
+     ]
+    },
+    {
+     "say": "Nigel puts on his warm coat.",
+     "mark": [
+      "nigel"
+     ],
+     "set": {
+      "nigel": {
+       "pirate": true,
+       "half": false
+      },
+      "rack": {
+       "count": 3
+      }
+     },
+     "move": [
+      [
+       "rm",
+       "back",
+       300
+      ],
+      [
+       "mn",
+       "back",
+       1500
+      ]
+     ]
+    },
+    {
+     "say": "At eight, he walks in the first row of the parade, and the children shout.",
+     "mark": [
+      "tent"
+     ],
+     "move": [
+      [
+       "tm",
+       "back",
+       500,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the coat, before eight",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for a class with optional fields whose comments say which mix is correct. Give each good mix its own record.",
+     "mark": [
+      "mavis"
+     ],
+     "notes": [
+      [
+       "left",
+       "optional fields + comments?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "And look for a double equals sign on a record. Ask for the data, and never for the hook.",
+     "mark": [
+      "mavis"
+     ],
+     "notes": [
+      [
+       "left",
+       "optional fields + comments?",
+       "sand"
+      ],
+      [
+       "left",
+       "== on a record?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

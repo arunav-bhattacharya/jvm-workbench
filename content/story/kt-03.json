@@ -1,0 +1,1587 @@
+{
+ "slug": "kt-03",
+ "lesson": "kt-03",
+ "section": 0,
+ "title": "A name in ink: what the word by does in Kotlin",
+ "chapter": "Step",
+ "plan": [
+  "The place: your castle, on an evening with guests for dinner.",
+  "The people: Cecil (the butler: the class with `by`, he passes each order on), Doris (the old cook: the first",
+  "The stake: a guest orders soup, Cecil takes it to the cook who left, and the soup never comes.",
+  "The steps of the idea: class delegation keeps the first object in a hidden final field; a wrapper is not the object",
+  "The first fix that fails: write Trudy on the kitchen door. Cecil never reads the door: her name is in ink in his",
+  "The turn: write `private val`, so nobody tries a swap; override each method that leads to the work; a keeper who",
+  "The real thing: a UML class diagram of `FrontDesk : Printer by printer` with `$$delegate_0`, a UML class diagram of",
+  "The cost or the limit: the hidden field is final; the inner object never calls your override; by lazy costs two",
+  "The return: the guests come again, Cecil has a new book with the name Trudy, and the soup is hot. In your code, look"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric castle with guests in front of it. Cecil, the butler, stands in the middle, an old cook stands at the upper right, and a new cook at the lower right. Later, a keeper with a lantern sits in the middle.",
+ "legend": [
+  [
+   "an order",
+   "req"
+  ],
+  [
+   "an order that goes wrong",
+   "kill"
+  ],
+  [
+   "a word",
+   "ping"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "castle": {
+   "kind": "OldCastle",
+   "at": [
+    -12,
+    1
+   ],
+   "name": "Your castle"
+  },
+  "book": {
+   "kind": "NameBook",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Cecil's book",
+   "opts": {
+    "name": "Doris",
+    "lock": true
+   }
+  },
+  "cecil": {
+   "kind": "Waiter",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Cecil",
+   "opts": {
+    "manager": true,
+    "skin": "light",
+    "hair": "#8d8d93"
+   }
+  },
+  "keeper": {
+   "kind": "RoomKeeper",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Keeper",
+   "opts": {
+    "value": "NEW",
+    "shirt": "green",
+    "skin": "deep",
+    "hair": "#2a211b"
+   }
+  },
+  "guests": {
+   "kind": "Crowd",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Guests",
+   "opts": {
+    "people": 5
+   }
+  },
+  "doris": {
+   "kind": "HeadCook",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Doris",
+   "tag": "over",
+   "opts": {
+    "shirt": "orange",
+    "skin": "light",
+    "hair": "#b9b9bf",
+    "face": "left"
+   }
+  },
+  "trudy": {
+   "kind": "Chef",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Trudy",
+   "opts": {
+    "shirt": "blue",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "face": "left"
+   }
+  },
+  "cellar": {
+   "kind": "FrontDoor",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Cellar",
+   "tag": "over"
+  },
+  "lamp": {
+   "kind": "FloorLamp",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Hall lamp",
+   "tag": "over"
+  },
+  "keys": {
+   "kind": "KeyRack",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Key board",
+   "tag": "over",
+   "opts": {
+    "keys": [
+     "",
+     "*"
+    ]
+   }
+  },
+  "table": {
+   "kind": "WeddingTable",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Dinner table",
+   "opts": {
+    "cake": false,
+    "plates": 1
+   }
+  }
+ },
+ "links": {
+  "gc": [
+   "guests",
+   "cecil"
+  ],
+  "cd": [
+   "cecil",
+   "doris"
+  ],
+  "ct": [
+   "cecil",
+   "trudy"
+  ],
+  "cb": [
+   "cecil",
+   "book"
+  ],
+  "gk": [
+   "guests",
+   "keeper"
+  ],
+  "kl": [
+   "keeper",
+   "lamp"
+  ],
+  "kc": [
+   "keeper",
+   "cellar"
+  ],
+  "kk": [
+   "keeper",
+   "keys"
+  ],
+  "kt": [
+   "keeper",
+   "table"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Cecil takes each order to the cook",
+   "chips": [
+    "A butler who prints nothing",
+    "He passes each order on",
+    "Class delegation"
+   ],
+   "show": [
+    "castle",
+    "cecil",
+    "guests",
+    "doris"
+   ],
+   "beats": [
+    {
+     "say": "Guests come to dinner in your castle. Cecil, your butler, takes each order.",
+     "mark": [
+      "cecil"
+     ],
+     "move": [
+      [
+       "gc",
+       "req",
+       500
+      ]
+     ]
+    },
+    {
+     "say": "Cecil cooks nothing himself. He gives each order to Doris, the cook.",
+     "mark": [
+      "doris"
+     ],
+     "move": [
+      [
+       "cd",
+       "req",
+       500
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a print shop has an interface `Printer`, and a class `Laser` that prints.",
+     "voice": "In the code, a print shop has an interface Printer, and a class Laser that prints.",
+     "mark": [
+      "doris"
+     ],
+     "notes": [
+      [
+       "right",
+       "Doris is a Laser",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The front desk is also a `Printer`, but it prints nothing. It gives each document to a laser, as Cecil does.",
+     "voice": "The front desk is also a Printer, but it prints nothing. It gives each document to a laser, as Cecil does.",
+     "mark": [
+      "cecil"
+     ],
+     "notes": [
+      [
+       "right",
+       "Doris is a Laser",
+       "sand"
+      ],
+      [
+       "left",
+       "Cecil is the front desk",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "This is class delegation. In Java, you write each such method by hand, and in Kotlin, you write the word `by`.",
+     "voice": "This is class delegation. In Java, you write each such method by hand, and in Kotlin, you write the word by.",
+     "mark": [
+      "cecil"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A new cook, and Cecil still goes to Doris",
+   "chips": [
+    "`FrontDesk : Printer by printer`",
+    "`desk.printer = Laser(\"laser-2\")`",
+    "A swap with no effect"
+   ],
+   "show": [
+    "castle",
+    "cecil",
+    "guests",
+    "doris"
+   ],
+   "code": {
+    "title": "ClassDelegationDemo.kt, and its output",
+    "lines": [
+     "class FrontDesk(var printer: Printer)",
+     "    : Printer by printer",
+     "",
+     "desk.printer = Laser(\"laser-2\")",
+     "",
+     "flyer.pdf printed on laser-1",
+     "after swap, printer = Laser(laser-2):",
+     "  flyer.pdf printed on laser-1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "For a wide interface, the word `by` saves many lines. You override only the methods that you change.",
+     "voice": "For a wide interface, the word by saves many lines. You override only the methods that you change.",
+     "mark": [
+      "cecil"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Today Doris stops, and Trudy starts. You write Trudy on the kitchen door.",
+     "mark": [
+      "trudy"
+     ],
+     "add": [
+      "trudy"
+     ]
+    },
+    {
+     "say": "In the code, you change the printer of the desk while the program runs.",
+     "mark": [
+      "trudy"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "The first guest orders soup. Make a guess: which cook gets the order?",
+     "mark": [
+      "guests"
+     ],
+     "move": [
+      [
+       "gc",
+       "req",
+       400
+      ]
+     ]
+    },
+    {
+     "say": "Cecil goes to Doris, and she sits on her suitcase.",
+     "mark": [
+      "doris"
+     ],
+     "move": [
+      [
+       "cd",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "after the swap: laser-1",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The property has the new printer, and the document still went to the old one. The compiler gave no warning.",
+     "mark": [
+      "cecil"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "after the swap: laser-1",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "On his first day, Cecil wrote her name in his book, in ink. He never reads the door.",
+     "mark": [
+      "book"
+     ],
+     "remove": [
+      "castle"
+     ],
+     "add": [
+      "book"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The word by writes a final field",
+   "chips": [
+    "`$$delegate_0` and `printer`",
+    "The swap changes the wrong field",
+    "`private val printer`"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram: Laser and FrontDesk implement Printer. FrontDesk has a final field $$delegate_0 that keeps the first Laser, and a separate property printer.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"li\"><line class=\"ln dash\" x1=\"205.4\" y1=\"249.0\" x2=\"352.2\" y2=\"114.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"di\"><line class=\"ln dash\" x1=\"541.6\" y1=\"247.0\" x2=\"435.2\" y2=\"114.0\" marker-end=\"url(#tri)\"/><rect class=\"bg lblbg\" x=\"443.2\" y=\"168.5\" width=\"90.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"488.4\" y=\"184.5\" text-anchor=\"middle\">by printer</text></g><g data-hi=\"dh\"><line class=\"ln\" x1=\"449.6\" y1=\"313.3\" x2=\"262.6\" y2=\"305.0\" marker-start=\"url(#dia)\"/><rect class=\"bg lblbg\" x=\"303.1\" y=\"297.2\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"356.1\" y=\"313.2\" text-anchor=\"middle\">$$delegate_0</text></g><g data-hi=\"printer\"><rect class=\"box\" x=\"289.4\" y=\"28.0\" width=\"221.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"48.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"400\" y=\"68.0\" text-anchor=\"middle\" font-style=\"italic\">Printer</text><line class=\"sep\" x1=\"289.4\" y1=\"76.0\" x2=\"510.6\" y2=\"76.0\"/><text class=\"t-m\" x=\"301.4\" y=\"99.0\">print(document): String</text></g><g data-hi=\"laser\"><rect class=\"box\" x=\"39.4\" y=\"251.0\" width=\"221.2\" height=\"98.0\" rx=\"6\"/><text class=\"t-name\" x=\"150\" y=\"273.0\" text-anchor=\"middle\">Laser</text><line class=\"sep\" x1=\"39.4\" y1=\"281.0\" x2=\"260.6\" y2=\"281.0\"/><text class=\"t-m\" x=\"51.4\" y=\"304.0\">- name: String</text><line class=\"sep\" x1=\"39.4\" y1=\"313.0\" x2=\"260.6\" y2=\"313.0\"/><text class=\"t-m\" x=\"51.4\" y=\"336.0\">print(document): String</text></g><g data-hi=\"desk\"><rect class=\"box\" x=\"451.6\" y=\"249.0\" width=\"296.8\" height=\"142.0\" rx=\"6\"/><text class=\"t-name\" x=\"600\" y=\"271.0\" text-anchor=\"middle\">FrontDesk</text><line class=\"sep\" x1=\"451.6\" y1=\"279.0\" x2=\"748.4\" y2=\"279.0\"/><text class=\"t-m\" x=\"463.6\" y=\"302.0\">- final $$delegate_0: Printer</text><text class=\"t-m\" x=\"463.6\" y=\"324.0\">- printer: Printer  (var)</text><line class=\"sep\" x1=\"451.6\" y1=\"333.0\" x2=\"748.4\" y2=\"333.0\"/><text class=\"t-m\" x=\"463.6\" y=\"356.0\">print(document): String</text><text class=\"t-m\" x=\"463.6\" y=\"378.0\">  = $$delegate_0.print(document)</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here are the classes. `Laser` and `FrontDesk` both implement `Printer`.",
+     "voice": "Here are the classes. Laser and Front Desk both implement Printer.",
+     "hi": [
+      "laser",
+      "desk",
+      "printer",
+      "li",
+      "di"
+     ]
+    },
+    {
+     "say": "`javap` lists the private parts of a class file. It shows two fields in `FrontDesk`.",
+     "voice": "Java P lists the private parts of a class file. It shows two fields in Front Desk.",
+     "hi": [
+      "desk"
+     ]
+    },
+    {
+     "say": "The constructor puts the same `Laser` into the two fields: the hidden field delegate zero, and `printer`.",
+     "voice": "The constructor puts the same Laser into the two fields: the hidden field delegate zero, and printer.",
+     "hi": [
+      "desk",
+      "dh"
+     ]
+    },
+    {
+     "say": "The new `print` uses only the hidden field, and this field is final. In the story, it is the name in the book of Cecil.",
+     "voice": "The new print uses only the hidden field, and this field is final. In the story, it is the name in the book of Cecil.",
+     "hi": [
+      "desk",
+      "dh",
+      "laser"
+     ]
+    },
+    {
+     "say": "The swap changes only the field `printer`. Nobody reads that field.",
+     "voice": "The swap changes only the field printer. Nobody reads that field.",
+     "hi": [
+      "desk"
+     ]
+    },
+    {
+     "say": "The Java class by hand reads its field at each call, so there the swap worked. The demo printed laser two for it.",
+     "hi": [
+      "di"
+     ]
+    },
+    {
+     "say": "What do you do? If the target never changes, write `private val printer`, so nobody can try a swap.",
+     "voice": "What do you do? If the target never changes, write private val printer, so nobody can try a swap.",
+     "hi": [
+      "desk"
+     ]
+    },
+    {
+     "say": "If it must change, write the methods by hand.",
+     "hi": [
+      "printer"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Three plates leave the kitchen, and Cecil counted none",
+   "chips": [
+    "`override fun printOne`",
+    "The inner object calls itself",
+    "A count that is too small"
+   ],
+   "show": [
+    "castle",
+    "cecil",
+    "guests",
+    "doris"
+   ],
+   "code": {
+    "title": "Output of ClassDelegationDemo",
+    "lines": [
+     "class Tags(...) : MutableSet<String>",
+     "    by inner",
+     "",
+     "a = workbench.kotlin.l03.demo.Tags@6cd8737",
+     "a == b: false, a.size = 2,",
+     "  \"rush\" in a: true"
+    ]
+   },
+   "beats": [
+    {
+     "say": "For tonight, Doris stays. You ask Cecil to count the plates, and he counts each plate that he carries.",
+     "mark": [
+      "cecil"
+     ],
+     "set": {
+      "cecil": {
+       "hold": "pad"
+      }
+     }
+    },
+    {
+     "say": "One guest orders a full menu of three plates. Cecil gives the menu to Doris, and she hands out all three at her own window.",
+     "mark": [
+      "doris"
+     ],
+     "move": [
+      [
+       "gc",
+       "req",
+       300
+      ],
+      [
+       "cd",
+       "req",
+       1300
+      ]
+     ],
+     "add": [
+      "table"
+     ],
+     "set": {
+      "table": {
+       "plates": 3
+      }
+     }
+    },
+    {
+     "say": "The count of Cecil is zero.",
+     "mark": [
+      "cecil"
+     ],
+     "notes": [
+      [
+       "left",
+       "count = 0",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A wrapper is not the object in it. First, its equality: the compiler writes only the methods of the interface.",
+     "mark": [
+      "cecil"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "So `equals`, `hashCode` and `toString` come from `Any`. Two `Tags` sets with the same two words were not equal.",
+     "voice": "So equals, hash code and to string come from Any. Two Tags sets with the same two words were not equal.",
+     "mark": [
+      "cecil"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Two sets with the same elements must be equal. So override the three methods, and let them call the inner set.",
+     "mark": [
+      "cecil"
+     ],
+     "line": [
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The inner desk calls its own printOne",
+   "chips": [
+    "`CountingDesk` and `LaserDesk`",
+    "by: count = 0",
+    "inheritance: count = 3"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram: LaserDesk and CountingDesk implement PrintDesk. CountingDesk has an inner LaserDesk. CountingSubclass extends LaserDesk.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"li\"><line class=\"ln dash\" x1=\"240.5\" y1=\"193.0\" x2=\"332.0\" y2=\"119.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"ci\"><line class=\"ln dash\" x1=\"540.0\" y1=\"188.0\" x2=\"462.1\" y2=\"119.0\" marker-end=\"url(#tri)\"/><rect class=\"bg lblbg\" x=\"463.7\" y=\"141.5\" width=\"74.7\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"501.0\" y=\"157.5\" text-anchor=\"middle\">by inner</text></g><g data-hi=\"ch\"><line class=\"ln\" x1=\"455.4\" y1=\"250.0\" x2=\"303.6\" y2=\"250.0\" marker-start=\"url(#dia)\"/><rect class=\"bg lblbg\" x=\"353.9\" y=\"238.0\" width=\"51.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"379.5\" y=\"254.0\" text-anchor=\"middle\">inner</text></g><g data-hi=\"se\"><line class=\"ln\" x1=\"170.0\" y1=\"359.0\" x2=\"170.0\" y2=\"307.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"pd\"><rect class=\"box\" x=\"306.2\" y=\"11.0\" width=\"187.6\" height=\"106.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"31.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"400\" y=\"51.0\" text-anchor=\"middle\" font-style=\"italic\">PrintDesk</text><line class=\"sep\" x1=\"306.2\" y1=\"59.0\" x2=\"493.8\" y2=\"59.0\"/><text class=\"t-m\" x=\"318.2\" y=\"82.0\">printOne(document)</text><text class=\"t-m\" x=\"318.2\" y=\"104.0\">printAll(documents)</text></g><g data-hi=\"laser\"><rect class=\"box\" x=\"38.4\" y=\"195.0\" width=\"263.2\" height=\"110.0\" rx=\"6\"/><text class=\"t-name\" x=\"170\" y=\"217.0\" text-anchor=\"middle\">LaserDesk</text><line class=\"sep\" x1=\"38.4\" y1=\"225.0\" x2=\"301.6\" y2=\"225.0\"/><text class=\"t-m\" x=\"50.4\" y=\"248.0\">printOne(document)</text><text class=\"t-m\" x=\"50.4\" y=\"270.0\">printAll(documents)</text><text class=\"t-m\" x=\"50.4\" y=\"292.0\">  = forEach { printOne(it) }</text></g><g data-hi=\"count\"><rect class=\"box\" x=\"457.4\" y=\"190.0\" width=\"305.2\" height=\"120.0\" rx=\"6\"/><text class=\"t-name\" x=\"610\" y=\"212.0\" text-anchor=\"middle\">CountingDesk</text><line class=\"sep\" x1=\"457.4\" y1=\"220.0\" x2=\"762.6\" y2=\"220.0\"/><text class=\"t-m\" x=\"469.4\" y=\"243.0\">- inner: PrintDesk</text><text class=\"t-m\" x=\"469.4\" y=\"265.0\">count = 0</text><line class=\"sep\" x1=\"457.4\" y1=\"274.0\" x2=\"762.6\" y2=\"274.0\"/><text class=\"t-m\" x=\"469.4\" y=\"297.0\">printOne: count++, inner.printOne</text></g><g data-hi=\"sub\"><rect class=\"box\" x=\"55.2\" y=\"361.0\" width=\"229.6\" height=\"98.0\" rx=\"6\"/><text class=\"t-name\" x=\"170\" y=\"383.0\" text-anchor=\"middle\">CountingSubclass</text><line class=\"sep\" x1=\"55.2\" y1=\"391.0\" x2=\"284.8\" y2=\"391.0\"/><text class=\"t-m\" x=\"67.2\" y=\"414.0\">count = 0</text><line class=\"sep\" x1=\"55.2\" y1=\"423.0\" x2=\"284.8\" y2=\"423.0\"/><text class=\"t-m\" x=\"67.2\" y=\"446.0\">printOne: count++, super</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Second, the own calls. A desk can print one document, or a list of documents.",
+     "hi": [
+      "pd"
+     ]
+    },
+    {
+     "say": "In `LaserDesk`, `printAll` calls `printOne` for each document.",
+     "voice": "In laser desk, print all calls print one for each document.",
+     "hi": [
+      "laser"
+     ]
+    },
+    {
+     "say": "`CountingDesk` wraps a `LaserDesk` with `by`, and it overrides `printOne` to count.",
+     "voice": "Counting desk wraps a laser desk with by, and it overrides print one to count.",
+     "hi": [
+      "count",
+      "ch",
+      "ci"
+     ]
+    },
+    {
+     "say": "The demo printed three documents with `printAll`. The wrapper counted zero.",
+     "voice": "The demo printed three documents with print all. The wrapper counted zero.",
+     "hi": [
+      "count",
+      "ch"
+     ]
+    },
+    {
+     "say": "Why? `printAll` goes to the inner desk, and the inner desk calls its own `printOne`, because it does not know your class.",
+     "voice": "Why? Print all goes to the inner desk, and the inner desk calls its own print one, because it does not know your class.",
+     "hi": [
+      "laser"
+     ]
+    },
+    {
+     "say": "A subclass is the same object, so there the override runs. The subclass counted three.",
+     "hi": [
+      "sub",
+      "se"
+     ]
+    },
+    {
+     "say": "This is not an error of Kotlin: the Java wrapper by hand also gave zero. Your class needs only the interface, and not the inside of `LaserDesk`.",
+     "voice": "This is not an error of Kotlin: the Java wrapper by hand also gave zero. Your class needs only the interface, and not the inside of laser desk.",
+     "hi": [
+      "pd",
+      "ci"
+     ]
+    },
+    {
+     "say": "But you must know it. To count here, override `printAll` too, as Cecil must count the menus too.",
+     "voice": "But you must know it. To count here, override print all too, as Cecil must count the menus too.",
+     "hi": [
+      "count"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Nobody touches the lamp: you ask its keeper",
+   "chips": [
+    "`var status by Audited(\"NEW\")`",
+    "`getValue` and `setValue`",
+    "A plain name hides a call"
+   ],
+   "show": [
+    "castle",
+    "keeper",
+    "guests",
+    "lamp"
+   ],
+   "set": {
+    "keeper": {
+     "value": "NEW"
+    },
+    "lamp": {
+     "on": false
+    }
+   },
+   "beats": [
+    {
+     "say": "In your castle, each small thing has a keeper. This keeper has the lamp of the hall, and a book.",
+     "mark": [
+      "keeper"
+     ]
+    },
+    {
+     "say": "A guest wants the lamp on. The keeper writes the old state and the new state in his book, and then he does it.",
+     "mark": [
+      "keeper"
+     ],
+     "move": [
+      [
+       "gk",
+       "req",
+       300
+      ],
+      [
+       "kl",
+       "req",
+       1500
+      ]
+     ],
+     "set": {
+      "keeper": {
+       "value": "READY"
+      },
+      "lamp": {
+       "on": true
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "NEW -> READY",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A guest asks how the lamp is. The answer comes from the keeper.",
+     "mark": [
+      "guests"
+     ],
+     "move": [
+      [
+       "gk",
+       "ping",
+       300
+      ],
+      [
+       "gk",
+       "ping",
+       1300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is the word `by` after a property. The keeper is the delegate, and each read and each write calls it.",
+     "voice": "In the code, this is the word by after a property. The keeper is the delegate, and each read and each write calls it.",
+     "mark": [
+      "keeper"
+     ],
+     "notes": [
+      [
+       "right",
+       "the keeper: a delegate",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A delegate needs getValue and setValue",
+   "chips": [
+    "`ReadWriteProperty`",
+    "`KProperty` gives the name",
+    "`status$delegate`, no `status`"
+   ],
+   "flat": {
+    "code": {
+     "title": "PropertyDelegateDemo.kt, and the fields of Order",
+     "lines": [
+      "class Audited<T>(private var value: T)",
+      "    : ReadWriteProperty<Any?, T> {",
+      "  override fun getValue(thisRef: Any?,",
+      "      property: KProperty<*>): T = value",
+      "  override fun setValue(thisRef: Any?,",
+      "      property: KProperty<*>, value: T) {",
+      "    println(\"  ${property.name}: ${this.value} -> $value\")",
+      "    this.value = value",
+      "  } }",
+      "class Order { var status: String by Audited(\"NEW\")",
+      "              var copies: Long by Audited(0L) }",
+      "KProperty[] $$delegatedProperties",
+      "Audited status$delegate",
+      "Audited copies$delegate"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The shop must log each change of an order. You put the log code in one small class, `Audited`.",
+     "voice": "The shop must log each change of an order. You put the log code in one small class, Audited.",
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The delegate needs only two functions with fixed names: `getValue` for a read, and `setValue` for a write. A `val` needs only `getValue`.",
+     "voice": "The delegate needs only two functions with fixed names: get value for a read, and set value for a write. A val needs only get value.",
+     "line": [
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "`setValue` gets the owner, a description of the property, and the new value. The description is a `KProperty`.",
+     "voice": "Set value gets the owner, a description of the property, and the new value. The description is a K property.",
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "`property.name` is the name in your code. So the log has the correct name, also after you rename the property.",
+     "voice": "Property dot name is the name in your code. So the log has the correct name, also after you rename the property.",
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "Then `by Audited` connects each property of `Order` to its own keeper.",
+     "voice": "Then by Audited connects each property of Order to its own keeper.",
+     "line": [
+      9,
+      10
+     ]
+    },
+    {
+     "say": "What is in the class file? There is no field `status` of the type `String`.",
+     "voice": "What is in the class file? There is no field status of the type String.",
+     "line": [
+      11,
+      12,
+      13
+     ]
+    },
+    {
+     "say": "There is one field for each delegate, and one static array with the descriptions.",
+     "line": [
+      11,
+      12,
+      13
+     ]
+    },
+    {
+     "say": "`getStatus()` reads the delegate field, and calls `getValue`. Nobody looks for a name while the program runs.",
+     "voice": "Get status reads the delegate field, and calls get value. Nobody looks for a name while the program runs.",
+     "line": [
+      12
+     ]
+    },
+    {
+     "say": "Java sees only `getStatus()` and `setStatus()`. A setter that logs looks the same as a plain setter.",
+     "voice": "Java sees only get status and set status. A setter that logs looks the same as a plain setter.",
+     "line": [
+      9
+     ]
+    },
+    {
+     "say": "And with no `setValue`, a `var` does not compile. For `by lazy`, the compiler says that `Lazy` has no method `setValue`.",
+     "voice": "And with no set value, a var does not compile. For by lazy, the compiler says that Lazy has no method set value.",
+     "line": [
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The keeper who waits also costs money",
+   "chips": [
+    "`val size by lazy { ... }`",
+    "The value at the first read",
+    "64 bytes for each page"
+   ],
+   "show": [
+    "castle",
+    "keeper",
+    "guests",
+    "cellar"
+   ],
+   "set": {
+    "keeper": {
+     "value": "",
+     "lamp": false,
+     "name": "Wine keeper"
+    }
+   },
+   "code": {
+    "title": "Output of LazyCostDemo",
+    "lines": [
+     "for each page, and nobody reads the size:",
+     "getter               16 bytes",
+     "field                24 bytes",
+     "by lazy, no lock     64 bytes",
+     "by lazy              64 bytes",
+     "",
+     "Java, a lazy field by hand: 24 bytes"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The wine keeper only sits there. When a guest asks for wine, he goes down to the cellar.",
+     "mark": [
+      "keeper"
+     ],
+     "move": [
+      [
+       "gk",
+       "req",
+       300
+      ],
+      [
+       "kc",
+       "req",
+       1500
+      ]
+     ],
+     "set": {
+      "cellar": {
+       "open": true
+      }
+     }
+    },
+    {
+     "say": "He goes one time. After that, the bottle is on his desk.",
+     "mark": [
+      "keeper"
+     ],
+     "set": {
+      "keeper": {
+       "value": "wine",
+       "lamp": true
+      }
+     },
+     "move": [
+      [
+       "kc",
+       "req",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is `by lazy`. It computes the value at the first read, and keeps it.",
+     "voice": "In the code, this is by lazy. It computes the value at the first read, and keeps it.",
+     "mark": [
+      "keeper"
+     ],
+     "notes": [
+      [
+       "right",
+       "by lazy: at the first read",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The demo makes one hundred thousand pages with a size, and nobody reads a size. Make a guess: what does each page cost?",
+     "mark": [
+      "castle"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "A getter gave sixteen bytes for each page, and a field gave twenty-four.",
+     "mark": [
+      "castle"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "`by lazy` gave sixty-four bytes, because the constructor makes two more objects: the `Lazy` object, and the lambda.",
+     "voice": "By lazy gave sixty-four bytes, because the constructor makes two more objects: the Lazy object, and the lambda.",
+     "mark": [
+      "keeper"
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "by lazy: 64 bytes",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The mode with no lock removes the lock, but not the objects. A Java lazy field by hand gave twenty-four bytes.",
+     "mark": [
+      "keeper"
+     ],
+     "line": [
+      3,
+      6
+     ]
+    },
+    {
+     "say": "So for the settings of the app, one object, `by lazy` is right. For a hundred thousand pages, use a field or a getter.",
+     "voice": "So for the settings of the app, one object, by lazy is right. For a hundred thousand pages, use a field or a getter.",
+     "mark": [
+      "castle"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "One thing helps: `lazy` keeps no exception. In the demo, the first read failed, and the second read ran the code again.",
+     "voice": "One thing helps: lazy keeps no exception. In the demo, the first read failed, and the second read ran the code again.",
+     "mark": [
+      "keeper"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The plate keeper says no, and tells nobody",
+   "chips": [
+    "`Delegates.vetoable(1) { ... }`",
+    "A write can be refused",
+    "A value lost with no word"
+   ],
+   "show": [
+    "castle",
+    "keeper",
+    "guests",
+    "table"
+   ],
+   "set": {
+    "keeper": {
+     "value": "1",
+     "name": "Plate keeper"
+    },
+    "table": {
+     "plates": 1
+    }
+   },
+   "code": {
+    "title": "StdDelegatesDemo.kt, and its output",
+    "lines": [
+     "var owner: String by Delegates",
+     "  .observable(\"<none>\") { p, old, new -> }",
+     "var copies: Int by Delegates",
+     "  .vetoable(1) { _, _, new -> new <= 100 }",
+     "",
+     "copies = 500: copies after veto: 1",
+     "copies = 50:  copies after ok: 50"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Do you train each keeper yourself? No, a good house sends trained ones.",
+     "mark": [
+      "keeper"
+     ]
+    },
+    {
+     "say": "One of them rings a bell after each change. In the code, that is `Delegates.observable`.",
+     "voice": "One of them rings a bell after each change. In the code, that is delegates dot observable.",
+     "mark": [
+      "keeper"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "observable: after a write",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The plate keeper asks first: is this number permitted? That is `vetoable`, and false keeps the old value.",
+     "voice": "The plate keeper asks first: is this number permitted? That is vetoable, and false keeps the old value.",
+     "mark": [
+      "keeper"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "You want five hundred plates, and he shakes his head. He says nothing to you.",
+     "mark": [
+      "keeper"
+     ],
+     "move": [
+      [
+       "gk",
+       "req",
+       300
+      ],
+      [
+       "gk",
+       "kill",
+       1500,
+       "back"
+      ]
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "500: refused, still 1",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "One plate is on the table, and the hall is full. The demo printed copies after veto: one.",
+     "mark": [
+      "table"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "The five hundred are gone, with no exception and no message. If the caller must know, write a setter that throws.",
+     "mark": [
+      "keeper"
+     ],
+     "set": {
+      "keeper": {
+       "value": "50"
+      },
+      "table": {
+       "plates": 8
+      }
+     },
+     "line": [
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A map as a delegate fails late",
+   "chips": [
+    "`val port: Int by settings`",
+    "A missing key at the read",
+    "`Delegates.notNull()`"
+   ],
+   "show": [
+    "castle",
+    "keeper",
+    "guests",
+    "keys"
+   ],
+   "set": {
+    "keeper": {
+     "value": "keys",
+     "name": "Key keeper"
+    },
+    "keys": {
+     "keys": [
+      "",
+      "*"
+     ]
+    }
+   },
+   "code": {
+    "title": "StdDelegatesDemo.kt",
+    "lines": [
+     "class PrinterConfig(",
+     "    settings: Map<String, Any?>) {",
+     "  val host: String by settings",
+     "  val port: Int by settings",
+     "}",
+     "",
+     "Key port is missing in the map.",
+     "\"80\" for port: ClassCastException"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A third trained keeper reads a board. In the code, a `Map` can be a delegate: the property name is the key.",
+     "voice": "A third trained keeper reads a board. In the code, a Map can be a delegate: the property name is the key.",
+     "mark": [
+      "keys"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "The program builds the config with no key `port`, and nothing occurs. The exception comes at the read.",
+     "voice": "The program builds the config with no key port, and nothing occurs. The exception comes at the read.",
+     "mark": [
+      "keys"
+     ],
+     "line": [
+      6
+     ],
+     "move": [
+      [
+       "kk",
+       "kill",
+       400
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "missing key: at the read",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A wrong type also comes late. With the text eighty for the port, the read gave a class cast exception.",
+     "mark": [
+      "keys"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "How can a `Map` be a delegate? Kotlin has `getValue` for `Map` as an extension function, and you can write one for your own types.",
+     "voice": "How can a Map be a delegate? Kotlin has get value for Map as an extension function, and you can write one for your own types.",
+     "mark": [
+      "keeper"
+     ]
+    },
+    {
+     "say": "The fourth is `Delegates.notNull()`, for a number that gets its value later. It throws if you read it before the first write.",
+     "voice": "The fourth is delegates dot not null, for a number that gets its value later. It throws if you read it before the first write.",
+     "mark": [
+      "keeper"
+     ],
+     "notes": [
+      [
+       "right",
+       "notNull: lateinit for Int",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Ask for the key in the morning, not at dinner",
+   "chips": [
+    "`provideDelegate`",
+    "One check, in the constructor",
+    "An error late at night"
+   ],
+   "show": [
+    "castle",
+    "keeper",
+    "guests",
+    "keys"
+   ],
+   "set": {
+    "keeper": {
+     "value": "keys",
+     "name": "Key keeper"
+    },
+    "keys": {
+     "keys": [
+      "",
+      "*"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The key of the kitchen is missing. The keeper finds out at dinner, when Cecil wants to go in.",
+     "mark": [
+      "keys"
+     ],
+     "move": [
+      [
+       "kk",
+       "kill",
+       400
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "at dinner: too late",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "For a setting of the shop, that is late at night, with the first long job.",
+     "mark": [
+      "keys"
+     ]
+    },
+    {
+     "say": "So the keeper gets one rule. He looks at his board in the morning, before he sits down.",
+     "mark": [
+      "keeper"
+     ],
+     "move": [
+      [
+       "kk",
+       "req",
+       400
+      ]
+     ],
+     "set": {
+      "keys": {
+       "keys": [
+        "*",
+        "*"
+       ]
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "in the morning: checked",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, an object after `by` can have a function `provideDelegate`. The compiler calls it one time for each property, in the constructor.",
+     "voice": "In the code, an object after by can have a function provide delegate. The compiler calls it one time for each property, in the constructor.",
+     "mark": [
+      "keeper"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "required() checks the key and the type at the build",
+   "chips": [
+    "`PropertyDelegateProvider`",
+    "`value is T` with `reified`",
+    "Code behind a plain name"
+   ],
+   "flat": {
+    "code": {
+     "title": "ShopConfigDemo.kt, and its output",
+     "lines": [
+      "inline fun <reified T> Map<String, Any?>.required() =",
+      "  PropertyDelegateProvider { _, property ->",
+      "    require(property.name in this) { \"missing key ...\" }",
+      "    val value = this[property.name]",
+      "    require(value is T) { \"... and not a ${T::class...}\" }",
+      "    ReadOnlyProperty { _, _ -> value }",
+      "  }",
+      "class EarlyConfig(settings: Map<String, Any?>) {",
+      "  val timeoutMs: Long by settings.required() }",
+      "",
+      "LateConfig is built",
+      "at the read:  Key timeoutMs is missing in the map.",
+      "at the build: missing key 'timeoutMs'",
+      "at the build: key 'timeoutMs' has the value 2000, ..."
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Here is such a check. `required` gives a `PropertyDelegateProvider`: a small interface with only this function.",
+     "voice": "Here is such a check. Required gives a property delegate provider: a small interface with only this function.",
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "It checks the key first. `property.name` gives the key, so you write the name one time.",
+     "voice": "It checks the key first. Property dot name gives the key, so you write the name one time.",
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Then it checks the type, and gives back a delegate that only returns the value.",
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "The map in the demo has no key for the time-out. The plain map delegate found it only at the read.",
+     "line": [
+      10,
+      11
+     ]
+    },
+    {
+     "say": "`EarlyConfig` stopped in its constructor: missing key. The program stops at its start, and not at night.",
+     "voice": "Early config stopped in its constructor: missing key. The program stops at its start, and not at night.",
+     "line": [
+      8,
+      12
+     ]
+    },
+    {
+     "say": "A second test gave a text in place of a number. `value is T` found it, because the function is inline, with a reified type.",
+     "voice": "A second test gave a text in place of a number. Value is T found it, because the function is inline, with a reified type.",
+     "line": [
+      4,
+      13
+     ]
+    },
+    {
+     "say": "In Java, you write the same check in the constructor, with one line for each key.",
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "A warning about all delegates: they put code behind a plain name. A reader of the time-out does not see a check, a log or a lock.",
+     "line": [
+      8
+     ]
+    },
+    {
+     "say": "Use a delegate when the same rule is on many properties. For one property, a setter is easier to read.",
+     "line": [
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Cecil has a new book, and the soup is hot",
+   "chips": [
+    "`private val` behind `by`",
+    "Override each path to the work",
+    "Check settings at the start"
+   ],
+   "show": [
+    "castle",
+    "cecil",
+    "guests",
+    "trudy"
+   ],
+   "beats": [
+    {
+     "say": "Then the guests come again. Cecil has a new book with the name Trudy, and he takes the soup order to her.",
+     "mark": [
+      "cecil",
+      "trudy"
+     ],
+     "move": [
+      [
+       "gc",
+       "req",
+       300
+      ],
+      [
+       "ct",
+       "req",
+       1300
+      ]
+     ]
+    },
+    {
+     "say": "The soup is hot.",
+     "mark": [
+      "guests"
+     ],
+     "move": [
+      [
+       "ct",
+       "back",
+       300,
+       "back"
+      ],
+      [
+       "gc",
+       "back",
+       1300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the soup: hot",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for an object behind the word `by` that somebody changes later. That name is in ink.",
+     "voice": "In your code, look for an object behind the word by that somebody changes later. That name is in ink.",
+     "mark": [
+      "cecil"
+     ],
+     "notes": [
+      [
+       "left",
+       "a swap behind by?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "And look for a setting that fails only at its first read. Check it in the constructor.",
+     "mark": [
+      "cecil"
+     ],
+     "notes": [
+      [
+       "left",
+       "a swap behind by?",
+       "sand"
+      ],
+      [
+       "right",
+       "a late setting?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
