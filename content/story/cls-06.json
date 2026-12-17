@@ -1,0 +1,2106 @@
+{
+ "slug": "cls-06",
+ "lesson": "cls-06",
+ "section": 0,
+ "title": "A print shop before a wedding: read, build, check and change class files",
+ "chapter": "Step",
+ "plan": [
+  "The place: your print shop for song books, three days before a wedding.",
+  "The people: Esther (she prints: the code of your tool) and Murray (he leads a choir; the choir is the JVM).",
+  "The stake: the choir must sing at the wedding of Murray's daughter, and nobody can open the new song book.",
+  "The steps of the idea: the first ten bytes (magic, version, pool size); the constant pool, where the tag gives the size",
+  "The first fix that fails: Murray counts the songs with his finger, and from the long song on each number is wrong.",
+  "The turn: the machine takes the book apart card by card, and copies it with one change: keep all, replace one.",
+  "The real thing: DataInputStream reads the header; javap -v shows no entry 8; ClassFile.of().parse, cf.build with a",
+  "The cost or the limit: verify does not check the result; a copy with no change is not the same bytes; a loaded class",
+  "The return: the choir sings on time. In your code, look for the major version in the first bytes, verify on each"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric print shop. A woman stands at a counter with a printing machine at the back. A choir in blue robes, a man with a music stand, and a thick song book are around her.",
+ "legend": [
+  [
+   "a page for the machine",
+   "req"
+  ],
+  [
+   "a printed page",
+   "back"
+  ],
+  [
+   "a song for the choir",
+   "write"
+  ],
+  [
+   "a page that nobody can use",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -190,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    190,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "press": {
+   "kind": "PrintPress",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Esther's machine",
+   "tag": "over"
+  },
+  "esther": {
+   "kind": "ServiceDesk",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Esther",
+   "opts": {
+    "sign": "print",
+    "shirt": "yellow",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "bun": true,
+    "glasses": true,
+    "face": "left"
+   }
+  },
+  "murray": {
+   "kind": "SongStand",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Murray",
+   "opts": {
+    "shirt": "green",
+    "skin": "light",
+    "hair": "#8d8790",
+    "face": "left"
+   }
+  },
+  "choir": {
+   "kind": "ChoirRow",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Choir",
+   "tag": "over"
+  },
+  "book": {
+   "kind": "SongBook",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Song book",
+   "opts": {
+    "stamp": "69",
+    "tone": "red"
+   }
+  },
+  "songs": {
+   "kind": "NameList",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "List of songs",
+   "opts": {
+    "lines": 7
+   }
+  },
+  "cards": {
+   "kind": "TagDrawer",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Cards"
+  },
+  "page": {
+   "kind": "SongBook",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "New song",
+   "opts": {
+    "thin": true,
+    "stamp": ""
+   }
+  },
+  "proof": {
+   "kind": "Form",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Proof",
+   "opts": {
+    "rows": [
+     {},
+     {}
+    ]
+   }
+  }
+ },
+ "links": {
+  "ep": [
+   "esther",
+   "press"
+  ],
+  "me": [
+   "murray",
+   "esther"
+  ],
+  "ec": [
+   "esther",
+   "choir"
+  ],
+  "be": [
+   "book",
+   "esther"
+  ],
+  "se": [
+   "songs",
+   "esther"
+  ],
+  "ce": [
+   "cards",
+   "esther"
+  ],
+  "ge": [
+   "page",
+   "esther"
+  ],
+  "fe": [
+   "proof",
+   "esther",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "The choir cannot open the new song book",
+   "chips": [
+    "Your print shop",
+    "A wedding in three days",
+    "A stamp on the cover"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "book"
+   ],
+   "beats": [
+    {
+     "say": "In three days, Murray's daughter marries, and his choir sings. But nobody can open the new song book.",
+     "mark": [
+      "choir"
+     ],
+     "move": [
+      [
+       "be",
+       "req",
+       600
+      ],
+      [
+       "ec",
+       "kill",
+       2400
+      ]
+     ]
+    },
+    {
+     "say": "He brings the book to your print shop. Esther does not open it, and she only looks at the stamp on its cover.",
+     "mark": [
+      "esther"
+     ],
+     "move": [
+      [
+       "me",
+       "req",
+       700
+      ]
+     ]
+    },
+    {
+     "say": "The stamp says sixty-nine. The choir knows only older editions, so it refuses the book.",
+     "mark": [
+      "book"
+     ],
+     "notes": [
+      [
+       "left",
+       "stamp: 69",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the song book is a class file, and the choir is the JVM that loads it.",
+     "mark": [
+      "book",
+      "choir"
+     ],
+     "notes": [
+      [
+       "left",
+       "the book is a class file",
+       "sand"
+      ],
+      [
+       "right",
+       "the choir is the JVM",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Esther's machine is the ClassFile API of the JDK. It reads, makes and changes class files.",
+     "voice": "Esther's machine is the class file A P I of the J D K. It reads, makes and changes class files.",
+     "mark": [
+      "press"
+     ],
+     "notes": [
+      [
+       "left",
+       "the book is a class file",
+       "sand"
+      ],
+      [
+       "right",
+       "the machine: ClassFile API",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The first ten bytes give the version",
+   "chips": [
+    "`ca fe ba be`",
+    "Major version minus 44",
+    "`UnsupportedClassVersionError`"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "book"
+   ],
+   "code": {
+    "title": "ClassFileHeader.java",
+    "lines": [
+     "ca fe ba be   00 00   00 45   00 73",
+     "",
+     "int magic = in.readInt();          // u4",
+     "int minor = in.readUnsignedShort(); // u2",
+     "int major = in.readUnsignedShort(); // u2",
+     "int poolCount = in.readUnsignedShort();"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A class file is an array of bytes in a fixed order. For the version, Esther needs no tool.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The first four bytes are always `ca fe ba be`. This magic number starts each class file.",
+     "voice": "The first four bytes are always cafe babe. This magic number starts each class file.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      2
+     ]
+    },
+    {
+     "say": "Then come the minor version, nearly always zero, and the major version.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Here the major version is `00 45`, or sixty-nine. Take forty-four away, and you have Java twenty-five.",
+     "voice": "Here the major version is four five in hex, or sixty-nine. Take forty-four away, and you have Java twenty-five.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      4
+     ],
+     "notes": [
+      [
+       "low",
+       "69 - 44 = Java 25",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "This is `java.lang.Object` from JDK twenty-five. The classes of the lab have sixty-five, so they are for Java twenty-one.",
+     "voice": "This is java dot lang dot Object from J D K twenty-five. The classes of the lab have sixty-five, so they are for Java twenty-one.",
+     "mark": [
+      "book"
+     ],
+     "notes": [
+      [
+       "low",
+       "65 - 44 = Java 21",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The next two bytes give the size of the constant pool: one hundred fifteen.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      5
+     ]
+    },
+    {
+     "say": "The large byte of each number comes first. `DataInputStream` reads in this order, so the four fields are four calls.",
+     "voice": "The large byte of each number comes first. Data input stream reads in this order, so the four fields are four calls.",
+     "mark": [
+      "esther"
+     ],
+     "line": [
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "A JVM accepts its own version and each older one. For a newer file, it throws `UnsupportedClassVersionError`.",
+     "voice": "A JVM accepts its own version and each older one. For a newer file, it throws unsupported class version error.",
+     "mark": [
+      "choir"
+     ],
+     "move": [
+      [
+       "ec",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "newer file: refused",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The first byte of each song gives its length",
+   "chips": [
+    "The constant pool",
+    "A tag of one byte",
+    "No separator"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "songs"
+   ],
+   "code": {
+    "title": "Some tags of the constant pool",
+    "lines": [
+     "tag   entry       bytes after the tag",
+     "1     Utf8        2 for the length, text",
+     "7     Class       2: entry of its name",
+     "9,10  Fieldref,   4: two entry numbers",
+     "      Methodref",
+     "5,6   Long,       8, and the entry takes",
+     "      Double      two numbers"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Esther can print an older edition. But first she must find the wedding song in the list of songs.",
+     "mark": [
+      "songs"
+     ],
+     "move": [
+      [
+       "se",
+       "req",
+       500
+      ]
+     ]
+    },
+    {
+     "say": "The songs have no space between them. The first mark of each song tells how long it is.",
+     "mark": [
+      "songs"
+     ]
+    },
+    {
+     "say": "So to find song nine, you must first read all the songs before it.",
+     "mark": [
+      "songs"
+     ]
+    },
+    {
+     "say": "In the code, the list is the constant pool: the table of the names and the constants of a class.",
+     "mark": [
+      "songs"
+     ],
+     "notes": [
+      [
+       "left",
+       "the list: the constant pool",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Each entry starts with a tag of one byte. The tag tells how many bytes follow.",
+     "mark": [
+      "songs"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Tag one is a text: two bytes for its length, and then the text. Tag seven is a class.",
+     "mark": [
+      "songs"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Tags nine and ten are a field and a method. Two numbers of other entries follow.",
+     "mark": [
+      "songs"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Tags five and six are a long and a double. Eight bytes follow, and the entry takes two numbers.",
+     "mark": [
+      "songs"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "set": {
+      "songs": {
+       "hot": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "One long song, and every number after it is wrong",
+   "chips": [
+    "`#7 = Long`, and then `#9`",
+    "No entry 8",
+    "The error comes far away"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "songs"
+   ],
+   "set": {
+    "songs": {
+     "hot": 4
+    }
+   },
+   "code": {
+    "title": "javap -v FadeStep, and a reader",
+    "lines": [
+     "#6 = Utf8       ()V",
+     "#7 = Long       1000l",
+     "#9 = Fieldref   #10.#11",
+     "",
+     "the reader without the rule:",
+     "unknown constant pool tag 0 at index 56"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Murray counts with his finger. One song is long, and it takes two numbers, but he does not know that.",
+     "mark": [
+      "murray"
+     ],
+     "move": [
+      [
+       "me",
+       "req",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "So half the choir sings the wedding song, and half sings about a storm.",
+     "mark": [
+      "choir"
+     ],
+     "set": {
+      "choir": {
+       "confused": true
+      }
+     },
+     "move": [
+      [
+       "ec",
+       "write",
+       700
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the class `FadeStep` has the constant one thousand as a long. Look at its pool in `javap -v`.",
+     "voice": "In the code, the class fade step has the constant one thousand as a long. Look at its pool in java P, minus V.",
+     "mark": [
+      "songs"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Entry seven is the long, and the next entry is nine. There is no entry eight.",
+     "mark": [
+      "songs"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "no entry 8",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Nobody can use the second number. The specification of the JVM calls this rule a poor choice, but it cannot change now.",
+     "mark": [
+      "songs"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "The lab took this rule out of a reader. On the test Mac, the reader stopped: unknown constant pool tag zero at index fifty-six.",
+     "mark": [
+      "songs"
+     ],
+     "line": [
+      5
+     ],
+     "set": {
+      "choir": {
+       "confused": true
+      }
+     }
+    },
+    {
+     "say": "The pool size is fifty-seven. The reader counted each later entry one too low.",
+     "mark": [
+      "songs"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "At the end, it read the flags of the class as a tag. So the error comes far from the mistake.",
+     "mark": [
+      "songs"
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "no entry 8",
+       "danger"
+      ],
+      [
+       "right",
+       "the error: at the end",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The machine takes the book apart into cards",
+   "chips": [
+    "`ClassFile.of().parse(bytes)`",
+    "A model cannot change",
+    "Final since JDK 24"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "cards"
+   ],
+   "beats": [
+    {
+     "say": "Esther says: never count by hand. She puts the book into her machine.",
+     "mark": [
+      "press"
+     ],
+     "move": [
+      [
+       "ep",
+       "req",
+       600
+      ]
+     ],
+     "set": {
+      "press": {
+       "run": true
+      }
+     }
+    },
+    {
+     "say": "It gives back cards: one card for each song, and in each song, one card for each note.",
+     "mark": [
+      "cards"
+     ],
+     "move": [
+      [
+       "ep",
+       "back",
+       300,
+       "back"
+      ],
+      [
+       "ce",
+       "back",
+       1800,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `parse` takes the bytes and gives back a `ClassModel`.",
+     "voice": "In the code, parse takes the bytes and gives back a class model.",
+     "mark": [
+      "press"
+     ],
+     "notes": [
+      [
+       "left",
+       "parse: bytes to a model",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A model describes one class, one field, one method or the code of one method. A model cannot change.",
+     "mark": [
+      "cards"
+     ]
+    },
+    {
+     "say": "You can also go through a model as a list of elements. The elements of a class are its fields, methods and attributes.",
+     "mark": [
+      "cards"
+     ],
+     "notes": [
+      [
+       "right",
+       "a card is an element",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "An attribute is a block of extra data, such as the line numbers.",
+     "mark": [
+      "cards"
+     ]
+    },
+    {
+     "say": "The elements of a code model are the instructions, and also labels and line numbers.",
+     "mark": [
+      "cards"
+     ]
+    },
+    {
+     "say": "The API is in the package `java.lang.classfile`. It is final since JDK twenty-four, so JDK twenty-five needs no flag.",
+     "voice": "The A P I is in the package java dot lang dot class file. It is final since J D K twenty-four, so J D K twenty-five needs no flag.",
+     "mark": [
+      "press"
+     ],
+     "notes": [
+      [
+       "low",
+       "final since JDK 24",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "On JDK twenty-one, the package does not exist. So the lab programs run as single files with `java`.",
+     "voice": "On J D K twenty-one, the package does not exist. So the lab programs run as single files with java.",
+     "mark": [
+      "press"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Ask each card what it is",
+   "chips": [
+    "`InvokeInstruction`",
+    "Names are pool entries",
+    "`describe`: 0 calls"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "cards"
+   ],
+   "flat": {
+    "code": {
+     "title": "ClassFileTour.java, and its output on the test Mac",
+     "lines": [
+      "ClassModel cm = ClassFile.of().parse(bytes);",
+      "for (MethodModel m : cm.methods()) {",
+      "    long invokes = m.code()",
+      "        .map(code -> code.elementStream()",
+      "            .filter(e -> e instanceof InvokeInstruction)",
+      "            .count())",
+      "        .orElse(0L);",
+      "    System.out.println(m.methodName().stringValue() ...);",
+      "}",
+      "",
+      "workbench/bytecode/l02/StackDemo, major 65",
+      "  seconds(JI)J  invokes=0",
+      "  describe(Ljava/lang/String;J)Ljava/lang/String;  invokes=0",
+      "  main([Ljava/lang/String;)V  invokes=3"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Here is the real thing. The program `ClassFileTour` counts the calls in each method of a small class.",
+     "voice": "Here is the real thing. The program class file tour counts the calls in each method of a small class.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "`parse` gives the model. Then the loop goes through the methods of the class.",
+     "voice": "Parse gives the model. Then the loop goes through the methods of the class.",
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "For each method, it streams the elements of the code. It keeps each element of the type `InvokeInstruction`.",
+     "voice": "For each method, it streams the elements of the code. It keeps each element of the type invoke instruction.",
+     "line": [
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Each instruction is an object with a type. So you ask an element for its type, and not for a number.",
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "A name comes back as an entry of the constant pool. So you write `stringValue()` to get a text.",
+     "voice": "A name comes back as an entry of the constant pool. So you write string value to get a text.",
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "On the test Mac, `main` made three calls. Make a guess: why does `describe` show zero?",
+     "voice": "On the test Mac, main made three calls. Make a guess: why does describe show zero?",
+     "line": [
+      12,
+      13
+     ]
+    },
+    {
+     "say": "`describe` makes a text with a plus sign. That plus compiles to `invokedynamic`, a different type of instruction.",
+     "voice": "Describe makes a text with a plus sign. That plus compiles to invoke dynamic, a different type of instruction.",
+     "line": [
+      12
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Esther sets a new song, note by note",
+   "chips": [
+    "`cf.build(name, lambda)`",
+    "`ClassBuilder`, `CodeBuilder`",
+    "One call for each instruction"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "page"
+   ],
+   "beats": [
+    {
+     "say": "The wedding song is not in the book at all. So Esther must make it.",
+     "mark": [
+      "murray"
+     ]
+    },
+    {
+     "say": "Murray sings, and Esther sets one note after the other. The machine makes the list of songs itself.",
+     "mark": [
+      "murray",
+      "esther"
+     ],
+     "set": {
+      "murray": {
+       "sing": true
+      }
+     },
+     "move": [
+      [
+       "me",
+       "req",
+       400
+      ],
+      [
+       "ep",
+       "req",
+       2000
+      ]
+     ]
+    },
+    {
+     "say": "In the code, you give `build` a name and a lambda. The library gives your lambda a builder, and you add the parts.",
+     "voice": "In the code, you give build a name and a lambda. The library gives your lambda a builder, and you add the parts.",
+     "mark": [
+      "press"
+     ],
+     "notes": [
+      [
+       "left",
+       "build: a name and a lambda",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A `ClassBuilder` makes the class. A `CodeBuilder` makes the body of one method.",
+     "voice": "A class builder makes the class. A code builder makes the body of one method.",
+     "mark": [
+      "press"
+     ]
+    },
+    {
+     "say": "A `CodeBuilder` has one method for each instruction. So the body looks like the output of `javap -c`.",
+     "voice": "A code builder has one method for each instruction. So the body looks like the output of java P, minus C.",
+     "mark": [
+      "esther"
+     ],
+     "notes": [
+      [
+       "right",
+       "one call, one instruction",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Out comes a page. But a page does not sing.",
+     "mark": [
+      "page"
+     ],
+     "move": [
+      [
+       "ep",
+       "back",
+       300,
+       "back"
+      ],
+      [
+       "ge",
+       "back",
+       1600,
+       "back"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The body of the fade, one instruction per line",
+   "chips": [
+    "A pile of numbers",
+    "`lload`, `ldc`, `lmul`",
+    "Names, not loaded classes"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "page"
+   ],
+   "flat": {
+    "code": {
+     "title": "ClassFileForge.java",
+     "lines": [
+      "byte[] fade = cf.build(ClassDesc.of(\"Fade\"), clb -> clb",
+      "    .withFlags(ACC_PUBLIC | ACC_FINAL)",
+      "    .withMethodBody(\"seconds\",",
+      "        MethodTypeDesc.of(CD_long, CD_long),",
+      "        ACC_PUBLIC | ACC_STATIC, cob -> cob",
+      "            .lload(0)       // the number of steps",
+      "            .ldc(32L)       // one step, in milliseconds",
+      "            .lmul()",
+      "            .ldc(1_000L)",
+      "            .ldiv()",
+      "            .lreturn())"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "This is the builder code. The class is `Fade`, and it has one static method: `seconds`.",
+     "voice": "This is the builder code. The class is fade, and it has one static method: seconds.",
+     "line": [
+      0,
+      2
+     ]
+    },
+    {
+     "say": "Read the body with a pile of numbers. `lload(0)` puts the number of steps on the pile.",
+     "voice": "Read the body with a pile of numbers. L load zero puts the number of steps on the pile.",
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "The next line puts thirty-two on it, the milliseconds of one step.",
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "`lmul` takes the two numbers, and it puts the product back on the pile.",
+     "voice": "L mul takes the two numbers, and it puts the product back on the pile.",
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "Then `ldiv` divides by one thousand, and `lreturn` gives the result to the caller.",
+     "voice": "Then L div divides by one thousand, and L return gives the result to the caller.",
+     "line": [
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "say": "`ClassDesc` and `MethodTypeDesc` describe types. They are names, not loaded classes, so `Fade` can use a type that does not exist yet.",
+     "voice": "Class desc and method type desc describe types. They are names, not loaded classes, so fade can use a type that does not exist yet.",
+     "line": [
+      0,
+      3
+     ]
+    },
+    {
+     "say": "In Kotlin, `ldc(32L)` does not compile, because a Kotlin `Long` is not a `ConstantDesc`. Use `loadConstant(32L)`.",
+     "voice": "In Kotlin, L D C of thirty-two does not compile, because a Kotlin Long is not a constant desc. Use load constant.",
+     "line": [
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Build gives bytes, and you load them",
+   "chips": [
+    "`defineClass(fade)`",
+    "198 bytes, major 69",
+    "`withVersion(65, 0)`"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "page"
+   ],
+   "code": {
+    "title": "ClassFileForge.java, and its output",
+    "lines": [
+     "Class<?> c1 = MethodHandles.lookup()",
+     "        .defineClass(fade);",
+     "",
+     "built Fade: 198 bytes, major 69,",
+     "  verify errors []",
+     "Fade.seconds(12500) = 400"
+    ]
+   },
+   "beats": [
+    {
+     "say": "`build` gives you an array of bytes, and not a class. You can write the bytes to a file, or load them.",
+     "voice": "Build gives you an array of bytes, and not a class. You can write the bytes to a file, or load them.",
+     "mark": [
+      "page"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "`defineClass` loads the bytes in the package and the class loader of your own class.",
+     "voice": "Define class loads the bytes in the package and the class loader of your own class.",
+     "mark": [
+      "page"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "On the test Mac, the class `Fade` had one hundred ninety-eight bytes.",
+     "voice": "On the test Mac, the class fade had one hundred ninety-eight bytes.",
+     "mark": [
+      "page"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "Make a guess: twelve thousand five hundred steps of thirty-two milliseconds. How many seconds?",
+     "mark": [
+      "choir"
+     ]
+    },
+    {
+     "say": "Four hundred. Esther sends the page to the choir, and they sing it.",
+     "mark": [
+      "choir"
+     ],
+     "line": [
+      5
+     ],
+     "set": {
+      "choir": {
+       "sing": true
+      }
+     },
+     "move": [
+      [
+       "ec",
+       "write",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "seconds(12500) = 400",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The major version was sixty-nine, because the API uses the version of the JDK that runs it.",
+     "voice": "The major version was sixty-nine, because the A P I uses the version of the J D K that runs it.",
+     "mark": [
+      "page"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "For a class for Java twenty-one, call `withVersion(65, 0)` on the class builder.",
+     "voice": "For a class for Java twenty-one, call with version sixty-five, zero, on the class builder.",
+     "mark": [
+      "esther"
+     ],
+     "notes": [
+      [
+       "right",
+       "seconds(12500) = 400",
+       "mint"
+      ],
+      [
+       "left",
+       "Java 21: withVersion(65, 0)",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "It sounds good. So Murray writes a second verse himself, late at night.",
+     "mark": [
+      "murray"
+     ],
+     "set": {
+      "choir": {
+       "sing": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Verify finds a word where a note must be",
+   "chips": [
+    "`cf.verify(bytes)`",
+    "`Bad type on operand stack`",
+    "Before the JVM refuses it"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "proof"
+   ],
+   "code": {
+    "title": "ClassFileForge.java, and its output",
+    "lines": [
+     "cf.build(ClassDesc.of(\"Broken\"), clb -> clb",
+     "  .withMethodBody(\"answer\",",
+     "    MethodTypeDesc.of(CD_int), ...,",
+     "    cob -> cob.ldc(\"forty-two\").ireturn()));",
+     "",
+     "verify(Broken): VerifyError: Bad type",
+     "  on operand stack in Broken::answer() @2",
+     "the JVM refuses Broken"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Esther reads a proof of the new verse. In one line, Murray wrote a word where a note must be.",
+     "mark": [
+      "proof"
+     ],
+     "set": {
+      "proof": {
+       "rows": [
+        {
+         "mark": "bad"
+        },
+        {}
+       ]
+      }
+     }
+    },
+    {
+     "say": "In the code, the method `answer` promises an `int`, but it gives back the text forty-two.",
+     "voice": "In the code, the method answer promises an int, but it gives back the text forty-two.",
+     "mark": [
+      "proof"
+     ],
+     "line": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "`build` writes what you tell it, also when it makes no sense. There is no exception.",
+     "voice": "Build writes what you tell it, also when it makes no sense. There is no exception.",
+     "mark": [
+      "press"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Then `verify` gives a list of errors. It names the class, the method and the instruction: byte two of the code.",
+     "voice": "Then verify gives a list of errors. It names the class, the method and the instruction: byte two of the code.",
+     "mark": [
+      "proof"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "Bad type on operand stack",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The last line is from the JVM, when the demo loads the class. It refuses `Broken`.",
+     "voice": "The last line is from the JVM, when the demo loads the class. It refuses broken.",
+     "mark": [
+      "choir"
+     ],
+     "line": [
+      7
+     ],
+     "move": [
+      [
+       "ec",
+       "kill",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "With `verify`, a test of your tool finds the error. Without it, your user finds it.",
+     "voice": "With verify, a test of your tool finds the error. Without it, your user finds it.",
+     "mark": [
+      "esther"
+     ],
+     "notes": [
+      [
+       "low",
+       "verify each class you build",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "An empty list, and the song is still wrong",
+   "chips": [
+    "Remove `ldiv`",
+    "`verify errors []`",
+    "`seconds(12500) = 1000`"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "proof"
+   ],
+   "set": {
+    "proof": {
+     "rows": [
+      {
+       "mark": "ok"
+      },
+      {}
+     ]
+    }
+   },
+   "code": {
+    "title": "The body of seconds, without ldiv",
+    "lines": [
+     ".lload(0)",
+     ".ldc(32L)",
+     ".lmul()",
+     ".ldc(1_000L)",
+     "// .ldiv()        (removed)",
+     ".lreturn()",
+     "",
+     "197 bytes, verify errors [], = 1000"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Murray repairs the line, and now each note is a real note. But he loses one line.",
+     "mark": [
+      "murray"
+     ],
+     "set": {
+      "proof": {
+       "rows": [
+        {
+         "mark": "ok"
+        },
+        {
+         "mark": "bad"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "say": "The choir sings it, and the bride walks in much too early.",
+     "mark": [
+      "choir"
+     ],
+     "set": {
+      "choir": {
+       "confused": true
+      }
+     },
+     "move": [
+      [
+       "ec",
+       "kill",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the demo removes `ldiv` from `seconds`. The class has one hundred ninety-seven bytes.",
+     "voice": "In the code, the demo removes L div from seconds. The class has one hundred ninety-seven bytes.",
+     "mark": [
+      "proof"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "Make a guess: does `verify` find it? The list is empty, and `seconds(12500)` gives one thousand.",
+     "voice": "Make a guess: does verify find it? The list is empty, and seconds of twelve thousand five hundred gives one thousand.",
+     "mark": [
+      "proof"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "verify errors [], 1000",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "At `lreturn`, two numbers are on the pile: four hundred thousand and one thousand.",
+     "voice": "At L return, two numbers are on the pile: four hundred thousand and one thousand.",
+     "mark": [
+      "proof"
+     ],
+     "line": [
+      3,
+      5
+     ]
+    },
+    {
+     "say": "`lreturn` takes the top one, and the JVM drops the other. The verifier checks only that the top is a `long`, and it is.",
+     "voice": "L return takes the top one, and the JVM drops the other. The verifier checks only that the top is a long, and it is.",
+     "mark": [
+      "proof"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "So an empty list means that the types are correct. It does not mean that the number is correct.",
+     "mark": [
+      "proof"
+     ],
+     "notes": [
+      [
+       "right",
+       "verify errors [], 1000",
+       "danger"
+      ],
+      [
+       "low",
+       "verify the types, then test the result",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "To find such an error, write the same method in Java, and compare the two results for some values.",
+     "mark": [
+      "esther"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "A copy with one rule loses every other note",
+   "chips": [
+    "Copy element by element",
+    "Keep, drop or replace",
+    "No `else`: all is gone"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "page"
+   ],
+   "set": {
+    "page": {
+     "stamp": "v2"
+    }
+   },
+   "beats": [
+    {
+     "say": "One day before the wedding, the bride wants the song slower.",
+     "mark": [
+      "murray"
+     ]
+    },
+    {
+     "say": "Esther does not write it again. She lets the machine copy it, card by card.",
+     "mark": [
+      "press"
+     ],
+     "set": {
+      "press": {
+       "run": true
+      }
+     },
+     "move": [
+      [
+       "ep",
+       "req",
+       400
+      ],
+      [
+       "ep",
+       "back",
+       2000,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Her first try has one rule only: when you see this note, make it longer.",
+     "mark": [
+      "esther"
+     ]
+    },
+    {
+     "say": "The page comes out with that one note on it. All the other notes are gone.",
+     "mark": [
+      "page"
+     ],
+     "move": [
+      [
+       "ge",
+       "kill",
+       500,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "one note, nothing else",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is a transform. For each element, you keep it, drop it or replace it.",
+     "mark": [
+      "press"
+     ],
+     "notes": [
+      [
+       "left",
+       "keep, drop or replace",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "An element that you do not pass on is gone. So a transform with an empty body removes each method of the class.",
+     "mark": [
+      "page"
+     ],
+     "notes": [
+      [
+       "left",
+       "keep, drop or replace",
+       "sand"
+      ],
+      [
+       "right",
+       "not passed on: gone",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Pass on everything, then change one note",
+   "chips": [
+    "`CodeTransform`",
+    "`ClassTransform`",
+    "`cob.with(element)`"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "page"
+   ],
+   "flat": {
+    "code": {
+     "title": "ClassFileForge.java",
+     "lines": [
+      "CodeTransform slower = (cob, element) -> {",
+      "    if (element instanceof ConstantInstruction ci",
+      "        && Long.valueOf(32L).equals(ci.constantValue())) {",
+      "        cob.ldc(40L);         // replace this element",
+      "    } else {",
+      "        cob.with(element);    // pass everything else",
+      "    }",
+      "};",
+      "ClassTransform transform = ClassTransform",
+      "    .dropping(e -> e instanceof MethodModel m",
+      "        && m.methodName().stringValue().startsWith(\"debug\"))",
+      "    .andThen(transformingMethodBodies(slower));",
+      "byte[] v2 = cf.transformClass(model,",
+      "        ClassDesc.of(\"FadeV2\"), transform);"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Here is the real transform. A `CodeTransform` gets the elements of one method body.",
+     "voice": "Here is the real transform. A code transform gets the elements of one method body.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "When the element is the constant thirty-two, the builder writes forty in its place.",
+     "line": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Else, `cob.with(element)` passes the element on with no change. Always write this else branch first.",
+     "voice": "Else, C O B dot with passes the element on with no change. Always write this else branch first.",
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "A `ClassTransform` gets the elements of the class. Here it drops each method with a name that starts with debug.",
+     "voice": "A class transform gets the elements of the class. Here it drops each method with a name that starts with debug.",
+     "line": [
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "say": "Then `andThen` sends each method body through the code transform.",
+     "voice": "Then and then sends each method body through the code transform.",
+     "line": [
+      11
+     ]
+    },
+    {
+     "say": "`transformClass` writes the copy with a new name: `FadeV2`.",
+     "voice": "Transform class writes the copy with a new name: fade V two.",
+     "line": [
+      12,
+      13
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The slower song, and the limits of a copy",
+   "chips": [
+    "`seconds(12500) = 500`",
+    "1,453 bytes, not the same",
+    "A loaded class needs an agent"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "page"
+   ],
+   "set": {
+    "page": {
+     "stamp": "v2"
+    }
+   },
+   "code": {
+    "title": "Output on the test Mac",
+    "lines": [
+     "FadeV2 methods [seconds],",
+     "  seconds(12500) = 500",
+     "",
+     "ClassFileLimits, a copy that keeps all:",
+     "  StackDemo: 1,453 bytes in both,",
+     "  but not the same bytes"
+    ]
+   },
+   "beats": [
+    {
+     "say": "On the test Mac, `FadeV2` had only the method `seconds`. The method `debugTrace` was gone.",
+     "voice": "On the test Mac, fade V two had only the method seconds. The method debug trace was gone.",
+     "mark": [
+      "page"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The fade took five hundred seconds, not four hundred. The song is slower, and all the rest is there.",
+     "mark": [
+      "choir"
+     ],
+     "line": [
+      1
+     ],
+     "set": {
+      "choir": {
+       "sing": true
+      }
+     },
+     "move": [
+      [
+       "ec",
+       "write",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "seconds(12500) = 500",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess: is a copy with no change the same file?",
+     "mark": [
+      "page"
+     ]
+    },
+    {
+     "say": "No. A copy of `StackDemo` had the same number of bytes, one thousand four hundred fifty-three, but not the same bytes.",
+     "voice": "No. A copy of stack demo had the same number of bytes, one thousand four hundred fifty-three, but not the same bytes.",
+     "mark": [
+      "page"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "`javap -v` showed why: two attributes changed places. So do not compare a fingerprint of the file.",
+     "voice": "Java P, minus V, showed why: two attributes changed places. So do not compare a fingerprint of the file.",
+     "mark": [
+      "page"
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "same size, other bytes",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The copy has a new name, because a class loader does not define a second class with the name `Fade`.",
+     "voice": "The copy has a new name, because a class loader does not define a second class with the name fade.",
+     "mark": [
+      "choir"
+     ]
+    },
+    {
+     "say": "To change a class that the JVM already loaded, you need an agent.",
+     "mark": [
+      "choir"
+     ],
+     "notes": [
+      [
+       "left",
+       "same size, other bytes",
+       "danger"
+      ],
+      [
+       "low",
+       "a loaded class: an agent",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 6,
+   "title": "The JDK prints its own classes with this machine",
+   "chips": [
+    "`-Xlog:class+load`",
+    "JDK 25: 138 classes",
+    "A new major version twice a year"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "book"
+   ],
+   "code": {
+    "title": "JdkWriterDemo on the test Mac",
+    "lines": [
+     "java -Xlog:class+load ... JdkWriterDemo",
+     "",
+     "              classes of   classes of the",
+     "              ASM          ClassFile API",
+     "JDK 21.0.13   20           0",
+     "JDK 25.0.5    0            138"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Who else uses Esther's kind of machine? The JDK itself uses it, for a proxy and for a lambda.",
+     "voice": "Who else uses Esther's kind of machine? The J D K itself uses it, for a proxy and for a lambda.",
+     "mark": [
+      "press"
+     ]
+    },
+    {
+     "say": "With the flag `-Xlog:class+load`, the JVM prints each class that it loads.",
+     "voice": "With the flag X log, class plus load, the JVM prints each class that it loads.",
+     "mark": [
+      "choir"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "On JDK twenty-one, the demo loaded twenty classes of ASM. On JDK twenty-five, it loaded none.",
+     "voice": "On J D K twenty-one, the demo loaded twenty classes of A S M. On J D K twenty-five, it loaded none.",
+     "mark": [
+      "press"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "On JDK twenty-five, it loaded one hundred thirty-eight classes of the ClassFile API.",
+     "voice": "On J D K twenty-five, it loaded one hundred thirty-eight classes of the class file A P I.",
+     "mark": [
+      "press"
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "JDK 25: 138 classes",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "So JDK twenty-five writes its own proxies and lambdas with this API.",
+     "voice": "So J D K twenty-five writes its own proxies and lambdas with this A P I.",
+     "mark": [
+      "press"
+     ]
+    },
+    {
+     "say": "ASM is a library that reads and writes class files. Most frameworks have a copy of it.",
+     "voice": "A S M is a library that reads and writes class files. Most frameworks have a copy of it.",
+     "mark": [
+      "press"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "The format gets a new major version with each JDK, two times each year. So each new JDK needs a new ASM.",
+     "voice": "The format gets a new major version with each J D K, two times each year. So each new J D K needs a new A S M.",
+     "mark": [
+      "book"
+     ]
+    },
+    {
+     "say": "The ClassFile API comes with the JDK, so it always knows the format of that JDK.",
+     "voice": "The class file A P I comes with the J D K, so it always knows the format of that J D K.",
+     "mark": [
+      "press"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 6,
+   "title": "The right edition, and the choir sings on time",
+   "chips": [
+    "ClassFile API: JDK 24+",
+    "ASM or Byte Buddy",
+    "An agent for a loaded class"
+   ],
+   "show": [
+    "press",
+    "esther",
+    "murray",
+    "choir",
+    "book"
+   ],
+   "set": {
+    "book": {
+     "stamp": "65",
+     "tone": "green"
+    }
+   },
+   "code": {
+    "title": "Which library do you choose?",
+    "lines": [
+     "Read or change class files:",
+     "  on JDK 24 or later only   ClassFile API",
+     "  also on JDK 21 or older   ASM",
+     "Make a subclass or",
+     "  an interceptor            Byte Buddy",
+     "Change a loaded class       an agent"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Esther's new machine stamps its own edition. So she asks for the old one: sixty-five.",
+     "mark": [
+      "book"
+     ],
+     "move": [
+      [
+       "ep",
+       "back",
+       300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "stamp: 65, Java 21",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, use the ClassFile API when your tool runs only on JDK twenty-four or later.",
+     "voice": "In the code, use the class file A P I when your tool runs only on J D K twenty-four or later.",
+     "mark": [
+      "press"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "For an older JDK, use ASM. For a subclass or an interceptor, use Byte Buddy.",
+     "voice": "For an older J D K, use A S M. For a subclass or an interceptor, use Byte Buddy.",
+     "mark": [
+      "press"
+     ],
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Byte Buddy works with types and methods, so you write no instructions. It has its own copy of ASM.",
+     "voice": "Byte Buddy works with types and methods, so you write no instructions. It has its own copy of A S M.",
+     "mark": [
+      "press"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "To change a class that the JVM already loaded, use an agent with one of the three.",
+     "mark": [
+      "choir"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "The choir opens the book. They sing, and the bride is on time.",
+     "mark": [
+      "choir"
+     ],
+     "set": {
+      "choir": {
+       "sing": true
+      }
+     },
+     "move": [
+      [
+       "be",
+       "req",
+       300
+      ],
+      [
+       "ec",
+       "write",
+       1400
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for the major version in the first bytes, and a `verify` call on each class that you build.",
+     "voice": "In your code, look for the major version in the first bytes, and a verify call on each class that you build.",
+     "mark": [
+      "book"
+     ],
+     "notes": [
+      [
+       "low",
+       "version, verify, test, else",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Look for a test of what the class computes, and an else branch in each transform.",
+     "mark": [
+      "esther"
+     ],
+     "notes": [
+      [
+       "low",
+       "version, verify, test, else",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
