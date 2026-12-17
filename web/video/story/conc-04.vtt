@@ -1,0 +1,421 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:01.860
+This is your small bank.
+
+00:00:02.160 --> 00:00:06.240
+Two balances stand in a vault with glass walls, and each balance has one thousand.
+
+00:00:06.540 --> 00:00:11.820
+Ruth moves fifty from one balance to the other, and back, all day.
+
+00:00:12.120 --> 00:00:13.720
+Money only moves.
+
+00:00:14.020 --> 00:00:16.580
+Carl, the auditor, adds the two balances.
+
+00:00:16.880 --> 00:00:19.520
+He must sign the total today: two thousand.
+
+00:00:19.820 --> 00:00:22.220
+But many of his totals are wrong.
+
+00:00:22.520 --> 00:00:23.800
+Carl cannot sign.
+
+00:00:24.100 --> 00:00:25.540
+Ruth works correctly.
+
+00:00:25.840 --> 00:00:27.440
+So why are the totals wrong?
+
+00:00:28.840 --> 00:00:31.640
+The vault has one door and one key.
+
+00:00:31.940 --> 00:00:35.460
+Ruth takes the key, moves the money, and puts the key back.
+
+00:00:35.760 --> 00:00:39.440
+In the code, Ruth is a thread, and the key is a lock.
+
+00:00:39.740 --> 00:00:42.940
+A lock is a key that one thread at a time can hold.
+
+00:00:43.240 --> 00:00:48.120
+synchronized (lock) takes the key of the object lock, runs the block, and gives the key back.
+
+00:00:48.420 --> 00:00:53.300
+So the debit and the credit are one step for each thread that takes the same lock.
+
+00:00:53.600 --> 00:00:56.160
+A thread that asks for a held lock waits.
+
+00:00:56.460 --> 00:00:57.660
+Its state is BLOCKED.
+
+00:00:59.060 --> 00:01:00.660
+Carl takes no key.
+
+00:01:00.960 --> 00:01:03.440
+He reads the balances through the glass, at any time.
+
+00:01:03.740 --> 00:01:08.380
+He read the first balance after the debit, and the second balance before the credit.
+
+00:01:08.680 --> 00:01:15.000
+In one run, the auditor did 1,821,915 audits, and 665,944 totals were wrong.
+
+00:01:15.300 --> 00:01:19.220
+In three runs, twenty-seven to forty-eight percent of his totals were wrong.
+
+00:01:19.520 --> 00:01:21.280
+Now Carl takes the key too.
+
+00:01:21.580 --> 00:01:24.460
+Make a guess: how many totals are wrong now?
+
+00:01:24.760 --> 00:01:26.840
+No total was wrong in three runs.
+
+00:01:27.140 --> 00:01:30.100
+The transfer code was the same, and it was correct.
+
+00:01:30.400 --> 00:01:31.760
+The lock has a price.
+
+00:01:32.060 --> 00:01:36.540
+With the key, Carl did fewer audits, because each audit waits for the key.
+
+00:01:37.940 --> 00:01:39.860
+Each Java object carries a lock.
+
+00:01:40.160 --> 00:01:42.640
+That lock is the monitor of the object.
+
+00:01:42.940 --> 00:01:47.100
+The code that a thread runs while it holds a monitor is a critical section.
+
+00:01:47.400 --> 00:01:49.720
+The first promise is mutual exclusion.
+
+00:01:50.020 --> 00:01:54.740
+While Ruth holds the key, nobody else enters a block on the same monitor.
+
+00:01:55.040 --> 00:01:57.600
+The second promise is visibility.
+
+00:01:57.900 --> 00:02:01.340
+The next holder of the key sees each write of the last holder.
+
+00:02:01.640 --> 00:02:07.560
+The Java rules say it as an order: the release of a monitor happens before each later lock of that monitor.
+
+00:02:07.860 --> 00:02:10.820
+A thread that skips the lock gets no promise.
+
+00:02:11.120 --> 00:02:14.720
+It can read an old value, or a pair of values that do not agree.
+
+00:02:16.120 --> 00:02:21.000
+The compiler turns the block into two instructions: monitorenter and monitorexit.
+
+00:02:21.300 --> 00:02:25.620
+The JDK tool javap prints the instructions of a class.
+
+00:02:25.920 --> 00:02:28.160
+It shows one more monitorexit.
+
+00:02:28.460 --> 00:02:31.100
+The second exit is on the path of an exception.
+
+00:02:31.400 --> 00:02:34.440
+So a block that throws also gives the key back.
+
+00:02:34.740 --> 00:02:40.180
+On the test Mac, one thread threw an exception in a block, and the next thread entered the block.
+
+00:02:40.480 --> 00:02:43.120
+synchronized on a method is the short form.
+
+00:02:43.420 --> 00:02:47.980
+An instance method locks this, and a static method locks the class object.
+
+00:02:49.380 --> 00:02:51.780
+An account must not go below zero.
+
+00:02:52.080 --> 00:02:55.280
+So before Ruth pays out money, she checks the balance.
+
+00:02:55.580 --> 00:02:59.980
+In the code, withdraw calls canCover, and the two methods lock the same account.
+
+00:03:00.280 --> 00:03:03.080
+The check needs the key, and the key is in the hand of Ruth.
+
+00:03:03.380 --> 00:03:05.140
+Does she wait for her own key?
+
+00:03:05.440 --> 00:03:11.360
+With a lock that is not reentrant, she waits without end, because only Ruth can put the key back.
+
+00:03:12.760 --> 00:03:14.760
+Java monitors are reentrant.
+
+00:03:15.060 --> 00:03:20.020
+A thread that holds a monitor enters each block on the same monitor with no wait.
+
+00:03:20.320 --> 00:03:21.680
+The JVM counts.
+
+00:03:21.980 --> 00:03:27.100
+Each entry adds one, each exit subtracts one, and the monitor is free at zero.
+
+00:03:27.400 --> 00:03:32.520
+A test goes three levels deep: an audit calls withdraw, and withdraw calls canCover.
+
+00:03:32.820 --> 00:03:36.340
+At each level, Thread.holdsLock(this) printed true.
+
+00:03:36.640 --> 00:03:38.320
+The main thread printed false.
+
+00:03:38.620 --> 00:03:41.100
+No thread waited for a lock that it held.
+
+00:03:41.400 --> 00:03:44.840
+Remember the limit: the key never stops its holder.
+
+00:03:45.140 --> 00:03:48.020
+Code that Ruth calls in the vault can come in again.
+
+00:03:49.420 --> 00:03:53.580
+Now Ruth and seven more tellers count the card payments that the bank refused.
+
+00:03:53.880 --> 00:03:58.440
+Each teller adds one hundred thousand, so the total must be eight hundred thousand.
+
+00:03:58.740 --> 00:04:01.780
+Four counters differ only in the object that they lock on.
+
+00:04:02.080 --> 00:04:04.480
+Make a guess: which counters lose counts?
+
+00:04:04.780 --> 00:04:08.300
+To be safe, each teller brings a key of her own: a new Object().
+
+00:04:08.600 --> 00:04:10.840
+They count 209,749.
+
+00:04:11.140 --> 00:04:13.460
+A lock on the Integer field lost counts too.
+
+00:04:13.760 --> 00:04:16.800
+A static count with a lock on this lost counts too.
+
+00:04:17.100 --> 00:04:21.100
+Only the lock on a private final object counted all eight hundred thousand.
+
+00:04:22.500 --> 00:04:24.740
+Each wrong counter has its own error.
+
+00:04:25.040 --> 00:04:30.640
+declines++ makes a new Integer, so the next thread locks a different object.
+
+00:04:30.940 --> 00:04:36.380
+With new Object(), each call locks its own new object, so no thread waits for a second thread.
+
+00:04:36.680 --> 00:04:42.360
+With this for a static count, the eight objects share one count, and each thread locks its own object.
+
+00:04:42.660 --> 00:04:45.540
+The Java compiler warns about the lock on an Integer.
+
+00:04:45.840 --> 00:04:47.920
+The Kotlin compiler stops with an error.
+
+00:04:48.220 --> 00:04:53.900
+So give each piece of shared data one lock object, and make the field private and final.
+
+00:04:54.200 --> 00:04:56.440
+Private: no other class can take the key.
+
+00:04:56.740 --> 00:05:00.260
+Final: the field points to the same object for each thread.
+
+00:05:00.560 --> 00:05:04.880
+The limit: each method that reads or writes the count must take that lock.
+
+00:05:06.280 --> 00:05:09.080
+Ruth writes the word lock on her key.
+
+00:05:09.380 --> 00:05:12.820
+In a different office, Carl writes the same word on his key.
+
+00:05:13.120 --> 00:05:16.160
+In the code, that word is a string literal.
+
+00:05:16.460 --> 00:05:20.620
+Java keeps one object for each literal, so they share one key.
+
+00:05:20.920 --> 00:05:23.640
+Ruth takes the key for a slow load of one second.
+
+00:05:23.940 --> 00:05:27.940
+One hundred milliseconds later, Carl only wants to record one count.
+
+00:05:28.240 --> 00:05:28.880
+What occurs?
+
+00:05:29.180 --> 00:05:33.020
+After two hundred milliseconds, the state of his thread was BLOCKED.
+
+00:05:33.320 --> 00:05:36.360
+He waited about 897 ms.
+
+00:05:36.660 --> 00:05:42.820
+In three runs, the wait was 897 to 907 ms, for a lock that he never shared on purpose.
+
+00:05:44.220 --> 00:05:47.100
+The key this has the same problem in a smaller form.
+
+00:05:47.400 --> 00:05:49.800
+A synchronized method locks this.
+
+00:05:50.100 --> 00:05:53.140
+Each caller that has your object can lock it too.
+
+00:05:53.440 --> 00:05:56.400
+Carl holds the account object for five hundred milliseconds.
+
+00:05:56.700 --> 00:05:58.700
+Ruth calls withdraw on the account.
+
+00:05:59.000 --> 00:06:03.480
+She is BLOCKED, and she waits four hundred forty-seven milliseconds.
+
+00:06:03.780 --> 00:06:07.140
+A private lock object keeps the key in your class.
+
+00:06:07.440 --> 00:06:08.960
+Nobody outside can hold it.
+
+00:06:09.260 --> 00:06:12.220
+But can Ruth keep even a private key for too long?
+
+00:06:13.620 --> 00:06:18.180
+Before each transfer, Ruth asks a fraud check service on a different computer.
+
+00:06:18.480 --> 00:06:20.640
+One answer takes forty milliseconds.
+
+00:06:20.940 --> 00:06:22.700
+She asks with the key in her hand.
+
+00:06:23.000 --> 00:06:27.000
+Code in a synchronized block runs one thread at a time.
+
+00:06:27.300 --> 00:06:31.300
+So all other tellers stand at the door, and they wait for each answer.
+
+00:06:31.600 --> 00:06:33.920
+Eight tellers do five transfers each.
+
+00:06:34.220 --> 00:06:36.940
+Make a guess: how long do the forty transfers take?
+
+00:06:38.340 --> 00:06:43.460
+With the check in the lock, the forty transfers took 1,842 ms.
+
+00:06:43.760 --> 00:06:45.840
+The checks ran one after the other.
+
+00:06:46.140 --> 00:06:50.380
+Now Ruth asks first, and takes the key only after the answer.
+
+00:06:50.680 --> 00:06:53.400
+The same work took 233 ms.
+
+00:06:53.700 --> 00:06:56.420
+Eight checks ran at the same time, in five rounds.
+
+00:06:56.720 --> 00:06:58.960
+The two versions gave the correct total.
+
+00:06:59.260 --> 00:07:01.660
+The times change with the load of the computer.
+
+00:07:01.960 --> 00:07:06.200
+The limit: move only work that does not use the shared data.
+
+00:07:06.500 --> 00:07:09.940
+A check of the data and the write that depends on it stay in one block.
+
+00:07:11.340 --> 00:07:14.220
+Ruth tells a customer about each new balance.
+
+00:07:14.520 --> 00:07:18.760
+In the code, the customer is a listener: a function that a different class gives you.
+
+00:07:19.060 --> 00:07:21.220
+A listener is alien code.
+
+00:07:21.520 --> 00:07:24.400
+You did not write it, and you do not know what it does.
+
+00:07:24.700 --> 00:07:26.940
+Ruth calls with the key in her hand.
+
+00:07:27.240 --> 00:07:30.200
+The customer sends a helper, and the helper needs the key.
+
+00:07:30.500 --> 00:07:34.340
+The customer waits for the helper, and the helper waits for the key.
+
+00:07:34.640 --> 00:07:37.200
+The test did not finish in two seconds.
+
+00:07:37.500 --> 00:07:40.220
+A second customer adds a listener in the call.
+
+00:07:40.520 --> 00:07:44.280
+The key never stops its holder, so the list changes in the loop.
+
+00:07:45.680 --> 00:07:49.120
+The fix has three steps, and only two of them are in the lock.
+
+00:07:49.420 --> 00:07:53.980
+First, Ruth writes the balance, and second, she copies the list of customers.
+
+00:07:54.280 --> 00:07:56.120
+Then she puts the key back.
+
+00:07:56.420 --> 00:08:00.820
+Third, she calls each customer on the copy, with no key in her hand.
+
+00:08:01.120 --> 00:08:02.960
+Now the helper can take the key.
+
+00:08:03.260 --> 00:08:05.820
+The limit: two threads can publish at the same time.
+
+00:08:06.120 --> 00:08:08.520
+A listener can then get two values out of order.
+
+00:08:08.820 --> 00:08:12.100
+A listener that needs the newest value reads it from your class.
+
+00:08:13.500 --> 00:08:19.100
+This evening, Ruth moves money with the key, and Carl takes the same key before each audit.
+
+00:08:19.400 --> 00:08:22.520
+Each total is two thousand, and Carl signs.
+
+00:08:22.820 --> 00:08:24.980
+One private final key for the data.
+
+00:08:25.280 --> 00:08:28.000
+In the lock, only the reads and the writes of that data.
+
+00:08:28.300 --> 00:08:34.220
+In your code, look for each read of shared data with no lock, and for each slow call or listener call in a synchronized block.

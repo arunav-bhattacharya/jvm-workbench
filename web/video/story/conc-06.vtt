@@ -1,0 +1,463 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.860
+Your village has one old bridge, with room for one car.
+
+00:00:04.160 --> 00:00:06.000
+The market opens at noon.
+
+00:00:06.300 --> 00:00:08.780
+Adam brings the bread from the north.
+
+00:00:09.080 --> 00:00:11.080
+Sara brings the fish from the south.
+
+00:00:11.380 --> 00:00:15.220
+Adam takes the first half of the bridge, and Sara takes the second half.
+
+00:00:15.520 --> 00:00:20.080
+Now Adam needs the half of Sara, and Sara needs the half of Adam.
+
+00:00:20.380 --> 00:00:21.420
+Nobody goes back.
+
+00:00:21.720 --> 00:00:27.240
+No alarm rings, and the market gets no bread and no fish.
+
+00:00:27.540 --> 00:00:28.420
+What went wrong?
+
+00:00:29.820 --> 00:00:32.140
+In the code, the bridge is a bank.
+
+00:00:32.440 --> 00:00:36.680
+Each half is the lock of one account, and each driver is a thread.
+
+00:00:36.980 --> 00:00:41.540
+A transfer takes the lock of the account that pays, and then the lock of the account that receives.
+
+00:00:41.840 --> 00:00:45.440
+Thread one sends money from account a to account b.
+
+00:00:45.740 --> 00:00:49.740
+At the same moment, thread two sends money from b to a.
+
+00:00:50.040 --> 00:00:51.640
+Thread one takes the lock of a.
+
+00:00:51.940 --> 00:00:53.940
+Thread two takes the lock of b.
+
+00:00:54.240 --> 00:00:56.960
+Thread one asks for b, and waits.
+
+00:00:57.260 --> 00:01:00.380
+Thread two asks for a, and waits.
+
+00:01:00.680 --> 00:01:01.800
+This is a deadlock.
+
+00:01:02.100 --> 00:01:06.500
+Each thread of a group waits for a lock that a second thread of the group holds.
+
+00:01:07.900 --> 00:01:12.300
+The demo sleeps three hundred milliseconds between the first lock and the second lock.
+
+00:01:12.600 --> 00:01:15.080
+After one second, it asks the JVM.
+
+00:01:15.380 --> 00:01:19.700
+Three runs printed the same lines: two threads in a deadlock.
+
+00:01:20.000 --> 00:01:21.040
+Each one is BLOCKED.
+
+00:01:21.340 --> 00:01:24.380
+BLOCKED is the state of a thread that waits for a monitor.
+
+00:01:24.680 --> 00:01:26.200
+No run moved the money.
+
+00:01:26.500 --> 00:01:30.180
+The balances stay correct, because the locks still work.
+
+00:01:30.480 --> 00:01:34.400
+But each later transfer on these accounts waits behind the two threads.
+
+00:01:34.700 --> 00:01:35.980
+Why do tests pass?
+
+00:01:36.280 --> 00:01:41.400
+In a copy of the demo with no sleep, the two transfers ended in ten runs of ten.
+
+00:01:42.800 --> 00:01:45.120
+You can pull the two cars off the bridge.
+
+00:01:45.420 --> 00:01:49.180
+That is a restart, and tomorrow the cars meet again.
+
+00:01:49.480 --> 00:01:51.480
+So first, you take a photo.
+
+00:01:51.780 --> 00:01:54.260
+In the code, the photo is a thread dump.
+
+00:01:54.560 --> 00:02:00.080
+jcmd is a JDK tool that sends a command to a running JVM.
+
+00:02:00.380 --> 00:02:03.420
+With no argument, it lists the Java processes.
+
+00:02:03.720 --> 00:02:08.840
+Give it the process id and Thread.print, and it prints the state and the stack of each thread.
+
+00:02:10.240 --> 00:02:14.000
+The dump ends with a block: found one Java-level deadlock.
+
+00:02:14.300 --> 00:02:19.980
+Each stack shows the lock that the thread holds, after the word locked, and the lock that it waits for.
+
+00:02:20.280 --> 00:02:25.480
+The first thread holds the object that ends in b eight one zero, and the second thread wants it.
+
+00:02:25.780 --> 00:02:30.580
+The two stacks give one line of code: line forty-two, the inner synchronized.
+
+00:02:30.880 --> 00:02:32.800
+The threads did almost no work.
+
+00:02:33.100 --> 00:02:38.620
+After almost twelve seconds, each one had used less than one millisecond of processor time.
+
+00:02:40.020 --> 00:02:42.500
+Is each thread of a deadlock BLOCKED?
+
+00:02:42.800 --> 00:02:47.440
+No, and ReentrantLock, a lock object of the JDK, shows why.
+
+00:02:47.740 --> 00:02:52.380
+Two threads that stopped at two reentrant locks showed WAITING (parking).
+
+00:02:52.680 --> 00:02:55.720
+So do not search a dump only for BLOCKED.
+
+00:02:56.020 --> 00:03:02.340
+findDeadlockedThreads() returns the ids of the threads in a circle, or null if there is no deadlock.
+
+00:03:02.640 --> 00:03:06.080
+The JVM finds the circle, but it does not open it.
+
+00:03:06.380 --> 00:03:11.420
+The Java rules do not prevent a deadlock, so the fix must be in your code.
+
+00:03:12.820 --> 00:03:15.940
+A paper from nineteen seventy-one gives four conditions.
+
+00:03:16.240 --> 00:03:18.960
+A deadlock needs all four at the same time.
+
+00:03:19.260 --> 00:03:23.980
+A resource is a thing that a thread must hold, such as a lock or one half of the bridge.
+
+00:03:24.280 --> 00:03:26.120
+One: mutual exclusion.
+
+00:03:26.420 --> 00:03:28.980
+One half of the bridge has room for one car.
+
+00:03:29.280 --> 00:03:30.720
+Two: hold and wait.
+
+00:03:31.020 --> 00:03:34.140
+Each driver keeps one half, and waits for the other half.
+
+00:03:34.440 --> 00:03:35.880
+Three: no preemption.
+
+00:03:36.180 --> 00:03:38.900
+Nobody can take a half away from the driver who holds it.
+
+00:03:39.200 --> 00:03:41.200
+Four: circular wait.
+
+00:03:41.500 --> 00:03:45.100
+Adam waits for Sara, and Sara waits for Adam.
+
+00:03:46.500 --> 00:03:49.860
+Remove one condition, and a deadlock cannot form.
+
+00:03:50.160 --> 00:03:51.360
+You have three fixes.
+
+00:03:51.660 --> 00:03:54.220
+One lock order removes the circular wait.
+
+00:03:54.520 --> 00:03:56.680
+It costs the least, so use it first.
+
+00:03:56.980 --> 00:03:59.940
+A lock that gives up removes no preemption.
+
+00:04:00.240 --> 00:04:04.080
+A thread that cannot get its second lock releases its first lock.
+
+00:04:04.380 --> 00:04:07.660
+One lock for the full job removes hold and wait.
+
+00:04:07.960 --> 00:04:11.640
+The cost is speed: only one transfer runs at a time.
+
+00:04:11.940 --> 00:04:15.620
+Mutual exclusion usually stays, because it is the reason for the lock.
+
+00:04:17.020 --> 00:04:20.460
+You give each half a number, and you hang two keys at the road.
+
+00:04:20.760 --> 00:04:25.880
+The rule is the same for north and south: take key one first, then key two, and then drive.
+
+00:04:26.180 --> 00:04:27.940
+Adam takes key one.
+
+00:04:28.240 --> 00:04:33.440
+Sara also wants key one, so she waits on the road, with no key in her hand.
+
+00:04:33.740 --> 00:04:36.300
+Adam crosses, and then Sara crosses.
+
+00:04:36.600 --> 00:04:37.960
+No circle can form.
+
+00:04:38.260 --> 00:04:42.260
+In the code, each account has a key that is unique and does not change.
+
+00:04:42.560 --> 00:04:46.240
+The transfer always locks the lower id first.
+
+00:04:46.540 --> 00:04:52.700
+So transfer(a, b) and transfer(b, a) each lock a first.
+
+00:04:53.000 --> 00:04:55.800
+The direction of the money does not change the order.
+
+00:04:57.200 --> 00:05:02.000
+The demo makes two hundred thousand transfers between two accounts, half in each direction.
+
+00:05:02.300 --> 00:05:05.500
+With one lock order, three runs took ten to twelve milliseconds.
+
+00:05:05.800 --> 00:05:07.400
+The total stayed two million.
+
+00:05:07.700 --> 00:05:12.580
+Now make a guess: what occurs when the code locks from first, and then to?
+
+00:05:12.880 --> 00:05:16.640
+Five runs of five stopped, after three to seventy-eight transfers.
+
+00:05:16.940 --> 00:05:18.620
+Both threads were BLOCKED.
+
+00:05:18.920 --> 00:05:20.840
+A lock order has three conditions.
+
+00:05:21.140 --> 00:05:25.540
+The key is unique and does not change, and each piece of code follows the order.
+
+00:05:25.840 --> 00:05:28.640
+So put the order in one helper method.
+
+00:05:28.940 --> 00:05:31.660
+And call no unknown code while you hold a lock.
+
+00:05:31.960 --> 00:05:35.800
+The limit: one lock order needs all the locks before the first lock.
+
+00:05:36.100 --> 00:05:38.980
+Sometimes the code learns the second account later.
+
+00:05:40.380 --> 00:05:43.580
+Sara takes key two, to bring fish to a boat.
+
+00:05:43.880 --> 00:05:47.240
+Then the boat sends her to the market, and she needs key one.
+
+00:05:47.540 --> 00:05:50.820
+But Adam has key one, and he waits for key two.
+
+00:05:51.120 --> 00:05:53.120
+Without a new rule, they freeze again.
+
+00:05:53.420 --> 00:05:58.300
+The new rule: ask for the second key, and do not wait for it without end.
+
+00:05:58.600 --> 00:06:01.320
+In the code, that is tryLock.
+
+00:06:01.620 --> 00:06:05.620
+tryLock() returns true if the lock was free, and false if not.
+
+00:06:05.920 --> 00:06:09.280
+With a time limit, it waits ten milliseconds at most.
+
+00:06:09.580 --> 00:06:10.860
+Sara hears no.
+
+00:06:11.160 --> 00:06:15.320
+So she gives key two back, rests at the road, and tries again later.
+
+00:06:15.620 --> 00:06:17.540
+The finally block is the fix.
+
+00:06:17.840 --> 00:06:21.680
+A thread that cannot end its work holds no lock while it rests.
+
+00:06:23.080 --> 00:06:25.480
+At fifteen milliseconds, Sara gave up.
+
+00:06:25.780 --> 00:06:28.180
+At seventeen, Adam moved the money.
+
+00:06:28.480 --> 00:06:32.400
+At forty-nine milliseconds, Sara moved the money in her second attempt.
+
+00:06:32.700 --> 00:06:39.100
+In six runs, one attempt gave up, and the two transfers ended after forty-one to fifty-eight milliseconds.
+
+00:06:39.400 --> 00:06:46.280
+With lock() for the second lock, the threads were WAITING after two seconds, and the JVM found a deadlock.
+
+00:06:46.580 --> 00:06:49.380
+The limits: a time limit is also a delay.
+
+00:06:49.680 --> 00:06:54.960
+And the caller must handle false: try again, or report that the transfer did not run.
+
+00:06:55.260 --> 00:06:57.580
+And synchronized has no tryLock.
+
+00:06:57.880 --> 00:07:00.600
+A thread that waits for a monitor cannot give up.
+
+00:07:02.000 --> 00:07:04.800
+What if both drivers are polite in the same way?
+
+00:07:05.100 --> 00:07:09.180
+Each one takes one key, and each one hears no.
+
+00:07:09.480 --> 00:07:11.480
+Both go back and try again at once.
+
+00:07:11.780 --> 00:07:16.660
+They take a key, hear no, and go back, again and again.
+
+00:07:16.960 --> 00:07:19.920
+The cars move, and nobody crosses.
+
+00:07:20.220 --> 00:07:25.020
+This is a livelock: the threads run and change state, and no work ends.
+
+00:07:25.320 --> 00:07:31.320
+With no rest, seven runs of eight ended after nine to two hundred thirty failed attempts.
+
+00:07:31.620 --> 00:07:36.340
+No thread waits for a lock without end, so the JVM reports no deadlock.
+
+00:07:36.640 --> 00:07:40.240
+So give each driver a random rest before each new attempt.
+
+00:07:40.540 --> 00:07:43.580
+With the rest, one attempt gave up in each of six runs.
+
+00:07:44.980 --> 00:07:47.460
+A second demo shows a livelock with no end.
+
+00:07:47.760 --> 00:07:50.480
+Two polite diners share one spoon.
+
+00:07:50.780 --> 00:07:55.180
+Each diner gives the spoon to the other diner while the other one is hungry.
+
+00:07:55.480 --> 00:07:57.560
+Make a guess: how many meals end?
+
+00:07:57.860 --> 00:08:02.100
+In about one second, the spoon moved ten million times, and nobody ate.
+
+00:08:02.400 --> 00:08:03.760
+Both threads were RUNNABLE.
+
+00:08:04.060 --> 00:08:07.900
+In the fixed version, a diner eats after three polite turns.
+
+00:08:08.200 --> 00:08:11.480
+The spoon moved six times, and the two diners ate.
+
+00:08:11.780 --> 00:08:15.780
+A thread dump does not help much, because the threads look healthy.
+
+00:08:16.080 --> 00:08:17.520
+Count the work that ends.
+
+00:08:18.920 --> 00:08:23.240
+Now a long row of cars comes from the north, and each one is faster than Sara.
+
+00:08:23.540 --> 00:08:26.180
+The bridge works all the time, and Sara waits.
+
+00:08:26.480 --> 00:08:31.120
+This is starvation: the program works, and one thread gets almost no turn.
+
+00:08:31.420 --> 00:08:34.300
+The default ReentrantLock is not fair.
+
+00:08:34.600 --> 00:08:38.120
+A thread that releases the lock can take it again before a waiter is awake.
+
+00:08:38.420 --> 00:08:42.100
+In the demo, four threads take one lock for two seconds.
+
+00:08:42.400 --> 00:08:44.960
+Each turn holds the lock for one millisecond.
+
+00:08:45.260 --> 00:08:47.820
+One thread got seven hundred thirty-one turns.
+
+00:08:48.120 --> 00:08:51.720
+One thread got only twenty-four turns of one thousand three hundred sixteen.
+
+00:08:53.120 --> 00:08:56.480
+So now the car that waited longest goes first.
+
+00:08:56.780 --> 00:09:01.260
+In the code, that is a fair lock: new ReentrantLock(true).
+
+00:09:01.560 --> 00:09:06.840
+With the fair lock, each thread got three hundred thirty-three to three hundred forty turns.
+
+00:09:07.140 --> 00:09:09.940
+The longest wait was four to seven milliseconds.
+
+00:09:10.240 --> 00:09:11.600
+Is the fair lock free?
+
+00:09:11.900 --> 00:09:16.860
+With very short turns, the default lock did almost thirty-two million turns in two seconds.
+
+00:09:17.160 --> 00:09:20.520
+The fair lock did about forty-seven times fewer turns.
+
+00:09:20.820 --> 00:09:24.740
+So keep the default lock for short turns, and measure before you change it.
+
+00:09:25.040 --> 00:09:26.880
+synchronized has no fair mode.
+
+00:09:27.180 --> 00:09:31.180
+At noon, the bread and the fish are on the market, and the bridge is empty.
+
+00:09:31.480 --> 00:09:34.600
+In your code, look for each method that takes two locks.
+
+00:09:34.900 --> 00:09:37.380
+Can two callers give them in opposite orders?

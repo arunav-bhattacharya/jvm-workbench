@@ -1,0 +1,334 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.500
+It is the first day of the holidays.
+
+00:00:02.800 --> 00:00:07.600
+Ten families want to drive to the sea, and ten cars stand at your garage.
+
+00:00:07.900 --> 00:00:09.740
+Keith is your mechanic.
+
+00:00:10.040 --> 00:00:13.880
+Each repair takes one hundred milliseconds, so you buy four lifts for him.
+
+00:00:14.180 --> 00:00:17.060
+In the code, the line of cars is the outer flow.
+
+00:00:17.360 --> 00:00:23.440
+For each car, a lambda returns an inner flow, and flatMapMerge collects the inner flows into one flow.
+
+00:00:23.740 --> 00:00:27.340
+concurrency is the number of inner flows that it collects at the same time.
+
+00:00:27.640 --> 00:00:30.360
+Here it is four: one lift is one lane.
+
+00:00:30.660 --> 00:00:34.180
+Make a guess: how long do ten cars take on four lifts?
+
+00:00:35.580 --> 00:00:40.940
+The day is as long as before: one thousand milliseconds, with one car on the lifts at most.
+
+00:00:41.240 --> 00:00:42.600
+You find Keith at the door.
+
+00:00:42.900 --> 00:00:45.780
+He repairs each car there, and then he looks for a lift.
+
+00:00:46.080 --> 00:00:49.200
+Build the operator by hand, and you see the cause.
+
+00:00:49.500 --> 00:00:54.860
+One coroutine reads the outer flow, and it calls the lambda for one value at a time.
+
+00:00:55.160 --> 00:01:00.120
+Only after the lambda, it takes a permit and starts a coroutine for the inner flow.
+
+00:01:00.420 --> 00:01:02.660
+That coroutine is the lane.
+
+00:01:02.960 --> 00:01:05.120
+In the code, Keith is the lambda.
+
+00:01:05.420 --> 00:01:10.380
+The documentation of flatMapMerge says that it calls transform sequentially.
+
+00:01:11.780 --> 00:01:14.180
+Now Keith only gives out a key.
+
+00:01:14.480 --> 00:01:17.280
+The repair is on the lift, four cars together.
+
+00:01:17.580 --> 00:01:20.940
+In the code, the lambda returns a flow that makes the slow call.
+
+00:01:21.240 --> 00:01:24.200
+The ten cars took three hundred milliseconds.
+
+00:01:24.500 --> 00:01:29.140
+The first version made the slow call in the lambda, and it took one thousand.
+
+00:01:29.440 --> 00:01:31.840
+The lambda only builds the inner flow.
+
+00:01:32.140 --> 00:01:34.060
+Put the slow work in the inner flow.
+
+00:01:34.360 --> 00:01:41.320
+A Java twin with Reactor's flatMap in real time gave the same picture: about one thousand milliseconds, and about three hundred.
+
+00:01:41.620 --> 00:01:44.500
+With no concurrency argument, the limit is sixteen.
+
+00:01:44.800 --> 00:01:47.760
+So write the number of lifts that your garage has.
+
+00:01:49.160 --> 00:01:51.160
+Keith can work in three ways.
+
+00:01:51.460 --> 00:01:56.180
+Three cars come, one hundred milliseconds apart, and each repair takes two hundred.
+
+00:01:56.480 --> 00:02:01.120
+With flatMapConcat, the next car waits at the door until this one is done.
+
+00:02:01.420 --> 00:02:04.060
+Make a guess: when does car two come in?
+
+00:02:04.360 --> 00:02:06.520
+Most people say one hundred milliseconds.
+
+00:02:06.820 --> 00:02:10.500
+The test clock said three hundred, and the day ended at eight hundred.
+
+00:02:10.800 --> 00:02:16.720
+The source of flattenConcat is one line: collect { value -> emitAll(value) }.
+
+00:02:17.020 --> 00:02:20.620
+The inner flow runs inside the emit of the outer flow.
+
+00:02:20.920 --> 00:02:24.360
+So the wait for the next car starts only when the repair is done.
+
+00:02:24.660 --> 00:02:28.900
+With buffer() before flatMapConcat, the day ended at six hundred.
+
+00:02:30.300 --> 00:02:34.780
+With flatMapMerge, each car has a lift, and a quick part leaves first.
+
+00:02:35.080 --> 00:02:38.760
+The order changes, and the day ended at four hundred milliseconds.
+
+00:02:39.060 --> 00:02:43.940
+With flatMapLatest, a new car pushes the old one out, half repaired.
+
+00:02:44.240 --> 00:02:45.440
+No family likes that.
+
+00:02:45.740 --> 00:02:49.820
+In the code, a new value cancels the inner flow that is in work.
+
+00:02:50.120 --> 00:02:54.680
+Its source is transformLatest, so it also waits for the cleanup of the old flow.
+
+00:02:54.980 --> 00:02:59.700
+That way is for a search box, where each new letter makes the old search of no use.
+
+00:03:00.000 --> 00:03:02.240
+Reactor's concatMap is different.
+
+00:03:02.540 --> 00:03:08.780
+Its next order came after about two hundred milliseconds, because its timer ran while the first car was on the lift.
+
+00:03:09.080 --> 00:03:11.880
+Keith takes the lifts, and the tyres now need air.
+
+00:03:13.280 --> 00:03:16.160
+The tyre pressure is the work of Janet.
+
+00:03:16.460 --> 00:03:21.580
+A gauge sends the pressure each one hundred milliseconds, and a board shows the target.
+
+00:03:21.880 --> 00:03:28.440
+Somebody changes the target to one hundred eighty at two hundred fifty milliseconds, and to two hundred at five hundred fifty.
+
+00:03:28.740 --> 00:03:32.820
+Her first screen makes pairs: the first with the first, the second with the second.
+
+00:03:33.120 --> 00:03:34.960
+In the code, that is zip.
+
+00:03:35.260 --> 00:03:37.420
+The screen showed only two lines.
+
+00:03:37.720 --> 00:03:42.600
+Then the target flow ended, and zip stopped the gauge with the exception of take.
+
+00:03:42.900 --> 00:03:44.580
+zip also held the gauge.
+
+00:03:44.880 --> 00:03:51.760
+In the source, the first flow runs in the coroutine of the caller, with no buffer, so each value waits for a target.
+
+00:03:53.160 --> 00:03:56.120
+A new screen uses the newest value of each side.
+
+00:03:56.420 --> 00:03:59.540
+In the code, that is the combine operator.
+
+00:03:59.840 --> 00:04:04.080
+It starts one coroutine for each flow, and it keeps the newest value of each.
+
+00:04:04.380 --> 00:04:07.260
+After that, each new value gives one line.
+
+00:04:07.560 --> 00:04:12.040
+The first line came at two hundred fifty milliseconds, with the value one hundred fifty-two.
+
+00:04:12.340 --> 00:04:15.700
+That value replaced the first one before the target had a value.
+
+00:04:16.000 --> 00:04:19.600
+The change of the target at five hundred fifty gave a new line at once.
+
+00:04:19.900 --> 00:04:22.860
+combine emits nothing before each flow has a value.
+
+00:04:23.160 --> 00:04:26.360
+With a target that never comes, it printed no line.
+
+00:04:26.660 --> 00:04:30.500
+So use combine when each value needs the newest value of the other flow.
+
+00:04:30.800 --> 00:04:33.760
+Use zip only when value n belongs to value n.
+
+00:04:35.160 --> 00:04:40.600
+Janet types each line into her book, and she needs one hundred milliseconds for a line.
+
+00:04:40.900 --> 00:04:44.500
+The gauge sends ten values, one each ten milliseconds.
+
+00:04:44.800 --> 00:04:48.000
+The gauge sent ten values, and the book has six.
+
+00:04:48.300 --> 00:04:51.260
+She looks for value two, and it is not there.
+
+00:04:51.560 --> 00:04:53.240
+The gauge also became slow.
+
+00:04:53.540 --> 00:04:58.260
+It sent value ten at three hundred thirty milliseconds, and not at one hundred.
+
+00:04:58.560 --> 00:05:02.240
+In the source, each flow sends its updates into one channel.
+
+00:05:02.540 --> 00:05:05.660
+Its capacity is the number of flows: here, two.
+
+00:05:05.960 --> 00:05:10.520
+A loop takes the updates in batches, and it calls your lambda one time for each batch.
+
+00:05:10.820 --> 00:05:13.700
+When the channel is full, the gauge waits.
+
+00:05:15.100 --> 00:05:19.340
+So combine with a slow collector skips values, and it slows its sources.
+
+00:05:19.640 --> 00:05:22.920
+It does not keep only the newest value, as conflate() does.
+
+00:05:23.220 --> 00:05:25.700
+Write the operator that you want after combine.
+
+00:05:26.000 --> 00:05:28.720
+With conflate(), the screen showed values one and ten.
+
+00:05:29.020 --> 00:05:31.500
+With buffer(3), it showed eight.
+
+00:05:31.800 --> 00:05:37.000
+With buffer(10), all ten came, the last at one thousand ten milliseconds.
+
+00:05:37.300 --> 00:05:40.580
+For a screen, a skipped value is no loss.
+
+00:05:40.880 --> 00:05:44.800
+A book that needs each value next to its target must get each pair.
+
+00:05:45.100 --> 00:05:49.260
+Reactor's combineLatest kept each pair: all ten lines.
+
+00:05:49.560 --> 00:05:54.520
+And for two flows that never suspend, Flow and Reactor made different pairs.
+
+00:05:54.820 --> 00:05:56.020
+The book is complete.
+
+00:05:56.320 --> 00:05:58.080
+Then the telephone line breaks.
+
+00:05:59.480 --> 00:06:02.040
+Cars come to you through two doors.
+
+00:06:02.340 --> 00:06:07.460
+A car from the street comes each one hundred milliseconds, and a car by telephone each seventy.
+
+00:06:07.760 --> 00:06:09.920
+In the code, that is merge.
+
+00:06:10.220 --> 00:06:13.660
+It makes no pairs: each value goes out when it comes.
+
+00:06:13.960 --> 00:06:19.240
+The first telephone car came at seventy milliseconds, and the first street car at one hundred.
+
+00:06:19.540 --> 00:06:21.940
+The day was done when the last flow ended.
+
+00:06:22.240 --> 00:06:26.080
+The source of merge is a channelFlow with one launch for each flow.
+
+00:06:27.480 --> 00:06:31.080
+Now the telephone line breaks at two hundred ten milliseconds.
+
+00:06:31.380 --> 00:06:33.540
+Make a guess: what happens at the street door?
+
+00:06:33.840 --> 00:06:37.920
+The street door closes too, and the last family stands outside.
+
+00:06:38.220 --> 00:06:41.100
+The caller got the exception of the telephone flow.
+
+00:06:41.400 --> 00:06:44.120
+combine and flatMapMerge did the same.
+
+00:06:44.420 --> 00:06:47.620
+Each operator starts its coroutines in one scope.
+
+00:06:47.920 --> 00:06:52.640
+In a scope, a child that fails cancels its parent, and the parent cancels the other children.
+
+00:06:52.940 --> 00:06:55.740
+So you put a catch in the inner flow of each lift.
+
+00:06:56.040 --> 00:06:58.920
+A bad car stops one lift, and three go on.
+
+00:06:59.220 --> 00:07:03.460
+A catch after the operator gets the failure only when the other lanes are cancelled.
+
+00:07:03.760 --> 00:07:05.120
+Reactor did the same.
+
+00:07:06.520 --> 00:07:12.600
+Keith gives out keys, the four lifts work, and each bad car stops only its own lift.
+
+00:07:12.900 --> 00:07:15.380
+At noon, ten families are at the sea.
+
+00:07:15.680 --> 00:07:19.440
+In your code, is the slow call in the lambda, or in its flow?

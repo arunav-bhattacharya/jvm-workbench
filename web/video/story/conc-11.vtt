@@ -1,0 +1,469 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.820
+Much snow fell last night, and many people want skis from your ski hire shop.
+
+00:00:05.120 --> 00:00:09.360
+Susan writes the new prices on the board, and Martin reads them to the customers.
+
+00:00:09.660 --> 00:00:14.380
+In the code, Susan is the refresher thread, and Martin is a till thread.
+
+00:00:14.680 --> 00:00:16.680
+The board is a map of prices.
+
+00:00:16.980 --> 00:00:21.540
+A race needs two things: state that threads share, and state that changes.
+
+00:00:21.840 --> 00:00:24.960
+Take one of the two away, and nothing is left to lock.
+
+00:00:26.360 --> 00:00:29.080
+First, the board is a ConcurrentHashMap.
+
+00:00:29.380 --> 00:00:31.860
+Each put and each get on it is safe.
+
+00:00:32.160 --> 00:00:34.800
+Susan changes one number after the other.
+
+00:00:35.100 --> 00:00:36.940
+But Martin reads in the middle of it.
+
+00:00:37.240 --> 00:00:40.680
+So he tells a customer one old price and one new price.
+
+00:00:40.980 --> 00:00:43.060
+That price list never existed.
+
+00:00:43.360 --> 00:00:47.680
+A test read all four prices for one second, about five million times.
+
+00:00:47.980 --> 00:00:51.260
+Seven hundred sixteen thousand reads saw two versions.
+
+00:00:51.560 --> 00:00:55.000
+In three runs, eleven to fourteen percent of the reads saw a mix.
+
+00:00:55.300 --> 00:00:58.020
+Each call was thread-safe, and the result was wrong.
+
+00:00:59.420 --> 00:01:01.740
+So Susan makes a new board in the back room.
+
+00:01:02.040 --> 00:01:04.200
+Then she changes the boards in one move.
+
+00:01:04.500 --> 00:01:08.900
+In the code, Map.copyOf builds a map that no code can change.
+
+00:01:09.200 --> 00:01:10.640
+That map is immutable.
+
+00:01:10.940 --> 00:01:14.460
+One write to a volatile field publishes the new map.
+
+00:01:14.760 --> 00:01:16.600
+Each later read of the field sees it.
+
+00:01:16.900 --> 00:01:20.740
+Martin gets the old board or the new board, and never a mix.
+
+00:01:21.040 --> 00:01:24.000
+Three runs gave zero mixed reads.
+
+00:01:24.300 --> 00:01:30.860
+One rule for Martin: for two prices from one version, he reads the field one time, into a local variable.
+
+00:01:31.160 --> 00:01:33.080
+Is a new map for each change slow?
+
+00:01:33.380 --> 00:01:37.700
+Susan built more than seven hundred eighty thousand maps in one second.
+
+00:01:39.100 --> 00:01:42.460
+A card on the counter shows the delivery fee: three hundred cents.
+
+00:01:42.760 --> 00:01:44.760
+You glued the card to the counter.
+
+00:01:45.060 --> 00:01:50.100
+Martin has no paper, so he adds each order of one thousand cents on that card.
+
+00:01:50.400 --> 00:01:53.680
+Make a guess: what does the third customer pay?
+
+00:01:53.980 --> 00:01:56.540
+Three thousand three hundred cents.
+
+00:01:56.840 --> 00:01:59.080
+The card now shows three thousand three hundred.
+
+00:01:59.380 --> 00:02:04.100
+The word final fixes the reference: the field always points to the same object.
+
+00:02:04.400 --> 00:02:06.400
+It does not fix the object.
+
+00:02:06.700 --> 00:02:08.780
+This bug needs only one thread.
+
+00:02:09.080 --> 00:02:11.960
+With more threads, the add also loses updates.
+
+00:02:13.360 --> 00:02:16.160
+So the new card is printed, and no pencil can change it.
+
+00:02:16.460 --> 00:02:18.860
+For each total, Martin takes a new paper.
+
+00:02:19.160 --> 00:02:24.280
+An object is immutable when no code can change it after its constructor ends.
+
+00:02:24.580 --> 00:02:27.380
+Each thread can read it at any time, with no lock.
+
+00:02:27.680 --> 00:02:30.480
+Four rules make a class immutable.
+
+00:02:30.780 --> 00:02:33.260
+Each field is final, and the constructor sets it.
+
+00:02:33.560 --> 00:02:37.960
+The class has no setter, and a method for a new value returns a new object.
+
+00:02:38.260 --> 00:02:40.420
+The class copies each part that can change.
+
+00:02:40.720 --> 00:02:43.680
+And the constructor does not give this to other code.
+
+00:02:43.980 --> 00:02:46.460
+A Java record has only final fields.
+
+00:02:46.760 --> 00:02:52.520
+With the record, each total is one thousand three hundred, and the fee stays three hundred.
+
+00:02:52.820 --> 00:02:56.740
+Final fields have one more promise, in the Java Language Specification.
+
+00:02:57.040 --> 00:03:00.960
+A thread that gets the object after its constructor sees their correct values.
+
+00:03:02.360 --> 00:03:07.160
+A teacher wants skis for her class, and Martin makes an offer: a folder.
+
+00:03:07.460 --> 00:03:09.780
+In the code, the folder is a record.
+
+00:03:10.080 --> 00:03:14.480
+The price list in the folder is the paper of the teacher, with two lines.
+
+00:03:14.780 --> 00:03:16.380
+The folder has no copy.
+
+00:03:16.680 --> 00:03:21.080
+Later, she adds a line to her paper: ten or more, for one cent.
+
+00:03:21.380 --> 00:03:23.540
+Now your offer says the same.
+
+00:03:23.840 --> 00:03:26.960
+In the test, two bytes of the signature also changed.
+
+00:03:27.260 --> 00:03:29.900
+No field of the record got a new value.
+
+00:03:30.200 --> 00:03:34.680
+This is shallow immutability: final references to objects that can change.
+
+00:03:36.080 --> 00:03:38.720
+So Martin puts a copy of her paper in the folder.
+
+00:03:39.020 --> 00:03:41.740
+She can write on her own paper, and your offer stays.
+
+00:03:42.040 --> 00:03:46.680
+In the code, this is a defensive copy, in the compact constructor of the record.
+
+00:03:46.980 --> 00:03:49.140
+It runs before the fields are set.
+
+00:03:49.440 --> 00:03:51.840
+An array has no read-only form.
+
+00:03:52.140 --> 00:03:57.340
+So the record clones it in the constructor, and again when a reader asks for it.
+
+00:03:57.640 --> 00:04:02.200
+Take care: unmodifiableList makes only a view of the list of the caller.
+
+00:04:02.500 --> 00:04:04.340
+The new tier showed through it.
+
+00:04:04.640 --> 00:04:06.640
+The elements must be immutable too.
+
+00:04:06.940 --> 00:04:10.300
+A String is immutable, and a Date or an array is not.
+
+00:04:11.700 --> 00:04:15.060
+The line of customers is long, so Susan also serves.
+
+00:04:15.360 --> 00:04:18.320
+Both write their receipts on one pad, at the same time.
+
+00:04:18.620 --> 00:04:22.620
+Martin writes skis, and Susan writes boots in the middle of his line.
+
+00:04:22.920 --> 00:04:25.720
+The receipt is wrong, and no error comes.
+
+00:04:26.020 --> 00:04:30.340
+In the code, the pad is one StringBuilder in a static field.
+
+00:04:30.640 --> 00:04:33.680
+Eight threads each made one hundred thousand lines.
+
+00:04:33.980 --> 00:04:39.420
+In three runs, the shared builder gave about forty to fifty thousand wrong lines, and no exception.
+
+00:04:39.720 --> 00:04:43.880
+A lock can fix this, but then one of them always waits.
+
+00:04:44.180 --> 00:04:45.700
+Is there a way with no wait?
+
+00:04:47.100 --> 00:04:48.940
+So each of them gets a pad of their own.
+
+00:04:49.240 --> 00:04:52.200
+Nobody else can reach that pad, so nobody waits.
+
+00:04:52.500 --> 00:04:56.100
+That is confinement: only one thread can reach the state.
+
+00:04:56.400 --> 00:04:58.800
+State that one thread owns needs no lock.
+
+00:04:59.100 --> 00:05:01.660
+The simplest form is a local variable.
+
+00:05:01.960 --> 00:05:05.960
+It is on the stack of one thread, and no other thread can see it.
+
+00:05:06.260 --> 00:05:08.900
+Only the immutable String leaves the method.
+
+00:05:09.200 --> 00:05:12.880
+Two rules keep it safe: no field, and no second thread.
+
+00:05:13.180 --> 00:05:15.900
+A second form is one owner thread with a queue.
+
+00:05:16.200 --> 00:05:21.080
+Only the writer thread touches the file, and each other thread sends it a message.
+
+00:05:21.380 --> 00:05:24.180
+The limit: the compiler does not check confinement.
+
+00:05:24.480 --> 00:05:29.040
+One line that stores the builder in a field ends it, and no message tells you.
+
+00:05:30.440 --> 00:05:34.040
+But one paper must leave its owner: the order for the workshop.
+
+00:05:34.340 --> 00:05:36.740
+Martin puts an order in the tray.
+
+00:05:37.040 --> 00:05:40.080
+Susan takes it out, and she prepares the skis.
+
+00:05:40.380 --> 00:05:42.940
+In the code, the tray is a BlockingQueue.
+
+00:05:43.240 --> 00:05:45.960
+The order moves from one thread to a second thread.
+
+00:05:46.260 --> 00:05:48.660
+The queue also makes the order visible.
+
+00:05:48.960 --> 00:05:52.800
+Each action before the put happens-before each action of the thread that takes it.
+
+00:05:53.100 --> 00:05:55.500
+So Susan sees the full order with no lock.
+
+00:05:55.800 --> 00:05:58.600
+After the put, the order belongs to her.
+
+00:06:00.000 --> 00:06:04.560
+To save paper, Martin cleans the last order, and he writes the next order on the same sheet.
+
+00:06:04.860 --> 00:06:06.860
+But Susan still reads that sheet.
+
+00:06:07.160 --> 00:06:11.400
+Each order has one hundred numbered lines, and Susan checks each order.
+
+00:06:11.700 --> 00:06:15.300
+Make a guess: how many of five thousand orders were damaged?
+
+00:06:15.600 --> 00:06:21.440
+In six runs, one thousand one hundred thirty-one to two thousand five hundred seventy-eight of the five thousand.
+
+00:06:21.740 --> 00:06:24.460
+The tray was safe, and the paper was not.
+
+00:06:24.760 --> 00:06:27.480
+The queue guards the hand-over, and not the object.
+
+00:06:27.780 --> 00:06:30.340
+So Martin takes a new sheet for each order.
+
+00:06:30.640 --> 00:06:34.480
+With a new list each time, three runs gave zero damaged orders.
+
+00:06:35.880 --> 00:06:41.160
+Martin writes the name of each customer on a card, and the card stands on his counter.
+
+00:06:41.460 --> 00:06:43.300
+Each helper of the shop reads it.
+
+00:06:43.600 --> 00:06:46.080
+In the code, the card is a ThreadLocal.
+
+00:06:46.380 --> 00:06:49.500
+It gives each thread its own value for one variable.
+
+00:06:49.800 --> 00:06:52.440
+Services keep the user of a request in it.
+
+00:06:52.740 --> 00:06:57.220
+Code far down in the calls reads the user, and no method needs a parameter.
+
+00:06:57.520 --> 00:07:00.320
+Each Thread object has its own map of these values.
+
+00:07:00.620 --> 00:07:03.180
+The value stays there while the thread lives.
+
+00:07:03.480 --> 00:07:05.560
+Martin is a thread of a pool.
+
+00:07:05.860 --> 00:07:09.140
+He serves one customer after the other, so he lives long.
+
+00:07:10.540 --> 00:07:12.780
+Alice pays, and she goes home.
+
+00:07:13.080 --> 00:07:15.000
+Her card stays on the counter.
+
+00:07:15.300 --> 00:07:19.220
+The next customer gives no name, and the card still says Alice.
+
+00:07:19.520 --> 00:07:21.920
+So Alice pays for the skis of a stranger.
+
+00:07:22.220 --> 00:07:25.740
+In the test, six requests ran on a pool of one thread.
+
+00:07:26.040 --> 00:07:29.240
+The handler sets the user only when the request has one.
+
+00:07:29.540 --> 00:07:34.500
+The first request with no user ran as Alice, and the next two ran as Bob.
+
+00:07:34.800 --> 00:07:36.960
+Three runs printed the same lines.
+
+00:07:37.260 --> 00:07:39.180
+A larger pool hides the bug.
+
+00:07:39.480 --> 00:07:43.800
+A request with no user must come to a thread that served a user before.
+
+00:07:44.100 --> 00:07:47.700
+So a short test finds nothing, and Alice gets the bill.
+
+00:07:49.100 --> 00:07:50.940
+So Martin gets one more rule.
+
+00:07:51.240 --> 00:07:55.720
+After each customer, he throws the card away, also when something breaks.
+
+00:07:56.020 --> 00:07:58.900
+In the code, that is remove in a finally block.
+
+00:07:59.200 --> 00:08:01.840
+The pool thread goes back with no value.
+
+00:08:02.140 --> 00:08:04.780
+Now each request with no user ran as null.
+
+00:08:05.080 --> 00:08:07.480
+Use remove, and not set of null.
+
+00:08:07.780 --> 00:08:11.460
+After set of null, the thread keeps an entry with the value null.
+
+00:08:11.760 --> 00:08:16.160
+After remove, the entry is gone, and get gives the first value again.
+
+00:08:16.460 --> 00:08:18.940
+In the test, that value was guest.
+
+00:08:19.240 --> 00:08:22.200
+A call in a call needs care.
+
+00:08:22.500 --> 00:08:27.300
+Code that can nest saves the old value, and puts it back in the finally block.
+
+00:08:28.700 --> 00:08:33.740
+Java twenty-five also has a card that goes away after the call, on its own.
+
+00:08:34.040 --> 00:08:35.800
+It is a scoped value.
+
+00:08:36.100 --> 00:08:41.540
+A scoped value has its value for one call, and for all code that this call runs.
+
+00:08:41.840 --> 00:08:44.560
+After the call returns, the value is gone.
+
+00:08:44.860 --> 00:08:51.100
+A ThreadLocal has a second use: one copy for each thread of an object that is not thread-safe.
+
+00:08:51.400 --> 00:08:53.480
+Prefer an immutable class there.
+
+00:08:53.780 --> 00:08:56.660
+One DateTimeFormatter serves all threads.
+
+00:08:56.960 --> 00:09:01.760
+The limit: some state is shared and changes by its nature, such as a bank balance.
+
+00:09:02.060 --> 00:09:03.740
+That state still needs a lock.
+
+00:09:05.140 --> 00:09:07.380
+The next morning, the snow is deep again.
+
+00:09:07.680 --> 00:09:11.040
+Susan swaps in a new board, and nobody reads a mix.
+
+00:09:11.340 --> 00:09:14.060
+Each value that threads share does not change.
+
+00:09:14.360 --> 00:09:16.680
+Each value that changes has one owner.
+
+00:09:16.980 --> 00:09:20.340
+In your code, look for each set of a ThreadLocal with no remove.
+
+00:09:20.640 --> 00:09:23.520
+Look also for each object that a thread uses after the put.
+
+00:09:23.820 --> 00:09:27.020
+And look for each record that keeps a list with no copy.

@@ -1,0 +1,490 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:01.940
+This is your parcel shop.
+
+00:00:02.240 --> 00:00:06.960
+Kevin works at the counter, and each parcel goes out by van or by bike.
+
+00:00:07.260 --> 00:00:09.660
+Irene brings medicine for her sister.
+
+00:00:09.960 --> 00:00:11.560
+It must be at her door today.
+
+00:00:11.860 --> 00:00:13.540
+Kevin always takes the cheapest way.
+
+00:00:13.840 --> 00:00:18.240
+Today, the cheapest way is the van, and it needs ninety minutes.
+
+00:00:18.540 --> 00:00:21.020
+Do you need a second Kevin for urgent parcels?
+
+00:00:21.320 --> 00:00:23.480
+His work is the same for each parcel.
+
+00:00:23.780 --> 00:00:26.260
+He compares the offers, and he takes the first one.
+
+00:00:26.560 --> 00:00:29.600
+Only one question changes: which offer goes first?
+
+00:00:31.000 --> 00:00:33.480
+So you write the rule of the day on a board.
+
+00:00:33.780 --> 00:00:36.820
+Kevin reads the board, and he does the same work as before.
+
+00:00:37.120 --> 00:00:40.640
+For Irene, you change one word on the board: fast first.
+
+00:00:40.940 --> 00:00:42.860
+This plan is Strategy.
+
+00:00:43.160 --> 00:00:47.160
+You pass in the one decision that changes, and the other code stays the same.
+
+00:00:47.460 --> 00:00:52.500
+In the code, the rule is a comparator, and the work of Kevin is the sort.
+
+00:00:52.800 --> 00:00:54.000
+Three offers came in.
+
+00:00:54.300 --> 00:00:56.860
+The cheapest rule puts Big Blue Vans first.
+
+00:00:57.160 --> 00:00:59.320
+The fastest rule puts Kestrel first.
+
+00:00:59.620 --> 00:01:01.460
+Kestrel needs only twenty minutes.
+
+00:01:01.760 --> 00:01:03.920
+Pedal Post and Kestrel have the same price.
+
+00:01:04.220 --> 00:01:07.660
+A second rule decides between them, and Kestrel wins.
+
+00:01:09.060 --> 00:01:11.860
+Here are the roles as a class diagram.
+
+00:01:12.160 --> 00:01:16.080
+The context is the code that uses the decision, here sorted.
+
+00:01:16.380 --> 00:01:21.740
+The context asks the strategy one question: which of these two offers goes first?
+
+00:01:22.040 --> 00:01:26.360
+The strategy is the interface Comparator, with one method, compare.
+
+00:01:26.660 --> 00:01:28.900
+Each rule is a concrete strategy.
+
+00:01:29.200 --> 00:01:33.840
+comparingLong makes one from a method reference, the price or the minutes.
+
+00:01:34.140 --> 00:01:35.900
+You need no class for each rule.
+
+00:01:36.200 --> 00:01:39.560
+A lambda or a method reference is the complete strategy.
+
+00:01:39.860 --> 00:01:42.340
+The JDK has more strategies.
+
+00:01:42.640 --> 00:01:47.520
+A thread pool asks a rejection handler what to do with a task when the pool is full.
+
+00:01:48.920 --> 00:01:51.400
+A strategy must not remember anything.
+
+00:01:51.700 --> 00:01:54.500
+With the same two offers, it must give the same answer.
+
+00:01:54.800 --> 00:01:59.440
+In a test, a comparator counted its calls, and it changed its answer with the count.
+
+00:01:59.740 --> 00:02:05.420
+The sort of the numbers zero to ninety-nine then started with fifty-two, seventy-eight, eighty-two and three.
+
+00:02:05.720 --> 00:02:08.760
+When is an interface with a name better than a lambda?
+
+00:02:09.060 --> 00:02:12.260
+When the strategy has two methods, such as book and track.
+
+00:02:12.560 --> 00:02:14.240
+A name also helps a reader.
+
+00:02:14.540 --> 00:02:18.460
+PriceStrategy is easier to read than a plain function type.
+
+00:02:18.760 --> 00:02:19.720
+The rule is good.
+
+00:02:20.020 --> 00:02:22.180
+But where does Kevin get his prices?
+
+00:02:23.580 --> 00:02:27.260
+The prices come from an old book with many special cases.
+
+00:02:27.560 --> 00:02:31.160
+In the code, the book is one long if and else chain.
+
+00:02:31.460 --> 00:02:34.820
+A bike costs two euros, and thirty cents for each kilogram.
+
+00:02:35.120 --> 00:02:40.080
+Outside the Old Town, there are hills, and each kilogram costs ten cents more.
+
+00:02:40.380 --> 00:02:43.100
+You see thirty and ten, and you write forty.
+
+00:02:43.400 --> 00:02:45.160
+One line looks sufficient.
+
+00:02:45.460 --> 00:02:52.180
+Before you use it, Kevin takes thirty parcels, and he asks the old book and the new book for each price.
+
+00:02:52.480 --> 00:02:54.000
+One parcel is different.
+
+00:02:54.300 --> 00:02:58.780
+A bike parcel of nine hundred ninety-nine grams costs one cent more.
+
+00:02:59.080 --> 00:03:02.680
+A division of integers cuts off the part after the point.
+
+00:03:02.980 --> 00:03:07.140
+The old code cuts two times, and the new code cuts one time.
+
+00:03:08.540 --> 00:03:13.100
+A test that only records what the old code does is a characterization test.
+
+00:03:13.400 --> 00:03:16.280
+It does not say that two hundred thirty-eight is a good price.
+
+00:03:16.580 --> 00:03:18.580
+It says that it is the price now.
+
+00:03:18.880 --> 00:03:22.880
+So the change of the code and the change of a price are two different decisions.
+
+00:03:23.180 --> 00:03:29.020
+The test runs the old and the new code with the same parcels, and it counts each different answer.
+
+00:03:29.320 --> 00:03:36.840
+Select the inputs for their edges: zero and one, a weight just below a full kilogram, and each district and each way.
+
+00:03:37.140 --> 00:03:42.820
+With one thousand grams in place of nine hundred ninety-nine, the same test found no difference.
+
+00:03:43.120 --> 00:03:48.400
+Each weight from zero to five thousand grams found two thousand five hundred fifty differences.
+
+00:03:48.700 --> 00:03:51.180
+A full range is good when it is quick.
+
+00:03:52.580 --> 00:03:55.700
+Now the old chain has a test, so you give it a new form.
+
+00:03:56.000 --> 00:03:58.560
+Each way to deliver gets its own price rule.
+
+00:03:58.860 --> 00:04:01.260
+Then the shop buys a drone.
+
+00:04:01.560 --> 00:04:03.720
+Irene wants to use it at once.
+
+00:04:04.020 --> 00:04:06.740
+Kevin looks at the board, and the drone is not on it.
+
+00:04:07.040 --> 00:04:08.880
+He stands there with her parcel.
+
+00:04:09.180 --> 00:04:11.820
+The error came to the customer, and not to you.
+
+00:04:12.120 --> 00:04:17.480
+With a different plan, the painter of the board asks you first: what does a drone cost?
+
+00:04:17.780 --> 00:04:19.700
+He does not finish before you answer.
+
+00:04:21.100 --> 00:04:23.180
+Here are the two forms of the price board.
+
+00:04:23.480 --> 00:04:28.040
+The first form is a map from each way to its strategy, a lambda.
+
+00:04:28.340 --> 00:04:31.060
+The second form is a switch with no default.
+
+00:04:31.360 --> 00:04:34.320
+With three ways, the two give the same prices.
+
+00:04:34.620 --> 00:04:37.500
+Then somebody adds the drone to the enum.
+
+00:04:37.800 --> 00:04:39.240
+The switch stops the build.
+
+00:04:39.540 --> 00:04:44.820
+javac says: the switch expression does not cover all possible input values.
+
+00:04:45.120 --> 00:04:48.320
+The map compiles, and the program starts.
+
+00:04:48.620 --> 00:04:54.380
+Then Map.get gives null for the drone, and Java throws a NullPointerException.
+
+00:04:54.680 --> 00:04:57.400
+Kotlin says: key drone is missing in the map.
+
+00:04:57.700 --> 00:05:00.900
+The error is the same, and it also comes at run time.
+
+00:05:01.200 --> 00:05:04.720
+So, if you own the full list of cases, it is a closed set.
+
+00:05:05.020 --> 00:05:07.180
+Use the switch, with no default.
+
+00:05:07.480 --> 00:05:11.640
+If the names come from a settings file or from a plug-in, it is an open set.
+
+00:05:11.940 --> 00:05:14.900
+Use the map, and check it when the program starts.
+
+00:05:16.300 --> 00:05:17.740
+The prices are complete.
+
+00:05:18.040 --> 00:05:19.800
+But Kevin forgets steps.
+
+00:05:20.100 --> 00:05:23.460
+Before each call to a courier, he writes a start line in the log.
+
+00:05:23.760 --> 00:05:26.000
+After each call, he writes an end line.
+
+00:05:26.300 --> 00:05:28.700
+When a call fails, he forgets the end line.
+
+00:05:29.000 --> 00:05:30.040
+So you print a card.
+
+00:05:30.340 --> 00:05:34.020
+The first and the last line are fixed, and the middle line is empty.
+
+00:05:34.320 --> 00:05:37.680
+For each kind of call, a helper fills in that one line.
+
+00:05:37.980 --> 00:05:39.820
+This plan is Template Method.
+
+00:05:40.120 --> 00:05:44.600
+The base class has the fixed steps, and a subclass writes the step that changes.
+
+00:05:46.000 --> 00:05:49.040
+The card is the abstract class CourierCall.
+
+00:05:49.340 --> 00:05:52.860
+Its method execute is the template method, with all the steps.
+
+00:05:53.160 --> 00:05:55.480
+name and doCall are hooks.
+
+00:05:55.780 --> 00:05:59.700
+A hook is a method that the base class calls and the subclass writes.
+
+00:06:00.000 --> 00:06:02.000
+Book fills the blank with a booking.
+
+00:06:02.300 --> 00:06:05.260
+Cancel fills it with a call that throws an exception.
+
+00:06:05.560 --> 00:06:09.960
+The end line is in finally, so it comes also after the exception.
+
+00:06:10.260 --> 00:06:11.780
+No subclass can forget it.
+
+00:06:12.080 --> 00:06:13.920
+execute is final.
+
+00:06:14.220 --> 00:06:19.100
+If a subclass writes its own execute, javac says: overridden method is final.
+
+00:06:19.400 --> 00:06:23.080
+In Kotlin, a method is final when you do not write open.
+
+00:06:23.380 --> 00:06:25.860
+The JDK uses this plan too.
+
+00:06:26.160 --> 00:06:30.320
+Couriers extends AbstractList and writes only get and size.
+
+00:06:31.720 --> 00:06:35.320
+The booking gives a number, and the card has a start line and an end line.
+
+00:06:35.620 --> 00:06:38.500
+The cancel call fails with line busy.
+
+00:06:38.800 --> 00:06:41.360
+The end line still comes, before the error.
+
+00:06:41.660 --> 00:06:42.940
+The plan has a price.
+
+00:06:43.240 --> 00:06:45.880
+A subclass depends on the steps of its parent.
+
+00:06:46.180 --> 00:06:51.380
+If a new version of the parent calls a hook two times, or in a different order, the subclass can break.
+
+00:06:51.680 --> 00:06:52.800
+Nobody changed it.
+
+00:06:53.100 --> 00:06:57.180
+So write down when each hook is called, and keep the number of hooks small.
+
+00:06:58.580 --> 00:07:02.420
+After a week, a card comes out with a strange word on it: null.
+
+00:07:02.720 --> 00:07:04.720
+Irene asks: who is that?
+
+00:07:05.020 --> 00:07:09.580
+The printer prints a title on each card, and for that it reads the empty line.
+
+00:07:09.880 --> 00:07:11.720
+But the helper writes it later.
+
+00:07:12.020 --> 00:07:16.420
+In the code, the base class makes its label one time, in its constructor.
+
+00:07:16.720 --> 00:07:19.040
+The constructor calls the hook name.
+
+00:07:19.340 --> 00:07:22.220
+Can a constructor call a method of the subclass?
+
+00:07:22.520 --> 00:07:24.920
+It can, and that is the problem.
+
+00:07:26.320 --> 00:07:32.960
+Java and Kotlin build an object from the top: first the part of the base class, then the part of the subclass.
+
+00:07:33.260 --> 00:07:37.500
+So the base constructor calls name, and the method of the subclass runs.
+
+00:07:37.800 --> 00:07:43.080
+But courier is still empty, because the constructor of the subclass did not start its own work yet.
+
+00:07:43.380 --> 00:07:48.100
+In Kotlin, courier has the type String, and that type has no null.
+
+00:07:48.400 --> 00:07:51.440
+The program read null from it, with no warning.
+
+00:07:51.740 --> 00:07:56.380
+The repair: make the label later, in execute, when the object is complete.
+
+00:07:56.680 --> 00:07:58.840
+Or give the label to the base constructor.
+
+00:07:59.140 --> 00:08:02.900
+The rule is short: never call a hook from a constructor.
+
+00:08:04.300 --> 00:08:08.380
+For one empty line, do you need so many cards and so many helpers?
+
+00:08:08.680 --> 00:08:09.080
+No.
+
+00:08:09.380 --> 00:08:13.460
+Kevin keeps one card, and the person at the counter says the middle line.
+
+00:08:13.760 --> 00:08:16.160
+In the code, the card is now one function.
+
+00:08:16.460 --> 00:08:20.700
+It takes the step that changes as a lambda, so you need no subclass.
+
+00:08:21.000 --> 00:08:22.920
+This plan is execute around.
+
+00:08:23.220 --> 00:08:27.860
+The function does the start and the end, and it runs your step in the middle.
+
+00:08:28.160 --> 00:08:30.080
+You use this plan each day.
+
+00:08:30.380 --> 00:08:35.660
+A try with resources opens a resource, runs your block and closes the resource.
+
+00:08:35.960 --> 00:08:40.920
+A function also has no constructor, so the null on the card cannot come back.
+
+00:08:42.320 --> 00:08:44.800
+A second function can go inside the first one.
+
+00:08:45.100 --> 00:08:48.620
+Here, the log is outside, and three attempts are inside.
+
+00:08:48.920 --> 00:08:51.080
+The first attempt failed with line busy.
+
+00:08:51.380 --> 00:08:54.420
+The log shows one start line and one end line.
+
+00:08:54.720 --> 00:08:59.600
+Put the attempts outside, and the log has a start line and an end line for each attempt.
+
+00:08:59.900 --> 00:09:01.260
+The order decides.
+
+00:09:01.560 --> 00:09:03.160
+Java has one limit.
+
+00:09:03.460 --> 00:09:09.780
+Supplier.get cannot throw an IOException, so the demo has its own small interface, IoCall.
+
+00:09:10.080 --> 00:09:15.120
+In Kotlin, inline copies the function and your lambda to the place of the call.
+
+00:09:15.420 --> 00:09:17.660
+No object is made for the lambda.
+
+00:09:17.960 --> 00:09:23.000
+Keep a Template Method when many hooks belong together, as in AbstractList.
+
+00:09:23.300 --> 00:09:25.380
+For one step, pass a function.
+
+00:09:26.780 --> 00:09:27.820
+Back at your counter.
+
+00:09:28.120 --> 00:09:30.680
+Irene says: the fastest, please.
+
+00:09:30.980 --> 00:09:33.220
+Kevin does the same work as each day.
+
+00:09:33.520 --> 00:09:35.360
+Only the rule on the board is different.
+
+00:09:35.660 --> 00:09:38.380
+The medicine is at her sister's door in twenty minutes.
+
+00:09:38.680 --> 00:09:41.640
+Pass the decision that changes as a lambda.
+
+00:09:41.940 --> 00:09:46.660
+Keep the fixed steps in one function, and pin old answers before a change.
+
+00:09:46.960 --> 00:09:52.560
+In your code, look for a default that guesses an answer, and for a hook that a constructor calls.

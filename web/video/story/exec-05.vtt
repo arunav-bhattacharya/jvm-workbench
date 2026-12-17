@@ -1,0 +1,367 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.020
+You look after a lighthouse, and this week the fog is thick.
+
+00:00:04.320 --> 00:00:08.080
+The ships hear your fog horn, and they stay away from the rocks.
+
+00:00:08.380 --> 00:00:11.260
+With no horn, a ship does not know where it is.
+
+00:00:11.560 --> 00:00:13.080
+Henry is the keeper.
+
+00:00:13.380 --> 00:00:17.220
+He looks at the clock, and he starts each signal of the horn on time.
+
+00:00:17.520 --> 00:00:22.080
+In the code, Henry is a thread of a ScheduledExecutorService.
+
+00:00:22.380 --> 00:00:25.980
+It is a pool for work that runs later, or again and again.
+
+00:00:26.280 --> 00:00:30.120
+The horn is a repeating task, and one signal is one run.
+
+00:00:31.520 --> 00:00:34.240
+A food boat comes one time, next week.
+
+00:00:34.540 --> 00:00:38.460
+In the code, a task for one time is schedule, with a delay.
+
+00:00:38.760 --> 00:00:43.240
+The horn follows a timetable: a signal at fixed times by the clock.
+
+00:00:43.540 --> 00:00:45.380
+That is scheduleAtFixedRate.
+
+00:00:45.680 --> 00:00:50.960
+Henry also cleans the lamp: after he cleans it, he rests, and then he cleans again.
+
+00:00:51.260 --> 00:00:53.260
+That is scheduleWithFixedDelay.
+
+00:00:53.560 --> 00:00:59.080
+The second argument of the two repeating methods is the initial delay: the wait before the first run.
+
+00:01:00.480 --> 00:01:05.600
+A demo has runs of forty milliseconds, with a period and a delay of one hundred.
+
+00:01:05.900 --> 00:01:09.100
+Make a guess: how far apart do the runs start?
+
+00:01:09.400 --> 00:01:13.160
+The fixed rate started a run about each one hundred milliseconds.
+
+00:01:13.460 --> 00:01:16.340
+The forty milliseconds of a run are inside the period.
+
+00:01:16.640 --> 00:01:20.560
+The fixed delay started a run about each one hundred fifty milliseconds.
+
+00:01:20.860 --> 00:01:23.900
+That is forty for the run, and one hundred of rest.
+
+00:01:24.200 --> 00:01:25.480
+No start is exact.
+
+00:01:25.780 --> 00:01:30.420
+A run at the fixed rate started seven to eighteen milliseconds after its due time.
+
+00:01:31.820 --> 00:01:34.220
+Each of the three calls returns a ScheduledFuture.
+
+00:01:34.520 --> 00:01:37.240
+Keep it, so that you can cancel the task later.
+
+00:01:37.540 --> 00:01:38.420
+Do not wait on it.
+
+00:01:38.720 --> 00:01:44.880
+A get with a limit of three hundred milliseconds threw a TimeoutException, because a repeating task has no result.
+
+00:01:45.180 --> 00:01:47.500
+And the scheduler keeps its plans in memory.
+
+00:01:47.800 --> 00:01:50.920
+A restart of the program loses each plan.
+
+00:01:51.220 --> 00:01:54.020
+Each copy of the program also runs its own schedule.
+
+00:01:54.320 --> 00:01:59.840
+So put a job that the business needs, such as a daily sales report, in a scheduler outside the program.
+
+00:02:01.240 --> 00:02:03.800
+One night, signal two is too long.
+
+00:02:04.100 --> 00:02:08.660
+The period is one hundred milliseconds, and signal two takes two hundred fifty.
+
+00:02:08.960 --> 00:02:12.480
+Henry must wait for its end, so signals three and four are late.
+
+00:02:12.780 --> 00:02:15.100
+Make a guess: when does Henry give them?
+
+00:02:15.400 --> 00:02:20.360
+With the fixed rate, signal three starts when signal two ends, at three hundred fifty.
+
+00:02:20.660 --> 00:02:23.140
+Signal four follows at three hundred sixty.
+
+00:02:23.440 --> 00:02:27.520
+Signal five is due at four hundred, and the timetable is correct again.
+
+00:02:27.820 --> 00:02:29.100
+The clock catches up.
+
+00:02:29.400 --> 00:02:31.880
+The fixed delay has no timetable.
+
+00:02:32.180 --> 00:02:38.580
+Signal three starts one hundred milliseconds after the end of signal two, and each later signal moves.
+
+00:02:39.980 --> 00:02:42.620
+On a real clock, the demo gave the same picture.
+
+00:02:42.920 --> 00:02:46.680
+Signals three and four started only fifteen milliseconds apart.
+
+00:02:46.980 --> 00:02:49.860
+Signal five started near its due time again.
+
+00:02:50.160 --> 00:02:54.720
+With the fixed delay, signal three came about one hundred milliseconds later.
+
+00:02:55.020 --> 00:02:55.740
+Why?
+
+00:02:56.040 --> 00:03:02.040
+The executor puts a repeating task back into its queue only when a run returns, with a new due time.
+
+00:03:02.340 --> 00:03:07.060
+For the fixed rate, the new due time is the old due time plus the period.
+
+00:03:07.360 --> 00:03:11.120
+For the fixed delay, it is the time now plus the delay.
+
+00:03:11.420 --> 00:03:15.420
+A due time in the past means: run when a thread is free.
+
+00:03:15.720 --> 00:03:19.480
+The same rule keeps one task from two runs at the same time.
+
+00:03:19.780 --> 00:03:24.740
+Choose the fixed rate when the time is the point, as for a horn or a heartbeat.
+
+00:03:25.040 --> 00:03:28.560
+Choose the fixed delay when the task calls a service that can become slow.
+
+00:03:29.960 --> 00:03:33.400
+The next night, signal three fails with an exception.
+
+00:03:33.700 --> 00:03:36.660
+Henry puts the note in his pocket, and he goes to bed.
+
+00:03:36.960 --> 00:03:40.720
+In one second, the ships hear three signals, and not ten.
+
+00:03:41.020 --> 00:03:43.500
+You open the log book, and it is empty.
+
+00:03:43.800 --> 00:03:47.720
+The demo is a health check that asks if the program can reach the bank.
+
+00:03:48.020 --> 00:03:51.300
+Its third run throws, and the task never runs again.
+
+00:03:51.600 --> 00:03:57.280
+The API page gives the rule, in its own words: "Subsequent executions are suppressed."
+
+00:03:57.580 --> 00:03:59.180
+The cause is the queue.
+
+00:03:59.480 --> 00:04:04.840
+A run that throws leaves its exception in the ScheduledFuture, and the task does not go back.
+
+00:04:05.140 --> 00:04:08.420
+The scheduler wrote no log line, and it did not retry.
+
+00:04:08.720 --> 00:04:12.640
+It did not stop either: a second task on it ran seven times.
+
+00:04:12.940 --> 00:04:14.700
+So nobody sees the failure.
+
+00:04:15.000 --> 00:04:19.960
+Only get() shows the exception, and almost nobody calls get() on a repeating task.
+
+00:04:21.360 --> 00:04:26.240
+So you tell Henry: when a signal fails, write the failure in the book, and go on.
+
+00:04:26.540 --> 00:04:30.140
+In the code, that is a try and a catch inside the task.
+
+00:04:30.440 --> 00:04:32.440
+No exception gets to the scheduler.
+
+00:04:32.740 --> 00:04:36.820
+With the catch, run three printed a line, and the checks went on.
+
+00:04:37.120 --> 00:04:41.040
+After one second, the demo showed ten or eleven runs.
+
+00:04:41.340 --> 00:04:45.900
+Catch RuntimeException, or Exception for code with checked exceptions.
+
+00:04:46.200 --> 00:04:47.720
+Do not catch Throwable.
+
+00:04:48.020 --> 00:04:52.900
+An Error, such as OutOfMemoryError, says that the Java Virtual Machine has a problem.
+
+00:04:53.200 --> 00:04:55.760
+In a test, an error also ended the schedule.
+
+00:04:56.060 --> 00:04:59.500
+Make a second check on the health page of the service: report isDone().
+
+00:04:59.800 --> 00:05:03.560
+For a task that must run with no end, done means dead.
+
+00:05:03.860 --> 00:05:04.660
+It works.
+
+00:05:04.960 --> 00:05:07.920
+But one night later, the horn is silent again.
+
+00:05:09.320 --> 00:05:11.080
+This time, nothing is broken.
+
+00:05:11.380 --> 00:05:14.180
+Henry sits at his desk, and he writes a long report.
+
+00:05:14.480 --> 00:05:15.840
+Henry is the only thread.
+
+00:05:16.140 --> 00:05:18.380
+While he writes, nobody starts a signal.
+
+00:05:18.680 --> 00:05:23.960
+In the demo, a heartbeat runs each one hundred milliseconds, and one report takes four hundred fifty.
+
+00:05:24.260 --> 00:05:26.500
+No heartbeat ran during the report.
+
+00:05:26.800 --> 00:05:31.680
+Then five heartbeats ran at the same moment: the catch-up of the fixed rate.
+
+00:05:31.980 --> 00:05:34.540
+The ship got no signal for about half a second.
+
+00:05:34.840 --> 00:05:40.200
+In three runs, the longest gap was five hundred seven to five hundred eighteen milliseconds.
+
+00:05:41.600 --> 00:05:45.200
+newScheduledThreadPool returns a thread pool with a delay queue.
+
+00:05:45.500 --> 00:05:48.060
+The queue gives out a task only when it is due.
+
+00:05:48.360 --> 00:05:52.600
+The queue has no limit, so the pool never starts a thread above its core size.
+
+00:05:52.900 --> 00:05:55.860
+A test with a maximum of ten kept one thread.
+
+00:05:56.160 --> 00:05:58.400
+So you hire Molly, a second thread.
+
+00:05:58.700 --> 00:06:01.260
+Henry writes, and Molly gives the signals.
+
+00:06:01.560 --> 00:06:05.560
+With two threads, the heartbeats came about one hundred milliseconds apart.
+
+00:06:05.860 --> 00:06:10.420
+The longest gap was one hundred three to one hundred eight milliseconds.
+
+00:06:10.720 --> 00:06:12.560
+A second thread has two limits.
+
+00:06:12.860 --> 00:06:19.340
+Two slow tasks hold two threads, and a heartbeat longer than its period is late with each number of threads.
+
+00:06:19.640 --> 00:06:25.320
+So Molly gets only the horn: a scheduler of its own, away from the work that can become slow.
+
+00:06:26.720 --> 00:06:29.600
+One morning, the fog is gone, and the ships see the rocks.
+
+00:06:29.900 --> 00:06:31.180
+So you stop the horn.
+
+00:06:31.480 --> 00:06:34.760
+In the code, you call cancel(false) on the ScheduledFuture.
+
+00:06:35.060 --> 00:06:39.140
+A signal that runs ends its work, and no later signal starts.
+
+00:06:39.440 --> 00:06:42.640
+In a test, the cancel came in the middle of run one.
+
+00:06:42.940 --> 00:06:46.700
+Run one ended, and run two never started.
+
+00:06:47.000 --> 00:06:50.040
+A task that you cancel stays in the queue until its due time.
+
+00:06:50.340 --> 00:06:54.420
+The demo cancels a reservation of fifteen minutes, and one task stays.
+
+00:06:54.720 --> 00:06:59.120
+With setRemoveOnCancelPolicy(true), the cancel removes the task.
+
+00:06:59.420 --> 00:07:02.460
+That matters when you cancel one time limit for each request.
+
+00:07:03.860 --> 00:07:05.860
+Then you close the lighthouse for the summer.
+
+00:07:06.160 --> 00:07:07.920
+In the code, that is shutdown().
+
+00:07:08.220 --> 00:07:11.100
+After shutdown(), the horn gives no more signals.
+
+00:07:11.400 --> 00:07:14.920
+But Henry waits for the food boat, and it comes at its time.
+
+00:07:15.220 --> 00:07:17.700
+With shutdownNow(), no task runs.
+
+00:07:18.000 --> 00:07:22.320
+The call returns the tasks that waited, and Henry goes home at once.
+
+00:07:22.620 --> 00:07:24.220
+So close() can take long.
+
+00:07:24.520 --> 00:07:29.080
+With a reservation of fifteen minutes in the queue, close() waits for those minutes.
+
+00:07:30.480 --> 00:07:35.600
+In the next fog, Molly gives the signals by the clock, on a scheduler of her own.
+
+00:07:35.900 --> 00:07:40.300
+When a signal fails, the failure goes into the book, and the horn goes on.
+
+00:07:40.600 --> 00:07:45.640
+Remember: a fixed rate counts from a timetable, and a fixed delay counts from the end of each run.
+
+00:07:45.940 --> 00:07:50.740
+In your code, look for each scheduleAtFixedRate and scheduleWithFixedDelay.
+
+00:07:51.040 --> 00:07:53.440
+Does the body of each task have a catch?

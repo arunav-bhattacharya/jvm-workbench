@@ -1,0 +1,406 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.060
+It is Friday evening in your chocolate factory.
+
+00:00:03.360 --> 00:00:07.200
+Gina packs box after box, until the board says stop.
+
+00:00:07.500 --> 00:00:11.580
+In the code, the board is a plain field, and Gina is a worker thread.
+
+00:00:11.880 --> 00:00:14.280
+She loops until the field is true.
+
+00:00:14.580 --> 00:00:15.780
+The store is full.
+
+00:00:16.080 --> 00:00:19.520
+So after one second, you write stop on the board.
+
+00:00:19.820 --> 00:00:21.980
+Make a guess: does Gina stop?
+
+00:00:22.280 --> 00:00:25.320
+Three seconds later, Gina still packs.
+
+00:00:25.620 --> 00:00:28.900
+No alarm rings, and the boxes grow to the ceiling.
+
+00:00:30.300 --> 00:00:32.940
+Each of three launches printed the same two lines.
+
+00:00:33.240 --> 00:00:36.440
+Main wrote true, and the worker still read false.
+
+00:00:36.740 --> 00:00:40.420
+The program printed no exception and no warning.
+
+00:00:40.720 --> 00:00:44.880
+One core of the processor stayed busy with a loop that cannot end.
+
+00:00:45.180 --> 00:00:47.100
+The subject is visibility.
+
+00:00:47.400 --> 00:00:50.520
+Can a read in one thread see a write of a second thread?
+
+00:00:50.820 --> 00:00:53.780
+For a plain field, Java gives no promise.
+
+00:00:54.080 --> 00:00:58.800
+The Java Memory Model promises visibility only when something links the two threads.
+
+00:01:00.200 --> 00:01:04.680
+So you paint a red frame on the board: at this board, look before each box.
+
+00:01:04.980 --> 00:01:08.740
+In the code, the red frame is one word, volatile.
+
+00:01:09.040 --> 00:01:12.240
+Each read of a volatile field gets the newest value.
+
+00:01:12.540 --> 00:01:14.780
+Kotlin has no such keyword.
+
+00:01:15.080 --> 00:01:17.560
+The annotation @Volatile does the same job.
+
+00:01:17.860 --> 00:01:21.940
+You write stop, and Gina stops, in three runs of three.
+
+00:01:22.240 --> 00:01:23.600
+Is she slower now?
+
+00:01:23.900 --> 00:01:28.300
+With the red frame, she still did three billion passes in one second.
+
+00:01:28.600 --> 00:01:31.240
+But why did your best packer not look before?
+
+00:01:32.640 --> 00:01:34.640
+To learn that, you remove the red frame.
+
+00:01:34.940 --> 00:01:38.220
+Then Hank, who started today, does the same job.
+
+00:01:38.520 --> 00:01:42.760
+He reads his job card line by line: look, pack, look again.
+
+00:01:43.060 --> 00:01:45.460
+You write stop, and he stops.
+
+00:01:45.760 --> 00:01:48.080
+In the code, Hank is the interpreter.
+
+00:01:48.380 --> 00:01:54.300
+The flag -Xint turns off the JIT compiler, and the worker stopped in three runs of three.
+
+00:01:54.600 --> 00:01:58.040
+The computer, the processor and the memory were the same.
+
+00:01:58.340 --> 00:02:00.020
+Only the compiler changed.
+
+00:02:01.420 --> 00:02:06.540
+HotSpot, the JVM of the standard JDK, has two JIT compilers.
+
+00:02:06.840 --> 00:02:10.440
+C1 compiles fast and optimizes little.
+
+00:02:10.740 --> 00:02:15.940
+C2 compiles the code that runs most, and it optimizes much more.
+
+00:02:16.240 --> 00:02:18.560
+Gina is the C2 compiler.
+
+00:02:18.860 --> 00:02:22.860
+With C1 only, the worker also stopped in three runs of three.
+
+00:02:23.160 --> 00:02:25.560
+The loop hangs only when C2 is on.
+
+00:02:25.860 --> 00:02:28.260
+And javac did not move the read.
+
+00:02:28.560 --> 00:02:31.120
+The bytecode reads the field inside the loop.
+
+00:02:32.520 --> 00:02:33.800
+Gina is an expert.
+
+00:02:34.100 --> 00:02:38.100
+Nothing in her own work changes the board, so she looks one time.
+
+00:02:38.400 --> 00:02:41.680
+C2 sees that no line of the loop writes the field.
+
+00:02:41.980 --> 00:02:44.940
+So it reads the field one time, before the loop.
+
+00:02:45.240 --> 00:02:47.800
+This change has a name: hoisting.
+
+00:02:48.100 --> 00:02:50.100
+Each optimizer follows one rule.
+
+00:02:50.400 --> 00:02:54.240
+It can change the code in each way that one thread, alone, cannot see.
+
+00:02:54.540 --> 00:02:57.900
+The limit: nobody read the machine code of C2.
+
+00:02:58.200 --> 00:03:00.280
+The evidence is the three runs.
+
+00:03:00.580 --> 00:03:01.780
+But she is not alone.
+
+00:03:02.080 --> 00:03:04.320
+So where does she read that old word?
+
+00:03:05.720 --> 00:03:08.760
+First, you blame her photocopy of the board.
+
+00:03:09.060 --> 00:03:11.940
+Each packer has one, and perhaps hers is old.
+
+00:03:12.240 --> 00:03:18.720
+In the code, a photocopy is a cache: a small, fast memory with copies of the data that the core used.
+
+00:03:19.020 --> 00:03:21.900
+When the board changes, the office replaces each copy.
+
+00:03:22.200 --> 00:03:24.200
+The hardware keeps the caches in agreement.
+
+00:03:24.500 --> 00:03:27.460
+A test measured the time from the write to the end of a loop.
+
+00:03:27.760 --> 00:03:31.600
+In fifteen runs, it was less than thirty microseconds.
+
+00:03:31.900 --> 00:03:34.700
+And Hank used the same caches, and he stopped.
+
+00:03:35.000 --> 00:03:37.080
+So the photocopy is not the cause.
+
+00:03:38.480 --> 00:03:40.480
+Then you see the notepad at her hand.
+
+00:03:40.780 --> 00:03:44.460
+She wrote the word go on it one time, and she reads only that.
+
+00:03:44.760 --> 00:03:50.520
+In the code, the notepad is a register: a storage slot of the core, and the fastest place for a value.
+
+00:03:50.820 --> 00:03:55.860
+No hardware rule updates a register, and main cannot write to a register of a second core.
+
+00:03:56.160 --> 00:03:59.440
+So the old value stays for as long as the loop runs.
+
+00:03:59.740 --> 00:04:03.580
+But another thing on each table worries you: the out tray.
+
+00:04:03.880 --> 00:04:06.520
+In the code, the tray is a store buffer.
+
+00:04:07.920 --> 00:04:09.760
+One person must stay here at lunch.
+
+00:04:10.060 --> 00:04:13.740
+So each one writes a note for the board, and then looks for the other note.
+
+00:04:14.040 --> 00:04:19.000
+In the code, two threads share two fields, and each field starts at zero.
+
+00:04:19.300 --> 00:04:21.940
+Each thread writes one, and then it reads the other.
+
+00:04:22.240 --> 00:04:25.120
+Play the four lines by hand, in each order that you like.
+
+00:04:25.420 --> 00:04:27.820
+Keep the two lines of each thread in their order.
+
+00:04:28.120 --> 00:04:31.480
+The second person who looks reads after the first note.
+
+00:04:31.780 --> 00:04:35.540
+So an empty factory is not possible, in any order.
+
+00:04:36.940 --> 00:04:39.580
+Make a guess: in how many lunches is the factory empty?
+
+00:04:39.880 --> 00:04:41.880
+Then one day, the factory is empty.
+
+00:04:42.180 --> 00:04:45.060
+Each note was still in a tray when the other person looked.
+
+00:04:45.360 --> 00:04:48.880
+The demo ran the test more than five hundred thousand times.
+
+00:04:49.180 --> 00:04:54.700
+In nine runs, each thread read zero in about ten thousand to one hundred thousand trials.
+
+00:04:55.000 --> 00:04:58.040
+With volatile fields, the count was zero in each run.
+
+00:04:58.340 --> 00:05:00.820
+The Java Memory Model forbids that result.
+
+00:05:02.220 --> 00:05:04.220
+The usual cause is the store buffer.
+
+00:05:04.520 --> 00:05:09.480
+Thread A puts its write into the tray, and then it reads the other field: zero.
+
+00:05:09.780 --> 00:05:11.540
+Thread B does the same.
+
+00:05:11.840 --> 00:05:14.000
+The two writes arrive after the two reads.
+
+00:05:14.300 --> 00:05:18.460
+The limit: the test does not tell which layer swapped the lines.
+
+00:05:18.760 --> 00:05:22.680
+With the interpreter only, the plain count was zero in nine runs.
+
+00:05:22.980 --> 00:05:26.100
+The JIT compiler can also swap a write and a read.
+
+00:05:26.400 --> 00:05:28.560
+So you want more red paint.
+
+00:05:28.860 --> 00:05:30.540
+But Hank knows a cheaper way.
+
+00:05:31.940 --> 00:05:36.500
+Hank says that Gina only needs water: one sip after each box.
+
+00:05:36.800 --> 00:05:38.640
+You try it, and you write stop.
+
+00:05:38.940 --> 00:05:42.140
+After the sip, she looks at the board, and she stops.
+
+00:05:42.440 --> 00:05:43.880
+So you buy no paint.
+
+00:05:44.180 --> 00:05:48.260
+In the code, the water is a call in the loop, such as Thread.yield.
+
+00:05:48.560 --> 00:05:49.760
+The flag stays plain.
+
+00:05:50.060 --> 00:05:54.300
+The worker stopped after about eight million passes, in three runs of three.
+
+00:05:54.600 --> 00:05:59.480
+A sleep of one millisecond and an on spin wait call also stopped the worker.
+
+00:06:00.880 --> 00:06:01.840
+Why does she stop?
+
+00:06:02.140 --> 00:06:07.580
+Probably, C2 does not know what the call does, so it reads the field again after the call.
+
+00:06:07.880 --> 00:06:10.840
+That is a habit of this compiler in this JDK.
+
+00:06:11.140 --> 00:06:13.540
+No rule says that she must look.
+
+00:06:13.840 --> 00:06:16.480
+A log line in the loop is also a call.
+
+00:06:16.780 --> 00:06:18.460
+The loop works for two years.
+
+00:06:18.760 --> 00:06:23.800
+Then somebody takes the bottle away, or a new JDK compiles the call in a different way.
+
+00:06:24.100 --> 00:06:25.860
+The boxes grow to the ceiling again.
+
+00:06:26.160 --> 00:06:28.560
+A loop that stops by luck is still wrong.
+
+00:06:28.860 --> 00:06:30.780
+So you need a rule, and not luck.
+
+00:06:32.180 --> 00:06:35.300
+Three layers are between your code and a second thread.
+
+00:06:35.600 --> 00:06:40.000
+javac keeps your order, and the JIT compiler and the processor can change it.
+
+00:06:40.300 --> 00:06:44.460
+Then you open a second factory, and its people have other habits.
+
+00:06:44.760 --> 00:06:47.080
+In the code, that is another processor.
+
+00:06:47.380 --> 00:06:50.340
+An x86 processor keeps the order of its writes.
+
+00:06:50.640 --> 00:06:54.960
+An ARM processor, as in an Apple Silicon Mac, does not promise that order.
+
+00:06:55.260 --> 00:06:57.900
+Thread A writes x and then y.
+
+00:06:58.200 --> 00:07:02.600
+If thread B reads the new y, it must also read the new x.
+
+00:07:02.900 --> 00:07:08.420
+On the test Mac, thread B read the new y with the old x in fifty-seven to eight hundred nineteen trials.
+
+00:07:08.720 --> 00:07:10.960
+With volatile, the count was zero.
+
+00:07:12.360 --> 00:07:14.600
+You cannot learn the habits of each person.
+
+00:07:14.900 --> 00:07:16.980
+So you write one rule book for all.
+
+00:07:17.280 --> 00:07:20.560
+In the code, that is the Java Memory Model.
+
+00:07:20.860 --> 00:07:23.420
+It is the contract above the three layers.
+
+00:07:23.720 --> 00:07:31.400
+It names each link between two threads: a volatile field, a lock, start and join, and the concurrent classes.
+
+00:07:31.700 --> 00:07:34.500
+With no link, the program has a data race.
+
+00:07:34.800 --> 00:07:38.880
+Two threads use one variable, one writes it, and nothing links the two.
+
+00:07:39.180 --> 00:07:43.020
+Give each read of shared data a link to the write that it needs.
+
+00:07:43.320 --> 00:07:45.720
+Then the layers below are not your problem.
+
+00:07:47.120 --> 00:07:49.840
+It is Friday again, and the store is full.
+
+00:07:50.140 --> 00:07:51.660
+You write stop in the red frame.
+
+00:07:51.960 --> 00:07:54.200
+Gina looks before each box.
+
+00:07:54.500 --> 00:07:56.980
+She sees stop, and she goes home.
+
+00:07:57.280 --> 00:08:02.080
+In your code, look for a loop that reads a plain flag, and look for its link to the write.

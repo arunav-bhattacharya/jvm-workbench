@@ -1,0 +1,388 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.060
+You run a park with a lake and rowing boats.
+
+00:00:03.360 --> 00:00:06.160
+Tomorrow the holidays start, and thousands of people come.
+
+00:00:06.460 --> 00:00:08.140
+Daisy works at the lake.
+
+00:00:08.440 --> 00:00:10.760
+The lake has room for twenty boats, and not more.
+
+00:00:11.060 --> 00:00:16.500
+In the code, a visitor is a virtual thread, and the lake is a database that accepts twenty connections.
+
+00:00:16.800 --> 00:00:19.680
+A connection is one open line to the database.
+
+00:00:19.980 --> 00:00:22.780
+How do you let thousands in, and keep the lake safe?
+
+00:00:24.180 --> 00:00:29.220
+The park has five gates, and the JDK has five ways to start a virtual thread.
+
+00:00:29.520 --> 00:00:36.560
+At a small gate, one visitor walks in alone: startVirtualThread, or a builder from Thread.ofVirtual().
+
+00:00:36.860 --> 00:00:39.980
+At one small gate, the visitor gets a badge with his name.
+
+00:00:40.280 --> 00:00:44.280
+The builder call name gives checkout zero, checkout one, and more.
+
+00:00:44.580 --> 00:00:48.900
+Without a name, a virtual thread has no name in a thread dump.
+
+00:00:49.200 --> 00:00:54.160
+A library can ask for a thread factory: an object that makes threads on request.
+
+00:00:54.460 --> 00:00:58.060
+A builder is not thread safe, but its factory is.
+
+00:00:58.360 --> 00:01:03.720
+The main gate is for most code: the executor that starts one new virtual thread for each task.
+
+00:01:04.020 --> 00:01:06.580
+Each line of the demo said daemon true.
+
+00:01:06.880 --> 00:01:10.640
+The JVM does not wait for a virtual thread when main ends.
+
+00:01:12.040 --> 00:01:14.840
+At the main gate, each visitor gets a ticket.
+
+00:01:15.140 --> 00:01:17.780
+After the boat trip, Daisy puts a photo on it.
+
+00:01:18.080 --> 00:01:22.160
+In the code, the ticket is a Future: a handle for the result of a task.
+
+00:01:22.460 --> 00:01:25.900
+A fan-out saves each order on its own virtual thread.
+
+00:01:26.200 --> 00:01:29.960
+First, fork: submit each order, so all saves start.
+
+00:01:30.260 --> 00:01:34.820
+Second, join: call get() on each Future, in the order of the submits.
+
+00:01:35.120 --> 00:01:36.800
+Third, close.
+
+00:01:37.100 --> 00:01:40.860
+At the end of the try block, close() waits until all tasks end.
+
+00:01:41.160 --> 00:01:44.600
+If one save fails, get() throws an ExecutionException.
+
+00:01:44.900 --> 00:01:47.700
+The other tasks go on, and close() waits for them.
+
+00:01:49.100 --> 00:01:49.980
+The sun comes.
+
+00:01:50.280 --> 00:01:53.560
+Thousands of people walk in, and each one wants to row.
+
+00:01:53.860 --> 00:01:57.540
+The gate does its work: one visitor, one ticket, and no line.
+
+00:01:57.840 --> 00:02:00.240
+Make a guess: how many boats are on the lake?
+
+00:02:00.540 --> 00:02:04.300
+Two boats hit each other, and a child falls into the cold water.
+
+00:02:04.600 --> 00:02:05.720
+Daisy pulls him out.
+
+00:02:06.020 --> 00:02:09.060
+NoLimitDemo sends five thousand orders through the block.
+
+00:02:09.360 --> 00:02:14.320
+At one time, four thousand six hundred seventy-six saves were inside the database.
+
+00:02:14.620 --> 00:02:16.380
+The database accepts twenty.
+
+00:02:16.680 --> 00:02:22.680
+The executor starts a thread for each task, and the documentation says that the number is unbounded.
+
+00:02:22.980 --> 00:02:26.900
+The executor did its work, so the limit must be in a different place.
+
+00:02:27.200 --> 00:02:29.120
+That evening, you decide to count.
+
+00:02:30.520 --> 00:02:32.680
+The gate now lets in twenty people.
+
+00:02:32.980 --> 00:02:35.380
+When one goes home, the next one comes in.
+
+00:02:35.680 --> 00:02:37.200
+The lake is safe.
+
+00:02:37.500 --> 00:02:41.260
+But most of the twenty eat ice cream, and the boats lie at the pier.
+
+00:02:41.560 --> 00:02:44.760
+In the code, this is a pool of twenty virtual threads.
+
+00:02:45.060 --> 00:02:50.100
+Each order asks the stock service for sixty milliseconds, then saves for ten.
+
+00:02:50.400 --> 00:02:52.320
+Only the save needs the limit.
+
+00:02:52.620 --> 00:02:56.140
+But each task holds a pool thread for seventy milliseconds.
+
+00:02:56.440 --> 00:03:00.040
+Make a guess: how long do one thousand orders take?
+
+00:03:00.340 --> 00:03:02.740
+The arithmetic gives three and a half seconds.
+
+00:03:03.040 --> 00:03:09.680
+The demo took four thousand thirty-eight milliseconds, because on the test Mac each sleep took a little longer.
+
+00:03:09.980 --> 00:03:12.060
+The database never got more than twenty saves.
+
+00:03:12.360 --> 00:03:15.480
+But the stock checks waited in the queue of the pool for no reason.
+
+00:03:16.880 --> 00:03:19.440
+A pool of platform threads has two purposes.
+
+00:03:19.740 --> 00:03:23.100
+It uses each thread again, and its size limits the work.
+
+00:03:23.400 --> 00:03:27.720
+A virtual thread is cheap to start, so the first purpose is gone.
+
+00:03:28.020 --> 00:03:29.780
+The second purpose is the trap.
+
+00:03:30.080 --> 00:03:35.920
+With no pool, one thousand virtual threads did the two sleeps in eighty-two to ninety-one milliseconds.
+
+00:03:36.220 --> 00:03:42.540
+JEP four hundred forty-four gives the rule: never pool virtual threads, and start a new one for each task.
+
+00:03:42.840 --> 00:03:48.120
+A pool is still the correct tool for platform threads that calculate: one thread for each core.
+
+00:03:48.420 --> 00:03:50.420
+So you counted in the wrong place.
+
+00:03:50.720 --> 00:03:51.760
+Where is the correct one?
+
+00:03:53.160 --> 00:03:54.840
+It is at the lake.
+
+00:03:55.140 --> 00:04:00.020
+Daisy hangs twenty life vests on a board, and the gate is open again for all.
+
+00:04:00.320 --> 00:04:02.400
+Who wants to row takes a vest first.
+
+00:04:02.700 --> 00:04:08.220
+After the trip, the vest goes back on its hook, also after a bad trip.
+
+00:04:08.520 --> 00:04:09.640
+No vest there?
+
+00:04:09.940 --> 00:04:14.020
+Then the visitor waits in the grass, and he is in nobody's way.
+
+00:04:14.320 --> 00:04:17.920
+In the code, the board is a Semaphore: a count of permits.
+
+00:04:18.220 --> 00:04:20.300
+Each vest is one permit.
+
+00:04:20.600 --> 00:04:23.880
+acquire() takes one permit, and it waits if none is free.
+
+00:04:24.180 --> 00:04:28.260
+release() gives one back, and one thread that waits goes on.
+
+00:04:28.560 --> 00:04:29.760
+Is the wait expensive?
+
+00:04:30.060 --> 00:04:33.100
+A virtual thread that waits in acquire() holds no carrier.
+
+00:04:33.400 --> 00:04:38.120
+In a test, four thousand nine hundred forty virtual threads waited at the semaphore.
+
+00:04:38.420 --> 00:04:42.180
+The JVM still had twenty platform threads.
+
+00:04:43.580 --> 00:04:45.180
+The pattern has three rules.
+
+00:04:45.480 --> 00:04:50.440
+Rule one: one semaphore for each resource, in a field that all callers share.
+
+00:04:50.740 --> 00:04:54.740
+Rule two: acquire() is on the line before the try block.
+
+00:04:55.040 --> 00:05:00.240
+Rule three: release() is in the finally block, so a save that throws gives its permit back.
+
+00:05:00.540 --> 00:05:03.260
+Only the call that needs the limit is inside.
+
+00:05:03.560 --> 00:05:06.200
+The stock check runs outside, with no wait.
+
+00:05:07.600 --> 00:05:12.240
+Now each order has its own virtual thread, and the semaphore is around the save only.
+
+00:05:12.540 --> 00:05:14.540
+Make a guess: how long now?
+
+00:05:14.840 --> 00:05:17.160
+Seven hundred thirty-one milliseconds.
+
+00:05:17.460 --> 00:05:22.340
+The database limit is the same, and the time is about one fifth.
+
+00:05:22.640 --> 00:05:24.160
+The arithmetic agrees.
+
+00:05:24.460 --> 00:05:29.980
+All one thousand stock checks overlap, so they take the time of one: about sixty-eight milliseconds.
+
+00:05:30.280 --> 00:05:35.800
+Then the saves go through the database in fifty rounds of about thirteen milliseconds.
+
+00:05:36.100 --> 00:05:38.100
+That gives seven hundred eighteen.
+
+00:05:38.400 --> 00:05:40.240
+The lake is calm for a week.
+
+00:05:40.540 --> 00:05:41.980
+Then Fred comes to help.
+
+00:05:43.380 --> 00:05:46.420
+On Monday, Fred lets people bring a vest from home.
+
+00:05:46.720 --> 00:05:49.440
+Each one has a vest, so each one rows.
+
+00:05:49.740 --> 00:05:54.780
+In the code, each call makes its own semaphore with twenty permits, and it takes one of them.
+
+00:05:55.080 --> 00:05:56.200
+No order waits.
+
+00:05:56.500 --> 00:06:01.220
+All one thousand saves were in the database at the same time, and no error said so.
+
+00:06:01.520 --> 00:06:06.880
+This mistake breaks rule one: one semaphore for each resource, which all callers share.
+
+00:06:08.280 --> 00:06:11.800
+On Tuesday, some people get tired of the line, and they go home.
+
+00:06:12.100 --> 00:06:14.580
+For each one, Fred hangs up a vest.
+
+00:06:14.880 --> 00:06:16.480
+But they never had a vest.
+
+00:06:16.780 --> 00:06:20.300
+So the board has more vests each day, and the lake has more boats.
+
+00:06:20.600 --> 00:06:24.120
+In the code, all permits are out, so a thread waits in acquire().
+
+00:06:24.420 --> 00:06:27.220
+A timeout interrupts it, and it gets no permit.
+
+00:06:27.520 --> 00:06:31.280
+Then the finally block runs, and release() adds one permit to the count.
+
+00:06:31.580 --> 00:06:33.420
+A semaphore is only a count.
+
+00:06:33.720 --> 00:06:36.840
+It does not record which thread took a permit.
+
+00:06:37.140 --> 00:06:40.900
+After five interrupts, the semaphore had twenty-five permits.
+
+00:06:41.200 --> 00:06:43.440
+The limit grows with each timeout.
+
+00:06:43.740 --> 00:06:48.940
+With acquire() before the try block, the exception leaves the method before the try starts.
+
+00:06:49.240 --> 00:06:50.360
+Fred learns it.
+
+00:06:51.760 --> 00:06:56.320
+Daisy calculates the most trips: the vests, divided by the time of one trip.
+
+00:06:56.620 --> 00:06:58.140
+More trips are not possible.
+
+00:06:58.440 --> 00:07:03.160
+With twenty permits and a call of fifty milliseconds, the limit is four hundred calls in one second.
+
+00:07:03.460 --> 00:07:08.260
+So one thousand orders need two and a half seconds or more, with any number of threads.
+
+00:07:08.560 --> 00:07:13.360
+If orders arrive faster than four hundred in one second, the line at the semaphore grows.
+
+00:07:13.660 --> 00:07:15.260
+Each new order waits longer.
+
+00:07:16.660 --> 00:07:21.860
+So on the next holiday, a visitor who cannot get a vest soon hears it at once: not today.
+
+00:07:22.160 --> 00:07:26.320
+In the code, that is tryAcquire with a limit for the wait.
+
+00:07:26.620 --> 00:07:29.580
+It returns false if no permit came in time.
+
+00:07:29.880 --> 00:07:34.760
+This is load shedding: the program refuses work early when the work is more than its capacity.
+
+00:07:35.060 --> 00:07:40.580
+The demo sent one thousand requests at one time, and each one waited two hundred milliseconds at most.
+
+00:07:40.880 --> 00:07:46.000
+It served eighty-one and refused nine hundred nineteen, in three hundred forty-eight milliseconds.
+
+00:07:46.300 --> 00:07:51.420
+The first twenty got a permit at once, and in two hundred milliseconds each permit served three more.
+
+00:07:51.720 --> 00:07:52.520
+That is eighty.
+
+00:07:53.920 --> 00:07:56.240
+The park is full, and the lake is calm.
+
+00:07:56.540 --> 00:08:00.060
+The child from the first day rows past you, and he waves.
+
+00:08:00.360 --> 00:08:05.560
+Each visitor walks in through the main gate: one virtual thread for each task, and no pool.
+
+00:08:05.860 --> 00:08:10.660
+The limit hangs at the lake: one shared semaphore, around the one call that needs it.
+
+00:08:10.960 --> 00:08:14.480
+In your code, look where you count: at the gate, or at the lake?

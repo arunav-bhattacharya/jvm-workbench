@@ -1,0 +1,430 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.060
+It is a hot day, and you lead the beach.
+
+00:00:03.360 --> 00:00:06.240
+Far out on the sea, a storm grows.
+
+00:00:06.540 --> 00:00:09.900
+Tina, the lifeguard, pulls up a green flag, and then a yellow one.
+
+00:00:10.200 --> 00:00:13.160
+No guest is there to look, but the flag is up.
+
+00:00:13.460 --> 00:00:16.100
+In the code, the flag is a StateFlow.
+
+00:00:16.400 --> 00:00:20.080
+It has one value at each point in time, also with no collector.
+
+00:00:20.380 --> 00:00:24.620
+It is hot: the value is there from the start, and a change needs no collector.
+
+00:00:24.920 --> 00:00:28.360
+Any code can read .value, because it is not a suspend call.
+
+00:00:28.660 --> 00:00:31.860
+collect gives the value of now first, and then each change.
+
+00:00:33.260 --> 00:00:34.540
+Then the swimmers come.
+
+00:00:34.840 --> 00:00:37.880
+They see yellow first, and not the old green.
+
+00:00:38.180 --> 00:00:41.380
+The real demo has a board with the soup of the day.
+
+00:00:41.680 --> 00:00:45.520
+The hall started to collect after two changes, and it got pea first.
+
+00:00:45.820 --> 00:00:48.220
+The kitchen came later, and it got onion first.
+
+00:00:48.520 --> 00:00:51.320
+A StateFlow keeps one value and no history.
+
+00:00:51.620 --> 00:00:55.700
+A second rule: collect on a StateFlow does not return.
+
+00:00:56.000 --> 00:00:59.840
+The two collectors were still active two hundred milliseconds later.
+
+00:01:00.140 --> 00:01:05.100
+So start one coroutine for each collect, and cancel it when the screen closes.
+
+00:01:06.500 --> 00:01:09.380
+The flag works so well that you use it for more.
+
+00:01:09.680 --> 00:01:11.840
+A blue flag now means a lost child.
+
+00:01:12.140 --> 00:01:14.780
+Chris copies each flag to the board at the car park.
+
+00:01:15.080 --> 00:01:17.160
+He is slow, because he writes with care.
+
+00:01:17.460 --> 00:01:20.260
+Then three flags go up, one after the other.
+
+00:01:20.560 --> 00:01:22.720
+Make a guess: which flags does Chris copy?
+
+00:01:23.020 --> 00:01:26.300
+He looks up from his board, and sees only the last one.
+
+00:01:26.600 --> 00:01:28.600
+The flags between are gone.
+
+00:01:28.900 --> 00:01:33.060
+In the demo, a helper needs one hundred milliseconds for one menu.
+
+00:01:33.360 --> 00:01:37.360
+The cook set three menus in that time, and the board showed only onion.
+
+00:01:37.660 --> 00:01:38.940
+This is conflation.
+
+00:01:39.240 --> 00:01:44.360
+A StateFlow has no queue for a slow collector, so it gives the newest value.
+
+00:01:45.760 --> 00:01:47.840
+Tina pulls up the same flag again.
+
+00:01:48.140 --> 00:01:51.420
+For Chris, that is no news, and he writes nothing.
+
+00:01:51.720 --> 00:01:56.760
+A MutableStateFlow compares the new value with the value of now, with equals.
+
+00:01:57.060 --> 00:02:00.020
+When the two are equal, no collector gets a value.
+
+00:02:00.320 --> 00:02:05.200
+The menu is a data class, so two menus with the same soup are equal.
+
+00:02:05.500 --> 00:02:08.940
+With a plain class, the board showed onion two times.
+
+00:02:09.240 --> 00:02:11.640
+For the weather, both rules are good.
+
+00:02:11.940 --> 00:02:15.380
+But two lost children wait, and nobody at the car park knows it.
+
+00:02:15.680 --> 00:02:20.560
+An event must arrive each time, and a StateFlow drops events with no sign.
+
+00:02:20.860 --> 00:02:23.740
+So a flag is the wrong tool for events.
+
+00:02:25.140 --> 00:02:27.780
+You need a sound, so you put a horn on a post.
+
+00:02:28.080 --> 00:02:31.040
+Tina calls, and the swimmers and Chris hear each call.
+
+00:02:31.340 --> 00:02:33.980
+In the code, the horn is a SharedFlow.
+
+00:02:34.280 --> 00:02:38.920
+It has no value of its own, and it gives each value to the collectors of that time.
+
+00:02:39.220 --> 00:02:41.780
+A collector of a SharedFlow is a subscriber.
+
+00:02:42.080 --> 00:02:43.600
+The sender calls emit.
+
+00:02:43.900 --> 00:02:47.100
+So a guest who comes late hears only the next call.
+
+00:02:47.400 --> 00:02:51.080
+In the demo, ring zero had no listener, and it was gone.
+
+00:02:51.380 --> 00:02:54.580
+The listener who came after ring two got only ring three.
+
+00:02:55.980 --> 00:03:00.700
+If a late guest must know the last call, the horn can repeat it one time for him.
+
+00:03:01.000 --> 00:03:02.840
+In the code, that is replay.
+
+00:03:03.140 --> 00:03:07.860
+With a replay of one, each listener got one ring from before its start.
+
+00:03:08.160 --> 00:03:12.720
+For a new collector, a StateFlow is like a SharedFlow with a replay of one.
+
+00:03:13.020 --> 00:03:17.900
+But a StateFlow drops values for a slow collector, and ignores an equal value.
+
+00:03:18.200 --> 00:03:23.000
+And a SharedFlow also never completes, so its collect does not return either.
+
+00:03:23.300 --> 00:03:25.300
+Now both children are found.
+
+00:03:25.600 --> 00:03:28.560
+But Chris writes each call in a log, and he is slow.
+
+00:03:29.960 --> 00:03:33.400
+The storm comes near, and Tina calls five times.
+
+00:03:33.700 --> 00:03:36.500
+Then you read the log of Chris, and it is empty.
+
+00:03:36.800 --> 00:03:38.800
+The demo sends with tryEmit.
+
+00:03:39.100 --> 00:03:44.300
+It is for code that cannot suspend, such as a callback, and it returns true or false.
+
+00:03:44.600 --> 00:03:47.000
+With the default flow, there is no buffer.
+
+00:03:47.300 --> 00:03:50.740
+All five calls returned false, because the listener was busy.
+
+00:03:51.040 --> 00:03:53.760
+A buffer of two took two rings and refused three.
+
+00:03:54.060 --> 00:03:57.100
+In the code, this room is extraBufferCapacity.
+
+00:03:57.400 --> 00:04:01.720
+With DROP_OLDEST, the flow returned true five times.
+
+00:04:02.020 --> 00:04:04.740
+But it dropped the first three rings, with no sign.
+
+00:04:06.140 --> 00:04:09.500
+So you give the horn a tape with room for sixty-four calls.
+
+00:04:09.800 --> 00:04:11.240
+Then Chris writes all five.
+
+00:04:11.540 --> 00:04:12.740
+There is a second way.
+
+00:04:13.040 --> 00:04:16.960
+Tina can wait for Chris with emit, and no call is lost.
+
+00:04:17.260 --> 00:04:18.780
+But she pays with time.
+
+00:04:19.080 --> 00:04:24.520
+Each emit after the first took fifty to sixty milliseconds: the time of the listener for one ring.
+
+00:04:24.820 --> 00:04:27.460
+And she stands at the horn, not at the water.
+
+00:04:27.760 --> 00:04:30.640
+So make one decision for each flow of events.
+
+00:04:30.940 --> 00:04:35.980
+The sender waits with emit, or the flow has a buffer and the code checks tryEmit.
+
+00:04:37.380 --> 00:04:39.780
+Next, everybody asks about the wind.
+
+00:04:40.080 --> 00:04:41.760
+Three screens on the beach show it.
+
+00:04:42.060 --> 00:04:45.100
+For each screen, a different helper runs to the wind meter.
+
+00:04:45.400 --> 00:04:49.320
+The reads are a cold flow, so the flow starts again for each reader.
+
+00:04:49.620 --> 00:04:54.340
+In the real demo, a cold flow reads the thermometer of an oven for three screens.
+
+00:04:54.640 --> 00:04:57.760
+It started three times, and it read twelve times.
+
+00:04:58.060 --> 00:05:02.540
+So one helper reads the meter, and writes the number on the boards for all.
+
+00:05:02.840 --> 00:05:04.920
+In the code, that is stateIn.
+
+00:05:05.220 --> 00:05:09.700
+shareIn does the same work, and returns a SharedFlow with a replay parameter.
+
+00:05:11.100 --> 00:05:14.460
+stateIn starts one coroutine in the scope that you give.
+
+00:05:14.760 --> 00:05:18.360
+That coroutine collects the cold flow, the upstream.
+
+00:05:18.660 --> 00:05:22.340
+It puts each value in a StateFlow, and the screens collect the StateFlow.
+
+00:05:22.640 --> 00:05:26.480
+It needs a first value, because a StateFlow always has a value.
+
+00:05:26.780 --> 00:05:29.260
+The scope is the owner of the shared run.
+
+00:05:29.560 --> 00:05:32.280
+When the scope ends, the run ends.
+
+00:05:32.580 --> 00:05:37.780
+So give a scope that lives as long as the screens need the values: the scope of the application.
+
+00:05:38.080 --> 00:05:40.560
+But how long must the helper stand at the meter?
+
+00:05:41.960 --> 00:05:44.120
+SharingStarted is the third argument.
+
+00:05:44.420 --> 00:05:47.460
+It sets when the shared run starts, and when it stops.
+
+00:05:47.760 --> 00:05:51.120
+With Eagerly, the helper starts at once, before the first screen is on.
+
+00:05:51.420 --> 00:05:53.340
+Then he reads for nobody.
+
+00:05:53.640 --> 00:05:55.800
+With Lazily, he starts with the first screen.
+
+00:05:56.100 --> 00:06:00.980
+With these two rules, he still reads after the screens go off, until the scope ends.
+
+00:06:01.280 --> 00:06:06.400
+WhileSubscribed starts with the first screen, and stops when no screen was on for a set time.
+
+00:06:06.700 --> 00:06:11.020
+In the demo, the reads started four milliseconds after the screens came.
+
+00:06:11.320 --> 00:06:15.640
+It stopped three hundred two to three hundred eleven milliseconds after they left.
+
+00:06:17.040 --> 00:06:19.920
+The stop timeout is for a screen that comes back soon.
+
+00:06:20.220 --> 00:06:24.860
+A screen came back after one hundred milliseconds, and the reads did not stop.
+
+00:06:25.160 --> 00:06:28.040
+But the source of a shared flow stays cold.
+
+00:06:28.340 --> 00:06:32.500
+Now a screen comes back two hundred milliseconds after the stop.
+
+00:06:32.800 --> 00:06:35.120
+Make a guess: which number does it show first?
+
+00:06:35.420 --> 00:06:39.980
+It showed one hundred eighty-five first: the last value that the StateFlow kept.
+
+00:06:40.280 --> 00:06:43.960
+Then the cold flow started from the top, at one hundred eighty.
+
+00:06:44.260 --> 00:06:45.540
+The wind is strong now.
+
+00:06:45.840 --> 00:06:47.840
+And a boy plays with the flag.
+
+00:06:49.240 --> 00:06:51.960
+The boy pulls the rope, and the flag is green.
+
+00:06:52.260 --> 00:06:55.140
+With a storm on the sea, that is dangerous.
+
+00:06:55.440 --> 00:06:57.760
+So you write on the mast: only to look.
+
+00:06:58.060 --> 00:07:03.260
+In the code, callers get the type StateFlow, and the MutableStateFlow stays in the class.
+
+00:07:03.560 --> 00:07:09.880
+One way is an explicit backing field: one property, and the field behind it has the writable type.
+
+00:07:10.180 --> 00:07:12.340
+Kotlin two point four made it stable.
+
+00:07:12.640 --> 00:07:14.000
+But the rope is still there.
+
+00:07:14.300 --> 00:07:18.620
+In the demo, a caller cast the property to MutableStateFlow, and the cast worked.
+
+00:07:18.920 --> 00:07:22.520
+For people you do not know, put the rope in a box with a lock.
+
+00:07:22.820 --> 00:07:26.580
+asStateFlow() returns a different object, and the cast failed.
+
+00:07:26.880 --> 00:07:29.840
+In one application, the backing field is sufficient.
+
+00:07:30.140 --> 00:07:33.420
+In a library, asStateFlow() is the safer way.
+
+00:07:34.820 --> 00:07:37.060
+Then the first thunder comes.
+
+00:07:37.360 --> 00:07:42.560
+You must know how many people are out of the sea, so Tina and Chris count at two gates.
+
+00:07:42.860 --> 00:07:46.300
+Both read forty-one, and both write forty-two.
+
+00:07:46.600 --> 00:07:49.240
+Two people are out, and the board counts one.
+
+00:07:49.540 --> 00:07:55.060
+A read of .value and then a write are two steps, and a second thread can come between them.
+
+00:07:55.360 --> 00:07:59.040
+In the demo, eight helpers each added one hundred thousand plates.
+
+00:07:59.340 --> 00:08:04.060
+The plain write counted only about one hundred ninety thousand of eight hundred thousand.
+
+00:08:04.360 --> 00:08:08.200
+So each of them reads and writes in one step, with update.
+
+00:08:08.500 --> 00:08:10.900
+If the number changed in between, they try again.
+
+00:08:11.200 --> 00:08:16.400
+update reads the value, computes the new value, and writes it with compare and set.
+
+00:08:16.700 --> 00:08:19.740
+The write occurs only if the value did not change.
+
+00:08:21.140 --> 00:08:25.220
+The demo also lets eight helpers serve one hundred thousand dishes.
+
+00:08:25.520 --> 00:08:27.920
+Only one helper can serve each dish.
+
+00:08:28.220 --> 00:08:32.380
+A check and then a write let two helpers serve the same dish.
+
+00:08:32.680 --> 00:08:37.000
+One run gave one hundred sixteen thousand wins for one hundred thousand dishes.
+
+00:08:37.300 --> 00:08:39.060
+compareAndSet is the single step.
+
+00:08:39.360 --> 00:08:44.400
+It returns true only for the caller that changed the value, so it gave exactly one hundred thousand wins.
+
+00:08:44.700 --> 00:08:50.780
+The storm is here: a red flag for all who look, a horn for all who listen.
+
+00:08:51.080 --> 00:08:52.440
+The sea is empty.
+
+00:08:52.740 --> 00:08:56.100
+In your code, look for an event that sits in a state, and gets lost.

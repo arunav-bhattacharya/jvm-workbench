@@ -1,0 +1,412 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.140
+Tomorrow is the bake sale of your kitchen.
+
+00:00:03.440 --> 00:00:06.320
+Zoe bakes for it, and the table must be full.
+
+00:00:06.620 --> 00:00:08.620
+But first, Zoe makes lunch.
+
+00:00:08.920 --> 00:00:12.840
+The main course has two dishes: gravy and potatoes.
+
+00:00:13.140 --> 00:00:15.780
+In the code, each dish is a coroutine.
+
+00:00:16.080 --> 00:00:20.000
+A coroutine is a piece of work that can wait and then continue.
+
+00:00:20.300 --> 00:00:22.380
+The main course is a coroutineScope.
+
+00:00:22.680 --> 00:00:25.640
+It is the parent, and the two dishes are its children.
+
+00:00:25.940 --> 00:00:27.700
+Today, a dish burns.
+
+00:00:28.000 --> 00:00:30.800
+Where does the failure go, and what does it stop?
+
+00:00:32.200 --> 00:00:33.720
+The gravy is an async.
+
+00:00:34.020 --> 00:00:37.300
+It returns a Deferred: a box for a result that comes later.
+
+00:00:37.600 --> 00:00:40.400
+The gravy burns after one hundred milliseconds.
+
+00:00:40.700 --> 00:00:42.540
+The potatoes need one second.
+
+00:00:42.840 --> 00:00:46.520
+Zoe asks for the gravy at five hundred milliseconds.
+
+00:00:46.820 --> 00:00:49.780
+Make a guess: when does Zoe get the bad news?
+
+00:00:50.080 --> 00:00:54.880
+She gets it after one hundred forty-two milliseconds, long before her await.
+
+00:00:55.180 --> 00:00:58.140
+And the potatoes stopped at one hundred twenty-two milliseconds.
+
+00:00:58.440 --> 00:00:59.880
+Nobody called await.
+
+00:01:01.280 --> 00:01:06.320
+A coroutine fails when it ends with an exception that is not a CancellationException.
+
+00:01:06.620 --> 00:01:08.700
+Then the parent does three things.
+
+00:01:09.000 --> 00:01:13.480
+It cancels its other children, it waits for them, and it fails with the same exception.
+
+00:01:13.780 --> 00:01:17.380
+This is the rule for launch, and it is also the rule for async.
+
+00:01:17.680 --> 00:01:19.760
+The failure does not wait in the Deferred.
+
+00:01:20.060 --> 00:01:26.300
+In three runs, the caller had the exception after one hundred thirty-six to two hundred twenty milliseconds.
+
+00:01:26.600 --> 00:01:29.640
+So a try around await does not protect a coroutineScope.
+
+00:01:29.940 --> 00:01:32.660
+The scope is cancelled before the code gets to the try.
+
+00:01:34.060 --> 00:01:37.020
+The Java twin uses a CompletableFuture for each dish.
+
+00:01:37.320 --> 00:01:39.160
+A future has no parent.
+
+00:01:39.460 --> 00:01:41.860
+Nothing occurred at one hundred milliseconds.
+
+00:01:42.160 --> 00:01:47.200
+The caller got the failure only at join, after about five hundred fifty milliseconds.
+
+00:01:47.500 --> 00:01:51.660
+The potatoes went on to their end, at about one thousand twenty milliseconds.
+
+00:01:51.960 --> 00:01:54.520
+So where do launch and async differ?
+
+00:01:54.820 --> 00:01:56.980
+Only when no parent takes the failure.
+
+00:01:57.280 --> 00:01:59.360
+For lunch, the stop is correct.
+
+00:01:59.660 --> 00:02:03.020
+But tomorrow, one burned tray can leave the table empty.
+
+00:02:04.420 --> 00:02:09.300
+The next day, three trays are in the oven: cookies, scones and muffins.
+
+00:02:09.600 --> 00:02:12.720
+One burned tray must stay one burned tray.
+
+00:02:13.020 --> 00:02:16.620
+So Zoe puts a notebook next to the oven, for each failure.
+
+00:02:16.920 --> 00:02:20.840
+In the code, the notebook is a CoroutineExceptionHandler.
+
+00:02:21.140 --> 00:02:25.300
+It is an element of the context, as the dispatcher and the name are.
+
+00:02:25.600 --> 00:02:28.880
+The handler gets the exception after the coroutine ended.
+
+00:02:29.180 --> 00:02:30.780
+So it cannot repair the work.
+
+00:02:31.080 --> 00:02:34.360
+Use it to write the failure to a log, and to count it.
+
+00:02:35.760 --> 00:02:39.200
+Zoe puts the handler on a tray inside a coroutineScope.
+
+00:02:39.500 --> 00:02:41.340
+Then the scones burn.
+
+00:02:41.640 --> 00:02:43.240
+The notebook is empty.
+
+00:02:43.540 --> 00:02:48.660
+The tray told its parent, the parent told Zoe, and the handler got nothing.
+
+00:02:48.960 --> 00:02:53.600
+Now Zoe makes her own scope with a SupervisorJob, and puts the handler in that scope.
+
+00:02:53.900 --> 00:02:56.620
+This time, no parent takes the failure.
+
+00:02:56.920 --> 00:02:59.640
+The handler got it, and the other tray baked.
+
+00:02:59.940 --> 00:03:04.500
+The rule: a handler gets a failure only when no parent and no await takes it.
+
+00:03:05.900 --> 00:03:09.660
+Case three: the same scope, but the tray is an async.
+
+00:03:09.960 --> 00:03:13.880
+The handler got nothing, because the Deferred keeps the failure for await.
+
+00:03:14.180 --> 00:03:17.460
+Case four: a launch child of supervisorScope.
+
+00:03:17.760 --> 00:03:20.480
+The handler got the failure, as in case two.
+
+00:03:20.780 --> 00:03:23.660
+Case five: no handler in the context.
+
+00:03:23.960 --> 00:03:29.240
+Then the uncaught exception handler of the thread got it, and this bell is that handler.
+
+00:03:29.540 --> 00:03:35.140
+In Java, execute gives the exception to the thread handler, and submit keeps it in the Future until get.
+
+00:03:35.440 --> 00:03:40.560
+So put one handler in each scope that you own, in the line that makes the scope.
+
+00:03:40.860 --> 00:03:43.260
+Zoe does not need a better notebook.
+
+00:03:43.560 --> 00:03:45.000
+She needs a different parent.
+
+00:03:46.400 --> 00:03:47.840
+Now the real bake.
+
+00:03:48.140 --> 00:03:51.980
+The cookies need three hundred milliseconds, and the muffins need one hundred.
+
+00:03:52.280 --> 00:03:57.640
+The scones throw an exception after fifty milliseconds, and the oven is a coroutineScope.
+
+00:03:57.940 --> 00:03:58.900
+What do you expect?
+
+00:03:59.200 --> 00:04:01.520
+The scope cancelled the other two trays.
+
+00:04:01.820 --> 00:04:05.100
+The cookies stopped at sixty-five milliseconds, and the muffins at eighty.
+
+00:04:05.400 --> 00:04:08.040
+Zoe caught the exception after eighty-one milliseconds.
+
+00:04:08.340 --> 00:04:12.020
+In three runs, this took eighty to one hundred fifty-two milliseconds.
+
+00:04:12.320 --> 00:04:15.680
+One tray burned, and the table of the bake sale is empty.
+
+00:04:17.080 --> 00:04:21.400
+So Zoe changes one word, to supervisorScope, and bakes again.
+
+00:04:21.700 --> 00:04:22.820
+The scones burn again.
+
+00:04:23.120 --> 00:04:26.240
+A supervisor is a parent that lets a child fail alone.
+
+00:04:26.540 --> 00:04:29.340
+The failure does not cancel the siblings or the parent.
+
+00:04:29.640 --> 00:04:33.480
+This time, the notebook gets a line at seventy-six milliseconds.
+
+00:04:33.780 --> 00:04:38.980
+The muffins were ready at one hundred twenty-two milliseconds, and the cookies at three hundred twenty-two.
+
+00:04:39.280 --> 00:04:41.200
+The scope returned with no exception.
+
+00:04:41.500 --> 00:04:46.460
+A launch has no await, so the handler in the context got the failure.
+
+00:04:47.860 --> 00:04:50.100
+A supervisor stops only the way up.
+
+00:04:50.400 --> 00:04:54.560
+When Zoe cancels the oven, the cancel still goes down to each tray.
+
+00:04:54.860 --> 00:04:55.980
+There are two forms.
+
+00:04:56.280 --> 00:05:00.920
+supervisorScope is for work that the caller waits for, in a suspend function.
+
+00:05:01.220 --> 00:05:05.700
+SupervisorJob() is for a scope that you own, with a dispatcher and a handler.
+
+00:05:06.000 --> 00:05:08.640
+A scope decides one time, when your code makes it.
+
+00:05:08.940 --> 00:05:14.460
+A child of a supervisor fails alone, and a child of a usual job stops its siblings.
+
+00:05:14.760 --> 00:05:18.600
+For a dinner course that needs each dish, use coroutineScope.
+
+00:05:18.900 --> 00:05:22.500
+For trays that do not need each other, use a supervisor.
+
+00:05:23.900 --> 00:05:28.700
+Two trays are good, but Zoe cannot see in her code which trays they are.
+
+00:05:29.000 --> 00:05:35.000
+So each tray is an async, and Zoe calls await three times, with a try around each await.
+
+00:05:35.300 --> 00:05:38.260
+First, she tries it in a coroutineScope.
+
+00:05:38.560 --> 00:05:40.560
+Make a guess: does the try help?
+
+00:05:40.860 --> 00:05:42.940
+No, the scones cancelled the scope.
+
+00:05:43.240 --> 00:05:48.360
+Zoe was at the await of the cookies, and that call threw a CancellationException.
+
+00:05:48.660 --> 00:05:53.860
+The caller had the BurnedException after ninety-five to ninety-nine milliseconds in three runs.
+
+00:05:55.260 --> 00:05:57.900
+Now the oven is a supervisorScope.
+
+00:05:58.200 --> 00:06:02.920
+A failed async does nothing to the scope, and its exception stays in the Deferred.
+
+00:06:03.220 --> 00:06:06.580
+The burned scones keep their failure until Zoe asks.
+
+00:06:06.880 --> 00:06:09.680
+Then await throws it, and the try catches it there.
+
+00:06:09.980 --> 00:06:16.780
+After three hundred forty-six milliseconds, Zoe has the full list: cookies baked, scones failed, muffins baked.
+
+00:06:17.080 --> 00:06:20.920
+Keep the clause for CancellationException before the general clause.
+
+00:06:21.220 --> 00:06:23.860
+A cancel of the caller must not become a result.
+
+00:06:24.160 --> 00:06:26.480
+The Java twin needs no supervisor.
+
+00:06:26.780 --> 00:06:30.860
+Each CompletableFuture keeps its failure, and handle makes a result from it.
+
+00:06:32.260 --> 00:06:34.820
+A supervisor protects the children from each other.
+
+00:06:35.120 --> 00:06:37.520
+It does not protect them from its own block.
+
+00:06:37.820 --> 00:06:42.460
+Zoe cooks the gravy and the potatoes again, now in a supervisorScope.
+
+00:06:42.760 --> 00:06:45.640
+Nothing occurs at one hundred milliseconds.
+
+00:06:45.940 --> 00:06:48.260
+But the block has no try around await.
+
+00:06:48.560 --> 00:06:51.520
+At five hundred milliseconds, await throws in the block itself.
+
+00:06:51.820 --> 00:06:53.660
+The scope cancelled the potatoes.
+
+00:06:53.960 --> 00:06:58.920
+The caller had the exception after five hundred forty-eight to five hundred eighty milliseconds.
+
+00:06:59.220 --> 00:07:01.860
+So a supervisor needs a try at each await.
+
+00:07:02.160 --> 00:07:04.880
+Without the try, the supervisor does not help.
+
+00:07:06.280 --> 00:07:08.440
+Zoe likes her supervisor now.
+
+00:07:08.740 --> 00:07:11.540
+In the evening, a burned dessert must not stop the dinner.
+
+00:07:11.840 --> 00:07:15.280
+So she writes launch(SupervisorJob()) for the dessert.
+
+00:07:15.580 --> 00:07:16.460
+It looks correct.
+
+00:07:16.760 --> 00:07:21.560
+But the context argument of a builder replaces the elements of the scope, and the Job is one of them.
+
+00:07:21.860 --> 00:07:26.900
+So the parent of the dessert is the new SupervisorJob, and that job has no parent.
+
+00:07:27.200 --> 00:07:29.040
+The dinner does not know the dessert.
+
+00:07:30.440 --> 00:07:33.320
+You cancel the dinner after one hundred milliseconds.
+
+00:07:33.620 --> 00:07:35.940
+Make a guess: does the dessert stop?
+
+00:07:36.240 --> 00:07:42.240
+The main course stopped, and cancelAndJoin returned after one hundred twenty-six to one hundred thirty-two milliseconds.
+
+00:07:42.540 --> 00:07:43.980
+The dessert ran on.
+
+00:07:44.280 --> 00:07:48.440
+It printed its line after about three hundred twenty milliseconds: nobody cancelled me.
+
+00:07:48.740 --> 00:07:52.900
+With no SupervisorJob(), the two children ended before cancelAndJoin returned.
+
+00:07:53.200 --> 00:07:55.040
+The compiler also tells you.
+
+00:07:55.340 --> 00:08:02.620
+With kotlinx coroutines one point eleven, this launch is deprecated: a Job in a builder breaks structured concurrency.
+
+00:08:04.020 --> 00:08:05.940
+So put the supervisor in a scope.
+
+00:08:06.240 --> 00:08:09.600
+Use supervisorScope for work that the caller waits for.
+
+00:08:09.900 --> 00:08:15.180
+For work in the background, a class owns a scope with a SupervisorJob, a dispatcher and a handler.
+
+00:08:15.480 --> 00:08:18.680
+Then a child fails alone, and the scope still owns it.
+
+00:08:18.980 --> 00:08:21.460
+The scope waits for it, and its cancel stops it.
+
+00:08:21.760 --> 00:08:26.400
+Back in your kitchen: the bake sale opens with two full trays and one line in the notebook.
+
+00:08:26.700 --> 00:08:32.940
+In your code, look for launch(SupervisorJob()), and for a try around await inside a coroutineScope.
+
+00:08:33.240 --> 00:08:35.000
+Ask which failure can stay alone.
