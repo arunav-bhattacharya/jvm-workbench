@@ -997,8 +997,8 @@
      ]
     },
     {
-     "say": "`acquire()` takes one permit, and it waits if none is free. `release()` gives one back, and one waiting thread goes on.",
-     "voice": "Acquire takes one permit, and it waits if none is free. Release gives one back, and one waiting thread goes on.",
+     "say": "`acquire()` takes one permit, and it waits if none is free. `release()` gives one back, and one thread that waits goes on.",
+     "voice": "Acquire takes one permit, and it waits if none is free. Release gives one back, and one thread that waits goes on.",
      "mark": [
       "vests"
      ],
