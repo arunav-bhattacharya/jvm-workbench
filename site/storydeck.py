@@ -48,6 +48,21 @@ def check(d, slug):
             for l in code.get("lines", []):
                 if len(l) > 44:
                     errs.append(f"step {s + 1}: a code line over 44 characters: {l[:50]}")
+        flat = st.get("flat")
+        if flat:
+            if not (flat.get("svg") or flat.get("code")):
+                errs.append(f"step {s + 1}: a flat step needs svg (brief/gen/flat.py) or code")
+            fc = flat.get("code")
+            if fc and (len(fc.get("lines", [])) > 14 or any(len(l) > 60 for l in fc["lines"])):
+                errs.append(f"step {s + 1}: a flat code block has at most 14 lines of 60 characters")
+            if fc and code:
+                errs.append(f"step {s + 1}: a flat code block and a code panel on one step")
+            code = fc or code
+            ids = set(re.findall(r'data-hi="([^"]+)"', flat.get("svg", "")))
+            for b, bt in enumerate(st.get("beats", [])):
+                for k in bt.get("hi", []):
+                    if k not in ids:
+                        errs.append(f"step {s + 1} beat {b + 1}: hi {k!r} is not in the flat picture")
         for b, bt in enumerate(st.get("beats", [])):
             for i in bt.get("line", []):
                 if not code or i >= len(code.get("lines", [])):
@@ -96,6 +111,35 @@ section[data-say] {{ display: none; }}
 #v .jwv-code pre span.is-on {{ background: color-mix(in srgb, var(--accent) 50%, var(--paper)); }}
 #v .jwv-code pre span.is-off {{ opacity: .55; }}
 #v .ido-chip {{ font-size: 17px; }}
+/* a flat step (brief/STORY.md, "Flat steps"): UML, sequence or a large code block in place of the scene */
+#v .jwv-flat {{ padding: 8px 12px; }}
+#v .jwv-flat svg {{ max-width: 100%; max-height: 100%; }}
+#v .jwf text {{ font-family: var(--font-text); fill: var(--ink); }}
+#v .jwf .t-name {{ font-weight: 700; font-size: 17px; }}
+#v .jwf .t-st {{ font-size: 13px; fill: var(--muted); }}
+#v .jwf .t-m {{ font-size: 15px; }}
+#v .jwf .t-lbl {{ font-size: 14px; }}
+#v .jwf .box {{ fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }}
+#v .jwf .sep {{ stroke: var(--ink); stroke-width: 1; opacity: .5; }}
+#v .jwf .ln {{ stroke: var(--ink); stroke-width: 1.5; fill: none; }}
+#v .jwf .ln.dash {{ stroke-dasharray: 6 5; }}
+#v .jwf .life {{ stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 5; }}
+#v .jwf .bg {{ fill: var(--paper); }}
+#v .jwf .mk-fill {{ fill: var(--ink); }}
+#v .jwf .mk-open {{ fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }}
+#v .jwf [data-hi] {{ transition: opacity .3s; }}
+#v .jwf .is-hi .box {{ fill: color-mix(in srgb, var(--accent) 45%, var(--paper)); }}
+#v .jwf .is-hi .ln {{ stroke-width: 3; }}
+#v .jwf .is-hi .t-lbl {{ font-weight: 700; }}
+#v .jwf .is-hi .lblbg {{ fill: color-mix(in srgb, var(--accent) 45%, var(--paper)); }}
+#v .jwf .is-dim {{ opacity: .38; }}
+#v .jwf .is-later {{ opacity: 0; }}
+#v .jwv-big {{ width: 100%; background: var(--surface-1, #f3f1ec); border-radius: 12px; padding: 16px 0 18px; }}
+#v .jwv-big pre {{ margin: 0; font: 400 19px/1.55 var(--font-mono); color: var(--ink); white-space: pre; overflow: hidden; }}
+#v .jwv-big pre span {{ display: block; padding: 0 18px; transition: background .25s, opacity .25s; }}
+#v .jwv-big pre span.is-on {{ background: color-mix(in srgb, var(--accent) 50%, var(--paper)); }}
+#v .jwv-big pre span.is-off {{ opacity: .55; }}
+#v .jwv-big .jwv-code__t {{ padding: 0 18px 10px; }}
 </style></head>
 <body><div id="v"></div>
 <!-- each face once at the start, so the renderer waits for them (document.fonts.ready) before the first frame -->
