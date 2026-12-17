@@ -17,6 +17,8 @@ The plan:
   with no timeout waits for ever; one timeout for the full night lets the first silent call use all of it.
 - The turn: a small Mono for each item; Mono.defer; retryWhen with Retry.backoff, a filter and jitter; timeout; a
   timeout above retryWhen for each attempt and one below it for the full call; PENDING when no retry is left.
+- Sequence diagrams: retry(2) subscribes three times; timeout cancels a silent call; a timeout above retryWhen
+  ends one attempt, and retryWhen subscribes again.
 - The real thing: ErrorsDemo, SkipBadItemsDemo, RetryDemo, BackoffDemo, TimeoutDemo, BudgetDemo and PolicyDemo in
   code panels, with the output of the test Mac.
 - The cost or the limit: an error operator cannot continue a stream; onErrorContinue works only on some operators;
@@ -26,9 +28,44 @@ The plan:
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from flat import seq  # noqa: E402
+
+# RetryDemo: retry(2) subscribes again after each error, so the mill gets three calls in the first millisecond
+RETRY = seq(["Subscriber", "retry(2)", "mill"], [
+    {"from": "Subscriber", "to": "retry(2)", "label": "subscribe"},
+    {"from": "retry(2)", "to": "mill", "label": "subscribe: call 1, 0 ms"},
+    {"from": "mill", "to": "retry(2)", "label": "onError: mill down", "kind": "async"},
+    {"from": "retry(2)", "to": "mill", "label": "subscribe: call 2, 0 ms"},
+    {"from": "mill", "to": "retry(2)", "label": "onError: mill down", "kind": "async"},
+    {"from": "retry(2)", "to": "mill", "label": "subscribe: call 3, 0 ms"},
+    {"from": "mill", "to": "retry(2)", "label": "onError: mill down", "kind": "async"},
+    {"from": "retry(2)", "to": "Subscriber", "label": "onError: mill down", "kind": "async"},
+], label="A sequence diagram: retry(2) subscribes to the mill again after each error, three calls, then the error goes down")
+
+# TimeoutDemo: no item in 100 ms, so timeout cancels the slow call and sends a TimeoutException
+TIMEOUT = seq(["Subscriber", "timeout(100 ms)", "price service"], [
+    {"from": "Subscriber", "to": "timeout(100 ms)", "label": "subscribe"},
+    {"from": "timeout(100 ms)", "to": "price service", "label": "subscribe"},
+    {"from": "timeout(100 ms)", "to": "price service", "label": "cancel(): 107 ms"},
+    {"from": "timeout(100 ms)", "to": "Subscriber", "label": "onError(Timeout): 113 ms", "kind": "async"},
+], label="A sequence diagram: timeout cancels the silent call after 100 ms and sends a TimeoutException")
+
+# BudgetDemo, run 2: a timeout above retryWhen limits each attempt; its error makes retryWhen subscribe again
+EACH = seq(["retryWhen", "timeout", "mill"], [
+    {"from": "retryWhen", "to": "timeout", "label": "subscribe"},
+    {"from": "timeout", "to": "mill", "label": "call 1: 0 ms"},
+    {"from": "timeout", "to": "mill", "label": "cancel()"},
+    {"from": "timeout", "to": "retryWhen", "label": "onError(Timeout)", "kind": "async"},
+    {"from": "retryWhen", "to": "timeout", "label": "subscribe"},
+    {"from": "timeout", "to": "mill", "label": "call 2: 168 ms"},
+    {"from": "mill", "to": "timeout", "label": "CONFIRMED: 171 ms", "kind": "async"},
+    {"from": "timeout", "to": "retryWhen", "label": "onNext(CONFIRMED)", "kind": "async"},
+], label="A sequence diagram: the timeout above retryWhen ends call 1, retryWhen subscribes again, and call 2 gets the answer")
 ST = json.loads((ROOT / "content/lessons/rx-05.json").read_text())["stage"]
 
 SAY = {"retry(2)": "retry of two", "retry(3)": "retry of three", "retry(1)": "retry of one",
@@ -206,6 +243,7 @@ STORY = {
          ]},
         # ---- part 2: retry subscribes again
         {"part": 2, "title": "The paper roll is empty, and the store is busy",
+         "flat": {"svg": RETRY},
          "chips": ["`retry(2)`", "Two retries, three calls", "Three calls in one millisecond"],
          "show": ALL, "set": EMPTY,
          "code": {"title": "Output of RetryDemo", "lines": [
@@ -217,15 +255,15 @@ STORY = {
              "     mill down"]},
          "beats": [
              B("The pages come out. Then the paper roll is empty, and the press stops.",
-               mark=["press"]),
+               mark=["press"], n=0),
              B("Monty calls the paper store in the next town. A machine answers: we are busy, try again.",
-               mark=["store"], set={"monty": {"talk": True}}, move=[["ms", "ping", 0], ["ms", "kill", 1400, "back"]]),
+               mark=["store"], set={"monty": {"talk": True}}, move=[["ms", "ping", 0], ["ms", "kill", 1400, "back"]], n=0),
              B("In the code, the store is a service on a different computer. Sometimes it is busy, and the same order works one minute later.",
-               mark=["store"]),
+               mark=["store"], n=0, hi=["p:mill"]),
              B("In the lesson, the service is a flour mill. `retry` subscribes to the source again after an error.",
-               mark=["monty"], line=[0]),
+               mark=["monty"], line=[0], n=4, hi=["m2", "m3"]),
              B("`retry(2)` means two retries, so three calls. All three calls came in the first millisecond, and then the error went to the caller.",
-               mark=["store"], line=[1, 2, 3, 4, 5], notes=[["left", "3 calls in the first ms", "danger"]]),
+               mark=["store"], line=[1, 2, 3, 4, 5], notes=[["left", "3 calls in the first ms", "danger"]], n=8, hi=["m1", "m3", "m5", "m7"]),
          ]},
         {"part": 2, "title": "Monty tries again, and hears the same message",
          "chips": ["`retry(3)` on an eager client", "One stored answer", "`Mono.defer` makes a new call"],
@@ -333,6 +371,7 @@ STORY = {
              B("Silence is the worst failure, because nothing tells you about it.", mark=["store"]),
          ]},
         {"part": 4, "title": "A timeout changes the silence into an error",
+         "flat": {"svg": TIMEOUT},
          "chips": ["`timeout(Duration.ofMillis(100))`", "Cancel the call, send an error", "Stopped is not refused"],
          "show": CLK, "set": dict(EMPTY, store={"shut": True}),
          "code": {"title": "Output of TimeoutDemo", "lines": [
@@ -347,17 +386,17 @@ STORY = {
          "beats": [
              B("So Monty sets a limit for the wait. When the clock rings, he puts the telephone down, and the silence becomes an error.",
                mark=["clock"], set={"clock": {"ringing": True}, "monty": {"talk": False}}, move=[["cm", "kill", 0], ["ms", "kill", 900, "back"]],
-               notes=[["left", "timeout: the wait ends", "mint"]]),
+               notes=[["left", "timeout: the wait ends", "mint"]], n=2, hi=["m1"]),
              B("In the code, this is `timeout`. If no item arrives in the given time, it cancels the call and sends a timeout exception.",
-               mark=["monty"], line=[2, 3, 4]),
+               mark=["monty"], line=[2, 3, 4], n=4, hi=["m2", "m3"]),
              B("A price service answered after three hundred five milliseconds. With a timeout of one hundred, the call was cancelled after one hundred seven.",
-               mark=["store"], line=[1, 3]),
+               mark=["store"], line=[1, 3], n=4, hi=["m2"]),
              B("With `onErrorResume` for the timeout exception, the demo gave the price of the day before.",
-               mark=["monty"], line=[5, 6, 7]),
+               mark=["monty"], line=[5, 6, 7], n=4),
              B("For a `Mono`, the time starts at the subscription. For a `Flux`, it starts again after each item.",
-               mark=["clock"]),
+               mark=["clock"], n=4, hi=["m0"]),
              B("But Monty stopped the wait, and the store did not say no. So each call gives the same order number, and the store sends one roll.",
-               mark=["store"], notes=[["right", "the same order number", "plain"]]),
+               mark=["store"], notes=[["right", "the same order number", "plain"]], n=4),
          ]},
         # ---- part 5: the place of the timeout
         {"part": 5, "title": "One limit for the full night allows one call",
@@ -379,11 +418,26 @@ STORY = {
                mark=["monty"], line=[0, 1, 2, 3], notes=[["left", "one limit of 500 ms: 1 call", "danger"]]),
              B("In the code, a `timeout` below `retryWhen` limits the full call. Here, five hundred milliseconds went to call one.",
                mark=["clock"], line=[2, 3]),
+         ]},
+        {"part": 5, "title": "A limit for each call lets a second call start",
+         "flat": {"svg": EACH},
+         "chips": ["`timeout` above `retryWhen`", "Each attempt has its limit", "A timeout is one more error"],
+         "show": CLK, "set": dict(EMPTY, store={"shut": True}),
+         "code": {"title": "Output of BudgetDemo", "lines": [
+             "1. one timeout below retryWhen",
+             "  [  0 ms] call 1 to the mill",
+             "  [511 ms] -> TimeoutException",
+             "           (calls to the mill: 1)",
+             "2. one timeout above retryWhen",
+             "  [  0 ms] call 1 to the mill",
+             "  [168 ms] call 2 to the mill",
+             "  [171 ms] -> CONFIRMED (calls: 2)"]},
+         "beats": [
              B("A `timeout` above `retryWhen` limits each attempt. Its timeout exception goes to `retryWhen` as one more error.",
-               mark=["monty"], line=[4, 5, 6]),
+               mark=["monty"], line=[4, 5, 6], n=4, hi=["m2", "m3"]),
              B("So the second call started after one hundred sixty-eight milliseconds, and it got the answer.",
                mark=["store"], line=[6, 7], set={"store": {"shut": False}}, move=[["ms", "ping", 0], ["ms", "req", 1000, "back"]],
-               notes=[["right", "a limit for each: 2 calls, a yes", "mint"]]),
+               notes=[["right", "a limit for each: 2 calls, a yes", "mint"]], n=8, hi=["m5", "m6", "m7"]),
          ]},
         {"part": 5, "title": "Two limits, and an honest answer at the end",
          "chips": ["A timeout above and below", "Each attempt, and the full call", "No answer: PENDING"],

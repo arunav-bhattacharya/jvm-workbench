@@ -11,6 +11,7 @@
   "The steps of the idea: four ways to join two sources and the two questions (when does it subscribe, when does it",
   "The first fix that fails: concat behind honey that never ends; three calls one after the other; a zip with a store",
   "The turn: merge for sources with no end; Mono.zip for a fan-out; defaultIfEmpty or switchIfEmpty on each source;",
+  "Sequence diagrams: concat subscribes late; Mono.zip subscribes to all at once; an empty source and a first",
   "The real thing: FourWaysDemo, MergeConcatDemo, FanOutDemo, ZipDemo, CombineLatestDemo and the scratch run of the",
   "The cost or the limit: mergeSequential holds early items in a buffer; a Mono<Void> cannot be a source of zip;",
   "The return: Roger on the ferry with his basket. In your code, look for each source of a zip that can be empty,"
@@ -529,6 +530,9 @@
   {
    "part": 1,
    "title": "concat goes to the second shelf late",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: concat subscribes to the web source only after the counter completes\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:concat\"><line class=\"life\" x1=\"133.3\" y1=\"58\" x2=\"133.3\" y2=\"460\"/><rect class=\"box\" x=\"78.3\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"133.3\" y=\"44\" text-anchor=\"middle\">concat</text></g><g data-hi=\"p:counter\"><line class=\"life\" x1=\"400.0\" y1=\"58\" x2=\"400.0\" y2=\"460\"/><rect class=\"box\" x=\"345.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"400.0\" y=\"44\" text-anchor=\"middle\">counter</text></g><g data-hi=\"p:web\"><line class=\"life\" x1=\"666.7\" y1=\"58\" x2=\"666.7\" y2=\"460\"/><rect class=\"box\" x=\"611.7\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"666.7\" y=\"44\" text-anchor=\"middle\">web</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"137.3\" y1=\"96.0\" x2=\"396.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"201.9\" y=\"70.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"86.0\" text-anchor=\"middle\">subscribe: 0 ms</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"396.0\" y1=\"148.0\" x2=\"137.3\" y2=\"148.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"158.7\" y=\"122.0\" width=\"215.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"138.0\" text-anchor=\"middle\">onNext × 3: 33, 70, 100 ms</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"396.0\" y1=\"200.0\" x2=\"137.3\" y2=\"200.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"213.6\" y=\"174.0\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"190.0\" text-anchor=\"middle\">onComplete()</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"137.3\" y1=\"252.0\" x2=\"662.7\" y2=\"252.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"327.4\" y=\"226.0\" width=\"145.3\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"242.0\" text-anchor=\"middle\">subscribe: 100 ms</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"662.7\" y1=\"304.0\" x2=\"137.3\" y2=\"304.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"284.2\" y=\"278.0\" width=\"231.5\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"294.0\" text-anchor=\"middle\">onNext × 3: 142, 184, 227 ms</text></g></svg>"
+   },
    "chips": [
     "`Flux.concat(a, b)`",
     "`b` starts after `a` completes",
@@ -558,6 +562,12 @@
      "say": "`concat` is good when the second source costs something. Sandy does not call the tea farm before the honey is in.",
      "mark": [
       "tea"
+     ],
+     "n": 3,
+     "hi": [
+      "m0",
+      "m1",
+      "m2"
      ]
     },
     {
@@ -576,6 +586,11 @@
        "concat: b after a",
        "plain"
       ]
+     ],
+     "n": 4,
+     "hi": [
+      "m2",
+      "m3"
      ]
     },
     {
@@ -585,6 +600,10 @@
      ],
      "line": [
       2
+     ],
+     "n": 4,
+     "hi": [
+      "m3"
      ]
     },
     {
@@ -612,6 +631,10 @@
        "req",
        1400
       ]
+     ],
+     "n": 5,
+     "hi": [
+      "m4"
      ]
     },
     {
@@ -637,7 +660,8 @@
        "merge: done at 130 ms",
        "mint"
       ]
-     ]
+     ],
+     "n": 5
     }
    ]
   },
@@ -900,6 +924,9 @@
   {
    "part": 2,
    "title": "Mono.zip starts all the calls at once",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: Mono.zip subscribes to three lookups at once and sends one tuple after the slowest\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:Mono.zip\"><line class=\"life\" x1=\"100.0\" y1=\"58\" x2=\"100.0\" y2=\"460\"/><rect class=\"box\" x=\"45.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"100.0\" y=\"44\" text-anchor=\"middle\">Mono.zip</text></g><g data-hi=\"p:price\"><line class=\"life\" x1=\"300.0\" y1=\"58\" x2=\"300.0\" y2=\"460\"/><rect class=\"box\" x=\"245.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"300.0\" y=\"44\" text-anchor=\"middle\">price</text></g><g data-hi=\"p:fee\"><line class=\"life\" x1=\"500.0\" y1=\"58\" x2=\"500.0\" y2=\"460\"/><rect class=\"box\" x=\"445.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"500.0\" y=\"44\" text-anchor=\"middle\">fee</text></g><g data-hi=\"p:tax\"><line class=\"life\" x1=\"700.0\" y1=\"58\" x2=\"700.0\" y2=\"460\"/><rect class=\"box\" x=\"645.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"700.0\" y=\"44\" text-anchor=\"middle\">tax</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"104.0\" y1=\"96.0\" x2=\"296.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"135.2\" y=\"70.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"86.0\" text-anchor=\"middle\">subscribe: 0 ms</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"104.0\" y1=\"148.0\" x2=\"496.0\" y2=\"148.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"235.2\" y=\"122.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"300.0\" y=\"138.0\" text-anchor=\"middle\">subscribe: 0 ms</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"104.0\" y1=\"200.0\" x2=\"696.0\" y2=\"200.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"335.2\" y=\"174.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"190.0\" text-anchor=\"middle\">subscribe: 0 ms</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"296.0\" y1=\"252.0\" x2=\"104.0\" y2=\"252.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"139.1\" y=\"226.0\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"242.0\" text-anchor=\"middle\">onNext: 100 ms</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"696.0\" y1=\"304.0\" x2=\"104.0\" y2=\"304.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"339.1\" y=\"278.0\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"294.0\" text-anchor=\"middle\">onNext: 200 ms</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"496.0\" y1=\"356.0\" x2=\"104.0\" y2=\"356.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"239.1\" y=\"330.0\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"300.0\" y=\"346.0\" text-anchor=\"middle\">onNext: 300 ms</text></g><g data-hi=\"m6\" data-n=\"7\"><path class=\"ln\" d=\"M100.0,400.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"158.8\" y=\"399.0\" width=\"145.3\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"231.4\" y=\"415.0\" text-anchor=\"middle\">one tuple: 303 ms</text></g></svg>"
+   },
    "chips": [
     "`Mono.zip(price, fee, tax)`",
     "All calls at once, one tuple",
@@ -966,6 +993,12 @@
        "Mono.zip: 303 ms",
        "mint"
       ]
+     ],
+     "n": 3,
+     "hi": [
+      "m0",
+      "m1",
+      "m2"
      ]
     },
     {
@@ -979,6 +1012,12 @@
       1,
       2,
       6
+     ],
+     "n": 3,
+     "hi": [
+      "m0",
+      "m1",
+      "m2"
      ]
     },
     {
@@ -989,6 +1028,10 @@
      "line": [
       3,
       4
+     ],
+     "n": 7,
+     "hi": [
+      "m6"
      ]
     },
     {
@@ -1000,6 +1043,10 @@
      "line": [
       3,
       4
+     ],
+     "n": 7,
+     "hi": [
+      "m6"
      ]
     },
     {
@@ -1009,6 +1056,11 @@
      ],
      "line": [
       7
+     ],
+     "n": 7,
+     "hi": [
+      "m5",
+      "m6"
      ]
     },
     {
@@ -1023,7 +1075,8 @@
        "Flux.zip: [[1,a], [2,b]]",
        "plain"
       ]
-     ]
+     ],
+     "n": 7
     },
     {
      "say": "Roger smiles. Then one store says: we have no cards.",
@@ -1034,13 +1087,17 @@
       "cards": {
        "items": 0
       }
-     }
+     },
+     "n": 7
     }
    ]
   },
   {
    "part": 3,
    "title": "One store has no cards, and the basket is gone",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: an empty discount completes Mono.zip with no value, and the zip cancels the price lookup\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:Mono.zip\"><line class=\"life\" x1=\"100.0\" y1=\"58\" x2=\"100.0\" y2=\"460\"/><rect class=\"box\" x=\"45.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"100.0\" y=\"44\" text-anchor=\"middle\">Mono.zip</text></g><g data-hi=\"p:price\"><line class=\"life\" x1=\"300.0\" y1=\"58\" x2=\"300.0\" y2=\"460\"/><rect class=\"box\" x=\"245.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"300.0\" y=\"44\" text-anchor=\"middle\">price</text></g><g data-hi=\"p:fee\"><line class=\"life\" x1=\"500.0\" y1=\"58\" x2=\"500.0\" y2=\"460\"/><rect class=\"box\" x=\"445.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"500.0\" y=\"44\" text-anchor=\"middle\">fee</text></g><g data-hi=\"p:discount\"><line class=\"life\" x1=\"700.0\" y1=\"58\" x2=\"700.0\" y2=\"460\"/><rect class=\"box\" x=\"645.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"700.0\" y=\"44\" text-anchor=\"middle\">discount</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"104.0\" y1=\"96.0\" x2=\"296.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"158.7\" y=\"70.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"86.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"104.0\" y1=\"148.0\" x2=\"496.0\" y2=\"148.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"258.7\" y=\"122.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"300.0\" y=\"138.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"104.0\" y1=\"200.0\" x2=\"696.0\" y2=\"200.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"358.7\" y=\"174.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"190.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"696.0\" y1=\"252.0\" x2=\"104.0\" y2=\"252.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"307.8\" y=\"226.0\" width=\"184.5\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"242.0\" text-anchor=\"middle\">onComplete(), no value</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"104.0\" y1=\"304.0\" x2=\"296.0\" y2=\"304.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"162.6\" y=\"278.0\" width=\"74.7\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"294.0\" text-anchor=\"middle\">cancel()</text></g><g data-hi=\"m5\" data-n=\"6\"><path class=\"ln\" d=\"M100.0,348.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"159.0\" y=\"347.0\" width=\"153.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"235.6\" y=\"363.0\" text-anchor=\"middle\">empty: result null</text></g></svg>"
+   },
    "chips": [
     "`Mono.zip` with an empty source",
     "The zip completes empty",
@@ -1089,7 +1146,8 @@
        "kill",
        0
       ]
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "Roger stands in front of an empty table. He asks what went wrong, and nobody can tell him.",
@@ -1107,7 +1165,8 @@
        "an empty result, no error",
        "danger"
       ]
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "In the code, one empty source makes the zip complete with no value and no error. It also cancels the other sources.",
@@ -1130,6 +1189,12 @@
        "kill",
        0
       ]
+     ],
+     "n": 6,
+     "hi": [
+      "m3",
+      "m4",
+      "m5"
      ]
     },
     {
@@ -1141,6 +1206,11 @@
      "line": [
       0,
       1
+     ],
+     "n": 6,
+     "hi": [
+      "p:discount",
+      "m3"
      ]
     },
     {
@@ -1151,6 +1221,11 @@
      "line": [
       3,
       4
+     ],
+     "n": 6,
+     "hi": [
+      "m4",
+      "m5"
      ]
     },
     {
@@ -1161,6 +1236,10 @@
      ],
      "line": [
       4
+     ],
+     "n": 6,
+     "hi": [
+      "m5"
      ]
     }
    ]
@@ -1509,6 +1588,9 @@
   {
    "part": 5,
    "title": "A jar breaks, and the first error ends the basket",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: the price lookup fails, and Mono.zip cancels the fee lookup and sends the error\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:Mono.zip\"><line class=\"life\" x1=\"133.3\" y1=\"58\" x2=\"133.3\" y2=\"460\"/><rect class=\"box\" x=\"78.3\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"133.3\" y=\"44\" text-anchor=\"middle\">Mono.zip</text></g><g data-hi=\"p:price\"><line class=\"life\" x1=\"400.0\" y1=\"58\" x2=\"400.0\" y2=\"460\"/><rect class=\"box\" x=\"345.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"400.0\" y=\"44\" text-anchor=\"middle\">price</text></g><g data-hi=\"p:fee\"><line class=\"life\" x1=\"666.7\" y1=\"58\" x2=\"666.7\" y2=\"460\"/><rect class=\"box\" x=\"611.7\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"666.7\" y=\"44\" text-anchor=\"middle\">fee</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"137.3\" y1=\"96.0\" x2=\"396.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"225.4\" y=\"70.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"86.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"137.3\" y1=\"148.0\" x2=\"662.7\" y2=\"148.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"358.7\" y=\"122.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"138.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"396.0\" y1=\"200.0\" x2=\"137.3\" y2=\"200.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"205.8\" y=\"174.0\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"190.0\" text-anchor=\"middle\">onError: 50 ms</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"137.3\" y1=\"252.0\" x2=\"662.7\" y2=\"252.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"335.2\" y=\"226.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"242.0\" text-anchor=\"middle\">cancel(): 59 ms</text></g><g data-hi=\"m4\" data-n=\"5\"><path class=\"ln\" d=\"M133.3,296.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"191.3\" y=\"295.0\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"252.1\" y=\"311.0\" text-anchor=\"middle\">onError: 60 ms</text></g></svg>"
+   },
    "chips": [
     "`Mono.zip(price, deliveryFee)`",
     "The first error cancels the rest",
@@ -1560,7 +1642,8 @@
        "kill",
        1200
       ]
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "In the code, the first error of a source ends the combined stream. The operator cancels the other sources, and it sends the error down.",
@@ -1573,6 +1656,10 @@
        "the first error ends it",
        "plain"
       ]
+     ],
+     "n": 0,
+     "hi": [
+      "p:Mono.zip"
      ]
     },
     {
@@ -1582,6 +1669,11 @@
      ],
      "line": [
       0
+     ],
+     "n": 2,
+     "hi": [
+      "m0",
+      "m1"
      ]
     },
     {
@@ -1594,13 +1686,20 @@
       2,
       3,
       4
+     ],
+     "n": 5,
+     "hi": [
+      "m2",
+      "m3",
+      "m4"
      ]
     },
     {
      "say": "For one gift, that is correct: a basket with no honey is no basket.",
      "mark": [
       "sandy"
-     ]
+     ],
+     "n": 5
     }
    ]
   },

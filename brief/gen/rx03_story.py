@@ -14,6 +14,8 @@ The plan:
   order; flatMap with no limit sends all pictures at one time; concatMap keeps the order but is too slow; flatMap
   for the cover shows an old wish.
 - The turn: flatMap with a limit; flatMapSequential for an order of the output only; switchMap for the newest wish.
+- Sequence diagrams: flatMap subscribes to all inners at once (order of completion); flatMap(f, 2) requests
+  two, then one for each inner that ends; concatMap one inner at a time; switchMap cancels the old lookup.
 - The real thing: MapFilterDemo, MapVsFlatMapDemo, FlatMapThreadsDemo, OrderingDemo and SwitchMapDemo in code
   panels, with the output of the test Mac.
 - The cost or the limit: a limit that is too low is slow (7.6 seconds in place of 391 ms); flatMapSequential holds
@@ -24,9 +26,54 @@ The plan:
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from flat import seq  # noqa: E402
+
+# OrderingDemo: the source sends 3, 1, 2, and item i takes i x 100 ms (the wedding, the dance, the cake)
+I3, I1, I2 = "item 3: 300 ms", "item 1: 100 ms", "item 2: 200 ms"
+FLATMAP = seq(["flatMap", I3, I1, I2], [
+    {"from": "flatMap", "to": I3, "label": "subscribe"},
+    {"from": "flatMap", "to": I1, "label": "subscribe"},
+    {"from": "flatMap", "to": I2, "label": "subscribe"},
+    {"from": I1, "to": "flatMap", "label": "onNext(1)", "kind": "async"},
+    {"from": I2, "to": "flatMap", "label": "onNext(2)", "kind": "async"},
+    {"from": I3, "to": "flatMap", "label": "onNext(3)", "kind": "async"},
+], label="A sequence diagram: flatMap subscribes to three inners at once, and the results come in the order of completion")
+CONCATMAP = seq(["concatMap", I3, I1, I2], [
+    {"from": "concatMap", "to": I3, "label": "subscribe"},
+    {"from": I3, "to": "concatMap", "label": "onNext(3): 308 ms", "kind": "async"},
+    {"from": "concatMap", "to": I1, "label": "subscribe"},
+    {"from": I1, "to": "concatMap", "label": "onNext(1): 414 ms", "kind": "async"},
+    {"from": "concatMap", "to": I2, "label": "subscribe"},
+    {"from": I2, "to": "concatMap", "label": "onNext(2): 624 ms", "kind": "async"},
+], label="A sequence diagram: concatMap subscribes to one inner at a time, so the times add up")
+
+# FlatMapThreadsDemo: flatMap(f, 2) requests two, then one more for each inner that completes
+DEMAND = seq(["source", "flatMap(f, 2)", "inners"], [
+    {"from": "flatMap(f, 2)", "to": "source", "label": "request(2)"},
+    {"from": "source", "to": "flatMap(f, 2)", "label": "onNext(1)", "kind": "async"},
+    {"from": "source", "to": "flatMap(f, 2)", "label": "onNext(2)", "kind": "async"},
+    {"from": "inners", "to": "flatMap(f, 2)", "label": "inner 1: onComplete", "kind": "async"},
+    {"from": "flatMap(f, 2)", "to": "source", "label": "request(1)"},
+    {"from": "source", "to": "flatMap(f, 2)", "label": "onNext(3)", "kind": "async"},
+    {"from": "inners", "to": "flatMap(f, 2)", "label": "inner 2: onComplete", "kind": "async"},
+    {"from": "flatMap(f, 2)", "to": "source", "label": "request(1)"},
+], label="A sequence diagram: flatMap with a limit of two requests two items, then one item for each inner that completes")
+
+# SwitchMapDemo: the prefix cro cancels the lookup for cr in the same millisecond
+SWITCH = seq(["search box", "switchMap", "lookup cr", "lookup cro"], [
+    {"from": "search box", "to": "switchMap", "label": "cr: 105 ms", "kind": "async"},
+    {"from": "switchMap", "to": "lookup cr", "label": "subscribe"},
+    {"from": "lookup cr", "to": "switchMap", "label": "cr-match0: 179 ms", "kind": "async"},
+    {"from": "search box", "to": "switchMap", "label": "cro: 215 ms", "kind": "async"},
+    {"from": "switchMap", "to": "lookup cr", "label": "cancel(): 215 ms"},
+    {"from": "switchMap", "to": "lookup cro", "label": "subscribe"},
+    {"from": "lookup cro", "to": "switchMap", "label": "cro-match0 to 2", "kind": "async"},
+], label="A sequence diagram: switchMap cancels the lookup for cr when cro arrives, and subscribes to the lookup for cro")
 ST = json.loads((ROOT / "content/lessons/rx-03.json").read_text())["stage"]
 
 SAY = {"take(2)": "take of two", "hide()": "hide", "flatMap(f, 4)": "flat map with a limit of four",
@@ -176,6 +223,7 @@ STORY = {
                mark=["album"], line=[3, 4, 6, 7]),
          ]},
         {"part": 1, "title": "flatMap prints all at once, in the wrong order",
+         "flat": {"svg": FLATMAP},
          "chips": ["`flatMap(cake -> ice(cake))`", "Results in the order of completion", "The cake before the wedding"],
          "show": WITH_PRINTS,
          "code": {"title": "Output of MapVsFlatMapDemo", "lines": [
@@ -186,18 +234,18 @@ STORY = {
              "  icing started for 3 cakes"]},
          "beats": [
              B("`flatMap` takes each ticket to a machine. In the code, it subscribes to each `Mono`.",
-               mark=["prints"], set={"prints": {"busy": 3}}, move=[["fm", "msg", 0], ["fm", "msg", 500], ["fm", "msg", 1000]]),
+               mark=["prints"], set={"prints": {"busy": 3}}, move=[["fm", "msg", 0], ["fm", "msg", 500], ["fm", "msg", 1000]], n=3, hi=["m0", "m1", "m2"]),
              B("It does three things. It calls your function for each item, and it subscribes to each result at once.",
-               mark=["frida"], notes=[["low", "1. call  2. subscribe at once", "plain"]]),
+               mark=["frida"], notes=[["low", "1. call  2. subscribe at once", "plain"]], n=3, hi=["m0", "m1", "m2"]),
              B("Third, it sends each result down when the result arrives. The publisher that your function returns is the inner publisher.",
-               mark=["album"], notes=[["low", "3. send when it arrives", "plain"]]),
+               mark=["album"], notes=[["low", "3. send when it arrives", "plain"]], n=3, hi=["p:item 3: 300 ms", "p:item 1: 100 ms", "p:item 2: 200 ms"]),
              B("The wedding needs three minutes, the dance one minute, and the cake two. Make a guess: which picture comes first?",
-               mark=["prints"]),
+               mark=["prints"], n=3, hi=["p:item 3: 300 ms", "p:item 1: 100 ms", "p:item 2: 200 ms"]),
              B("Three machines print at the same time, and the album is ready early. The last cake came after three hundred fourteen milliseconds, not six hundred.",
                mark=["prints"], line=[0, 1, 2], set={"prints": {"busy": 0}, "album": {"pages": ["1", "2", "3"]}},
-               move=[["fm", "req", 0, "back"], ["fa", "req", 900]], notes=[["right", "3 jobs: 314 ms, not 600 ms", "mint"]]),
+               move=[["fm", "req", 0, "back"], ["fa", "req", 900]], notes=[["right", "3 jobs: 314 ms, not 600 ms", "mint"]], n=6, hi=["m3", "m4", "m5"]),
              B("Then Nancy opens the album. First comes the dance, then the cake, and the wedding is last.",
-               mark=["album", "nancy"], line=[3], set={"nancy": {"sad": True}}),
+               mark=["album", "nancy"], line=[3], set={"nancy": {"sad": True}}, n=6, hi=["m3", "m4", "m5"]),
          ]},
         {"part": 1, "title": "The quick result comes first, and one failure ends all",
          "chips": ["`flatMap` and its order", "No promise of the input order", "One error cancels the rest"],
@@ -241,6 +289,7 @@ STORY = {
              B("So pick the number from the service: how many calls can it take at one time?", mark=["prints"]),
          ]},
         {"part": 2, "title": "The limit of flatMap is its demand",
+         "flat": {"svg": DEMAND},
          "chips": ["`doOnRequest` before `flatMap`", "The first request is the limit", "One more for each end"],
          "show": WITH_PRINTS, "set": {"prints": {"busy": 2}},
          "code": {"title": "Output of FlatMapThreadsDemo", "lines": [
@@ -249,15 +298,15 @@ STORY = {
              "  concatMap(f)  requests: 1 1 1 1 1 1"]},
          "beats": [
              B("How does the limit work? Frida asks the pile for two pictures, because two machines are free.",
-               mark=["frida"], move=[["pf", "msg", 0, "back"], ["pf", "req", 1000]]),
+               mark=["frida"], move=[["pf", "msg", 0, "back"], ["pf", "req", 1000]], n=3, hi=["m0", "m1", "m2"]),
              B("When a machine is done, she asks for one more picture.",
-               mark=["photos"], move=[["fm", "req", 0, "back"], ["pf", "msg", 900, "back"], ["pf", "req", 1800]]),
+               mark=["photos"], move=[["fm", "req", 0, "back"], ["pf", "msg", 900, "back"], ["pf", "req", 1800]], n=5, hi=["m3", "m4"]),
              B("In the code, the limit works through demand. `flatMap` first requests as many items as its limit.",
-               mark=["frida"], line=[0, 1]),
+               mark=["frida"], line=[0, 1], n=5, hi=["m0"]),
              B("Then it requests one more item for each inner that completes. With a limit of two, the requests were two, one, one, one and one.",
-               mark=["photos"], line=[1], notes=[["left", "requests: 2 1 1 1 1", "plain"]]),
+               mark=["photos"], line=[1], notes=[["left", "requests: 2 1 1 1 1", "plain"]], n=8, hi=["m4", "m7"]),
              B("With no limit, it requested two hundred fifty-six items at once. Item three cannot come before an inner ends.",
-               mark=["photos"], line=[0]),
+               mark=["photos"], line=[0], n=8, hi=["m3", "m4", "m5"]),
          ]},
         {"part": 2, "title": "Frida prints nothing herself: flatMap makes no threads",
          "chips": ["`fromCallable` or `Mono.delay` inners", "The inner gives the threads", "Inners that block run in a row"],
@@ -285,6 +334,7 @@ STORY = {
          ]},
         # ---- part 3: concatMap and flatMapSequential
         {"part": 3, "title": "concatMap keeps the order, and the plane is gone",
+         "flat": {"svg": CONCATMAP},
          "chips": ["`concatMap(f)`", "One inner at a time", "The times add up"],
          "show": WITH_PRINTS,
          "code": {"title": "Output of OrderingDemo", "lines": [
@@ -295,15 +345,15 @@ STORY = {
              "  items after [308, 414, 624] ms"]},
          "beats": [
              B("With `concatMap`, Frida prints one picture, waits for it, and then starts the next picture.",
-               mark=["frida"], set={"prints": {"busy": 1}}, move=[["fm", "msg", 0], ["fm", "req", 1500, "back"], ["fm", "msg", 2400]]),
+               mark=["frida"], set={"prints": {"busy": 1}}, move=[["fm", "msg", 0], ["fm", "req", 1500, "back"], ["fm", "msg", 2400]], n=2, hi=["m0", "m1"]),
              B("The order is correct: the wedding, the dance, the cake. But the plane is gone.",
                mark=["album", "nancy"], set={"album": {"pages": ["3", "1", "2"]}, "prints": {"busy": 0}},
-               notes=[["left", "the order is good, and slow", "danger"]]),
+               notes=[["left", "the order is good, and slow", "danger"]], n=6, hi=["m1", "m3", "m5"]),
              B("In the code, `concatMap` subscribes to one inner at a time. It requests one item, and it waits until the inner of that item completes.",
-               mark=["prints"], line=[3]),
+               mark=["prints"], line=[3], n=6, hi=["m0", "m2", "m4"]),
              B("The times add up: three hundred, then one hundred, then two hundred milliseconds. The run took about six hundred milliseconds.",
-               mark=["prints"], line=[3, 4], notes=[["right", "concatMap: about 600 ms", "plain"]]),
-             B("So ask one question. Does the work need the order, or only the result?", mark=["nancy"]),
+               mark=["prints"], line=[3, 4], notes=[["right", "concatMap: about 600 ms", "plain"]], n=6, hi=["m1", "m3", "m5"]),
+             B("So ask one question. Does the work need the order, or only the result?", mark=["nancy"], n=6),
          ]},
         {"part": 3, "title": "flatMapSequential prints at once and holds early pictures",
          "chips": ["`flatMapSequential(f, n)`", "Results wait for the ones before", "Memory and a slow head"],
@@ -352,6 +402,7 @@ STORY = {
                mark=["album"], line=[2, 3], notes=[["right", "2 old results came late", "danger"]]),
          ]},
         {"part": 4, "title": "With switchMap, a new wish cancels the old print",
+         "flat": {"svg": SWITCH},
          "chips": ["`switchMap(prefix -> suggestions(prefix))`", "Cancel the old, subscribe to the new", "Only the newest result"],
          "show": WITH_PRINTS, "set": {"album": {"cover": "?"}},
          "code": {"title": "Output of SwitchMapDemo", "lines": [
@@ -365,13 +416,13 @@ STORY = {
          "beats": [
              B("With `switchMap`, each new wish cancels the old print. The dog is on the cover.",
                mark=["prints"], set={"album": {"cover": "dog"}, "prints": {"busy": 1}}, move=[["fm", "kill", 0], ["fa", "req", 1400]],
-               notes=[["left", "switchMap: the newest wish", "mint"]]),
+               notes=[["left", "switchMap: the newest wish", "mint"]], n=2, hi=["m0", "m1"]),
              B("In the code, `switchMap` cancels the inner of the item before. Then it subscribes to a new inner.",
-               mark=["frida"], line=[2, 3]),
+               mark=["frida"], line=[2, 3], n=6, hi=["m4", "m5"]),
              B("The lookup for c r showed one suggestion. `switchMap` cancelled it in the same millisecond when c r o arrived.",
-               mark=["album"], line=[1, 2, 3]),
-             B("After that, only suggestions for c r o came.", mark=["album"], line=[4, 5, 6]),
-             B("Use `switchMap` when a new item makes the old work useless.", mark=["nancy"]),
+               mark=["album"], line=[1, 2, 3], n=6, hi=["m2", "m3", "m4"]),
+             B("After that, only suggestions for c r o came.", mark=["album"], line=[4, 5, 6], n=7, hi=["m6"]),
+             B("Use `switchMap` when a new item makes the old work useless.", mark=["nancy"], n=7),
          ]},
         {"part": 4, "title": "A cancel stops your program, not the far machine",
          "chips": ["`switchMap` and its source", "No backpressure", "Work that still finishes far away"],

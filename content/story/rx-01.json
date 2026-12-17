@@ -8,7 +8,7 @@
   "The place: your apple orchard on the day of the market. A new machine picks apples, a woman packs them at a table, and a van waits for the boxes.",
   "The people: Wayne (he drives the picking machine) and Polly (she packs by hand).",
   "The stake: the heap between them grows, the lowest apples go brown, and the van leaves with too few good boxes.",
-  "The steps of the idea: plain push fills the memory, and demand fixes it (part 1); the contract of four interfaces and request(n) (part 2); a stream that stalls on request(0), and four rules (part 3); submit waits and offer drops (part 4); non-blocking code holds many calls with few threads, and no call is faster (part 5).",
+  "The steps of the idea: plain push fills the memory, and demand fixes it (part 1); the contract of four interfaces and request(n), with a sequence diagram of the signals of DemandDemo (part 2); a stream that stalls on request(0), with a sequence diagram of the two publishers, and four rules (part 3); submit waits and offer drops (part 4); non-blocking code holds many calls with few threads, and no call is faster (part 5).",
   "The first fix that fails: a bigger shed (a queue with no limit) only moves the failure to a later time; a card with no limit turns backpressure off.",
   "The turn: Polly writes a card with a number, and Wayne sends no more apples than the card says.",
   "The real thing: DrowningDemo (99,054 loaves wait, then 257 at most), DemandDemo, RequestZeroDemo, SaturationDemo (8 of 10 dropped), WaitingCallsDemo (656, 140 and 173 ms).",
@@ -737,6 +737,9 @@
   {
    "part": 1,
    "title": "Three apples are ready, and Wayne sends two",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram of DemandDemo: request(2), two items, request(2), one item and onComplete\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:Subscriber (Polly)\"><line class=\"life\" x1=\"200.0\" y1=\"58\" x2=\"200.0\" y2=\"460\"/><rect class=\"box\" x=\"105.4\" y=\"18\" width=\"189.3\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"200.0\" y=\"44\" text-anchor=\"middle\">Subscriber (Polly)</text></g><g data-hi=\"p:Publisher (Wayne)\"><line class=\"life\" x1=\"600.0\" y1=\"58\" x2=\"600.0\" y2=\"460\"/><rect class=\"box\" x=\"509.8\" y=\"18\" width=\"180.3\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"600.0\" y=\"44\" text-anchor=\"middle\">Publisher (Wayne)</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"204.0\" y1=\"96.0\" x2=\"596.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"347.0\" y=\"70.0\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"86.0\" text-anchor=\"middle\">subscribe(s)</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"596.0\" y1=\"142.5\" x2=\"204.0\" y2=\"142.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"331.3\" y=\"116.5\" width=\"137.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"132.5\" text-anchor=\"middle\">onSubscribe(sub)</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"204.0\" y1=\"189.0\" x2=\"596.0\" y2=\"189.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"354.8\" y=\"163.0\" width=\"90.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"179.0\" text-anchor=\"middle\">request(2)</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"596.0\" y1=\"235.5\" x2=\"204.0\" y2=\"235.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"339.1\" y=\"209.5\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"225.5\" text-anchor=\"middle\">onNext(loaf-1)</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"596.0\" y1=\"282.0\" x2=\"204.0\" y2=\"282.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"339.1\" y=\"256.0\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"272.0\" text-anchor=\"middle\">onNext(loaf-2)</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"204.0\" y1=\"328.5\" x2=\"596.0\" y2=\"328.5\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"354.8\" y=\"302.5\" width=\"90.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"318.5\" text-anchor=\"middle\">request(2)</text></g><g data-hi=\"m6\" data-n=\"7\"><line class=\"ln\" x1=\"596.0\" y1=\"375.0\" x2=\"204.0\" y2=\"375.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"339.1\" y=\"349.0\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"365.0\" text-anchor=\"middle\">onNext(loaf-3)</text></g><g data-hi=\"m7\" data-n=\"8\"><line class=\"ln\" x1=\"596.0\" y1=\"421.5\" x2=\"204.0\" y2=\"421.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"347.0\" y=\"395.5\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"411.5\" text-anchor=\"middle\">onComplete()</text></g></svg>"
+   },
    "chips": [
     "`DemandDemo`",
     "`request(2)`, then `request(2)`",
@@ -772,7 +775,8 @@
    },
    "beats": [
     {
-     "say": "Wayne has three apples ready, and he sends none. Polly did not ask yet.",
+     "say": "Polly subscribes, and Wayne answers with onSubscribe. He has three apples ready, and he sends none, because Polly did not ask yet.",
+     "voice": "Polly subscribes, and Wayne answers with on subscribe. He has three apples ready, and he sends none, because Polly did not ask yet.",
      "mark": [
       "wayne"
      ],
@@ -786,6 +790,11 @@
        "3 ready, and none moves",
        "plain"
       ]
+     ],
+     "n": 2,
+     "hi": [
+      "m0",
+      "m1"
      ]
     },
     {
@@ -824,12 +833,23 @@
        "req",
        1500
       ]
+     ],
+     "n": 5,
+     "hi": [
+      "m2",
+      "m3",
+      "m4"
      ]
     },
     {
      "say": "Rule one point one says why. The total of the items is never more than the total that the subscriber requested.",
      "mark": [
       "wayne"
+     ],
+     "n": 5,
+     "hi": [
+      "m3",
+      "m4"
      ]
     },
     {
@@ -843,6 +863,10 @@
        "demand gives permission",
        "mint"
       ]
+     ],
+     "n": 5,
+     "hi": [
+      "m2"
      ]
     },
     {
@@ -875,6 +899,12 @@
        "req",
        900
       ]
+     ],
+     "n": 8,
+     "hi": [
+      "m5",
+      "m6",
+      "m7"
      ]
     },
     {
@@ -882,6 +912,10 @@
      "mark": [
       "wayne",
       "polly"
+     ],
+     "n": 8,
+     "hi": [
+      "m7"
      ]
     }
    ]
@@ -889,6 +923,9 @@
   {
    "part": 2,
    "title": "The card says zero, and the line stands still",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: request(0) gives onError from the JDK publisher and no signal from Reactor\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:Subscriber\"><line class=\"life\" x1=\"133.3\" y1=\"58\" x2=\"133.3\" y2=\"460\"/><rect class=\"box\" x=\"74.5\" y=\"18\" width=\"117.6\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"133.3\" y=\"44\" text-anchor=\"middle\">Subscriber</text></g><g data-hi=\"p:Reactor Flux.range\"><line class=\"life\" x1=\"400.0\" y1=\"58\" x2=\"400.0\" y2=\"460\"/><rect class=\"box\" x=\"305.4\" y=\"18\" width=\"189.3\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"400.0\" y=\"44\" text-anchor=\"middle\">Reactor Flux.range</text></g><g data-hi=\"p:JDK publisher\"><line class=\"life\" x1=\"666.7\" y1=\"58\" x2=\"666.7\" y2=\"460\"/><rect class=\"box\" x=\"594.4\" y=\"18\" width=\"144.5\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"666.7\" y=\"44\" text-anchor=\"middle\">JDK publisher</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"137.3\" y1=\"96.0\" x2=\"662.7\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"354.8\" y=\"70.0\" width=\"90.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"86.0\" text-anchor=\"middle\">request(0)</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"662.7\" y1=\"148.0\" x2=\"137.3\" y2=\"148.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"299.9\" y=\"122.0\" width=\"200.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"138.0\" text-anchor=\"middle\">onError(IllegalArgument)</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"137.3\" y1=\"200.0\" x2=\"396.0\" y2=\"200.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"221.5\" y=\"174.0\" width=\"90.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"190.0\" text-anchor=\"middle\">request(0)</text></g><g data-hi=\"m3\" data-n=\"4\"><path class=\"ln\" d=\"M400.0,244.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"458.5\" y=\"243.0\" width=\"137.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"527.2\" y=\"259.0\" text-anchor=\"middle\">a debug log line</text></g></svg>"
+   },
    "chips": [
     "`RequestZeroDemo`",
     "Rule 3.9: `request(0)` is an error",
@@ -932,18 +969,24 @@
        0,
        "back"
       ]
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "Demand never times out. If the subscriber sends no request, the publisher waits for ever.",
      "mark": [
       "wayne"
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "Rule three point nine says that a request of zero must give an error. A demo sends it to two publishers.",
      "mark": [
       "polly"
+     ],
+     "n": 1,
+     "hi": [
+      "m0"
      ]
     },
     {
@@ -963,6 +1006,10 @@
        "JDK: onError",
        "mint"
       ]
+     ],
+     "n": 2,
+     "hi": [
+      "m1"
      ]
     },
     {
@@ -980,6 +1027,11 @@
        "Reactor: no signal at all",
        "danger"
       ]
+     ],
+     "n": 4,
+     "hi": [
+      "m2",
+      "m3"
      ]
     },
     {
@@ -993,6 +1045,10 @@
        "look for request(0)",
        "sand"
       ]
+     ],
+     "n": 4,
+     "hi": [
+      "m2"
      ]
     }
    ]

@@ -15,6 +15,7 @@ The plan:
   subscriptions); the cloth is bought before he signs (Mono.just around a call).
 - The turn: one chain from the source to subscribe; doOnNext in the one chain; fromCallable or defer; an error
   lambda (a telephone number on the form).
+- Sequence diagrams: the signals of FirstFluxDemo, and the three passes of ThreePassesDemo (up, then down).
 - The real thing: FirstFluxDemo, AssemblyDemo, ThreePassesDemo, ColdDemo and LazyDemo in code panels, with the
   output of the test Mac.
 - The cost or the limit: a second run is correct only for retry; block() belongs at the edges; the error lambda is
@@ -24,9 +25,32 @@ The plan:
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from flat import seq  # noqa: E402
+
+# the signals that log() printed in FirstFluxDemo, in their fixed order
+SIGNALS = seq(["Subscriber", "Flux"], [
+    {"from": "Subscriber", "to": "Flux", "label": "subscribe(...)"},
+    {"from": "Flux", "to": "Subscriber", "label": "onSubscribe(...)", "kind": "async"},
+    {"from": "Subscriber", "to": "Flux", "label": "request(unbounded)"},
+    {"from": "Flux", "to": "Subscriber", "label": "onNext(rye-1)", "kind": "async"},
+    {"from": "Flux", "to": "Subscriber", "label": "onNext × 2 more", "kind": "async"},
+    {"from": "Flux", "to": "Subscriber", "label": "onComplete()", "kind": "async"},
+], label="A sequence diagram of FirstFluxDemo: onSubscribe, request(unbounded), three onNext and onComplete")
+
+# ThreePassesDemo: the subscription and the request go up, map first; the item comes down
+PASSES = seq(["Subscriber", "map", "range"], [
+    {"from": "Subscriber", "to": "map", "label": "subscribe"},
+    {"from": "map", "to": "range", "label": "subscribe"},
+    {"from": "Subscriber", "to": "map", "label": "request"},
+    {"from": "map", "to": "range", "label": "request"},
+    {"from": "range", "to": "map", "label": "item 1", "kind": "async"},
+    {"from": "map", "to": "Subscriber", "label": "item 100", "kind": "async"},
+], label="A sequence diagram of ThreePassesDemo: subscribe and request go up, map first and range second; the item comes down")
 ST = json.loads((ROOT / "content/lessons/rx-02.json").read_text())["stage"]
 
 # how the voice says a piece of code; other code is said from its name (camel case split, points as spaces)
@@ -113,6 +137,7 @@ STORY = {
                mark=["howard", "form"], set={"form": {"lines": 1}}),
          ]},
         {"part": 0, "title": "Each form ends with complete or with an error",
+         "flat": {"svg": SIGNALS},
          "chips": ["`log()` on a `Flux`", "Signals in a fixed order", "`null` is not an item"],
          "show": BASE, "set": {"suit": {"suits": 0}, "form": {"lines": 1}},
          "code": {"title": "Output of FirstFluxDemo", "lines": [
@@ -125,17 +150,17 @@ STORY = {
              "done"]},
          "beats": [
              B("A form sends signals. Each item comes as `onNext`, and the end comes as `onComplete` or as `onError`.",
-               mark=["greta"], notes=[["low", "onNext, then onComplete or onError", "plain"]]),
-             B("After `onComplete` or `onError`, no more signals come.", mark=["suit"]),
+               mark=["greta"], notes=[["low", "onNext, then onComplete or onError", "plain"]], n=0),
+             B("After `onComplete` or `onError`, no more signals come.", mark=["suit"], n=0),
              B("The operator `log()` prints each signal. On the test Mac, the demo printed `onSubscribe` first, and then `request(unbounded)`.",
-               mark=["greta"], line=[0, 1]),
+               mark=["greta"], line=[0, 1], n=3, hi=["m1", "m2"]),
              B("`request(unbounded)` is a demand for all items. A subscriber that you make from lambdas asks for all items in one request.",
-               mark=["howard"], line=[1], notes=[["right", "unbounded: Long.MAX_VALUE", "plain"]]),
-             B("Then the three items came, and at the end, `onComplete`.", mark=["suit"], line=[2, 3, 5, 6]),
+               mark=["howard"], line=[1], notes=[["right", "unbounded: Long.MAX_VALUE", "plain"]], n=3, hi=["m2"]),
+             B("Then the three items came, and at the end, `onComplete`.", mark=["suit"], line=[2, 3, 5, 6], n=6, hi=["m3", "m4", "m5"]),
              B("A form has no line for nothing. On the test Mac, `Mono.just(null)` threw a null pointer exception.",
-               mark=["form"], notes=[["left", "Mono.just(null): an exception", "danger"]]),
+               mark=["form"], notes=[["left", "Mono.just(null): an exception", "danger"]], n=6),
              B("For no value, use `Mono.empty()`. Now Howard writes his wishes on the short form.",
-               mark=["form"], set={"form": {"lines": 2}}, notes=[["left", "no value: Mono.empty()", "mint"]]),
+               mark=["form"], set={"form": {"lines": 2}}, notes=[["left", "no value: Mono.empty()", "mint"]], n=6),
          ]},
         # ---- part 1: assembly and subscribe
         {"part": 1, "title": "The form is full, and Greta does nothing",
@@ -162,6 +187,7 @@ STORY = {
              B("After `subscribe`, it ran three times: one time for each item.", mark=["suit"], line=[1, 2, 3, 4]),
          ]},
         {"part": 1, "title": "Build down, subscribe up, items down",
+         "flat": {"svg": PASSES},
          "chips": ["`ThreePassesDemo`", "Three passes over the chain", "Each subscription runs all again"],
          "show": BASE, "set": {"suit": {"suits": 0}, "form": {"lines": 3}},
          "code": {"title": "Output of ThreePassesDemo", "lines": [
@@ -175,19 +201,19 @@ STORY = {
              "subscriber got 100"]},
          "beats": [
              B("A chain has three passes. The first pass is assembly: you call the operators, and each call wraps the object before it.",
-               mark=["form"], line=[0], notes=[["low", "1. assembly: no lambda runs", "plain"]]),
+               mark=["form"], line=[0], notes=[["low", "1. assembly: no lambda runs", "plain"]], n=0, hi=["p:map", "p:range"]),
              B("Reactor keeps your lambda, and it does not call it. On the test Mac, the chain was a map object that holds a range object.",
-               mark=["form"], line=[0]),
+               mark=["form"], line=[0], n=0, hi=["p:map"]),
              B("The second pass is the subscription. Greta reads the form from the last line up to the first line.",
                mark=["greta", "form"], set={"form": {"signed": True}}, move=[["fg", "msg", 0]],
-               notes=[["low", "2. subscribe, then request: up", "plain"]]),
+               notes=[["low", "2. subscribe, then request: up", "plain"]], n=2, hi=["m0", "m1"]),
              B("In the code, the subscription and then the request go up: they reach `map` first, and `range` second.",
-               mark=["greta"], line=[1, 2, 3, 4]),
+               mark=["greta"], line=[1, 2, 3, 4], n=4, hi=["m0", "m1", "m2", "m3"]),
              B("The third pass is the data. The cloth comes down through each step, and the suit is there.",
                mark=["suit"], line=[5, 6, 7], set={"greta": {"work": True}, "suit": {"suits": 1}},
-               move=[["cg", "req", 0], ["gs", "req", 1300]], notes=[["low", "3. data: down", "plain"]]),
+               move=[["cg", "req", 0], ["gs", "req", 1300]], notes=[["low", "3. data: down", "plain"]], n=6, hi=["m4", "m5"]),
              B("The code in an operator runs for each subscription. With three subscriptions to three items, the `map` lambda ran nine times.",
-               mark=["greta"], notes=[["right", "3 subscriptions: map ran 9 times", "plain"]]),
+               mark=["greta"], notes=[["right", "3 subscriptions: map ran 9 times", "plain"]], n=6),
          ]},
         # ---- part 2: an operator returns a new Flux
         {"part": 2, "title": "Howard signs the old form, and the buttons are plain",

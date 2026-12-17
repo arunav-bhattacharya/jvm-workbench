@@ -15,6 +15,8 @@ The plan:
   that has no cards; zip for a price board that must follow each change.
 - The turn: merge for sources with no end; Mono.zip for a fan-out; defaultIfEmpty or switchIfEmpty on each source;
   combineLatest with a first value; a DelayError form when the other results still have a use.
+- Sequence diagrams: concat subscribes late; Mono.zip subscribes to all at once; an empty source and a first
+  error each end the zip and cancel the other lookups.
 - The real thing: FourWaysDemo, MergeConcatDemo, FanOutDemo, ZipDemo, CombineLatestDemo and the scratch run of the
   errors, in code panels, with the output of the test Mac.
 - The cost or the limit: mergeSequential holds early items in a buffer; a Mono<Void> cannot be a source of zip;
@@ -24,9 +26,51 @@ The plan:
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from flat import seq  # noqa: E402
+
+# MergeConcatDemo: concat subscribes to the website only when the counter completes
+CONCAT = seq(["concat", "counter", "web"], [
+    {"from": "concat", "to": "counter", "label": "subscribe: 0 ms"},
+    {"from": "counter", "to": "concat", "label": "onNext × 3: 33, 70, 100 ms", "kind": "async"},
+    {"from": "counter", "to": "concat", "label": "onComplete()", "kind": "async"},
+    {"from": "concat", "to": "web", "label": "subscribe: 100 ms"},
+    {"from": "web", "to": "concat", "label": "onNext × 3: 142, 184, 227 ms", "kind": "async"},
+], label="A sequence diagram: concat subscribes to the web source only after the counter completes")
+
+# FanOutDemo: Mono.zip subscribes to the three lookups at once and sends one tuple with the slowest
+FANOUT = seq(["Mono.zip", "price", "fee", "tax"], [
+    {"from": "Mono.zip", "to": "price", "label": "subscribe: 0 ms"},
+    {"from": "Mono.zip", "to": "fee", "label": "subscribe: 0 ms"},
+    {"from": "Mono.zip", "to": "tax", "label": "subscribe: 0 ms"},
+    {"from": "price", "to": "Mono.zip", "label": "onNext: 100 ms", "kind": "async"},
+    {"from": "tax", "to": "Mono.zip", "label": "onNext: 200 ms", "kind": "async"},
+    {"from": "fee", "to": "Mono.zip", "label": "onNext: 300 ms", "kind": "async"},
+    {"from": "Mono.zip", "to": "Mono.zip", "label": "one tuple: 303 ms"},
+], label="A sequence diagram: Mono.zip subscribes to three lookups at once and sends one tuple after the slowest")
+
+# ZipDemo: an empty discount completes the zip with no value, and the zip cancels the price lookup
+EMPTY = seq(["Mono.zip", "price", "fee", "discount"], [
+    {"from": "Mono.zip", "to": "price", "label": "subscribe"},
+    {"from": "Mono.zip", "to": "fee", "label": "subscribe"},
+    {"from": "Mono.zip", "to": "discount", "label": "subscribe"},
+    {"from": "discount", "to": "Mono.zip", "label": "onComplete(), no value", "kind": "async"},
+    {"from": "Mono.zip", "to": "price", "label": "cancel()"},
+    {"from": "Mono.zip", "to": "Mono.zip", "label": "empty: result null"},
+], label="A sequence diagram: an empty discount completes Mono.zip with no value, and the zip cancels the price lookup")
+
+# a scratch run: the price fails at 50 ms, and Mono.zip cancels the fee lookup and fails at 60 ms
+FIRSTERR = seq(["Mono.zip", "price", "fee"], [
+    {"from": "Mono.zip", "to": "price", "label": "subscribe"},
+    {"from": "Mono.zip", "to": "fee", "label": "subscribe"},
+    {"from": "price", "to": "Mono.zip", "label": "onError: 50 ms", "kind": "async"},
+    {"from": "Mono.zip", "to": "fee", "label": "cancel(): 59 ms"},
+    {"from": "Mono.zip", "to": "Mono.zip", "label": "onError: 60 ms"},
+], label="A sequence diagram: the price lookup fails, and Mono.zip cancels the fee lookup and sends the error")
 ST = json.loads((ROOT / "content/lessons/rx-04.json").read_text())["stage"]
 
 SAY = {"getT1()": "get T one", "Mono<Void>": "mono of void", "Mono.when(a, b)": "mono when",
@@ -134,6 +178,7 @@ STORY = {
          ]},
         # ---- part 1: merge and concat
         {"part": 1, "title": "concat goes to the second shelf late",
+         "flat": {"svg": CONCAT},
          "chips": ["`Flux.concat(a, b)`", "`b` starts after `a` completes", "The clock of `b` starts late"],
          "show": TWO,
          "code": {"title": "Output of MergeConcatDemo", "lines": [
@@ -146,15 +191,15 @@ STORY = {
              "    [33, 70, 100, 142, 184, 227] ms"]},
          "beats": [
              B("`concat` is good when the second source costs something. Sandy does not call the tea farm before the honey is in.",
-               mark=["tea"]),
+               mark=["tea"], n=3, hi=["m0", "m1", "m2"]),
              B("In the code, `Flux.concat(a, b)` subscribes to `b` only after `a` completes. An example is a slow search that must not start early.",
-               mark=["tea"], line=[1, 2], notes=[["left", "concat: b after a", "plain"]]),
+               mark=["tea"], line=[1, 2], notes=[["left", "concat: b after a", "plain"]], n=4, hi=["m2", "m3"]),
              B("The demo prints the time of each subscription. The website got its subscriber after one hundred milliseconds, when the last counter order came.",
-               mark=["tea"], line=[2]),
+               mark=["tea"], line=[2], n=4, hi=["m3"]),
              B("Its clock of forty milliseconds started then. So its orders came after one hundred forty-two, one hundred eighty-four and two hundred twenty-seven milliseconds.",
-               mark=["tea"], line=[5, 6], move=[["ts", "req", 0], ["ts", "req", 700], ["ts", "req", 1400]]),
+               mark=["tea"], line=[5, 6], move=[["ts", "req", 0], ["ts", "req", 700], ["ts", "req", 1400]], n=5, hi=["m4"]),
              B("With `merge`, the two sources got their subscribers after two milliseconds, and the run was done at about one hundred thirty.",
-               mark=["sandy"], move=[["hs", "req", 0], ["ts", "req", 0]], notes=[["right", "merge: done at 130 ms", "mint"]]),
+               mark=["sandy"], move=[["hs", "req", 0], ["ts", "req", 0]], notes=[["right", "merge: done at 130 ms", "mint"]], n=5),
          ]},
         {"part": 1, "title": "The honey never ends, and the tea never comes",
          "chips": ["`concat` behind a live source", "No `onComplete`, no second source", "A source that waits for ever"],
@@ -209,6 +254,7 @@ STORY = {
                mark=["roger"], line=[4, 5], notes=[["left", "one after the other: 634 ms", "danger"]]),
          ]},
         {"part": 2, "title": "Mono.zip starts all the calls at once",
+         "flat": {"svg": FANOUT},
          "chips": ["`Mono.zip(price, fee, tax)`", "All calls at once, one tuple", "`Flux.zip` stops at the short side"],
          "show": THREE,
          "code": {"title": "FanOutDemo with Mono.zip", "lines": [
@@ -223,20 +269,21 @@ STORY = {
          "beats": [
              B("So Sandy calls the three stores at the same time. The basket is ready with the slowest store.",
                mark=["honey", "tea", "cards"], set={"sandy": {"honey": True, "tea": True, "card": True}, "cards": {"items": 2}},
-               move=[["hs", "req", 0], ["ts", "req", 0], ["cs", "req", 0]], notes=[["right", "Mono.zip: 303 ms", "mint"]]),
+               move=[["hs", "req", 0], ["ts", "req", 0], ["cs", "req", 0]], notes=[["right", "Mono.zip: 303 ms", "mint"]], n=3, hi=["m0", "m1", "m2"]),
              B("In the code, this is `Mono.zip`, a fan-out. It subscribes to all its sources at once.",
-               mark=["sandy"], line=[0, 1, 2, 6]),
+               mark=["sandy"], line=[0, 1, 2, 6], n=3, hi=["m0", "m1", "m2"]),
              B("It sends one tuple when each source has a value. A tuple is a small object with one value for each source.",
-               mark=["sandy"], line=[3, 4]),
-             B("You read the values with `getT1()`, get T two and get T three.", mark=["sandy"], line=[3, 4]),
+               mark=["sandy"], line=[3, 4], n=7, hi=["m6"]),
+             B("You read the values with `getT1()`, get T two and get T three.", mark=["sandy"], line=[3, 4], n=7, hi=["m6"]),
              B("The quote came after three hundred three milliseconds: the time of the slowest lookup, not the sum.",
-               mark=["roger"], line=[7]),
+               mark=["roger"], line=[7], n=7, hi=["m5", "m6"]),
              B("`Flux.zip` does the same for streams, item by item. It completes when one source completes.",
-               mark=["sandy"], notes=[["left", "Flux.zip: [[1,a], [2,b]]", "plain"]]),
-             B("Roger smiles. Then one store says: we have no cards.", mark=["cards"], set={"cards": {"items": 0}}),
+               mark=["sandy"], notes=[["left", "Flux.zip: [[1,a], [2,b]]", "plain"]], n=7),
+             B("Roger smiles. Then one store says: we have no cards.", mark=["cards"], set={"cards": {"items": 0}}, n=7),
          ]},
         # ---- part 3: an empty source
         {"part": 3, "title": "One store has no cards, and the basket is gone",
+         "flat": {"svg": EMPTY},
          "chips": ["`Mono.zip` with an empty source", "The zip completes empty", "No data, no error, no log"],
          "show": THREE, "set": {"cards": {"items": 0}, "sandy": {"honey": True, "tea": True}},
          "code": {"title": "Output of ZipDemo", "lines": [
@@ -247,17 +294,17 @@ STORY = {
              "Mono.zip result: null"]},
          "beats": [
              B("That is no failure, only an empty answer. And the full basket is gone, with no word.",
-               mark=["sandy"], set={"sandy": {"empty": True}}, move=[["cs", "kill", 0]]),
+               mark=["sandy"], set={"sandy": {"empty": True}}, move=[["cs", "kill", 0]], n=0),
              B("Roger stands in front of an empty table. He asks what went wrong, and nobody can tell him.",
-               mark=["roger"], set={"roger": {"sad": True}}, notes=[["left", "an empty result, no error", "danger"]]),
+               mark=["roger"], set={"roger": {"sad": True}}, notes=[["left", "an empty result, no error", "danger"]], n=0),
              B("In the code, one empty source makes the zip complete with no value and no error. It also cancels the other sources.",
-               mark=["cards"], line=[0, 1, 3], move=[["hs", "kill", 0], ["ts", "kill", 0]]),
+               mark=["cards"], line=[0, 1, 3], move=[["hs", "kill", 0], ["ts", "kill", 0]], n=6, hi=["m3", "m4", "m5"]),
              B("The demo zips a price, a delivery fee and a discount. This customer has no discount, so the discount `Mono` is empty.",
-               mark=["cards"], line=[0, 1]),
+               mark=["cards"], line=[0, 1], n=6, hi=["p:discount", "m3"]),
              B("The zip cancelled the price lookup and returned null. The empty result came after one to eight milliseconds.",
-               mark=["sandy"], line=[3, 4]),
+               mark=["sandy"], line=[3, 4], n=6, hi=["m4", "m5"]),
              B("A web page then shows an empty answer, `block()` returns null, and the log has no line.",
-               mark=["roger"], line=[4]),
+               mark=["roger"], line=[4], n=6, hi=["m5"]),
          ]},
         {"part": 3, "title": "Decide what empty means before you zip",
          "chips": ["`defaultIfEmpty`, `switchIfEmpty`", "Empty is a value, or an error", "`Mono<Void>` is always empty"],
@@ -335,6 +382,7 @@ STORY = {
          ]},
         # ---- part 5: the first error
         {"part": 5, "title": "A jar breaks, and the first error ends the basket",
+         "flat": {"svg": FIRSTERR},
          "chips": ["`Mono.zip(price, deliveryFee)`", "The first error cancels the rest", "Good results are lost"],
          "show": TWO, "set": {"honey": {"broken": True}, "sandy": {"tea": True, "card": True}},
          "code": {"title": "Measured on the test Mac", "lines": [
@@ -348,14 +396,14 @@ STORY = {
              "    price service down at 312"]},
          "beats": [
              B("Honey runs over the floor. Sandy stops the basket, and she sends the tea back.",
-               mark=["honey"], move=[["hs", "kill", 0], ["ts", "kill", 1200]]),
+               mark=["honey"], move=[["hs", "kill", 0], ["ts", "kill", 1200]], n=0),
              B("In the code, the first error of a source ends the combined stream. The operator cancels the other sources, and it sends the error down.",
-               mark=["honey"], notes=[["left", "the first error ends it", "plain"]]),
+               mark=["honey"], notes=[["left", "the first error ends it", "plain"]], n=0, hi=["p:Mono.zip"]),
              B("A test run zipped a price lookup that fails after fifty milliseconds, with a fee lookup of three hundred.",
-               mark=["sandy"], line=[0]),
+               mark=["sandy"], line=[0], n=2, hi=["m0", "m1"]),
              B("`Mono.zip` gave the error after sixty milliseconds, and it cancelled the fee lookup.",
-               mark=["tea"], line=[2, 3, 4]),
-             B("For one gift, that is correct: a basket with no honey is no basket.", mark=["sandy"]),
+               mark=["tea"], line=[2, 3, 4], n=5, hi=["m2", "m3", "m4"]),
+             B("For one gift, that is correct: a basket with no honey is no basket.", mark=["sandy"], n=5),
          ]},
         {"part": 5, "title": "Keep the good results with a DelayError form",
          "chips": ["`Mono.zipDelayError`, `Flux.mergeDelayError`", "The others complete, then the error", "No new try"],

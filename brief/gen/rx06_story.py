@@ -17,6 +17,7 @@ The plan:
   the old door limit (virtual threads, limit 120).
 - The turn: the back room for each wait; a small form for each hotel (subscribeOn on each inner Mono) with a limit;
   flatMap in place of block; a larger limit, set by the hotels.
+- Sequence diagrams: the thread of each signal with publishOn, and with subscribeOn on the last line.
 - The real thing: ThreadTourDemo, PublishSubscribeDemo, SchedulersDemo, BlockingCallDemo, BlockInParallelDemo and
   CapDemo in code panels, with the output of the test Mac.
 - The cost or the limit: subscribeOn does not move a source with its own thread; the check of block() does not see
@@ -26,9 +27,30 @@ The plan:
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from flat import seq  # noqa: E402
+
+# PublishSubscribeDemo, run 1: the subscription and the source stay on main; publishOn moves the item to single-1
+PUBLISH = seq(["doOnNext (after)", "publishOn", "range"], [
+    {"from": "doOnNext (after)", "to": "publishOn", "label": "subscribe: main"},
+    {"from": "publishOn", "to": "range", "label": "subscribe: main"},
+    {"from": "range", "to": "publishOn", "label": "onNext(1): main", "kind": "async"},
+    {"from": "publishOn", "to": "publishOn", "label": "into the queue"},
+    {"from": "publishOn", "to": "doOnNext (after)", "label": "onNext(1): single-1", "kind": "async"},
+], label="A sequence diagram: publishOn takes the item on main and gives it to the step below on single-1")
+
+# PublishSubscribeDemo, run 2: subscribeOn on the last line moves the trip up, so the source runs on boundedElastic-1
+SUBSCRIBE = seq(["subscribeOn", "publishOn", "range"], [
+    {"from": "subscribeOn", "to": "subscribeOn", "label": "subscribe: main"},
+    {"from": "subscribeOn", "to": "publishOn", "label": "subscribe: boundedElastic-1"},
+    {"from": "publishOn", "to": "range", "label": "subscribe: boundedElastic-1"},
+    {"from": "range", "to": "publishOn", "label": "onNext(1): boundedElastic-1", "kind": "async"},
+    {"from": "publishOn", "to": "subscribeOn", "label": "onNext(1): single-1", "kind": "async"},
+], label="A sequence diagram: subscribeOn moves the subscription up to boundedElastic-1; publishOn moves the item to single-1")
 ST = json.loads((ROOT / "content/lessons/rx-06.json").read_text())["stage"]
 
 SAY = {"block()": "block", "subscribe()": "subscribe", "Schedulers.parallel()": "schedulers parallel",
@@ -123,6 +145,7 @@ STORY = {
          ]},
         # ---- part 1: publishOn and subscribeOn
         {"part": 1, "title": "publishOn hands the next steps to a new team",
+         "flat": {"svg": PUBLISH},
          "chips": ["`publishOn(Schedulers.single())`", "The steps below it move", "The steps above stay"],
          "show": ALL,
          "code": {"title": "PublishSubscribeDemo", "lines": [
@@ -136,15 +159,16 @@ STORY = {
              "  after publishOn        on single-1"]},
          "beats": [
              B("She can, with two lines on the order form. A scheduler is an object that gives threads to a chain.",
-               mark=["cathy"], notes=[["left", "a scheduler gives threads", "sand"]]),
+               mark=["cathy"], notes=[["left", "a scheduler gives threads", "sand"]], n=0),
              B("`publishOn` says: from here on, a different team does the work. Cathy finds the hotels, and the front desks count the price.",
-               mark=["desks"], line=[2], move=[["cd", "req", 0]]),
+               mark=["desks"], line=[2], move=[["cd", "req", 0]], n=3, hi=["p:publishOn"]),
              B("In the code, `publishOn` puts each item in a queue. A thread of the scheduler carries it to the steps below.",
-               mark=["desks"], line=[2, 3]),
+               mark=["desks"], line=[2, 3], n=5, hi=["m3", "m4"]),
              B("The steps above it do not change. The source ran on `main`, and the step after `publishOn` ran on single one.",
-               mark=["cathy"], line=[6, 7], notes=[["right", "publishOn: the steps below", "plain"]]),
+               mark=["cathy"], line=[6, 7], notes=[["right", "publishOn: the steps below", "plain"]], n=5, hi=["m2", "m4"]),
          ]},
         {"part": 1, "title": "subscribeOn decides who starts the work",
+         "flat": {"svg": SUBSCRIBE},
          "chips": ["`subscribeOn(Schedulers.boundedElastic())`", "The source moves", "Two calls, or a timer source"],
          "show": ALL,
          "code": {"title": "PublishSubscribeDemo", "lines": [
@@ -157,17 +181,17 @@ STORY = {
              "  after publishOn        on single-1"]},
          "beats": [
              B("`subscribeOn` says who starts the work. It can stand on the last line of the form, and it still moves the start.",
-               mark=["room"], set={"room": {"calls": 1}}, move=[["cr", "req", 0]], notes=[["left", "subscribeOn: the source", "plain"]]),
+               mark=["room"], set={"room": {"calls": 1}}, move=[["cr", "req", 0]], notes=[["left", "subscribeOn: the source", "plain"]], n=2, hi=["m1"]),
              B("In the code, a subscription goes up the chain, from the subscriber to the source. `subscribeOn` moves that trip to a thread of the scheduler.",
-               mark=["room"], line=[2]),
+               mark=["room"], line=[2], n=3, hi=["m1", "m2"]),
              B("So the source ran on bounded elastic one, although `subscribeOn` is the last line. Below `publishOn`, the item was on single one again.",
-               mark=["room"], line=[4, 5, 6]),
+               mark=["room"], line=[4, 5, 6], n=5, hi=["m3", "m4"]),
              B("If a form has two of them, the one nearest to the source wins.", mark=["cathy"],
-               notes=[["right", "two subscribeOn: nearest wins", "danger"]]),
+               notes=[["right", "two subscribeOn: nearest wins", "danger"]], n=5),
              B("And a source with its own thread does not move. A `Mono.delay` with `subscribeOn` still sent its item on parallel one.",
-               mark=["timer"]),
+               mark=["timer"], n=5),
              B("So write `subscribeOn` one time, on the line after the source. Now the old hotels: they answer only by telephone.",
-               mark=["cathy"]),
+               mark=["cathy"], n=5),
          ]},
         # ---- part 2: pick the scheduler by the work
         {"part": 2, "title": "The front desks hold telephones, and nobody counts",

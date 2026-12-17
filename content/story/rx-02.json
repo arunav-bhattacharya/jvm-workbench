@@ -11,6 +11,7 @@
   "The steps of the idea: Flux and Mono and their signals; assembly builds a plan and subscribe starts it (three",
   "The first fix that fails: Howard signs the old form (the filter on a line by itself); he signs two times (two",
   "The turn: one chain from the source to subscribe; doOnNext in the one chain; fromCallable or defer; an error",
+  "Sequence diagrams: the signals of FirstFluxDemo, and the three passes of ThreePassesDemo (up, then down).",
   "The real thing: FirstFluxDemo, AssemblyDemo, ThreePassesDemo, ColdDemo and LazyDemo in code panels, with the",
   "The cost or the limit: a second run is correct only for retry; block() belongs at the edges; the error lambda is",
   "The return: the concert, a black suit with gold buttons. In your code, look for Mono.just around a call, an"
@@ -401,6 +402,9 @@
   {
    "part": 0,
    "title": "Each form ends with complete or with an error",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram of FirstFluxDemo: onSubscribe, request(unbounded), three onNext and onComplete\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:Subscriber\"><line class=\"life\" x1=\"200.0\" y1=\"58\" x2=\"200.0\" y2=\"460\"/><rect class=\"box\" x=\"141.2\" y=\"18\" width=\"117.6\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"200.0\" y=\"44\" text-anchor=\"middle\">Subscriber</text></g><g data-hi=\"p:Flux\"><line class=\"life\" x1=\"600.0\" y1=\"58\" x2=\"600.0\" y2=\"460\"/><rect class=\"box\" x=\"545.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"600.0\" y=\"44\" text-anchor=\"middle\">Flux</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"204.0\" y1=\"96.0\" x2=\"596.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"339.1\" y=\"70.0\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"86.0\" text-anchor=\"middle\">subscribe(...)</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"596.0\" y1=\"148.0\" x2=\"204.0\" y2=\"148.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"331.3\" y=\"122.0\" width=\"137.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"138.0\" text-anchor=\"middle\">onSubscribe(...)</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"204.0\" y1=\"200.0\" x2=\"596.0\" y2=\"200.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"323.4\" y=\"174.0\" width=\"153.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"190.0\" text-anchor=\"middle\">request(unbounded)</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"596.0\" y1=\"252.0\" x2=\"204.0\" y2=\"252.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"343.0\" y=\"226.0\" width=\"113.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"242.0\" text-anchor=\"middle\">onNext(rye-1)</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"596.0\" y1=\"304.0\" x2=\"204.0\" y2=\"304.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"335.2\" y=\"278.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"294.0\" text-anchor=\"middle\">onNext × 2 more</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"596.0\" y1=\"356.0\" x2=\"204.0\" y2=\"356.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"347.0\" y=\"330.0\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"346.0\" text-anchor=\"middle\">onComplete()</text></g></svg>"
+   },
    "chips": [
     "`log()` on a `Flux`",
     "Signals in a fixed order",
@@ -446,14 +450,16 @@
        "onNext, then onComplete or onError",
        "plain"
       ]
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "After `onComplete` or `onError`, no more signals come.",
      "voice": "After on complete or on error, no more signals come.",
      "mark": [
       "suit"
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "The operator `log()` prints each signal. On the test Mac, the demo printed `onSubscribe` first, and then `request(unbounded)`.",
@@ -464,6 +470,11 @@
      "line": [
       0,
       1
+     ],
+     "n": 3,
+     "hi": [
+      "m1",
+      "m2"
      ]
     },
     {
@@ -481,6 +492,10 @@
        "unbounded: Long.MAX_VALUE",
        "plain"
       ]
+     ],
+     "n": 3,
+     "hi": [
+      "m2"
      ]
     },
     {
@@ -494,6 +509,12 @@
       3,
       5,
       6
+     ],
+     "n": 6,
+     "hi": [
+      "m3",
+      "m4",
+      "m5"
      ]
     },
     {
@@ -508,7 +529,8 @@
        "Mono.just(null): an exception",
        "danger"
       ]
-     ]
+     ],
+     "n": 6
     },
     {
      "say": "For no value, use `Mono.empty()`. Now Howard writes his wishes on the short form.",
@@ -527,7 +549,8 @@
        "no value: Mono.empty()",
        "mint"
       ]
-     ]
+     ],
+     "n": 6
     }
    ]
   },
@@ -664,6 +687,9 @@
   {
    "part": 1,
    "title": "Build down, subscribe up, items down",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram of ThreePassesDemo: subscribe and request go up, map first and range second; the item comes down\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:Subscriber\"><line class=\"life\" x1=\"133.3\" y1=\"58\" x2=\"133.3\" y2=\"460\"/><rect class=\"box\" x=\"74.5\" y=\"18\" width=\"117.6\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"133.3\" y=\"44\" text-anchor=\"middle\">Subscriber</text></g><g data-hi=\"p:map\"><line class=\"life\" x1=\"400.0\" y1=\"58\" x2=\"400.0\" y2=\"460\"/><rect class=\"box\" x=\"345.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"400.0\" y=\"44\" text-anchor=\"middle\">map</text></g><g data-hi=\"p:range\"><line class=\"life\" x1=\"666.7\" y1=\"58\" x2=\"666.7\" y2=\"460\"/><rect class=\"box\" x=\"611.7\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"666.7\" y=\"44\" text-anchor=\"middle\">range</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"137.3\" y1=\"96.0\" x2=\"396.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"225.4\" y=\"70.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"86.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"404.0\" y1=\"148.0\" x2=\"662.7\" y2=\"148.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"492.1\" y=\"122.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"138.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"137.3\" y1=\"200.0\" x2=\"396.0\" y2=\"200.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"233.2\" y=\"174.0\" width=\"66.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"190.0\" text-anchor=\"middle\">request</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"404.0\" y1=\"252.0\" x2=\"662.7\" y2=\"252.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"499.9\" y=\"226.0\" width=\"66.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"242.0\" text-anchor=\"middle\">request</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"662.7\" y1=\"304.0\" x2=\"404.0\" y2=\"304.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"503.8\" y=\"278.0\" width=\"59.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"294.0\" text-anchor=\"middle\">item 1</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"396.0\" y1=\"356.0\" x2=\"137.3\" y2=\"356.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"229.3\" y=\"330.0\" width=\"74.7\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"346.0\" text-anchor=\"middle\">item 100</text></g></svg>"
+   },
    "chips": [
     "`ThreePassesDemo`",
     "Three passes over the chain",
@@ -712,6 +738,11 @@
        "1. assembly: no lambda runs",
        "plain"
       ]
+     ],
+     "n": 0,
+     "hi": [
+      "p:map",
+      "p:range"
      ]
     },
     {
@@ -721,6 +752,10 @@
      ],
      "line": [
       0
+     ],
+     "n": 0,
+     "hi": [
+      "p:map"
      ]
     },
     {
@@ -747,6 +782,11 @@
        "2. subscribe, then request: up",
        "plain"
       ]
+     ],
+     "n": 2,
+     "hi": [
+      "m0",
+      "m1"
      ]
     },
     {
@@ -759,6 +799,13 @@
       2,
       3,
       4
+     ],
+     "n": 4,
+     "hi": [
+      "m0",
+      "m1",
+      "m2",
+      "m3"
      ]
     },
     {
@@ -797,6 +844,11 @@
        "3. data: down",
        "plain"
       ]
+     ],
+     "n": 6,
+     "hi": [
+      "m4",
+      "m5"
      ]
     },
     {
@@ -810,7 +862,8 @@
        "3 subscriptions: map ran 9 times",
        "plain"
       ]
-     ]
+     ],
+     "n": 6
     }
    ]
   },

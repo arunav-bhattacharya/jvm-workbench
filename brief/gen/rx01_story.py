@@ -8,7 +8,8 @@ The plan:
 - The people: Wayne (he drives the picking machine) and Polly (she packs by hand).
 - The stake: the heap between them grows, the lowest apples go brown, and the van leaves with too few good boxes.
 - The steps of the idea: plain push fills the memory, and demand fixes it (part 1); the contract of four interfaces
-  and request(n) (part 2); a stream that stalls on request(0), and four rules (part 3); submit waits and offer
+  and request(n), with a sequence diagram of the signals of DemandDemo (part 2); a stream that stalls on request(0), with a sequence diagram of the two
+  publishers, and four rules (part 3); submit waits and offer
   drops (part 4); non-blocking code holds many calls with few threads, and no call is faster (part 5).
 - The first fix that fails: a bigger shed (a queue with no limit) only moves the failure to a later time; a card
   with no limit turns backpressure off.
@@ -20,9 +21,32 @@ The plan:
 - The return: the van leaves full, and no apple is brown. In your code, look for the queue that has no limit.
 """
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from flat import seq  # noqa: E402
+
+# the protocol of DemandDemo, signal by signal: subscribe, onSubscribe, request(2), two items, request(2), one item, end
+DEMAND = seq(["Subscriber (Polly)", "Publisher (Wayne)"], [
+    {"from": "Subscriber (Polly)", "to": "Publisher (Wayne)", "label": "subscribe(s)"},
+    {"from": "Publisher (Wayne)", "to": "Subscriber (Polly)", "label": "onSubscribe(sub)", "kind": "async"},
+    {"from": "Subscriber (Polly)", "to": "Publisher (Wayne)", "label": "request(2)"},
+    {"from": "Publisher (Wayne)", "to": "Subscriber (Polly)", "label": "onNext(loaf-1)", "kind": "async"},
+    {"from": "Publisher (Wayne)", "to": "Subscriber (Polly)", "label": "onNext(loaf-2)", "kind": "async"},
+    {"from": "Subscriber (Polly)", "to": "Publisher (Wayne)", "label": "request(2)"},
+    {"from": "Publisher (Wayne)", "to": "Subscriber (Polly)", "label": "onNext(loaf-3)", "kind": "async"},
+    {"from": "Publisher (Wayne)", "to": "Subscriber (Polly)", "label": "onComplete()", "kind": "async"},
+], label="A sequence diagram of DemandDemo: request(2), two items, request(2), one item and onComplete")
+
+# request(0) to two publishers: the JDK answers with onError, and Reactor sends no signal
+ZERO = seq(["Subscriber", "Reactor Flux.range", "JDK publisher"], [
+    {"from": "Subscriber", "to": "JDK publisher", "label": "request(0)"},
+    {"from": "JDK publisher", "to": "Subscriber", "label": "onError(IllegalArgument)", "kind": "async"},
+    {"from": "Subscriber", "to": "Reactor Flux.range", "label": "request(0)"},
+    {"from": "Reactor Flux.range", "to": "Reactor Flux.range", "label": "a debug log line"},
+], label="A sequence diagram: request(0) gives onError from the JDK publisher and no signal from Reactor")
 
 
 def B(say, voice=None, **kw):
@@ -174,6 +198,7 @@ STORY = {
                mark=["polly"], line=[3, 4, 5], notes=[["right", "each call: a signal", "mint"]]),
          ]},
         {"part": 1, "title": "Three apples are ready, and Wayne sends two",
+         "flat": {"svg": DEMAND},
          "chips": ["`DemandDemo`", "`request(2)`, then `request(2)`", "A ready item is no permission"],
          "show": ["wayne", "polly", "van", "tree"],
          "set": {"wayne": {"apples": 3}, "polly": {"card": "", "apples": 0}},
@@ -187,23 +212,25 @@ STORY = {
              "oven:   onNext(loaf-3)",
              "oven:   onComplete"]},
          "beats": [
-             B("Wayne has three apples ready, and he sends none. Polly did not ask yet.",
-               mark=["wayne"], line=[0, 1], notes=[["left", "3 ready, and none moves", "plain"]]),
+             B("Polly subscribes, and Wayne answers with onSubscribe. He has three apples ready, and he sends none, because Polly did not ask yet.",
+               voice="Polly subscribes, and Wayne answers with on subscribe. He has three apples ready, and he sends none, because Polly did not ask yet.",
+               mark=["wayne"], line=[0, 1], notes=[["left", "3 ready, and none moves", "plain"]], n=2, hi=["m0", "m1"]),
              B("She asks for two, and two come. The third apple is ready, and it waits.",
                mark=["polly"], set={"polly": {"card": "2", "apples": 2}, "wayne": {"apples": 1}}, line=[2, 3, 4],
-               move=[["wp", "msg", 0, "back"], ["wp", "req", 900], ["wp", "req", 1500]]),
+               move=[["wp", "msg", 0, "back"], ["wp", "req", 900], ["wp", "req", 1500]], n=5, hi=["m2", "m3", "m4"]),
              B("Rule one point one says why. The total of the items is never more than the total that the subscriber requested.",
-               mark=["wayne"]),
+               mark=["wayne"], n=5, hi=["m3", "m4"]),
              B("A ready item gives the publisher no permission. Only demand does: what the subscriber requested and did not get yet.",
-               mark=["polly"], notes=[["right", "demand gives permission", "mint"]]),
+               mark=["polly"], notes=[["right", "demand gives permission", "mint"]], n=5, hi=["m2"]),
              B("She asks for two more and gets one, and then Wayne says: complete. A publisher can send fewer items, and then it ends the stream.",
                mark=["wayne"], set={"polly": {"apples": 3}, "wayne": {"apples": 0}}, line=[5, 6, 7],
-               move=[["wp", "msg", 0, "back"], ["wp", "req", 900]]),
+               move=[["wp", "msg", 0, "back"], ["wp", "req", 900]], n=8, hi=["m5", "m6", "m7"]),
              B("After complete or an error, no signal comes. Reactor and RxJava implement these rules, so their parts fit together.",
-               mark=["wayne", "polly"]),
+               mark=["wayne", "polly"], n=8, hi=["m7"]),
          ]},
         # ---- part 2: request(0) and four rules
         {"part": 2, "title": "The card says zero, and the line stands still",
+         "flat": {"svg": ZERO},
          "chips": ["`RequestZeroDemo`", "Rule 3.9: `request(0)` is an error", "A stall with no error"],
          "show": ["wayne", "polly", "van", "tree"],
          "set": {"wayne": {"apples": 3}, "polly": {"card": "0", "apples": 0}},
@@ -215,18 +242,18 @@ STORY = {
              "  the stream just stalls"]},
          "beats": [
              B("One morning, Polly writes a zero on her card. Wayne waits for a new card, with no end.",
-               mark=["polly"], move=[["wp", "msg", 0, "back"]]),
+               mark=["polly"], move=[["wp", "msg", 0, "back"]], n=0),
              B("Demand never times out. If the subscriber sends no request, the publisher waits for ever.",
-               mark=["wayne"]),
+               mark=["wayne"], n=0),
              B("Rule three point nine says that a request of zero must give an error. A demo sends it to two publishers.",
-               mark=["polly"]),
+               mark=["polly"], n=1, hi=["m0"]),
              B("The publisher of the JDK rings the bell: it sends onError with an IllegalArgumentException.",
                voice="The publisher of the JDK rings the bell: it sends on error with an illegal argument exception.",
-               mark=["wayne"], line=[0, 1, 2], notes=[["right", "JDK: onError", "mint"]]),
+               mark=["wayne"], line=[0, 1, 2], notes=[["right", "JDK: onError", "mint"]], n=2, hi=["m1"]),
              B("Reactor said nothing, and the line stood still. Reactor three point eight point eight only writes a debug line to the log.",
-               mark=["wayne"], line=[3, 4], notes=[["left", "Reactor: no signal at all", "danger"]]),
+               mark=["wayne"], line=[3, 4], notes=[["left", "Reactor: no signal at all", "danger"]], n=4, hi=["m2", "m3"]),
              B("So when a stream stops with no error, look first for a subscriber that requested nothing.",
-               mark=["polly"], notes=[["low", "look for request(0)", "sand"]]),
+               mark=["polly"], notes=[["low", "look for request(0)", "sand"]], n=4, hi=["m2"]),
          ]},
         {"part": 2, "title": "Four rules for Polly",
          "chips": ["Rules 2.13, 2.8, 1.3, 3.17", "`cancel()`, not a throw", "`Long.MAX_VALUE`"],
