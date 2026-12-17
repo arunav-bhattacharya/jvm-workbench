@@ -1,0 +1,2269 @@
+{
+ "slug": "flow-07",
+ "lesson": "flow-07",
+ "section": 0,
+ "title": "One slate, one board: who loses a message in a hot flow",
+ "chapter": "Step",
+ "plan": [
+  "The place: your railway station, late in the evening. The last train leaves soon.",
+  "The people: Becky, who writes the messages; Ralph, a fast reader with a new daughter at the end of the line; Ernie,",
+  "The stake: Ralph must not lose the message \"new platform\", or he misses the last train to his daughter.",
+  "The steps of the idea: one slate (buffer) for all readers, and the slowest reader decides when it is full; the three",
+  "The first fix that fails: a drop rule, so that only slow Ernie loses messages. Ralph loses them too.",
+  "The turn: Ernie gets his own tray (buffer(64)), so nobody loses a message and nobody waits.",
+  "The real thing: FastAndSlow, OneTape, NoticeBoard, the update demo, SharingTimeline and SharingTraps, with the",
+  "The cost or the limit: a StateFlow drops each change that a busy reader did not see; the lambda of update runs again;",
+  "The return: Ralph is on the last train. In your code, look for a function that returns shareIn or stateIn, and ask"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric railway station. Becky writes messages on a slate. Ernie at a typewriter and Ralph, a traveller, read it. A green train stands behind them.",
+ "legend": [
+  [
+   "a message",
+   "req"
+  ],
+  [
+   "a question or a look",
+   "ping"
+  ],
+  [
+   "a lost message",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   432
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   448
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    -150,
+    200
+   ]
+  },
+  "low2": {
+   "wide": [
+    150,
+    200
+   ]
+  }
+ },
+ "things": {
+  "becky": {
+   "kind": "Visitor",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Becky",
+   "tag": "over",
+   "opts": {
+    "shirt": "purple",
+    "skin": "light",
+    "hair": "#c98b45",
+    "bun": true,
+    "face": "right"
+   }
+  },
+  "slate": {
+   "kind": "WallBoard",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Slate",
+   "opts": {
+    "rows": [
+     "",
+     ""
+    ]
+   }
+  },
+  "board": {
+   "kind": "OrderScreen",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Board",
+   "opts": {
+    "ticket": "1",
+    "word": "platform"
+   }
+  },
+  "count": {
+   "kind": "BidBoard",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Count board",
+   "opts": {
+    "value": "0"
+   }
+  },
+  "ralph": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Ralph",
+   "opts": {
+    "shirt": "blue",
+    "skin": "mid",
+    "hair": "#2a211b",
+    "face": "left"
+   }
+  },
+  "ernie": {
+   "kind": "Typist",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Ernie",
+   "opts": {
+    "shirt": "orange",
+    "skin": "light",
+    "hair": "#8d8d93",
+    "glasses": true,
+    "face": "right",
+    "lines": 1
+   }
+  },
+  "tray": {
+   "kind": "LetterTray",
+   "at": [
+    7,
+    -13
+   ],
+   "name": "Ernie's tray"
+  },
+  "train": {
+   "kind": "Train",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Last train",
+   "tag": "over"
+  },
+  "clock": {
+   "kind": "AlarmClock",
+   "at": [
+    -8,
+    -7
+   ],
+   "name": "Five seconds",
+   "tag": "over"
+  },
+  "guard": {
+   "kind": "Visitor",
+   "at": [
+    -8,
+    -7
+   ],
+   "name": "Guard",
+   "tag": "over",
+   "opts": {
+    "shirt": "grey",
+    "skin": "deep",
+    "hair": "#1f1a17",
+    "cap": "#33415c",
+    "face": "left"
+   }
+  },
+  "crowd": {
+   "kind": "Crowd",
+   "at": [
+    -8,
+    8
+   ],
+   "name": "50 Beckys",
+   "opts": {
+    "people": 8
+   }
+  }
+ },
+ "links": {
+  "bs": [
+   "becky",
+   "slate"
+  ],
+  "sr": [
+   "slate",
+   "ralph"
+  ],
+  "se": [
+   "slate",
+   "ernie"
+  ],
+  "bb": [
+   "becky",
+   "board"
+  ],
+  "br": [
+   "board",
+   "ralph"
+  ],
+  "be": [
+   "board",
+   "ernie"
+  ],
+  "et": [
+   "slate",
+   "tray"
+  ],
+  "gb": [
+   "guard",
+   "board"
+  ],
+  "bc": [
+   "becky",
+   "count"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Ralph must not miss the last train",
+   "chips": [
+    "A railway station at night",
+    "One slate, two readers",
+    "One lost message"
+   ],
+   "show": [
+    "becky",
+    "slate",
+    "ralph",
+    "ernie",
+    "train"
+   ],
+   "beats": [
+    {
+     "say": "It is late at your railway station. Ralph has a new daughter, and the last train to her leaves soon.",
+     "mark": [
+      "ralph",
+      "train"
+     ],
+     "notes": [
+      [
+       "right",
+       "the last train",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Becky writes each message for the travellers on a slate. The slate has two lines.",
+     "mark": [
+      "slate"
+     ],
+     "set": {
+      "slate": {
+       "rows": [
+        "1",
+        "2"
+       ]
+      }
+     },
+     "move": [
+      [
+       "bs",
+       "req",
+       300
+      ],
+      [
+       "bs",
+       "req",
+       1300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "two lines",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Ralph reads each message at once. Ernie types each message into a diary, one line each second.",
+     "mark": [
+      "ralph",
+      "ernie"
+     ],
+     "move": [
+      [
+       "sr",
+       "req",
+       0
+      ],
+      [
+       "se",
+       "slow",
+       600
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "Ernie: 1 s a line",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Tonight, one message says: new platform. If Ralph does not get it, he misses his train.",
+     "mark": [
+      "ralph"
+     ],
+     "notes": [
+      [
+       "right",
+       "one message counts",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The slowest reader decides when the slate is full",
+   "chips": [
+    "`MutableSharedFlow`",
+    "One buffer for all subscribers",
+    "Ernie holds two lines"
+   ],
+   "show": [
+    "becky",
+    "slate",
+    "ralph",
+    "ernie",
+    "train"
+   ],
+   "set": {
+    "slate": {
+     "rows": [
+      "2",
+      "3"
+     ]
+    }
+   },
+   "code": {
+    "title": "FastAndSlow.kt",
+    "lines": [
+     "val bell = MutableSharedFlow<Int>(",
+     "  extraBufferCapacity = 2,",
+     "  onBufferOverflow = DROP_LATEST)",
+     "launch { bell.collect { waiter += it } }",
+     "launch { bell.collect {",
+     "  diary += it; delay(1_000) } }",
+     "for (a in 1..6) {",
+     "  bell.emit(a); delay(10) }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A line is free again only when each reader took its message.",
+     "mark": [
+      "slate"
+     ],
+     "notes": [
+      [
+       "left",
+       "free when all took it",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Ernie took message one, and he types it. Messages two and three fill the two lines.",
+     "mark": [
+      "ernie"
+     ],
+     "move": [
+      [
+       "bs",
+       "req",
+       0
+      ],
+      [
+       "bs",
+       "req",
+       700
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "Ernie needs 2 and 3",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Ralph read them at once, but the lines stay full for Ernie. So the slowest reader decides when the slate is full.",
+     "mark": [
+      "ralph",
+      "slate"
+     ],
+     "move": [
+      [
+       "sr",
+       "req",
+       0
+      ],
+      [
+       "sr",
+       "req",
+       500
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the slowest reader decides",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the slate is a `MutableSharedFlow`. It is a hot flow: it gives each value to the collectors of that moment.",
+     "voice": "In the code, the slate is a mutable shared flow. It is a hot flow: it gives each value to the collectors of that moment.",
+     "mark": [
+      "slate"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "the slate: a shared flow",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Those collectors are its subscribers. Ralph and Ernie are two subscribers with one buffer of two places.",
+     "mark": [
+      "ralph",
+      "ernie"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A drop rule for Ernie also hits Ralph",
+   "chips": [
+    "`DROP_LATEST`",
+    "Ralph gets 1, 2, 3 of 6",
+    "The new platform is lost"
+   ],
+   "show": [
+    "becky",
+    "slate",
+    "ralph",
+    "ernie",
+    "train"
+   ],
+   "set": {
+    "slate": {
+     "rows": [
+      "2",
+      "3"
+     ]
+    }
+   },
+   "code": {
+    "title": "Measured on the test Mac",
+    "lines": [
+     "policy, 2 places  Ralph     Ernie",
+     "DROP_LATEST       1, 2, 3   1, 2, 3",
+     "SUSPEND           1 to 6    1 to 6",
+     "DROP_OLDEST       1 to 6    1, 5, 6"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Becky has six messages. Her first rule: if no line is free, she drops the new message.",
+     "mark": [
+      "becky"
+     ],
+     "move": [
+      [
+       "bs",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "DROP_LATEST",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "She hopes that only slow Ernie loses messages. Make a guess: what does fast Ralph get?",
+     "mark": [
+      "ralph"
+     ]
+    },
+    {
+     "say": "Ralph gets messages one, two and three, the same as Ernie. Messages four, five and six are lost for both.",
+     "mark": [
+      "ralph"
+     ],
+     "line": [
+      1
+     ],
+     "set": {
+      "ralph": {
+       "sad": true
+      }
+     },
+     "move": [
+      [
+       "bs",
+       "kill",
+       0
+      ],
+      [
+       "bs",
+       "kill",
+       600
+      ],
+      [
+       "bs",
+       "kill",
+       1200
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "both: 1, 2, 3",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Message four had no line, so nobody got it. In the code, this rule is `DROP_LATEST`, and the policy decides for all subscribers.",
+     "voice": "Message four had no line, so nobody got it. In the code, this rule is drop latest, and the policy decides for all subscribers.",
+     "mark": [
+      "slate"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Two more rules: Becky waits, or Ernie loses",
+   "chips": [
+    "`SUSPEND`, the default",
+    "`DROP_OLDEST`",
+    "Somebody pays"
+   ],
+   "show": [
+    "becky",
+    "slate",
+    "ralph",
+    "ernie",
+    "train"
+   ],
+   "set": {
+    "slate": {
+     "rows": [
+      "2",
+      "3"
+     ]
+    },
+    "ralph": {
+     "sad": false
+    }
+   },
+   "beats": [
+    {
+     "say": "The second rule: Becky waits next to the full slate. In the code, this is `SUSPEND`, the default.",
+     "voice": "The second rule: Becky waits next to the full slate. In the code, this is suspend, the default.",
+     "mark": [
+      "becky"
+     ],
+     "notes": [
+      [
+       "left",
+       "SUSPEND: emit waits",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "`emit` of message four returned after one second, five after two seconds, and six after three seconds.",
+     "voice": "Emit of message four returned after one second, five after two seconds, and six after three seconds.",
+     "mark": [
+      "becky"
+     ],
+     "move": [
+      [
+       "se",
+       "slow",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "emit(4) at 1,000 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Nobody loses a message. But Ralph waits for Ernie too, because Becky writes nothing new.",
+     "mark": [
+      "ralph"
+     ],
+     "notes": [
+      [
+       "right",
+       "Ralph waits for Ernie",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The third rule, `DROP_OLDEST`: a new message takes the line of the oldest message.",
+     "voice": "The third rule, drop oldest: a new message takes the line of the oldest message.",
+     "mark": [
+      "slate"
+     ],
+     "set": {
+      "slate": {
+       "rows": [
+        "!4",
+        "3"
+       ]
+      }
+     },
+     "move": [
+      [
+       "bs",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "DROP_OLDEST",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Now Ralph gets all six messages. Ernie gets one, five and six, so only the slow reader loses.",
+     "mark": [
+      "ernie"
+     ],
+     "notes": [
+      [
+       "right",
+       "only Ernie loses",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Ernie gets his own tray, and nobody loses",
+   "chips": [
+    "`buffer(64)` on the slow side",
+    "Both get all six",
+    "No wait for Becky"
+   ],
+   "show": [
+    "becky",
+    "slate",
+    "ralph",
+    "ernie",
+    "train",
+    "tray"
+   ],
+   "set": {
+    "slate": {
+     "rows": [
+      "",
+      ""
+     ]
+    },
+    "tray": {
+     "letters": 0
+    }
+   },
+   "code": {
+    "title": "FastAndSlow.kt",
+    "lines": [
+     "bell.buffer(64).collect {",
+     "  diary += it; delay(1_000)",
+     "}",
+     "// Ralph: 1 to 6, Ernie: 1 to 6",
+     "// each emit returned by 50 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Ralph must not wait, and no message can be lost. So give Ernie his own tray.",
+     "mark": [
+      "tray"
+     ],
+     "notes": [
+      [
+       "low2",
+       "his own tray",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Ernie takes each message from the slate at once, and he puts it in his tray. Then he types from the tray.",
+     "mark": [
+      "tray"
+     ],
+     "set": {
+      "tray": {
+       "letters": 3
+      }
+     },
+     "move": [
+      [
+       "et",
+       "req",
+       0
+      ],
+      [
+       "et",
+       "req",
+       500
+      ],
+      [
+       "et",
+       "req",
+       1000
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the tray is `buffer(64)` on the side of Ernie: a second buffer for one subscriber.",
+     "voice": "In the code, the tray is buffer of sixty-four on the side of Ernie: a second buffer for one subscriber.",
+     "mark": [
+      "tray"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Both readers got all six messages, and each `emit` returned in fifty milliseconds or less.",
+     "voice": "Both readers got all six messages, and each emit returned in fifty milliseconds or less.",
+     "mark": [
+      "ralph",
+      "ernie"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "both get all six",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "tryEmit asks if a line is free",
+   "chips": [
+    "`tryEmit(value)`",
+    "`replay + extraBufferCapacity`",
+    "true, true, true, then false"
+   ],
+   "show": [
+    "becky",
+    "slate",
+    "ralph",
+    "ernie",
+    "train",
+    "tray"
+   ],
+   "set": {
+    "slate": {
+     "rows": [
+      "",
+      ""
+     ]
+    },
+    "tray": {
+     "letters": 3
+    }
+   },
+   "code": {
+    "title": "OneTape.kt",
+    "lines": [
+     "val bell = MutableSharedFlow<Int>(",
+     "  replay = 1,",
+     "  extraBufferCapacity = 2)  // 3 places",
+     "(1..6).map { bell.tryEmit(it) }",
+     "// one subscriber waits for a value",
+     "// true, true, true, false, false, false"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now Becky is in a hurry, and she cannot wait. So she asks the slate: is a line free?",
+     "mark": [
+      "slate"
+     ],
+     "move": [
+      [
+       "bs",
+       "ping",
+       0
+      ],
+      [
+       "bs",
+       "ping",
+       1400,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `emit` can wait, and `tryEmit` cannot. `tryEmit` returns `true` if the flow took the value, else `false`.",
+     "voice": "In the code, emit can wait, and try emit cannot. Try emit returns true if the flow took the value, else false.",
+     "mark": [
+      "becky"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "tryEmit: true or false",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "One rule gives the answer. Count the values that the slowest subscriber did not take.",
+     "mark": [
+      "ernie"
+     ],
+     "notes": [
+      [
+       "low2",
+       "count what the slowest left",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The number of places is `replay` plus `extraBufferCapacity`. Here, that is three places.",
+     "voice": "The number of places is replay plus extra buffer capacity. Here, that is three places.",
+     "mark": [
+      "slate"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Make a guess: with one subscriber that waits, how many of six calls say yes? Three say yes, and three say no.",
+     "mark": [
+      "slate"
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "3 of 6 are true",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A slate with no lines says no",
+   "chips": [
+    "`MutableSharedFlow()`",
+    "Hand to hand",
+    "Taken when read"
+   ],
+   "show": [
+    "becky",
+    "slate",
+    "ralph",
+    "ernie",
+    "train"
+   ],
+   "set": {
+    "slate": {
+     "rows": []
+    }
+   },
+   "beats": [
+    {
+     "say": "Now take a slate with no lines, and Ralph next to it. What does `tryEmit` say?",
+     "voice": "Now take a slate with no lines, and Ralph next to it. What does try emit say?",
+     "mark": [
+      "slate"
+     ]
+    },
+    {
+     "say": "It says no, six times of six. A message can go only from Becky to a reader, hand to hand.",
+     "mark": [
+      "becky"
+     ],
+     "move": [
+      [
+       "bs",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "no place: 0 of 6",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "`tryEmit` cannot wait for that hand, so it says no. With three subscribers, the result was the same.",
+     "voice": "Try emit cannot wait for that hand, so it says no. With three subscribers, the result was the same.",
+     "mark": [
+      "slate"
+     ]
+    },
+    {
+     "say": "With no reader at the slate, each call says yes, because nobody must take the message.",
+     "mark": [
+      "slate"
+     ],
+     "dim": [
+      "ralph",
+      "ernie"
+     ],
+     "notes": [
+      [
+       "right",
+       "no subscriber: 6 of 6",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A reader takes a message when he reads it, before his work. With one hundred milliseconds of work, `emit` returned at zero, one hundred and two hundred milliseconds.",
+     "voice": "A reader takes a message when he reads it, before his work. With one hundred milliseconds of work, emit returned at zero, one hundred and two hundred milliseconds.",
+     "mark": [
+      "ernie"
+     ],
+     "notes": [
+      [
+       "low",
+       "taken when read",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Yes does not mean that Ralph got it",
+   "chips": [
+    "`replayCache`",
+    "A late subscriber",
+    "A drop rule says yes"
+   ],
+   "show": [
+    "becky",
+    "slate",
+    "ralph",
+    "ernie",
+    "train"
+   ],
+   "set": {
+    "slate": {
+     "rows": [
+      "4",
+      "5"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The last messages stay on the slate for a reader who comes later. In the code, this is the `replay` of the flow.",
+     "voice": "The last messages stay on the slate for a reader who comes later. In the code, this is the replay of the flow.",
+     "mark": [
+      "slate"
+     ],
+     "notes": [
+      [
+       "left",
+       "replay: kept for later",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "With a replay of two, Becky wrote five messages to nobody. The replay cache kept four and five.",
+     "mark": [
+      "slate"
+     ],
+     "notes": [
+      [
+       "left",
+       "replayCache = [4, 5]",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A late reader gets those messages, and then new ones. With a replay of one, a reader who came after message five got five.",
+     "mark": [
+      "ralph"
+     ],
+     "notes": [
+      [
+       "right",
+       "late subscriber: [5]",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Now the trap. With a drop rule, `tryEmit` says yes six times of six, also for a message that it drops.",
+     "voice": "Now the trap. With a drop rule, try emit says yes six times of six, also for a message that it drops.",
+     "mark": [
+      "becky"
+     ],
+     "move": [
+      [
+       "bs",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "yes for a lost message",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So `true` does not mean that each subscriber gets the value. Ralph needs a thing that always shows his platform.",
+     "voice": "So true does not mean that each subscriber gets the value. Ralph needs a thing that always shows his platform.",
+     "mark": [
+      "ralph"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The board has one place, and Ernie misses one",
+   "chips": [
+    "`MutableStateFlow`",
+    "Only the value of this moment",
+    "A change that nobody saw"
+   ],
+   "show": [
+    "becky",
+    "board",
+    "ralph",
+    "ernie",
+    "train"
+   ],
+   "set": {
+    "board": {
+     "ticket": "1",
+     "word": "platform"
+    }
+   },
+   "code": {
+    "title": "NoticeBoard.kt",
+    "lines": [
+     "val soup = MutableStateFlow(\"tomato\")",
+     "launch { soup.collect {",
+     "  log += it; delay(100) } }",
+     "delay(10); soup.value = \"leek\"",
+     "delay(10); soup.value = \"tomato\"",
+     "// log is [tomato]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So you hang up a board with one number: the platform of the last train. Each person sees the number of this moment.",
+     "mark": [
+      "board"
+     ],
+     "move": [
+      [
+       "br",
+       "req",
+       0
+      ],
+      [
+       "be",
+       "req",
+       400
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "one place",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the board is a `StateFlow`. It always has a value, and it keeps only one.",
+     "voice": "In the code, the board is a state flow. It always has a value, and it keeps only one.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "left",
+       "the board: a StateFlow",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Ernie types for one second. In that time, the number changes from one to two, and back to one.",
+     "mark": [
+      "board"
+     ],
+     "set": {
+      "board": {
+       "ticket": "2"
+      }
+     },
+     "move": [
+      [
+       "bb",
+       "req",
+       0
+      ],
+      [
+       "bb",
+       "req",
+       1200
+      ]
+     ]
+    },
+    {
+     "say": "Ernie looks up and sees a one. His last value was also one, so the two never comes to his diary.",
+     "mark": [
+      "ernie"
+     ],
+     "set": {
+      "board": {
+       "ticket": "1"
+      }
+     },
+     "move": [
+      [
+       "be",
+       "ping",
+       0,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "a busy reader misses changes",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The real demo did this with soup. The busy reader missed the leek, and its log was only tomato.",
+     "mark": [
+      "ernie"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "So use a `StateFlow` for the state of a thing. When each change counts, use a `SharedFlow`.",
+     "voice": "So use a state flow for the state of a thing. When each change counts, use a shared flow.",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "right",
+       "each change: SharedFlow",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The board compares each value with equals",
+   "chips": [
+    "`equals` on a write",
+    "`equals` on a read",
+    "4.50 and 4.500"
+   ],
+   "show": [
+    "becky",
+    "board",
+    "ralph",
+    "ernie",
+    "train"
+   ],
+   "set": {
+    "board": {
+     "ticket": "1",
+     "word": "platform"
+    }
+   },
+   "beats": [
+    {
+     "say": "Becky writes platform one again. Nothing changes, because an equal number is no news.",
+     "mark": [
+      "board"
+     ],
+     "move": [
+      [
+       "bb",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "equal: no change",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The flow compares with `equals`. On a write, an equal value changes nothing, and the board keeps the first object.",
+     "voice": "The flow compares with equals. On a write, an equal value changes nothing, and the board keeps the first object.",
+     "mark": [
+      "board"
+     ]
+    },
+    {
+     "say": "On a read, a collector gets a value only if it is different from its last value.",
+     "mark": [
+      "ralph"
+     ],
+     "notes": [
+      [
+       "right",
+       "a read: only news",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The type decides what is equal. A big decimal of four point five zero is not equal to four point five zero zero.",
+     "mark": [
+      "ralph"
+     ],
+     "notes": [
+      [
+       "right",
+       "4.50 is not 4.500",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So the collector got the two prices.",
+     "mark": [
+      "ralph"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Many writers need update, and it can run again",
+   "chips": [
+    "`update { it + 1 }`",
+    "`compareAndSet`",
+    "The lambda runs again"
+   ],
+   "show": [
+    "becky",
+    "count",
+    "ralph",
+    "ernie",
+    "train"
+   ],
+   "set": {
+    "count": {
+     "value": "0"
+    }
+   },
+   "code": {
+    "title": "Measured on the test Mac",
+    "lines": [
+     "count.update { it + 1 }",
+     "// 8 coroutines x 100,000, real threads",
+     "value: 800,000 in each run",
+     "lambda ran 950,198 to 1,019,285 times",
+     "",
+     "state.compareAndSet(11, 11)  // true",
+     "AtomicReference, new BigDecimal(\"10\")",
+     "  .compareAndSet(...)       // false"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now eight clerks add one to a count board, one hundred thousand times each.",
+     "mark": [
+      "count"
+     ],
+     "move": [
+      [
+       "bc",
+       "req",
+       0
+      ],
+      [
+       "bc",
+       "req",
+       400
+      ],
+      [
+       "bc",
+       "req",
+       800
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "8 writers",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, each writer calls `update`. It reads the value, runs your lambda, and calls `compareAndSet`.",
+     "voice": "In the code, each writer calls update. It reads the value, runs your lambda, and calls compare and set.",
+     "mark": [
+      "count"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "If a different writer was faster, `compareAndSet` fails, and `update` starts again.",
+     "voice": "If a different writer was faster, compare and set fails, and update starts again.",
+     "mark": [
+      "count"
+     ],
+     "set": {
+      "count": {
+       "bad": true
+      }
+     }
+    },
+    {
+     "say": "The value was eight hundred thousand in each run. That is correct.",
+     "mark": [
+      "count"
+     ],
+     "line": [
+      2
+     ],
+     "set": {
+      "count": {
+       "value": "800000",
+       "bad": false
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "800,000 in each run",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "But the lambda ran more than nine hundred fifty thousand times. So do not write a log line or call a service in that lambda.",
+     "mark": [
+      "count"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "ran 950,198 to 1,019,285 times",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "`compareAndSet` also uses `equals`. Eleven to eleven returned true, and no collector got a value.",
+     "voice": "Compare and set also uses equals. Eleven to eleven returned true, and no collector got a value.",
+     "mark": [
+      "count"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "The Java `AtomicReference` compares references. With a new big decimal of ten, it returned false.",
+     "voice": "The Java atomic reference compares references. With a new big decimal of ten, it returned false.",
+     "mark": [
+      "count"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "One worker watches the track for all readers",
+   "chips": [
+    "`stateIn(scope, started, null)`",
+    "One coroutine collects",
+    "Three start rules"
+   ],
+   "show": [
+    "becky",
+    "board",
+    "ralph",
+    "ernie",
+    "train"
+   ],
+   "set": {
+    "board": {
+     "ticket": "1",
+     "word": "platform"
+    }
+   },
+   "code": {
+    "title": "SharingTimeline.kt",
+    "lines": [
+     "val live: StateFlow<Reading?> =",
+     "  thermometer.stateIn(",
+     "    houseScope,",
+     "    SharingStarted.WhileSubscribed(5_000),",
+     "    initialValue = null)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Who writes the platform on the board? Becky watches the track, and she writes for all travellers.",
+     "mark": [
+      "becky"
+     ],
+     "move": [
+      [
+       "bb",
+       "req",
+       0
+      ],
+      [
+       "br",
+       "req",
+       900
+      ],
+      [
+       "be",
+       "req",
+       1200
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "one worker for all",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the test code, the cold source is a thermometer, and it sends one value each second.",
+     "mark": [
+      "becky"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "In the code, Becky is the coroutine that `stateIn` starts. It collects the cold flow one time, and writes each value into a `StateFlow`.",
+     "voice": "In the code, Becky is the coroutine that state in starts. It collects the cold flow one time, and writes each value into a state flow.",
+     "mark": [
+      "becky"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "stateIn: one coroutine",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "`shareIn` does the same, and writes into a `SharedFlow`.",
+     "voice": "Share in does the same, and writes into a shared flow.",
+     "mark": [
+      "becky"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "The start rule sets when Becky works. `Eagerly` starts her at once, and `Lazily` starts her with the first reader.",
+     "voice": "The start rule sets when Becky works. Eagerly starts her at once, and lazily starts her with the first reader.",
+     "mark": [
+      "becky"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "Eagerly, Lazily",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "`WhileSubscribed` of five thousand stops her five seconds after the last reader leaves. It watches the `subscriptionCount` of the flow.",
+     "voice": "While subscribed of five thousand stops her five seconds after the last reader leaves. It watches the subscription count of the flow.",
+     "mark": [
+      "becky"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "WhileSubscribed(5_000)",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Ralph comes back late to an old number",
+   "chips": [
+    "A wait of five seconds",
+    "A new run starts at the top",
+    "A value three seconds old"
+   ],
+   "show": [
+    "becky",
+    "board",
+    "ralph",
+    "ernie",
+    "train",
+    "clock"
+   ],
+   "set": {
+    "board": {
+     "ticket": "1",
+     "word": "platform"
+    }
+   },
+   "code": {
+    "title": "Measured on the test Mac",
+    "lines": [
+     "time    event                  A got",
+     "0       A opens, run 1 starts  -1, 100",
+     "2.5 s   A leaves",
+     "4 s     A comes back           104",
+     "6 s     A leaves",
+     "11 s    run 1 stops",
+     "14 s    A comes back, run 2    111, 200"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the test run, Ralph is screen A. The first digit of each value is the number of the run.",
+     "mark": [
+      "ralph"
+     ],
+     "line": [
+      1
+     ],
+     "move": [
+      [
+       "br",
+       "ping",
+       0,
+       "back"
+      ],
+      [
+       "bb",
+       "req",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "At two and a half seconds, Ralph goes for a coffee, and the clock starts the wait of five seconds.",
+     "mark": [
+      "clock"
+     ],
+     "line": [
+      2
+     ],
+     "dim": [
+      "ralph"
+     ],
+     "notes": [
+      [
+       "left",
+       "the wait starts",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "At four seconds, he comes back, so Becky did not stop. He gets one hundred four, from run one.",
+     "mark": [
+      "ralph"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "4 s: the same run",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "At six seconds, he leaves again. At eleven seconds, the clock rings, and Becky stops.",
+     "mark": [
+      "clock"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "dim": [
+      "ralph",
+      "becky"
+     ],
+     "set": {
+      "clock": {
+       "ringing": true
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "11 s: run 1 stops",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess: at fourteen seconds, Ralph comes back. What does the board show him?",
+     "mark": [
+      "board"
+     ],
+     "set": {
+      "clock": {
+       "ringing": false
+      }
+     }
+    },
+    {
+     "say": "It shows one hundred eleven, a value three seconds old. Then Becky starts run two at the top, because the source is a cold flow.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      6
+     ],
+     "set": {
+      "board": {
+       "word": "old"
+      },
+      "ralph": {
+       "sad": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "111: three seconds old",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Let the old number expire, and keep the wait",
+   "chips": [
+    "`replayExpirationMillis = 0`",
+    "`WhileSubscribed()` has no wait",
+    "Reactor: `refCount`"
+   ],
+   "show": [
+    "becky",
+    "board",
+    "ralph",
+    "ernie",
+    "train",
+    "clock"
+   ],
+   "set": {
+    "board": {
+     "ticket": "..",
+     "word": "wait"
+    },
+    "ralph": {
+     "sad": false
+    }
+   },
+   "beats": [
+    {
+     "say": "So let the old number expire. In the code, add `replayExpirationMillis` of zero.",
+     "voice": "So let the old number expire. In the code, add replay expiration millis of zero.",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "left",
+       "replayExpirationMillis = 0",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Now, at fourteen seconds, Ralph got minus one, the initial value, in place of the old value.",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "left",
+       "14 s: A got -1",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Do not remove the wait. `WhileSubscribed` with no argument has a wait of zero.",
+     "voice": "Do not remove the wait. While subscribed with no argument has a wait of zero.",
+     "mark": [
+      "clock"
+     ],
+     "notes": [
+      [
+       "right",
+       "no wait: 3 runs",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Then each short absence of Ralph gave a stop and a new start: three runs in place of two.",
+     "mark": [
+      "clock"
+     ],
+     "move": [
+      [
+       "br",
+       "ping",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In Java, Reactor does this with `replay` and `refCount` with a wait. Run one stopped five hundred ten milliseconds after A left.",
+     "voice": "In Java, Reactor does this with replay and ref count with a wait. Run one stopped five hundred ten milliseconds after A left.",
+     "mark": [
+      "becky"
+     ],
+     "notes": [
+      [
+       "right",
+       "refCount: stop after 510 ms",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A photo of the board is not a reader",
+   "chips": [
+    "A read of `.value`",
+    "Nobody subscribed",
+    "`Eagerly` for `.value`"
+   ],
+   "show": [
+    "becky",
+    "board",
+    "ralph",
+    "ernie",
+    "train",
+    "guard"
+   ],
+   "set": {
+    "board": {
+     "ticket": "..",
+     "word": "null"
+    }
+   },
+   "beats": [
+    {
+     "say": "Check three things each time you share a flow. The first: who reads?",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "left",
+       "1. who reads?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A guard only takes a photo of the board. He does not stay as a reader, so Becky never starts.",
+     "mark": [
+      "guard"
+     ],
+     "move": [
+      [
+       "gb",
+       "ping",
+       0,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "a photo: no reader",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a read of `.value` is not a subscription. Three persons read it after three and a half seconds, and they got null.",
+     "voice": "In the code, a read of dot value is not a subscription. Three persons read it after three and a half seconds, and they got null.",
+     "mark": [
+      "guard"
+     ],
+     "notes": [
+      [
+       "right",
+       "null, null, null",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With `WhileSubscribed` and with `Lazily`, the thermometer took zero readings.",
+     "voice": "With while subscribed and with lazily, the thermometer took zero readings.",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "right",
+       "0 readings",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With `Eagerly`, they got one hundred eighty. So code that only reads `.value` needs `Eagerly`.",
+     "voice": "With eagerly, they got one hundred eighty. So code that only reads dot value needs eagerly.",
+     "mark": [
+      "board"
+     ],
+     "set": {
+      "board": {
+       "ticket": "18",
+       "word": "ok"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "Eagerly: 180, 4 readings",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Becky falls, and no reader hears it",
+   "chips": [
+    "An `IOException` upstream",
+    "The handler of the scope",
+    "`retry` above `shareIn`"
+   ],
+   "show": [
+    "becky",
+    "board",
+    "ralph",
+    "ernie",
+    "train"
+   ],
+   "set": {
+    "board": {
+     "ticket": "1",
+     "word": "platform"
+    }
+   },
+   "code": {
+    "title": "SharingTraps.kt",
+    "lines": [
+     "val readings = thermometer",
+     "  .retry { e -> (e is IOException)",
+     "    .also { if (it) delay(1_000) } }",
+     "  .shareIn(houseScope,",
+     "    SharingStarted.Eagerly, replay = 1)",
+     "// no retry:   [100, 101], then nothing",
+     "// with retry: [100, 101, 200, 201]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The second thing: what does a failure do? Becky falls on the ice, and the board stands still.",
+     "mark": [
+      "becky"
+     ],
+     "set": {
+      "becky": {
+       "sad": true
+      }
+     },
+     "move": [
+      [
+       "bb",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "2. a failure?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the upstream runs in the sharing coroutine, not in its subscribers. It threw an `IOException` at two hundred milliseconds.",
+     "voice": "In the code, the upstream runs in the sharing coroutine, not in its subscribers. It threw an I O exception at two hundred milliseconds.",
+     "mark": [
+      "becky"
+     ]
+    },
+    {
+     "say": "The handler of the scope got the exception. The screen got one hundred and one hundred one, and nothing more.",
+     "mark": [
+      "ralph"
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "the screen: [100, 101]",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "At three thousand milliseconds, the screen still waited in `collect`, with no error.",
+     "voice": "At three thousand milliseconds, the screen still waited in collect, with no error.",
+     "mark": [
+      "ralph"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "Put a `retry` above `shareIn`. Becky gets up again, and the screen also got two hundred and two hundred one.",
+     "voice": "Put a retry above share in. Becky gets up again, and the screen also got two hundred and two hundred one.",
+     "mark": [
+      "becky"
+     ],
+     "line": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "set": {
+      "becky": {
+       "sad": false
+      }
+     },
+     "move": [
+      [
+       "bb",
+       "req",
+       600
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "retry above shareIn",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Share one time, in a field",
+   "chips": [
+    "`shareIn` in a function",
+    "50 coroutines, 500 reads",
+    "1 coroutine, 10 reads"
+   ],
+   "show": [
+    "becky",
+    "board",
+    "ralph",
+    "ernie",
+    "train",
+    "crowd"
+   ],
+   "set": {
+    "board": {
+     "ticket": "4",
+     "word": "platform"
+    }
+   },
+   "code": {
+    "title": "Measured on the test Mac",
+    "lines": [
+     "fun readings() = thermometer",
+     "  .shareIn(scope, Eagerly)   // each call",
+     "// 50 callers, after 10 s:",
+     "//   50 coroutines, 500 reads",
+     "",
+     "val readings = thermometer",
+     "  .shareIn(scope, Eagerly)   // a field",
+     "//   1 coroutine, 10 reads"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The third thing: how many times does the line run? If each traveller hires his own Becky, you pay fifty Beckys.",
+     "mark": [
+      "crowd"
+     ],
+     "notes": [
+      [
+       "left",
+       "3. how many times?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, each call of `shareIn` starts one more coroutine. Fifty callers called a function with `shareIn` in its body.",
+     "voice": "In the code, each call of share in starts one more coroutine. Fifty callers called a function with share in in its body.",
+     "mark": [
+      "crowd"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "After ten seconds, the scope had fifty coroutines, and the thermometer had five hundred reads.",
+     "mark": [
+      "crowd"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "50 coroutines, 500 reads",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With one shared flow in a field, it had one coroutine and ten reads. So share in a field, with a scope that you cancel at the end.",
+     "voice": "With one shared flow in a field, it had one coroutine and ten reads. So share in a field, with a scope that you cancel at the end.",
+     "remove": [
+      "crowd"
+     ],
+     "mark": [
+      "becky"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "1 coroutine, 10 reads",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Back at your station, Ralph sees platform four. He gets on the last train to his daughter.",
+     "mark": [
+      "ralph",
+      "train"
+     ],
+     "move": [
+      [
+       "br",
+       "req",
+       0
+      ]
+     ],
+     "set": {
+      "train": {
+       "lit": true
+      }
+     }
+    },
+    {
+     "say": "In your code, look for a function that returns `shareIn` or `stateIn`. Then ask: who reads the flow, and who hears its failure?",
+     "voice": "In your code, look for a function that returns share in or state in. Then ask: who reads the flow, and who hears its failure?",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "low",
+       "who reads? who hears?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
