@@ -31,8 +31,9 @@ Write these lines first, in the `"plan"` key of the story file (a list of string
 4. **The steps of the idea:** one or more steps for each part of the lesson, in the order of the parts.
 5. **The first fix that fails**, and why.
 6. **The turn:** the fix that works, and why it works.
-7. **The cost or the limit** of the fix.
-8. **The return:** the first scene again, then "In your code, look for ...".
+7. **The real thing:** the code, the output and the mechanism, in a code panel.
+8. **The cost or the limit** of the fix.
+9. **The return:** the first scene again, then "In your code, look for ...".
 
 Rules of the story:
 
@@ -42,7 +43,20 @@ Rules of the story:
 - Ask the viewer to guess before a result: "What total do you expect?" Then show the result.
 - Every number comes from the lesson text (a measured run). Say a range when the lesson gives a range. Do not invent a
   result. Round only where the lesson rounds.
-- Code: at most a few short names on the chips (`start()`, `join()`), never a code listing in the frame.
+- Code: a short code panel on about half of the steps (see "The real thing"), never a long listing.
+
+## The real thing
+
+The owner asked: "Along with the story line and the concept, talk about the actual thing as well." The story makes the
+idea clear; then the video shows and names the real thing:
+
+- For each part, one or more beats name the real API, the real mechanism (what the JVM, the compiler or the operating
+  system does) and the real output or number of the lesson. Example: "`start()` asks the operating system for a new
+  thread, and the new thread calls `run()`."
+- About half of the steps have a code panel: `"code": {"title": "SalesTotal.java", "lines": [...]}` on the step, at most
+  8 lines of 44 characters or fewer, copied or cut down from the code or the output of the lesson. Use a title such as
+  "Output of SalesTotal" for real output. A beat marks the lines that it talks about with `"line": [0, 1]` (0-based).
+- The story beats come first in a step, and the real-thing beats follow. The spoken text says code in words.
 
 ## The narration (ASD-STE100)
 
