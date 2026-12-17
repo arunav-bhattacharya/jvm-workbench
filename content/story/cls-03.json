@@ -1,0 +1,1674 @@
+{
+ "slug": "cls-03",
+ "lesson": "cls-03",
+ "section": 0,
+ "title": "Ask the director one time: how invokedynamic links a line",
+ "chapter": "Step",
+ "plan": [
+  "The place: your school musical, at the last rehearsal and then the show.",
+  "The people: Shirley at the light desk (the thread that runs a line), Roland the director (the bootstrap method), and",
+  "The stake: the smallest singer begins her only song, and she stands in the dark, because one line of the cue book",
+  "The steps of the idea: invokedynamic asks its bootstrap method one time, and then keeps the call site (a sequence",
+  "The first fix that fails: a new slip for each light with its own delay fills the desk; a list of thanks built with",
+  "The turn: Roland answers one time, and the answer stays in ink; one slip for a light that captures nothing; a",
+  "The real thing: delay and early, the javap lines of delay and lambda$delay$0, the bootstrap arguments, the hidden",
+  "The cost or the limit: the first run is slow (770 to 930 microseconds against about one); a captured value costs",
+  "The return: the show begins, and the singer stands in the light from her first word. In your code, look for a line"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric school stage. Shirley sits behind a light desk with sliders. The smallest singer in a star dress stands on a round stage with one lamp. Roland, the director, and an open cue book on a stand are near.",
+ "legend": [
+  [
+   "a question",
+   "req"
+  ],
+  [
+   "an answer",
+   "back"
+  ],
+  [
+   "a light",
+   "write"
+  ],
+  [
+   "a new slip",
+   "msg"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -190,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    190,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "singer": {
+   "kind": "SoloStage",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Smallest singer",
+   "tag": "over"
+  },
+  "shirley": {
+   "kind": "LightDesk",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Shirley",
+   "opts": {
+    "shirt": "blue",
+    "skin": "light",
+    "hair": "#8d8790",
+    "glasses": true,
+    "face": "left"
+   }
+  },
+  "roland": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Roland",
+   "opts": {
+    "shirt": "purple",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "face": "left"
+   }
+  },
+  "book": {
+   "kind": "LogStand",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Cue book",
+   "tag": "over",
+   "opts": {
+    "lines": 4
+   }
+  },
+  "card": {
+   "kind": "StepCard",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Light card"
+  },
+  "slips": {
+   "kind": "SlipPin",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Used slips",
+   "opts": {
+    "slips": [
+     " ",
+     " ",
+     " "
+    ]
+   }
+  },
+  "poster": {
+   "kind": "OrderPaper",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Text with gaps",
+   "opts": {
+    "lines": 3
+   }
+  },
+  "cast": {
+   "kind": "NameList",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Cast list",
+   "opts": {
+    "lines": 5
+   }
+  },
+  "tools": {
+   "kind": "Form",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Six questions",
+   "opts": {
+    "rows": [
+     {},
+     {},
+     {},
+     {}
+    ]
+   }
+  }
+ },
+ "links": {
+  "ss": [
+   "shirley",
+   "singer"
+  ],
+  "bs": [
+   "book",
+   "shirley"
+  ],
+  "sr": [
+   "shirley",
+   "roland"
+  ],
+  "cs": [
+   "card",
+   "shirley"
+  ],
+  "ps": [
+   "slips",
+   "shirley"
+  ],
+  "ts": [
+   "poster",
+   "shirley"
+  ],
+  "as": [
+   "cast",
+   "shirley"
+  ],
+  "fs": [
+   "tools",
+   "shirley"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "The light comes late at the first song",
+   "chips": [
+    "The last rehearsal",
+    "One line says: ask Roland",
+    "A singer in the dark"
+   ],
+   "show": [
+    "singer",
+    "shirley",
+    "roland",
+    "book"
+   ],
+   "set": {
+    "singer": {
+     "light": false
+    }
+   },
+   "beats": [
+    {
+     "say": "It is the last rehearsal of your school musical. The smallest singer begins her only song, and she stands in the dark.",
+     "mark": [
+      "singer"
+     ],
+     "notes": [
+      [
+       "left",
+       "a singer in the dark",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Most lines in the cue book of Shirley are complete. But this line says only: ask the director.",
+     "mark": [
+      "book"
+     ],
+     "move": [
+      [
+       "bs",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "So she runs to Roland. He decides, and she writes his answer in ink on the page.",
+     "mark": [
+      "roland"
+     ],
+     "move": [
+      [
+       "sr",
+       "req",
+       0
+      ],
+      [
+       "sr",
+       "back",
+       1300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the answer, in ink",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The second time, she reads the ink, and the light is there at once.",
+     "mark": [
+      "singer"
+     ],
+     "set": {
+      "singer": {
+       "light": true
+      },
+      "shirley": {
+       "on": 2
+      }
+     },
+     "move": [
+      [
+       "ss",
+       "write",
+       300
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A lambda line names a bootstrap method",
+   "chips": [
+    "`delay(5)` and `early(2)`",
+    "`invokedynamic`",
+    "A slow first run"
+   ],
+   "show": [
+    "singer",
+    "shirley",
+    "roland",
+    "book"
+   ],
+   "set": {
+    "singer": {
+     "light": true
+    },
+    "shirley": {
+     "on": 2
+    }
+   },
+   "code": {
+    "title": "IndyTour.java and .kt",
+    "lines": [
+     "IntUnaryOperator delay(int extra) {",
+     "  return s -> s + extra; }",
+     "IntUnaryOperator early(int less) {",
+     "  return s -> s - less; }",
+     "",
+     "fun delay(extra: Int): (Int) -> Int =",
+     "  { s -> s + extra }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the theatre delays its light cues. `delay` of five gives a function that adds five seconds to the time of a cue.",
+     "voice": "In the code, the theatre delays its light cues. Delay of five gives a function that adds five seconds to the time of a cue.",
+     "mark": [
+      "shirley"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Each lambda line becomes the instruction `invokedynamic`. Kotlin gives the same instruction.",
+     "voice": "Each lambda line becomes the instruction invoke dynamic. Kotlin gives the same instruction.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      1,
+      3,
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "the line: invokedynamic",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The other call instructions name a method of a class. This one names only a name, a type, and a bootstrap method.",
+     "mark": [
+      "book"
+     ]
+    },
+    {
+     "say": "A bootstrap method is library code that finds the target of the call. Roland is the bootstrap method.",
+     "mark": [
+      "roland"
+     ],
+     "notes": [
+      [
+       "right",
+       "Roland: bootstrap method",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The first run links the line, one time",
+   "chips": [
+    "`LambdaMetafactory`",
+    "A `CallSite` and a method handle",
+    "Several threads link at once"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: at the first run, the JVM calls LambdaMetafactory, gets a CallSite, links the line and calls the target. At the second run, the line calls the target directly.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:the line\"><line class=\"life\" x1=\"100.0\" y1=\"58\" x2=\"100.0\" y2=\"460\"/><rect class=\"box\" x=\"45.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"100.0\" y=\"44\" text-anchor=\"middle\">the line</text></g><g data-hi=\"p:JVM\"><line class=\"life\" x1=\"300.0\" y1=\"58\" x2=\"300.0\" y2=\"460\"/><rect class=\"box\" x=\"245.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"300.0\" y=\"44\" text-anchor=\"middle\">JVM</text></g><g data-hi=\"p:LambdaMetafactory\"><line class=\"life\" x1=\"500.0\" y1=\"58\" x2=\"500.0\" y2=\"460\"/><rect class=\"box\" x=\"409.8\" y=\"18\" width=\"180.3\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"500.0\" y=\"44\" text-anchor=\"middle\">LambdaMetafactory</text></g><g data-hi=\"p:target\"><line class=\"life\" x1=\"700.0\" y1=\"58\" x2=\"700.0\" y2=\"460\"/><rect class=\"box\" x=\"645.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"700.0\" y=\"44\" text-anchor=\"middle\">target</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"104.0\" y1=\"96.0\" x2=\"296.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"158.7\" y=\"70.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"86.0\" text-anchor=\"middle\">first run</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"304.0\" y1=\"148.0\" x2=\"496.0\" y2=\"148.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"331.3\" y=\"122.0\" width=\"137.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"138.0\" text-anchor=\"middle\">metafactory(...)</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln dash\" x1=\"496.0\" y1=\"200.0\" x2=\"304.0\" y2=\"200.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"354.8\" y=\"174.0\" width=\"90.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"190.0\" text-anchor=\"middle\">a CallSite</text></g><g data-hi=\"m3\" data-n=\"4\"><path class=\"ln\" d=\"M300.0,244.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"357.6\" y=\"243.0\" width=\"113.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"414.6\" y=\"259.0\" text-anchor=\"middle\">link the line</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"304.0\" y1=\"304.0\" x2=\"696.0\" y2=\"304.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"435.2\" y=\"278.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"500.0\" y=\"294.0\" text-anchor=\"middle\">call the target</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"104.0\" y1=\"356.0\" x2=\"696.0\" y2=\"356.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"323.4\" y=\"330.0\" width=\"153.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"346.0\" text-anchor=\"middle\">second run: direct</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here is the order at the first run of the line.",
+     "n": 1,
+     "hi": [
+      "m0"
+     ]
+    },
+    {
+     "say": "The Java Virtual Machine calls the bootstrap method. For a lambda, it is `LambdaMetafactory.metafactory` in the JDK.",
+     "voice": "The Java Virtual Machine calls the bootstrap method. For a lambda, it is the lambda meta factory in the J D K.",
+     "n": 2,
+     "hi": [
+      "m1",
+      "p:LambdaMetafactory"
+     ]
+    },
+    {
+     "say": "The bootstrap method gives back a call site: an object that holds the target.",
+     "n": 3,
+     "hi": [
+      "m2"
+     ]
+    },
+    {
+     "say": "The JVM links the instruction to this call site, and calls the target.",
+     "voice": "The J V M links the instruction to this call site, and calls the target.",
+     "n": 5,
+     "hi": [
+      "m3",
+      "m4"
+     ]
+    },
+    {
+     "say": "The target is a method handle: a reference to a method, with its exact types.",
+     "n": 5,
+     "hi": [
+      "p:target"
+     ]
+    },
+    {
+     "say": "At the second run, the JVM calls the target directly, and nobody asks again.",
+     "voice": "At the second run, the J V M calls the target directly, and nobody asks again.",
+     "n": 6,
+     "hi": [
+      "m5"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Two lines, two classes, one slow first run",
+   "chips": [
+    "`FirstUseDemo`",
+    "770 to 930 µs, then about 1",
+    "Many threads at the first run"
+   ],
+   "show": [
+    "singer",
+    "shirley",
+    "roland",
+    "book"
+   ],
+   "set": {
+    "singer": {
+     "light": true
+    },
+    "shirley": {
+     "on": 2
+    }
+   },
+   "code": {
+    "title": "Output of FirstUseDemo",
+    "lines": [
+     "run 1",
+     "  load FirstUseDemo$$Lambda",
+     "  delay: 772.917 microseconds, 90 -> 91",
+     "  load FirstUseDemo$$Lambda",
+     "  early: 90 -> 89",
+     "run 2",
+     "  delay: 1.167 microseconds, 90 -> 92",
+     "run 3: delay: 0.5 microseconds"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A demo runs the two lines three times, and prints each class that the JDK makes for them.",
+     "voice": "A demo runs the two lines three times, and prints each class that the J D K makes for them.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Make a guess: how many classes come, and when?",
+     "mark": [
+      "roland"
+     ]
+    },
+    {
+     "say": "Two lines of source gave two classes, both in the first run. Each line links only for itself.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      1,
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "one class for each line",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The first run of `delay` took seven hundred seventy to nine hundred thirty microseconds. The second took about one.",
+     "voice": "The first run of delay took seven hundred seventy to nine hundred thirty microseconds. The second took about one.",
+     "mark": [
+      "singer"
+     ],
+     "line": [
+      2,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "first 770–930 µs, then 1",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The first time also has the start of the lambda code of the JDK in it. Your numbers will be different.",
+     "voice": "The first time also has the start of the lambda code of the J D K in it. Your numbers can be different.",
+     "mark": [
+      "roland"
+     ]
+    },
+    {
+     "say": "One exception: when several threads do the first run together, the bootstrap method can run in each. The JVM then keeps one answer.",
+     "voice": "One exception: when several threads do the first run together, the bootstrap method can run in each. The J V M then keeps one answer.",
+     "mark": [
+      "shirley"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The steps are on a card at the back",
+   "chips": [
+    "`lambda$delay$0`",
+    "The captured value comes first",
+    "Not the type of your lambda"
+   ],
+   "show": [
+    "singer",
+    "shirley",
+    "roland",
+    "book",
+    "card"
+   ],
+   "set": {
+    "singer": {
+     "light": true
+    },
+    "shirley": {
+     "on": 2
+    }
+   },
+   "code": {
+    "title": "javap -c -p IndyTour",
+    "lines": [
+     "static IntUnaryOperator delay(int);",
+     "  0: iload_0",
+     "  1: invokedynamic #11, 0",
+     "     // applyAsInt:(I)IntUnaryOperator",
+     "  6: areturn",
+     "private static int lambda$delay$0(int, int);",
+     "  0: iload_1    1: iload_0",
+     "  2: iadd       3: ireturn"
+    ]
+   },
+   "beats": [
+    {
+     "say": "But where does Roland get his answer? The steps for this light are on a card at the end of the book.",
+     "mark": [
+      "card"
+     ],
+     "move": [
+      [
+       "cs",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The line only tells him which card.",
+     "mark": [
+      "book"
+     ]
+    },
+    {
+     "say": "In the code, the card is a private method with the body of your lambda. Its name is `lambda$delay$0`.",
+     "voice": "In the code, the card is a private method with the body of your lambda. Its name is lambda dollar delay dollar zero.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "the card: the body method",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The body method has two parameters, and your lambda has one. The first is `extra`.",
+     "voice": "The body method has two parameters, and your lambda has one. The first is extra.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "To capture a value is to store it inside the lambda, from the code around it. A captured value always comes first.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "The type in the instruction tells what it takes from the stack and gives back: an `int` in, an operator out.",
+     "voice": "The type in the instruction tells what it takes from the stack and gives back: an int in, an operator out.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Roland builds a switch on no list",
+   "chips": [
+    "Three bootstrap arguments",
+    "A hidden class",
+    "`Class.forName` does not find it"
+   ],
+   "show": [
+    "singer",
+    "shirley",
+    "roland",
+    "book",
+    "card"
+   ],
+   "set": {
+    "singer": {
+     "light": true
+    },
+    "shirley": {
+     "on": 2
+    }
+   },
+   "code": {
+    "title": "javap -v: the bootstrap table",
+    "lines": [
+     "1: ... LambdaMetafactory.metafactory",
+     "  (I)I   the method of the interface",
+     "  ...lambda$delay$0:(II)I   the body",
+     "  (I)I   the types of this lambda",
+     "",
+     "IndyTour$$Lambda/0x0000400000010210",
+     "Class.forName(that name)",
+     "  -> ClassNotFoundException"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Roland takes the card, and builds a small switch from it. The switch is on no list of the school.",
+     "mark": [
+      "roland"
+     ],
+     "move": [
+      [
+       "sr",
+       "back",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the end of `javap -v` has three arguments for the bootstrap method: the interface method, the body, and the types.",
+     "voice": "In the code, java p dash v lists three arguments for the bootstrap method: the interface method, the body, and the types.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "With them, the JDK makes a class at the first run. It is a hidden class: no class loader can find it by its name.",
+     "voice": "With them, the J D K makes a class at the first run. It is a hidden class: no class loader can find it by its name.",
+     "mark": [
+      "roland"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "the switch: a hidden class",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The class belongs to the nest of `IndyTour`, so it can call the private body.",
+     "voice": "The class belongs to the nest of indy tour, so it can call the private body.",
+     "mark": [
+      "card"
+     ]
+    },
+    {
+     "say": "That is why a lambda has no class file of its own. The build folder has no `IndyTour$1.class`.",
+     "voice": "That is why a lambda has no class file of its own. The build folder has no indy tour dollar one class file.",
+     "mark": [
+      "book"
+     ]
+    },
+    {
+     "say": "Kotlin does the same since version two. One exception: for a function reference such as `::addSeconds`, `kotlinc` wrote a normal class file.",
+     "voice": "Kotlin does the same since version two. One exception: for a function reference to add seconds, Kotlin c wrote a normal class file.",
+     "mark": [
+      "book"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Each light with its own number needs a slip",
+   "chips": [
+    "`CaptureCostDemo`",
+    "0 bytes or 16 bytes",
+    "A full desk"
+   ],
+   "show": [
+    "singer",
+    "shirley",
+    "roland",
+    "book",
+    "slips"
+   ],
+   "set": {
+    "singer": {
+     "light": true
+    },
+    "shirley": {
+     "on": 2,
+     "slips": 1
+    }
+   },
+   "code": {
+    "title": "CaptureCostDemo",
+    "lines": [
+     "IntUnaryOperator plusFive() {",
+     "  return s -> s + 5; }     // nothing",
+     "IntUnaryOperator delay(int extra) {",
+     "  return s -> s + extra; } // one int",
+     "",
+     "1,000,000 runs of each line:",
+     "  s -> s + 5        0 bytes a run",
+     "  s -> s + extra   16 bytes a run"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Then comes the song with the thunder. The delay is different each time, so Shirley writes a new slip for each light.",
+     "mark": [
+      "shirley"
+     ],
+     "set": {
+      "shirley": {
+       "slips": 3
+      }
+     },
+     "move": [
+      [
+       "ps",
+       "msg",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "After one song, the desk is full of slips.",
+     "mark": [
+      "slips"
+     ],
+     "set": {
+      "shirley": {
+       "slips": 5
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "a slip for each light",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the slip is an object with the captured value. A demo runs two lines one million times each.",
+     "mark": [
+      "slips"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "a slip: one object",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess: how many bytes does each run of each line ask for?",
+     "mark": [
+      "shirley"
+     ]
+    },
+    {
+     "say": "The lambda that captures nothing asked for zero bytes. It is one object for ever.",
+     "mark": [
+      "shirley"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "The lambda that captures one `int` asked for sixteen bytes at each run. Kotlin gave the same two numbers.",
+     "voice": "The lambda that captures one int asked for sixteen bytes at each run. Kotlin gave the same two numbers.",
+     "mark": [
+      "slips"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "A call of a finished lambda gives no new object. So the cost is where you write the lambda, and not where you call it.",
+     "mark": [
+      "shirley"
+     ],
+     "notes": [
+      [
+       "low",
+       "cost: where you write it",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Sixteen bytes are little. Change code for this only when a profile shows it.",
+     "mark": [
+      "shirley"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "One slip holds the full costume box",
+   "chips": [
+    "A lambda reads a field",
+    "It captures `this`",
+    "No promise for `==`"
+   ],
+   "show": [
+    "singer",
+    "shirley",
+    "roland",
+    "book",
+    "slips"
+   ],
+   "set": {
+    "singer": {
+     "light": true
+    },
+    "shirley": {
+     "on": 2,
+     "slips": 2
+    }
+   },
+   "code": {
+    "title": "What a lambda captures",
+    "lines": [
+     "// the body reads a field:",
+     "//   it captures this, the full object",
+     "",
+     "greeter() == greeter()   // true here,",
+     "  // but no promise: do not compare",
+     "",
+     "list.forEach { ... }",
+     "  // inline: no lambda object at all"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One slip holds more than a number. It holds the full costume box, because the light reads a field of the box.",
+     "mark": [
+      "slips"
+     ],
+     "notes": [
+      [
+       "left",
+       "one slip, a full box",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a lambda that reads a field reads it through `this`. So it captures `this`, the full object.",
+     "voice": "In the code, a lambda that reads a field reads it through this. So it captures this, the full object.",
+     "mark": [
+      "slips"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "As long as the lambda lives, the garbage collector keeps that object.",
+     "mark": [
+      "slips"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "Do not compare two lambdas with two equal signs. On the test Mac, the result was true, but the documentation gives no promise.",
+     "mark": [
+      "shirley"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "In Kotlin, `forEach` makes no lambda object at all. It is an inline function, so the compiler copies the body into your loop.",
+     "voice": "In Kotlin, for each makes no lambda object at all. It is an inline function, so the compiler copies the body into your loop.",
+     "mark": [
+      "shirley"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "inline: no object",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The text for the wall has gaps",
+   "chips": [
+    "`name + \" at \" + seconds + \" s\"`",
+    "`makeConcatWithConstants`",
+    "A `StringBuilder` by hand"
+   ],
+   "show": [
+    "singer",
+    "shirley",
+    "roland",
+    "book",
+    "poster"
+   ],
+   "set": {
+    "singer": {
+     "light": true
+    },
+    "shirley": {
+     "on": 2
+    }
+   },
+   "code": {
+    "title": "fire() and javap -c",
+    "lines": [
+     "void fire(String name, int seconds) {",
+     "  System.out.println(name + \" at \"",
+     "      + seconds + \" s\"); }",
+     "3: aload_1",
+     "4: iload_2",
+     "5: invokedynamic #13, 0",
+     "   // makeConcatWithConstants:",
+     "   //   (String, int) -> String"
+    ]
+   },
+   "beats": [
+    {
+     "say": "On the wall, the audience reads each song and its time. The text has two gaps.",
+     "mark": [
+      "poster"
+     ],
+     "move": [
+      [
+       "ts",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "a text with two gaps",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Roland chooses how to fill them, one time. A new director can find a faster way, and the book stays the same.",
+     "mark": [
+      "roland"
+     ]
+    },
+    {
+     "say": "In the code, the light desk prints the name of a cue and its seconds. One plus expression becomes one `invokedynamic`.",
+     "voice": "In the code, the light desk prints the name of a cue and its seconds. One plus expression becomes one invoke dynamic.",
+     "mark": [
+      "poster"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      5
+     ]
+    },
+    {
+     "say": "The values go on the operand stack, and the type names them: a `String` and an `int`.",
+     "voice": "The values go on the operand stack, and the type names them: a String and an int.",
+     "mark": [
+      "shirley"
+     ],
+     "line": [
+      3,
+      4,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "The fixed parts of the text are an argument for the bootstrap method. That argument is the recipe.",
+     "mark": [
+      "poster"
+     ],
+     "notes": [
+      [
+       "right",
+       "the gaps: the recipe",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A recipe today, and a loop that copies",
+   "chips": [
+    "`\\u0001 at \\u0001 s`",
+    "`--release 8`: a `StringBuilder`",
+    "`+` in a loop"
+   ],
+   "show": [
+    "singer",
+    "shirley",
+    "roland",
+    "book",
+    "poster"
+   ],
+   "set": {
+    "singer": {
+     "light": true
+    },
+    "shirley": {
+     "on": 2
+    }
+   },
+   "code": {
+    "title": "The recipe, and the old way",
+    "lines": [
+     "recipe: \\u0001 at \\u0001 s",
+     "",
+     "javac --release 8, kotlinc default:",
+     "  new StringBuilder, append, toString",
+     "",
+     "for (String name : names)",
+     "  line = line + name + \", \";",
+     "// use StringBuilder or String.join"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Each backslash u one in the recipe is a slot for one value. The recipe of the Kotlin template is the same text.",
+     "mark": [
+      "poster"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Older class files do not have this. For Java eight, the compilers write a `StringBuilder`, an `append` for each part, and `toString`.",
+     "voice": "Older class files do not have this. For Java eight, the compilers write a string builder, an append for each part, and to string.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "And `kotlinc` with no target flag writes for Java eight too.",
+     "voice": "And Kotlin c with no target flag writes for Java eight too.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "The gain: the recipe says what the text is, and not how to make it. A new JDK can find a faster way, and your old class file uses it.",
+     "voice": "The gain: the recipe says what the text is, and not how to make it. A new J D K can find a faster way, and your old class file uses it.",
+     "mark": [
+      "roland"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "left",
+       "new JDK, faster way",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Then comes the long list of thanks, one name in each turn. Each turn copies the full text again.",
+     "mark": [
+      "poster"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "a copy in each turn",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "For such a loop, use a `StringBuilder`, `String.join` or `joinToString`. No compiler joins the turns for you.",
+     "voice": "For such a loop, use a string builder, string join, or join to string. No compiler joins the turns for you.",
+     "mark": [
+      "shirley"
+     ],
+     "line": [
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Your list asks Roland; the guest page does not",
+   "chips": [
+    "`record Cue`",
+    "`ObjectMethods.bootstrap`",
+    "A data class writes its own"
+   ],
+   "show": [
+    "singer",
+    "shirley",
+    "roland",
+    "book",
+    "cast"
+   ],
+   "set": {
+    "singer": {
+     "light": true
+    },
+    "shirley": {
+     "on": 2
+    }
+   },
+   "code": {
+    "title": "javap -c: record Cue",
+    "lines": [
+     "record Cue(String name, int seconds)",
+     "public final String toString();",
+     "  0: aload_0",
+     "  1: invokedynamic #17, 0 // toString",
+     "  6: areturn",
+     "",
+     "Cue[name=thunder, seconds=90]",
+     "KCue(name=thunder, seconds=90)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The programme needs one line for each person. Your page says: here are the fields, ask Roland.",
+     "mark": [
+      "cast"
+     ],
+     "move": [
+      [
+       "as",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The guest band brings its own page, and each line is complete. Both look the same, but a different person wrote the words.",
+     "mark": [
+      "cast"
+     ],
+     "notes": [
+      [
+       "left",
+       "same look, other writer",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `toString` of a record is almost empty: one `invokedynamic` with the record.",
+     "voice": "In the code, to string of a record is almost empty: one invoke dynamic with the record.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "`hashCode` and `equals` have the same form. `ObjectMethods.bootstrap` gets the class, the field names, and a handle for each field.",
+     "voice": "Hash code and equals have the same form. Object methods bootstrap gets the class, the field names, and a handle for each field.",
+     "mark": [
+      "roland"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "the record asks the JDK",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A Kotlin data class goes the other way. `kotlinc` writes the methods itself, and `hashCode` is a multiply by thirty-one and an add.",
+     "voice": "A Kotlin data class goes the other way. Kotlin c writes the methods itself, and hash code is a multiply by thirty-one and an add.",
+     "mark": [
+      "cast"
+     ]
+    },
+    {
+     "say": "The results look the same. A record keeps its code in the JDK, and a data class keeps it in your class file.",
+     "voice": "The results look the same. A record keeps its code in the J D K, and a data class keeps it in your class file.",
+     "mark": [
+      "cast"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A switch over types asks the JDK too",
+   "chips": [
+    "`switch (step)`",
+    "`SwitchBootstraps.typeSwitch`",
+    "Kotlin `when`: no indy"
+   ],
+   "flat": {
+    "code": {
+     "title": "A type switch, and four bootstrap methods of the JDK",
+     "lines": [
+      "static String say(Step step) {",
+      "  return switch (step) {",
+      "    case Light l -> \"light at \" + l.seconds() + \" s\";",
+      "    case House.OPEN -> \"open the doors\";",
+      "  }; }",
+      "// javap: invokedynamic typeSwitch:(Ljava/lang/Object;I)I",
+      "",
+      "a lambda, Class::method   LambdaMetafactory.metafactory",
+      "a text with + or $       StringConcatFactory",
+      "a record                 ObjectMethods.bootstrap",
+      "a switch over types      SwitchBootstraps.typeSwitch"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "A `switch` over types is the third place where `javac` uses this instruction.",
+     "voice": "A switch over types is the third place where java c uses this instruction.",
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "`javap` shows `typeSwitch`. It takes the object and a start number, and it gives the number of the case.",
+     "voice": "Java p shows type switch. It takes the object and a start number, and it gives the number of the case.",
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "In Kotlin, `when` is an `instanceof` and then a compare, with no `typeSwitch`.",
+     "voice": "In Kotlin, when is an instance of check and then a compare, with no type switch.",
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "So four kinds of source ask the JDK: a lambda, a text with plus, a record, and a switch over types.",
+     "voice": "So four kinds of source ask the J D K: a lambda, a text with plus, a record, and a switch over types.",
+     "line": [
+      7,
+      8,
+      9,
+      10
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "A new line, and Roland is on the train",
+   "chips": [
+    "A new line at six",
+    "Nobody to ask",
+    "Roland is away"
+   ],
+   "show": [
+    "singer",
+    "shirley",
+    "book",
+    "tools"
+   ],
+   "set": {
+    "singer": {
+     "light": false
+    },
+    "shirley": {
+     "on": 1
+    }
+   },
+   "beats": [
+    {
+     "say": "At six, one new line comes into the cue book. Roland sits in the train.",
+     "mark": [
+      "book"
+     ],
+     "notes": [
+      [
+       "right",
+       "Roland is not here",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Shirley thinks about what he always asks. It is never magic, only the same six questions.",
+     "mark": [
+      "tools"
+     ],
+     "move": [
+      [
+       "fs",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "six questions",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So she answers them herself, and writes the ink.",
+     "mark": [
+      "shirley"
+     ],
+     "set": {
+      "singer": {
+       "light": true
+      },
+      "shirley": {
+       "on": 2
+      }
+     },
+     "move": [
+      [
+       "ss",
+       "write",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a bootstrap method is a normal public static method. You can call it, with no special instruction.",
+     "mark": [
+      "tools"
+     ],
+     "notes": [
+      [
+       "low",
+       "a normal static method",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Six arguments make a Supplier with no lambda",
+   "chips": [
+    "`ByHandDemo`",
+    "`metafactory` by hand",
+    "Six arguments to get right"
+   ],
+   "flat": {
+    "code": {
+     "title": "ByHandDemo.java",
+     "lines": [
+      "CallSite site = LambdaMetafactory.metafactory(",
+      "    lookup,                       // access rights",
+      "    \"get\",                        // the interface method",
+      "    methodType(Supplier.class),   // captured in, object out",
+      "    methodType(Object.class),     // get() after erasure",
+      "    lookup.findStatic(ByHandDemo.class, \"banner\",",
+      "        methodType(String.class)),  // the body",
+      "    methodType(String.class));    // types of this lambda",
+      "Supplier<String> s =",
+      "    (Supplier<String>) site.getTarget().invoke();"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "A demo makes a `Supplier` of `String` from a static method `banner`, with no lambda in the source.",
+     "voice": "A demo makes a supplier of String from a static method banner, with no lambda in the source.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The first argument, the lookup, gives the access rights of your class. With it, the JDK can use your private methods.",
+     "voice": "The first argument, the lookup, gives the access rights of your class. With it, the J D K can use your private methods.",
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "The next two come from the instruction: the name get, and the type: captured values in, object out.",
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "The last three come from the bootstrap table: the interface method, the body, and the types of this lambda.",
+     "line": [
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "`getTarget()` is the factory, and a call of it makes the lambda object. Here it captures nothing, so you call it one time.",
+     "voice": "Get target is the factory, and a call of it makes the lambda object. Here it captures nothing, so you call it one time.",
+     "line": [
+      8,
+      9
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The singer stands in the light at once",
+   "chips": [
+    "`ConstantCallSite`",
+    "`MutableCallSite`",
+    "Only for a framework"
+   ],
+   "show": [
+    "singer",
+    "shirley",
+    "book"
+   ],
+   "set": {
+    "singer": {
+     "light": true
+    },
+    "shirley": {
+     "on": 3
+    }
+   },
+   "code": {
+    "title": "Output of ByHandDemo",
+    "lines": [
+     "curtain up in five minutes",
+     "  <- ByHandDemo$$Lambda/0x...10210",
+     "  call site: ConstantCallSite",
+     "row 12 has 30 seats",
+     "  call site: ConstantCallSite"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The demo printed the banner. It did the same for a text, with the recipe: row, slot, has, slot, seats.",
+     "mark": [
+      "shirley"
+     ],
+     "line": [
+      0,
+      1,
+      3
+     ]
+    },
+    {
+     "say": "Both call sites are a constant call site: no one can change its target. Other JVM languages can use a mutable call site.",
+     "voice": "Both call sites are a constant call site: no one can change its target. Other J V M languages can use a mutable call site.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      2,
+      4
+     ]
+    },
+    {
+     "say": "You need this only when a framework gets the name of a method as the program runs. In all other code, write the lambda.",
+     "mark": [
+      "shirley"
+     ]
+    },
+    {
+     "say": "The show begins. The smallest singer stands in the light from her first word.",
+     "mark": [
+      "singer"
+     ],
+     "move": [
+      [
+       "ss",
+       "write",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "light at the first word",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for a line that asks at its first run, and for a capture in a hot loop.",
+     "mark": [
+      "book"
+     ],
+     "notes": [
+      [
+       "low",
+       "capture in a hot loop?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
