@@ -25,7 +25,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from flat import uml  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -41,40 +40,10 @@ def B(say, voice=None, **kw):
 ALL = ["form", "ced", "toni", "lock", "boat"]
 PAPER = {"ced": {"lock": "paper"}, "lock": {"paper": True, "m": "#fff3d6", "name": "Paper lock"}}
 
-# the roles of Factory Method: the creator, the concrete creator, the product and the concrete products
-FM = uml([
-    {"id": "creator", "name": "NoticesWithHook", "st": "abstract", "x": 200, "y": 95,
-     "methods": ["# createMessenger(): Messenger", "+ orderLeft(customer): String"]},
-    {"id": "fakeN", "name": "FakeNotices", "x": 200, "y": 360, "methods": ["# createMessenger(): Messenger"]},
-    {"id": "product", "name": "Messenger", "st": "interface", "x": 600, "y": 95, "methods": ["send(to, text): String"]},
-    {"id": "fakeM", "name": "FakeMessenger", "x": 480, "y": 370, "methods": ["send(to, text)"]},
-    {"id": "smsM", "name": "SmsMessenger", "x": 690, "y": 370, "methods": ["send(to, text)"]},
-], [
-    {"id": "ext", "from": "fakeN", "to": "creator", "kind": "extends"},
-    {"id": "use", "from": "creator", "to": "product", "kind": "uses", "label": "send()"},
-    {"id": "i1", "from": "fakeM", "to": "product", "kind": "implements"},
-    {"id": "i2", "from": "smsM", "to": "product", "kind": "implements"},
-    {"id": "new", "from": "fakeN", "to": "fakeM", "kind": "depends", "label": "new"},
-], label="A UML class diagram of Factory Method: FakeNotices extends the abstract NoticesWithHook and makes a FakeMessenger; "
-         "FakeMessenger and SmsMessenger implement the Messenger interface.")
-
-# the roles of Abstract Factory: the client, the abstract factory, two concrete factories and two products
-AF = uml([
-    {"id": "client", "name": "ship()", "st": "client", "x": 110, "y": 95, "methods": ["services.booker()"]},
-    {"id": "af", "name": "CourierServices", "st": "interface", "x": 400, "y": 95,
-     "methods": ["+ booker(): Booker", "+ tracker(): Tracker"]},
-    {"id": "company", "name": "CompanyServices", "x": 230, "y": 380, "fields": ["- company: String", "- prefix: String"]},
-    {"id": "fake", "name": "FakeServices", "x": 490, "y": 380, "methods": ["booker(), tracker()"]},
-    {"id": "booker", "name": "Booker", "st": "interface", "x": 680, "y": 95, "methods": ["book(id, grams): String"]},
-    {"id": "tracker", "name": "Tracker", "st": "interface", "x": 690, "y": 260, "methods": ["track(ref): String"]},
-], [
-    {"id": "use", "from": "client", "to": "af", "kind": "uses"},
-    {"id": "i1", "from": "company", "to": "af", "kind": "implements"},
-    {"id": "i2", "from": "fake", "to": "af", "kind": "implements"},
-    {"id": "mb", "from": "af", "to": "booker", "kind": "uses", "label": "makes"},
-    {"id": "mt", "from": "af", "to": "tracker", "kind": "uses", "label": "makes"},
-], label="A UML class diagram of Abstract Factory: ship uses the CourierServices interface, which makes a Booker and a Tracker; "
-         "CompanyServices and FakeServices implement it.")
+# the UML pictures are the ones of the lesson page and the lesson diagram (brief/gen/pat02_uml.py)
+from pat02_uml import factory_method, abstract_factory  # noqa: E402
+FM = factory_method(True, mark=())
+AF = abstract_factory(True, mark=())
 
 STORY = {
     "slug": "pat-02", "lesson": "pat-02", "section": 0,
@@ -197,16 +166,16 @@ STORY = {
              B("The book of nineteen ninety-four has an answer: the pattern Factory Method. Here are its roles in a class diagram."),
              B("The creator is an abstract class. It declares the method that makes the object, `createMessenger`.",
                "The creator is an abstract class. It declares the method that makes the object, create messenger.",
-               hi=["creator"]),
+               hi=["creator", "creator.createMessenger"]),
              B("Its method `orderLeft` calls `createMessenger`, and then it sends the notice. It never names a messenger class.",
                "Its method order left calls create messenger, and then it sends the notice. It never names a messenger class.",
-               hi=["creator", "use"]),
+               hi=["creator.orderLeft", "use"]),
              B("The product is the interface `Messenger`. The concrete products are the fake messenger and the text message messenger.",
                "The product is the interface Messenger. The concrete products are the fake messenger and the text message messenger.",
                hi=["product", "fakeM", "smsM", "i1", "i2"]),
              B("A subclass picks the class. `FakeNotices` makes a new `FakeMessenger`.",
                "A subclass picks the class. Fake notices makes a new fake messenger.",
-               hi=["fakeN", "ext", "new", "fakeM"]),
+               hi=["fakeN.createMessenger", "ext", "new", "fakeM"]),
              B("This works. But it needs one subclass for each messenger, only to pick a constructor.", hi=["fakeN"]),
          ]},
         {"part": 1, "title": "A function does the job of the subclass",
@@ -375,14 +344,14 @@ STORY = {
              B("In the code, this is the pattern Abstract Factory: one interface that makes each object of a set.", hi=["af"]),
              B("`CourierServices` has two methods: `booker` and `tracker`. They are the products of the set.",
                "Courier services has two methods: booker and tracker. They are the products of the set.",
-               hi=["af", "mb", "mt", "booker", "tracker"]),
+               hi=["af.booker", "af.tracker", "mb", "mt"]),
              B("The concrete factories implement it. `CompanyServices` is one company, with a name and the start of its references.",
                "The concrete factories implement it. Company services is one company, with a name and the start of its references.",
-               hi=["company", "i1"]),
+               hi=["i1", "company.company", "company.prefix"]),
              B("A test gives its own set, `FakeServices`.", "A test gives its own set, fake services.", hi=["fake", "i2"]),
              B("The client, `ship`, gets the interface and takes both services from it. It never names a company, so it cannot mix two.",
                "The client, ship, gets the interface and takes both services from it. It never names a company, so it cannot mix two.",
-               hi=["client", "use", "af"]),
+               hi=["client", "client.services.booker", "use"]),
          ]},
         {"part": 4, "title": "New companies are cheap, new services are expensive",
          "chips": ["`forCourier(courier)`", "One branch for a company", "Two errors for a service"],

@@ -394,6 +394,16 @@ static String target(String raw) {
         case EmailResult.Invalid bad -> "skip: " + bad.reason();
     };
 }"""
+from pat02_uml import factory_method as _fm, abstract_factory as _af
+UML1 = {"title": "The creator asks for a Messenger, and a subclass or a function picks the class",
+        "lead": "The roles of Factory Method in MessengerFactory, as a UML class diagram.",
+        "svg": _fm(True), "phone": _fm(False),
+        "caption": "A solid line with a hollow triangle means: extends. A dashed line with a hollow triangle means: implements. An open arrow means: uses. OrderNotices gets a Supplier, so it needs no subclass."}
+UML4 = {"title": "The client asks one interface, and it gives each object of the set",
+        "lead": "The roles of Abstract Factory in CourierFamilies, as a UML class diagram.",
+        "svg": _af(True), "phone": _af(False),
+        "caption": "A dashed line with a hollow triangle means: implements. An open arrow means: uses or makes. ship() knows only CourierServices, so it cannot mix two companies."}
+
 L = {
  "id": "pat-02", "format": 2,
  "title": "Factory Method and Abstract Factory",
@@ -416,7 +426,7 @@ L = {
               "Run the Kotlin twin. Write the three classes that `listOf` gives."],
     "code": demo("FactoriesInTheJdk", "FactoriesInTheJdk"),
     "expect": "`List12` and `ListN`, then `RegularEnumSet` and `JumboEnumSet`. The two lines with `same` give `true`. The Kotlin `listOf` gives `EmptyList`, `Collections$SingletonList` and `Arrays$ArrayList`, for zero, one and three elements. The number of scripts is 171 on JDK 25, and it can be different on yours."}},
-  {"h": "Ask for a messenger, and let a function pick the class", "body": S1, "figure": FIG1,
+  {"h": "Ask for a messenger, and let a function pick the class", "body": S1, "uml": UML1, "figure": FIG1,
    "try": {"title": "The same notice, with two forms of the pattern", "minutes": 4,
     "steps": ["Run the command of the box, and find the last two lines.",
               "In `main`, change `FakeMessenger::new` to `EmailMessenger::new` (in Kotlin, `::EmailMessenger`). Write the new last line, and run.",
@@ -440,7 +450,7 @@ L = {
               "Add a branch for `Closed` to `describe`, and no `else`. Run again."],
     "code": demo("CompanionFactoriesJava", "CompanionFactories", first="kotlin"),
     "expect": "The first run gives the three lines of the text, then `true` for the two fees of 250 and `false` for 400. With `Closed`, Kotlin says `Add the 'is Closed' branch or an 'else' branch.` Java says `the switch expression does not cover all possible input values`. With the branch, the program runs again."}},
-  {"h": "One choice for a set that must match", "body": S4, "figure": FIG4,
+  {"h": "One choice for a set that must match", "body": S4, "uml": UML4, "figure": FIG4,
    "try": {"title": "A wrong pair, and a third service", "minutes": 5,
     "steps": ["Run the command of the box. Find the two lines with a wrong pair.",
               "Add a third method to the interface: `Runnable canceller();`, or `fun canceller(): () -> Unit` in Kotlin. Write how many errors you expect, and run.",

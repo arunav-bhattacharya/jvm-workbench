@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from flat import uml  # noqa: E402
+from pat06_uml import composite, bridge, flyweight, shift  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -36,59 +36,13 @@ def B(say, voice=None, **kw):
     return b
 
 
-def shift(svg, hid, dx):
-    """Move the link with data-hi=hid sideways by dx, so that it does not lie on a second link between the same boxes."""
-    i = svg.index(f'data-hi="{hid}"')
-    j = svg.index("</g>", i)
-    part = re.sub(r'(\b(?:x|x1|x2)=")([-\d.]+)"', lambda m: f'{m.group(1)}{float(m.group(2)) + dx:.1f}"', svg[i:j])
-    part = re.sub(r'([ML])([-\d.]+),', lambda m: f'{m.group(1)}{float(m.group(2)) + dx:.1f},', part)
-    return svg[:i] + part + svg[j:]
-
-
 BASE = ["gem", "ham", "joel"]
 
-# the roles of Composite: the client, the component type, the leaf, and the group that has components
-COMPOSITE = shift(uml([
-    {"id": "client", "name": "CompositeDemo", "st": "client", "x": 140, "y": 90, "methods": ["price(g): long", "describe(g): String"]},
-    {"id": "goods", "name": "Goods", "st": "sealed interface", "x": 470, "y": 90, "methods": ["permits Item, Box"]},
-    {"id": "item", "name": "Item", "st": "record, leaf", "x": 250, "y": 340, "fields": ["name: String", "cents: long"]},
-    {"id": "box", "name": "Box", "st": "record, composite", "x": 610, "y": 340, "fields": ["contents: List<Goods>"], "methods": ["Box { List.copyOf }"]},
-], [
-    {"id": "use", "from": "client", "to": "goods", "kind": "uses"},
-    {"id": "ii", "from": "item", "to": "goods", "kind": "implements"},
-    {"id": "ib", "from": "box", "to": "goods", "kind": "implements"},
-    {"id": "cont", "from": "box", "to": "goods", "kind": "has", "label": "contents"},
-], label="A UML class diagram of Composite: Item and Box implement the sealed interface Goods; a Box has a list of "
-         "Goods; CompositeDemo uses only Goods."), "cont", 46)
-
-# the roles of Bridge: the abstraction side, the implementor side, and the field between them
-BRIDGE = uml([
-    {"id": "notice", "name": "Notice", "st": "sealed interface", "x": 200, "y": 90, "methods": ["channel(): Channel", "send(to): String"]},
-    {"id": "channel", "name": "Channel", "st": "interface", "x": 600, "y": 90, "methods": ["deliver(to, body): String"]},
-    {"id": "onway", "name": "OnItsWay", "st": "record", "x": 105, "y": 340, "fields": ["channel: Channel", "orderNo, courier"]},
-    {"id": "sold", "name": "SoldOut", "st": "record", "x": 300, "y": 340, "fields": ["channel: Channel", "item, days"]},
-    {"id": "sms", "name": "Sms", "st": "record", "x": 515, "y": 340, "methods": ["deliver(to, body)"]},
-    {"id": "email", "name": "Email", "st": "record", "x": 700, "y": 340, "methods": ["deliver(to, body)"]},
-], [
-    {"id": "i1", "from": "onway", "to": "notice", "kind": "implements"},
-    {"id": "i2", "from": "sold", "to": "notice", "kind": "implements"},
-    {"id": "i3", "from": "sms", "to": "channel", "kind": "implements"},
-    {"id": "i4", "from": "email", "to": "channel", "kind": "implements"},
-    {"id": "br", "from": "notice", "to": "channel", "kind": "has", "label": "the bridge"},
-], label="A UML class diagram of Bridge: OnItsWay and SoldOut implement Notice; Sms and Email implement Channel; each "
-         "Notice has a field with a Channel.")
-
-# the roles of Flyweight: the clients, the factory with its pool, and the shared object
-FLY = uml([
-    {"id": "client", "name": "Order lines", "st": "client", "x": 150, "y": 90, "fields": ["quantity: int"], "methods": ["Product.of(\"T-1001\")"]},
-    {"id": "pool", "name": "Product.of", "st": "factory", "x": 560, "y": 90, "fields": ["POOL: Map<String, Product>"], "methods": ["computeIfAbsent(code, ...)"]},
-    {"id": "prod", "name": "Product", "st": "flyweight", "x": 560, "y": 355, "fields": ["final String code"], "methods": ["private Product(code)"]},
-], [
-    {"id": "ask", "from": "client", "to": "pool", "kind": "uses", "label": "of(code)"},
-    {"id": "keep", "from": "pool", "to": "prod", "kind": "has", "label": "one per code"},
-    {"id": "share", "from": "client", "to": "prod", "kind": "depends", "label": "shares"},
-], label="A UML class diagram of Flyweight: the order lines ask Product.of for a code; the factory keeps one Product for "
-         "each code in a pool; many order lines share one Product.")
+# the roles of Composite, Bridge and Flyweight: the same pictures as on the lesson page and in the lesson diagram
+# (pat06_uml.py, which also has shift(), the helper that moves a link next to a second link between the same boxes)
+COMPOSITE = composite(True, w=800, h=470, mark=())
+BRIDGE = bridge(True, w=800, h=470, mark=())
+FLY = flyweight(True, w=800, h=470, mark=())
 
 STORY = {
     "slug": "pat-06", "lesson": "pat-06", "section": 0,
@@ -138,12 +92,12 @@ STORY = {
          "beats": [
              B("Here are the roles of Composite in a class diagram."),
              B("`Goods` is a sealed interface. It permits two types: `Item` and `Box`.",
-               "Goods is a sealed interface. It permits two types: item and box.", hi=["goods"]),
-             B("An item is a leaf. It knows its price, and nothing is in it.", hi=["item", "ii"]),
-             B("A box is goods too, and it has a list of goods. Some of them are boxes.", hi=["box", "ib", "cont"]),
+               "Goods is a sealed interface. It permits two types: item and box.", hi=["goods", "goods.permits"]),
+             B("An item is a leaf. It knows its price, and nothing is in it.", hi=["item", "item.cents"]),
+             B("A box is goods too, and it has a list of goods. Some of them are boxes.", hi=["ib", "cont", "box.contents"]),
              B("The client sees only `Goods`. It does not know if it has one item or a big tree.",
-               "The client sees only goods. It does not know if it has one item or a big tree.", hi=["client", "use"]),
-             B("So one function prices an item, a box, and a box in a box.", hi=["client"]),
+               "The client sees only goods. It does not know if it has one item or a big tree.", hi=["use"]),
+             B("So one function prices an item, a box, and a box in a box.", hi=["client.price"]),
          ]},
         {"part": 0, "title": "One function prices the tree",
          "chips": ["`CompositeDemo`", "No `default` in the switch", "100,000 levels"],
@@ -232,12 +186,12 @@ STORY = {
          "beats": [
              B("Here are the roles of Bridge in a class diagram. It has two sides."),
              B("On the left is what to say. `OnItsWay` and `SoldOut` implement `Notice`.",
-               "On the left is what to say. On its way and sold out implement notice.", hi=["notice", "onway", "sold", "i1", "i2"]),
+               "On the left is what to say. On its way and sold out implement notice.", hi=["i1", "i2"]),
              B("On the right is how it travels. `Sms` and `Email` implement `Channel`.",
-               "On the right is how it travels. S M S and email implement channel.", hi=["channel", "sms", "email", "i3", "i4"]),
-             B("Each notice has a field with a channel. That field is the bridge.", hi=["br"]),
+               "On the right is how it travels. S M S and email implement channel.", hi=["i3", "i4"]),
+             B("Each notice has a field with a channel. That field is the bridge.", hi=["br", "onway.channel", "sold.channel"]),
              B("Think of a remote control and a TV. The remote says more sound, and the TV knows how.",
-               hi=["notice", "channel"]),
+               hi=["notice.send", "channel.deliver"]),
              B("Nobody builds a new remote for each TV. A postcard is one more class on the right.", hi=["sms", "email"]),
          ]},
         {"part": 2, "title": "A new channel, and no notice changes",
@@ -320,12 +274,12 @@ STORY = {
              B("Thousands of order lines name one of a few hundred products. The shop wants one object for each code.",
                hi=["client"]),
              B("The constructor of `Product` is private, so `of` is the only way in.",
-               "The constructor of product is private, so of is the only way in.", hi=["ask", "prod"], line=[4, 5]),
+               "The constructor of product is private, so of is the only way in.", hi=["ask", "prod.Product"], line=[4, 5]),
              B("The pool is a map from the code to the object. It gives the same object for the same code.",
-               hi=["pool", "keep"], line=[1, 2, 6, 7]),
+               hi=["pool.POOL", "keep"], line=[1, 2, 6, 7]),
              B("The product keeps only its code, and the code never changes. Each order line keeps its own quantity.",
-               hi=["prod", "share", "client"], line=[3]),
-             B("Two calls with the same code gave one object. The demo counted one instance.", hi=["prod"], line=[5]),
+               hi=["prod.code", "client.quantity"], line=[3]),
+             B("Two calls with the same code gave one object. The demo counted one instance.", hi=["share", "prod"], line=[5]),
              B("The JDK has more flyweights. `Currency.getInstance` gives one object, and each enum constant exists one time.",
                "The J D K has more flyweights. Currency get instance gives one object, and each enum constant exists one time.",
                hi=["prod"]),

@@ -353,6 +353,27 @@ DK = """fun stock(fetch: (Int) -> StockPage): Sequence<String> = sequence {
         cursor = page.next
     }
 }"""
+from pat10_uml import visitor as _visitor, iterator as _iterator, memento as _memento, mediator as _mediator
+UML0 = {"title": "The goods pick the method, and each job implements the visitor",
+        "lead": "The roles of Visitor in VisitorVsSwitch, as a UML class diagram.",
+        "svg": _visitor(True), "phone": _visitor(False),
+        "caption": "A dashed line with a hollow triangle means: implements. A dashed open arrow means: depends. GoodsVisitor has one method for each kind of goods, so a new kind changes each visitor."}
+
+UML3 = {"title": "The reader knows the interface, and the iterator knows the pages",
+        "lead": "The roles of Iterator in PagingDemoJava, as a UML class diagram.",
+        "svg": _iterator(True), "phone": _iterator(False),
+        "caption": "A dashed line with a hollow triangle means: implements. An open arrow means: uses. The reader calls only hasNext and next, and it never sees a StockPage."}
+
+UML5 = {"title": "Only the shelf can read the photo",
+        "lead": "The roles of Memento in MementoDemo, as a UML class diagram.",
+        "svg": _memento(True), "phone": _memento(False),
+        "caption": "A hollow diamond means: keeps a reference. A dashed line with a hollow triangle means: implements. The caller holds an empty Memento, and the private Photo has the copy."}
+
+UML6 = {"title": "Each part knows only the dispatcher",
+        "lead": "The roles of Mediator in DispatcherDemo, as a UML class diagram.",
+        "svg": _mediator(True), "phone": _mediator(False),
+        "caption": "An open arrow means: uses. A hollow diamond means: keeps a reference. The routes are in the Dispatcher, so a new rule changes no part."}
+
 L = {
  "id": "pat-10", "format": 2,
  "title": "Visitor, Iterator, Mediator and Memento",
@@ -368,7 +389,7 @@ L = {
   "why": "`MementoDemo` printed `restored: [] sign=` after we took the copy away. The photo and the shelf have one list. `restore` clears the shelf, and that clears the photo too, so it copies an empty list. Part 6 shows the picture."
  },
  "sections": [
-  {"h": "The goods pick the method, and the visitor has the code", "body": S0, "figure": FIG0,
+  {"h": "The goods pick the method, and the visitor has the code", "body": S0, "uml": UML0, "figure": FIG0,
    "try": {"title": "Write a second visitor", "minutes": 5,
     "steps": ["Write the price of the box: bread 250, jam 300, tea 450, and milk 120 on its last day. Then run the command.",
               "Add a visitor that counts the things: copy `Price`, name it `Count`, and let `visitItem` and `visitFresh` give 1. In Java, write `1L`. In Kotlin, write `1L` too.",
@@ -392,7 +413,7 @@ L = {
               "Undo the change."],
     "code": demo("GoodsJobsDemo", "GoodsJobsDemo"),
     "expect": "First, `milk (2 days left) in blue paper: 120 cents, things: 1`. After the change, Java does not compile: `this case label is dominated by a preceding case label`. Kotlin compiles, and the milk costs 270 cents."}},
-  {"h": "An iterator gets a page only when you need it", "body": S3, "figure": FIG3,
+  {"h": "An iterator gets a page only when you need it", "body": S3, "uml": UML3, "figure": FIG3,
    "refs": [{"title": "Sequences (Kotlin documentation)", "url": "https://kotlinlang.org/docs/sequences.html", "kind": "docs"}],
    "try": {"title": "Count the pages", "minutes": 4,
     "steps": ["Write how many lines with `warehouse:` you expect for the first two items. Then run the command of the box.",
@@ -408,14 +429,14 @@ L = {
               "Write the number of `closed` lines that you expect, and run. Then undo the change."],
     "code": demo("StoppedWalkDemo", "StoppedWalkDemo", "kotlin"),
     "expect": "Four times `open`, and three times `closed`: the walk for the first item has none. After the change, Java has four and four. In Kotlin, it is still four and three. `take(3)` stops after the tea, and it never asks if there is a fourth item."}},
-  {"h": "A memento is a copy, and a shared list is none", "body": S5, "figure": FIG5,
+  {"h": "A memento is a copy, and a shared list is none", "body": S5, "uml": UML5, "figure": FIG5,
    "try": {"title": "Let the photo share the list", "minutes": 3,
     "steps": ["Run the command of the box, and read the two lines.",
               "In `save`, write `items` in place of `List.copyOf(items)`. In Kotlin, write it in place of `items.toList()`.",
               "Write the last line that you expect, and run. Then undo the change."],
     "code": demo("MementoDemo", "MementoDemo"),
     "expect": "First `restored: [rye bread] sign=`. With the shared list, `restored: [] sign=`: no bread, no jam."}},
-  {"h": "One dispatcher knows who must hear what", "body": S6, "figure": FIG6,
+  {"h": "One dispatcher knows who must hear what", "body": S6, "uml": UML6, "figure": FIG6,
    "try": {"title": "Change a rule, and no part", "minutes": 4,
     "steps": ["Run the command of the box, and follow the messages.",
               "Add `dispatcher.on(\"too heavy\", counter)` after the last rule, with a semicolon in Java. Write the new last line that you expect, and run.",

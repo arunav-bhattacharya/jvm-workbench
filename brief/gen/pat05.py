@@ -330,6 +330,17 @@ DK = """inline fun <reified T : Any> logging(target: T, log: MutableList<String>
 def lines(text, a, b):
     rows = text.splitlines()
     return textwrap.dedent("\n".join(rows[a:b]))
+from pat05_uml import decorator as _decorator, proxy as _proxy
+UML0 = {"title": "Each decorator is a Fee, and it has a Fee",
+        "lead": "The roles of Decorator in FeeLayers, as a UML class diagram.",
+        "svg": _decorator(True), "phone": _decorator(False),
+        "caption": "A dashed line with a hollow triangle means: implements. The field inner of each decorator has the next Fee. The caller sees only Fee, so it cannot count the layers."}
+
+UML3 = {"title": "The JVM makes the proxy class, and you write the handler",
+        "lead": "The roles of a dynamic proxy in RetryingProxyDemo, as a UML class diagram.",
+        "svg": _proxy(True), "phone": _proxy(False),
+        "caption": "A dashed triangle means: implements. A filled diamond means: has. An open arrow means: uses, and a dashed arrow means: makes. The proxy and the target have the same interface, so the caller cannot see the proxy."}
+
 L = {
  "id": "pat-05", "format": 2,
  "title": "Decorator and Proxy",
@@ -344,7 +355,7 @@ L = {
   "why": "The demo printed `calls the proxy saw: [pickBoth]`. The proxy is a separate object. In the stockroom, `pick(first)` is `this.pick(first)`, and `this` is the real object. Part 5 shows the two paths."
  },
  "sections": [
-  {"h": "A decorator adds one rule, and the order decides the price", "body": S0, "figure": FIG0,
+  {"h": "A decorator adds one rule, and the order decides the price", "body": S0, "uml": UML0, "figure": FIG0,
    "try": {"title": "Move one layer", "minutes": 5,
     "steps": ["Run the command of the box, and find the two lines for 12 kg and 20 km.",
               "In `capInside`, put the layers in this order, from the outside: `Start`, `Cap`, `Heavy`, `PerKm`. Write the four values first, and run.",
@@ -367,7 +378,7 @@ L = {
               "Run the two files again. Then undo the changes."],
     "code": demo("CountingMapDemoJava", "CountingMapDemo", first="kotlin"),
     "expect": "The first run gives `added=3` in Kotlin and `added=6` in Java. Without the line, Kotlin gives `added=0`, because the inner set calls its own `add`. Java gives `added=3`, because `HashSet.addAll` calls your `add`."}},
-  {"h": "One handler for each method of an interface", "body": S3, "figure": FIG3,
+  {"h": "One handler for each method of an interface", "body": S3, "uml": UML3, "figure": FIG3,
    "refs": [{"title": "java.lang.reflect.Proxy (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/reflect/Proxy.html", "kind": "docs"}],
    "try": {"title": "Break the retry in two ways", "minutes": 5,
     "steps": ["Run the command of the box. Then change the 3 attempts of `retrying` in `main` to 2, and run again.",

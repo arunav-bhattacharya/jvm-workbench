@@ -28,7 +28,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from flat import uml, seq  # noqa: E402
+from flat import seq  # noqa: E402
+from pat08_uml import observer, command  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -43,18 +44,8 @@ def B(say, voice=None, **kw):
 
 MILL = ["ears", "mill", "ern", "bell"]
 
-OBSERVER_UML = uml(
-    [{"id": "subj", "name": "EventBus<E>", "st": "subject", "x": 200, "y": 120,
-      "fields": ["- listeners: List"], "methods": ["subscribe(listener)", "publish(event)"]},
-     {"id": "lis", "name": "Consumer<E>", "st": "interface", "x": 590, "y": 120, "methods": ["accept(event)"]},
-     {"id": "a", "name": "stock view", "st": "listener", "x": 130, "y": 380, "methods": ["accept(event)"]},
-     {"id": "b", "name": "sales chart", "st": "listener", "x": 400, "y": 380, "methods": ["accept(event)"]},
-     {"id": "c", "name": "email sender", "st": "listener", "x": 670, "y": 380, "methods": ["accept(event)"]}],
-    [{"id": "has", "from": "subj", "to": "lis", "kind": "holds", "label": "0 or more"},
-     {"id": "ia", "from": "a", "to": "lis", "kind": "implements"},
-     {"id": "ib", "from": "b", "to": "lis", "kind": "implements"},
-     {"id": "ic", "from": "c", "to": "lis", "kind": "implements"}],
-    label="UML: Observer. EventBus holds a list of Consumer listeners; the stock view, the sales chart and the email sender implement it.")
+# the roles of Observer and Command: the same pictures as on the lesson page and in the lesson diagram (pat08_uml.py)
+OBSERVER_UML = observer(True, w=800, h=470, mark=())
 
 SLOW_SEQ = seq(
     ["order desk", "stock view", "email", "mailer thread"],
@@ -68,18 +59,7 @@ SLOW_SEQ = seq(
      {"from": "email", "to": "order desk", "label": "return at once", "kind": "reply"}],
     label="A sequence diagram: the order desk calls each listener in turn on its own thread; the email waits 300 ms, or hands the mail to a mailer thread.")
 
-COMMAND_UML = uml(
-    [{"id": "inv", "name": "History", "st": "invoker", "x": 150, "y": 110,
-      "fields": ["- history: Deque"], "methods": ["run(c, shelf)", "undo(shelf)"]},
-     {"id": "cmd", "name": "Command", "st": "interface", "x": 480, "y": 110, "methods": ["apply(shelf)", "undo(shelf)"]},
-     {"id": "sell", "name": "Sell(units)", "st": "record", "x": 400, "y": 370, "methods": ["apply(s)", "undo(s)"]},
-     {"id": "rest", "name": "Restock(units)", "st": "record", "x": 640, "y": 370, "methods": ["apply(s)", "undo(s)"]},
-     {"id": "shelf", "name": "Shelf", "st": "receiver", "x": 130, "y": 370, "fields": ["units: int"]}],
-    [{"id": "h", "from": "inv", "to": "cmd", "kind": "holds", "label": "the pin"},
-     {"id": "i1", "from": "sell", "to": "cmd", "kind": "implements"},
-     {"id": "i2", "from": "rest", "to": "cmd", "kind": "implements"},
-     {"id": "u", "from": "sell", "to": "shelf", "kind": "uses", "label": "changes"}],
-    label="UML: Command. History holds Command objects; Sell and Restock implement apply and undo, and change the Shelf.")
+COMMAND_UML = command(True, w=800, h=470, mark=())
 
 STORY = {
     "slug": "pat-08", "lesson": "pat-08", "section": 0,
@@ -155,16 +135,16 @@ STORY = {
              "    }", "  }"]},
          "beats": [
              B("Here are the roles. The subject is a small event bus with a list of listeners.",
-               hi=["subj", "has"]),
+               hi=["subj", "subj.listeners"]),
              B("A listener needs no interface of its own. In Java, it is a `Consumer`, a function that takes an event.",
                "A listener needs no interface of its own. In Java, it is a consumer, a function that takes an event.",
-               hi=["lis"]),
+               hi=["lis", "lis.accept"]),
              B("In Kotlin, the same listener is a function type, from the event to Unit.", hi=["lis"]),
              B("The stock view, the sales chart and the email sender are three listeners on the list.",
-               hi=["a", "b", "c", "ia", "ib", "ic"]),
+               hi=["ia", "ib", "ic"]),
              B("`publish` calls each listener in a loop. Look at the `try`: it is in the loop, and not around the loop.",
                "Publish calls each listener in a loop. Look at the try: it is in the loop, and not around the loop.",
-               hi=["subj"], line=[1, 2, 3, 4]),
+               hi=["subj.publish"], line=[1, 2, 3, 4]),
              B("Without it, the demo printed the first line, and then it stopped with an illegal state exception. The email got nothing.",
                hi=["c"], line=[3]),
              B("The name of the event is in the past: `Ordered`. It says what happened, and not what to do.",
@@ -323,12 +303,12 @@ STORY = {
          "flat": {"svg": COMMAND_UML},
          "beats": [
              B("Here are the roles. `Command` is an interface with two methods, `apply` and `undo`.",
-               "Here are the roles. Command is an interface with two methods, apply and undo.", hi=["cmd"]),
+               "Here are the roles. Command is an interface with two methods, apply and undo.", hi=["cmd.apply", "cmd.undo"]),
              B("`Sell` and `Restock` are records with their data, the number of units. Each one knows how to do its work and how to undo it.",
                "Sell and Restock are records with their data, the number of units. Each one knows how to do its work and how to undo it.",
-               hi=["sell", "rest", "i1", "i2"]),
+               hi=["i1", "i2", "sell.units", "rest.units"]),
              B("The shelf is the receiver. The command changes it.", hi=["shelf", "u"]),
-             B("The history is the pin. It keeps the last commands, and that gives you undo.", hi=["inv", "h"]),
+             B("The history is the pin. It keeps the last commands, and that gives you undo.", hi=["h", "inv.history", "inv.undoLast"]),
              B("An event says: this happened, and many can listen. A command says: do this, and one receiver does it.",
                hi=["cmd"]),
          ]},

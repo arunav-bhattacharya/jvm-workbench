@@ -381,6 +381,20 @@ W1K = """class DeliveryCharge {
         return perParcel * parcels
     }
 }"""
+from pat01_uml import singleton as _singleton, holder as _holder, pass_in as _pass_in
+UML1 = {"title": "Each client calls one static getter, and the class keeps the one instance",
+        "lead": "The roles of Singleton in LazyRaceDemo, as a UML class diagram.",
+        "svg": _singleton(True), "phone": _singleton(False),
+        "caption": "An open arrow means: uses. `-` marks a private member, and `{static}` a member of the class. The constructor is private, so only racyGet() can make the object."}
+UML2 = {"title": "Only the getter touches the holder, so the JVM builds the object at that call",
+        "lead": "The holder idiom of FirstUse, and the enum with one constant.",
+        "svg": _holder(True), "phone": _holder(False),
+        "caption": "A dashed open arrow means: depends on. The JVM initializes Holder at the first call of getInstance(), and one thread does the work."}
+UML4 = {"title": "The constructor asks for an interface, and main gives the object",
+        "lead": "The roles of dependency injection in PassItIn, as a UML class diagram.",
+        "svg": _pass_in(True), "phone": _pass_in(False),
+        "caption": "A filled diamond means: has a field. A dashed line with a hollow triangle means: implements. OrderPricer knows only Prices, so a test gives its own lambda."}
+
 L = {
  "id": "pat-01", "format": 2,
  "title": "Patterns in a modern language, and Singleton",
@@ -404,7 +418,7 @@ L = {
               "Give each line a name: singleton, flyweight, proxy (an object that stands before another one) or strategy."],
     "code": demo("PatternsYouAlreadyUse", "PatternsYouAlreadyUse"),
     "expect": "The lines give `true`, `true`, `false`, `true`, `[o-1, o-2]` and `[o-3, o-9]`. Line 1 is a singleton. Lines 2 to 4 are flyweights, and 128 is outside the cache. Line 5 is a proxy: the view reads the list behind it, and it is not a copy. Line 6 is a strategy: the comparator decides the order."}},
-  {"h": "A null check builds eight price lists", "body": S1, "figure": FIG1,
+  {"h": "A null check builds eight price lists", "body": S1, "uml": UML1, "figure": FIG1,
    "refs": [{"title": "Runtime (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Runtime.html", "kind": "docs"}],
    "try": {"title": "Build eight singletons by accident", "minutes": 4,
     "steps": ["Write two numbers: how many lists will the racy getter build, and how many will the holder build?",
@@ -412,7 +426,7 @@ L = {
               "Add `-Pargs=fast` to the command, and run it. Write the number of wrong rounds."],
     "code": demo("LazyRaceDemo", "LazyRaceDemo"),
     "expect": "The racy getter builds 8 lists, and the holder builds 1. With `fast`, the test Mac gave 130 to 181 wrong rounds of 1,000, in Java and in Kotlin. Your number can be different. If it is 0, the error is still in the code, and the timing hid it."}},
-  {"h": "Let the JVM build the one instance", "body": S2, "figure": FIG2,
+  {"h": "Let the JVM build the one instance", "body": S2, "uml": UML2, "figure": FIG2,
    "refs": [{"title": "Initialization of classes (Java Language Specification, 12.4)", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.4", "kind": "docs"},
             {"title": "Object declarations (Kotlin documentation)", "url": "https://kotlinlang.org/docs/object-declarations.html", "kind": "docs"}],
    "try": {"title": "Find the moment of the build", "minutes": 5,
@@ -429,7 +443,7 @@ L = {
               "Add `trial(LazyThreadSafetyMode.NONE)` at the end of `main`. In Java, add `trial(\"NONE\", UnsafeLazy::new);`. Run it three times."],
     "code": demo("LazyModesJava", "LazyModes", first="kotlin"),
     "expect": "`SYNCHRONIZED` ran the function 1 time, and `PUBLICATION` ran it 8 times. Both gave 1 object. The new line gave `initializer ran 8 time(s)`, with 6, 7 or 8 objects on the test Mac. It gave no warning and no exception."}},
-  {"h": "Pass the one instance in", "body": S4, "figure": FIG4,
+  {"h": "Pass the one instance in", "body": S4, "uml": UML4, "figure": FIG4,
    "try": {"title": "One test breaks the other one", "minutes": 4,
     "steps": ["Open the file of the box. Write the number of each line before you run it.",
               "Run the command of the box, and compare.",

@@ -20,6 +20,15 @@ How code is said: `null` is "null", `volatile` is "volatile", `by lazy` is "by l
 The clerks are in the middle, between the pies and Florence. The place of the list is at the upper right.
 """
 
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from pat01_uml import singleton, holder, pass_in
+# the "In the code" beat of a chapter shows the UML class diagram of its part in place of the shop (key "uml" of the
+# step; the beat names the ids that it marks)
+UML_1 = {"svg": singleton(True, mark=()), "phone": singleton(False, mark=())}
+UML_2 = {"svg": holder(True, mark=()), "phone": holder(False, mark=())}
+UML_4 = {"svg": pass_in(True, mark=()), "phone": pass_in(False, mark=())}
+
 STAGE = {
     "labels": ["Which code?", "What occurs?", "What can go wrong?"],
     "alt": "An isometric pie shop. Eight clerks stand in the middle, between a counter with pies and a customer. A board for the price list stands behind them.",
@@ -68,6 +77,7 @@ STAGE = {
             "title": "Eight clerks look at an empty wall, and each one writes a list",
             "chips": ["`if (racy == null)`", "Two threads read `null`", "A test that finds nothing"],
             "show": ["pies", "clerks", "flo", "wall"],
+            "uml": UML_1,
             "beats": [
                 {"say": "The list takes time, so nobody writes it too early. Your rule: if the wall is empty, write the list.",
                  "mark": ["wall"]},
@@ -77,7 +87,7 @@ STAGE = {
                  "mark": ["wall"], "set": {"wall": {"rows": ["list 1", "!list 2", "!list 3"], "torn": True}}, "move": [["cw", "kill", 300], ["cw", "kill", 1100]], "notes": [["left", "8 threads: 8 price lists", "danger"]]},
                 {"say": "In the code, the clerks are threads, and the empty wall is `null`. They look, and they write later.",
                  "voice": "In the code, the clerks are threads, and the empty wall is null. They look, and they write later.",
-                 "mark": ["clerks"]},
+                 "mark": ["clerks"], "uml": ["a", "b", "single.racy"]},
                 {"say": "On a quiet day, the rule works, so a short test finds nothing. The wall needs a door.",
                  "mark": ["wall"], "notes": [["right", "fast load: 130 of 1,000 rounds fail", "danger"]]},
             ],
@@ -88,13 +98,14 @@ STAGE = {
             "chips": ["`Holder.INSTANCE`", "One thread builds the object", "An object that comes too early"],
             "callout": ["next", "Rule", "Let the JVM or a lock promise the one instance."],
             "show": ["pies", "clerks", "flo", "room"],
+            "uml": UML_2,
             "beats": [
                 {"say": "So you build a room with one door. One clerk goes in and writes the list, and the others wait.",
                  "mark": ["room"], "move": [["cr", "req", 2800]]},
                 {"say": "Then the door opens, and all read the same list.",
                  "mark": ["room"], "set": {"room": {"open": True, "list": True}}, "move": [["cr", "back", 600, "back"], ["cr", "back", 1500, "back"]], "notes": [["left", "8 threads: 1 price list", "mint"]]},
                 {"say": "In the code, the room is a class. The JVM initializes a class one time, and it keeps the door for you.",
-                 "mark": ["room"]},
+                 "mark": ["room"], "uml": ["holder", "holder.INSTANCE"]},
                 {"say": "The short form is an enum. A holder, a room in the room, also waits until a clerk wants the list.",
                  "mark": ["room"], "notes": [["right", "holder, currency(): builds nothing", "mint"]]},
                 {"say": "But your vans drive out, and each van needs its own list.",
@@ -127,6 +138,7 @@ STAGE = {
             "callout": ["next", "Rule", "Make one instance in `main`, and pass it in."],
             "show": ["pies", "clerks", "flo", "room"],
             "set": {"room": {"open": True, "list": True}},
+            "uml": UML_4,
             "beats": [
                 {"say": "He writes a price of one cent on the list. Nobody puts the old price back.",
                  "mark": ["room"], "move": [["cr", "kill", 1500]]},
@@ -137,7 +149,7 @@ STAGE = {
                  "mark": ["clerks"], "move": [["cr", "back", 800, "back"], ["cr", "back", 1700, "back"]], "notes": [["right", "passed in: 900 each time", "mint"]]},
                 {"say": "In the code, `main` makes the object, and each constructor gets it.",
                  "voice": "In the code, main makes the object, and each constructor gets it.",
-                 "mark": ["clerks"]},
+                 "mark": ["clerks"], "uml": ["main", "new", "pricer.OrderPricer"]},
                 {"say": "Florence comes back, and each clerk says the same price. In your code, who takes a value from a wall that all can change?",
                  "mark": ["flo"], "move": [["fc", "back", 1300]]},
             ],

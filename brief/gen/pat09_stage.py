@@ -20,6 +20,14 @@ How code is said: `default` is "default", `next` is "next", `finally` is "finall
 Nathan is in the middle, between Edna and Vivian. The board or the book is at the upper right, and the teapot is at the lower left.
 """
 
+import pathlib as _pl, sys as _sys
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
+from pat09_uml import state, chain
+# the "In the code" beat of a chapter shows the UML class diagram of its pattern in place of the shop (key "uml" of the
+# beat: the parts that the voice names). The picture has no mark of its own: the beat marks it.
+UML_S = {"svg": state(True, mark=()), "phone": state(False, mark=())}
+UML_C = {"svg": chain(True, mark=()), "phone": chain(False, mark=())}
+
 STAGE = {
     "labels": ["Which code?", "What occurs?", "What can go wrong?"],
     "alt": "An isometric teapot shop. An assistant sits at a desk between an old customer and the desk of the manager. A board with five columns stands behind him, and a teapot is on a table.",
@@ -47,6 +55,7 @@ STAGE = {
             "title": "Edna cancels the order, and the van still brings the teapot",
             "chips": ["`next(state, event)`", "One function has all rules", "A button that forgets the van"],
             "show": ["edna", "nat", "plan", "pot"],
+            "uml": UML_S,
             "beats": [
                 {"say": "Edna ordered a teapot, and then she cancels it. Nathan moves her card to the last column.",
                  "mark": ["edna"], "set": {"plan": {"at": 5}}, "move": [["en", "req", 1600], ["np", "req", 3700]]},
@@ -55,7 +64,7 @@ STAGE = {
                 {"say": "Each button of the shop knew only its own rule. So you hang one card over the board, with all the moves.",
                  "mark": ["plan"], "set": {"plan": {"at": 3, "bad": False}}},
                 {"say": "In the code, the card is one function. It takes the state and the event, and it gives the next state.",
-                 "mark": ["plan"], "notes": [["right", "cancel on the road: refused", "mint"]]},
+                 "mark": ["plan"], "uml": ["ctx.transition", "st", "ev", "s"], "notes": [["right", "cancel on the road: refused", "mint"]]},
                 {"say": "Now the shop gets a sixth place for a card.",
                  "mark": ["nat"]},
             ],
@@ -85,6 +94,7 @@ STAGE = {
             "title": "Nathan cannot answer it, so he asks Vivian",
             "chips": ["`next.passOn(c)`", "Answer, or pass it on", "A reply that does not come back"],
             "show": ["edna", "nat", "viv", "book", "pot"],
+            "uml": UML_C,
             "set": {"pot": {"crack": True}},
             "beats": [
                 {"say": "She comes to the counter. Nathan can settle 5.00 or less, and this teapot cost more.",
@@ -97,7 +107,7 @@ STAGE = {
                  "mark": ["book"], "move": [["nb", "req", 2900], ["en", "back", 4400, "back"]], "notes": [["left", "after next: the reply is there", "plain"]]},
                 {"say": "In the code, this is a chain of handlers. Each one gives an answer, or it calls `next`, the rest of the chain.",
                  "voice": "In the code, this is a chain of handlers. Each one gives an answer, or it calls next, the rest of the chain.",
-                 "mark": ["nat"]},
+                 "mark": ["nat"], "uml": ["h", "next", "c"]},
                 {"say": "More people join this line. Does their order count?",
                  "mark": ["nat"]},
             ],

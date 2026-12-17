@@ -20,6 +20,14 @@ How code is said: `init` is "init", `copy()` is "copy", `@DslMarker` is "D S L m
 The form is in the middle, between Bridget and Greg. The list of the party is at the upper right, and the machine is at the lower left.
 """
 
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from pat03_uml import builder, prototype
+# the "In the code" beat of a chapter shows the UML class diagram of its pattern in place of the desk (key "uml" of the
+# step; the beat names the ids that it marks)
+UML_B = {"svg": builder(True, mark=()), "phone": builder(False, mark=())}
+UML_P = {"svg": prototype(True, mark=()), "phone": prototype(False, mark=())}
+
 STAGE = {
     "labels": ["Which code?", "What occurs?", "What can go wrong?"],
     "alt": "An isometric office of a party hire company. A paper form with boxes to tick stands between a clerk with a stamp and a driver with a van.",
@@ -66,15 +74,16 @@ STAGE = {
             "callout": ["next", "Rule", "Put each rule into the type, and not into the builder."],
             "show": ["bri", "form", "greg"],
             "set": {"form": {"names": True}},
+            "uml": UML_B,
             "beats": [
                 {"say": "She takes a pad. On the telephone, a customer tells her one wish after the other, and she writes them down.",
                  "mark": ["bri"]},
                 {"say": "At the end, she makes one form from the pad. In the code, the pad is a builder.",
-                 "mark": ["form"], "set": {"form": {"ticks": [0, 0, 1, 0, 1, 0, 0], "names": True}}, "move": [["bf", "req", 1400]]},
+                 "mark": ["form"], "set": {"form": {"ticks": [0, 0, 1, 0, 1, 0, 0], "names": True}}, "move": [["bf", "req", 1400]], "uml": ["builder"]},
                 {"say": "Where does the check go? Not on the pad, because some forms come by a different way.",
                  "mark": ["bri"]},
                 {"say": "So each form gets its stamp when it is made. In the code, the stamp is the compact constructor of a record.",
-                 "mark": ["form"], "set": {"form": {"stamp": True}}, "move": [["bf", "req", 700]], "notes": [["left", "build(), new, wither: one check", "mint"], ["right", "a wither with -1: refused", "sand"]]},
+                 "mark": ["form"], "set": {"form": {"stamp": True}}, "move": [["bf", "req", 700]], "notes": [["left", "build(), new, wither: one check", "mint"], ["right", "a wither with -1: refused", "sand"]], "uml": ["product.DeliveryRequest"]},
                 {"say": "Then Greg comes with a list that has a list in it.",
                  "mark": ["greg"]},
             ],
@@ -105,6 +114,7 @@ STAGE = {
             "chips": ["`c1.withId(\"c2\")`", "The copy has the same address", "A change in an object you own"],
             "show": ["bri", "form", "greg", "board", "copy"],
             "set": {"form": {"names": True, "stamp": True, "ticks": [1, 0, 1, 0, 0, 0, 0]}, "board": {"rows": ["tables", "", ""]}},
+            "uml": UML_P,
             "beats": [
                 {"say": "So she puts the form into the copy machine, and she writes a new name on the copy.",
                  "mark": ["copy"], "move": [["cf", "mine", 1300]]},
@@ -113,7 +123,7 @@ STAGE = {
                 {"say": "Now the first party gets glasses too. Nobody asked for them.",
                  "mark": ["form"], "move": [["fb", "kill", 500, "back"]], "notes": [["left", "c2.items().add(...): c1 changes too", "danger"]]},
                 {"say": "In the code, a copy has its own fields. But a field has only the address of the list, so the two share it.",
-                 "mark": ["board"]},
+                 "mark": ["board"], "uml": ["cart.items", "hm", "mlist"]},
                 {"say": "That is a shallow copy. How can she copy a form safely?",
                  "mark": ["copy"]},
             ],

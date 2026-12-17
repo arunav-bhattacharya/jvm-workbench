@@ -25,7 +25,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from flat import uml  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -41,59 +40,11 @@ def B(say, voice=None, **kw):
 CAMP = ["tent", "ing", "taxi"]
 DESK = ["tent", "hut", "ing2", "food"]
 
-# the roles of Adapter: the client, the port (target), the adapter and the adaptee (the outside program)
-ADAPTER = uml([
-    {"id": "client", "name": "Shop code", "st": "client", "x": 120, "y": 95, "methods": ["courier.book(...)"]},
-    {"id": "port", "name": "Courier", "st": "interface: the port", "x": 440, "y": 95,
-     "methods": ["book(address, grams): String"]},
-    {"id": "adapter", "name": "OldCourierAdapter", "st": "adapter", "x": 450, "y": 380,
-     "fields": ["- old: OldCourierClient"], "methods": ["+ book(address, grams): String"]},
-    {"id": "adaptee", "name": "OldCourierClient", "st": "outside program", "x": 705, "y": 380,
-     "methods": ["submit(xml): String", "throws IOException"]},
-    {"id": "exc", "name": "CourierUnavailable", "st": "our exception", "x": 135, "y": 215,
-     "methods": ["extends RuntimeException"]},
-], [
-    {"id": "use", "from": "client", "to": "port", "kind": "uses"},
-    {"id": "impl", "from": "adapter", "to": "port", "kind": "implements"},
-    {"id": "has", "from": "adapter", "to": "adaptee", "kind": "has"},
-    {"id": "throws", "from": "adapter", "to": "exc", "kind": "depends", "label": "throws"},
-], label="A UML class diagram of Adapter: the shop code uses the Courier port; OldCourierAdapter implements it, has the "
-         "OldCourierClient, and throws CourierUnavailable.")
-
-# the roles of Facade: the callers, the facade, and the parts behind it
-FACADE = uml([
-    {"id": "web", "name": "Website", "st": "caller", "x": 95, "y": 120},
-    {"id": "counter", "name": "Shop counter", "st": "caller", "x": 95, "y": 300},
-    {"id": "desk", "name": "FrontDesk", "st": "facade", "x": 365, "y": 210,
-     "fields": ["stock, vans, notifier"], "methods": ["+ order(product, address, email)"]},
-    {"id": "stock", "name": "Stock", "st": "interface", "x": 680, "y": 70, "methods": ["reserve(product)", "release(product)"]},
-    {"id": "vans", "name": "Vans", "st": "interface", "x": 680, "y": 235, "methods": ["book(product, address)"]},
-    {"id": "notifier", "name": "Notifier", "st": "interface", "x": 680, "y": 390, "methods": ["send(to, message)"]},
-], [
-    {"id": "u1", "from": "web", "to": "desk", "kind": "uses", "label": "order()"},
-    {"id": "u2", "from": "counter", "to": "desk", "kind": "uses", "label": "order()"},
-    {"id": "s1", "from": "desk", "to": "stock", "kind": "uses", "label": "1, 3"},
-    {"id": "s2", "from": "desk", "to": "vans", "kind": "uses", "label": "2"},
-    {"id": "s3", "from": "desk", "to": "notifier", "kind": "uses", "label": "4"},
-], label="A UML class diagram of Facade: the website and the shop counter call FrontDesk.order, which uses Stock, Vans "
-         "and Notifier in a fixed order.")
-
-# ports and adapters: the desk knows one port, and each outside program has its own adapter
-PORTS = uml([
-    {"id": "desk", "name": "Desk", "st": "the shop", "x": 120, "y": 90, "methods": ["order(product, kilos)"]},
-    {"id": "store", "name": "Store", "st": "interface: the port", "x": 440, "y": 90, "methods": ["reserve(p, kilos): Answer"]},
-    {"id": "olds", "name": "OldStore", "st": "adapter", "x": 290, "y": 255, "methods": ["reserve(...): Answer"]},
-    {"id": "news", "name": "NewStore", "st": "adapter", "x": 580, "y": 255, "methods": ["reserve(...): Answer"]},
-    {"id": "oldp", "name": "OldProgram", "st": "outside program", "x": 290, "y": 410, "methods": ["hold(item, weight): String"]},
-    {"id": "newp", "name": "NewProgram", "st": "outside program", "x": 580, "y": 410, "methods": ["book(item, grams): long"]},
-], [
-    {"id": "use", "from": "desk", "to": "store", "kind": "uses"},
-    {"id": "i1", "from": "olds", "to": "store", "kind": "implements"},
-    {"id": "i2", "from": "news", "to": "store", "kind": "implements"},
-    {"id": "h1", "from": "olds", "to": "oldp", "kind": "has", "label": "00|H, 51|"},
-    {"id": "h2", "from": "news", "to": "newp", "kind": "has", "label": "-1, timeout"},
-], label="A UML class diagram of ports and adapters: the Desk uses the Store port; OldStore and NewStore implement it, "
-         "and each one has its own outside program.")
+# the UML pictures are the ones of the lesson page and the lesson diagram (brief/gen/pat04_uml.py)
+from pat04_uml import adapter, facade, ports  # noqa: E402
+ADAPTER = adapter(True, mark=())
+FACADE = facade(True, mark=())
+PORTS = ports(True, mark=())
 
 STORY = {
     "slug": "pat-04", "lesson": "pat-04", "section": 0,
@@ -164,11 +115,11 @@ STORY = {
              B("Here are the roles of Adapter in a class diagram."),
              B("The client is the code of the shop. It knows only the port, `Courier`, with one method: `book`.",
                "The client is the code of the shop. It knows only the port, Courier, with one method: book.",
-               hi=["client", "use", "port"]),
+               hi=["client", "use", "port.book"]),
              B("The adaptee is the outside program, `OldCourierClient`. Its method `submit` takes XML and throws an I O exception.",
                "The adaptee is the outside program, old courier client. Its method submit takes XML and throws an I O exception.",
-               hi=["adaptee"]),
-             B("The adapter implements the port, and it has the old client in a field.", hi=["adapter", "impl", "has"]),
+               hi=["adaptee.submit", "adaptee.throws"]),
+             B("The adapter implements the port, and it has the old client in a field.", hi=["impl", "has", "adapter.old"]),
              B("When the office is closed, the adapter throws an exception of the shop: `CourierUnavailable`.",
                "When the office is closed, the adapter throws an exception of the shop: courier unavailable.",
                hi=["exc", "throws"]),
@@ -282,10 +233,10 @@ STORY = {
              B("If each caller does the three steps itself, you get three versions, and each has its own errors.",
                hi=["web", "counter"]),
              B("So each caller makes one call: `order`, on the facade `FrontDesk`.",
-               "So each caller makes one call: order, on the facade front desk.", hi=["u1", "u2", "desk"]),
+               "So each caller makes one call: order, on the facade front desk.", hi=["u1", "u2", "desk.order"]),
              B("The facade owns the order of the steps. It reserves the stock, books a van, and sends a message.",
-               hi=["desk", "s1", "s2", "s3", "stock", "vans", "notifier"]),
-             B("When the van fails, step three gives the stock back.", hi=["s1", "stock"]),
+               hi=["s1", "s2", "s3", "stock.reserve", "vans.book", "notifier.send"]),
+             B("When the van fails, step three gives the stock back.", hi=["s1", "stock.release"]),
          ]},
         {"part": 2, "title": "The repair after a failure is in the catch",
          "chips": ["`stock.release(product)`", "Reserve first, then book", "A facade with forty methods"],
@@ -351,11 +302,11 @@ STORY = {
              B("Here is the plan in a class diagram. The desk of the shop knows one port: `Store`.",
                "Here is the plan in a class diagram. The desk of the shop knows one port: Store.", hi=["desk", "use", "store"]),
              B("The old program answers with text: zero zero and a hold, or fifty-one for no stock. Only its adapter knows these codes.",
-               hi=["olds", "h1", "oldp"]),
+               hi=["h1", "oldp.hold"]),
              B("The new program answers with a number, and minus one for no stock. It throws a timeout when it is slow.",
-               hi=["news", "h2", "newp"]),
+               hi=["h2", "newp.book", "newp.throws"]),
              B("Each adapter implements the same port, and it gives the desk an answer in the words of the shop.",
-               hi=["i1", "i2", "store"]),
+               hi=["i1", "i2", "store.reserve"]),
              B("This plan is ports and adapters, or hexagonal architecture. Alistair Cockburn described it.", hi=["store"]),
              B("A layer of adapters that keeps an outside model out of your code is an anti-corruption layer. The name comes from Eric Evans.",
                hi=["olds", "news"]),

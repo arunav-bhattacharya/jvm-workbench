@@ -46,20 +46,9 @@ CALLS = ["lou", "phones", "taxi", "trees"]
 FUSE = ["lou", "phones", "taxi", "trees", "fuse"]
 STOP = {"n": "X", "kind": "stop"}
 
-PC_UML = uml(
-    [{"id": "prod", "name": "counter", "st": "producer", "x": 110, "y": 100, "methods": ["rail.put(card)"]},
-     {"id": "q", "name": "BlockingQueue<Card>", "st": "interface", "x": 400, "y": 100, "fields": ["capacity 16"],
-      "methods": ["put(card): waits if full", "take(): waits if empty"]},
-     {"id": "cons", "name": "packer", "st": "consumer", "x": 690, "y": 100, "methods": ["rail.take()"]},
-     {"id": "card", "name": "Card", "st": "sealed interface", "x": 400, "y": 330},
-     {"id": "slip", "name": "Slip(order)", "st": "record", "x": 230, "y": 400},
-     {"id": "closed", "name": "Closed", "st": "record", "x": 570, "y": 400}],
-    [{"id": "u1", "from": "prod", "to": "q", "kind": "uses", "label": "put"},
-     {"id": "u2", "from": "cons", "to": "q", "kind": "uses", "label": "take"},
-     {"id": "h", "from": "q", "to": "card", "kind": "holds"},
-     {"id": "i1", "from": "slip", "to": "card", "kind": "implements"},
-     {"id": "i2", "from": "closed", "to": "card", "kind": "implements"}],
-    label="UML: Producer-Consumer. The counter puts and the packer takes Card objects through a BlockingQueue with room for 16; a Card is a Slip or Closed.")
+# the UML pictures are the ones of the lesson page and the lesson diagram (brief/gen/pat11_uml.py), spread to the story size
+from pat11_uml import producer_consumer as _pc, breaker as _breaker  # noqa: E402
+PC_UML = _pc(True, w=800, h=470, mark=())
 
 PC_SEQ = seq(
     ["counter", "rail (16)", "packer 1", "packer 2"],
@@ -94,18 +83,7 @@ PROBE_SEQ = seq(
      {"from": "thread B", "to": "vans", "label": "probe 2", "kind": "async"}],
     label="A sequence diagram: threads A and B both read OPEN, both write HALF_OPEN, and both send a probe to the vans.")
 
-BREAKER_UML = uml(
-    [{"id": "br", "name": "Breaker", "x": 190, "y": 120,
-      "fields": ["- state: AtomicReference", "- clock: Clock", "- limit = 3, openFor = 30 s"], "methods": ["call(op)"]},
-     {"id": "st", "name": "BreakerState", "st": "sealed interface", "x": 590, "y": 90},
-     {"id": "c", "name": "Closed", "st": "record", "x": 420, "y": 350, "fields": ["failures"]},
-     {"id": "o", "name": "Open", "st": "record", "x": 570, "y": 350, "fields": ["until"]},
-     {"id": "h", "name": "HalfOpen", "st": "record", "x": 710, "y": 350}],
-    [{"id": "has", "from": "br", "to": "st", "kind": "has", "label": "one at a time"},
-     {"id": "ic", "from": "c", "to": "st", "kind": "implements"},
-     {"id": "io", "from": "o", "to": "st", "kind": "implements"},
-     {"id": "ih", "from": "h", "to": "st", "kind": "implements"}],
-    label="UML: the circuit breaker. Breaker has an AtomicReference to a sealed BreakerState: Closed, Open or HalfOpen, and a Clock.")
+BREAKER_UML = _breaker(True, w=800, h=470, mark=())
 
 STORY = {
     "slug": "pat-11", "lesson": "pat-11", "section": 0,
@@ -174,12 +152,12 @@ STORY = {
          "chips": ["`BlockingQueue<Card>`", "`put` and `take` wait", "A card that ends the work"],
          "flat": {"svg": PC_UML},
          "beats": [
-             B("Here are the roles. The producer puts work in, and the consumer takes work out.", hi=["prod", "cons", "u1", "u2"]),
+             B("Here are the roles. The producer puts work in, and the consumer takes work out.", hi=["prod.put", "cons.take", "u1", "u2"]),
              B("Between them is the queue with a limit. `put` waits when it is full, and `take` waits when it is empty.",
-               "Between them is the queue with a limit. Put waits when it is full, and take waits when it is empty.", hi=["q"]),
+               "Between them is the queue with a limit. Put waits when it is full, and take waits when it is empty.", hi=["q.capacity", "q.put", "q.take"]),
              B("The queue holds cards. A card is a slip with an order, or a card that says closed.",
                hi=["card", "h", "slip", "closed", "i1", "i2"]),
-             B("The two sides share the queue, and nothing else.", hi=["q"]),
+             B("The two sides share the queue, and nothing else.", hi=["q", "u1", "u2"]),
          ]},
         {"part": 0, "title": "Each packer needs its own closing card",
          "chips": ["`put(new Closed())` for each packer", "One `take`, one card", "Three packers wait"],
@@ -307,15 +285,15 @@ STORY = {
              "  case Open o -> o; };"]},
          "beats": [
              B("In the code, the breaker has three states. Closed: calls go through, and it counts failures in a row.",
-               hi=["c", "ic"], line=[1, 2]),
+               hi=["c", "c.failures"], line=[1, 2]),
              B("Open: calls get a no at once. Half open: the time is over, and one call goes through.",
-               hi=["o", "h", "io", "ih"]),
+               hi=["o", "o.until", "h"]),
              B("The names come from the wire. A closed wire lets the power through.", hi=["c"]),
              B("After a failure, one function gives the new state. A closed breaker with one failure too many opens.",
-               hi=["st"], line=[3, 4]),
+               hi=["br.afterFailure"], line=[3, 4]),
              B("A half open breaker whose probe failed opens again.", hi=["h"], line=[5, 6]),
              B("The breaker gets a clock in its constructor. A test moves that clock by hand, so thirty seconds take no time.",
-               hi=["br"], line=[4]),
+               hi=["clk", "hc", "br.clock"], line=[4]),
          ]},
         {"part": 3, "title": "The fourth family gets a fast no",
          "chips": ["Output of `BreakerStatesDemo`", "The count of calls stays 3", "Failures of a healthy service"],

@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from flat import uml  # noqa: E402
+from pat05_uml import decorator, proxy  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -41,36 +41,9 @@ TOWN = ["seth", "gate", "hall"]
 LOG = TOWN + ["het", "book"]
 PORT = ["seth", "porter", "hall", "book"]
 
-# the roles of Decorator: the component interface, the concrete component and the decorators around it
-DECO = uml([
-    {"id": "fee", "name": "Fee", "st": "interface", "x": 400, "y": 85, "methods": ["cents(km, grams): long"]},
-    {"id": "perkm", "name": "PerKm", "st": "the center", "x": 100, "y": 330, "fields": ["perKm: long"], "methods": ["cents(km, grams)"]},
-    {"id": "start", "name": "Start", "st": "decorator", "x": 300, "y": 330, "fields": ["inner: Fee", "start: long"], "methods": ["cents(km, grams)"]},
-    {"id": "heavy", "name": "Heavy", "st": "decorator", "x": 500, "y": 330, "fields": ["inner: Fee", "extra: long"], "methods": ["cents(km, grams)"]},
-    {"id": "cap", "name": "Cap", "st": "decorator", "x": 700, "y": 330, "fields": ["inner: Fee", "max: long"], "methods": ["cents(km, grams)"]},
-], [
-    {"id": "i0", "from": "perkm", "to": "fee", "kind": "implements"},
-    {"id": "i1", "from": "start", "to": "fee", "kind": "implements"},
-    {"id": "i2", "from": "heavy", "to": "fee", "kind": "implements"},
-    {"id": "i3", "from": "cap", "to": "fee", "kind": "implements"},
-], label="A UML class diagram of Decorator: PerKm, Start, Heavy and Cap implement the Fee interface; each decorator has "
-         "a field inner of the type Fee.")
-
-# the roles of Proxy: the caller, the interface, the proxy that the JVM makes, its handler, and the real object
-PROXY = uml([
-    {"id": "caller", "name": "Shop code", "st": "caller", "x": 110, "y": 85, "methods": ["line.book(...)"]},
-    {"id": "iface", "name": "CourierLine", "st": "interface", "x": 440, "y": 85, "methods": ["book(address, grams): String"]},
-    {"id": "proxy", "name": "$Proxy", "st": "made by the JVM", "x": 170, "y": 270, "methods": ["book(...): calls invoke"]},
-    {"id": "target", "name": "BusyLine", "st": "the target", "x": 670, "y": 270, "methods": ["book(...): busy, busy, ok"]},
-    {"id": "handler", "name": "InvocationHandler", "st": "interface", "x": 420, "y": 405, "methods": ["invoke(proxy, method, args)"]},
-], [
-    {"id": "use", "from": "caller", "to": "iface", "kind": "uses"},
-    {"id": "ip", "from": "proxy", "to": "iface", "kind": "implements"},
-    {"id": "it", "from": "target", "to": "iface", "kind": "implements"},
-    {"id": "hh", "from": "proxy", "to": "handler", "kind": "has", "label": "each call"},
-    {"id": "inv", "from": "handler", "to": "target", "kind": "uses", "label": "method.invoke"},
-], label="A UML class diagram of Proxy: the shop code uses CourierLine; a proxy class from the JVM and BusyLine implement "
-         "it; the proxy sends each call to an InvocationHandler, which calls the target.")
+# the roles of Decorator and Proxy: the same pictures as on the lesson page and in the lesson diagram (pat05_uml.py)
+DECO = decorator(True, w=800, h=470, mark=())
+PROXY = proxy(True, w=800, h=470, mark=())
 
 STORY = {
     "slug": "pat-05", "lesson": "pat-05", "section": 0,
@@ -117,18 +90,18 @@ STORY = {
          "beats": [
              B("In the code, the toll is a delivery fee. Here are the roles of Decorator in a class diagram."),
              B("The interface `Fee` has one method: the cents for a distance and a weight.",
-               "The interface Fee has one method: the cents for a distance and a weight.", hi=["fee"]),
+               "The interface Fee has one method: the cents for a distance and a weight.", hi=["fee", "fee.cents"]),
              B("`PerKm` is the center. It takes fifty cents for each kilometer, and it has no fee in it.",
-               "Per K M is the center. It takes fifty cents for each kilometer, and it has no fee in it.", hi=["perkm", "i0"]),
+               "Per K M is the center. It takes fifty cents for each kilometer, and it has no fee in it.", hi=["perkm", "perkm.perKm"]),
              B("Each other class is a decorator. It is a `Fee`, and it also has a `Fee` in its field `inner`.",
                "Each other class is a decorator. It is a Fee, and it also has a Fee in its field inner.",
-               hi=["start", "heavy", "cap", "i1", "i2", "i3"]),
+               hi=["i1", "i2", "i3", "start.inner", "heavy.inner", "cap.inner"]),
              B("A decorator asks the object in it first, and then it does its own small job. It adds one rule.",
-               hi=["heavy"]),
+               hi=["heavy.inner", "heavy.cents"]),
              B("Think of gift paper. The paper goes around the parcel, and a parcel in paper is still a parcel.",
                hi=["fee"]),
              B("So the caller cannot see how many layers there are. Start adds two, heavy adds three, and cap stops at eight.",
-               hi=["start", "heavy", "cap"]),
+               hi=["start.start", "heavy.extra", "cap.max"]),
          ]},
         {"part": 0, "title": "The outer layer decides last",
          "chips": ["`FeeLayers`", "Cap outside, cap inside", "No compiler finds the order"],
@@ -286,17 +259,17 @@ STORY = {
          "beats": [
              B("Here are the roles of a dynamic proxy in a class diagram."),
              B("The caller knows only the interface, `CourierLine`.", "The caller knows only the interface, courier line.",
-               hi=["caller", "use", "iface"]),
-             B("The target is the real object. Its line is busy two times, and then it books.", hi=["target", "it"]),
+               hi=["use", "iface"]),
+             B("The target is the real object. Its line is busy two times, and then it books.", hi=["target", "target.book"]),
              B("`Proxy.newProxyInstance` makes a class that implements the interface, while the program runs.",
                "Proxy new proxy instance makes a class that implements the interface, while the program runs.",
-               hi=["proxy", "ip"]),
+               hi=["factory.newProxyInstance", "make", "ip"]),
              B("Each call on that class comes to one method: `invoke` of the invocation handler. You write only the handler.",
                "Each call on that class comes to one method: invoke of the invocation handler. You write only the handler.",
-               hi=["handler", "hh"]),
+               hi=["hh", "handler.invoke"]),
              B("The handler calls the real object with `method.invoke`. It can call it again, or not at all.",
                "The handler calls the real object with method dot invoke. It can call it again, or not at all.",
-               hi=["inv", "target"]),
+               hi=["inv"]),
          ]},
         {"part": 3, "title": "Give the caller the real exception",
          "chips": ["`InvocationTargetException`", "`getCause()`", "A second attempt of an order"],

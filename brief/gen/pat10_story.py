@@ -47,58 +47,12 @@ FARM = ["aga", "shelf", "bri", "van"]
 YARD = ["shelf", "bri", "van", "gate"]
 DESK = ["aga", "lor", "van2", "bike", "shelf2"]
 
-VISITOR_UML = uml(
-    [{"id": "g", "name": "Goods", "st": "sealed interface", "x": 130, "y": 80, "methods": ["accept(v): R"]},
-     {"id": "item", "name": "Item", "st": "record", "x": 70, "y": 330, "methods": ["accept(v)"]},
-     {"id": "fresh", "name": "Fresh", "st": "record", "x": 215, "y": 330, "fields": ["daysLeft"], "methods": ["accept(v)"]},
-     {"id": "box", "name": "Box", "st": "record", "x": 360, "y": 330, "fields": ["contents"], "methods": ["accept(v)"]},
-     {"id": "v", "name": "GoodsVisitor<R>", "st": "interface", "x": 600, "y": 95,
-      "methods": ["visitItem(i): R", "visitFresh(f): R", "visitBox(b): R"]},
-     {"id": "price", "name": "Price", "st": "concrete visitor", "x": 600, "y": 345,
-      "methods": ["visitItem(i)", "visitFresh(f)", "visitBox(b)"]}],
-    [{"id": "i1", "from": "item", "to": "g", "kind": "implements"},
-     {"id": "i2", "from": "fresh", "to": "g", "kind": "implements"},
-     {"id": "i3", "from": "box", "to": "g", "kind": "implements"},
-     {"id": "ip", "from": "price", "to": "v", "kind": "implements"},
-     {"id": "acc", "from": "g", "to": "v", "kind": "depends", "label": "accept(v)"}],
-    label="UML: Visitor. The goods Item, Fresh and Box implement accept(v); the visitor Price implements GoodsVisitor with one method for each kind.")
-
-ITERATOR_UML = uml(
-    [{"id": "reader", "name": "reader", "st": "client", "x": 100, "y": 90, "methods": ["for (item : stock)"]},
-     {"id": "it", "name": "Iterator<String>", "st": "interface", "x": 360, "y": 90, "methods": ["hasNext()", "next()"]},
-     {"id": "ible", "name": "Iterable<String>", "st": "interface", "x": 680, "y": 90, "methods": ["iterator()"]},
-     {"id": "pi", "name": "PagedIterator", "st": "concrete iterator", "x": 360, "y": 360,
-      "fields": ["- cursor: Integer", "- current: Iterator"], "methods": ["hasNext(): while ..."]},
-     {"id": "page", "name": "StockPage", "st": "record", "x": 690, "y": 360, "fields": ["items", "next"]}],
-    [{"id": "use", "from": "reader", "to": "it", "kind": "uses"},
-     {"id": "ipi", "from": "pi", "to": "it", "kind": "implements"},
-     {"id": "mk", "from": "ible", "to": "it", "kind": "depends", "label": "a new one"},
-     {"id": "fetch", "from": "pi", "to": "page", "kind": "uses", "label": "fetch(cursor)"}],
-    label="UML: Iterator. The reader uses Iterator; PagedIterator implements it and fetches a StockPage by its cursor; Iterable gives a new iterator.")
-
-MEMENTO_UML = uml(
-    [{"id": "shelf", "name": "Shelf", "st": "originator", "x": 170, "y": 110, "fields": ["- items: List", "- sign"],
-      "methods": ["save(): Memento", "restore(m)"]},
-     {"id": "m", "name": "Memento", "st": "interface", "x": 560, "y": 110},
-     {"id": "photo", "name": "Photo(items, sign)", "st": "private record", "x": 560, "y": 350},
-     {"id": "caller", "name": "caller", "st": "caretaker", "x": 170, "y": 360, "fields": ["keeps the photo"]}],
-    [{"id": "mk", "from": "shelf", "to": "m", "kind": "depends", "label": "makes, reads"},
-     {"id": "ip", "from": "photo", "to": "m", "kind": "implements"},
-     {"id": "keep", "from": "caller", "to": "m", "kind": "holds", "label": "keeps only"}],
-    label="UML: Memento. The shelf makes and reads a Memento; the private record Photo implements it; the caller only keeps it.")
-
-MEDIATOR_UML = uml(
-    [{"id": "d", "name": "Dispatcher", "st": "mediator", "x": 400, "y": 90,
-      "fields": ["- rules: Map<message, parts>"], "methods": ["on(message, part)", "send(message)"]},
-     {"id": "stock", "name": "stock room", "st": "part", "x": 100, "y": 370, "methods": ["says packed"]},
-     {"id": "bike", "name": "Bike", "st": "part", "x": 300, "y": 370, "fields": ["limit 10 kg"], "methods": ["says too heavy"]},
-     {"id": "van", "name": "van", "st": "part", "x": 500, "y": 370, "methods": ["hears too heavy"]},
-     {"id": "counter", "name": "counter", "st": "part", "x": 700, "y": 370, "methods": ["hears packed"]}],
-    [{"id": "l1", "from": "stock", "to": "d", "kind": "uses"},
-     {"id": "l2", "from": "bike", "to": "d", "kind": "uses"},
-     {"id": "l3", "from": "d", "to": "van", "kind": "uses"},
-     {"id": "l4", "from": "d", "to": "counter", "kind": "uses"}],
-    label="UML: Mediator. The stock room, the bike, the van and the counter know only the Dispatcher; it has the rules: who hears what.")
+# the UML pictures are the ones of the lesson page and the lesson diagram (brief/gen/pat10_uml.py), spread to the story size
+from pat10_uml import visitor as _visitor, iterator as _iterator, memento as _memento, mediator as _mediator  # noqa: E402
+VISITOR_UML = _visitor(True, w=800, h=470, mark=())
+ITERATOR_UML = _iterator(True, w=800, h=470, mark=())
+MEMENTO_UML = _memento(True, w=800, h=470, mark=())
+MEDIATOR_UML = _mediator(True, w=800, h=470, mark=())
 
 STORY = {
     "slug": "pat-10", "lesson": "pat-10", "section": 0,
@@ -157,12 +111,12 @@ STORY = {
          "beats": [
              B("Here are the roles. The goods are three records: an item, fresh food with its days left, and a box.",
                hi=["g", "item", "fresh", "box", "i1", "i2", "i3"]),
-             B("The visitor is an interface with one method for each kind of goods.", hi=["v"]),
+             B("The visitor is an interface with one method for each kind of goods.", hi=["v", "v.visitItem", "v.visitFresh", "v.visitBox"]),
              B("Each job is a class that implements it. The price is one job, and Agatha is the visitor.",
                hi=["price", "ip"]),
              B("Each kind of goods has one small method, `accept`. It calls the correct method of the visitor.",
                "Each kind of goods has one small method, accept. It calls the correct method of the visitor.",
-               hi=["acc", "item", "fresh", "box"]),
+               hi=["item.accept", "fresh.accept", "box.accept", "acc"]),
              B("The goods do not know the job, so a new job is one new class. This plan is Visitor.",
                hi=["price"]),
          ]},
@@ -304,11 +258,11 @@ STORY = {
          "flat": {"svg": ITERATOR_UML},
          "beats": [
              B("Here are the roles. The reader knows only the interface iterator, with two methods: has next and next.",
-               hi=["reader", "use", "it"]),
-             B("The paged iterator implements it. It keeps the cursor and the items of the current page.", hi=["pi", "ipi"]),
-             B("It asks the warehouse for a page only when the current page has no more items.", hi=["fetch", "page"]),
+               hi=["reader", "use", "it.hasNext", "it.next"]),
+             B("The paged iterator implements it. It keeps the cursor and the items of the current page.", hi=["ipi", "pi.cursor", "pi.current"]),
+             B("It asks the warehouse for a page only when the current page has no more items.", hi=["pi.hasNext", "fetch", "page"]),
              B("For a for loop over your own type, make it iterable. Its method gives a new iterator for each walk.",
-               hi=["ible", "mk"]),
+               hi=["ible.iterator", "mk"]),
          ]},
         {"part": 3, "title": "Ask in a loop until food comes or the crates end",
          "chips": ["`hasNext()` with `while`", "`sequence` and `yieldAll`", "One page for two items"],
@@ -406,18 +360,18 @@ STORY = {
              "  sign = p.sign(); }"]},
          "beats": [
              B("Here are the roles. The shelf is the originator: it makes the photo, and it reads the photo.",
-               hi=["shelf", "mk"]),
+               hi=["shelf", "shelf.save", "shelf.restore", "mk"]),
              B("The type `Memento` is empty for the caller. The caller only keeps it.",
-               "The type Memento is empty for the caller. The caller only keeps it.", hi=["m", "caller", "keep"]),
+               "The type Memento is empty for the caller. The caller only keeps it.", hi=["m", "keep"]),
              B("The record `Photo` behind it is private, so no other code can read the photo or change it.",
                "The record Photo behind it is private, so no other code can read the photo or change it.", hi=["photo", "ip"]),
              B("`save` copies the list. Later changes of the shelf must not go into the photo.",
-               "Save copies the list. Later changes of the shelf must not go into the photo.", hi=["shelf"], line=[0, 1, 2]),
+               "Save copies the list. Later changes of the shelf must not go into the photo.", hi=["shelf.save", "photo.items"], line=[0, 1, 2]),
              B("`restore` clears the shelf, and it copies the items back in. Then you can use the same photo again.",
                "Restore clears the shelf, and it copies the items back in. Then you can use the same photo again.",
-               hi=["shelf"], line=[5, 6]),
+               hi=["shelf.restore", "shelf.items"], line=[5, 6]),
              B("Each photo uses memory, so keep only the newest ones. If the state is an immutable record, the old record is the photo.",
-               hi=["caller"]),
+               hi=["caller", "caller.before"]),
          ]},
         # ---- part 6: Mediator
         {"part": 6, "title": "Lorraine knows who must hear what",
@@ -444,12 +398,12 @@ STORY = {
              "dispatcher.on(\"too heavy\", van);", "", "bike says: too heavy", "  van: comes for the parcel",
              "  counter: sends a text to the customer"]},
          "beats": [
-             B("In the code, Lorraine is a mediator. The parts know only the dispatcher.", hi=["d"]),
-             B("The rules are lines at the dispatcher: who hears which message.", hi=["d"], line=[0, 1, 2, 3]),
+             B("In the code, Lorraine is a mediator. The parts know only the dispatcher.", hi=["d", "l1", "l2"]),
+             B("The rules are lines at the dispatcher: who hears which message.", hi=["d.routes", "d.on", "rt"], line=[0, 1, 2, 3]),
              B("The bike sends too heavy, and it names no van. The dispatcher gives the message to the van.",
-               hi=["bike", "l2", "l3", "van"], line=[3, 5, 6]),
+               hi=["l2", "d.send", "van.receive"], line=[3, 5, 6]),
              B("A new rule is one new line. For a text on too heavy, add one line, and the bike and the van stay the same.",
-               hi=["d", "counter"], line=[2]),
+               hi=["d.on", "counter"], line=[2]),
              B("The code is almost the same as Observer. But a mediator sits between many parts, and the rules are its work.",
                hi=["d"]),
              B("A mediator has one danger: it gets the prices, the routes and the addresses. Let it send messages, and keep the work in the parts.",

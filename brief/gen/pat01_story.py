@@ -23,7 +23,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from flat import uml  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -38,32 +37,11 @@ def B(say, voice=None, **kw):
 
 BASE = ["pies", "clerks", "flo"]
 
-# the roles of Singleton: the client, the one class with its one instance, and (later) the holder
-SINGLE = uml([
-    {"id": "a", "name": "Thread A", "x": 130, "y": 130, "st": "client", "methods": ["run()"]},
-    {"id": "b", "name": "Thread B", "x": 130, "y": 340, "st": "client", "methods": ["run()"]},
-    {"id": "single", "name": "PriceList", "x": 540, "y": 235, "st": "singleton",
-     "fields": ["- racy: PriceList  {static}"],
-     "methods": ["- PriceList()", "+ racyGet(): PriceList  {static}"]},
-], [
-    {"id": "ga", "from": "a", "to": "single", "kind": "uses", "label": "racyGet()"},
-    {"id": "gb", "from": "b", "to": "single", "kind": "uses", "label": "racyGet()"},
-], label="A UML class diagram of Singleton: two client threads use PriceList, which has a private constructor, a static field and one static getter.")
-
-# dependency injection: the price list goes into the constructor, as an interface
-PASS = uml([
-    {"id": "main", "name": "main()", "x": 120, "y": 80, "st": "the program"},
-    {"id": "pricer", "name": "OrderPricer", "x": 470, "y": 90,
-     "fields": ["- prices: Prices"], "methods": ["+ OrderPricer(prices)", "+ totalCents(basket): long"]},
-    {"id": "prices", "name": "Prices", "st": "interface", "x": 470, "y": 300, "methods": ["priceOf(code): long"]},
-    {"id": "shop", "name": "ShopPrices", "x": 230, "y": 410, "methods": ["priceOf(code): long"]},
-    {"id": "fake", "name": "code -> 450", "x": 690, "y": 410, "st": "a test"},
-], [
-    {"id": "new", "from": "main", "to": "pricer", "kind": "depends", "label": "new"},
-    {"id": "has", "from": "pricer", "to": "prices", "kind": "has"},
-    {"id": "i1", "from": "shop", "to": "prices", "kind": "implements"},
-    {"id": "i2", "from": "fake", "to": "prices", "kind": "implements"},
-], label="A UML class diagram: main makes OrderPricer, which has a Prices interface; ShopPrices and a test lambda implement Prices.")
+# the UML pictures are the ones of the lesson page and the lesson diagram (brief/gen/pat01_uml.py)
+from pat01_uml import singleton, holder, pass_in  # noqa: E402
+SINGLE = singleton(True, mark=())
+HOLDER = holder(True, mark=())
+PASS = pass_in(True, mark=())
 
 STORY = {
     "slug": "pat-01", "lesson": "pat-01", "section": 0,
@@ -156,11 +134,11 @@ STORY = {
              B("A thread is one path of work. It runs at the same time as other threads.", hi=["a", "b"]),
              B("The singleton class is `PriceList`. Its constructor is private, so no other class can call `new`.",
                "The singleton class is Price List. Its constructor is private, so no other class can call new.",
-               hi=["single"]),
-             B("A static field keeps the one instance. In the shop, that field is the wall.", hi=["single"]),
+               hi=["single.PriceList"]),
+             B("A static field keeps the one instance. In the shop, that field is the wall.", hi=["single.racy"]),
              B("Each client calls one static getter, `racyGet`. The getter must give each client the same object.",
                "Each client calls one static getter, racy get. The getter must give each client the same object.",
-               hi=["ga", "gb", "single"]),
+               hi=["ga", "gb", "single.racyGet"]),
          ]},
         {"part": 1, "title": "Two threads read null, and each builds a list",
          "chips": ["`LazyRaceDemo`", "Check, then act", "A fast load fails too"],
@@ -224,18 +202,7 @@ STORY = {
          ]},
         {"part": 2, "title": "The holder waits for the getter",
          "chips": ["`enum`, Kotlin `object`, holder", "Built at the first use", "A second instance"],
-         "flat": {"svg": uml([
-             {"id": "client", "name": "OrderThread", "x": 120, "y": 90, "methods": ["run()"]},
-             {"id": "single", "name": "PriceList", "x": 500, "y": 110,
-              "methods": ["- PriceList()", "+ getInstance(): PriceList", "+ currency(): String"]},
-             {"id": "holder", "name": "Holder", "x": 500, "y": 330, "st": "private static class",
-              "fields": ["INSTANCE = new PriceList()"]},
-             {"id": "enum", "name": "OrderNumbers", "x": 150, "y": 340, "st": "enum",
-              "fields": ["INSTANCE"], "methods": ["synchronized next(): long"]},
-         ], [
-             {"id": "get", "from": "client", "to": "single", "kind": "uses", "label": "getInstance()"},
-             {"id": "init", "from": "single", "to": "holder", "kind": "depends", "label": "first use"},
-         ], label="A UML class diagram: PriceList with a private nested Holder class, and an enum OrderNumbers with one constant.")},
+         "flat": {"svg": HOLDER},
          "code": {"title": "Output of FirstUse", "lines": [
              "static field, currency()  builds the object",
              "holder, currency()        builds nothing",
@@ -244,19 +211,19 @@ STORY = {
          "beats": [
              B("The holder is a room inside the room. Only `getInstance` touches the class `Holder`.",
                "The holder is a room inside the room. Only get instance touches the class Holder.",
-               hi=["holder", "init"]),
+               hi=["single.getInstance", "init", "holder"]),
              B("When does each form build its object? Make a guess for each line, then look.", hi=["single"]),
              B("A plain static field is built at the first use of its class, for any reason. A call of `currency` built it.",
                "A plain static field is built at the first use of its class, for any reason. A call of currency built it.",
-               hi=["single"], line=[0]),
+               hi=["single.currency"], line=[0]),
              B("The holder waited. `currency` built nothing, and `getInstance` built the list.",
                "The holder waited. Currency built nothing, and get instance built the list.",
-               hi=["holder"], line=[1, 2]),
+               hi=["holder", "single.getInstance"], line=[1, 2]),
              B("The short form is an `enum` with one constant. In Kotlin, `object` declares a class and its one instance together.",
                "The short form is an enum with one constant. In Kotlin, object declares a class and its one instance together.",
-               hi=["enum"], line=[3]),
+               hi=["enum.INSTANCE"], line=[3]),
              B("Can code make a second instance? With reflection and with serialization, a class with a private constructor gave a second object.",
-               hi=["single"]),
+               hi=["single.PriceList"]),
              B("The `enum` did not. A Kotlin `object` did, so only the `enum` is safe from the two attacks.",
                "The enum did not. A Kotlin object did, so only the enum is safe from the two attacks.", hi=["enum"]),
          ]},
@@ -365,10 +332,10 @@ STORY = {
              B("So in the morning, you give one list to each clerk. Nobody goes to look for it.", hi=["main"]),
              B("In the code, `main` makes one object, and it gives the object to each constructor.",
                "In the code, main makes one object, and it gives the object to each constructor.",
-               hi=["main", "new", "pricer"]),
+               hi=["main", "new", "pricer.OrderPricer"]),
              B("`OrderPricer` has a field of the interface `Prices`. Its constructor says what it needs.",
                "Order pricer has a field of the interface Prices. Its constructor says what it needs.",
-               hi=["pricer", "has", "prices"]),
+               hi=["pricer.prices", "has", "prices"]),
              B("This is dependency injection. An object gets what it needs, and does not look for it.", hi=["has"]),
              B("The program gives the real price list. A test gives a lambda that returns four hundred fifty.",
                hi=["shop", "fake", "i1", "i2"]),
