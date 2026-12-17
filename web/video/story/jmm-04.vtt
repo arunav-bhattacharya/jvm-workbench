@@ -1,0 +1,349 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.180
+It is early on your airfield.
+
+00:00:02.480 --> 00:00:07.920
+Cora, in the office, writes a folder of four pages for the red plane, and one page is the fuel.
+
+00:00:08.220 --> 00:00:12.300
+She puts the folder into a hatch in the wall, and Glen, the pilot, takes it.
+
+00:00:12.600 --> 00:00:14.840
+You expect four full pages.
+
+00:00:15.140 --> 00:00:16.660
+But the fuel page is empty.
+
+00:00:16.960 --> 00:00:18.480
+Cora wrote that page.
+
+00:00:18.780 --> 00:00:20.860
+How did the folder come through before the ink?
+
+00:00:22.260 --> 00:00:27.380
+In the code, the folder is an object, the pages are its fields, and the hatch is a plain field.
+
+00:00:27.680 --> 00:00:32.160
+To publish an object is to store its reference where a second thread can find it.
+
+00:00:32.460 --> 00:00:38.220
+First, the JVM makes the object with each field at its default value: null or zero.
+
+00:00:38.520 --> 00:00:41.320
+Then the constructor writes the real values.
+
+00:00:41.620 --> 00:00:43.940
+Last, the loader stores the reference.
+
+00:00:44.240 --> 00:00:47.920
+In the loader thread, the three steps run in this order.
+
+00:00:48.220 --> 00:00:50.540
+The request thread gets no such promise.
+
+00:00:50.840 --> 00:00:55.000
+It can see the reference before a field, so it gets a half-built object.
+
+00:00:56.400 --> 00:00:57.600
+A test counts them.
+
+00:00:57.900 --> 00:01:04.060
+In each round, a loader publishes about two million cards, and a request thread reads the four fields of each one.
+
+00:01:04.360 --> 00:01:08.920
+Fifteen rounds gave seven half-built cards of about thirty-one million.
+
+00:01:09.220 --> 00:01:10.820
+No round gave more than three.
+
+00:01:11.120 --> 00:01:15.440
+One card had no currency and a fee of zero for VISA.
+
+00:01:15.740 --> 00:01:17.820
+That is a real card with wrong values.
+
+00:01:18.120 --> 00:01:20.600
+The bug is rare, and no exception reports it.
+
+00:01:22.000 --> 00:01:24.560
+So you stand next to the hatch for a full day.
+
+00:01:24.860 --> 00:01:28.140
+Folder after folder comes through, and each one is complete.
+
+00:01:28.440 --> 00:01:35.080
+In the code, a JVM with only the C two compiler gave no half-built card in fifteen rounds.
+
+00:01:35.380 --> 00:01:38.980
+With only the interpreter, five rounds also gave none.
+
+00:01:39.280 --> 00:01:42.160
+So you almost believe that Glen made a mistake.
+
+00:01:43.560 --> 00:01:46.120
+Then a faster clerk comes for one morning.
+
+00:01:46.420 --> 00:01:50.260
+Now page after page is empty, in the same office, with the same hatch.
+
+00:01:50.560 --> 00:01:52.560
+HotSpot has two JIT compilers.
+
+00:01:52.860 --> 00:01:57.900
+C one compiles fast, and C two optimizes the code that runs most.
+
+00:01:58.200 --> 00:02:04.840
+With only C one, fifteen rounds gave thirty-eight to one thousand one hundred eighty-three half-built cards in a round.
+
+00:02:05.140 --> 00:02:07.700
+In the story, each clerk is a compiler.
+
+00:02:08.000 --> 00:02:13.280
+The code has the same data race in each run, and the setting changes only how frequently it shows.
+
+00:02:14.680 --> 00:02:16.120
+Why zero with C two?
+
+00:02:16.420 --> 00:02:20.580
+Its source says that it adds a barrier after the first writes of a new object.
+
+00:02:20.880 --> 00:02:25.920
+The barrier keeps the processor from a swap of those writes with the write of the reference.
+
+00:02:26.220 --> 00:02:28.860
+But the Java rules do not promise it.
+
+00:02:29.160 --> 00:02:31.400
+A second computer gives a second result.
+
+00:02:31.700 --> 00:02:41.300
+jcstress, the stress test tool of the OpenJDK, found eighteen thousand half-built objects on an x eighty-six computer.
+
+00:02:41.600 --> 00:02:46.480
+On a sixty-four bit ARM computer, it found ten thousand.
+
+00:02:46.780 --> 00:02:49.500
+So you change the hatch, and not the clerk.
+
+00:02:50.900 --> 00:02:53.620
+You put a red seal and a lamp on the hatch.
+
+00:02:53.920 --> 00:02:56.880
+Cora closes the seal only after the last page.
+
+00:02:57.180 --> 00:03:01.100
+Who opens the seal finds each page that was there when she closed it.
+
+00:03:01.400 --> 00:03:04.280
+In the code, the seal is a volatile field.
+
+00:03:04.580 --> 00:03:09.220
+The volatile write is the release, and the volatile read is the acquire.
+
+00:03:09.520 --> 00:03:11.920
+The link carries each write of the constructor.
+
+00:03:12.220 --> 00:03:18.460
+A plain card behind a volatile reference gave zero half-built cards in each round, also with only C one.
+
+00:03:19.860 --> 00:03:24.260
+This is safe publication: the reader gets the reference and the fields together.
+
+00:03:24.560 --> 00:03:26.560
+Java gives four ways.
+
+00:03:26.860 --> 00:03:28.940
+First, a static initializer.
+
+00:03:29.240 --> 00:03:33.000
+The JVM guards the initialization of a class with a lock.
+
+00:03:33.300 --> 00:03:37.140
+Second, a volatile field or an atomic reference.
+
+00:03:37.440 --> 00:03:41.600
+Third, a final field of an object that is itself safely built.
+
+00:03:41.900 --> 00:03:46.620
+Fourth, a field that a lock guards, or a class of java util concurrent.
+
+00:03:46.920 --> 00:03:50.520
+A put happens-before the get that returns the element.
+
+00:03:50.820 --> 00:03:53.700
+The seal covers only the pages that were there.
+
+00:03:54.000 --> 00:03:57.520
+If Cora adds a line later, that change needs a link of its own.
+
+00:03:58.920 --> 00:04:01.560
+A printer can glue the four pages into the cover.
+
+00:04:01.860 --> 00:04:03.700
+Nobody can take a page out or change it.
+
+00:04:04.000 --> 00:04:06.960
+You send it through the old hatch, with no seal.
+
+00:04:07.260 --> 00:04:09.580
+Glen opens it, and each page is there.
+
+00:04:09.880 --> 00:04:12.600
+In the code, a glued page is a final field.
+
+00:04:12.900 --> 00:04:18.420
+The Java rules promise its value to each thread that gets the reference after the constructor ends.
+
+00:04:18.720 --> 00:04:20.960
+The end of the constructor is the freeze.
+
+00:04:21.260 --> 00:04:25.180
+The map behind a final field is covered too, as it was at the freeze.
+
+00:04:25.480 --> 00:04:27.640
+A plain field gets no promise.
+
+00:04:27.940 --> 00:04:30.980
+A reader in a data race can see zero hits.
+
+00:04:32.380 --> 00:04:37.900
+A card with four final fields behind a plain reference gave zero half-built cards in each round.
+
+00:04:38.200 --> 00:04:42.280
+With only C one, the plain card gave up to one thousand one hundred eighty-three.
+
+00:04:42.580 --> 00:04:44.980
+jcstress gives the same result.
+
+00:04:45.280 --> 00:04:50.400
+With final fields, a reader got no object or the complete object, and nothing between.
+
+00:04:50.700 --> 00:04:55.740
+A record component compiles to a final field, and so does a Kotlin val.
+
+00:04:56.040 --> 00:04:57.960
+A Kotlin var gives a plain field.
+
+00:04:58.260 --> 00:05:00.020
+The promise has two conditions.
+
+00:05:00.320 --> 00:05:06.160
+No thread gets the reference before the constructor ends, and no code changes the map after the freeze.
+
+00:05:06.460 --> 00:05:11.260
+The caller still holds the original map, so the constructor glues in a copy.
+
+00:05:12.660 --> 00:05:15.940
+Glue is cheaper than a seal, so you remove the seal.
+
+00:05:16.240 --> 00:05:19.520
+The next morning, Cora puts a glued folder into the hatch.
+
+00:05:19.820 --> 00:05:22.460
+Glen stands there, and he still waits.
+
+00:05:22.760 --> 00:05:26.600
+The hatch has no lamp, so nothing tells him that the folder came.
+
+00:05:26.900 --> 00:05:30.180
+In the code, the card is a record, so each field is final.
+
+00:05:30.480 --> 00:05:33.600
+A request thread loops until the plain field is not null.
+
+00:05:33.900 --> 00:05:39.580
+In each of three runs, the request thread still waited three seconds after the loader published the card.
+
+00:05:40.980 --> 00:05:46.740
+A shared object has two questions: is it complete when a reader gets it, and does the reference arrive?
+
+00:05:47.040 --> 00:05:50.000
+Final fields answer the first question only.
+
+00:05:50.300 --> 00:05:53.100
+A plain reference does not always arrive.
+
+00:05:53.400 --> 00:05:56.040
+So the seal comes back, and the glue stays.
+
+00:05:56.340 --> 00:05:59.220
+Glen gets the folder, and each page is in it.
+
+00:05:59.520 --> 00:06:04.480
+With a volatile reference, the request thread got the card and stopped, in three runs of three.
+
+00:06:04.780 --> 00:06:09.660
+An immutable object is one that no code can change after its constructor ends.
+
+00:06:09.960 --> 00:06:14.280
+To change a fee, the loader builds a new card and replaces the reference.
+
+00:06:15.680 --> 00:06:18.400
+One busy morning, Glen is in a hurry.
+
+00:06:18.700 --> 00:06:21.900
+So Cora gives him the folder at once, and she still writes.
+
+00:06:22.200 --> 00:06:24.120
+He opens it, and it is empty.
+
+00:06:24.420 --> 00:06:28.340
+No glue and no seal can help, because the work was not done.
+
+00:06:28.640 --> 00:06:32.560
+In the code, this is the reference to the object that the constructor builds.
+
+00:06:32.860 --> 00:06:36.620
+A constructor gave this to a second thread before its last line.
+
+00:06:36.920 --> 00:06:42.440
+The heartbeat thread read the final field endpoint as null, in each of three runs.
+
+00:06:42.740 --> 00:06:46.180
+The promise for final fields starts only at the end of the constructor.
+
+00:06:46.480 --> 00:06:48.320
+This fault is an escape of this.
+
+00:06:48.620 --> 00:06:56.460
+A constructor causes it when it starts a thread, registers a listener, gives out a lambda, or calls a method that a subclass can override.
+
+00:06:57.860 --> 00:07:00.100
+The fault needs no second thread.
+
+00:07:00.400 --> 00:07:06.000
+In the lab, a fraud monitor registered itself on an event bus, and the bus called it back at once.
+
+00:07:06.300 --> 00:07:10.060
+So a new rule: a constructor sets fields, and nothing more.
+
+00:07:10.360 --> 00:07:13.400
+The fix is a private constructor and a factory method.
+
+00:07:13.700 --> 00:07:17.700
+A factory method is a static method that builds an object and returns it.
+
+00:07:18.000 --> 00:07:20.880
+It builds the object first, and then it starts the thread.
+
+00:07:21.180 --> 00:07:25.740
+With this change, three runs printed the real address in the line of the heartbeat thread.
+
+00:07:26.040 --> 00:07:29.000
+Is a start on the last line of the constructor enough?
+
+00:07:29.300 --> 00:07:32.900
+No, because the constructor of a subclass runs after that line.
+
+00:07:34.300 --> 00:07:40.460
+Back on the airfield: glued pages, a seal on the hatch, and a folder that Cora finished before she gave it away.
+
+00:07:40.760 --> 00:07:44.120
+Glen reads four full pages, and the red plane takes off.
+
+00:07:44.420 --> 00:07:49.620
+In your code, look for a shared field that holds an object and is not final and not volatile.
+
+00:07:49.920 --> 00:07:53.600
+And look for each constructor that starts a thread or registers a listener.
