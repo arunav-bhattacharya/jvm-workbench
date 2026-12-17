@@ -1,0 +1,2231 @@
+{
+ "slug": "co-09",
+ "lesson": "co-09",
+ "section": 0,
+ "title": "One shelf between two people: channels and select",
+ "chapter": "Step",
+ "plan": [
+  "The place: your flower shop, the night before Mother's Day. At sunrise, a van must leave with flowers for the",
+  "The people: Dora cuts the flowers, Walter ties them, and you own the shop.",
+  "The stake: the van must leave full at sunrise; nobody may wait at an empty shelf, and no bunch may fall on the floor.",
+  "The steps of the idea: a channel is the hatch between coroutines, and its capacity sets the pace; a receiver stops",
+  "The first fix that fails: no close (Walter waits for ever), a friend who closes the table too early, async for each",
+  "The turn: close after the last send (or produce), a closer that waits for joinAll, a team of N, select with a cancel",
+  "The real thing: ChannelCapacities, LastPlate, FanOutFanIn, TeamTable, SelectFirst, ProbeBridge and",
+  "The cost or the limit: UNLIMITED sets no limit for memory, CONFLATED drops plates, one slow dish holds one helper,",
+  "The return: the sun comes up, Walter hangs up the card after the last friend, and the van leaves full. In your code,"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric flower shop at night: Dora at a counter, a shelf in the middle, Walter at a counter, a team of friends, a table and a van.",
+ "legend": [
+  [
+   "flowers",
+   "req"
+  ],
+  [
+   "a call or a reading",
+   "msg"
+  ],
+  [
+   "a wait",
+   "ping"
+  ],
+  [
+   "a cancel or a failure",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -190,
+   700,
+   404
+  ],
+  "phone": [
+   -170,
+   -196,
+   340,
+   392
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -170
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -170
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    190
+   ]
+  }
+ },
+ "things": {
+  "dora": {
+   "kind": "ServiceDesk",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Dora",
+   "opts": {
+    "shirt": "orange",
+    "skin": "deep",
+    "hair": "#1f1a17",
+    "bun": true,
+    "face": "right",
+    "sign": "Cut"
+   }
+  },
+  "shelf": {
+   "kind": "FlowerShelf",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Shelf",
+   "opts": {
+    "places": 1
+   }
+  },
+  "walter": {
+   "kind": "ServiceDesk",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Walter",
+   "opts": {
+    "shirt": "blue",
+    "skin": "light",
+    "hair": "#8a8f99",
+    "glasses": true,
+    "face": "left",
+    "sign": "Tie"
+   }
+  },
+  "team": {
+   "kind": "Crowd",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Team",
+   "opts": {
+    "people": 4,
+    "face": "left"
+   }
+  },
+  "team2": {
+   "kind": "Crowd",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Team",
+   "opts": {
+    "people": 4,
+    "face": "right"
+   }
+  },
+  "table": {
+   "kind": "FlowerShelf",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Table",
+   "opts": {
+    "places": 3,
+    "mat": {
+     "top": "#d3ebc6",
+     "side": "#93c07c"
+    }
+   }
+  },
+  "van": {
+   "kind": "Van",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Van"
+  },
+  "closer": {
+   "kind": "Person",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Walter",
+   "opts": {
+    "shirt": "blue",
+    "skin": "light",
+    "hair": "#8a8f99",
+    "glasses": true,
+    "face": "right"
+   }
+  },
+  "buyer": {
+   "kind": "ServiceDesk",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Walter",
+   "opts": {
+    "shirt": "blue",
+    "skin": "light",
+    "hair": "#8a8f99",
+    "glasses": true,
+    "face": "left",
+    "sign": "Roses?"
+   }
+  },
+  "hill": {
+   "kind": "House",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Hill farm"
+  },
+  "river": {
+   "kind": "House",
+   "at": [
+    13,
+    0
+   ],
+   "name": "River farm"
+  },
+  "timer": {
+   "kind": "AlarmClock",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Limit 500 ms",
+   "tag": "over"
+  },
+  "meter": {
+   "kind": "Gauge",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Cold room",
+   "tag": "over",
+   "opts": {
+    "value": 0.5
+   }
+  },
+  "tape": {
+   "kind": "LetterTray",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Channel inside",
+   "opts": {
+    "letters": 2
+   }
+  },
+  "reader": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Walter",
+   "opts": {
+    "shirt": "blue",
+    "skin": "light",
+    "hair": "#8a8f99",
+    "glasses": true,
+    "face": "left"
+   }
+  }
+ },
+ "links": {
+  "ds": [
+   "dora",
+   "shelf"
+  ],
+  "sw": [
+   "shelf",
+   "walter"
+  ],
+  "st": [
+   "shelf",
+   "team"
+  ],
+  "tt": [
+   "team2",
+   "table"
+  ],
+  "tv": [
+   "table",
+   "van"
+  ],
+  "ct": [
+   "closer",
+   "table",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "bh": [
+   "buyer",
+   "hill"
+  ],
+  "br": [
+   "buyer",
+   "river"
+  ],
+  "bt": [
+   "timer",
+   "buyer",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "mt": [
+   "meter",
+   "tape"
+  ],
+  "tr": [
+   "tape",
+   "reader"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "The shelf between Dora and Walter sets the pace",
+   "chips": [
+    "`send` and `receive`",
+    "One bunch to one person",
+    "A channel with no place"
+   ],
+   "show": [
+    "dora",
+    "shelf",
+    "walter"
+   ],
+   "code": {
+    "title": "Kotlin",
+    "lines": [
+     "val hatch = Channel<String>(capacity = 2)",
+     "launch {",
+     "  for (dish in dinner) hatch.send(dish)",
+     "  hatch.close()",
+     "}",
+     "for (dish in hatch) serve(dish)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "It is the night before the day of mothers. At sunrise, a van must leave your flower shop for the mothers in the hospital.",
+     "mark": [
+      "shelf"
+     ],
+     "notes": [
+      [
+       "left",
+       "a van at sunrise",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Dora cuts the flowers, and Walter ties them. Between them is a shelf with one place.",
+     "mark": [
+      "dora",
+      "walter"
+     ],
+     "move": [
+      [
+       "ds",
+       "req",
+       0
+      ],
+      [
+       "sw",
+       "req",
+       1000
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the shelf is a channel. One coroutine calls `send`, and a different coroutine calls `receive`.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      0,
+      2,
+      5
+     ],
+     "notes": [
+      [
+       "low",
+       "the shelf is a channel",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Each bunch goes to exactly one person. The two calls pause the coroutine, and they hold no thread.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      2,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "one bunch, one person",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Walter is slow, so Dora waits with flowers in her hand. The capacity of the channel sets her pace.",
+     "mark": [
+      "dora"
+     ],
+     "move": [
+      [
+       "ds",
+       "req",
+       0
+      ],
+      [
+       "ds",
+       "ping",
+       1400
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "the capacity sets the pace",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Two places let Dora send three bunches at once",
+   "chips": [
+    "`ChannelCapacities`",
+    "RENDEZVOUS and capacity 2",
+    "Then Dora waits again"
+   ],
+   "show": [
+    "dora",
+    "shelf",
+    "walter"
+   ],
+   "code": {
+    "title": "Output of ChannelCapacities",
+    "lines": [
+     "RENDEZVOUS  send() returned at",
+     "  [3, 110, 219, 328, 434] ms",
+     "capacity 2  send() returned at",
+     "  [0, 0, 0, 110, 220] ms",
+     "UNLIMITED   [0, 0, 0, 0, 0] ms",
+     "CONFLATED   [1, 1, 1, 1, 1] ms",
+     "  received [1, 5]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the demo, a cook sends five plates with no wait. A helper needs one hundred milliseconds for each plate.",
+     "mark": [
+      "dora",
+      "walter"
+     ],
+     "notes": [
+      [
+       "low",
+       "5 plates, 100 ms each",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The default channel is a rendezvous: it has no place. Each `send` waited for the helper, one plate each one hundred milliseconds.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "move": [
+      [
+       "ds",
+       "ping",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "rendezvous: no place",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So you give the shelf two places. Make a guess: when does each of the five sends return?",
+     "mark": [
+      "shelf"
+     ],
+     "set": {
+      "shelf": {
+       "places": 2
+      }
+     }
+    },
+    {
+     "say": "Three sends returned at once: one plate went to the helper, and two waited on the shelf. Then the cook waited again.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "set": {
+      "shelf": {
+       "places": 2,
+       "full": 2
+      }
+     },
+     "move": [
+      [
+       "ds",
+       "req",
+       0
+      ],
+      [
+       "ds",
+       "req",
+       500
+      ],
+      [
+       "sw",
+       "req",
+       1200
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "capacity 2: three at once",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "This wait is backpressure. A slow receiver slows the sender, so the work does not pile up between the two.",
+     "mark": [
+      "dora"
+     ],
+     "set": {
+      "shelf": {
+       "places": 2,
+       "full": 2
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "backpressure",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "No limit or one place each has a price",
+   "chips": [
+    "`UNLIMITED` and `CONFLATED`",
+    "`BUFFERED` is 64",
+    "A channel is hot"
+   ],
+   "show": [
+    "dora",
+    "shelf",
+    "walter"
+   ],
+   "set": {
+    "shelf": {
+     "places": 4,
+     "full": 4
+    }
+   },
+   "code": {
+    "title": "Output of ChannelCapacities",
+    "lines": [
+     "UNLIMITED  send() returned at",
+     "  [0, 0, 0, 0, 0] ms",
+     "  received [1, 2, 3, 4, 5]",
+     "CONFLATED  send() returned at",
+     "  [1, 1, 1, 1, 1] ms",
+     "  received [1, 5]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "`UNLIMITED` never made the cook wait. But the plates wait in memory, and the channel sets no limit for them.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "right",
+       "unlimited: no limit on memory",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "`CONFLATED` has one place, and a new plate replaces the plate that waits. The helper got plates one and five only.",
+     "mark": [
+      "walter"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ],
+     "set": {
+      "shelf": {
+       "places": 1,
+       "full": 1
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "conflated: 1 and 5",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "`BUFFERED` uses the default size of the library, which is sixty-four.",
+     "mark": [
+      "shelf"
+     ],
+     "set": {
+      "shelf": {
+       "places": 4,
+       "full": 2
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "BUFFERED: 64",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A channel is hot: a bunch waits on the shelf also when no receiver comes. For a stream with one consumer, a cold flow is simpler.",
+     "mark": [
+      "shelf"
+     ],
+     "set": {
+      "shelf": {
+       "places": 4,
+       "full": 2
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "a channel is hot",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The Java twin uses a `BlockingQueue`. A queue blocks a thread, where a channel pauses a coroutine.",
+     "mark": [
+      "shelf"
+     ],
+     "set": {
+      "shelf": {
+       "places": 4,
+       "full": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Walter waits at an empty shelf for ever",
+   "chips": [
+    "An empty channel",
+    "Later or never?",
+    "No exception shows it"
+   ],
+   "show": [
+    "dora",
+    "shelf",
+    "walter"
+   ],
+   "set": {
+    "shelf": {
+     "places": 2,
+     "full": 0
+    },
+    "dora": {
+     "clerk": false
+    }
+   },
+   "code": {
+    "title": "Output of LastPlate",
+    "lines": [
+     "no close()  served [1, 2, 3],",
+     "  the helper still waited after 1010 ms",
+     "close()     served [1, 2, 3],",
+     "  the loop ended after 325 ms",
+     "produce { } served [1, 2, 3],",
+     "  the loop ended after 325 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Dora cuts the last bunch, and goes home. Walter ties it, and then the shelf is empty, so he waits.",
+     "mark": [
+      "walter"
+     ],
+     "move": [
+      [
+       "sw",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "An empty shelf can mean two things: later, or never. A receiver cannot see that the sender is done.",
+     "mark": [
+      "shelf"
+     ],
+     "notes": [
+      [
+       "low",
+       "later, or never?",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the demo, the helper got all three plates, and then still waited after one second. No exception showed the problem.",
+     "mark": [
+      "walter"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "right",
+       "still waits: 1,010 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So Dora puts a card with the word end on the shelf after her last bunch. In the code, that is `close()`.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      2
+     ],
+     "set": {
+      "shelf": {
+       "places": 2,
+       "full": 0,
+       "closed": true
+      },
+      "dora": {
+       "clerk": true
+      }
+     },
+     "move": [
+      [
+       "ds",
+       "msg",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "the card is close()",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A `for` loop over a channel ends only when the channel is closed and empty. With `close()`, the loop ended after three hundred twenty-five milliseconds.",
+     "mark": [
+      "walter"
+     ],
+     "line": [
+      3
+     ],
+     "set": {
+      "shelf": {
+       "places": 2,
+       "full": 0,
+       "closed": true
+      },
+      "dora": {
+       "clerk": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "close(): 325 ms",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "produce puts the card up for you",
+   "chips": [
+    "`produce { }`",
+    "Plates on the shelf are not lost",
+    "`send` after close throws"
+   ],
+   "show": [
+    "dora",
+    "shelf",
+    "walter"
+   ],
+   "set": {
+    "shelf": {
+     "places": 2,
+     "full": 2,
+     "closed": true
+    }
+   },
+   "code": {
+    "title": "LastPlate.kt and its output",
+    "lines": [
+     "val hatch = produce {",
+     "  for (dish in dinner) send(dish)",
+     "}  // the block ends: closed",
+     "",
+     "send after close():",
+     "  ClosedSendChannelException",
+     "receive after close():",
+     "  ClosedReceiveChannelException"
+    ]
+   },
+   "beats": [
+    {
+     "say": "`produce` is a builder that closes the channel for you. It starts a coroutine that sends into a new channel.",
+     "mark": [
+      "dora"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "produce closes it",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "When its block ends, it closes the channel, and it returns the receive side.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "The bunches on the shelf at the card are not lost. Walter gets them, and then his loop ends.",
+     "mark": [
+      "walter"
+     ],
+     "set": {
+      "shelf": {
+       "places": 2,
+       "full": 0,
+       "closed": true
+      }
+     },
+     "move": [
+      [
+       "sw",
+       "req",
+       0
+      ],
+      [
+       "sw",
+       "req",
+       500
+      ]
+     ]
+    },
+    {
+     "say": "After `close()`, `send` throws a `ClosedSendChannelException`. A `receive` on an empty closed channel also throws, but a `for` loop just ends.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "set": {
+      "shelf": {
+       "places": 2,
+       "full": 0,
+       "closed": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "send after close: throws",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A Java `BlockingQueue` has no `close()`. Its twin puts a marker value into the queue after the last plate.",
+     "mark": [
+      "shelf"
+     ],
+     "set": {
+      "shelf": {
+       "places": 2,
+       "full": 0,
+       "closed": true
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "Java: a marker value",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Four friends at one shelf tie four bunches",
+   "chips": [
+    "Fan-out",
+    "Each dish to one helper",
+    "The channel is fair"
+   ],
+   "show": [
+    "dora",
+    "shelf",
+    "team"
+   ],
+   "set": {
+    "shelf": {
+     "places": 2,
+     "full": 2
+    }
+   },
+   "code": {
+    "title": "FanOutFanIn.kt and its output",
+    "lines": [
+     "val hatch = produce {",
+     "  for (dish in dishes) send(dish) }",
+     "repeat(4) {",
+     "  launch { for (dish in hatch) cook(dish) }",
+     "}",
+     "4 helpers: {helper 0=5, 1=5, 2=5, 3=5}",
+     "20 dishes took 576 ms,",
+     "  at most 4 at the same time"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Sunrise is near, and two hands are too few. You phone your friends, and now four people stand at one shelf.",
+     "mark": [
+      "team"
+     ],
+     "move": [
+      [
+       "st",
+       "req",
+       0
+      ],
+      [
+       "st",
+       "req",
+       500
+      ],
+      [
+       "st",
+       "req",
+       1000
+      ],
+      [
+       "st",
+       "req",
+       1500
+      ]
+     ]
+    },
+    {
+     "say": "Each one takes the next bunch when the hands are free. Nobody gives out the work, and no bunch goes to two people.",
+     "mark": [
+      "team"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "four helpers, one channel",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "This is fan-out. With four coroutines on one channel, at most four elements are in work at the same time.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "low",
+       "fan-out: at most 4",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The channel is fair: the helpers get dishes in the order in which they asked.",
+     "mark": [
+      "shelf"
+     ]
+    },
+    {
+     "say": "In the demo, four helpers cooked twenty dishes in five hundred seventy-six milliseconds. At most four were in work at once.",
+     "mark": [
+      "team"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "576 ms, peak 4",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The size of the team is the limit",
+   "chips": [
+    "1, 4, 10 helpers",
+    "`async` for each dish",
+    "One slow dish holds a helper"
+   ],
+   "show": [
+    "dora",
+    "shelf",
+    "team"
+   ],
+   "set": {
+    "shelf": {
+     "places": 2,
+     "full": 2
+    }
+   },
+   "code": {
+    "title": "FanOutFanIn, three runs",
+    "lines": [
+     "1 helper     2,212 to 2,344 ms  peak 1",
+     "4 helpers      576 to   671 ms  peak 4",
+     "10 helpers     292 to   344 ms  peak 10",
+     "async each     164 to   191 ms  peak 20"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One helper needed more than two seconds. Ten helpers needed about three hundred milliseconds.",
+     "mark": [
+      "team"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "low",
+       "team size sets speed",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Why not one friend for each bunch? An `async` for each dish was the fastest run, because all twenty started at once.",
+     "mark": [
+      "team"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "async each: peak 20",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "But send five thousand orders that way to a bakery with eight phone lines. It gets five thousand calls at once.",
+     "mark": [
+      "team"
+     ],
+     "notes": [
+      [
+       "right",
+       "5,000 calls at once",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So the size of the team is the limit. It needs no thread pool, because a helper that waits at the channel holds no thread.",
+     "mark": [
+      "team"
+     ],
+     "notes": [
+      [
+       "left",
+       "team of N: the limit",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The team has a cost. One slow dish holds one helper, and the dishes behind it wait for the other helpers.",
+     "mark": [
+      "shelf"
+     ],
+     "notes": [
+      [
+       "low",
+       "one slow dish holds one",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A friend closes the table too early",
+   "chips": [
+    "Fan-in to one channel",
+    "Who can close it?",
+    "`ClosedSendChannelException`"
+   ],
+   "show": [
+    "team2",
+    "table",
+    "van"
+   ],
+   "set": {
+    "table": {
+     "full": 3
+    }
+   },
+   "code": {
+    "title": "Output of TeamTable",
+    "lines": [
+     "early  0 plates at the table,",
+     "  2 helpers cancelled,",
+     "  ClosedSendChannelException after 121 ms",
+     "never  6 plates at the table,",
+     "  the loop still waited after 1001 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "All that the friends tie goes to one table. This is fan-in: many senders, one channel, one receiver.",
+     "mark": [
+      "table"
+     ],
+     "move": [
+      [
+       "tt",
+       "req",
+       0
+      ],
+      [
+       "tt",
+       "req",
+       500
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "fan-in: many to one",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The van stands at the table, and takes each bunch. All the flowers are in it, but it does not leave.",
+     "mark": [
+      "van"
+     ],
+     "set": {
+      "van": {
+       "load": true
+      }
+     },
+     "move": [
+      [
+       "tv",
+       "req",
+       0
+      ],
+      [
+       "tv",
+       "ping",
+       1400
+      ]
+     ]
+    },
+    {
+     "say": "You know why: no card. In the demo with no closer, all six plates came, and the loop still waited after one second.",
+     "mark": [
+      "van"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "set": {
+      "van": {
+       "load": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "no closer: still waits",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So the first friend who is done hangs up the card. That is too early: the others come with flowers, and the flowers fall on the floor.",
+     "mark": [
+      "team2"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "set": {
+      "table": {
+       "closed": true,
+       "full": 1
+      }
+     },
+     "move": [
+      [
+       "tt",
+       "kill",
+       0
+      ],
+      [
+       "tt",
+       "kill",
+       700
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "too early: send throws",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "No helper can close the table, because the other helpers still send. The van cannot close it, because it waits for the card.",
+     "mark": [
+      "table"
+     ],
+     "set": {
+      "table": {
+       "closed": true,
+       "full": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Walter hangs up the card after the last friend",
+   "chips": [
+    "`joinAll`, then `close()`",
+    "One `coroutineScope`",
+    "A failure cancels the team"
+   ],
+   "show": [
+    "team2",
+    "table",
+    "van",
+    "closer"
+   ],
+   "set": {
+    "table": {
+     "full": 3
+    }
+   },
+   "code": {
+    "title": "cookAll and TeamTable",
+    "lines": [
+     "val team = List(helpers) { launch {",
+     "  for (d in hatch) done.send(d to cook(d))",
+     "} }",
+     "launch { team.joinAll(); done.close() }",
+     "",
+     "joinAll  6 plates, the loop ended 240 ms",
+     "fails    0 plates, 2 helpers cancelled,",
+     "  IOException after 110 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Walter ties nothing now. He waits until the last friend is done, and only then he hangs up the card.",
+     "mark": [
+      "closer"
+     ],
+     "line": [
+      3
+     ],
+     "set": {
+      "table": {
+       "full": 0,
+       "closed": true
+      },
+      "van": {
+       "load": true
+      }
+     },
+     "move": [
+      [
+       "ct",
+       "msg",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "joinAll, then close",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the closer is a coroutine of its own. It calls `joinAll` on the team, and then `close` on the channel of results.",
+     "mark": [
+      "closer"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "set": {
+      "table": {
+       "full": 0,
+       "closed": true
+      },
+      "van": {
+       "load": true
+      }
+     }
+    },
+    {
+     "say": "With this closer, all six plates came, and the loop ended after two hundred forty milliseconds.",
+     "mark": [
+      "van"
+     ],
+     "line": [
+      5
+     ],
+     "set": {
+      "table": {
+       "full": 0,
+       "closed": true
+      },
+      "van": {
+       "load": true
+      }
+     },
+     "move": [
+      [
+       "tv",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "6 plates, 240 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The code is in one `coroutineScope`, so when a dish failed, the scope cancelled the other helpers. The caller got the exception after one hundred ten milliseconds.",
+     "mark": [
+      "team2"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "set": {
+      "table": {
+       "full": 0,
+       "closed": true
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "a failure stops the team",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The Java pool did not stop the other tasks. It closed after about two hundred fifteen milliseconds, with five dishes cooked.",
+     "mark": [
+      "team2"
+     ],
+     "set": {
+      "table": {
+       "full": 0,
+       "closed": true
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "Java: 5 dishes cooked",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Walter phones two farms, and takes the first",
+   "chips": [
+    "`select { }`",
+    "`onAwait` and `onTimeout`",
+    "The market bakery wins"
+   ],
+   "show": [
+    "buyer",
+    "hill",
+    "river",
+    "timer"
+   ],
+   "code": {
+    "title": "SelectFirst.kt",
+    "lines": [
+     "val first = select {",
+     "  corner.onAwait { it }  // 300 ms",
+     "  market.onAwait { it }  // 120 ms",
+     "  onTimeout(500) {",
+     "    \"we bake our own bread\" }",
+     "}",
+     "corner.cancel(); market.cancel()"
+    ]
+   },
+   "beats": [
+    {
+     "say": "For the last bunches, there are no roses. So Walter phones two farms at the same time.",
+     "mark": [
+      "buyer"
+     ],
+     "move": [
+      [
+       "bh",
+       "msg",
+       0
+      ],
+      [
+       "br",
+       "msg",
+       200
+      ]
+     ]
+    },
+    {
+     "say": "He does not need the best answer, only the first one. The river farm answers first: yes, we have roses.",
+     "mark": [
+      "river"
+     ],
+     "move": [
+      [
+       "br",
+       "msg",
+       0,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the first answer wins",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, that is `select`. It waits for more than one thing, and runs the clause of the thing that is ready first.",
+     "mark": [
+      "buyer"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "low",
+       "select: the first ready",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A clause is one thing that `select` waits for, such as `onAwait` of a `Deferred`, or `onReceive` of a channel.",
+     "mark": [
+      "buyer"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "And if no farm answers before the clock rings, he takes the flowers from the garden. That clause is `onTimeout`.",
+     "mark": [
+      "timer"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "set": {
+      "timer": {
+       "ringing": true
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "onTimeout(500)",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The call that lost must be stopped",
+   "chips": [
+    "Round 2: 123 ms",
+    "`select` prefers the first clause",
+    "Java `cancel(true)` only marks"
+   ],
+   "show": [
+    "buyer",
+    "hill",
+    "river",
+    "timer"
+   ],
+   "code": {
+    "title": "Output of SelectFirst",
+    "lines": [
+     "  the call to the corner bakery ended",
+     "  with a cancel after 123 ms",
+     "round 2, after 123 ms: market bakery:",
+     "  plenty of sourdough",
+     "two ready clauses, 1000 rounds:",
+     "  select took the first clause 1000 times,",
+     "  selectUnbiased 499 times"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the demo, the market bakery answered after about one hundred twenty-five milliseconds, and its clause ran.",
+     "mark": [
+      "river"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "round 2: 123 to 130",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "But at the hill farm, a man still looks for roses in the dark. The cancel of the calls that lost is your work.",
+     "mark": [
+      "hill"
+     ],
+     "set": {
+      "hill": {
+       "smoke": true
+      }
+     },
+     "move": [
+      [
+       "bh",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "cancel the losers",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The cancel ended the call to the corner bakery at its `delay`, after one hundred twenty-three milliseconds.",
+     "mark": [
+      "hill"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "With two clauses ready at once, `select` took the first clause in one thousand of one thousand rounds. `selectUnbiased` picks at random.",
+     "mark": [
+      "buyer"
+     ],
+     "line": [
+      4,
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "low",
+       "select prefers the first",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In Java, `cancel(true)` on a future only marked it. The call ran to its end, after about three hundred milliseconds.",
+     "mark": [
+      "hill"
+     ],
+     "set": {
+      "hill": {
+       "smoke": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "Java: ran to 301 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "To join streams, use `merge` and `combine`. Keep `select` for one question: which of these is first?",
+     "mark": [
+      "buyer"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The meter calls, and a tape keeps the values",
+   "chips": [
+    "A listener API",
+    "`callbackFlow` and `trySend`",
+    "A channel inside"
+   ],
+   "show": [
+    "meter",
+    "tape",
+    "reader"
+   ],
+   "code": {
+    "title": "ProbeBridge.kt",
+    "lines": [
+     "fun OvenProbe.readings() = callbackFlow {",
+     "  val registration = register {",
+     "    reading -> trySend(reading) }",
+     "  awaitClose { registration.unregister() }",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The roses come, and they must stay cold until sunrise. The cold room has an old meter.",
+     "mark": [
+      "meter"
+     ]
+    },
+    {
+     "say": "You give the meter your number, and it calls you with each new value. In the code, this is a listener API with a callback.",
+     "mark": [
+      "meter"
+     ],
+     "move": [
+      [
+       "mt",
+       "msg",
+       0
+      ],
+      [
+       "mt",
+       "msg",
+       900
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "a listener API",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "But Walter wants the values one after the other, when he is ready. So the meter speaks on a tape, and Walter listens to the tape.",
+     "mark": [
+      "tape"
+     ],
+     "move": [
+      [
+       "mt",
+       "msg",
+       0
+      ],
+      [
+       "tr",
+       "msg",
+       1200
+      ]
+     ]
+    },
+    {
+     "say": "That is `callbackFlow`. It has a channel inside, and the callback puts each value into it with `trySend`.",
+     "mark": [
+      "tape"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "low",
+       "a channel inside",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "`trySend` never blocks the thread of the meter. It fails when the buffer is full, and the default buffer has sixty-four places.",
+     "mark": [
+      "tape"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "right",
+       "trySend: 64 places",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Walter leaves, and his number stays on the list",
+   "chips": [
+    "`awaitClose`",
+    "No `awaitClose`: an exception",
+    "A listener that leaks"
+   ],
+   "show": [
+    "meter",
+    "tape",
+    "reader"
+   ],
+   "code": {
+    "title": "Output of ProbeBridge",
+    "lines": [
+     "with awaitClose, collected on main:",
+     "  54 C from the thread probe",
+     "  58 C from the thread probe",
+     "  listeners left: 0",
+     "with no awaitClose:",
+     "  IllegalStateException: 'awaitClose",
+     "  { ... }' should be used",
+     "  listeners left: 1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the demo, the probe called its listener from a thread with the name probe. The collector ran on main, and the channel moved the values.",
+     "mark": [
+      "reader"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "move": [
+      [
+       "tr",
+       "msg",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Then Walter has all that he needs, and he goes away. But his number is still on the list of the meter.",
+     "mark": [
+      "meter"
+     ],
+     "line": [
+      7
+     ],
+     "move": [
+      [
+       "mt",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "the listener stays",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With no `awaitClose`, the block ended after `register`, and `callbackFlow` threw an `IllegalStateException`. One listener stayed in the probe.",
+     "mark": [
+      "meter"
+     ],
+     "line": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "listeners left: 1",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "`awaitClose` pauses the block until the collector stops. Its block takes the number off the list.",
+     "mark": [
+      "tape"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "low",
+       "awaitClose: unregister",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Reactor does not check this. With no `onDispose`, one listener stayed, and no exception showed it.",
+     "mark": [
+      "meter"
+     ],
+     "notes": [
+      [
+       "right",
+       "Reactor: no check",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 6,
+   "title": "Walter paints too slowly: three ways to keep up",
+   "chips": [
+    "`buffer`, `conflate`, `collectLatest`",
+    "Readings each 100 ms",
+    "A draw of 300 ms"
+   ],
+   "show": [
+    "meter",
+    "tape",
+    "reader"
+   ],
+   "set": {
+    "tape": {
+     "letters": 1
+    }
+   },
+   "code": {
+    "title": "Output of FlowBackpressure",
+    "lines": [
+     "1 2 3  plain:          1255 ms",
+     "1 2 3  buffer():       1033 ms",
+     "1 3    conflate():      725 ms",
+     "start 1, start 2, start 3, done 3",
+     "       collectLatest:   621 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One slow job is left. Walter paints each value on a card for the van, and the next value comes before his paint is dry.",
+     "mark": [
+      "reader"
+     ],
+     "move": [
+      [
+       "mt",
+       "msg",
+       0
+      ],
+      [
+       "tr",
+       "msg",
+       800
+      ],
+      [
+       "mt",
+       "msg",
+       1600
+      ]
+     ]
+    },
+    {
+     "say": "In the demo, a probe gives a value each one hundred milliseconds, and a screen needs three hundred for each. Plain, the run took about one and a quarter seconds.",
+     "mark": [
+      "reader"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "low",
+       "plain: 1,255 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "`buffer` keeps all the values in a tray. No value is lost, and the run took about one second.",
+     "mark": [
+      "tape"
+     ],
+     "line": [
+      1
+     ],
+     "set": {
+      "tape": {
+       "letters": 3
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "buffer: none lost",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "`conflate` keeps only the newest value. The screen drew readings one and three, in seven hundred twenty-five milliseconds.",
+     "mark": [
+      "tape"
+     ],
+     "line": [
+      2
+     ],
+     "set": {
+      "tape": {
+       "letters": 1
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "conflate: 1 and 3",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "`collectLatest` throws a half-painted card away when a new value comes, and starts again. Only the block for value three ended.",
+     "mark": [
+      "reader"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "set": {
+      "tape": {
+       "letters": 1
+      }
+     },
+     "move": [
+      [
+       "tr",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "collectLatest: done 3",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 6,
+   "title": "Choose by what you can lose",
+   "chips": [
+    "A thermometer or orders",
+    "A cancelled block is half done",
+    "The van leaves"
+   ],
+   "show": [
+    "meter",
+    "tape",
+    "reader"
+   ],
+   "set": {
+    "tape": {
+     "letters": 1
+    }
+   },
+   "beats": [
+    {
+     "say": "Choose the operator by the values that you can lose. `buffer` loses none, `conflate` drops old values, and `collectLatest` cancels old work.",
+     "mark": [
+      "tape"
+     ],
+     "notes": [
+      [
+       "low",
+       "what can you lose?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "`conflate` fits a thermometer, and it never fits a list of orders.",
+     "mark": [
+      "meter"
+     ],
+     "notes": [
+      [
+       "left",
+       "conflate: a thermometer",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Never use `collectLatest` for work with an effect that you cannot undo, because a cancelled block can be half done.",
+     "mark": [
+      "reader"
+     ],
+     "notes": [
+      [
+       "right",
+       "half done: danger",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Then the sun comes up. The last friend is done, Walter hangs up the card, and the van leaves full.",
+     "remove": [
+      "meter",
+      "tape",
+      "reader"
+     ],
+     "add": [
+      "team2",
+      "table",
+      "van",
+      "closer"
+     ],
+     "mark": [
+      "van"
+     ],
+     "set": {
+      "table": {
+       "closed": true,
+       "full": 0
+      },
+      "van": {
+       "load": true
+      }
+     },
+     "move": [
+      [
+       "ct",
+       "msg",
+       0
+      ],
+      [
+       "tv",
+       "req",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for a channel that nobody closes, and for a team with no limit.",
+     "mark": [
+      "table"
+     ],
+     "set": {
+      "table": {
+       "closed": true,
+       "full": 0
+      },
+      "van": {
+       "load": true
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "a channel nobody closes?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

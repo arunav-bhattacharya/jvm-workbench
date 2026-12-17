@@ -1,0 +1,2418 @@
+{
+ "slug": "co-06",
+ "lesson": "co-06",
+ "section": 0,
+ "title": "One burned tray: where the failure of a coroutine goes",
+ "chapter": "Step",
+ "plan": [
+  "The place: the kitchen of Zoe, the day before a bake sale. First lunch (gravy and potatoes), then three trays in the oven.",
+  "The people: Zoe, the cook, and you, the owner of the kitchen (you speak to the viewer).",
+  "The stake: one burned tray stops the other trays, and the table of the bake sale stays empty.",
+  "The steps of the idea: a child that fails cancels its parent, from launch and from async; the handler gets a failure",
+  "The first fix that fails: a try around await in coroutineScope, then a notebook (a handler) on a child of coroutineScope.",
+  "The turn: supervisorScope, with async and a try around each await, and the clause for CancellationException first.",
+  "The real thing: AsyncFailsWithoutAwait, HandlerOnlyAtRoot, SupervisorDemo, AwaitEachTray and SupervisorTrap, with",
+  "The cost or the limit: a supervisor does not protect the children from its own block; a handler only writes, it",
+  "The return: the bake sale opens with two full trays and one line in the notebook. In your code, look for"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric kitchen: an oven in the middle with three baking trays, Zoe behind it, a notebook, a bell and the table of a bake sale.",
+ "legend": [
+  [
+   "a failure",
+   "poison"
+  ],
+  [
+   "a cancel",
+   "kill"
+  ],
+  [
+   "a result",
+   "back"
+  ],
+  [
+   "await",
+   "req"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -210,
+   700,
+   416
+  ],
+  "phone": [
+   -170,
+   -206,
+   340,
+   440
+  ]
+ },
+ "slots": {
+  "top": {
+   "wide": [
+    0,
+    -156
+   ]
+  },
+  "left": {
+   "wide": [
+    -246,
+    -20
+   ]
+  },
+  "right": {
+   "wide": [
+    246,
+    -20
+   ]
+  },
+  "bl": {
+   "wide": [
+    -176,
+    152
+   ]
+  },
+  "br": {
+   "wide": [
+    176,
+    152
+   ]
+  }
+ },
+ "things": {
+  "sale": {
+   "kind": "DinnerTable",
+   "at": [
+    -15,
+    3
+   ],
+   "name": "Bake sale",
+   "opts": {
+    "plates": [
+     "empty",
+     "empty",
+     "empty",
+     "empty"
+    ]
+   }
+  },
+  "book": {
+   "kind": "Ledger",
+   "at": [
+    6,
+    14
+   ],
+   "name": "Notebook",
+   "opts": {
+    "rows": 0
+   }
+  },
+  "bell": {
+   "kind": "Bell",
+   "at": [
+    -15,
+    3
+   ],
+   "name": "Thread bell"
+  },
+  "zoe": {
+   "kind": "Cook",
+   "at": [
+    -3,
+    15
+   ],
+   "name": "Zoe",
+   "opts": {
+    "station": "board",
+    "skin": "mid",
+    "hair": "#2a211b",
+    "face": "left"
+   }
+  },
+  "lunch": {
+   "kind": "Trolley",
+   "at": [
+    -3,
+    3
+   ],
+   "name": "Main course",
+   "tag": "over"
+  },
+  "oven": {
+   "kind": "Oven",
+   "at": [
+    -3,
+    3
+   ],
+   "name": "Oven",
+   "tag": "over",
+   "opts": {
+    "dishes": 3
+   }
+  },
+  "gravy": {
+   "kind": "Burner",
+   "at": [
+    -3,
+    -9
+   ],
+   "name": "Gravy"
+  },
+  "potatoes": {
+   "kind": "Burner",
+   "at": [
+    9,
+    3
+   ],
+   "name": "Potatoes",
+   "opts": {
+    "mat": {
+     "top": "#f7e3ac",
+     "side": "#e0b64e"
+    }
+   }
+  },
+  "dessert": {
+   "kind": "BakeTray",
+   "at": [
+    9,
+    3
+   ],
+   "name": "Dessert",
+   "opts": {
+    "what": "cake"
+   }
+  },
+  "cookies": {
+   "kind": "BakeTray",
+   "at": [
+    -3,
+    -9
+   ],
+   "name": "Cookies",
+   "opts": {
+    "what": "cookies"
+   }
+  },
+  "scones": {
+   "kind": "BakeTray",
+   "at": [
+    5,
+    -5
+   ],
+   "name": "Scones",
+   "opts": {
+    "what": "scones"
+   }
+  },
+  "muffins": {
+   "kind": "BakeTray",
+   "at": [
+    9,
+    3
+   ],
+   "name": "Muffins",
+   "opts": {
+    "what": "muffins"
+   }
+  }
+ },
+ "links": {
+  "lt": [
+   "lunch",
+   "zoe",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "l1": [
+   "lunch",
+   "gravy",
+   {
+    "heads": "both"
+   }
+  ],
+  "l2": [
+   "lunch",
+   "potatoes",
+   {
+    "heads": "both"
+   }
+  ],
+  "ld": [
+   "lunch",
+   "dessert",
+   {
+    "heads": "both"
+   }
+  ],
+  "tell": [
+   "oven",
+   "zoe",
+   {
+    "variant": "dashed",
+    "heads": "both"
+   }
+  ],
+  "log": [
+   "oven",
+   "book",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "ring": [
+   "oven",
+   "bell",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "c1": [
+   "oven",
+   "cookies",
+   {
+    "heads": "both"
+   }
+  ],
+  "c2": [
+   "oven",
+   "scones",
+   {
+    "heads": "both",
+    "prefer": "U"
+   }
+  ],
+  "c3": [
+   "oven",
+   "muffins",
+   {
+    "heads": "both"
+   }
+  ],
+  "put": [
+   "oven",
+   "sale"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Zoe cooks lunch before the bake sale",
+   "chips": [
+    "A kitchen of coroutines",
+    "Gravy and potatoes",
+    "One dish can burn"
+   ],
+   "show": [
+    "sale",
+    "zoe",
+    "lunch",
+    "gravy",
+    "potatoes"
+   ],
+   "beats": [
+    {
+     "say": "Tomorrow is the bake sale of your kitchen. Zoe bakes for it, and the table must be full.",
+     "mark": [
+      "sale"
+     ]
+    },
+    {
+     "say": "But first, Zoe makes lunch. The main course has two dishes: gravy and potatoes.",
+     "mark": [
+      "zoe",
+      "lunch"
+     ],
+     "notes": [
+      [
+       "right",
+       "two dishes, one course",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, each dish is a coroutine. A coroutine is a piece of work that can wait and then continue.",
+     "mark": [
+      "gravy",
+      "potatoes"
+     ],
+     "notes": [
+      [
+       "top",
+       "a dish is a coroutine",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The main course is a `coroutineScope`. It is the parent, and the two dishes are its children.",
+     "mark": [
+      "lunch"
+     ],
+     "notes": [
+      [
+       "left",
+       "the course is the parent",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Today, a dish burns. Where does the failure go, and what does it stop?",
+     "mark": [
+      "gravy"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The gravy burns, and the potatoes stop at once",
+   "chips": [
+    "`async` that throws",
+    "The parent cancels the others",
+    "No `await` needed"
+   ],
+   "show": [
+    "sale",
+    "zoe",
+    "lunch",
+    "gravy",
+    "potatoes"
+   ],
+   "code": {
+    "title": "AsyncFailsWithoutAwait.kt",
+    "lines": [
+     "coroutineScope {",
+     "  val gravy = async { makeGravy() }",
+     "  launch { roastPotatoes() }  // 1 s",
+     "  delay(500)",
+     "  gravy.await()",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The gravy is an `async`. It returns a `Deferred`: a box for a result that comes later.",
+     "mark": [
+      "gravy"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "async gives a Deferred",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The gravy burns after one hundred milliseconds. The potatoes need one second.",
+     "mark": [
+      "gravy",
+      "potatoes"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "set": {
+      "gravy": {
+       "state": "burnt"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "burns at 100 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Zoe asks for the gravy at five hundred milliseconds. Make a guess: when does Zoe get the bad news?",
+     "mark": [
+      "zoe"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "set": {
+      "gravy": {
+       "state": "burnt"
+      }
+     }
+    },
+    {
+     "say": "She gets it after one hundred forty-two milliseconds, long before her `await`.",
+     "mark": [
+      "zoe"
+     ],
+     "set": {
+      "gravy": {
+       "state": "burnt"
+      }
+     },
+     "move": [
+      [
+       "l1",
+       "poison",
+       0,
+       "back"
+      ],
+      [
+       "lt",
+       "poison",
+       900
+      ]
+     ],
+     "notes": [
+      [
+       "bl",
+       "caught at 142 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "And the potatoes stopped at one hundred twenty-two milliseconds. Nobody called `await`.",
+     "mark": [
+      "potatoes"
+     ],
+     "set": {
+      "gravy": {
+       "state": "burnt"
+      },
+      "potatoes": {
+       "state": "off"
+      },
+      "lunch": {
+       "off": true
+      }
+     },
+     "move": [
+      [
+       "l2",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "potatoes stopped: 122 ms",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A failed child cancels its parent and siblings",
+   "chips": [
+    "Three things the parent does",
+    "A `try` at `await` is too late",
+    "Three runs: 136 to 220 ms"
+   ],
+   "show": [
+    "sale",
+    "zoe",
+    "lunch",
+    "gravy",
+    "potatoes"
+   ],
+   "set": {
+    "gravy": {
+     "state": "burnt"
+    },
+    "potatoes": {
+     "state": "off"
+    },
+    "lunch": {
+     "off": true
+    }
+   },
+   "code": {
+    "title": "Output of AsyncFailsWithoutAwait",
+    "lines": [
+     "  122 ms  potatoes: finally",
+     "  142 ms  caller caught: the gravy burned"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A coroutine fails when it ends with an exception that is not a `CancellationException`.",
+     "mark": [
+      "gravy"
+     ],
+     "notes": [
+      [
+       "left",
+       "a failure: not a cancel",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Then the parent does three things. It cancels its other children, it waits for them, and it fails with the same exception.",
+     "mark": [
+      "lunch"
+     ],
+     "line": [
+      0
+     ],
+     "move": [
+      [
+       "l2",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "cancel, wait, fail",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "This is the rule for `launch`, and it is also the rule for `async`. The failure does not wait in the `Deferred`.",
+     "mark": [
+      "gravy"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "In three runs, the caller had the exception after one hundred thirty-six to two hundred twenty milliseconds.",
+     "voice": "In three runs, the caller had the exception after one hundred thirty-six to two hundred twenty milliseconds.",
+     "mark": [
+      "zoe"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "bl",
+       "136 to 220 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So a `try` around `await` does not protect a `coroutineScope`. The scope is cancelled before the code gets to the `try`.",
+     "mark": [
+      "lunch"
+     ],
+     "notes": [
+      [
+       "bl",
+       "try at await: too late",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A Java future has no parent to tell",
+   "chips": [
+    "`CompletableFuture` twin",
+    "The failure waits for `join`",
+    "The potatoes go on"
+   ],
+   "show": [
+    "sale",
+    "zoe",
+    "gravy",
+    "potatoes"
+   ],
+   "set": {
+    "gravy": {
+     "state": "burnt"
+    }
+   },
+   "code": {
+    "title": "The Java twin",
+    "lines": [
+     "var gravy = CompletableFuture",
+     "  .supplyAsync(() -> makeGravy(), pool);",
+     "CompletableFuture",
+     "  .runAsync(() -> roastPotatoes(), pool);",
+     "Thread.sleep(500);",
+     "gravy.join();  // the failure comes here"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The Java twin uses a `CompletableFuture` for each dish. A future has no parent.",
+     "mark": [
+      "gravy",
+      "potatoes"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "top",
+       "a future: no parent",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Nothing occurred at one hundred milliseconds. The caller got the failure only at `join`, after about five hundred fifty milliseconds.",
+     "mark": [
+      "zoe"
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "bl",
+       "join: 541 to 559 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The potatoes went on to their end, at about one thousand twenty milliseconds.",
+     "mark": [
+      "potatoes"
+     ],
+     "set": {
+      "potatoes": {
+       "state": "done"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "potatoes: 1,018 to 1,027 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So where do `launch` and `async` differ? Only when no parent takes the failure.",
+     "mark": [
+      "gravy"
+     ],
+     "notes": [
+      [
+       "top",
+       "differ: no parent takes it",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "For lunch, the stop is correct. But tomorrow, one burned tray can leave the table empty.",
+     "mark": [
+      "sale"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The notebook is a CoroutineExceptionHandler",
+   "chips": [
+    "A handler in the context",
+    "It writes, it cannot repair",
+    "A log and a count"
+   ],
+   "show": [
+    "book",
+    "zoe",
+    "oven",
+    "cookies",
+    "scones",
+    "muffins"
+   ],
+   "code": {
+    "title": "HandlerOnlyAtRoot.kt",
+    "lines": [
+     "val handler =",
+     "  CoroutineExceptionHandler { ctx, e ->",
+     "    log.warn(\"failed\", e)",
+     "  }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The next day, three trays are in the oven: cookies, scones and muffins.",
+     "mark": [
+      "cookies",
+      "scones",
+      "muffins"
+     ],
+     "notes": [
+      [
+       "top",
+       "three trays",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "One burned tray must stay one burned tray. So Zoe puts a notebook next to the oven, for each failure.",
+     "mark": [
+      "book"
+     ],
+     "notes": [
+      [
+       "br",
+       "a line for each failure",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the notebook is a `CoroutineExceptionHandler`. It is an element of the context, as the dispatcher and the name are.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "br",
+       "the notebook is a handler",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The handler gets the exception after the coroutine ended. So it cannot repair the work.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Use it to write the failure to a log, and to count it.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      2
+     ],
+     "set": {
+      "book": {
+       "rows": 1
+      }
+     },
+     "notes": [
+      [
+       "br",
+       "log and count",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Under coroutineScope, the notebook stays empty",
+   "chips": [
+    "Case 1: a child of `coroutineScope`",
+    "Case 2: a `SupervisorJob` scope",
+    "Who takes the failure?"
+   ],
+   "show": [
+    "book",
+    "zoe",
+    "oven",
+    "cookies",
+    "scones",
+    "muffins"
+   ],
+   "code": {
+    "title": "Output of HandlerOnlyAtRoot",
+    "lines": [
+     "1. handler on a child of coroutineScope:",
+     "  coroutineScope threw: the tray burned",
+     "2. a scope with a SupervisorJob, launch:",
+     "  handler got: the tray burned",
+     "  tray-2 baked: the scope is active = true"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Zoe puts the handler on a tray inside a `coroutineScope`. Then the scones burn.",
+     "mark": [
+      "scones"
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      }
+     },
+     "move": [
+      [
+       "c2",
+       "poison",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "The notebook is empty. The tray told its parent, the parent told Zoe, and the handler got nothing.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "cookies": {
+       "state": "stopped"
+      },
+      "muffins": {
+       "state": "stopped"
+      }
+     },
+     "move": [
+      [
+       "tell",
+       "poison",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "br",
+       "case 1: nothing",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Now Zoe makes her own scope with a `SupervisorJob`, and puts the handler in that scope.",
+     "mark": [
+      "oven"
+     ],
+     "line": [
+      2
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      }
+     }
+    },
+    {
+     "say": "This time, no parent takes the failure. The handler got it, and the other tray baked.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "book": {
+       "rows": 1
+      },
+      "cookies": {
+       "state": "baked"
+      }
+     },
+     "move": [
+      [
+       "log",
+       "poison",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "br",
+       "case 2: handler got it",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The rule: a handler gets a failure only when no parent and no `await` takes it.",
+     "mark": [
+      "book"
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "book": {
+       "rows": 1
+      }
+     },
+     "notes": [
+      [
+       "top",
+       "no parent, no await",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Await, a supervisor, or the bell of the thread",
+   "chips": [
+    "Cases 3, 4 and 5",
+    "`execute` and `submit` in Java",
+    "One handler for each scope"
+   ],
+   "show": [
+    "book",
+    "bell",
+    "zoe",
+    "oven",
+    "cookies",
+    "scones",
+    "muffins"
+   ],
+   "set": {
+    "scones": {
+     "state": "burnt"
+    }
+   },
+   "code": {
+    "title": "Output of HandlerOnlyAtRoot",
+    "lines": [
+     "3. the same scope, async with no await:",
+     "  no line from the handler",
+     "  await threw: the tray burned",
+     "4. a child of supervisorScope:",
+     "  handler got: the tray burned",
+     "5. a SupervisorJob and no handler:",
+     "  the uncaught exception handler of",
+     "  the thread got: the tray burned"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Case three: the same scope, but the tray is an `async`. The handler got nothing, because the `Deferred` keeps the failure for `await`.",
+     "mark": [
+      "scones"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "move": [
+      [
+       "c2",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "br",
+       "case 3: async keeps it",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Case four: a `launch` child of `supervisorScope`. The handler got the failure, as in case two.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "set": {
+      "book": {
+       "rows": 1
+      }
+     },
+     "move": [
+      [
+       "log",
+       "poison",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "br",
+       "case 4: handler got it",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Case five: no handler in the context. Then the uncaught exception handler of the thread got it, and this bell is that handler.",
+     "mark": [
+      "bell"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "set": {
+      "bell": {
+       "ringing": true
+      }
+     },
+     "move": [
+      [
+       "ring",
+       "poison",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "case 5: the thread",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In Java, `execute` gives the exception to the thread handler, and `submit` keeps it in the `Future` until `get`.",
+     "mark": [
+      "oven"
+     ],
+     "notes": [
+      [
+       "top",
+       "execute or submit",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So put one handler in each scope that you own, in the line that makes the scope.",
+     "mark": [
+      "book"
+     ],
+     "set": {
+      "book": {
+       "rows": 1
+      }
+     },
+     "notes": [
+      [
+       "br",
+       "one handler for each scope",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Zoe does not need a better notebook. She needs a different parent.",
+     "mark": [
+      "oven"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "In coroutineScope, one tray stops all trays",
+   "chips": [
+    "`SupervisorDemo`",
+    "Three `launch` trays",
+    "Scones throw after 50 ms"
+   ],
+   "show": [
+    "sale",
+    "zoe",
+    "oven",
+    "cookies",
+    "scones",
+    "muffins"
+   ],
+   "code": {
+    "title": "Output of SupervisorDemo",
+    "lines": [
+     "   65 ms  cookies: finally",
+     "   80 ms  muffins: finally",
+     "   81 ms  caller caught: the scones burned"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now the real bake. The cookies need three hundred milliseconds, and the muffins need one hundred.",
+     "mark": [
+      "cookies",
+      "muffins"
+     ],
+     "notes": [
+      [
+       "top",
+       "cookies 300, muffins 100 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The scones throw an exception after fifty milliseconds, and the oven is a `coroutineScope`. What do you expect?",
+     "mark": [
+      "scones"
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "scones burn at 50 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The scope cancelled the other two trays. The cookies stopped at sixty-five milliseconds, and the muffins at eighty.",
+     "mark": [
+      "cookies",
+      "muffins"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "cookies": {
+       "state": "stopped"
+      },
+      "muffins": {
+       "state": "stopped"
+      }
+     },
+     "move": [
+      [
+       "c2",
+       "poison",
+       0,
+       "back"
+      ],
+      [
+       "c1",
+       "kill",
+       700
+      ],
+      [
+       "c3",
+       "kill",
+       700
+      ]
+     ]
+    },
+    {
+     "say": "Zoe caught the exception after eighty-one milliseconds. In three runs, this took eighty to one hundred fifty-two milliseconds.",
+     "mark": [
+      "zoe"
+     ],
+     "line": [
+      2
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "cookies": {
+       "state": "stopped"
+      },
+      "muffins": {
+       "state": "stopped"
+      }
+     },
+     "move": [
+      [
+       "tell",
+       "poison",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "bl",
+       "caught: 80 to 152 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "One tray burned, and the table of the bake sale is empty.",
+     "mark": [
+      "sale"
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "cookies": {
+       "state": "stopped"
+      },
+      "muffins": {
+       "state": "stopped"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "With supervisorScope, a tray fails alone",
+   "chips": [
+    "One word changes",
+    "Muffins at 122 ms, cookies at 322 ms",
+    "The scope returns normally"
+   ],
+   "show": [
+    "book",
+    "zoe",
+    "oven",
+    "cookies",
+    "scones",
+    "muffins"
+   ],
+   "code": {
+    "title": "SupervisorDemo, mode supervisor",
+    "lines": [
+     "supervisorScope {",
+     "  launch { bakeCookies() }  // 300 ms",
+     "  launch { bakeScones() }   // throws",
+     "  launch { bakeMuffins() }  // 100 ms",
+     "}",
+     "   76 ms  handler: the scones burned",
+     "  322 ms  cookies baked",
+     "  322 ms  scope returned normally"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Zoe changes one word, to `supervisorScope`, and bakes again. The scones burn again.",
+     "mark": [
+      "oven"
+     ],
+     "line": [
+      0,
+      2
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      }
+     },
+     "notes": [
+      [
+       "top",
+       "the oven is a supervisor",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A supervisor is a parent that lets a child fail alone. The failure does not cancel the siblings or the parent.",
+     "mark": [
+      "oven"
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      }
+     },
+     "move": [
+      [
+       "c2",
+       "poison",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "This time, the notebook gets a line at seventy-six milliseconds.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      5
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "book": {
+       "rows": 1
+      }
+     },
+     "move": [
+      [
+       "log",
+       "poison",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "br",
+       "handler: 76 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The muffins were ready at one hundred twenty-two milliseconds, and the cookies at three hundred twenty-two.",
+     "mark": [
+      "cookies",
+      "muffins"
+     ],
+     "line": [
+      6
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "book": {
+       "rows": 1
+      },
+      "cookies": {
+       "state": "baked"
+      },
+      "muffins": {
+       "state": "baked"
+      }
+     },
+     "move": [
+      [
+       "c3",
+       "back",
+       0,
+       "back"
+      ],
+      [
+       "c1",
+       "back",
+       800,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "top",
+       "muffins 122, cookies 322 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The scope returned with no exception. A `launch` has no `await`, so the handler in the context got the failure.",
+     "mark": [
+      "oven"
+     ],
+     "line": [
+      7
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "book": {
+       "rows": 1
+      },
+      "cookies": {
+       "state": "baked"
+      },
+      "muffins": {
+       "state": "baked"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A cancel still goes down to each tray",
+   "chips": [
+    "Two forms of a supervisor",
+    "`supervisorScope` or `SupervisorJob()`",
+    "The scope decides one time"
+   ],
+   "show": [
+    "book",
+    "zoe",
+    "oven",
+    "cookies",
+    "scones",
+    "muffins"
+   ],
+   "code": {
+    "title": "Two forms of a supervisor",
+    "lines": [
+     "// work that the caller waits for",
+     "supervisorScope { ... }",
+     "",
+     "// a scope that you own",
+     "CoroutineScope(SupervisorJob()",
+     "  + dispatcher + handler)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A supervisor stops only the way up. When Zoe cancels the oven, the cancel still goes down to each tray.",
+     "mark": [
+      "zoe"
+     ],
+     "set": {
+      "cookies": {
+       "state": "stopped"
+      },
+      "scones": {
+       "state": "stopped"
+      },
+      "muffins": {
+       "state": "stopped"
+      }
+     },
+     "move": [
+      [
+       "tell",
+       "kill",
+       0,
+       "back"
+      ],
+      [
+       "c1",
+       "kill",
+       700
+      ],
+      [
+       "c2",
+       "kill",
+       700
+      ],
+      [
+       "c3",
+       "kill",
+       700
+      ]
+     ],
+     "notes": [
+      [
+       "bl",
+       "a cancel goes down",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "There are two forms. `supervisorScope` is for work that the caller waits for, in a suspend function.",
+     "mark": [
+      "oven"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "top",
+       "supervisorScope: you wait",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "`SupervisorJob()` is for a scope that you own, with a dispatcher and a handler.",
+     "mark": [
+      "oven",
+      "book"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "top",
+       "SupervisorJob: you own it",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A scope decides one time, when your code makes it. A child of a supervisor fails alone, and a child of a usual job stops its siblings.",
+     "mark": [
+      "cookies",
+      "scones",
+      "muffins"
+     ]
+    },
+    {
+     "say": "For a dinner course that needs each dish, use `coroutineScope`. For trays that do not need each other, use a supervisor.",
+     "mark": [
+      "oven"
+     ],
+     "notes": [
+      [
+       "bl",
+       "each dish needed: coroutineScope",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Zoe wants an answer from each tray",
+   "chips": [
+    "`async` for each tray",
+    "A `try` around each `await`",
+    "In `coroutineScope`, it fails"
+   ],
+   "show": [
+    "sale",
+    "zoe",
+    "oven",
+    "cookies",
+    "scones",
+    "muffins"
+   ],
+   "code": {
+    "title": "Output of AwaitEachTray",
+    "lines": [
+     "   86 ms  await of the cookies threw",
+     "          JobCancellationException",
+     "   98 ms  the scope threw BurnedException:",
+     "          the scones burned"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Two trays are good, but Zoe cannot see in her code which trays they are.",
+     "mark": [
+      "zoe"
+     ]
+    },
+    {
+     "say": "So each tray is an `async`, and Zoe calls `await` three times, with a `try` around each `await`.",
+     "mark": [
+      "zoe"
+     ],
+     "move": [
+      [
+       "c1",
+       "req",
+       0
+      ],
+      [
+       "c2",
+       "req",
+       300
+      ],
+      [
+       "c3",
+       "req",
+       600
+      ]
+     ],
+     "notes": [
+      [
+       "bl",
+       "three awaits, three trys",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "First, she tries it in a `coroutineScope`. Make a guess: does the `try` help?",
+     "mark": [
+      "oven"
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      }
+     }
+    },
+    {
+     "say": "No, the scones cancelled the scope. Zoe was at the `await` of the cookies, and that call threw a `CancellationException`.",
+     "mark": [
+      "cookies"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "cookies": {
+       "state": "stopped"
+      },
+      "muffins": {
+       "state": "stopped"
+      }
+     },
+     "move": [
+      [
+       "c1",
+       "kill",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "The caller had the `BurnedException` after ninety-five to ninety-nine milliseconds in three runs.",
+     "mark": [
+      "zoe"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "cookies": {
+       "state": "stopped"
+      },
+      "muffins": {
+       "state": "stopped"
+      }
+     },
+     "notes": [
+      [
+       "bl",
+       "thrown: 95 to 99 ms",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Under a supervisor, each await gives one result",
+   "chips": [
+    "`supervisorScope` with `async`",
+    "A map with three outcomes",
+    "Keep the cancel clause first"
+   ],
+   "show": [
+    "sale",
+    "zoe",
+    "oven",
+    "cookies",
+    "scones",
+    "muffins"
+   ],
+   "code": {
+    "title": "AwaitEachTray.kt",
+    "lines": [
+     "supervisorScope {",
+     "  ... async { baker.bake(order) }",
+     "  try { tray.await(); Outcome.Baked }",
+     "  catch (e: CancellationException) {",
+     "    throw e }",
+     "  catch (e: Exception) {",
+     "    Outcome.Failed(e.message) }",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now the oven is a `supervisorScope`. A failed `async` does nothing to the scope, and its exception stays in the `Deferred`.",
+     "mark": [
+      "oven"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      }
+     }
+    },
+    {
+     "say": "The burned scones keep their failure until Zoe asks. Then `await` throws it, and the `try` catches it there.",
+     "mark": [
+      "scones"
+     ],
+     "line": [
+      2,
+      5,
+      6
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      }
+     },
+     "move": [
+      [
+       "c2",
+       "req",
+       0
+      ],
+      [
+       "c2",
+       "poison",
+       1000,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "After three hundred forty-six milliseconds, Zoe has the full list: cookies baked, scones failed, muffins baked.",
+     "mark": [
+      "sale"
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "cookies": {
+       "state": "baked"
+      },
+      "muffins": {
+       "state": "baked"
+      },
+      "sale": {
+       "plates": [
+        "full",
+        "full",
+        "empty",
+        "empty"
+       ]
+      }
+     },
+     "move": [
+      [
+       "put",
+       "back",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "bl",
+       "results: 330 to 346 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Keep the clause for `CancellationException` before the general clause. A cancel of the caller must not become a result.",
+     "mark": [
+      "zoe"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "cookies": {
+       "state": "baked"
+      },
+      "muffins": {
+       "state": "baked"
+      },
+      "sale": {
+       "plates": [
+        "full",
+        "full",
+        "empty",
+        "empty"
+       ]
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "rethrow the cancel",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The Java twin needs no supervisor. Each `CompletableFuture` keeps its failure, and `handle` makes a result from it.",
+     "mark": [
+      "cookies",
+      "scones",
+      "muffins"
+     ],
+     "set": {
+      "scones": {
+       "state": "burnt"
+      },
+      "cookies": {
+       "state": "baked"
+      },
+      "muffins": {
+       "state": "baked"
+      },
+      "sale": {
+       "plates": [
+        "full",
+        "full",
+        "empty",
+        "empty"
+       ]
+      }
+     },
+     "notes": [
+      [
+       "top",
+       "Java: 339 to 347 ms",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A supervisor does not protect its own block",
+   "chips": [
+    "The gravy again, in a supervisor",
+    "No `try` around `await`",
+    "The block throws at 500 ms"
+   ],
+   "show": [
+    "sale",
+    "zoe",
+    "lunch",
+    "gravy",
+    "potatoes"
+   ],
+   "set": {
+    "gravy": {
+     "state": "burnt"
+    }
+   },
+   "code": {
+    "title": "AsyncFailsWithoutAwait, supervisor",
+    "lines": [
+     "  519 ms  body: still running at 500 ms,",
+     "          about to await the gravy",
+     "  546 ms  potatoes: finally",
+     "  548 ms  caller caught: the gravy burned"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A supervisor protects the children from each other. It does not protect them from its own block.",
+     "mark": [
+      "lunch"
+     ],
+     "notes": [
+      [
+       "left",
+       "not from its own block",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Zoe cooks the gravy and the potatoes again, now in a `supervisorScope`. Nothing occurs at one hundred milliseconds.",
+     "mark": [
+      "gravy"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "But the block has no `try` around `await`. At five hundred milliseconds, `await` throws in the block itself.",
+     "mark": [
+      "zoe"
+     ],
+     "line": [
+      1
+     ],
+     "move": [
+      [
+       "l1",
+       "req",
+       0
+      ],
+      [
+       "l1",
+       "poison",
+       900,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "The scope cancelled the potatoes. The caller had the exception after five hundred forty-eight to five hundred eighty milliseconds.",
+     "mark": [
+      "potatoes"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "set": {
+      "potatoes": {
+       "state": "off"
+      },
+      "lunch": {
+       "off": true
+      }
+     },
+     "move": [
+      [
+       "l2",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "bl",
+       "caught: 548 to 580 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So a supervisor needs a `try` at each `await`. Without the `try`, the supervisor does not help.",
+     "mark": [
+      "lunch"
+     ],
+     "set": {
+      "potatoes": {
+       "state": "off"
+      },
+      "lunch": {
+       "off": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Zoe gives the dessert a job of its own",
+   "chips": [
+    "`launch(SupervisorJob())`",
+    "The context argument replaces the `Job`",
+    "A new parent with no parent"
+   ],
+   "show": [
+    "sale",
+    "zoe",
+    "lunch",
+    "gravy",
+    "dessert"
+   ],
+   "code": {
+    "title": "SupervisorTrap.kt",
+    "lines": [
+     "coroutineScope {",
+     "  launch(SupervisorJob()) {",
+     "    bakeDessert()  // wrong",
+     "  }",
+     "  launch { cookMainCourse() }",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Zoe likes her supervisor now. In the evening, a burned dessert must not stop the dinner.",
+     "mark": [
+      "dessert"
+     ]
+    },
+    {
+     "say": "So she writes `launch(SupervisorJob())` for the dessert. It looks correct.",
+     "mark": [
+      "dessert"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "right",
+       "launch(SupervisorJob())",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "But the context argument of a builder replaces the elements of the scope, and the `Job` is one of them.",
+     "mark": [
+      "lunch"
+     ],
+     "line": [
+      1
+     ],
+     "links": {
+      "ld": "hide"
+     }
+    },
+    {
+     "say": "So the parent of the dessert is the new `SupervisorJob`, and that job has no parent. The dinner does not know the dessert.",
+     "mark": [
+      "dessert"
+     ],
+     "links": {
+      "ld": "hide"
+     },
+     "notes": [
+      [
+       "right",
+       "a different parent",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "You stop the dinner, and the dessert bakes on",
+   "chips": [
+    "Cancel at 100 ms",
+    "The trap child ran on",
+    "A warning from the compiler"
+   ],
+   "show": [
+    "sale",
+    "zoe",
+    "lunch",
+    "gravy",
+    "dessert"
+   ],
+   "links": {
+    "ld": "hide"
+   },
+   "code": {
+    "title": "Output of SupervisorTrap",
+    "lines": [
+     "  119 ms  normal child: finally",
+     "  132 ms  dinner cancelled and joined",
+     "  322 ms  trap child: still running,",
+     "          nobody cancelled me",
+     "  322 ms  trap child: finally",
+     "  538 ms  main done"
+    ]
+   },
+   "beats": [
+    {
+     "say": "You cancel the dinner after one hundred milliseconds. Make a guess: does the dessert stop?",
+     "mark": [
+      "lunch"
+     ],
+     "move": [
+      [
+       "lt",
+       "kill",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "The main course stopped, and `cancelAndJoin` returned after one hundred twenty-six to one hundred thirty-two milliseconds.",
+     "mark": [
+      "gravy"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "set": {
+      "lunch": {
+       "off": true
+      },
+      "gravy": {
+       "state": "off"
+      }
+     },
+     "move": [
+      [
+       "l1",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "bl",
+       "joined: 126 to 132 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The dessert ran on. It printed its line after about three hundred twenty milliseconds: nobody cancelled me.",
+     "mark": [
+      "dessert"
+     ],
+     "line": [
+      2,
+      3,
+      4
+     ],
+     "set": {
+      "lunch": {
+       "off": true
+      },
+      "gravy": {
+       "state": "off"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "still running: 322 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With no `SupervisorJob()`, the two children ended before `cancelAndJoin` returned.",
+     "mark": [
+      "lunch"
+     ],
+     "set": {
+      "lunch": {
+       "off": true
+      },
+      "gravy": {
+       "state": "off"
+      }
+     },
+     "notes": [
+      [
+       "bl",
+       "plain: 114 to 135 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The compiler also tells you. With kotlinx coroutines one point eleven, this `launch` is deprecated: a `Job` in a builder breaks structured concurrency.",
+     "mark": [
+      "dessert"
+     ],
+     "set": {
+      "lunch": {
+       "off": true
+      },
+      "gravy": {
+       "state": "off"
+      }
+     },
+     "notes": [
+      [
+       "top",
+       "the line is deprecated",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Put the supervisor in the scope, not in launch",
+   "chips": [
+    "`supervisorScope` or a class scope",
+    "The scope still owns each child",
+    "Look for `launch(Job())`"
+   ],
+   "show": [
+    "sale",
+    "book",
+    "zoe",
+    "oven",
+    "cookies",
+    "scones",
+    "muffins"
+   ],
+   "set": {
+    "oven": {
+     "dishes": 0
+    },
+    "cookies": {
+     "state": "baked"
+    },
+    "scones": {
+     "state": "burnt"
+    },
+    "muffins": {
+     "state": "baked"
+    },
+    "book": {
+     "rows": 1
+    },
+    "sale": {
+     "plates": [
+      "full",
+      "full",
+      "empty",
+      "empty"
+     ]
+    }
+   },
+   "code": {
+    "title": "The two correct forms",
+    "lines": [
+     "supervisorScope {",
+     "  launch { bakeDessert() }",
+     "  launch { cookMainCourse() }",
+     "}",
+     "",
+     "private val scope = CoroutineScope(",
+     "  SupervisorJob() + dispatcher",
+     "  + handler)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So put the supervisor in a scope. Use `supervisorScope` for work that the caller waits for.",
+     "mark": [
+      "oven"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "For work in the background, a class owns a scope with a `SupervisorJob`, a dispatcher and a handler.",
+     "mark": [
+      "oven",
+      "book"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "Then a child fails alone, and the scope still owns it. The scope waits for it, and its cancel stops it.",
+     "mark": [
+      "cookies",
+      "scones",
+      "muffins"
+     ],
+     "move": [
+      [
+       "c1",
+       "back",
+       0,
+       "back"
+      ],
+      [
+       "c3",
+       "back",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Back in your kitchen: the bake sale opens with two full trays and one line in the notebook.",
+     "mark": [
+      "sale",
+      "book"
+     ],
+     "move": [
+      [
+       "put",
+       "back",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "bl",
+       "two trays, one line",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for `launch(SupervisorJob())`, and for a `try` around `await` inside a `coroutineScope`. Ask which failure can stay alone.",
+     "mark": [
+      "zoe"
+     ],
+     "notes": [
+      [
+       "top",
+       "launch(SupervisorJob())?",
+       "sand"
+      ],
+      [
+       "top",
+       "try at await in coroutineScope?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
