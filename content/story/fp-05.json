@@ -1,0 +1,1851 @@
+{
+ "slug": "fp-05",
+ "lesson": "fp-05",
+ "section": 0,
+ "title": "One violin, one million lost things: lazy sequences stop when the answer is there",
+ "chapter": "Step",
+ "plan": [
+  "The place: your lost property office at a train station. A shelf holds one million lost things.",
+  "The people: Isaac (he lost his violin in a train, and he plays tonight), Melvin (he does each step for all the",
+  "The stake: Isaac waits while Melvin checks one million things for one violin. In the app, one million calls of",
+  "The steps of the idea: a List chain does each step for all elements; a sequence takes one element through all the",
+  "The first fix that fails: asSequence() on each chain, \"because lazy is faster\". With no early stop, it costs more",
+  "The turn: ask first if the end of the chain can stop early. If yes, a sequence; if one operation does it, that one.",
+  "The real thing: ScanCount, OrderDemo, Paging, Reuse and SumCost, with their output.",
+  "The cost or the limit: a sort reads all; a second read runs all again; a sequence step makes objects; a file",
+  "The return: Isaac plays on the platform. In your code, look for each chain on a list that needs only the first hit,"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric lost property office. A tall shelf with lost things is at the left side, a person at a table is in the middle, and Isaac waits in front. A second shelf, a belt with boxes from trains or a large scale is at the right side.",
+ "legend": [
+  [
+   "a thing or a box",
+   "req"
+  ],
+  [
+   "a question",
+   "ping"
+  ],
+  [
+   "work for nothing",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   444
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   470
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    210
+   ]
+  }
+ },
+ "things": {
+  "shelf": {
+   "kind": "FoundShelf",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Shelf",
+   "tag": "over",
+   "opts": {
+    "find": true
+   }
+  },
+  "melvin": {
+   "kind": "WorkTable",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Melvin",
+   "opts": {
+    "shirt": "green",
+    "skin": "light",
+    "hair": "#8d8d93",
+    "item": "none"
+   }
+  },
+  "joyce": {
+   "kind": "WorkTable",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Joyce",
+   "opts": {
+    "shirt": "purple",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "bun": true,
+    "item": "none"
+   }
+  },
+  "isaac": {
+   "kind": "Person",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Isaac",
+   "opts": {
+    "shirt": "blue",
+    "skin": "mid",
+    "hair": "#3b2a20",
+    "glasses": true,
+    "face": "right"
+   }
+  },
+  "heap": {
+   "kind": "FoundShelf",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Sorted things",
+   "opts": {
+    "full": 0,
+    "sign": "sorted"
+   }
+  },
+  "boxes": {
+   "kind": "Conveyor",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Boxes from trains"
+  },
+  "scale": {
+   "kind": "CheeseTable",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Large scale",
+   "opts": {
+    "value": "0",
+    "cheese": 0,
+    "person": false,
+    "knife": false
+   }
+  }
+ },
+ "links": {
+  "sm": [
+   "shelf",
+   "melvin"
+  ],
+  "mh": [
+   "melvin",
+   "heap"
+  ],
+  "im": [
+   "isaac",
+   "melvin"
+  ],
+  "sj": [
+   "shelf",
+   "joyce"
+  ],
+  "ij": [
+   "isaac",
+   "joyce"
+  ],
+  "bj": [
+   "boxes",
+   "joyce"
+  ],
+  "js": [
+   "joyce",
+   "scale"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Isaac needs his violin before tonight",
+   "chips": [
+    "One question: where is it?",
+    "Each step for all the things",
+    "One million checks"
+   ],
+   "show": [
+    "shelf",
+    "melvin",
+    "isaac",
+    "heap"
+   ],
+   "beats": [
+    {
+     "say": "Isaac lost his violin in a train, and he plays tonight. He stands in your lost property office, and he looks at the clock.",
+     "mark": [
+      "isaac"
+     ],
+     "notes": [
+      [
+       "right",
+       "the concert: tonight",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The shelf holds one million lost things. The violin is somewhere in it.",
+     "mark": [
+      "shelf"
+     ],
+     "notes": [
+      [
+       "left",
+       "1,000,000 things",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Melvin wants to do it well. He takes all the things from the shelf, and he writes a note for each one.",
+     "mark": [
+      "melvin"
+     ],
+     "set": {
+      "shelf": {
+       "full": 0,
+       "find": false
+      },
+      "melvin": {
+       "item": "papers"
+      }
+     },
+     "move": [
+      [
+       "sm",
+       "req",
+       0
+      ],
+      [
+       "sm",
+       "req",
+       700
+      ],
+      [
+       "sm",
+       "req",
+       1400
+      ]
+     ]
+    },
+    {
+     "say": "Then he puts all the brown things on a second shelf.",
+     "mark": [
+      "heap"
+     ],
+     "set": {
+      "heap": {
+       "full": 1
+      }
+     },
+     "move": [
+      [
+       "mh",
+       "req",
+       0
+      ],
+      [
+       "mh",
+       "req",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "Only then does he look at the first brown thing. It is the violin, and the evening is almost over.",
+     "mark": [
+      "melvin"
+     ],
+     "set": {
+      "melvin": {
+       "item": "violin"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "found, but too late",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "One million calls for one answer",
+   "chips": [
+    "`map`, `filter`, `map`, `firstOrNull()`",
+    "Each step makes a full list",
+    "Thirty-three minutes, no error"
+   ],
+   "show": [
+    "shelf",
+    "melvin",
+    "isaac",
+    "heap"
+   ],
+   "set": {
+    "shelf": {
+     "full": 0,
+     "find": false
+    },
+    "heap": {
+     "full": 1
+    },
+    "melvin": {
+     "item": "violin"
+    }
+   },
+   "code": {
+    "title": "ScanCount.kt",
+    "lines": [
+     "val found = book",
+     "  .map { it to match(it) }",
+     "  .filter { it.second >= 90 }",
+     "  .map { it.first }",
+     "  .firstOrNull()",
+     "",
+     "List chain       scored 1,000,000",
+     "                 found id 518"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the shelf is a book of one million recipes. Each look at a thing is one call of a matching service.",
+     "mark": [
+      "shelf"
+     ],
+     "notes": [
+      [
+       "left",
+       "a thing is a recipe",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The service gives each recipe a score. The app takes the first recipe with a score of ninety or more.",
+     "mark": [
+      "melvin"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "The answer is correct: recipe number five hundred eighteen. Make a guess: how many calls did the chain need?",
+     "mark": [
+      "isaac"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "It needed one million calls. A call takes two milliseconds, so the search takes thirty-three minutes.",
+     "mark": [
+      "melvin"
+     ],
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "1,000,000 calls: 33 min",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Five hundred eighteen calls take one second. The chain reads well and gives the correct result, so a test does not find this error.",
+     "mark": [
+      "isaac"
+     ],
+     "notes": [
+      [
+       "right",
+       "1,000,000 calls: 33 min",
+       "danger"
+      ],
+      [
+       "right",
+       "518 calls: 1 s",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The cause is the order of the work. Kotlin operations on a `List` are eager.",
+     "voice": "The cause is the order of the work. Kotlin operations on a List are eager.",
+     "mark": [
+      "melvin"
+     ]
+    },
+    {
+     "say": "The first `map` scores the full book, and makes a list of one million pairs. Then `filter` makes a second list.",
+     "voice": "The first map scores the full book, and makes a list of one million pairs. Then filter makes a second list.",
+     "mark": [
+      "heap"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "move": [
+      [
+       "mh",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Only at the end, `firstOrNull` looks at one element.",
+     "voice": "Only at the end, first or null looks at one element.",
+     "mark": [
+      "melvin"
+     ],
+     "line": [
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "One operation in place of four",
+   "chips": [
+    "`book.firstOrNull { match(it) >= 90 }`",
+    "One loop that stops",
+    "A long chain on a short list"
+   ],
+   "show": [
+    "shelf",
+    "melvin",
+    "isaac",
+    "heap"
+   ],
+   "set": {
+    "shelf": {
+     "full": 1,
+     "find": true
+    }
+   },
+   "code": {
+    "title": "ScanCount.kt",
+    "lines": [
+     "book.firstOrNull { match(it) >= 90 }",
+     "",
+     "firstOrNull { }  scored 518",
+     "                 found id 518"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The smallest fix is one operation in place of four.",
+     "mark": [
+      "melvin"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "`firstOrNull` with a test is one loop. It stops at the first match, after five hundred eighteen calls.",
+     "voice": "First or null with a test is one loop. It stops at the first match, after five hundred eighteen calls.",
+     "mark": [
+      "melvin"
+     ],
+     "line": [
+      0,
+      2,
+      3
+     ],
+     "move": [
+      [
+       "sm",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "518 calls",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "But when you need more than one step, and an early stop, use a sequence.",
+     "mark": [
+      "isaac"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Joyce asks all her questions, one thing at a time",
+   "chips": [
+    "`asSequence()`",
+    "One element through all steps",
+    "A plan, and no work yet"
+   ],
+   "show": [
+    "shelf",
+    "joyce",
+    "isaac",
+    "boxes"
+   ],
+   "set": {
+    "shelf": {
+     "full": 2
+    }
+   },
+   "beats": [
+    {
+     "say": "Now Joyce works at the table. She takes one thing from the shelf, and she asks all her questions about it.",
+     "mark": [
+      "joyce"
+     ],
+     "move": [
+      [
+       "sj",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "It is not brown, so she puts it back, and she takes the next one.",
+     "mark": [
+      "joyce"
+     ],
+     "move": [
+      [
+       "sj",
+       "req",
+       0
+      ],
+      [
+       "sj",
+       "req",
+       1400,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "The violin is brown, so she stops. The other things stay on the shelf.",
+     "mark": [
+      "joyce"
+     ],
+     "set": {
+      "joyce": {
+       "item": "violin"
+      },
+      "shelf": {
+       "find": false
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "Sequence chain: 518 calls",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `asSequence()` before the first step makes the chain a sequence.",
+     "voice": "In the code, as sequence before the first step makes the chain a sequence.",
+     "mark": [
+      "joyce"
+     ]
+    },
+    {
+     "say": "A sequence is a lazy chain. It does no work before a result is necessary.",
+     "mark": [
+      "joyce"
+     ],
+     "notes": [
+      [
+       "right",
+       "a sequence: lazy",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "On the book of recipes, the sequence chain made five hundred eighteen calls, and found the same recipe.",
+     "mark": [
+      "isaac"
+     ],
+     "move": [
+      [
+       "ij",
+       "req",
+       0,
+       "back"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Five calls in place of eight",
+   "chips": [
+    "`filter`, `map`, `take(2)`",
+    "One cookie at a time",
+    "No look at c4 and c5"
+   ],
+   "show": [
+    "shelf",
+    "joyce",
+    "isaac",
+    "boxes"
+   ],
+   "flat": {
+    "code": {
+     "title": "OrderDemo.kt, and its output",
+     "lines": [
+      "val lazy = tray.asSequence()",
+      "    .filter { println(\"  filter ${it.id}\")",
+      "              it.bake == Bake.GOLDEN }",
+      "    .map { println(\"  map ${it.id}\"); it.grams }",
+      "    .take(2)",
+      "",
+      "built TakeSequence, nothing has run yet",
+      "filter c1",
+      "map c1",
+      "filter c2",
+      "filter c3",
+      "map c3",
+      "lunchbox [45, 50]"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "A small demo shows the order. A tray has five cookies, and a lunchbox has a place for two golden cookies.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The chain has a filter for golden cookies, a map to the grams, and `take(2)`. Each step prints a line.",
+     "voice": "The chain has a filter for golden cookies, a map to the grams, and take two. Each step prints a line.",
+     "line": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Make a guess: in which order do the lines come?"
+    },
+    {
+     "say": "The first line comes before any step: the chain is built, and nothing has run yet.",
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "Then the first cookie goes through the filter and the map. The second cookie is raw, so the filter stops it.",
+     "line": [
+      7,
+      8,
+      9
+     ]
+    },
+    {
+     "say": "The third cookie goes through both steps, and the lunchbox is full.",
+     "line": [
+      10,
+      11,
+      12
+     ]
+    },
+    {
+     "say": "That is five calls. The list chain made eight, and no step looked at the last two cookies.",
+     "line": [
+      7,
+      8,
+      9,
+      10,
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A plan grows, and a question starts it",
+   "chips": [
+    "Intermediate and terminal operations",
+    "Each step asks the one before",
+    "`TakeSequence` stops after two"
+   ],
+   "show": [
+    "shelf",
+    "joyce",
+    "isaac",
+    "boxes"
+   ],
+   "set": {
+    "joyce": {
+     "item": "violin"
+    },
+    "shelf": {
+     "find": false
+    }
+   },
+   "code": {
+    "title": "Sequence operations",
+    "lines": [
+     "// intermediate: add a step to the plan",
+     "map { }   filter { }   take(2)",
+     "",
+     "// terminal: ask for elements",
+     "toList()   first()   sum()   count()",
+     "",
+     "// each step wraps the step before it:",
+     "TakeSequence(map(filter(tray)))"
+    ]
+   },
+   "beats": [
+    {
+     "say": "What starts the work? `map`, `filter` and `take` are intermediate operations: on a sequence, they only add a step to the plan.",
+     "voice": "What starts the work? Map, filter and take are intermediate operations: on a sequence, they only add a step to the plan.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "intermediate: a plan",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "`toList`, `first`, `sum` and `count` are terminal operations. They ask for elements.",
+     "voice": "To list, first, sum and count are terminal operations. They ask for elements.",
+     "mark": [
+      "isaac"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "move": [
+      [
+       "ij",
+       "ping",
+       0,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "terminal: a question",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "How does it stop? Each step is a small object around the step before it, such as the `TakeSequence` in the output.",
+     "voice": "How does it stop? Each step is a small object around the step before it, such as the take sequence in the output.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "The terminal operation asks the last object for one element, and that object asks the one before it.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      7
+     ],
+     "move": [
+      [
+       "ij",
+       "ping",
+       0,
+       "back"
+      ],
+      [
+       "sj",
+       "ping",
+       900,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "`TakeSequence` stops after two elements. So no request goes to the tray again.",
+     "voice": "Take sequence stops after two elements. So no request goes to the tray again.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "To find the smallest, she must hold each one",
+   "chips": [
+    "`sortedBy` in a sequence",
+    "A sort needs all elements",
+    "`toList()` in the middle"
+   ],
+   "show": [
+    "shelf",
+    "joyce",
+    "isaac",
+    "boxes"
+   ],
+   "set": {
+    "shelf": {
+     "full": 0,
+     "find": false
+    },
+    "joyce": {
+     "item": "papers"
+    }
+   },
+   "code": {
+    "title": "ScanCount.kt",
+    "lines": [
+     "book.asSequence()",
+     "  .onEach { pulled++ }",
+     "  .sortedBy { it.id }",
+     "  .firstOrNull { match(it) >= 90 }",
+     "",
+     "Sequence + sortedBy",
+     "  scored 518  pulled 1,000,000"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One question spoils the plan: which thing is the smallest? For that, Joyce must hold each thing in her hand.",
+     "mark": [
+      "joyce"
+     ],
+     "move": [
+      [
+       "sj",
+       "req",
+       0
+      ],
+      [
+       "sj",
+       "req",
+       600
+      ],
+      [
+       "sj",
+       "req",
+       1200
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a sort is one kind of step that needs all the elements.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "With `sortedBy` before `firstOrNull`, the service still got five hundred eighteen calls.",
+     "voice": "With sorted by before first or null, the service still got five hundred eighteen calls.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      3,
+      6
+     ]
+    },
+    {
+     "say": "But the sequence pulled all one million recipes out of the book first.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      1,
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "sortedBy: reads all",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A `toList()` in the middle of a sequence does the same. It asks for each element, and the count is one million again.",
+     "voice": "A to list call in the middle of a sequence does the same. It asks for each element, and the count is one million again.",
+     "mark": [
+      "shelf"
+     ],
+     "notes": [
+      [
+       "left",
+       "sortedBy: reads all",
+       "danger"
+      ],
+      [
+       "left",
+       "toList() inside: reads all",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The next box comes only when she asks",
+   "chips": [
+    "`sequence { yieldAll(fetchPage(page)) }`",
+    "One page for each request",
+    "Pages that nobody reads"
+   ],
+   "show": [
+    "shelf",
+    "joyce",
+    "isaac",
+    "boxes"
+   ],
+   "set": {
+    "shelf": {
+     "full": 1,
+     "find": false
+    }
+   },
+   "code": {
+    "title": "Paging.kt, and its output",
+    "lines": [
+     "val results = sequence {",
+     "  for (page in 1..3)",
+     "    yieldAll(fetchPage(page))",
+     "}",
+     "results.first { it.minutes < 30 }",
+     "fetching page 1 on the thread main",
+     "fetching page 2 on the thread main",
+     "SearchResult(title=R2-1, minutes=25)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "What if the things are not on the shelf yet? Each train brings a box, and somebody must drive to the platform for it.",
+     "mark": [
+      "boxes"
+     ],
+     "move": [
+      [
+       "bj",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "So Joyce orders one box. Only when it is empty, she orders the next one.",
+     "mark": [
+      "joyce"
+     ],
+     "move": [
+      [
+       "bj",
+       "req",
+       0
+      ],
+      [
+       "bj",
+       "req",
+       1600
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a recipe site shows its results in pages of three. You want the first recipe under thirty minutes.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "Use `sequence { }` when each element costs work to make. The block makes the next element only when the caller asks for it.",
+     "voice": "Use a sequence block when each element costs work to make. The block makes the next element only when the caller asks for it.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "In the block, `yield` gives one element to the caller, and `yieldAll` gives each element of a list.",
+     "voice": "In the block, yield gives one element to the caller, and yield all gives each element of a list.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "The demo fetched two pages and found a recipe of twenty-five minutes. Nobody fetched the third page.",
+     "mark": [
+      "joyce"
+     ],
+     "set": {
+      "joyce": {
+       "item": "violin"
+      }
+     },
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "two pages, no third",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The block pauses at each yield",
+   "chips": [
+    "A suspend function",
+    "The thread of the caller",
+    "`delay(10)` in the block"
+   ],
+   "show": [
+    "shelf",
+    "joyce",
+    "isaac",
+    "boxes"
+   ],
+   "set": {
+    "joyce": {
+     "item": "violin"
+    }
+   },
+   "code": {
+    "title": "Paging.kt",
+    "lines": [
+     "sequence {",
+     "  for (page in 1..3)",
+     "    yieldAll(fetchPage(page))",
+     "  delay(10)   // does not compile:",
+     "}",
+     "// Restricted suspending functions can",
+     "// invoke member or extension suspending",
+     "// functions only on their restricted ..."
+    ]
+   },
+   "beats": [
+    {
+     "say": "How can a `for` loop stop in the middle? The block is a suspend function: a function that can pause, and go on later.",
+     "voice": "How can a for loop stop in the middle? The block is a suspend function: a function that can pause, and go on later.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "At each `yield`, it pauses, and the caller gets the element. When the caller asks again, the block goes on after the `yield`.",
+     "voice": "At each yield, it pauses, and the caller gets the element. When the caller asks again, the block goes on after the yield.",
+     "mark": [
+      "joyce"
+     ],
+     "move": [
+      [
+       "bj",
+       "req",
+       0
+      ],
+      [
+       "ij",
+       "req",
+       1200,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "The output said: on the thread main, two times. So this needs no second thread, and the block runs on the thread of the caller.",
+     "mark": [
+      "joyce"
+     ],
+     "notes": [
+      [
+       "left",
+       "the thread main: no second thread",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The block can pause only with `yield` and `yieldAll`. With `delay(10)` in it, the compiler stopped.",
+     "voice": "The block can pause only with yield and yield all. With a delay of ten milliseconds in it, the compiler stopped.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      3,
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "delay: does not compile",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A sequence with no end, and a closed file",
+   "chips": [
+    "`generateSequence(1) { }`",
+    "`takeIf` gives `null` at the end",
+    "A file closes too early"
+   ],
+   "show": [
+    "shelf",
+    "joyce",
+    "isaac",
+    "boxes"
+   ],
+   "set": {
+    "joyce": {
+     "item": "none"
+    }
+   },
+   "code": {
+    "title": "Paging.kt and ClosedFile",
+    "lines": [
+     "generateSequence(1) {",
+     "  (it * 2).takeIf { next -> next <= 16 } }",
+     "// [1, 2, 4, 8, 16]",
+     "",
+     "bufferedReader().use { it.lineSequence() }",
+     "// java.io.IOException: Stream closed",
+     "useLines { lines -> /* the work */ }",
+     "// [PANCAKES, WAFFLES]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "`generateSequence` makes each element from the one before it, and it stops at `null`.",
+     "voice": "Generate sequence makes each element from the one before it, and it stops at null.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "This line makes the serving buttons of the app: one, two, four, eight and sixteen.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "`takeIf` gives the value if the test passes, and `null` if not. Without it, the sequence has no end.",
+     "voice": "Take if gives the value if the test passes, and null if not. Without it, the sequence has no end.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "no takeIf, no take: no end",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A sequence with no end is correct only when a later step stops, such as `take(5)`.",
+     "voice": "A sequence with no end is correct only when a later step stops, such as take five.",
+     "mark": [
+      "joyce"
+     ]
+    },
+    {
+     "say": "A lazy source has one trap: a file. Here, the `use` block closes the file, and then the sequence reads it.",
+     "voice": "A lazy source has one trap: a file. Here, the use block closes the file, and then the sequence reads it.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "IOException: Stream closed",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Do the work inside the block, with `useLines`.",
+     "voice": "Do the work inside the block, with use lines.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A second question, and she starts again",
+   "chips": [
+    "`weights.sum()`, then `weights.count()`",
+    "Each terminal call runs all",
+    "Java: `IllegalStateException`"
+   ],
+   "show": [
+    "shelf",
+    "joyce",
+    "isaac",
+    "scale"
+   ],
+   "set": {
+    "shelf": {
+     "find": false
+    }
+   },
+   "code": {
+    "title": "Reuse.kt",
+    "lines": [
+     "val weights = basket.asSequence()",
+     "  .map { println(\"  weigh ${it.name}\")",
+     "         it.grams }",
+     "weights.sum()     // three weigh lines",
+     "weights.count()   // three more",
+     "",
+     "// Java, the second read:",
+     "// IllegalStateException: stream has ..."
+    ]
+   },
+   "beats": [
+    {
+     "say": "Your boss wants the weight of all the things. Joyce weighs one after the other, and she tells him.",
+     "mark": [
+      "scale"
+     ],
+     "set": {
+      "scale": {
+       "value": "sum"
+      }
+     },
+     "move": [
+      [
+       "sj",
+       "req",
+       0
+      ],
+      [
+       "js",
+       "req",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "Then he asks how many there are. She did not write it down, so she weighs all of them again.",
+     "mark": [
+      "joyce"
+     ],
+     "set": {
+      "scale": {
+       "value": "count"
+      }
+     },
+     "move": [
+      [
+       "sj",
+       "req",
+       0
+      ],
+      [
+       "js",
+       "req",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a basket has three items, and the `map` prints a line for each item.",
+     "voice": "In the code, a basket has three items, and the map prints a line for each item.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Kotlin printed six weigh lines: three for the sum, and three more for the count.",
+     "mark": [
+      "scale"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "six weigh lines for three",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A sequence is a plan, and not a tray with results. Each terminal operation follows the plan from the start, with its side effects.",
+     "mark": [
+      "joyce"
+     ],
+     "notes": [
+      [
+       "right",
+       "a plan, not results",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Java printed three lines, and then an exception: stream has already been operated upon or closed.",
+     "mark": [
+      "scale"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "Java tells you about the second read, and Kotlin does not. If the `map` calls a service, you pay two times.",
+     "voice": "Java tells you about the second read, and Kotlin does not. If the map calls a service, you pay two times.",
+     "mark": [
+      "joyce"
+     ]
+    },
+    {
+     "say": "If you need the values two times, call `toList()` one time and use the list.",
+     "voice": "If you need the values two times, call to list one time and use the list.",
+     "mark": [
+      "joyce"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "What a Java stream gives, and what it costs",
+   "chips": [
+    "`iterator().asSequence()`",
+    "`parallelStream()`, `mapToLong`",
+    "More threads, more time"
+   ],
+   "show": [
+    "shelf",
+    "joyce",
+    "isaac",
+    "scale"
+   ],
+   "set": {
+    "scale": {
+     "value": "count"
+    }
+   },
+   "code": {
+    "title": "Reuse and SumCostJava",
+    "lines": [
+     "basket.iterator().asSequence()",
+     "// second read: This sequence can be",
+     "//   consumed only once.",
+     "",
+     "// a sum of 600,000 values:",
+     "// one thread      0.83 to 0.84 ms",
+     "// parallelStream  1.40 to 1.52 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Some Kotlin sequences also permit only one read. They come from a source that cannot start again, such as an iterator.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The second read gave: this sequence can be consumed only once.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "What can a Java stream do that a sequence cannot? `parallelStream()` divides the work between threads.",
+     "voice": "What can a Java stream do that a sequence cannot? Parallel stream divides the work between threads.",
+     "mark": [
+      "joyce"
+     ]
+    },
+    {
+     "say": "And `mapToLong` keeps numbers as primitives. A sequence of `Long` holds objects.",
+     "voice": "And map to long keeps numbers as primitives. A sequence of Long holds objects.",
+     "mark": [
+      "scale"
+     ]
+    },
+    {
+     "say": "But more threads are not always faster. A sum of six hundred thousand values took less than one millisecond with one thread.",
+     "mark": [
+      "scale"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "The parallel form took about one and a half milliseconds. Divide the work only when you measured that it helps.",
+     "mark": [
+      "scale"
+     ],
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "parallel: slower here",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Each thing counts, so nobody stops early",
+   "chips": [
+    "`sumOf` for the weight of all",
+    "One loop, no list",
+    "`asSequence()` on each chain"
+   ],
+   "show": [
+    "shelf",
+    "joyce",
+    "isaac",
+    "scale"
+   ],
+   "set": {
+    "scale": {
+     "value": "0"
+    }
+   },
+   "code": {
+    "title": "SumCost.kt",
+    "lines": [
+     "batches.sumOf {",
+     "  if (it.golden) it.grams.toLong() else 0L }",
+     "",
+     "batches.filter { it.golden }",
+     "  .map { it.grams.toLong() }.sum()",
+     "",
+     "batches.asSequence().filter { it.golden }",
+     "  .map { it.grams.toLong() }.sum()"
+    ]
+   },
+   "beats": [
+    {
+     "say": "For the weight of all things, is Joyce the right person? No, nobody can stop early here, because each thing counts.",
+     "mark": [
+      "joyce"
+     ]
+    },
+    {
+     "say": "So you roll the full shelf onto one large scale, and you read one number.",
+     "mark": [
+      "scale"
+     ],
+     "set": {
+      "scale": {
+       "value": "all",
+       "cheese": 3
+      }
+     },
+     "move": [
+      [
+       "js",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a log has one million batches. The demo adds the grams of the golden batches in five forms.",
+     "mark": [
+      "scale"
+     ],
+     "line": [
+      0,
+      3,
+      6
+     ]
+    },
+    {
+     "say": "The large scale is `sumOf`. It is inline, so it is the same loop as a plain `for` loop, with no list and no object.",
+     "voice": "The large scale is sum of. It is inline, so it is the same loop as a plain for loop, with no list and no object.",
+     "mark": [
+      "scale"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "right",
+       "sumOf: 24 bytes",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The list chain makes two lists, and one `Long` object for each of the six hundred thousand golden batches.",
+     "voice": "The list chain makes two lists, and one Long object for each of the six hundred thousand golden batches.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "List chain: two new lists",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess: is the sequence form as fast as `sumOf`?",
+     "voice": "Make a guess: is the sequence form as fast as sum of?",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Lazy is not faster when nothing stops",
+   "chips": [
+    "Five forms, one sum",
+    "The JIT removed the objects, then not",
+    "A large program has many lambdas"
+   ],
+   "show": [
+    "shelf",
+    "joyce",
+    "isaac",
+    "scale"
+   ],
+   "flat": {
+    "code": {
+     "title": "Output of SumCost (median of three runs, bytes of one sum)",
+     "lines": [
+      "for loop                      0.86 to 0.88 ms          24",
+      "sumOf                         0.88 to 0.91 ms          24",
+      "List: filter, map, sum        9.68 to 12.0 ms  26,524,512",
+      "Sequence: filter, map, sum    2.46 to 2.62 ms         152",
+      "Sequence, after more lambdas  12.5 to 14.4 ms  14,400,152"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The plain loop and `sumOf` took less than one millisecond, and they allocated twenty-four bytes.",
+     "voice": "The plain loop and sum of took less than one millisecond, and they allocated twenty-four bytes.",
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The list chain took about ten milliseconds, and allocated more than twenty-six million bytes.",
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "The sequence took about two and a half milliseconds. That is better than the list, and slower than `sumOf`.",
+     "voice": "The sequence took about two and a half milliseconds. That is better than the list, and slower than sum of.",
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "Then the demo ran three more chains with other lambdas. After that, the same sequence took about thirteen milliseconds.",
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "A sequence step calls your lambda through an interface, and the result of `map` is an object.",
+     "voice": "A sequence step calls your lambda through an interface, and the result of map is an object.",
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "With only one such chain, the JIT compiler removed the objects. After more lambdas, the six hundred thousand objects were back.",
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "A large program has many lambdas, so do not count on the fourth line.",
+     "line": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Ask first: can the end stop early?",
+   "chips": [
+    "`sumOf`, `firstOrNull { }`, a sequence",
+    "Four questions, in order",
+    "`asSequence()` on each chain"
+   ],
+   "show": [
+    "shelf",
+    "joyce",
+    "isaac",
+    "scale"
+   ],
+   "set": {
+    "scale": {
+     "value": "all",
+     "cheese": 3
+    },
+    "joyce": {
+     "item": "violin"
+    }
+   },
+   "code": {
+    "title": "The rule",
+    "lines": [
+     "1. One operation? sumOf, count { },",
+     "   any { }, firstOrNull { }",
+     "2. An early stop, or costly elements?",
+     "   A sequence.",
+     "3. Many threads or primitive numbers?",
+     "   Measure a Java stream.",
+     "4. All other chains: the List."
+    ]
+   },
+   "beats": [
+    {
+     "say": "So this is the rule. First, use one operation when it fits, such as `sumOf`, `count`, `any` or `firstOrNull` with a test.",
+     "voice": "So this is the rule. First, use one operation when it fits, such as sum of, count, any or first or null with a test.",
+     "mark": [
+      "scale"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Second, can the end stop early, or does each element cost work to make? Use a sequence.",
+     "mark": [
+      "joyce"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Third, for many threads or primitive numbers, measure a Java stream. For all other chains, use the `List`.",
+     "voice": "Third, for many threads or primitive numbers, measure a Java stream. For all other chains, use the List.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "say": "Isaac has his violin, and his train is late. So he plays on the platform, and nobody looks at the clock.",
+     "mark": [
+      "isaac"
+     ],
+     "move": [
+      [
+       "ij",
+       "req",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for each chain on a list that needs only the first hit.",
+     "mark": [
+      "shelf"
+     ],
+     "notes": [
+      [
+       "left",
+       "a chain for one hit?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "And look for each `asSequence()` on a chain that cannot stop early.",
+     "voice": "And look for each as sequence call on a chain that cannot stop early.",
+     "mark": [
+      "joyce"
+     ],
+     "notes": [
+      [
+       "left",
+       "a chain for one hit?",
+       "sand"
+      ],
+      [
+       "right",
+       "asSequence(), no early stop?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

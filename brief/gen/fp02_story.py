@@ -1,0 +1,406 @@
+#!/usr/bin/env python3
+"""The story video of fp-02, "Function types, lambdas and closures": writes content/story/fp-02.json
+(rules: brief/STORY.md).
+
+The plan:
+- The place: your amusement park, on the day that a new roller coaster opens. Each ride has rules, such as a minimum
+  height, and a guard checks each guest at the gate.
+- The people: Marvin (the guard at the gate: the code that runs the checks) and Jenny (a small girl who wants to be the
+  first on the new ride). The other guards have no names.
+- The stake: one thick book of rules makes the line long; later the bin fills with cards, and four guards who count on
+  one board lose guests from the count.
+- The steps of the idea: a function is a value that you can put in a list (a rule on a card, a ring of cards for each
+  ride); four forms give a function value (a lambda, an anonymous function, a reference, an object); a lambda becomes a
+  method and an object (a card with a note is a new card each time); a captured var is one box that all holders share
+  (the four parts of the lesson, in order).
+- The first fix that fails: one long method with an if for each guest; then a shared var that four threads change.
+- The turn: checks as values in a list for each guest; each task counts in its own var, and one thread adds the results.
+- The real thing: ChecksAsValues, FourWays, LambdaShapes, Counters and CapturedRace, with their real output and the
+  bytecode facts (Function1.invoke, invokedynamic, a hidden class, Ref$IntRef).
+- The cost or the limit: a capturing lambda in a hot loop makes many objects; a captured var has no lock; a correct
+  count in a test is no proof.
+- The return: Jenny is tall enough now, and she rides. In your code, look for each lambda that changes a variable
+  outside it.
+"""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def B(say, voice=None, **kw):
+    b = {"say": say}
+    if voice:
+        b["voice"] = voice
+    b.update(kw)
+    return b
+
+
+GATE = ["ring", "marvin", "jenny", "ride"]
+LINE = ["ring", "marvin", "line", "ride"]
+
+STORY = {
+    "slug": "fp-02", "lesson": "fp-02", "section": 0,
+    "title": "Rules on cards: function types, lambdas and closures",
+    "chapter": "Step",
+    "plan": [l.strip("- ") for l in __doc__.split("The plan:")[1].strip().splitlines() if l.startswith("- ")],
+    "labels": ["Which code?", "What occurs?", "What can go wrong?"],
+    "alt": "An isometric amusement park with a red roller coaster. A guard stands in the middle, with a ring of cards "
+           "next to him. A line of guests waits, with a small girl in front. A board shows the count of the day.",
+    "legend": [["a guest who goes in", "req"], ["a no, or a lost count", "kill"], ["a card", "mine"]],
+    "view": {"wide": [-350, -222, 700, 440], "phone": [-170, -220, 340, 442]},
+    "slots": {
+        "left": {"wide": [-196, -202]}, "right": {"wide": [196, -202]},
+        "low": {"wide": [0, 196]},
+    },
+    "things": {
+        "ring": {"kind": "CardRing", "at": [-13, 0], "name": "Card ring", "opts": {"cards": 3, "word": "height"}},
+        "marvin": {"kind": "Visitor", "at": [0, 0], "name": "Marvin",
+                   "opts": {"shirt": "blue", "skin": "deep", "hair": "#2a211b", "cap": "#e0762f", "face": "left"}},
+        "jenny": {"kind": "Person", "at": [0, -13], "name": "Jenny",
+                  "opts": {"shirt": "orange", "skin": "light", "hair": "#a5632f", "bun": True, "face": "right"}},
+        "line": {"kind": "Crowd", "at": [0, -13], "name": "Guests", "opts": {"people": 5}},
+        "ride": {"kind": "RollerCoaster", "at": [0, 13], "name": "Roller coaster"},
+        "count": {"kind": "Tally", "at": [13, 0], "name": "Count", "opts": {"total": "0"}},
+        # added for the deeper steps
+        "book": {"kind": "LogBook", "at": [13, 0], "name": "Thick book", "opts": {"label": "rules", "lines": 4}},
+        "bin": {"kind": "Bin", "at": [13, 0], "name": "Bin"},
+        "guards": {"kind": "Crowd", "at": [0, 0], "name": "Four guards", "opts": {"people": 4}},
+    },
+    "links": {
+        "rm": ["ring", "marvin"], "jm": ["jenny", "marvin"], "lm": ["line", "marvin"], "mr": ["marvin", "ride"],
+        "mc": ["marvin", "count"], "mb": ["marvin", "book"], "mn": ["marvin", "bin"], "gc": ["guards", "count"],
+        "lg": ["line", "guards"],
+    },
+    "steps": [
+        # ---- part 0: a function is a value that you can put in a list
+        {"part": 0, "title": "One thick book makes the line long",
+         "chips": ["One method with an `if` each", "A new guest, a longer method", "A long line at the gate"],
+         "show": ["ring", "marvin", "jenny", "ride", "book"], "set": {"ring": {"cards": 1, "word": ""}},
+         "beats": [
+             B("A new roller coaster opens in your park today, and Jenny wants to be the first guest on it. Is she tall enough?",
+               mark=["jenny", "ride"]),
+             B("Marvin, your guard, has one thick book with the rules of all rides. He turns the pages, and the line gets long.",
+               mark=["marvin", "book"], move=[["mb", "ping", 0]], notes=[["right", "one book for all rides", "danger"]]),
+             B("In code, the book is one long method with an `if` for each guest. Each new guest makes it longer.",
+               "In code, the book is one long method with an if for each guest. Each new guest makes it longer.",
+               mark=["book"], notes=[["right", "one book for all rides", "danger"], ["right", "an if for each guest", "danger"]]),
+             B("So you write each rule on a card, for example the height. Each ride gets its own ring of cards.",
+               mark=["ring"], remove=["book"], set={"ring": {"cards": 3, "word": "height"}}),
+             B("The first card stops Jenny. She comes back when she is taller.",
+               mark=["jenny"], set={"ring": {"cards": 3, "word": "height"}}, move=[["jm", "req", 0], ["jm", "kill", 1200, "back"]],
+               notes=[["left", "the first card that fails", "plain"]]),
+             B("In the code, a card is a function, and the ring is a list of functions.",
+               mark=["ring"], set={"ring": {"cards": 3, "word": "height"}}, notes=[["low", "a card: a function value", "sand"]]),
+         ]},
+        {"part": 0, "title": "A check is a value with a function type",
+         "chips": ["`typealias Check = (Dish) -> Problem?`", "A check in a `val`", "A list for each guest"],
+         "show": GATE, "set": {"ring": {"cards": 3, "word": "height"}},
+         "flat": {"code": {"title": "ChecksAsValues.kt", "lines": [
+             "typealias Check = (Dish) -> Problem?",
+             "",
+             "val readyInAnHour: Check = { d ->",
+             "  if (d.minutes > 60) Problem(\"too-slow\", d.name)",
+             "  else null }",
+             "val meatFree: Check = { d -> ... Problem(\"has-meat\", ...) }",
+             "val noNuts: Check = { d -> ... Problem(\"has-nuts\", ...) }",
+             "",
+             "val everyone = listOf(readyInAnHour, autumnOnly)",
+             "val forSam: List<Check> = everyone + meatFree",
+             "val forAlex: List<Check> = listOf(noNuts) + everyone"]}},
+         "beats": [
+             B("The code of the lesson does the same for a dinner. Each dish must pass some checks.",
+               line=[2, 3, 4]),
+             B("Read the type from left to right: a dish goes in, and a problem or null comes out.",
+               line=[0]),
+             B("It is a function type, and it is a type like `Int`. `Check` is a second name for it, from `typealias`.",
+               "It is a function type, and it is a type like Int. Check is a second name for it, from type alias.",
+               line=[0]),
+             B("Each check is a value: a lambda in a `val`. A lambda is a function with no name, in braces.",
+               "Each check is a value: a lambda in a val. A lambda is a function with no name, in braces.",
+               line=[2, 3, 4, 5, 6]),
+             B("Each guest has a list of checks. A guest with no meat gets one more check, and a guest with no nuts gets the nut check first.",
+               line=[8, 9, 10]),
+             B("A new guest is one new list. No line above changes.", line=[10]),
+         ]},
+        {"part": 0, "title": "One function runs each list, and the order is a rule",
+         "chips": ["`firstProblem(d, checks)`", "`check(d)` is `check.invoke(d)`", "The order of the list"],
+         "show": GATE, "set": {"ring": {"cards": 3, "word": "nuts"}},
+         "code": {"title": "Output of ChecksAsValues", "lines": [
+             "pumpkin soup: everyone=ok, Sam=ok,",
+             "  Alex=ok",
+             "leek and bacon tart: everyone=ok,",
+             "  Sam=has-meat, Alex=ok",
+             "strawberry cake:",
+             "  everyone=out-of-season,",
+             "  Sam=out-of-season, Alex=has-nuts"]},
+         "beats": [
+             B("The function `firstProblem` gets a dish and a list. It runs the checks in order, and stops at the first problem.",
+               "The function first problem gets a dish and a list. It runs the checks in order, and stops at the first problem.",
+               mark=["marvin", "ring"], move=[["rm", "mine", 0]]),
+             B("It does not know any check. The same function gave each guest a different answer.",
+               mark=["marvin"], line=[0, 1, 2, 3]),
+             B("The order of the list is a rule too. The cake has two problems, and the guest with no nuts gets the nut problem, because that check is first.",
+               mark=["ring"], line=[4, 5, 6], notes=[["left", "the first check wins", "plain"]]),
+             B("What is a function value on the Java Virtual Machine? It is an object of the interface `Function1`, with one method, `invoke`.",
+               "What is a function value on the Java Virtual Machine? It is an object of the interface Function one, with one method, invoke.",
+               mark=["ring"], notes=[["right", "kotlin.jvm.functions.Function1", "sand"]]),
+             B("`check(d)` is the short form of `check.invoke(d)`. Java has no function types. It has functional interfaces, such as `Function`, with the method `apply`.",
+               "Check of d is the short form of check dot invoke of d. Java has functional interfaces, such as Function, with the method apply.",
+               mark=["marvin"]),
+         ]},
+        # ---- part 1: four forms give a function value
+        {"part": 1, "title": "Four ways to write one card",
+         "chips": ["A lambda, or `::isTooSlow`", "Four forms, one type", "Two forms of `return`"],
+         "show": LINE, "set": {"ring": {"cards": 4, "word": "> 60"}},
+         "flat": {"code": {"title": "FourWays.kt", "lines": [
+             "// 1. A lambda. Its value is its last expression.",
+             "val tooSlowLambda: (Int) -> Boolean =",
+             "    { minutes -> minutes > 60 }",
+             "// 2. An anonymous function. Here `return` leaves it.",
+             "val tooSlowAnon: (Int) -> Boolean =",
+             "    fun(minutes: Int): Boolean {",
+             "        if (minutes < 0) return true",
+             "        return minutes > 60 }",
+             "// 3. A reference to a function with a name.",
+             "fun isTooSlow(minutes: Int): Boolean = minutes > 60",
+             "val tooSlowRef: (Int) -> Boolean = ::isTooSlow",
+             "// 4. An object of a class that implements the type.",
+             "class TooSlow(val max: Int) : (Int) -> Boolean {",
+             "    override fun invoke(minutes: Int) = minutes > max }"]}},
+         "beats": [
+             B("A ride has a rule for the wait: more than sixty minutes is too slow. You can write that card in four ways.",
+               line=[0]),
+             B("You write a short rule directly on the card. That is a lambda, and its value is its last expression.",
+               line=[0, 1, 2]),
+             B("An anonymous function looks like a function with no name. Its `return` leaves the function.",
+               "An anonymous function looks like a function with no name. Its return leaves the function.",
+               line=[3, 4, 5, 6, 7]),
+             B("Some rules already hang on the wall, with a name. Then the card gives only the name, and that is a reference.",
+               line=[8, 9, 10]),
+             B("And an object of a class can implement the function type, with the method `invoke`.",
+               "And an object of a class can implement the function type, with the method invoke.",
+               line=[11, 12, 13]),
+             B("All four values have the same type, so they go into one list. Marvin reads each card in the same way.",
+               line=[1, 4, 10, 12]),
+         ]},
+        {"part": 1, "title": "A return in a lambda does not compile",
+         "chips": ["`return@slow true`", "`-5 -> [false, true, false, false]`", "`'return' is prohibited here`"],
+         "show": LINE, "set": {"ring": {"cards": 4, "word": "> 60"}},
+         "code": {"title": "Output of FourWays", "lines": [
+             "45 -> [false, false, false, false]",
+             "90 -> [true, true, true, true]",
+             "-5 -> [false, true, false, false]",
+             "",
+             "{ minutes -> if (minutes < 0) return true",
+             "// 'return' is prohibited here.",
+             "slow@{ ... return@slow true ... }",
+             "with a label, -5 -> true"]},
+         "beats": [
+             B("The program called each of the four with three times: forty-five, ninety, and minus five minutes.",
+               mark=["ring"], line=[0, 1, 2]),
+             B("Make a guess: which form says true for minus five? Only the second one, the anonymous function, with its own `return`.",
+               "Make a guess: which form says true for minus five? Only the second one, the anonymous function, with its own return.",
+               mark=["ring"], line=[2], notes=[["left", "-5: only the second", "plain"]]),
+             B("A `return` in a lambda does not compile. The compiler said: return is prohibited here.",
+               "A return in a lambda does not compile. The compiler said: return is prohibited here.",
+               mark=["ring"], line=[4, 5], notes=[["left", "-5: only the second", "plain"], ["right", "'return' is prohibited here", "danger"]]),
+             B("For an early exit, put a label on the lambda, and write return at slow. Then minus five gave true.",
+               mark=["ring"], line=[6, 7]),
+             B("In Java, a `return` in a lambda leaves only the lambda.",
+               "In Java, a return in a lambda leaves only the lambda.",
+               mark=["marvin"]),
+         ]},
+        {"part": 1, "title": "A reference has more than one form",
+         "chips": ["`Guest::waits`, `Guest(30)::waits`", "`Int.() -> Boolean`", "`((Int) -> Unit)?`"],
+         "show": LINE, "set": {"ring": {"cards": 4, "word": "wait"}},
+         "code": {"title": "FourWays.kt", "lines": [
+             "val unbound: (Guest, Int) -> Boolean =",
+             "    Guest::waits",
+             "val bound: (Int) -> Boolean =",
+             "    Guest(30)::waits",
+             "val newGuest: (Int) -> Guest = ::Guest",
+             "val isQuarterHour: Int.() -> Boolean =",
+             "    { this % 15 == 0 }",
+             "onHit: ((Int) -> Unit)? = null"]},
+         "beats": [
+             B("A lambda with one parameter can leave out its name, and use `it`.",
+               "A lambda with one parameter can leave out its name, and use it.",
+               mark=["ring"]),
+             B("A reference to a method of `Guest` with no object is unbound: the guest is the first argument of the call.",
+               "A reference to a method of Guest with no object is unbound: the guest is the first argument of the call.",
+               mark=["line"], line=[0, 1]),
+             B("A reference with one guest is bound: it holds that one guest. Two colons and the class name give the constructor.",
+               mark=["line"], line=[2, 3, 4]),
+             B("A type can also have a receiver. In this lambda, `this` is the number, so you can write forty-five dot is quarter hour.",
+               "A type can also have a receiver. In this lambda, this is the number, so you can write forty-five dot is quarter hour.",
+               mark=["ring"], line=[5, 6]),
+             B("A function that can be absent needs parentheses before the question mark. You call it with a safe call of `invoke`.",
+               "A function that can be absent needs parentheses before the question mark. You call it with a safe call of invoke.",
+               mark=["marvin"], line=[7]),
+             B("Cards are cheap, you think. Then you look into the bin.", mark=["marvin"]),
+         ]},
+        # ---- part 2: a lambda becomes a method and an object
+        {"part": 2, "title": "A card with a note is a new card each time",
+         "chips": ["`{ it + extra }` captures", "A captured value is a field", "Millions of new objects"],
+         "show": ["ring", "marvin", "line", "ride", "bin"], "set": {"ring": {"cards": 1, "word": "rain"}},
+         "code": {"title": "LambdaShapes.kt", "lines": [
+             "fun nonCapturing(): (Long) -> Long",
+             "    = { it + 10 }",
+             "fun capturing(extra: Long): (Long) -> Long",
+             "    = { it + extra }",
+             "",
+             "non-capturing: same object?  true",
+             "capturing: same object?      false",
+             "bound oven::adjust: same?    false"]},
+         "beats": [
+             B("The bin is full of cards with yellow notes. On a rainy day, a rule is different, so its card gets a note.",
+               mark=["bin"], set={"ring": {"note": True}}),
+             B("A card with no note stays on the ring, all day. One card is enough for all guests.",
+               mark=["ring"], set={"ring": {"note": False}}, move=[["rm", "mine", 0]], line=[0, 1, 5],
+               notes=[["left", "no capture: one object", "mint"]]),
+             B("But each note needs its own card, and after the guest the card goes into the bin.",
+               mark=["ring", "bin"], set={"ring": {"note": True}}, move=[["mn", "kill", 0], ["mn", "kill", 900]], line=[2, 3, 6],
+               notes=[["left", "no capture: one object", "mint"], ["right", "a capture: a new object", "danger"]]),
+             B("To capture is to use a variable from the code around the lambda. The value `extra` is the note.",
+               "To capture is to use a variable from the code around the lambda. The value extra is the note.",
+               mark=["ring"], set={"ring": {"note": True}}, line=[2, 3], notes=[["low", "capture: a value from outside", "sand"]]),
+             B("A captured value needs a place, and that place is a field of a new object. The demo compared two results with three equals signs.",
+               mark=["ring"], set={"ring": {"note": True}}, line=[5, 6, 7]),
+             B("This is the result of a run, and not a promise. So do not compare lambdas with equals.",
+               mark=["ring"], set={"ring": {"note": True}}),
+         ]},
+        {"part": 2, "title": "The JVM makes a hidden class at the first run",
+         "chips": ["`invokedynamic`", "A private static method", "`FunctionReferenceImpl`"],
+         "show": ["ring", "marvin", "line", "ride", "bin"], "set": {"ring": {"cards": 1, "word": "rain", "note": True}},
+         "code": {"title": "The bytecode of LambdaShapes", "lines": [
+             "private static final long",
+             "  nonCapturing$lambda$0(long)",
+             "invokedynamic   // at the lambda",
+             "lambda class: ... (hidden: true)",
+             "",
+             "LambdaShapesKt$topLevelRef$1.class",
+             "LambdaShapesKt$boundRef$1.class",
+             "  extends FunctionReferenceImpl"]},
+         "beats": [
+             B("Where is the class of that object? The Kotlin compiler writes the body of the lambda as a private static method.",
+               mark=["ring"], line=[0, 1]),
+             B("At the place of the lambda, it writes an `invokedynamic` instruction.",
+               "At the place of the lambda, it writes an invoke dynamic instruction.",
+               mark=["ring"], line=[2]),
+             B("At the first run of that line, the Java Virtual Machine makes a hidden class. There is no file for it on the disk.",
+               mark=["marvin"], line=[3], notes=[["right", "hidden: true", "plain"]]),
+             B("A Kotlin function reference is different. The build folder has a class file for each one, and the class extends `FunctionReferenceImpl`.",
+               "A Kotlin function reference is different. The build folder has a class file for each one, and the class extends Function Reference Impl.",
+               mark=["ring"], line=[5, 6, 7]),
+             B("When is this important? Not for one click on a button.", mark=["marvin"]),
+             B("But a capturing lambda in a loop that runs millions of times makes millions of objects, unless the JIT compiler removes them.",
+               mark=["bin"], move=[["mn", "kill", 0], ["mn", "kill", 600], ["mn", "kill", 1200]],
+               notes=[["low", "a hot loop: many objects", "danger"]]),
+             B("And what if the note is a number that changes?", mark=["ring"]),
+         ]},
+        # ---- part 3: a captured var is one box that all holders share
+        {"part": 3, "title": "The note is on a board, and friends share it",
+         "chips": ["`makeCounter()`", "A closure keeps its variables", "Two holders, one box"],
+         "show": ["ring", "marvin", "line", "ride", "count"], "set": {"ring": {"cards": 1, "word": "count", "note": True}, "count": {"total": "0"}},
+         "code": {"title": "Counters.kt", "lines": [
+             "fun makeCounter(): () -> Int {",
+             "    var count = 0",
+             "    return { ++count }",
+             "}",
+             "",
+             "a: 1, 2, 3; friend: 4; a: 5; b: 1",
+             "a field of the type",
+             "  kotlin.jvm.internal.Ref$IntRef"]},
+         "beats": [
+             B("Now a card says: the number is on the board. The note is on the board on the wall, and the card says where.",
+               mark=["ring", "count"], move=[["mc", "ping", 0]]),
+             B("In the code, `makeCounter` returns a lambda that uses the variable `count`. The function is at its end, and the count goes on.",
+               "In the code, make counter returns a lambda that uses the variable count. The function is at its end, and the count goes on.",
+               mark=["ring"], line=[0, 1, 2, 3]),
+             B("A closure is a function value together with the variables that it captured.",
+               mark=["ring"], notes=[["low", "a closure: a function + its variables", "sand"]]),
+             B("The closure `a` gave one, two, three. A second name for it, `friend`, gave four, and then `a` gave five.",
+               "The closure a gave one, two, three. A second name for it, friend, gave four, and then a gave five.",
+               mark=["count"], line=[5], set={"count": {"total": "5"}}, notes=[["right", "a, friend: one board", "plain"]]),
+             B("A second call of `makeCounter` gave a new board, and it started at one.",
+               "A second call of make counter gave a new board, and it started at one.",
+               mark=["count"], line=[5], set={"count": {"total": "5"}}),
+             B("Where is the board? The compiler moves the captured `var` into a small object on the heap: a Ref box.",
+               "Where is the board? The compiler moves the captured var into a small object on the heap: a Ref box.",
+               mark=["count"], line=[6, 7], set={"count": {"total": "5"}}),
+             B("Java refuses this capture: a local variable in a lambda must be final. So Java programmers write the box themselves, as an array with one element.",
+               mark=["marvin"]),
+         ]},
+        {"part": 3, "title": "Four guards write on one board, and guests are lost",
+         "chips": ["`var total` in a lambda", "Four threads, one box", "347,057 of 1,000,000"],
+         "show": ["ring", "guards", "line", "ride", "count"], "set": {"ring": {"cards": 1, "word": "count", "note": True}, "line": {"people": 8}},
+         "code": {"title": "Output of CapturedRace", "lines": [
+             "run  1: expected 1,000,000,",
+             "  got   347,057 (lost 652,943)",
+             "run  2: expected 1,000,000,",
+             "  got   503,387 (lost 496,613)",
+             "run  5: expected 1,000,000,",
+             "  got 1,000,000 (lost 0)"]},
+         "beats": [
+             B("On the busy day, four guards count with such a card. Each guard adds one for each guest.",
+               mark=["guards"], move=[["lg", "req", 0], ["gc", "msg", 600]], set={"count": {"total": "41"}}),
+             B("Two guards read forty-one, and the two write forty-two. One guest is lost from the count.",
+               mark=["count"], move=[["gc", "kill", 0], ["gc", "kill", 300]], set={"count": {"total": "42"}},
+               notes=[["right", "41 + 1, two times: 42", "danger"]]),
+             B("In the code, four threads share one closure, and each thread adds one, two hundred fifty thousand times.",
+               mark=["guards"], line=[0, 2]),
+             B("Make a guess: what total comes out? In the first run, it was three hundred forty-seven thousand and fifty-seven, of one million.",
+               mark=["count"], line=[0, 1], set={"count": {"total": "347057"}}, notes=[["left", "347,057 of 1,000,000", "danger"]]),
+             B("The addition is a read, an addition and a write. The field in the box has no lock, and it is not volatile.",
+               mark=["count"], set={"count": {"total": "347057"}}),
+             B("Some rounds gave the exact million. With the same wrong code, the later rounds of each run were exact.",
+               mark=["count"], line=[4, 5], set={"count": {"total": "1000000"}}),
+             B("After some rounds, the JIT compiler changes the loop, and the race is rare. With the interpreter only, each of thirty rounds lost updates.",
+               mark=["guards"], notes=[["low", "a correct number is no proof", "danger"]]),
+         ]},
+        {"part": 3, "title": "Each guard counts for himself",
+         "chips": ["A `var` for each task", "One thread adds the results", "A shared `var` again"],
+         "show": ["ring", "guards", "line", "ride", "count"], "set": {"ring": {"cards": 1, "word": "count"}, "count": {"total": "1000000"}},
+         "code": {"title": "CapturedRaceFixed", "lines": [
+             "// fix 1: share nothing",
+             "each task: var mine = 0L;",
+             "  repeat(250_000) { mine += 1 }; mine",
+             "one thread adds the four results",
+             "// fix 2: a safe object in a val",
+             "val total = AtomicLong()",
+             "",
+             "[1000000]   // each of ten rounds"]},
+         "beats": [
+             B("Two fixes gave exactly one million in each of ten rounds.", mark=["count"], line=[7]),
+             B("First, share nothing. Each guard counts for himself, and in the evening one person adds the four numbers.",
+               mark=["guards"], line=[0, 1, 2, 3], notes=[["left", "fix 1: share nothing", "mint"]]),
+             B("In the code, each task counts in its own `var`, and returns it. Start with this fix.",
+               "In the code, each task counts in its own var, and returns it. Start with this fix.",
+               mark=["guards"], line=[1, 2, 3]),
+             B("Second, share a safe object through a `val`, such as an `AtomicLong`.",
+               "Second, share a safe object through a val, such as an Atomic Long.",
+               mark=["count"], line=[4, 5], notes=[["left", "fix 1: share nothing", "mint"], ["right", "fix 2: AtomicLong", "mint"]]),
+         ]},
+        {"part": 3, "title": "Find each lambda that changes an outside variable",
+         "chips": ["A card in a list", "A note on a board", "A board that threads share"],
+         "show": GATE, "set": {"ring": {"cards": 3, "word": "height"}},
+         "beats": [
+             B("Months later, Jenny is tall enough. The first card says yes, and she rides the new roller coaster.",
+               mark=["jenny", "ride"], move=[["jm", "req", 0], ["mr", "req", 900]], set={"ride": {"car": 1}},
+               notes=[["right", "Jenny rides", "mint"]]),
+             B("A function is a value: you put it in a list, and you give each ride its own list.",
+               mark=["ring"], set={"ride": {"car": 1}}),
+             B("A lambda that captures makes a new object, and a captured `var` is one box that each holder shares.",
+               "A lambda that captures makes a new object, and a captured var is one box that each holder shares.",
+               mark=["ring", "marvin"], set={"ride": {"car": 1}}),
+             B("In your code, look for each lambda that changes a variable outside it. Can two threads run it?",
+               mark=["ring"], set={"ride": {"car": 1}}, notes=[["low", "a var outside the lambda?", "sand"]]),
+         ]},
+    ],
+}
+
+out = ROOT / "content/story/fp-02.json"
+out.parent.mkdir(parents=True, exist_ok=True)
+out.write_text(json.dumps(STORY, ensure_ascii=False, indent=1) + "\n")
+print("wrote", out.relative_to(ROOT))

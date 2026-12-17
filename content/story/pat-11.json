@@ -1,0 +1,1699 @@
+{
+ "slug": "pat-11",
+ "lesson": "pat-11",
+ "section": 0,
+ "title": "A rail, a sign, a busy tone and a fuse: patterns for threads that share",
+ "chapter": "Step",
+ "plan": [
+  "The place: your yard of fir trees on a Saturday in December. A rail with order slips, a team of packers, a yard of",
+  "The people: Louise (at the desk: she takes the orders and calls the couriers) and Vic (the packer, with his team).",
+  "The stake: all families want a tree today. Slips fill the yard, two counts give two numbers, two hundred calls stop",
+  "The steps of the idea: threads share a queue with a limit (Producer-Consumer, one closing card for each consumer);",
+  "The first fix that fails: one closing card for four packers; look, then write a flag; wait for a line; look, then",
+  "The turn: one card for each consumer or close(); compareAndSet for the flag and for the probe; tryAcquire with",
+  "The real thing: ProducerConsumerDemo, StockCountDemo, BulkheadDemo, BreakerStatesDemo, ProbeRaceDemo and PickupDemo,",
+  "The cost or the limit: a fast \"no\" refuses work; a breaker counts only what you tell it; look, then write is right",
+  "The return: in the evening, the last tree goes into its net, and each packer goes home. In your code, look for a"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric yard with fir trees. A rail with order slips hangs between Louise at a desk and Vic, who puts a tree into a net. Later, a room with telephones, a fuse box and the vans.",
+ "legend": [
+  [
+   "an order or a call",
+   "req"
+  ],
+  [
+   "an answer",
+   "back"
+  ],
+  [
+   "a no",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ],
+   "phone": [
+    0,
+    -202
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ],
+   "phone": [
+    0,
+    -171
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ],
+   "phone": [
+    0,
+    206
+   ]
+  }
+ },
+ "things": {
+  "lou": {
+   "kind": "StampDesk",
+   "at": [
+    -13,
+    0
+   ],
+   "phone": [
+    -9,
+    1
+   ],
+   "name": "Louise",
+   "opts": {
+    "shirt": "pink",
+    "skin": "mid",
+    "hair": "#3b2a20",
+    "bun": true
+   }
+  },
+  "rail": {
+   "kind": "Rail",
+   "at": [
+    0,
+    0
+   ],
+   "phone": [
+    0,
+    0
+   ],
+   "name": "Rail",
+   "opts": {
+    "orders": [
+     "1",
+     "2",
+     "3"
+    ],
+    "slots": 4
+   }
+  },
+  "vic": {
+   "kind": "TreePacker",
+   "at": [
+    13,
+    0
+   ],
+   "phone": [
+    9,
+    -1
+   ],
+   "name": "Vic",
+   "opts": {
+    "shirt": "green",
+    "skin": "light",
+    "hair": "#a5632f",
+    "face": "left"
+   }
+  },
+  "trees": {
+   "kind": "TreeYard",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    1,
+    -9
+   ],
+   "name": "Trees"
+  },
+  "phones": {
+   "kind": "PhoneRoom",
+   "at": [
+    0,
+    0
+   ],
+   "phone": [
+    0,
+    0
+   ],
+   "name": "Telephones",
+   "opts": {
+    "calls": 2
+   }
+  },
+  "fuse": {
+   "kind": "FuseBox",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    -1,
+    9
+   ],
+   "name": "Breaker",
+   "tag": "over",
+   "opts": {
+    "state": "closed"
+   }
+  },
+  "taxi": {
+   "kind": "Van",
+   "at": [
+    13,
+    0
+   ],
+   "phone": [
+    9,
+    -1
+   ],
+   "name": "Vans"
+  }
+ },
+ "links": {
+  "lr": [
+   "lou",
+   "rail"
+  ],
+  "rv": [
+   "rail",
+   "vic"
+  ],
+  "tr": [
+   "trees",
+   "rail",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "lp": [
+   "lou",
+   "phones"
+  ],
+  "pf": [
+   "phones",
+   "fuse"
+  ],
+  "px": [
+   "phones",
+   "taxi"
+  ],
+  "tp": [
+   "trees",
+   "phones",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Louise and Vic share one rail, and nothing else",
+   "chips": [
+    "Orders faster than packers",
+    "A rail between the two sides",
+    "Nobody knows the other side"
+   ],
+   "show": [
+    "lou",
+    "rail",
+    "vic",
+    "trees"
+   ],
+   "beats": [
+    {
+     "say": "It is a Saturday in December, and all families want a tree today. This is your yard of fir trees.",
+     "mark": [
+      "trees"
+     ]
+    },
+    {
+     "say": "Louise takes the orders at the desk. Vic and his team of four put each tree into a net.",
+     "mark": [
+      "lou",
+      "vic"
+     ]
+    },
+    {
+     "say": "The orders come faster than anybody can pack them. Louise does not run to a packer.",
+     "mark": [
+      "lou"
+     ],
+     "move": [
+      [
+       "lr",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "She puts each slip on a rail, and the next free packer takes it.",
+     "mark": [
+      "rail"
+     ],
+     "move": [
+      [
+       "lr",
+       "req",
+       300
+      ],
+      [
+       "rv",
+       "req",
+       1500
+      ]
+     ]
+    },
+    {
+     "say": "Louise knows no packer, and no packer knows Louise. They share only the rail.",
+     "mark": [
+      "rail"
+     ],
+     "notes": [
+      [
+       "low",
+       "they share only the rail",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A full rail makes the fast side wait",
+   "chips": [
+    "`BlockingQueue` or `Channel`",
+    "Room for 16 slips",
+    "No limit: memory fills up"
+   ],
+   "show": [
+    "lou",
+    "rail",
+    "vic",
+    "trees"
+   ],
+   "code": {
+    "title": "ProducerConsumerDemo.java",
+    "lines": [
+     "while (true) {",
+     "  Card c = rail.take();",
+     "  if (c instanceof Closed) return null;",
+     "  packed.incrementAndGet();",
+     "}",
+     "for (int i = 0; i < orders; i++)",
+     "  rail.put(new Slip(i));",
+     "packed 1000 of 1000"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In Java, the rail is a blocking queue, and in Kotlin, it is a channel. The two have room for sixteen slips.",
+     "mark": [
+      "rail"
+     ],
+     "line": [
+      1,
+      6
+     ]
+    },
+    {
+     "say": "Each packer is a thread. It takes a slip, and it packs one tree.",
+     "mark": [
+      "vic"
+     ],
+     "line": [
+      0,
+      1,
+      3
+     ]
+    },
+    {
+     "say": "Louise is the producer, and she puts the slips in.",
+     "mark": [
+      "lou"
+     ],
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "If the rail is full, `put` waits. So a fast producer gets slower, and the name for that is backpressure.",
+     "voice": "If the rail is full, put waits. So a fast producer gets slower, and the name for that is backpressure.",
+     "mark": [
+      "rail"
+     ],
+     "set": {
+      "rail": {
+       "orders": [
+        "1",
+        "2",
+        "3",
+        "4"
+       ]
+      }
+     },
+     "line": [
+      6
+     ],
+     "move": [
+      [
+       "lr",
+       "slow",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "full rail: put waits",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "With no limit, the slips use more and more memory, and nobody sees the problem.",
+     "mark": [
+      "rail"
+     ]
+    },
+    {
+     "say": "This plan is Producer-Consumer. On the test Mac, the demo packed one thousand of one thousand slips in each run.",
+     "mark": [
+      "vic"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "packed 1000 of 1000",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Producer-Consumer: two sides and one queue",
+   "chips": [
+    "`BlockingQueue<Card>`",
+    "`put` and `take` wait",
+    "A card that ends the work"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"UML: Producer-Consumer. The counter puts and the packer takes Card objects through a BlockingQueue with room for 16; a Card is a Slip or Closed.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"u1\"><line class=\"ln\" x1=\"184.8\" y1=\"100.0\" x2=\"283.2\" y2=\"100.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"216.2\" y=\"88.0\" width=\"35.5\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"234.0\" y=\"104.0\" text-anchor=\"middle\">put</text></g><g data-hi=\"u2\"><line class=\"ln\" x1=\"623.0\" y1=\"100.0\" x2=\"516.8\" y2=\"100.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"548.2\" y=\"88.0\" width=\"43.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"569.9\" y=\"104.0\" text-anchor=\"middle\">take</text></g><g data-hi=\"h\"><line class=\"ln\" x1=\"400.0\" y1=\"171.0\" x2=\"400.0\" y2=\"304.0\" marker-start=\"url(#odia)\"/></g><g data-hi=\"i1\"><line class=\"ln dash\" x1=\"293.1\" y1=\"374.0\" x2=\"336.9\" y2=\"356.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i2\"><line class=\"ln dash\" x1=\"506.9\" y1=\"374.0\" x2=\"463.1\" y2=\"356.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"prod\"><rect class=\"box\" x=\"37.2\" y=\"58.0\" width=\"145.6\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"110\" y=\"78.0\" text-anchor=\"middle\">«producer»</text><text class=\"t-name\" x=\"110\" y=\"98.0\" text-anchor=\"middle\">counter</text><line class=\"sep\" x1=\"37.2\" y1=\"106.0\" x2=\"182.8\" y2=\"106.0\"/><text class=\"t-m\" x=\"49.2\" y=\"129.0\">rail.put(card)</text></g><g data-hi=\"q\"><rect class=\"box\" x=\"285.2\" y=\"31.0\" width=\"229.6\" height=\"138.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"51.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"400\" y=\"71.0\" text-anchor=\"middle\" font-style=\"italic\">BlockingQueue&lt;Card&gt;</text><line class=\"sep\" x1=\"285.2\" y1=\"79.0\" x2=\"514.8\" y2=\"79.0\"/><text class=\"t-m\" x=\"297.2\" y=\"102.0\">capacity 16</text><line class=\"sep\" x1=\"285.2\" y1=\"111.0\" x2=\"514.8\" y2=\"111.0\"/><text class=\"t-m\" x=\"297.2\" y=\"134.0\">put(card): waits if full</text><text class=\"t-m\" x=\"297.2\" y=\"156.0\">take(): waits if empty</text></g><g data-hi=\"cons\"><rect class=\"box\" x=\"625.0\" y=\"58.0\" width=\"130.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"690\" y=\"78.0\" text-anchor=\"middle\">«consumer»</text><text class=\"t-name\" x=\"690\" y=\"98.0\" text-anchor=\"middle\">packer</text><line class=\"sep\" x1=\"625.0\" y1=\"106.0\" x2=\"755.0\" y2=\"106.0\"/><text class=\"t-m\" x=\"637.0\" y=\"129.0\">rail.take()</text></g><g data-hi=\"card\"><rect class=\"box\" x=\"335.0\" y=\"306.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"326.0\" text-anchor=\"middle\">«sealed interface»</text><text class=\"t-name\" x=\"400\" y=\"346.0\" text-anchor=\"middle\">Card</text></g><g data-hi=\"slip\"><rect class=\"box\" x=\"165.0\" y=\"376.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"230\" y=\"396.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"230\" y=\"416.0\" text-anchor=\"middle\">Slip(order)</text></g><g data-hi=\"closed\"><rect class=\"box\" x=\"505.0\" y=\"376.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"570\" y=\"396.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"570\" y=\"416.0\" text-anchor=\"middle\">Closed</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here are the roles. The producer puts work in, and the consumer takes work out.",
+     "hi": [
+      "prod",
+      "cons",
+      "u1",
+      "u2"
+     ]
+    },
+    {
+     "say": "Between them is the queue with a limit. `put` waits when it is full, and `take` waits when it is empty.",
+     "voice": "Between them is the queue with a limit. Put waits when it is full, and take waits when it is empty.",
+     "hi": [
+      "q"
+     ]
+    },
+    {
+     "say": "The queue holds cards. A card is a slip with an order, or a card that says closed.",
+     "hi": [
+      "card",
+      "h",
+      "slip",
+      "closed",
+      "i1",
+      "i2"
+     ]
+    },
+    {
+     "say": "The two sides share the queue, and nothing else.",
+     "hi": [
+      "q"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Each packer needs its own closing card",
+   "chips": [
+    "`put(new Closed())` for each packer",
+    "One `take`, one card",
+    "Three packers wait"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: the counter puts slips and one Closed card on the rail; packer 2 takes the card and goes home; packer 1 waits.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:counter\"><line class=\"life\" x1=\"100.0\" y1=\"58\" x2=\"100.0\" y2=\"460\"/><rect class=\"box\" x=\"45.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"100.0\" y=\"44\" text-anchor=\"middle\">counter</text></g><g data-hi=\"p:rail (16)\"><line class=\"life\" x1=\"300.0\" y1=\"58\" x2=\"300.0\" y2=\"460\"/><rect class=\"box\" x=\"245.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"300.0\" y=\"44\" text-anchor=\"middle\">rail (16)</text></g><g data-hi=\"p:packer 1\"><line class=\"life\" x1=\"500.0\" y1=\"58\" x2=\"500.0\" y2=\"460\"/><rect class=\"box\" x=\"445.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"500.0\" y=\"44\" text-anchor=\"middle\">packer 1</text></g><g data-hi=\"p:packer 2\"><line class=\"life\" x1=\"700.0\" y1=\"58\" x2=\"700.0\" y2=\"460\"/><rect class=\"box\" x=\"645.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"700.0\" y=\"44\" text-anchor=\"middle\">packer 2</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"104.0\" y1=\"96.0\" x2=\"296.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"150.9\" y=\"70.0\" width=\"98.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"86.0\" text-anchor=\"middle\">put(slip 1)</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"496.0\" y1=\"148.0\" x2=\"304.0\" y2=\"148.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"370.5\" y=\"122.0\" width=\"59.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"138.0\" text-anchor=\"middle\">take()</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln dash\" x1=\"304.0\" y1=\"200.0\" x2=\"496.0\" y2=\"200.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"370.5\" y=\"174.0\" width=\"59.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"190.0\" text-anchor=\"middle\">slip 1</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"104.0\" y1=\"252.0\" x2=\"296.0\" y2=\"252.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"150.9\" y=\"226.0\" width=\"98.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"242.0\" text-anchor=\"middle\">put(Closed)</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"696.0\" y1=\"304.0\" x2=\"304.0\" y2=\"304.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"470.5\" y=\"278.0\" width=\"59.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"500.0\" y=\"294.0\" text-anchor=\"middle\">take()</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln dash\" x1=\"304.0\" y1=\"356.0\" x2=\"696.0\" y2=\"356.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"435.2\" y=\"330.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"500.0\" y=\"346.0\" text-anchor=\"middle\">Closed: go home</text></g><g data-hi=\"m6\" data-n=\"7\"><line class=\"ln\" x1=\"496.0\" y1=\"408.0\" x2=\"304.0\" y2=\"408.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"343.0\" y=\"382.0\" width=\"113.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"398.0\" text-anchor=\"middle\">take(): waits</text></g></svg>"
+   },
+   "code": {
+    "title": "ProducerConsumerDemo",
+    "lines": [
+     "for (int p = 0; p < packers; p++)",
+     "  rail.put(new Closed());  // one EACH",
+     "",
+     "one card for four packers:",
+     "packed 1000 of 1000,",
+     "  all packers finished: false",
+     "",
+     "rail.close()   // Kotlin: all go home"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the evening, how does a packer know that the yard is closed? A thread that waits in `take` sees nothing.",
+     "voice": "In the evening, how does a packer know that the yard is closed? A thread that waits in take sees nothing.",
+     "n": 3
+    },
+    {
+     "say": "So Louise puts a special card on the rail: closed.",
+     "n": 4,
+     "hi": [
+      "m3"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "The second packer takes that card, and he goes home.",
+     "n": 6,
+     "hi": [
+      "m4",
+      "m5"
+     ]
+    },
+    {
+     "say": "But one take removes one card. The first packer asks again, and he waits all night.",
+     "n": 7,
+     "hi": [
+      "m6",
+      "p:packer 1"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "With one card for four packers, all slips were packed, but the demo said: all packers finished, false.",
+     "n": 7,
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "So put one card for each packer on the rail.",
+     "n": 7,
+     "hi": [
+      "m3"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Kotlin needs no card. `close` ends the loop of each packer when the rail is empty.",
+     "voice": "Kotlin needs no card. Close ends the loop of each packer when the rail is empty.",
+     "n": 7,
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "Do not use consume each in a team. It cancels the channel when one packer stops.",
+     "n": 7
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Two counts at one time give two numbers",
+   "chips": [
+    "A flag: a count runs",
+    "A timer and a button",
+    "Look, then write"
+   ],
+   "show": [
+    "lou",
+    "rail",
+    "vic",
+    "trees"
+   ],
+   "beats": [
+    {
+     "say": "At closing time, somebody counts the trees. A timer starts the count, and the manager has a button for it too.",
+     "mark": [
+      "trees"
+     ],
+     "move": [
+      [
+       "tr",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Two counts at the same time are bad. They read the same trees, and they write two different lists.",
+     "mark": [
+      "trees"
+     ],
+     "move": [
+      [
+       "tr",
+       "req",
+       300
+      ],
+      [
+       "tr",
+       "req",
+       700
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "two counts: two lists",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So there is a sign: a count runs. Who sees the sign goes away.",
+     "mark": [
+      "trees"
+     ],
+     "set": {
+      "trees": {
+       "sign": true
+      }
+     }
+    },
+    {
+     "say": "Vic sees no sign, and he goes to get it. At that moment, Louise sees no sign either, so both count.",
+     "mark": [
+      "vic",
+      "lou"
+     ],
+     "set": {
+      "trees": {
+       "sign": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Look and write in one step, or two threads win",
+   "chips": [
+    "`get()` then `set(true)`",
+    "`compareAndSet(false, true)`",
+    "ran 1, balked 7"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: the timer and the button both read false before either writes true, so both start a count.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:timer thread\"><line class=\"life\" x1=\"133.3\" y1=\"58\" x2=\"133.3\" y2=\"460\"/><rect class=\"box\" x=\"65.6\" y=\"18\" width=\"135.5\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"133.3\" y=\"44\" text-anchor=\"middle\">timer thread</text></g><g data-hi=\"p:running flag\"><line class=\"life\" x1=\"400.0\" y1=\"58\" x2=\"400.0\" y2=\"460\"/><rect class=\"box\" x=\"332.2\" y=\"18\" width=\"135.5\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"400.0\" y=\"44\" text-anchor=\"middle\">running flag</text></g><g data-hi=\"p:button thread\"><line class=\"life\" x1=\"666.7\" y1=\"58\" x2=\"666.7\" y2=\"460\"/><rect class=\"box\" x=\"594.4\" y=\"18\" width=\"144.5\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"666.7\" y=\"44\" text-anchor=\"middle\">button thread</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"137.3\" y1=\"96.0\" x2=\"396.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"241.1\" y=\"70.0\" width=\"51.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"86.0\" text-anchor=\"middle\">get()</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln dash\" x1=\"396.0\" y1=\"142.5\" x2=\"137.3\" y2=\"142.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"241.1\" y=\"116.5\" width=\"51.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"132.5\" text-anchor=\"middle\">false</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"662.7\" y1=\"189.0\" x2=\"404.0\" y2=\"189.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"507.7\" y=\"163.0\" width=\"51.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"179.0\" text-anchor=\"middle\">get()</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln dash\" x1=\"404.0\" y1=\"235.5\" x2=\"662.7\" y2=\"235.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"507.7\" y=\"209.5\" width=\"51.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"225.5\" text-anchor=\"middle\">false</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"137.3\" y1=\"282.0\" x2=\"396.0\" y2=\"282.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"225.4\" y=\"256.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"272.0\" text-anchor=\"middle\">set(true)</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"662.7\" y1=\"328.5\" x2=\"404.0\" y2=\"328.5\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"492.1\" y=\"302.5\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"318.5\" text-anchor=\"middle\">set(true)</text></g><g data-hi=\"m6\" data-n=\"7\"><path class=\"ln\" d=\"M133.3,367.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"188.7\" y=\"366.0\" width=\"51.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"214.3\" y=\"382.0\" text-anchor=\"middle\">count</text></g><g data-hi=\"m7\" data-n=\"8\"><path class=\"ln\" d=\"M666.7,413.5 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"722.1\" y=\"412.5\" width=\"51.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"747.7\" y=\"428.5\" text-anchor=\"middle\">count</text></g></svg>"
+   },
+   "code": {
+    "title": "StockCountDemo.java",
+    "lines": [
+     "if (!running.compareAndSet(false, true))",
+     "  return false;        // balk",
+     "try {",
+     "  count.run(); return true;",
+     "} finally {",
+     "  running.set(false);",
+     "}",
+     "ran 1, balked 7, most counts at once: 1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Here is the bug, call by call. The timer thread reads the flag, and it gets false.",
+     "n": 2,
+     "hi": [
+      "m0",
+      "m1"
+     ]
+    },
+    {
+     "say": "Before the timer writes true, the button thread reads false too.",
+     "n": 4,
+     "hi": [
+      "m2",
+      "m3"
+     ]
+    },
+    {
+     "say": "Then the two write true, and the two start a count.",
+     "n": 8,
+     "hi": [
+      "m4",
+      "m5",
+      "m6",
+      "m7"
+     ]
+    },
+    {
+     "say": "To look and then to write are two steps, and another thread can come between them.",
+     "n": 8,
+     "hi": [
+      "m2",
+      "m3"
+     ]
+    },
+    {
+     "say": "`compareAndSet` does the two in one step. It writes true only if the value is false, and it tells you if it did.",
+     "voice": "Compare and set does the two in one step. It writes true only if the value is false, and it tells you if it did.",
+     "n": 8,
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Eight threads started the count at the same moment. One ran, and seven balked.",
+     "n": 8,
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "This plan is Balking: if the job already runs, return. The flag goes back in `finally`, also when the count throws.",
+     "voice": "This plan is Balking: if the job already runs, return. The flag goes back in finally, also when the count throws.",
+     "n": 8,
+     "line": [
+      4,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "All lines are busy, and a fast no is better than a wait",
+   "chips": [
+    "Twenty lines at the courier",
+    "Two hundred bookings",
+    "A busy tone"
+   ],
+   "show": [
+    "lou",
+    "phones",
+    "taxi",
+    "trees"
+   ],
+   "code": {
+    "title": "BulkheadDemo, 200 bookings",
+    "lines": [
+     "acquire, wait:     200 served,   0 refused",
+     "                   313 to 375 ms",
+     "tryAcquire, no:     20 served, 180 refused",
+     "                   26 to 32 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The count says: more trees must come. Louise takes the telephone to book the bike courier.",
+     "mark": [
+      "lou"
+     ],
+     "move": [
+      [
+       "lp",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The bike courier has twenty lines. All the families want a booking at the same moment, and that is two hundred calls.",
+     "mark": [
+      "phones"
+     ],
+     "set": {
+      "phones": {
+       "calls": 4
+      }
+     },
+     "move": [
+      [
+       "lp",
+       "req",
+       300
+      ],
+      [
+       "lp",
+       "req",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "Cheap threads make this worse. One virtual thread for each message is a good plan, but the courier still has twenty lines.",
+     "mark": [
+      "phones"
+     ],
+     "set": {
+      "phones": {
+       "calls": 4
+      }
+     }
+    },
+    {
+     "say": "With a wait for a line, all two hundred calls were served, in about three hundred milliseconds.",
+     "mark": [
+      "phones"
+     ],
+     "set": {
+      "phones": {
+       "calls": 4
+      }
+     },
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "With a busy tone, twenty were served and one hundred eighty heard no at once, in about thirty milliseconds.",
+     "mark": [
+      "lou"
+     ],
+     "set": {
+      "phones": {
+       "calls": 4
+      }
+     },
+     "line": [
+      2,
+      3
+     ],
+     "move": [
+      [
+       "lp",
+       "kill",
+       300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "busy tone: 20 served, 180 refused",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "For a job at night, let the calls wait. For a family at the desk, a fast no is better, and Louise can ask the vans.",
+     "mark": [
+      "lou"
+     ],
+     "set": {
+      "phones": {
+       "calls": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The lines are the permits of a semaphore",
+   "chips": [
+    "`permits.tryAcquire()`",
+    "`release()` in `finally`",
+    "A line lost each time"
+   ],
+   "show": [
+    "lou",
+    "phones",
+    "taxi",
+    "trees"
+   ],
+   "set": {
+    "phones": {
+     "calls": 4
+    }
+   },
+   "code": {
+    "title": "BulkheadDemo.java",
+    "lines": [
+     "if (!permits.tryAcquire())",
+     "  throw new BulkheadFull();  // busy tone",
+     "try {",
+     "  return op.get();",
+     "} finally {",
+     "  permits.release();  // also after an error",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, a line is a permit of a semaphore. `tryAcquire` takes a permit, or it says no at once.",
+     "voice": "In the code, a line is a permit of a semaphore. Try acquire takes a permit, or it says no at once.",
+     "mark": [
+      "phones"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "`release` gives the permit back, in a `finally`. With no release after an exception, you lose one line each time.",
+     "voice": "Release gives the permit back, in a finally. With no release after an exception, you lose one line each time.",
+     "mark": [
+      "phones"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Use the limit of the service, and not the number of your threads. In the two plans, the courier never had more than twenty calls.",
+     "mark": [
+      "phones"
+     ]
+    },
+    {
+     "say": "This plan is Bulkhead. A bulkhead is a wall in a ship, and water behind one wall does not fill the ship.",
+     "mark": [
+      "phones"
+     ],
+     "notes": [
+      [
+       "low",
+       "a bulkhead: a wall in a ship",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "After three bad calls, the fuse opens",
+   "chips": [
+    "The vans do not answer",
+    "Each family waits for a no",
+    "A fuse box"
+   ],
+   "show": [
+    "lou",
+    "phones",
+    "taxi",
+    "trees",
+    "fuse"
+   ],
+   "beats": [
+    {
+     "say": "So Louise calls the vans. At ten o'clock, the booking line of the vans goes quiet.",
+     "mark": [
+      "taxi"
+     ],
+     "move": [
+      [
+       "px",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Each call rings and rings, and then it fails. She tries again for each family, and all wait for the same no.",
+     "mark": [
+      "taxi"
+     ],
+     "move": [
+      [
+       "px",
+       "kill",
+       300
+      ],
+      [
+       "px",
+       "kill",
+       1300
+      ],
+      [
+       "px",
+       "kill",
+       2300
+      ]
+     ]
+    },
+    {
+     "say": "The yard has a fuse box. After three bad calls in a row, the fuse opens.",
+     "mark": [
+      "fuse"
+     ],
+     "set": {
+      "fuse": {
+       "state": "open"
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "3 failures: open",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "For thirty seconds, each family gets the no at once, and the vans get no call.",
+     "mark": [
+      "fuse"
+     ],
+     "set": {
+      "fuse": {
+       "state": "open"
+      }
+     },
+     "move": [
+      [
+       "pf",
+       "kill",
+       300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "open: no call to the vans",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Then the fuse is half open, and one call can go through. That call is the probe.",
+     "mark": [
+      "fuse"
+     ],
+     "set": {
+      "fuse": {
+       "state": "half"
+      }
+     },
+     "move": [
+      [
+       "px",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The probe works, so the fuse closes again. This plan is Circuit Breaker.",
+     "mark": [
+      "fuse"
+     ],
+     "set": {
+      "fuse": {
+       "state": "closed"
+      }
+     },
+     "move": [
+      [
+       "px",
+       "back",
+       300,
+       "back"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A breaker is a state and one function",
+   "chips": [
+    "`sealed interface BreakerState`",
+    "Closed, Open, HalfOpen",
+    "A `Clock` in the constructor"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"UML: the circuit breaker. Breaker has an AtomicReference to a sealed BreakerState: Closed, Open or HalfOpen, and a Clock.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"has\"><line class=\"ln\" x1=\"319.4\" y1=\"110.3\" x2=\"523.0\" y2=\"95.0\" marker-start=\"url(#dia)\"/><rect class=\"bg lblbg\" x=\"364.2\" y=\"90.7\" width=\"113.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"421.2\" y=\"106.7\" text-anchor=\"middle\">one at a time</text></g><g data-hi=\"ic\"><line class=\"ln dash\" x1=\"448.8\" y1=\"306.0\" x2=\"573.0\" y2=\"116.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"io\"><line class=\"ln dash\" x1=\"573.4\" y1=\"306.0\" x2=\"588.0\" y2=\"116.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"ih\"><line class=\"ln dash\" x1=\"698.0\" y1=\"324.0\" x2=\"602.0\" y2=\"116.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"br\"><rect class=\"box\" x=\"62.6\" y=\"49.0\" width=\"254.8\" height=\"142.0\" rx=\"6\"/><text class=\"t-name\" x=\"190\" y=\"71.0\" text-anchor=\"middle\">Breaker</text><line class=\"sep\" x1=\"62.6\" y1=\"79.0\" x2=\"317.4\" y2=\"79.0\"/><text class=\"t-m\" x=\"74.6\" y=\"102.0\">- state: AtomicReference</text><text class=\"t-m\" x=\"74.6\" y=\"124.0\">- clock: Clock</text><text class=\"t-m\" x=\"74.6\" y=\"146.0\">- limit = 3, openFor = 30 s</text><line class=\"sep\" x1=\"62.6\" y1=\"155.0\" x2=\"317.4\" y2=\"155.0\"/><text class=\"t-m\" x=\"74.6\" y=\"178.0\">call(op)</text></g><g data-hi=\"st\"><rect class=\"box\" x=\"525.0\" y=\"66.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"590\" y=\"86.0\" text-anchor=\"middle\">«sealed interface»</text><text class=\"t-name\" x=\"590\" y=\"106.0\" text-anchor=\"middle\">BreakerState</text></g><g data-hi=\"c\"><rect class=\"box\" x=\"355.0\" y=\"308.0\" width=\"130.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"420\" y=\"328.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"420\" y=\"348.0\" text-anchor=\"middle\">Closed</text><line class=\"sep\" x1=\"355.0\" y1=\"356.0\" x2=\"485.0\" y2=\"356.0\"/><text class=\"t-m\" x=\"367.0\" y=\"379.0\">failures</text></g><g data-hi=\"o\"><rect class=\"box\" x=\"505.0\" y=\"308.0\" width=\"130.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"570\" y=\"328.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"570\" y=\"348.0\" text-anchor=\"middle\">Open</text><line class=\"sep\" x1=\"505.0\" y1=\"356.0\" x2=\"635.0\" y2=\"356.0\"/><text class=\"t-m\" x=\"517.0\" y=\"379.0\">until</text></g><g data-hi=\"h\"><rect class=\"box\" x=\"645.0\" y=\"326.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"710\" y=\"346.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"710\" y=\"366.0\" text-anchor=\"middle\">HalfOpen</text></g></svg>"
+   },
+   "code": {
+    "title": "Breaker.java",
+    "lines": [
+     "return switch (s) {",
+     "  case Closed(var n) when n + 1 < limit ->",
+     "      new Closed(n + 1);",
+     "  case Closed c ->   // one failure too many",
+     "    new Open(clock.instant().plus(openFor));",
+     "  case HalfOpen h -> // the probe failed",
+     "    new Open(clock.instant().plus(openFor));",
+     "  case Open o -> o; };"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the breaker has three states. Closed: calls go through, and it counts failures in a row.",
+     "hi": [
+      "c",
+      "ic"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Open: calls get a no at once. Half open: the time is over, and one call goes through.",
+     "hi": [
+      "o",
+      "h",
+      "io",
+      "ih"
+     ]
+    },
+    {
+     "say": "The names come from the wire. A closed wire lets the power through.",
+     "hi": [
+      "c"
+     ]
+    },
+    {
+     "say": "After a failure, one function gives the new state. A closed breaker with one failure too many opens.",
+     "hi": [
+      "st"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "A half open breaker whose probe failed opens again.",
+     "hi": [
+      "h"
+     ],
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "The breaker gets a clock in its constructor. A test moves that clock by hand, so thirty seconds take no time.",
+     "hi": [
+      "br"
+     ],
+     "line": [
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The fourth family gets a fast no",
+   "chips": [
+    "Output of `BreakerStatesDemo`",
+    "The count of calls stays 3",
+    "Failures of a healthy service"
+   ],
+   "show": [
+    "lou",
+    "phones",
+    "taxi",
+    "trees",
+    "fuse"
+   ],
+   "set": {
+    "fuse": {
+     "state": "open"
+    }
+   },
+   "code": {
+    "title": "Output of BreakerStatesDemo",
+    "lines": [
+     "line is down, calls to the vans: 1,",
+     "  Closed[failures=1]",
+     "line is down, calls to the vans: 2,",
+     "  Closed[failures=2]",
+     "line is down, calls to the vans: 3,",
+     "  Open[until=2026-01-10T10:00:30Z]",
+     "the breaker is open, calls to the vans: 3"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The demo has a limit of three failures and an open time of thirty seconds.",
+     "mark": [
+      "fuse"
+     ],
+     "set": {
+      "fuse": {
+       "state": "closed"
+      }
+     },
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "The third failure opens the breaker until thirty seconds later.",
+     "mark": [
+      "fuse"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "move": [
+      [
+       "px",
+       "kill",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In the last line, the count of the calls stays three. The fourth family got a fast answer, and the vans got no call.",
+     "mark": [
+      "lou"
+     ],
+     "line": [
+      6
+     ],
+     "move": [
+      [
+       "pf",
+       "kill",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Count only failures that mean: the service is sick. No van is free in your area is an answer of a healthy service.",
+     "mark": [
+      "taxi"
+     ]
+    },
+    {
+     "say": "And do not try again when the breaker says no. The next try gets the same no.",
+     "mark": [
+      "fuse"
+     ],
+     "notes": [
+      [
+       "low",
+       "no retry after a no",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Eight people see the half-open fuse",
+   "chips": [
+    "Eight threads, one probe",
+    "Look, then write",
+    "Two or three calls to the vans"
+   ],
+   "show": [
+    "lou",
+    "phones",
+    "taxi",
+    "trees",
+    "fuse"
+   ],
+   "set": {
+    "fuse": {
+     "state": "open"
+    },
+    "phones": {
+     "calls": 4
+    }
+   },
+   "beats": [
+    {
+     "say": "The thirty seconds are over, and eight people stand at the telephones. Each one thinks: I can call now.",
+     "mark": [
+      "phones"
+     ]
+    },
+    {
+     "say": "If they look first and then move the switch, two or three of them call. For vans that just came back, that is too much.",
+     "mark": [
+      "taxi"
+     ],
+     "set": {
+      "fuse": {
+       "state": "half"
+      }
+     },
+     "move": [
+      [
+       "px",
+       "kill",
+       300
+      ],
+      [
+       "px",
+       "kill",
+       800
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "two or three probes",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "It is the rule of the sign at the trees. Look and move with one step, and one person wins.",
+     "mark": [
+      "fuse"
+     ],
+     "set": {
+      "fuse": {
+       "state": "half"
+      }
+     },
+     "move": [
+      [
+       "px",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "one step: one probe",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The seven others get the same no as in the open state, and they do not wait.",
+     "mark": [
+      "lou"
+     ],
+     "set": {
+      "fuse": {
+       "state": "half"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "One thread wins the probe",
+   "chips": [
+    "`compareAndSet(OPEN, HALF_OPEN)`",
+    "500 rounds of 8 threads",
+    "443 of 500 is the danger"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: threads A and B both read OPEN, both write HALF_OPEN, and both send a probe to the vans.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:thread A\"><line class=\"life\" x1=\"100.0\" y1=\"58\" x2=\"100.0\" y2=\"460\"/><rect class=\"box\" x=\"45.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"100.0\" y=\"44\" text-anchor=\"middle\">thread A</text></g><g data-hi=\"p:breaker state\"><line class=\"life\" x1=\"300.0\" y1=\"58\" x2=\"300.0\" y2=\"460\"/><rect class=\"box\" x=\"227.8\" y=\"18\" width=\"144.5\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"300.0\" y=\"44\" text-anchor=\"middle\">breaker state</text></g><g data-hi=\"p:thread B\"><line class=\"life\" x1=\"500.0\" y1=\"58\" x2=\"500.0\" y2=\"460\"/><rect class=\"box\" x=\"445.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"500.0\" y=\"44\" text-anchor=\"middle\">thread B</text></g><g data-hi=\"p:vans\"><line class=\"life\" x1=\"700.0\" y1=\"58\" x2=\"700.0\" y2=\"460\"/><rect class=\"box\" x=\"645.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"700.0\" y=\"44\" text-anchor=\"middle\">vans</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"104.0\" y1=\"96.0\" x2=\"296.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"150.9\" y=\"70.0\" width=\"98.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"86.0\" text-anchor=\"middle\">get(): OPEN</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"496.0\" y1=\"148.0\" x2=\"304.0\" y2=\"148.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"350.9\" y=\"122.0\" width=\"98.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"138.0\" text-anchor=\"middle\">get(): OPEN</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"104.0\" y1=\"200.0\" x2=\"296.0\" y2=\"200.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"139.1\" y=\"174.0\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"190.0\" text-anchor=\"middle\">set(HALF_OPEN)</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"496.0\" y1=\"252.0\" x2=\"304.0\" y2=\"252.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"339.1\" y=\"226.0\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"242.0\" text-anchor=\"middle\">set(HALF_OPEN)</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"104.0\" y1=\"304.0\" x2=\"696.0\" y2=\"304.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"366.6\" y=\"278.0\" width=\"66.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"294.0\" text-anchor=\"middle\">probe 1</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"504.0\" y1=\"356.0\" x2=\"696.0\" y2=\"356.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"566.6\" y=\"330.0\" width=\"66.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"600.0\" y=\"346.0\" text-anchor=\"middle\">probe 2</text></g></svg>"
+   },
+   "code": {
+    "title": "Output of ProbeRaceDemo",
+    "lines": [
+     "get, then set",
+     "  one call in 443 of 500 rounds,",
+     "  most calls in one round: 3",
+     "compareAndSet",
+     "  one call in 500 of 500 rounds,",
+     "  most calls in one round: 1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Here is a bad round. Thread A reads open, and thread B reads open too.",
+     "n": 2,
+     "hi": [
+      "m0",
+      "m1"
+     ]
+    },
+    {
+     "say": "Both write half open, and both send a probe to the vans.",
+     "n": 6,
+     "hi": [
+      "m2",
+      "m3",
+      "m4",
+      "m5"
+     ]
+    },
+    {
+     "say": "The demo put eight threads in this place five hundred times. With get, then set, four hundred forty-three rounds made one call.",
+     "n": 6,
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Most rounds were good, and that is the danger. In fifty-seven rounds of this run, two or three threads called the vans.",
+     "n": 6,
+     "line": [
+      1,
+      2
+     ],
+     "hi": [
+      "m4",
+      "m5"
+     ]
+    },
+    {
+     "say": "With `compareAndSet`, one thread wins, and five hundred of five hundred rounds made one call.",
+     "voice": "With compare and set, one thread wins, and five hundred of five hundred rounds made one call.",
+     "n": 6,
+     "line": [
+      3,
+      4,
+      5
+     ],
+     "hi": [
+      "m0",
+      "m2",
+      "m4"
+     ]
+    },
+    {
+     "say": "In twelve runs, `compareAndSet` had no bad round.",
+     "voice": "In twelve runs, compare and set had no bad round.",
+     "n": 6,
+     "line": [
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The state after a call changes in one step too",
+   "chips": [
+    "`updateAndGet(fn)`",
+    "The function only gives a state",
+    "Three patterns in one breaker"
+   ],
+   "show": [
+    "lou",
+    "phones",
+    "taxi",
+    "trees",
+    "fuse"
+   ],
+   "set": {
+    "fuse": {
+     "state": "half"
+    }
+   },
+   "code": {
+    "title": "In the lab",
+    "lines": [
+     "state.updateAndGet(s -> afterFailure(s))",
+     "",
+     "// the states: the State pattern",
+     "// call(op): a rule around an operation",
+     "// the holder: AtomicReference"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The state after a call must change in one step too. In the lab, `updateAndGet` does that.",
+     "voice": "The state after a call must change in one step too. In the lab, update and get does that.",
+     "mark": [
+      "fuse"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "It takes the old state, calls your function, and writes the new state. If another thread was faster, it starts again.",
+     "mark": [
+      "fuse"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "So the function must do nothing else than give a state.",
+     "mark": [
+      "fuse"
+     ]
+    },
+    {
+     "say": "The breaker has three patterns in it. The states come from the State pattern.",
+     "mark": [
+      "fuse"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "`call` puts a rule around an operation, as a decorator does. The safe holder of the state is an atomic reference.",
+     "voice": "Call puts a rule around an operation, as a decorator does. The safe holder of the state is an atomic reference.",
+     "mark": [
+      "fuse"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Names for the plans that you know",
+   "chips": [
+    "Who can change it?",
+    "What if a thread comes too early?",
+    "One program, one memory"
+   ],
+   "flat": {
+    "code": {
+     "title": "Two questions, seven names",
+     "lines": [
+      "Immutable object   nobody changes it      record",
+      "Active object      one worker changes it  executor of 1",
+      "Read-write lock    many read, one writes  ReadWriteLock",
+      "Guarded suspension too early: wait        CompletableFuture",
+      "Balking            it runs: return        compareAndSet",
+      "Future             the result is later    async",
+      "Worker pool        a team takes jobs      ExecutorService",
+      "",
+      "7781: Pedal Post",
+      "7782: Big Blue Vans",
+      "7783: no answer in 100 ms"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Ask two questions about each thing that threads share: who can change it, and what does a thread do when it comes too early?",
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "You know most of the answers. Here are their names.",
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "say": "Guarded suspension is the opposite of balking. Too early, so wait until it is ready.",
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Louise asks who comes for an order. For the first order, the answer came after the wait started.",
+     "line": [
+      8
+     ]
+    },
+    {
+     "say": "For the second order, it came before, and the future kept it.",
+     "line": [
+      9
+     ]
+    },
+    {
+     "say": "For the third order, nobody answered, and the time limit ended the wait after one hundred milliseconds.",
+     "line": [
+      10
+     ]
+    },
+    {
+     "say": "Each wait needs such a limit. Without one, a thread can wait until the program stops.",
+     "line": [
+      3,
+      10
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "In the evening, each packer goes home",
+   "chips": [
+    "Each plan lives in one program",
+    "Two copies, two limits",
+    "Look first, act later"
+   ],
+   "show": [
+    "lou",
+    "rail",
+    "vic",
+    "trees"
+   ],
+   "beats": [
+    {
+     "say": "All the plans of this yard have one border: the memory of one program.",
+     "mark": [
+      "rail"
+     ]
+    },
+    {
+     "say": "If the shop runs two copies of its program, there are two flags, two limits and two breakers.",
+     "mark": [
+      "rail"
+     ],
+     "notes": [
+      [
+       "left",
+       "2 copies: 40 calls",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Then the courier with twenty lines can get forty calls. For a limit across copies, the copies must share something, such as a row in a database.",
+     "mark": [
+      "rail"
+     ]
+    },
+    {
+     "say": "In the evening, the last tree goes into its net. Each packer gets a card, and goes home.",
+     "mark": [
+      "vic"
+     ],
+     "set": {
+      "rail": {
+       "orders": [
+        {
+         "n": "X",
+         "kind": "stop"
+        },
+        {
+         "n": "X",
+         "kind": "stop"
+        },
+        {
+         "n": "X",
+         "kind": "stop"
+        },
+        {
+         "n": "X",
+         "kind": "stop"
+        }
+       ],
+       "closed": true
+      }
+     },
+     "move": [
+      [
+       "rv",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "all packers finished: true",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for a place where you look first and act later. Make it one step.",
+     "mark": [
+      "trees"
+     ],
+     "notes": [
+      [
+       "low",
+       "look, then act?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

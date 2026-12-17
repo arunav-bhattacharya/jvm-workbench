@@ -1,0 +1,1872 @@
+{
+ "slug": "gen-10",
+ "lesson": "gen-10",
+ "section": 0,
+ "title": "A blank for its own name: recursive bounds, T & Any, @UnsafeVariance and Nothing",
+ "chapter": "Step",
+ "plan": [
+  "The place: the order desk of a fruit shop, on the morning of a birthday. A grandmother loves a red ribbon, and her",
+  "The people: Sabrina (she fills in the order forms: the code that calls the builder) and Erwin (he packs at the table:",
+  "The stake: the form comes back from the scales as a plain order form, with no line for the ribbon. Later a copied",
+  "The steps of the idea: a recursive bound lets a base class return its subclass; an abstract self() finds a wrong",
+  "The first fix that fails: this as B in the base class (a copied form compiles and fails at run time); the annotation",
+  "The turn: a blank at the top of the form (B : Builder<B>), and self() = this in each subclass.",
+  "The real thing: SelfTypeDemo, SelfCastDemo, NonNullDemo, UnsafeVarianceDemo, FunctionTypesDemo, NothingDemo and their",
+  "The cost or the limit: the bound cannot say \"my own class\" (Liar); Java does not check T & Any; nobody checks",
+  "The return: at four, the box with a red ribbon stands on the birthday table. In your code, look for the name after"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric order desk. A large printed form stands in the middle. Sabrina fills it in at the left, Erwin packs at the right, and a gift box is at the back.",
+ "legend": [
+  [
+   "a form or a fruit",
+   "req"
+  ],
+  [
+   "a thing goes wrong",
+   "kill"
+  ],
+  [
+   "a question",
+   "ping"
+  ],
+  [
+   "an answer",
+   "back"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "sabrina": {
+   "kind": "Person",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Sabrina",
+   "opts": {
+    "shirt": "blue",
+    "skin": "mid",
+    "hair": "#2a211b",
+    "bun": true,
+    "face": "right"
+   }
+  },
+  "form": {
+   "kind": "RuleCard",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Form",
+   "opts": {
+    "word": "gift",
+    "tone": "red",
+    "lines": 3
+   }
+  },
+  "gift": {
+   "kind": "GiftBox",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Gift box",
+   "tag": "over",
+   "opts": {
+    "ribbon": "",
+    "label": "1200 g"
+   }
+  },
+  "case": {
+   "kind": "GlassCase",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Glass case",
+   "tag": "over",
+   "opts": {
+    "label": "apples",
+    "goods": [
+     "apple",
+     "apple",
+     "apple"
+    ]
+   }
+  },
+  "erwin": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Erwin",
+   "opts": {
+    "shirt": "green",
+    "skin": "light",
+    "hair": "#a5632f",
+    "glasses": true,
+    "face": "left"
+   }
+  },
+  "copy": {
+   "kind": "RuleCard",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Paper",
+   "opts": {
+    "word": "order",
+    "tone": "grey",
+    "lines": 2
+   }
+  },
+  "none": {
+   "kind": "FruitCrate",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Empty crate",
+   "opts": {
+    "label": "nothing",
+    "goods": []
+   }
+  },
+  "lemon": {
+   "kind": "FruitCrate",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Lemon",
+   "opts": {
+    "label": null,
+    "goods": [
+     "lemon"
+    ]
+   }
+  },
+  "scales": {
+   "kind": "PairScale",
+   "at": [
+    -7,
+    -12
+   ],
+   "name": "Scales",
+   "opts": {
+    "card": "grams"
+   }
+  },
+  "printer": {
+   "kind": "LabelMachine",
+   "at": [
+    7,
+    -12
+   ],
+   "name": "Printer",
+   "opts": {
+    "label": "<1250>"
+   }
+  }
+ },
+ "links": {
+  "sf": [
+   "sabrina",
+   "form"
+  ],
+  "fe": [
+   "form",
+   "erwin"
+  ],
+  "gf": [
+   "gift",
+   "form",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "kf": [
+   "case",
+   "form",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "cf": [
+   "copy",
+   "form",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "nf": [
+   "none",
+   "form",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "lf": [
+   "lemon",
+   "form",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "fs": [
+   "form",
+   "scales"
+  ],
+  "sp": [
+   "scales",
+   "printer"
+  ],
+  "pe": [
+   "printer",
+   "erwin"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "The form comes back without its ribbon line",
+   "chips": [
+    "A gift-box form",
+    "Back from the scales",
+    "No line for the ribbon"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "gift",
+    "erwin",
+    "scales"
+   ],
+   "beats": [
+    {
+     "say": "A grandmother has her birthday today, and she loves a red ribbon. Her gift box must be on her table at four.",
+     "mark": [
+      "gift"
+     ],
+     "notes": [
+      [
+       "right",
+       "at four, a red ribbon",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Sabrina fills in a gift-box form. It has a line for the weight, and one more line for the ribbon.",
+     "mark": [
+      "sabrina",
+      "form"
+     ],
+     "move": [
+      [
+       "sf",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "A helper at the scales writes the weight. He hands the form back and says: your order form.",
+     "mark": [
+      "scales",
+      "form"
+     ],
+     "move": [
+      [
+       "fs",
+       "back",
+       0,
+       "back"
+      ]
+     ],
+     "set": {
+      "form": {
+       "word": "order",
+       "tone": "grey",
+       "lines": 2
+      }
+     }
+    },
+    {
+     "say": "The ribbon line is still on the paper, but nobody may use it now.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "word": "order",
+       "tone": "grey",
+       "lines": 2
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "no ribbon line",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the form is a builder: an object that takes one setting at a time, and then makes the result.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "word": "order",
+       "tone": "grey",
+       "lines": 2
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "the form: a builder",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The base setter knows only its own name",
+   "chips": [
+    "`fun grams(...): PlainBuilder`",
+    "The chain loses the subclass",
+    "`Unresolved reference 'ribbon'`"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "gift",
+    "erwin",
+    "scales"
+   ],
+   "set": {
+    "form": {
+     "word": "order",
+     "tone": "grey",
+     "lines": 2
+    }
+   },
+   "code": {
+    "title": "SelfTypeDemo.kt",
+    "lines": [
+     "open class PlainBuilder {",
+     "  fun grams(grams: Int): PlainBuilder }",
+     "PlainGiftBoxBuilder().grams(1_200)",
+     "    .ribbon(\"red\")",
+     "// Unresolved reference 'ribbon' on",
+     "//   receiver of type 'PlainBuilder'",
+     "static type PlainBuilder,",
+     "  run-time class PlainGiftBoxBuilder"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the first try, the setter `grams` of the base class returns a `PlainBuilder`. That is the only name that it knows.",
+     "voice": "In the first try, the setter grams of the base class returns a Plain Builder. That is the only name that it knows.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "So after `grams`, the call of `ribbon` does not compile: unresolved reference, ribbon, on a `PlainBuilder`.",
+     "voice": "So after grams, the call of ribbon does not compile: unresolved reference, ribbon, on a Plain Builder.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      2,
+      3,
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "Unresolved reference 'ribbon'",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The object is correct: at run time, the demo printed the class `PlainGiftBoxBuilder`. Only the static type lost the name.",
+     "voice": "The object is correct: at run time, the demo printed the class Plain Gift Box Builder. Only the static type lost the name.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A blank at the top: this is a ___ form",
+   "chips": [
+    "`Builder<B : Builder<B>>`",
+    "Each subclass writes its name",
+    "A wrong name in the blank"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "gift",
+    "erwin",
+    "copy"
+   ],
+   "set": {
+    "form": {
+     "word": "gift",
+     "tone": "red",
+     "lines": 3
+    },
+    "gift": {
+     "ribbon": "red"
+    }
+   },
+   "flat": {
+    "code": {
+     "title": "SelfTypeDemo.kt",
+     "lines": [
+      "abstract class Builder<B : Builder<B>> {",
+      "    protected var grams = 0",
+      "    fun grams(grams: Int): B {",
+      "        this.grams = grams; return self() }",
+      "    protected abstract fun self(): B",
+      "}",
+      "class GiftBoxBuilder : Builder<GiftBoxBuilder>() {",
+      "    fun ribbon(colour: String): GiftBoxBuilder { ... }",
+      "    override fun self() = this",
+      "}",
+      "",
+      "GiftBoxBuilder().grams(1_200).ribbon(\"red\").build()",
+      "gift box, 1200 g, red ribbon"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "So you print a blank at the top of the base form: this is a, then a line, form. Each form writes its own name there.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "In the code, the blank is the type parameter `B`. Each setter of the base class returns `B`.",
+     "voice": "In the code, the blank is the type parameter B. Each setter of the base class returns B.",
+     "line": [
+      0,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "`B : Builder<B>` is a recursive bound: a bound that uses the type parameter itself. Read it: `B` is a builder with its own name in the blank.",
+     "voice": "B colon Builder of B is a recursive bound: a bound that uses the type parameter itself. Read it: B is a builder with its own name in the blank.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The gift-box builder writes `GiftBoxBuilder` in the blank. So `grams` returns a `GiftBoxBuilder`, and `ribbon` follows.",
+     "voice": "The gift-box builder writes Gift Box Builder in the blank. So grams returns a Gift Box Builder, and ribbon follows.",
+     "line": [
+      6,
+      7,
+      8,
+      11
+     ]
+    },
+    {
+     "say": "The demo printed: gift box, twelve hundred grams, red ribbon.",
+     "line": [
+      12
+     ]
+    },
+    {
+     "say": "You know the form already. `T : Comparable<T>` and the `Enum` of Java are recursive bounds too.",
+     "voice": "You know the form already. T colon Comparable of T and the Enum of Java are recursive bounds too.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "In Kotlin, a data class with default arguments usually does the work. Write a builder for Java callers.",
+     "line": [
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A copied form keeps the old name",
+   "chips": [
+    "`return this as B`",
+    "An unchecked cast",
+    "`ClassCastException` later"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "gift",
+    "erwin",
+    "copy"
+   ],
+   "set": {
+    "copy": {
+     "word": "gift",
+     "tone": "grey",
+     "lines": 2
+    },
+    "gift": {
+     "ribbon": "red"
+    }
+   },
+   "code": {
+    "title": "SelfCastDemo.kt",
+    "lines": [
+     "abstract class CastBuilder<",
+     "    B : CastBuilder<B>> {",
+     "  fun grams(grams: Int): B {",
+     "    this.grams = grams; return this as B }",
+     "}",
+     "class CastPickup :",
+     "    CastBuilder<CastGiftBox>()",
+     "ClassCastException: class CastPickup cannot"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Then somebody needs a form for boxes that people fetch. He copies the gift-box form, and he forgets to change the name.",
+     "mark": [
+      "copy"
+     ],
+     "move": [
+      [
+       "cf",
+       "ping",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "a copy, the old name",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The desk looks only at the weight, and lets it through. At the table, Erwin looks for a ribbon on a paper bag.",
+     "mark": [
+      "erwin"
+     ],
+     "move": [
+      [
+       "fe",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "a ribbon on a paper bag?",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the short form is `this as B` in the base class. The compiler does not know that `this` is a `B`.",
+     "voice": "In the code, the short form is this as B in the base class. The compiler does not know that this is a B.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "The cast is unchecked, because `B` is erased. The copy `CastPickup` has the old name in its blank, and it compiles.",
+     "voice": "The cast is unchecked, because B is erased. The copy Cast Pickup has the old name in its blank, and it compiles.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "The call of `ribbon` threw a `ClassCastException` when the program ran: `CastPickup` cannot be cast to `CastGiftBox`.",
+     "voice": "The call of ribbon threw a class cast exception when the program ran: Cast Pickup cannot be cast to Cast Gift Box.",
+     "mark": [
+      "erwin"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "ClassCastException",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "self() puts this next to the name",
+   "chips": [
+    "`override fun self() = this`",
+    "The build stops",
+    "The bound cannot say own class"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "gift",
+    "erwin",
+    "copy"
+   ],
+   "set": {
+    "copy": {
+     "word": "gift",
+     "tone": "grey",
+     "lines": 2
+    },
+    "gift": {
+     "ribbon": "red"
+    }
+   },
+   "code": {
+    "title": "SelfCastDemo.kt",
+    "lines": [
+     "class WrongName : Builder<GiftBoxBuilder>()",
+     "  { override fun self(): GiftBoxBuilder",
+     "      = this }",
+     "// Return type mismatch: expected",
+     "//   'GiftBoxBuilder', actual 'WrongName'",
+     "class Liar : Builder<GiftBoxBuilder>()",
+     "  { override fun self() = GiftBoxBuilder() }",
+     "the same object? false"
+    ]
+   },
+   "beats": [
+    {
+     "say": "What if each form must say for itself who it is? Then the wrong name and the real form stand next to each other.",
+     "mark": [
+      "form",
+      "copy"
+     ]
+    },
+    {
+     "say": "In the code, an abstract `self()` returns `this` in each subclass. The compiler compares `this` with the name in the blank.",
+     "voice": "In the code, an abstract self returns this in each subclass. The compiler compares this with the name in the blank.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The same mistake with `self()` stopped the build: return type mismatch, expected `GiftBoxBuilder`, actual `WrongName`.",
+     "voice": "The same mistake with self stopped the build: return type mismatch, expected Gift Box Builder, actual Wrong Name.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "the build stops",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Does the bound stop each wrong name? No, the class `Liar` writes `GiftBoxBuilder`, and its `self()` makes a new one.",
+     "voice": "Does the bound stop each wrong name? No, the class Liar writes Gift Box Builder, and its self makes a new one.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "It compiles, and the demo printed: the same object, false. The weight is on the first form, and you get a different form.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "the build stops",
+       "mint"
+      ],
+      [
+       "right",
+       "the same object? false",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So the safe form of `self()` has one word in its body: `this`. In a review, the name after `Builder` must be the name of the class.",
+     "voice": "So the safe form of self has one word in its body: this. In a review, the name after Builder must be the name of the class.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "low",
+       "self() = this",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "No note from the family, so use a kind word",
+   "chips": [
+    "`elvis(note, \"no note\")`",
+    "`T` with null taken out",
+    "A plain `T` can be null"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "gift",
+    "erwin",
+    "copy"
+   ],
+   "set": {
+    "copy": {
+     "word": "",
+     "tone": "blue",
+     "lines": 0
+    },
+    "gift": {
+     "ribbon": "red"
+    }
+   },
+   "code": {
+    "title": "NonNullDemo.kt",
+    "lines": [
+     "fun <T> elvis(x: T, y: T & Any): T & Any",
+     "    = x ?: y",
+     "",
+     "val note: String? = null",
+     "val shown: String = elvis(note, \"no note\")",
+     "",
+     "first = Gala, shown = no note"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now the box has its ribbon. But the note of the family for the grandmother is empty, and Erwin cannot print an empty note.",
+     "mark": [
+      "gift",
+      "copy"
+     ]
+    },
+    {
+     "say": "So Sabrina makes a rule: take the note of the family, or a second note that is never empty.",
+     "mark": [
+      "sabrina"
+     ],
+     "move": [
+      [
+       "cf",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "With that rule, Erwin has something to print each time, and he does not ask.",
+     "mark": [
+      "erwin"
+     ],
+     "move": [
+      [
+       "fe",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "shown = no note",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `elvis` gives the first value, or the second value if the first is null.",
+     "voice": "In the code, elvis gives the first value, or the second value if the first is null.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Its result has the type `T & Any`. Read it: `T`, with null taken out.",
+     "voice": "Its result has the type T and Any. Read it: T, with null taken out.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "right",
+       "shown = no note",
+       "mint"
+      ],
+      [
+       "low",
+       "T & Any: no null",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A plain `T` can be a nullable `String`. For that `T`, `T & Any` is `String`, so the result goes into a `String` with no check.",
+     "voice": "A plain T can be a nullable String. For that T, T and Any is String, so the result goes into a String with no check.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      3,
+      4,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The compiler holds you to it, and Java does not",
+   "chips": [
+    "`@NotNull T transform(...)`",
+    "A check makes `T & Any`",
+    "Java: `elvis(null, null)`"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "gift",
+    "erwin",
+    "copy"
+   ],
+   "set": {
+    "copy": {
+     "word": "",
+     "tone": "blue",
+     "lines": 0
+    },
+    "gift": {
+     "ribbon": "red"
+    }
+   },
+   "code": {
+    "title": "NonNullDemo.kt, wrong lines",
+    "lines": [
+     "fun <T> forget(x: T): T & Any = x",
+     "// Return type mismatch: expected",
+     "//   'T & Any', actual 'T'",
+     "fun <T : Any> pointless(x: T & Any) {}",
+     "// Intersection types are supported",
+     "//   only for definitely non-nullable",
+     "Java: elvis(null, null) threw a",
+     "  NullPointerException"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The compiler holds you to the type. A function that returns a plain `T` as a `T & Any` stopped the build.",
+     "voice": "The compiler holds you to the type. A function that returns a plain T as a T and Any stopped the build.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "Return type mismatch",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A check repairs it. After `if (item != null)`, the compiler knows that `item` is a `T & Any`.",
+     "voice": "A check repairs it. After a check that item is not null, the compiler knows that item is a T and Any.",
+     "mark": [
+      "copy"
+     ]
+    },
+    {
+     "say": "The main use is an override of a Java method with `@NotNull` on a generic parameter. Kotlin code alone needs it rarely.",
+     "voice": "The main use is an override of a Java method with the annotation not null on a generic parameter. Kotlin code alone needs it rarely.",
+     "mark": [
+      "erwin"
+     ]
+    },
+    {
+     "say": "Two limits. With `T : Any`, there is no null to take out, and the compiler stops at `T & Any`.",
+     "voice": "Two limits. With T colon Any, there is no null to take out, and the compiler stops at T and Any.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "And Java does not check it. The Java call with two nulls compiled, and threw a `NullPointerException`.",
+     "voice": "And Java does not check it. The Java call with two nulls compiled, and threw a null pointer exception.",
+     "mark": [
+      "erwin"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "Java: NullPointerException",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Point at the glass, and nothing goes in",
+   "chips": [
+    "`contains(element: @UnsafeVariance E)`",
+    "`contains` only compares",
+    "A question that makes no sense"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "case",
+    "erwin"
+   ],
+   "code": {
+    "title": "List of the standard library",
+    "lines": [
+     "public operator fun contains(",
+     "    element: @UnsafeVariance E): Boolean",
+     "",
+     "contains(150): true,",
+     "  contains(2.5): false",
+     "listOf(180, 150).contains(\"180\")",
+     "// Type inference failed",
+     "Java: contains(\"180\"): false"
+    ]
+   },
+   "beats": [
+    {
+     "say": "At the shop door stands a glass case of apples. You take fruit out, and you put nothing in.",
+     "mark": [
+      "case"
+     ]
+    },
+    {
+     "say": "In the code, `List` has `out E`: a glass case. So an `E` cannot be the type of a parameter.",
+     "voice": "In the code, List has out E: a glass case. So an E cannot be the type of a parameter.",
+     "mark": [
+      "case"
+     ],
+     "notes": [
+      [
+       "left",
+       "List<out E>: a glass case",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "But you call `contains` each day, and its parameter is an `E`. How is that possible?",
+     "voice": "But you call contains each day, and its parameter is an E. How is that possible?",
+     "mark": [
+      "case"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Sabrina points at the glass and asks: do you have this one? Somebody compares, says yes or no, and nothing goes in.",
+     "mark": [
+      "sabrina",
+      "case"
+     ],
+     "move": [
+      [
+       "kf",
+       "ping",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "`@UnsafeVariance` stops the variance check for this one use of `E`. It is a note on the glass: you may point here.",
+     "voice": "Unsafe variance stops the variance check for this one use of E. It is a note on the glass: you may point here.",
+     "mark": [
+      "case"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "List<out E>: a glass case",
+       "sand"
+      ],
+      [
+       "left",
+       "@UnsafeVariance: one use",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A list of numbers gave true for one hundred fifty, and false for two point five. No damage is possible.",
+     "mark": [
+      "case"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "contains(2.5): false",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "With an `E`, the compiler finds a question that makes no sense. The string one hundred eighty in a list of numbers did not compile.",
+     "voice": "With an E, the compiler finds a question that makes no sense. The string one hundred eighty in a list of numbers did not compile.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "Java takes an `Object` in `contains`, so the same line compiles in Java, and gives false.",
+     "voice": "Java takes an Object in contains, so the same line compiles in Java, and gives false.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A slot in the glass lets a lemon in",
+   "chips": [
+    "`fun add(item: @UnsafeVariance T)`",
+    "`add` keeps the lemon",
+    "`apples.last()` throws"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "case",
+    "erwin",
+    "lemon"
+   ],
+   "code": {
+    "title": "UnsafeVarianceDemo.kt",
+    "lines": [
+     "class DisplayCase<out T>(first: T) {",
+     "  fun add(item: @UnsafeVariance T)",
+     "    { items.add(item) }",
+     "}",
+     "val anyFruit: DisplayCase<Fruit> = apples",
+     "anyFruit.add(Lemon(\"Eureka\", 120))",
+     "val last: Apple = apples.last()",
+     "ClassCastException: Lemon ... Apple"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Then a man with a saw wants to help. He cuts a slot in the glass, and now a lemon lies between the apples.",
+     "mark": [
+      "case",
+      "lemon"
+     ],
+     "set": {
+      "case": {
+       "goods": [
+        "apple",
+        "lemon",
+        "apple"
+       ]
+      }
+     },
+     "move": [
+      [
+       "lf",
+       "kill",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `DisplayCase` has `out T`, and `add` has the annotation on its parameter. That is the slot.",
+     "voice": "In the code, Display Case has out T, and add has the annotation on its parameter. That is the slot.",
+     "mark": [
+      "case"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "set": {
+      "case": {
+       "goods": [
+        "apple",
+        "lemon",
+        "apple"
+       ]
+      }
+     }
+    },
+    {
+     "say": "A case of apples is a case of fruit, because of the `out`. So a lemon goes in through the case of fruit.",
+     "voice": "A case of apples is a case of fruit, because of the out. So a lemon goes in through the case of fruit.",
+     "mark": [
+      "lemon"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "set": {
+      "case": {
+       "goods": [
+        "apple",
+        "lemon",
+        "apple"
+       ]
+      }
+     }
+    },
+    {
+     "say": "It compiled with no warning. Then the last apple was a lemon, and the read threw a `ClassCastException`.",
+     "voice": "It compiled with no warning. Then the last apple was a lemon, and the read threw a class cast exception.",
+     "mark": [
+      "erwin"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "set": {
+      "case": {
+       "goods": [
+        "apple",
+        "apple",
+        "lemon"
+       ]
+      }
+     },
+     "move": [
+      [
+       "fe",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "apples.last(): ClassCastException",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With no annotation, the compiler finds the problem at the declaration of `add`: `T` is declared as `out`, but it occurs in an `in` position.",
+     "voice": "With no annotation, the compiler finds the problem at the declaration of add: T is declared as out, but it occurs in an in position.",
+     "mark": [
+      "case"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "So follow the parameter through the body. If it goes only to an equals check, the use is safe.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "low",
+       "compare: safe, keep: never",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "If it goes into a field or a list, remove the annotation and make the type invariant. Nobody checks it for you.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "low",
+       "compare: safe, keep: never",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The printer takes anything, so it takes a number",
+   "chips": [
+    "`andThen(toGrams, describe)`",
+    "Wide in, exact out",
+    "The reverse is refused"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "gift",
+    "erwin",
+    "scales",
+    "printer"
+   ],
+   "set": {
+    "gift": {
+     "ribbon": "red"
+    },
+    "printer": {
+     "label": "<1250>"
+    }
+   },
+   "code": {
+    "title": "FunctionTypesDemo.kt",
+    "lines": [
+     "fun <A, B, C> andThen(first: (A) -> B,",
+     "    second: (B) -> C): (A) -> C",
+     "val toGrams: (String) -> Long = ...",
+     "val describe: (Any) -> String = { \"<$it>\" }",
+     "val pipeline: (String) -> CharSequence",
+     "    = andThen(toGrams, describe)",
+     "pipeline(\"1.25\") = <1250>",
+     "// (Any) -> String: type mismatch"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Two jobs are left: weigh the box, and print the weight. The scales give a whole number of grams.",
+     "mark": [
+      "scales"
+     ],
+     "move": [
+      [
+       "fs",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Who can print it? The printer of Erwin takes anything, so it also takes a whole number.",
+     "mark": [
+      "printer",
+      "erwin"
+     ],
+     "move": [
+      [
+       "sp",
+       "req",
+       0
+      ],
+      [
+       "pe",
+       "req",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `andThen` joins two functions. The second one must take the result of the first one, a `Long`.",
+     "voice": "In the code, and then joins two functions. The second one must take the result of the first one, a Long.",
+     "mark": [
+      "scales"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "`describe` takes an `Any`, so it also takes a `Long`. And a `String` is a `CharSequence`, so the result fits too.",
+     "voice": "Describe takes an Any, so it also takes a Long. And a String is a Char Sequence, so the result fits too.",
+     "mark": [
+      "printer"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "A function type has `in` on its parameter and `out` on its result. The demo printed: angle bracket, twelve hundred fifty.",
+     "voice": "A function type has in on its parameter and out on its result. The demo printed: angle bracket, twelve hundred fifty.",
+     "mark": [
+      "printer"
+     ],
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "pipeline(\"1.25\") = <1250>",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The reverse stops. The pipeline takes only a `String`, so it cannot be a function that takes an `Any`.",
+     "voice": "The reverse stops. The pipeline takes only a String, so it cannot be a function that takes an Any.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "(Any) -> String: refused",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The `Function` of Java has no variance of its own. So each method writes `? super` and `? extends`.",
+     "voice": "The Function of Java has no variance of its own. So each method writes question mark super and question mark extends.",
+     "mark": [
+      "form"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "An alias is a second name, not a new type",
+   "chips": [
+    "`typealias Listener<E> = (E) -> Unit`",
+    "A listener for each fruit",
+    "No `T` of its class"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "gift",
+    "erwin",
+    "copy"
+   ],
+   "set": {
+    "gift": {
+     "ribbon": "red"
+    },
+    "copy": {
+     "word": "alias",
+     "tone": "green",
+     "lines": 1
+    }
+   },
+   "code": {
+    "title": "FunctionTypesDemo.kt",
+    "lines": [
+     "typealias Listener<E> = (E) -> Unit",
+     "",
+     "val counter: Listener<Fruit> =",
+     "    { println(\"count ${it.name}\") }",
+     "val forApples: Listener<Apple> = counter",
+     "forApples(Apple(\"Gala\", 180))",
+     "",
+     "count Gala"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The type of a function can be long and hard to read. So you give it a second name, an alias.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "`Listener` is an alias for a function that takes an `E` and returns `Unit`.",
+     "voice": "Listener is an alias for a function that takes an E and returns Unit.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "left",
+       "an alias: a second name",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "An alias makes no new type, so it keeps the `in`. A listener for each fruit is a listener for apples.",
+     "voice": "An alias makes no new type, so it keeps the in. A listener for each fruit is a listener for apples.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      2,
+      3,
+      4,
+      5,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "count Gala",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The demo printed: count Gala.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "Java has no alias, so the caller writes `? super Apple`. An alias in a class cannot use the `T` of its class.",
+     "voice": "Java has no alias, so the caller writes question mark super Apple. An alias in a class cannot use the T of its class.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "right",
+       "count Gala",
+       "mint"
+      ],
+      [
+       "left",
+       "Unresolved reference 'T'",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "A function that never returns gives Nothing",
+   "chips": [
+    "`fun fail(...): Nothing`",
+    "`Nothing` is below each type",
+    "`Unit` does not fit"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "gift",
+    "erwin",
+    "none"
+   ],
+   "set": {
+    "gift": {
+     "ribbon": "red"
+    }
+   },
+   "code": {
+    "title": "NothingDemo.kt",
+    "lines": [
+     "fun fail(reason: String): Nothing =",
+     "    throw IllegalArgumentException(reason)",
+     "",
+     "val grams: Long = \"180\".toLongOrNull()",
+     "    ?: fail(\"not a number\")",
+     "grams = 180",
+     "",
+     "with Unit: expected 'Long', actual 'Any'"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Erwin clears his table. One crate is left, and its label says: nothing.",
+     "mark": [
+      "erwin",
+      "none"
+     ]
+    },
+    {
+     "say": "In the code, `Nothing` is a type with no values. It is a subtype of each other type.",
+     "voice": "In the code, Nothing is a type with no values. It is a subtype of each other type.",
+     "mark": [
+      "none"
+     ],
+     "notes": [
+      [
+       "left",
+       "Nothing: no values",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A function that only throws never returns. So `fail` has the result type `Nothing`.",
+     "voice": "A function that only throws never returns. So fail has the result type Nothing.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The line with the elvis operator needs a `Long`. `fail` gives a `Nothing`, and a `Nothing` is a `Long`. The demo printed one hundred eighty.",
+     "voice": "The line with the elvis operator needs a Long. Fail gives a Nothing, and a Nothing is a Long, so the demo printed one hundred eighty.",
+     "mark": [
+      "none"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "grams = 180",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess: what if `fail` returns `Unit`? `Unit` has one value, and it is no `Long`. The line stopped the build.",
+     "voice": "Make a guess: what if fail returns Unit? Unit has one value, it is no Long, and the line stopped the build.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "grams = 180",
+       "mint"
+      ],
+      [
+       "left",
+       "Unit: type mismatch",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "One empty crate fits on each shelf",
+   "chips": [
+    "`emptyList()` is a `List<Nothing>`",
+    "One object for all",
+    "No `Nothing` in Java"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "gift",
+    "erwin",
+    "none"
+   ],
+   "set": {
+    "gift": {
+     "ribbon": "red"
+    }
+   },
+   "code": {
+    "title": "NothingDemo.kt",
+    "lines": [
+     "val empty: List<Nothing> = emptyList()",
+     "val apples: List<Apple> = empty",
+     "val lemons: List<Lemon> = empty",
+     "apples = [], one object? true",
+     "",
+     "val none: Nothing? = null",
+     "val name: String? = none",
+     "name = null"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Is the empty crate right for apples? Yes, and for lemons too, because it holds no thing.",
+     "mark": [
+      "none"
+     ],
+     "move": [
+      [
+       "nf",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "`List` has an `out`, and `Nothing` is a subtype of `Apple`. So a list of `Nothing` is a list of apples, and a list of lemons.",
+     "voice": "List has an out, and Nothing is a subtype of Apple. So a list of Nothing is a list of apples, and a list of lemons.",
+     "mark": [
+      "none"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "List<Nothing> is a List<Apple>",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The demo printed: one object, true. One empty list is sufficient for all.",
+     "mark": [
+      "none"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "The literal `null` has the type `Nothing?`. That is why `null` fits each nullable type.",
+     "voice": "The literal null has the type nullable Nothing. That is why null fits each nullable type.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "Java has no such type. Its `fail` is a generic method, and `Collections.emptyList()` gives each caller its own `T`.",
+     "voice": "Java has no such type. Its fail is a generic method, and Collections dot empty list gives each caller its own T.",
+     "mark": [
+      "form"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Look for the name after Builder",
+   "chips": [
+    "`Builder<YourName>`",
+    "`self() = this`",
+    "`@UnsafeVariance` that keeps"
+   ],
+   "show": [
+    "sabrina",
+    "form",
+    "gift",
+    "erwin",
+    "copy"
+   ],
+   "set": {
+    "gift": {
+     "ribbon": "red"
+    },
+    "form": {
+     "word": "gift",
+     "tone": "red",
+     "lines": 3
+    },
+    "copy": {
+     "word": "gift",
+     "tone": "red",
+     "lines": 3
+    }
+   },
+   "beats": [
+    {
+     "say": "At four, a small box with a red ribbon stands on the birthday table.",
+     "mark": [
+      "gift"
+     ],
+     "move": [
+      [
+       "gf",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "a red ribbon at four",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A blank for its own name keeps the chain of the builder. `self()` with `this` finds a copy with the wrong name.",
+     "voice": "A blank for its own name keeps the chain of the builder. Self with this finds a copy with the wrong name.",
+     "mark": [
+      "form"
+     ]
+    },
+    {
+     "say": "`T & Any` takes null out, `@UnsafeVariance` is safe only to compare, and `Nothing` fits in each place.",
+     "voice": "T and Any takes null out, unsafe variance is safe only to compare, and Nothing fits in each place.",
+     "mark": [
+      "copy"
+     ]
+    },
+    {
+     "say": "In your code, look for the name after `Builder` in each subclass. Then look for each `@UnsafeVariance` on a parameter that the function keeps.",
+     "voice": "In your code, look for the name after Builder in each subclass. Then look for each unsafe variance on a parameter that the function keeps.",
+     "mark": [
+      "form",
+      "copy"
+     ],
+     "notes": [
+      [
+       "low",
+       "Builder<own name>?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

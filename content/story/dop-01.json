@@ -1,0 +1,1712 @@
+{
+ "slug": "dop-01",
+ "lesson": "dop-01",
+ "section": 0,
+ "title": "One form, one door: how a record carries data and checks it",
+ "chapter": "Step",
+ "plan": [
+  "The place: your book bus, which visits a village every three weeks. A loan form lies in a clear sleeve on the desk.",
+  "The people: Penny (the librarian in the bus: first the person who keeps the copies by hand, then the compact",
+  "The stake: the bus comes back only in three weeks, so the form must be right. Sonny gets a book from the wrong",
+  "The steps of the idea: a record lists its data one time, and javac writes the rest; the compact constructor sees",
+  "The first fix that fails: forms that Penny copies by hand (a class with equals, hashCode and toString by hand):",
+  "The turn: one form is the only form (a record), and Penny sits at the only door (the compact constructor).",
+  "The real thing: RecordAnatomy, CompactConstructorDemo, TamperedStream, ShallowDemo, FieldsNotAccessors and",
+  "The cost or the limit: no other state in a record; the promise stops at the fields (a list can change); equals",
+  "The return: the bus starts, and Sonny runs home with the right book. In your code, look for a class that is only"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric book bus in a village. A loan form in a clear sleeve lies on a desk in the middle. Penny, the librarian, stands at the left side, and Sonny at the right side. The blue bus is at the back, and a second thing (old copies, a wet box, a book cart, a diary or a copy machine) stands in front.",
+ "legend": [
+  [
+   "a form",
+   "req"
+  ],
+  [
+   "a wrong form",
+   "kill"
+  ],
+  [
+   "a look",
+   "ping"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -190,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    190,
+    -186
+   ]
+  }
+ },
+ "things": {
+  "penny": {
+   "kind": "Visitor",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Penny",
+   "tag": "over",
+   "opts": {
+    "shirt": "purple",
+    "skin": "light",
+    "hair": "#a5632f",
+    "bun": true,
+    "glasses": true,
+    "face": "right"
+   }
+  },
+  "form": {
+   "kind": "LoanForm",
+   "at": [
+    0,
+    0
+   ],
+   "name": "The form",
+   "opts": {
+    "filled": 1
+   }
+  },
+  "sonny": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Sonny",
+   "opts": {
+    "shirt": "yellow",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "face": "left"
+   }
+  },
+  "bus": {
+   "kind": "BookBus",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Book bus",
+   "tag": "over"
+  },
+  "old": {
+   "kind": "Form",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Old copies",
+   "opts": {
+    "rows": [
+     {},
+     {},
+     {}
+    ]
+   }
+  },
+  "stamp": {
+   "kind": "Tool",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Her case"
+  },
+  "bag": {
+   "kind": "Parcel",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Wet box",
+   "opts": {
+    "empty": true
+   }
+  },
+  "crate": {
+   "kind": "BookCart",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Book cart",
+   "opts": {
+    "books": 3
+   }
+  },
+  "log": {
+   "kind": "Ledger",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Bus diary"
+  },
+  "copy": {
+   "kind": "CopyMachine",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "New form"
+  }
+ },
+ "links": {
+  "pf": [
+   "penny",
+   "form"
+  ],
+  "fs": [
+   "form",
+   "sonny"
+  ],
+  "bf": [
+   "bus",
+   "form"
+  ],
+  "of": [
+   "old",
+   "form",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "tf": [
+   "stamp",
+   "form"
+  ],
+  "gf": [
+   "bag",
+   "form"
+  ],
+  "cf": [
+   "crate",
+   "form"
+  ],
+  "lf": [
+   "log",
+   "form",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "nf": [
+   "copy",
+   "form"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Sonny gets a book from the wrong shelf",
+   "chips": [
+    "A form for each loan",
+    "Copies by hand",
+    "A box that nobody copied"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus",
+    "old"
+   ],
+   "beats": [
+    {
+     "say": "Your book bus visits a village. Sonny wants a book for his sister.",
+     "mark": [
+      "sonny",
+      "bus"
+     ]
+    },
+    {
+     "say": "The bus comes back in three weeks only, so the loan form must be right.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "right",
+       "back in three weeks",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Penny gives him a book from the wrong shelf. Her two forms look the same.",
+     "mark": [
+      "penny"
+     ],
+     "move": [
+      [
+       "pf",
+       "kill",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Penny keeps copies of the form by hand. When the form got a new box for the shelf, she forgot that box in three places.",
+     "mark": [
+      "old"
+     ],
+     "set": {
+      "old": {
+       "rows": [
+        {
+         "mark": "bad"
+        },
+        {
+         "mark": "bad"
+        },
+        {
+         "mark": "bad"
+        }
+       ]
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "the shelf: forgotten",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "How can one list of boxes stay the same in all places?",
+     "mark": [
+      "form"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The shelf is in the fields, not in equals",
+   "chips": [
+    "`class OldShelfmark`",
+    "equals, hashCode, toString by hand",
+    "Shelf 12 equals shelf 40"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus",
+    "old"
+   ],
+   "set": {
+    "old": {
+     "rows": [
+      {
+       "mark": "bad"
+      },
+      {
+       "mark": "bad"
+      },
+      {
+       "mark": "bad"
+      }
+     ]
+    }
+   },
+   "code": {
+    "title": "RecordAnatomy.java",
+    "lines": [
+     "private final String section;",
+     "private final int shelf;   // added later",
+     "public boolean equals(Object o) {",
+     "  return o instanceof OldShelfmark s",
+     "    && s.section.equals(section); }",
+     "",
+     "by hand: OldShelfmark[section=FIC] equals",
+     "  OldShelfmark[section=FIC]: true"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the form is a shelfmark: the label on the back of a book. It has a section and a shelf.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "left",
+       "a shelfmark: FIC 12",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "This class had only the section at first. Then a person added the shelf.",
+     "mark": [
+      "old"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The shelf is in the fields and in the constructor. It is not in `equals`, `hashCode` or `toString`.",
+     "voice": "The shelf is in the fields and in the constructor. It is not in equals, hash code or to string.",
+     "mark": [
+      "old"
+     ],
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "It compiles, and no compiler looks for that. Make a guess: is a book on shelf twelve equal to a book on shelf forty?",
+     "mark": [
+      "penny"
+     ]
+    },
+    {
+     "say": "The demo said true. That is the wrong book for Sonny.",
+     "mark": [
+      "sonny"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "shelf 12 equals shelf 40",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Write the list of data one time",
+   "chips": [
+    "`record Shelfmark(String section, int shelf) {}`",
+    "javac writes eight members",
+    "No other state"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus"
+   ],
+   "set": {
+    "form": {
+     "filled": 2
+    }
+   },
+   "code": {
+    "title": "RecordAnatomy.java, and javap",
+    "lines": [
+     "record Shelfmark(String section, int shelf)",
+     "  {}",
+     "// javap: private final String section;",
+     "//        private final int shelf;",
+     "//        Shelfmark(String, int);",
+     "//        section(), shelf(),",
+     "//        toString(), hashCode(), equals()",
+     "data class Shelfmark(val section: String,"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Penny keeps one form only. Each box is on it one time, and all the copies come from it.",
+     "mark": [
+      "form"
+     ]
+    },
+    {
+     "say": "In the code, that form is a record. A record is a class whose header lists its components, the values that are its data.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "a record: its components",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "From this one line, `javac` makes a private final field and an accessor for each component.",
+     "voice": "From this one line, java c makes a private final field and an accessor for each component.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      2,
+      3,
+      5
+     ]
+    },
+    {
+     "say": "An accessor is a method with the name of the component, with no get. `javac` also makes the canonical constructor, which takes all the components in order.",
+     "voice": "An accessor is a method with the name of the component, with no get. Java c also makes the canonical constructor, which takes all the components in order.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Then `equals`, `hashCode` and `toString`, all from the same list. A new component goes into all of them.",
+     "voice": "Then equals, hash code and to string, all from the same list. A new component goes into all of them.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "Two limits come with it. A record has no other state: a private field in its body gave: field declaration must be static.",
+     "mark": [
+      "penny"
+     ],
+     "notes": [
+      [
+       "right",
+       "no other field",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "And a record is a usual object. Two equal shelfmarks were equal with `equals`, and the double equals sign gave false.",
+     "voice": "And a record is a usual object. Two equal shelfmarks were equal with equals, and the double equals sign gave false.",
+     "mark": [
+      "form"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "No form goes past Penny",
+   "chips": [
+    "The compact constructor",
+    "Refuse, or repair",
+    "A static check that callers skip"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus",
+    "stamp"
+   ],
+   "set": {
+    "form": {
+     "filled": 2
+    }
+   },
+   "code": {
+    "title": "CompactConstructorDemo.java",
+    "lines": [
+     "Shelfmark {",
+     "  requireNonNull(section, \"section\");",
+     "  if (shelf < 1) throw new IAE(",
+     "      \"shelf must be 1 or more: \" + shelf);",
+     "  section = section.toUpperCase(ROOT);",
+     "}  // javac assigns the fields here",
+     "Shelfmark(String section) {",
+     "  this(section, 1); }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "At first, Penny sits inside the bus. So the children go around her, and they put their forms on the pile.",
+     "mark": [
+      "penny"
+     ],
+     "move": [
+      [
+       "fs",
+       "req",
+       0,
+       "back"
+      ],
+      [
+       "bf",
+       "req",
+       900,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, she is a check in a static method. A caller writes `new Shelfmark` directly, and goes around it.",
+     "voice": "In the code, she is a check in a static method. A caller writes new Shelfmark directly, and goes around it.",
+     "mark": [
+      "penny"
+     ],
+     "notes": [
+      [
+       "left",
+       "a static check: skipped",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Now her chair is at the only door, and each form goes through her hands.",
+     "mark": [
+      "penny"
+     ],
+     "move": [
+      [
+       "fs",
+       "req",
+       0,
+       "back"
+      ],
+      [
+       "pf",
+       "ping",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "In the code, she is the compact constructor. Each other constructor and each factory must call it.",
+     "mark": [
+      "penny"
+     ],
+     "line": [
+      0,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "the compact constructor",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The compact form has no list of parameters. The first two lines refuse a bad value.",
+     "mark": [
+      "penny"
+     ],
+     "line": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "The third line changes small letters to large ones. In this form, `section` is a parameter, so you can give it a new value.",
+     "voice": "The third line changes small letters to large ones. In this form, section is a parameter, so you can give it a new value.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "`javac` writes the fields after your last line.",
+     "voice": "Java c writes the fields after your last line.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Sonny writes shelf zero, and gets the form back",
+   "chips": [
+    "`new Shelfmark(\"FIC\", 0)`",
+    "IAE, NPE, upper case",
+    "Kotlin `init` cannot repair"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus",
+    "stamp"
+   ],
+   "set": {
+    "form": {
+     "filled": 2
+    }
+   },
+   "code": {
+    "title": "Output of CompactConstructorDemo",
+    "lines": [
+     "Shelfmark[section=FIC, shelf=12]",
+     "Shelfmark[section=BIO, shelf=1]",
+     "Shelfmark[section=REF, shelf=7]",
+     "IAE: shelf must be 1 or more: 0",
+     "NPE: section",
+     "",
+     "// Kotlin init: section = ..uppercase()",
+     "// 'val' cannot be reassigned."
+    ]
+   },
+   "beats": [
+    {
+     "say": "Sonny writes shelf zero, and he gets the form back.",
+     "mark": [
+      "sonny"
+     ],
+     "set": {
+      "form": {
+       "bad": true
+      }
+     },
+     "move": [
+      [
+       "fs",
+       "req",
+       0,
+       "back"
+      ],
+      [
+       "fs",
+       "kill",
+       1100
+      ]
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "shelf must be 1 or more: 0",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "He writes small letters, and she makes them large. Each way to make a shelfmark gave upper case letters.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "bad": false,
+       "ok": true
+      }
+     },
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "right",
+       "fic becomes FIC",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "You cannot write the field. A line that sets this dot shelf gave: cannot assign a value to final variable shelf.",
+     "mark": [
+      "penny"
+     ]
+    },
+    {
+     "say": "Kotlin is different here. The block `init` runs for each new object, and it can refuse a value, but it cannot change one.",
+     "voice": "Kotlin is different here. The block init runs for each new object, and it can refuse a value, but it cannot change one.",
+     "mark": [
+      "penny"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "So in Kotlin, a factory does the repair, and a label with small letters throws an exception.",
+     "mark": [
+      "penny"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The form comes out of a wet box",
+   "chips": [
+    "Deserialization",
+    "Pages 5 to 1",
+    "No constructor for a class"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus",
+    "bag"
+   ],
+   "set": {
+    "form": {
+     "filled": 3
+    }
+   },
+   "code": {
+    "title": "TamperedStream.java, and its output",
+    "lines": [
+     "record PageRange(int first, int last)",
+     "    implements Serializable {",
+     "  PageRange { if (first > last)",
+     "    throw new IAE(\"first > last: \" ...); }",
+     "}",
+     "",
+     "changed bytes gave: OldPageRange[first=5,..",
+     "changed bytes rejected: first > last: 5 > 1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Sonny asks for the pages one to five, for a copy. The form waits in a box in the yard, and rain falls on it.",
+     "mark": [
+      "bag"
+     ],
+     "move": [
+      [
+       "gf",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In the rain, the two numbers change places. Now the form says: from page five to page one.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "left",
+       "first 5, last 1",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the box is a list of bytes: Java can write an object to bytes and read it back. The second half is deserialization.",
+     "mark": [
+      "bag"
+     ],
+     "notes": [
+      [
+       "right",
+       "the box: bytes",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Does the read run your constructor? For an ordinary class, no: Java makes an empty object, and puts the values into its fields.",
+     "mark": [
+      "penny"
+     ]
+    },
+    {
+     "say": "The demo changed the bytes of a class and of a record with the same check. The class gave an object that its own constructor refuses.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "class: first=5, last=1",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The record ran its canonical constructor, and the read ended with an exception. The documentation of `Record` promises this.",
+     "voice": "The record ran its canonical constructor, and the read ended with an exception. The documentation of Record promises this.",
+     "mark": [
+      "penny"
+     ],
+     "set": {
+      "form": {
+       "bad": true
+      }
+     },
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "record: rejected",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A data class is a class, unless you say record",
+   "chips": [
+    "`@JvmRecord`",
+    "Kotlin also gave 5 to 1",
+    "A change of the accessor names"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus",
+    "bag"
+   ],
+   "set": {
+    "form": {
+     "filled": 3
+    }
+   },
+   "code": {
+    "title": "TamperedStream.kt",
+    "lines": [
+     "data class PageRangeK(val first: Int,",
+     "    val last: Int) : Serializable {",
+     "  init { require(first <= last) { ... } }",
+     "}",
+     "// changed bytes gave:",
+     "//   PageRangeK(first=5, last=1)",
+     "@JvmRecord data class ...",
+     "// changed bytes rejected: first > last"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A plain data class is an ordinary class for the JVM. So the Kotlin demo also gave pages five to one.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "Kotlin: 5 to 1",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With the annotation `JvmRecord`, Kotlin makes a real record, and the same bytes were rejected.",
+     "voice": "With the annotation Jvm Record, Kotlin makes a real record, and the same bytes were rejected.",
+     "mark": [
+      "penny"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "@JvmRecord: rejected",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Decide this when you write the class. The annotation is not a binary compatible change, because the names of the accessors change.",
+     "mark": [
+      "form"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The pen is still in Sonny's hand",
+   "chips": [
+    "`record Crate(String branch, List<String> titles)`",
+    "The hashCode changes",
+    "A set that cannot find it"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus",
+    "crate"
+   ],
+   "set": {
+    "form": {
+     "filled": 3,
+     "list": true
+    }
+   },
+   "flat": {
+    "code": {
+     "title": "ShallowDemo.java, and its output",
+     "lines": [
+      "record Crate(String branch, List<String> titles) {}",
+      "",
+      "List<String> titles =",
+      "    new ArrayList<>(List.of(\"Dune\", \"Emma\"));",
+      "Crate crate = new Crate(\"NORTH\", titles);",
+      "Set<Crate> sent = new HashSet<>(Set.of(crate));",
+      "titles.add(\"Ulysses\");     // someone uses the list again",
+      "",
+      "bucket before:      15, sent.contains: true",
+      "bucket after:       5, sent.contains: false",
+      "size of the set:    1"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Sonny fastens a page with titles behind the form, and he keeps the pen. Then he adds one more title.",
+     "line": [
+      2,
+      3,
+      6
+     ]
+    },
+    {
+     "say": "In the code, a crate of books goes to the branch north. The program keeps each crate that it sent in a set.",
+     "line": [
+      0,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Then the code that made the list adds a title. Make a guess: does the set still find the crate?",
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "No: the size of the set was one, and contains gave false. The crate is in the set, and the set cannot find it.",
+     "line": [
+      9,
+      10
+     ]
+    },
+    {
+     "say": "Why? A hash set puts each element into a bucket, and the hash code gives the number of the bucket.",
+     "line": [
+      8
+     ]
+    },
+    {
+     "say": "The hash code of a record uses all components, also the list. With the new title, the number changed from fifteen to five.",
+     "line": [
+      8,
+      9
+     ]
+    },
+    {
+     "say": "The crate stayed in bucket fifteen, and no exception told you.",
+     "line": [
+      9
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Penny copies the page into the sleeve",
+   "chips": [
+    "`titles = List.copyOf(titles)`",
+    "Shallow immutability",
+    "A list that the caller keeps"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus",
+    "crate"
+   ],
+   "set": {
+    "form": {
+     "filled": 3,
+     "list": true
+    }
+   },
+   "code": {
+    "title": "ShallowDemo.java",
+    "lines": [
+     "record SafeCrate(String branch,",
+     "                 List<String> titles) {",
+     "  SafeCrate {",
+     "    titles = List.copyOf(titles); }",
+     "}",
+     "",
+     "safe crate: SafeCrate[branch=SOUTH,",
+     "  titles=[Dune, Emma]]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The fields of a record are final, so they cannot point to a different list. But the list is an object of the caller.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "pen": true
+      }
+     }
+    },
+    {
+     "say": "This is shallow immutability. The promise of the record stops at its fields.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "left",
+       "the promise stops at the fields",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So Penny copies the page, and she puts her copy into the sleeve. Sonny can write on his own page as long as he likes.",
+     "mark": [
+      "penny"
+     ],
+     "set": {
+      "form": {
+       "pen": false,
+       "ok": true
+      }
+     },
+     "move": [
+      [
+       "pf",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "The repair is one line in the compact constructor. `List.copyOf` makes a copy that nobody can change, and it refuses null.",
+     "voice": "The repair is one line in the compact constructor. List dot copy of makes a copy that nobody can change, and it refuses null.",
+     "mark": [
+      "penny"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "List.copyOf in the constructor",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The caller added a title later, and the safe crate kept its two titles.",
+     "mark": [
+      "crate"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "A `List` of Kotlin does not help by itself. It is only a read-only view of the list of the caller.",
+     "voice": "A List of Kotlin does not help by itself. It is only a read-only view of the list of the caller.",
+     "mark": [
+      "form"
+     ]
+    },
+    {
+     "say": "And `copy()` copies the reference, not the list. In the demo, the copy of the crate got a title that came later.",
+     "voice": "And copy copies the reference, not the list. In the demo, the copy of the crate got a title that came later.",
+     "mark": [
+      "form"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The black tape is on the wrong copy",
+   "chips": [
+    "A mask in the accessor `phone()`",
+    "`toString` reads the field",
+    "The full number in the log"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus",
+    "log"
+   ],
+   "set": {
+    "form": {
+     "filled": 3
+    }
+   },
+   "code": {
+    "title": "FieldsNotAccessors.java, and its output",
+    "lines": [
+     "record MaskedAccessor(String phone) {",
+     "  public String phone() {",
+     "    return \"XXXX\" + phone.substring(",
+     "      phone.length() - 4); }",
+     "}",
+     "phone() gives XXXX0123, a log gets",
+     "  MaskedAccessor[phone=01614960123]",
+     "a copy ... equals the first one: false"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A mother reads her full phone number in the diary of the bus. Penny had a rule: who asks for the number sees only the last part.",
+     "mark": [
+      "log"
+     ],
+     "notes": [
+      [
+       "left",
+       "the full number",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "That works at the desk. But the diary does not ask at the desk, it copies from the sheet.",
+     "mark": [
+      "log"
+     ],
+     "move": [
+      [
+       "lf",
+       "req",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a person put the mask into the accessor. It compiles, and `phone()` gives four X and the last four digits.",
+     "voice": "In the code, a person put the mask into the accessor. It compiles, and the accessor gives four X and the last four digits.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      5
+     ]
+    },
+    {
+     "say": "Make a guess: what does the log get? The full number.",
+     "mark": [
+      "log"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "The cause is in the class file. `equals`, `hashCode` and `toString` of a record are one `invokedynamic` instruction each.",
+     "voice": "The cause is in the class file. Equals, hash code and to string of a record are one invoke dynamic instruction each.",
+     "mark": [
+      "form"
+     ]
+    },
+    {
+     "say": "That is a call that the JVM connects the first time it runs. It gets a reader for each private field, and no accessor.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "right",
+       "the text reads the field",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The wrong mask breaks a second rule: a copy made from the accessors must be equal to the first record. Here it was not.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Tape on the text, and equals reads the fields",
+   "chips": [
+    "Override `toString`",
+    "`NaN`, `-0.0`, arrays",
+    "An array as a component"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus",
+    "log"
+   ],
+   "set": {
+    "form": {
+     "filled": 3,
+     "mask": true
+    }
+   },
+   "code": {
+    "title": "FieldsNotAccessors.java, and its output",
+    "lines": [
+     "public String toString() {",
+     "  return \"MaskedText[phone=XXXX\" + ... }",
+     "a log gets MaskedText[phone=XXXX0123]",
+     "  a copy ... equals the first one: true",
+     "",
+     "NaN:         equals true, == false",
+     "0.0 / -0.0:  equals false, == true",
+     "int[] {7}:   equals false"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Penny puts the black tape on the text for the diary. The form itself stays true, and two equal forms stay equal.",
+     "mark": [
+      "log"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "phone=XXXX0123",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "To hide a value from the logs, override `toString`, and not the accessor.",
+     "voice": "To hide a value from the logs, override to string, and not the accessor.",
+     "mark": [
+      "form"
+     ]
+    },
+    {
+     "say": "`equals` also reads the fields, and it compares each type in its own way.",
+     "voice": "Equals also reads the fields, and it compares each type in its own way.",
+     "mark": [
+      "form"
+     ]
+    },
+    {
+     "say": "Two records with not a number are equal, although not a number is not equal to itself.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "Two records with zero and minus zero are not equal, although the two numbers are equal.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "Two records with arrays of the same numbers are not equal. An array compares only its reference, so use a `List`.",
+     "voice": "Two records with arrays of the same numbers are not equal. An array compares only its reference, so use a List.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "an array: not equal",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Penny changes nothing, she writes a new form",
+   "chips": [
+    "`withDays(35)` and `copy(days = 35)`",
+    "The checks run again",
+    "Scratches on the old form"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus",
+    "copy"
+   ],
+   "set": {
+    "form": {
+     "filled": 3
+    }
+   },
+   "code": {
+    "title": "WitherDemo.java, and its output",
+    "lines": [
+     "Loan withDays(int newDays) {",
+     "  return new Loan(memberId, newDays,",
+     "                  titles); }",
+     "",
+     "first:   Loan[memberId=M-1042, days=21, ..",
+     "renewed: Loan[memberId=M-1042, days=35, ..",
+     "wither ran the checks:",
+     "  days must be positive: -1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Sonny has one more wish: his sister reads slowly. He wants two weeks more.",
+     "mark": [
+      "sonny"
+     ]
+    },
+    {
+     "say": "Do not scratch on the old form, because the bus has it too. Penny takes a new one.",
+     "mark": [
+      "copy"
+     ],
+     "move": [
+      [
+       "nf",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "All the boxes are the same, and only the days are different: thirty-five in place of twenty-one.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "first: days=21",
+       "plain"
+      ],
+      [
+       "right",
+       "renewed: days=35",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a method that makes a new record with one change is a wither. It calls the constructor.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "So the checks run again. A wither with minus one days gave: days must be positive.",
+     "mark": [
+      "penny"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "Kotlin has `copy` for this. `copy` with minus one days gave the same message, because `copy` runs `init`.",
+     "voice": "Kotlin has copy for this. Copy with minus one days gave the same message, because copy runs init.",
+     "mark": [
+      "copy"
+     ]
+    },
+    {
+     "say": "The first loan did not change. The two loans hold the same list object, and that is safe, because the record made its own copy.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "ok": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "One wither for each change, and no more",
+   "chips": [
+    "A wither for each change",
+    "JEP 468 is on hold",
+    "A property in the body"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus",
+    "copy"
+   ],
+   "set": {
+    "form": {
+     "filled": 3,
+     "ok": true
+    }
+   },
+   "code": {
+    "title": "WitherDemo.java and JEP 468",
+    "lines": [
+     "Loan withDays(int newDays)",
+     "Loan withTitle(String extra)",
+     "// one wither for each change",
+     "",
+     "loan with { days = 35; }",
+     "// javac 25: a syntax error",
+     "// JEP 468, January 2026: on hold"
+    ]
+   },
+   "beats": [
+    {
+     "say": "How many withers do you need? Write one for each change that your program makes, and no more.",
+     "mark": [
+      "penny"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The architect of the Java language warns that withers can grow out of control.",
+     "mark": [
+      "copy"
+     ]
+    },
+    {
+     "say": "Does Java get a short form for this? A proposal, JEP four hundred sixty-eight, has a with block.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "Java c twenty-five gave a syntax error for it. In January two thousand twenty-six, the proposal was on hold.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "JEP 468: on hold",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "One more difference: a data class can have a property in its body, and Kotlin does not use it in `equals` or `copy`. A record cannot have such a field.",
+     "voice": "One more difference: a data class can have a property in its body, and Kotlin does not use it in equals or copy. A record cannot have such a field.",
+     "mark": [
+      "form"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The bus starts, and Sonny has the right book",
+   "chips": [
+    "One list of components",
+    "One door for each new object",
+    "A class that is only data"
+   ],
+   "show": [
+    "penny",
+    "form",
+    "sonny",
+    "bus"
+   ],
+   "set": {
+    "form": {
+     "filled": 3,
+     "ok": true
+    }
+   },
+   "beats": [
+    {
+     "say": "The bus starts its motor, and Sonny runs home with the right book under his jacket.",
+     "mark": [
+      "sonny",
+      "bus"
+     ],
+     "move": [
+      [
+       "bf",
+       "req",
+       0,
+       "back"
+      ],
+      [
+       "fs",
+       "req",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "A record lists its data one time. Its compact constructor checks each new object, also one from bytes.",
+     "mark": [
+      "form",
+      "penny"
+     ]
+    },
+    {
+     "say": "Copy each list in the constructor, put a mask into the text, and make a new record for each change.",
+     "mark": [
+      "penny"
+     ],
+     "notes": [
+      [
+       "right",
+       "copy, mask, new record",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for each class that is only a form of data, with a hundred lines around it.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "left",
+       "only data, many lines?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Then look for each list in a record with no copy.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "left",
+       "only data, many lines?",
+       "sand"
+      ],
+      [
+       "right",
+       "a list with no copy?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
