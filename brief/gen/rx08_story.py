@@ -13,6 +13,8 @@ The plan:
   (virtual threads or Reactor). The six parts of the lesson, in order.
 - The first fix that fails: tryEmitNext from eight threads with no look at the result; FAIL_FAST.
 - The turn: emitNext with a new busyLooping handler for each call, or a lock; replay for the late radio.
+- Sequence diagrams: share() with a late subscriber; two threads that race on tryEmitNext; the signals that
+  log("rows") printed, up to the cancel of take(2).
 - The real thing: HotColdDemo, SinksDemo, SinkRaceDemo, StepVerifierDemo, DebugDemo and WaitingCallsDemo, with
   their output in a code panel.
 - The cost or the limit: cache() keeps items with no limit; a test with no verify() checks nothing; Reactor does
@@ -21,9 +23,41 @@ The plan:
   result that no code reads.
 """
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from flat import seq  # noqa: E402
+
+# HotColdDemo with share(): one connection from the first subscriber; B comes after 250 ms and gets only 202 to 204
+SHARE = seq(["subscriber A", "subscriber B", "share()", "thermometer"], [
+    {"from": "subscriber A", "to": "share()", "label": "subscribe"},
+    {"from": "share()", "to": "thermometer", "label": "connect: 1 time"},
+    {"from": "thermometer", "to": "share()", "label": "200, 201", "kind": "async"},
+    {"from": "share()", "to": "subscriber A", "label": "200, 201", "kind": "async"},
+    {"from": "subscriber B", "to": "share()", "label": "subscribe: 250 ms"},
+    {"from": "thermometer", "to": "share()", "label": "202, 203, 204", "kind": "async"},
+    {"from": "share()", "to": "subscriber A", "label": "202, 203, 204", "kind": "async"},
+    {"from": "share()", "to": "subscriber B", "label": "202, 203, 204", "kind": "async"},
+], label="A sequence diagram: share() connects one time for subscriber A; subscriber B comes late and gets only 202 to 204")
+
+# SinkRaceDemo: two threads call tryEmitNext at the same moment, and the sink refuses one call (rule 1.3)
+RACE = seq(["thread 1", "thread 2", "sink", "subscriber"], [
+    {"from": "thread 1", "to": "sink", "label": "tryEmitNext(a)"},
+    {"from": "thread 2", "to": "sink", "label": "tryEmitNext(b)"},
+    {"from": "sink", "to": "thread 2", "label": "FAIL_NON_SERIALIZED", "kind": "reply"},
+    {"from": "sink", "to": "subscriber", "label": "onNext(a)", "kind": "async"},
+], label="A sequence diagram: two threads call tryEmitNext at the same moment; the sink refuses one, and only one item arrives")
+
+# log("rows") between Flux.range(1, 5) and take(2): each signal passes the logbook
+LOG = seq(["take(2)", "log(\"rows\")", "Flux.range(1, 5)"], [
+    {"from": "Flux.range(1, 5)", "to": "take(2)", "label": "onSubscribe", "kind": "async"},
+    {"from": "take(2)", "to": "Flux.range(1, 5)", "label": "request(2)"},
+    {"from": "Flux.range(1, 5)", "to": "take(2)", "label": "onNext(1)", "kind": "async"},
+    {"from": "Flux.range(1, 5)", "to": "take(2)", "label": "onNext(2)", "kind": "async"},
+    {"from": "take(2)", "to": "Flux.range(1, 5)", "label": "cancel()"},
+], label="A sequence diagram: the signals that log(rows) printed: onSubscribe, request(2), two items, cancel")
 
 RADIOS = ["town", "floyd"]
 BASE = ["holly", "dennis", "floyd", "town"]
@@ -102,26 +136,27 @@ STORY = {
               "mark": ["holly"]},
          ]},
         {"part": 0, "title": "A live show has one connection for all",
+         "flat": {"svg": SHARE},
          "chips": ["`share()`", "One connection, from the first subscriber", "A late radio gets only new items"],
          "show": BASE,
          "beats": [
              {"say": "So Dennis goes live: one show for everybody. A live show is hot.",
               "mark": ["dennis"], "set": {"dennis": {"air": True}, "town": {"on": True}}, "move": [["dt", "msg", 300]],
-              "notes": [["right", "a live show: a hot Flux", "sand"]]},
+              "notes": [["right", "a live show: a hot Flux", "sand"]], "n": 0},
              {"say": "A hot `Flux` has one connection. A subscriber gets only the items that come after it subscribed.",
               "voice": "A hot flux has one connection. A subscriber gets only the items that come after it subscribed.",
-              "mark": ["dennis"], "move": [["dt", "msg", 0]]},
+              "mark": ["dennis"], "move": [["dt", "msg", 0]], "n": 0},
              {"say": "In the code, the operator `share()` makes a cold `Flux` hot. It connects for the first subscriber.",
               "voice": "In the code, the operator share makes a cold flux hot. It connects for the first subscriber.",
-              "mark": ["dennis"]},
+              "mark": ["dennis"], "n": 2, "hi": ["m0", "m1"]},
              {"say": "Now make a guess: what does subscriber B get from `share()`?",
               "voice": "Now make a guess: what does subscriber B get from share?",
-              "mark": ["floyd"]},
+              "mark": ["floyd"], "n": 5, "hi": ["m4"]},
              {"say": "The thermometer had one connection. B got two hundred two, two hundred three and two hundred four, only the readings after it came.",
               "mark": ["floyd"], "set": {"floyd": {"on": True}}, "move": [["df", "msg", 300]],
-              "notes": [["left", "connections=1", "mint"], ["low", "B: only from 202", "danger"]]},
+              "notes": [["left", "connections=1", "mint"], ["low", "B: only from 202", "danger"]], "n": 8, "hi": ["m1", "m7"]},
              {"say": "Floyd hears only the end of the message, and not the color of the dog.",
-              "mark": ["floyd"]},
+              "mark": ["floyd"], "n": 8, "hi": ["m7"]},
          ]},
         {"part": 0, "title": "Three operators decide what a late radio gets",
          "chips": ["`replay(1).refCount()`, `cache()`, `autoConnect(2)`", "Still one connection", "A different start for B"],
@@ -227,30 +262,31 @@ STORY = {
          ]},
         # ---- part 2: many threads on one sink
         {"part": 2, "title": "Eight callers speak at once, and words go away",
+         "flat": {"svg": RACE},
          "chips": ["8 threads, one sink", "`FAIL_NON_SERIALIZED`", "Lost items, and no error"],
          "show": ["callers", "dennis", "floyd", "town"],
          "set": {"dennis": {"air": True}, "town": {"on": True}, "floyd": {"on": True}},
          "code": {"title": "Output of SinkRaceDemo", "lines": ["1. tryEmitNext", "   6,304 of 80,000 orders arrived", "   results: OK 6,304", "   FAIL_NON_SERIALIZED 73,696"]},
          "beats": [
              {"say": "Then the telephones ring. Many people think that they saw the dog.",
-              "mark": ["callers"], "move": [["cd", "ping", 300], ["cd", "ping", 900]]},
+              "mark": ["callers"], "move": [["cd", "ping", 300], ["cd", "ping", 900]], "n": 0},
              {"say": "Dennis puts all the lines on the air. Eight people speak at the same time, and the radios make only noise.",
               "mark": ["callers"], "set": {"dennis": {"noise": True, "sad": True}, "town": {"noise": True}, "floyd": {"noise": True}},
-              "move": [["cd", "ping", 0], ["cd", "ping", 300], ["cd", "ping", 600], ["cd", "ping", 900]]},
+              "move": [["cd", "ping", 0], ["cd", "ping", 300], ["cd", "ping", 600], ["cd", "ping", 900]], "n": 0},
              {"say": "In the code, each caller is a thread. Two threads call `tryEmitNext` at the same moment, and the sink refuses one call.",
               "voice": "In the code, each caller is a thread. Two threads call try emit next at the same moment, and the sink refuses one call.",
-              "mark": ["dennis"], "move": [["cd", "kill", 600, "back"]], "notes": [["left", "a caller is a thread", "sand"]]},
+              "mark": ["dennis"], "move": [["cd", "kill", 600, "back"]], "notes": [["left", "a caller is a thread", "sand"]], "n": 2, "hi": ["m0", "m1"]},
              {"say": "The refused call returns FAIL NON SERIALIZED, and its item does not arrive.",
-              "mark": ["dennis"], "line": [3], "notes": [["left", "FAIL_NON_SERIALIZED", "danger"]]},
+              "mark": ["dennis"], "line": [3], "notes": [["left", "FAIL_NON_SERIALIZED", "danger"]], "n": 4, "hi": ["m2", "m3"]},
              {"say": "Reactive Streams is the rule book of Reactor. Its rule one point three says that a subscriber gets its signals one after the other.",
-              "mark": ["town"], "notes": [["right", "rule 1.3: one after the other", "plain"]]},
+              "mark": ["town"], "notes": [["right", "rule 1.3: one after the other", "plain"]], "n": 4, "hi": ["m3"]},
              {"say": "`SinkRaceDemo` starts eight threads, and each thread calls the sink ten thousand times. How many of the eighty thousand items arrive?",
               "voice": "Sink race demo starts eight threads, and each thread calls the sink ten thousand times. How many of the eighty thousand items arrive?",
-              "mark": ["callers"], "line": [0], "notes": [["low", "8 threads x 10,000 calls", "plain"]]},
+              "mark": ["callers"], "line": [0], "notes": [["low", "8 threads x 10,000 calls", "plain"]], "n": 4},
              {"say": "Six thousand three hundred four arrived. The sink refused seventy-three thousand six hundred ninety-six calls.",
-              "mark": ["dennis"], "line": [1, 2, 3], "notes": [["low", "6,304 of 80,000 arrived", "danger"]]},
+              "mark": ["dennis"], "line": [1, 2, 3], "notes": [["low", "6,304 of 80,000 arrived", "danger"]], "n": 4, "hi": ["m2"]},
              {"say": "No error came. In six runs, six thousand one hundred ninety-three to thirteen thousand one hundred seventy items arrived.",
-              "mark": ["callers"], "notes": [["right", "6 runs: 6,193 to 13,170", "danger"]]},
+              "mark": ["callers"], "notes": [["right", "6 runs: 6,193 to 13,170", "danger"]], "n": 4},
          ]},
         {"part": 2, "title": "One caller at a time: two fixes, one trap",
          "chips": ["`emitNext(x, busyLooping(d))`", "A lock around the call", "`FAIL_FAST` stops the threads"],
@@ -379,25 +415,26 @@ STORY = {
               "mark": ["board"], "line": [6], "notes": [["low", "DebugDemo.java:37", "mint"]]},
          ]},
         {"part": 4, "title": "A logbook writes each signal at one place",
+         "flat": {"svg": LOG},
          "chips": ["`log(\"rows\")`", "Each signal, with its thread", "The request and the cancel"],
          "show": ["book", "dennis", "floyd", "town", "board"],
          "set": {"dennis": {"air": True, "sad": True}, "town": {"on": True, "noise": True}, "floyd": {"on": True, "noise": True}, "board": {"bad": 1, "tags": True}},
          "code": {"title": "Output of log(\"rows\")", "lines": ["Flux.range(1, 5).log(\"rows\").take(2)", "", "(main) | onSubscribe(RangeSubscription)", "(main) | request(2)", "(main) | onNext(1)", "(main) | onNext(2)", "(main) | cancel()"]},
          "beats": [
              {"say": "Dennis also puts a logbook next to one cable. The logbook writes each signal that passes that place.",
-              "mark": ["book"], "move": [["bk", "msg", 300]], "notes": [["left", "a logbook at one place", "sand"]]},
+              "mark": ["book"], "move": [["bk", "msg", 300]], "notes": [["left", "a logbook at one place", "sand"]], "n": 0},
              {"say": "In the code, that is `log(\"rows\")`. Here it is between `Flux.range(1, 5)` and `take(2)`.",
               "voice": "In the code, that is log, with the name rows. Here it is in front of take two.",
-              "mark": ["book"], "line": [0]},
+              "mark": ["book"], "line": [0], "n": 0},
              {"say": "The log shows the thread, main. It shows the request of two items from `take`, and then the two items.",
               "voice": "The log shows the thread, main. It shows the request of two items from take, and then the two items.",
-              "mark": ["book"], "line": [2, 3, 4, 5], "set": {"book": {"lines": 3}}, "notes": [["right", "request(2), then 2 items", "plain"]]},
+              "mark": ["book"], "line": [2, 3, 4, 5], "set": {"book": {"lines": 3}}, "notes": [["right", "request(2), then 2 items", "plain"]], "n": 4, "hi": ["m1", "m2", "m3"]},
              {"say": "Then it shows the cancel after the second item, because `take(2)` has all that it needs.",
               "voice": "Then it shows the cancel after the second item, because take two has all that it needs.",
-              "mark": ["book"], "line": [6], "set": {"book": {"lines": 4}}, "notes": [["right", "cancel()", "plain"]]},
+              "mark": ["book"], "line": [6], "set": {"book": {"lines": 4}}, "notes": [["right", "cancel()", "plain"]], "n": 5, "hi": ["m4"]},
              {"say": "Dennis changes the broken cable, and the voice is back on each radio.",
               "mark": RADIOS, "set": {"board": {"bad": None}, "town": {"noise": False}, "floyd": {"noise": False}, "dennis": {"sad": False}},
-              "move": [["dt", "msg", 300], ["df", "msg", 300]], "notes": [["low", "the voice is back", "mint"]]},
+              "move": [["dt", "msg", 300], ["df", "msg", 300]], "notes": [["low", "the voice is back", "mint"]], "n": 5},
          ]},
         # ---- part 5: Reactor or virtual threads
         {"part": 5, "title": "One question needs a telephone, not a show",

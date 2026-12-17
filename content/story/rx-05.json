@@ -11,6 +11,7 @@
   "The steps of the idea: an error ends the stream, and an error operator replaces the rest; skip a bad item in the",
   "The first fix that fails: one handler for the full stream loses all good pages after the bad one; retry on an",
   "The turn: a small Mono for each item; Mono.defer; retryWhen with Retry.backoff, a filter and jitter; timeout; a",
+  "Sequence diagrams: retry(2) subscribes three times; timeout cancels a silent call; a timeout above retryWhen",
   "The real thing: ErrorsDemo, SkipBadItemsDemo, RetryDemo, BackoffDemo, TimeoutDemo, BudgetDemo and PolicyDemo in",
   "The cost or the limit: an error operator cannot continue a stream; onErrorContinue works only on some operators;",
   "The return: the press runs, Elena drives, the children stay at home. In your code, look for each call that can"
@@ -797,6 +798,9 @@
   {
    "part": 2,
    "title": "The paper roll is empty, and the store is busy",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: retry(2) subscribes to the mill again after each error, three calls, then the error goes down\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:Subscriber\"><line class=\"life\" x1=\"133.3\" y1=\"58\" x2=\"133.3\" y2=\"460\"/><rect class=\"box\" x=\"74.5\" y=\"18\" width=\"117.6\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"133.3\" y=\"44\" text-anchor=\"middle\">Subscriber</text></g><g data-hi=\"p:retry(2)\"><line class=\"life\" x1=\"400.0\" y1=\"58\" x2=\"400.0\" y2=\"460\"/><rect class=\"box\" x=\"345.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"400.0\" y=\"44\" text-anchor=\"middle\">retry(2)</text></g><g data-hi=\"p:mill\"><line class=\"life\" x1=\"666.7\" y1=\"58\" x2=\"666.7\" y2=\"460\"/><rect class=\"box\" x=\"611.7\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"666.7\" y=\"44\" text-anchor=\"middle\">mill</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"137.3\" y1=\"96.0\" x2=\"396.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"225.4\" y=\"70.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"86.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"404.0\" y1=\"142.5\" x2=\"662.7\" y2=\"142.5\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"437.2\" y=\"116.5\" width=\"192.3\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"132.5\" text-anchor=\"middle\">subscribe: call 1, 0 ms</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"662.7\" y1=\"189.0\" x2=\"404.0\" y2=\"189.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"456.8\" y=\"163.0\" width=\"153.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"179.0\" text-anchor=\"middle\">onError: mill down</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"404.0\" y1=\"235.5\" x2=\"662.7\" y2=\"235.5\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"437.2\" y=\"209.5\" width=\"192.3\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"225.5\" text-anchor=\"middle\">subscribe: call 2, 0 ms</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"662.7\" y1=\"282.0\" x2=\"404.0\" y2=\"282.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"456.8\" y=\"256.0\" width=\"153.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"272.0\" text-anchor=\"middle\">onError: mill down</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"404.0\" y1=\"328.5\" x2=\"662.7\" y2=\"328.5\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"437.2\" y=\"302.5\" width=\"192.3\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"318.5\" text-anchor=\"middle\">subscribe: call 3, 0 ms</text></g><g data-hi=\"m6\" data-n=\"7\"><line class=\"ln\" x1=\"662.7\" y1=\"375.0\" x2=\"404.0\" y2=\"375.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"456.8\" y=\"349.0\" width=\"153.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"365.0\" text-anchor=\"middle\">onError: mill down</text></g><g data-hi=\"m7\" data-n=\"8\"><line class=\"ln\" x1=\"396.0\" y1=\"421.5\" x2=\"137.3\" y2=\"421.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"190.1\" y=\"395.5\" width=\"153.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"411.5\" text-anchor=\"middle\">onError: mill down</text></g></svg>"
+   },
    "chips": [
     "`retry(2)`",
     "Two retries, three calls",
@@ -831,7 +835,8 @@
      "say": "The pages come out. Then the paper roll is empty, and the press stops.",
      "mark": [
       "press"
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "Monty calls the paper store in the next town. A machine answers: we are busy, try again.",
@@ -855,12 +860,17 @@
        1400,
        "back"
       ]
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "In the code, the store is a service on a different computer. Sometimes it is busy, and the same order works one minute later.",
      "mark": [
       "store"
+     ],
+     "n": 0,
+     "hi": [
+      "p:mill"
      ]
     },
     {
@@ -870,6 +880,11 @@
      ],
      "line": [
       0
+     ],
+     "n": 4,
+     "hi": [
+      "m2",
+      "m3"
      ]
     },
     {
@@ -891,6 +906,13 @@
        "3 calls in the first ms",
        "danger"
       ]
+     ],
+     "n": 8,
+     "hi": [
+      "m1",
+      "m3",
+      "m5",
+      "m7"
      ]
     }
    ]
@@ -1425,6 +1447,9 @@
   {
    "part": 4,
    "title": "A timeout changes the silence into an error",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: timeout cancels the silent call after 100 ms and sends a TimeoutException\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:Subscriber\"><line class=\"life\" x1=\"133.3\" y1=\"58\" x2=\"133.3\" y2=\"460\"/><rect class=\"box\" x=\"74.5\" y=\"18\" width=\"117.6\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"133.3\" y=\"44\" text-anchor=\"middle\">Subscriber</text></g><g data-hi=\"p:timeout(100 ms)\"><line class=\"life\" x1=\"400.0\" y1=\"58\" x2=\"400.0\" y2=\"460\"/><rect class=\"box\" x=\"318.8\" y=\"18\" width=\"162.4\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"400.0\" y=\"44\" text-anchor=\"middle\">timeout(100 ms)</text></g><g data-hi=\"p:price service\"><line class=\"life\" x1=\"666.7\" y1=\"58\" x2=\"666.7\" y2=\"460\"/><rect class=\"box\" x=\"594.4\" y=\"18\" width=\"144.5\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"666.7\" y=\"44\" text-anchor=\"middle\">price service</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"137.3\" y1=\"96.0\" x2=\"396.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"225.4\" y=\"70.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"86.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"404.0\" y1=\"148.0\" x2=\"662.7\" y2=\"148.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"492.1\" y=\"122.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"138.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"404.0\" y1=\"200.0\" x2=\"662.7\" y2=\"200.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"464.6\" y=\"174.0\" width=\"137.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"190.0\" text-anchor=\"middle\">cancel(): 107 ms</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"396.0\" y1=\"252.0\" x2=\"137.3\" y2=\"252.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"166.6\" y=\"226.0\" width=\"200.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"242.0\" text-anchor=\"middle\">onError(Timeout): 113 ms</text></g></svg>"
+   },
    "chips": [
     "`timeout(Duration.ofMillis(100))`",
     "Cancel the call, send an error",
@@ -1492,6 +1517,10 @@
        "timeout: the wait ends",
        "mint"
       ]
+     ],
+     "n": 2,
+     "hi": [
+      "m1"
      ]
     },
     {
@@ -1503,6 +1532,11 @@
       2,
       3,
       4
+     ],
+     "n": 4,
+     "hi": [
+      "m2",
+      "m3"
      ]
     },
     {
@@ -1513,6 +1547,10 @@
      "line": [
       1,
       3
+     ],
+     "n": 4,
+     "hi": [
+      "m2"
      ]
     },
     {
@@ -1525,13 +1563,18 @@
       5,
       6,
       7
-     ]
+     ],
+     "n": 4
     },
     {
      "say": "For a `Mono`, the time starts at the subscription. For a `Flux`, it starts again after each item.",
      "voice": "For a mono, the time starts at the subscription. For a flux, it starts again after each item.",
      "mark": [
       "clock"
+     ],
+     "n": 4,
+     "hi": [
+      "m0"
      ]
     },
     {
@@ -1545,7 +1588,8 @@
        "the same order number",
        "plain"
       ]
-     ]
+     ],
+     "n": 4
     }
    ]
   },
@@ -1622,7 +1666,50 @@
       2,
       3
      ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "A limit for each call lets a second call start",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: the timeout above retryWhen ends call 1, retryWhen subscribes again, and call 2 gets the answer\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:retryWhen\"><line class=\"life\" x1=\"133.3\" y1=\"58\" x2=\"133.3\" y2=\"460\"/><rect class=\"box\" x=\"78.3\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"133.3\" y=\"44\" text-anchor=\"middle\">retryWhen</text></g><g data-hi=\"p:timeout\"><line class=\"life\" x1=\"400.0\" y1=\"58\" x2=\"400.0\" y2=\"460\"/><rect class=\"box\" x=\"345.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"400.0\" y=\"44\" text-anchor=\"middle\">timeout</text></g><g data-hi=\"p:mill\"><line class=\"life\" x1=\"666.7\" y1=\"58\" x2=\"666.7\" y2=\"460\"/><rect class=\"box\" x=\"611.7\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"666.7\" y=\"44\" text-anchor=\"middle\">mill</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"137.3\" y1=\"96.0\" x2=\"396.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"225.4\" y=\"70.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"86.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"404.0\" y1=\"142.5\" x2=\"662.7\" y2=\"142.5\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"480.3\" y=\"116.5\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"132.5\" text-anchor=\"middle\">call 1: 0 ms</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"404.0\" y1=\"189.0\" x2=\"662.7\" y2=\"189.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"496.0\" y=\"163.0\" width=\"74.7\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"179.0\" text-anchor=\"middle\">cancel()</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"396.0\" y1=\"235.5\" x2=\"137.3\" y2=\"235.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"197.9\" y=\"209.5\" width=\"137.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"225.5\" text-anchor=\"middle\">onError(Timeout)</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"137.3\" y1=\"282.0\" x2=\"396.0\" y2=\"282.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"225.4\" y=\"256.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"272.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"404.0\" y1=\"328.5\" x2=\"662.7\" y2=\"328.5\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"472.5\" y=\"302.5\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"318.5\" text-anchor=\"middle\">call 2: 168 ms</text></g><g data-hi=\"m6\" data-n=\"7\"><line class=\"ln\" x1=\"662.7\" y1=\"375.0\" x2=\"404.0\" y2=\"375.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"460.7\" y=\"349.0\" width=\"145.3\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"365.0\" text-anchor=\"middle\">CONFIRMED: 171 ms</text></g><g data-hi=\"m7\" data-n=\"8\"><line class=\"ln\" x1=\"396.0\" y1=\"421.5\" x2=\"137.3\" y2=\"421.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"194.0\" y=\"395.5\" width=\"145.3\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"411.5\" text-anchor=\"middle\">onNext(CONFIRMED)</text></g></svg>"
+   },
+   "chips": [
+    "`timeout` above `retryWhen`",
+    "Each attempt has its limit",
+    "A timeout is one more error"
+   ],
+   "show": [
+    "clock",
+    "monty",
+    "elena",
+    "store",
+    "press"
+   ],
+   "set": {
+    "press": {
+     "run": false,
+     "roll": false
     },
+    "store": {
+     "shut": true
+    }
+   },
+   "code": {
+    "title": "Output of BudgetDemo",
+    "lines": [
+     "1. one timeout below retryWhen",
+     "  [  0 ms] call 1 to the mill",
+     "  [511 ms] -> TimeoutException",
+     "           (calls to the mill: 1)",
+     "2. one timeout above retryWhen",
+     "  [  0 ms] call 1 to the mill",
+     "  [168 ms] call 2 to the mill",
+     "  [171 ms] -> CONFIRMED (calls: 2)"
+    ]
+   },
+   "beats": [
     {
      "say": "A `timeout` above `retryWhen` limits each attempt. Its timeout exception goes to `retryWhen` as one more error.",
      "voice": "A timeout above retry when limits each attempt. Its timeout exception goes to retry when as one more error.",
@@ -1633,6 +1720,11 @@
       4,
       5,
       6
+     ],
+     "n": 4,
+     "hi": [
+      "m2",
+      "m3"
      ]
     },
     {
@@ -1668,6 +1760,12 @@
        "a limit for each: 2 calls, a yes",
        "mint"
       ]
+     ],
+     "n": 8,
+     "hi": [
+      "m5",
+      "m6",
+      "m7"
      ]
     }
    ]

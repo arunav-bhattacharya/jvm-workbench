@@ -11,6 +11,7 @@
   "The steps of the idea: with no scheduler, each step runs on the thread of the last signal; publishOn moves the",
   "The first fix that fails: the calls go to the front desks (parallel), and the timer is late; one form for all",
   "The turn: the back room for each wait; a small form for each hotel (subscribeOn on each inner Mono) with a limit;",
+  "Sequence diagrams: the thread of each signal with publishOn, and with subscribeOn on the last line.",
   "The real thing: ThreadTourDemo, PublishSubscribeDemo, SchedulersDemo, BlockingCallDemo, BlockInParallelDemo and",
   "The cost or the limit: subscribeOn does not move a source with its own thread; the check of block() does not see",
   "The return: the team sleeps and plays. In your code, look for each blocking call, and ask on which thread it"
@@ -416,6 +417,9 @@
   {
    "part": 1,
    "title": "publishOn hands the next steps to a new team",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: publishOn takes the item on main and gives it to the step below on single-1\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:doOnNext (after)\"><line class=\"life\" x1=\"133.3\" y1=\"58\" x2=\"133.3\" y2=\"460\"/><rect class=\"box\" x=\"47.7\" y=\"18\" width=\"171.4\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"133.3\" y=\"44\" text-anchor=\"middle\">doOnNext (after)</text></g><g data-hi=\"p:publishOn\"><line class=\"life\" x1=\"400.0\" y1=\"58\" x2=\"400.0\" y2=\"460\"/><rect class=\"box\" x=\"345.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"400.0\" y=\"44\" text-anchor=\"middle\">publishOn</text></g><g data-hi=\"p:range\"><line class=\"life\" x1=\"666.7\" y1=\"58\" x2=\"666.7\" y2=\"460\"/><rect class=\"box\" x=\"611.7\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"666.7\" y=\"44\" text-anchor=\"middle\">range</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"137.3\" y1=\"96.0\" x2=\"396.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"201.9\" y=\"70.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"86.0\" text-anchor=\"middle\">subscribe: main</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"404.0\" y1=\"148.0\" x2=\"662.7\" y2=\"148.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"468.5\" y=\"122.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"138.0\" text-anchor=\"middle\">subscribe: main</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"662.7\" y1=\"200.0\" x2=\"404.0\" y2=\"200.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"468.5\" y=\"174.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"190.0\" text-anchor=\"middle\">onNext(1): main</text></g><g data-hi=\"m3\" data-n=\"4\"><path class=\"ln\" d=\"M400.0,244.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"457.9\" y=\"243.0\" width=\"121.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"518.8\" y=\"259.0\" text-anchor=\"middle\">into the queue</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"396.0\" y1=\"304.0\" x2=\"137.3\" y2=\"304.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"186.2\" y=\"278.0\" width=\"161.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"294.0\" text-anchor=\"middle\">onNext(1): single-1</text></g></svg>"
+   },
    "chips": [
     "`publishOn(Schedulers.single())`",
     "The steps below it move",
@@ -453,7 +457,8 @@
        "a scheduler gives threads",
        "sand"
       ]
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "`publishOn` says: from here on, a different team does the work. Cathy finds the hotels, and the front desks count the price.",
@@ -470,6 +475,10 @@
        "req",
        0
       ]
+     ],
+     "n": 3,
+     "hi": [
+      "p:publishOn"
      ]
     },
     {
@@ -481,6 +490,11 @@
      "line": [
       2,
       3
+     ],
+     "n": 5,
+     "hi": [
+      "m3",
+      "m4"
      ]
     },
     {
@@ -499,6 +513,11 @@
        "publishOn: the steps below",
        "plain"
       ]
+     ],
+     "n": 5,
+     "hi": [
+      "m2",
+      "m4"
      ]
     }
    ]
@@ -506,6 +525,9 @@
   {
    "part": 1,
    "title": "subscribeOn decides who starts the work",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: subscribeOn moves the subscription up to boundedElastic-1; publishOn moves the item to single-1\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:subscribeOn\"><line class=\"life\" x1=\"133.3\" y1=\"58\" x2=\"133.3\" y2=\"460\"/><rect class=\"box\" x=\"70.1\" y=\"18\" width=\"126.6\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"133.3\" y=\"44\" text-anchor=\"middle\">subscribeOn</text></g><g data-hi=\"p:publishOn\"><line class=\"life\" x1=\"400.0\" y1=\"58\" x2=\"400.0\" y2=\"460\"/><rect class=\"box\" x=\"345.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"400.0\" y=\"44\" text-anchor=\"middle\">publishOn</text></g><g data-hi=\"p:range\"><line class=\"life\" x1=\"666.7\" y1=\"58\" x2=\"666.7\" y2=\"460\"/><rect class=\"box\" x=\"611.7\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"666.7\" y=\"44\" text-anchor=\"middle\">range</text></g><g data-hi=\"m0\" data-n=\"1\"><path class=\"ln\" d=\"M133.3,88.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"191.5\" y=\"87.0\" width=\"129.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"256.3\" y=\"103.0\" text-anchor=\"middle\">subscribe: main</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"137.3\" y1=\"148.0\" x2=\"396.0\" y2=\"148.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"154.8\" y=\"122.0\" width=\"223.7\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"138.0\" text-anchor=\"middle\">subscribe: boundedElastic-1</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"404.0\" y1=\"200.0\" x2=\"662.7\" y2=\"200.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"421.5\" y=\"174.0\" width=\"223.7\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"190.0\" text-anchor=\"middle\">subscribe: boundedElastic-1</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"662.7\" y1=\"252.0\" x2=\"404.0\" y2=\"252.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"421.5\" y=\"226.0\" width=\"223.7\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"242.0\" text-anchor=\"middle\">onNext(1): boundedElastic-1</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"396.0\" y1=\"304.0\" x2=\"137.3\" y2=\"304.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"186.2\" y=\"278.0\" width=\"161.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"294.0\" text-anchor=\"middle\">onNext(1): single-1</text></g></svg>"
+   },
    "chips": [
     "`subscribeOn(Schedulers.boundedElastic())`",
     "The source moves",
@@ -555,6 +577,10 @@
        "subscribeOn: the source",
        "plain"
       ]
+     ],
+     "n": 2,
+     "hi": [
+      "m1"
      ]
     },
     {
@@ -565,6 +591,11 @@
      ],
      "line": [
       2
+     ],
+     "n": 3,
+     "hi": [
+      "m1",
+      "m2"
      ]
     },
     {
@@ -577,6 +608,11 @@
       4,
       5,
       6
+     ],
+     "n": 5,
+     "hi": [
+      "m3",
+      "m4"
      ]
     },
     {
@@ -590,21 +626,24 @@
        "two subscribeOn: nearest wins",
        "danger"
       ]
-     ]
+     ],
+     "n": 5
     },
     {
      "say": "And a source with its own thread does not move. A `Mono.delay` with `subscribeOn` still sent its item on parallel one.",
      "voice": "And a source with its own thread does not move. A mono delay with subscribe on still sent its item on parallel one.",
      "mark": [
       "timer"
-     ]
+     ],
+     "n": 5
     },
     {
      "say": "So write `subscribeOn` one time, on the line after the source. Now the old hotels: they answer only by telephone.",
      "voice": "So write subscribe on one time, on the line after the source. Now the old hotels: they answer only by telephone.",
      "mark": [
       "cathy"
-     ]
+     ],
+     "n": 5
     }
    ]
   },

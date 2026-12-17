@@ -15,6 +15,8 @@ The plan:
   the yard with room for all (a buffer with no size); all vans at one time (flatMap with no limit).
 - The turn: limitRate; a loss policy chosen by the cost of one lost item; a buffer with a size, or a named strategy
   in Flux.create; the limit of the van firm as the second argument of flatMap.
+- Sequence diagrams: a BaseSubscriber that requests two, then one; limitRate(100) between blockLast and the
+  database; Flux.interval that has no request for tick 1.
 - The real thing: DemandDemo, LimitRateDemo, OverflowDemo, BacklogDemo and CourierLimitDemo in code panels, with the
   output of the test Mac.
 - The cost or the limit: limitRate counts items and not time, and it cannot slow a source that does not obey; no
@@ -24,9 +26,43 @@ The plan:
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from flat import seq  # noqa: E402
+
+# DemandDemo, run 1: a BaseSubscriber requests two, then one more after each item
+OBEY = seq(["BaseSubscriber", "Flux.range"], [
+    {"from": "BaseSubscriber", "to": "Flux.range", "label": "subscribe"},
+    {"from": "Flux.range", "to": "BaseSubscriber", "label": "onSubscribe", "kind": "async"},
+    {"from": "BaseSubscriber", "to": "Flux.range", "label": "request(2)"},
+    {"from": "Flux.range", "to": "BaseSubscriber", "label": "onNext(1)", "kind": "async"},
+    {"from": "BaseSubscriber", "to": "Flux.range", "label": "request(1)"},
+    {"from": "Flux.range", "to": "BaseSubscriber", "label": "onNext(2)", "kind": "async"},
+    {"from": "BaseSubscriber", "to": "Flux.range", "label": "request(1)"},
+    {"from": "Flux.range", "to": "BaseSubscriber", "label": "onNext(3)", "kind": "async"},
+], label="A sequence diagram: request(2), then one item and request(1), again and again")
+
+# LimitRateDemo, run 2: blockLast asks for all; limitRate(100) asks the database for 100, then 75 after 75 rows
+RATE = seq(["blockLast()", "limitRate(100)", "database"], [
+    {"from": "blockLast()", "to": "limitRate(100)", "label": "request(MAX_VALUE)"},
+    {"from": "limitRate(100)", "to": "database", "label": "request(100)"},
+    {"from": "database", "to": "limitRate(100)", "label": "75 rows", "kind": "async"},
+    {"from": "limitRate(100)", "to": "database", "label": "request(75)"},
+    {"from": "database", "to": "limitRate(100)", "label": "75 rows", "kind": "async"},
+    {"from": "limitRate(100)", "to": "database", "label": "request(75)"},
+    {"from": "limitRate(100)", "to": "blockLast()", "label": "1,000 rows, 14 requests", "kind": "async"},
+], label="A sequence diagram: limitRate(100) changes a request for all into requests of 100, then 75")
+
+# OverflowDemo, run 1: Flux.interval sends tick 1 with no demand, and the stream fails
+OVERFLOW = seq(["Flux.interval", "screen"], [
+    {"from": "screen", "to": "Flux.interval", "label": "subscribe"},
+    {"from": "Flux.interval", "to": "screen", "label": "onNext(0)", "kind": "async"},
+    {"from": "Flux.interval", "to": "Flux.interval", "label": "tick 1, and no request"},
+    {"from": "Flux.interval", "to": "screen", "label": "onError: lack of requests", "kind": "async"},
+], label="A sequence diagram: Flux.interval sends reading 0, has no request for tick 1, and sends an error")
 ST = json.loads((ROOT / "content/lessons/rx-07.json").read_text())["stage"]
 
 SAY = {"request(n)": "request of n", "blockLast()": "block last", "block()": "block", "take(3)": "take of three",
@@ -107,6 +143,7 @@ STORY = {
                mark=["wilma"], line=[4, 5]),
          ]},
         {"part": 0, "title": "A source that obeys slows down by itself",
+         "flat": {"svg": OBEY},
          "chips": ["`BaseSubscriber`", "`request(2)`, then `request(1)`", "Most code writes no requests"],
          "show": COLD, "set": {"wilma": {"fish": 2}},
          "code": {"title": "DemandDemo, run 1", "lines": [
@@ -120,15 +157,15 @@ STORY = {
              "request(2) got 1 request(1) got 2 ..."]},
          "beats": [
              B("In most code, you do not write the requests. `subscribe` with a lambda, `block()` and `blockLast()` ask for all items.",
-               mark=["patsy"]),
+               mark=["patsy"], n=0),
              B("To write them yourself, extend `BaseSubscriber`. This one asks for two items first, and then for one more after each item.",
-               mark=["wilma"], line=[0, 1, 3, 4]),
+               mark=["wilma"], line=[0, 1, 3, 4], n=3, hi=["m1", "m2"]),
              B("The demo printed a request for two, then an item, then a request for one, and so on.",
-               mark=["wilma"], line=[7], move=[["cw", "ping", 0, "back"], ["cw", "req", 1000]]),
+               mark=["wilma"], line=[7], move=[["cw", "ping", 0, "back"], ["cw", "req", 1000]], n=8, hi=["m2", "m3", "m4", "m5", "m6", "m7"]),
              B("A source that obeys the requests makes fewer items when no one asks. `Flux.range` is such a source, and so is the cold store.",
-               mark=["cold"], notes=[["right", "the source obeys: no code", "mint"]]),
+               mark=["cold"], notes=[["right", "the source obeys: no code", "mint"]], n=8, hi=["p:Flux.range"]),
              B("Then backpressure works from the subscriber to the source. But Patsy is in a hurry, and she shouts: bring all of it!",
-               mark=["patsy"]),
+               mark=["patsy"], n=8),
          ]},
         # ---- part 1: limitRate
         {"part": 1, "title": "All the boxes come, and fish lie on the floor",
@@ -149,6 +186,7 @@ STORY = {
                mark=["patsy"], line=[0, 1, 2]),
          ]},
         {"part": 1, "title": "limitRate asks for small parts",
+         "flat": {"svg": RATE},
          "chips": ["`limitRate(100)`", "100, then 75 at a time", "`take(100)` ends the stream"],
          "show": COLD,
          "code": {"title": "Output of LimitRateDemo", "lines": [
@@ -162,17 +200,17 @@ STORY = {
              "    100 rows,  1 request: [100]"]},
          "beats": [
              B("So Wilma stands between them, and `limitRate` is her rule. Patsy wants all, and Wilma asks for small parts.",
-               mark=["wilma"], set={"wilma": {"fish": 2}, "cold": {"boxes": 8}}, move=[["cw", "ping", 0, "back"], ["cw", "req", 1000]]),
+               mark=["wilma"], set={"wilma": {"fish": 2}, "cold": {"boxes": 8}}, move=[["cw", "ping", 0, "back"], ["cw", "req", 1000]], n=2, hi=["m0", "m1"]),
              B("When most of a part is gone, she calls for the next one. All the boxes arrive, and the floor stays clean.",
                mark=["wilma"], move=[["wp", "req", 0], ["cw", "ping", 900, "back"], ["cw", "req", 1800]],
-               notes=[["right", "limitRate(100): 100, then 75", "mint"]]),
+               notes=[["right", "limitRate(100): 100, then 75", "mint"]], n=4, hi=["m2", "m3"]),
              B("`limitRate(100)` asked for one hundred rows. After seventy-five of them, it asked for seventy-five more.",
-               mark=["cold"], line=[0, 1, 2]),
-             B("All one thousand rows arrived, in fourteen requests.", mark=["patsy"], line=[1]),
+               mark=["cold"], line=[0, 1, 2], n=4, hi=["m1", "m3"]),
+             B("All one thousand rows arrived, in fourteen requests.", mark=["patsy"], line=[1], n=7, hi=["m6"]),
              B("With a second argument of zero, it asks again only when the full batch arrived. That fits a service that answers in pages.",
-               mark=["cold"], line=[3, 4, 5]),
+               mark=["cold"], line=[3, 4, 5], n=7),
              B("`take(100)` also asks for one hundred rows, but it ends the stream after them.",
-               mark=["wilma"], line=[6, 7]),
+               mark=["wilma"], line=[6, 7], n=7),
          ]},
         {"part": 1, "title": "The rule goes on the line after the source",
          "chips": ["`rows(day).limitRate(100).concatMap(...)`", "Small requests to the database", "Items, not time"],
@@ -195,6 +233,7 @@ STORY = {
          ]},
         # ---- part 2: a loss policy
         {"part": 2, "title": "The boats do not wait, and the stream fails",
+         "flat": {"svg": OVERFLOW},
          "chips": ["`Flux.interval(Duration.ofMillis(1))`", "Items that no one asked for", "An error at reading one"],
          "show": COLD, "set": {"wilma": {"fish": 2}},
          "code": {"title": "Output of OverflowDemo", "lines": [
@@ -205,13 +244,13 @@ STORY = {
              "  tick 1 due to lack of requests"]},
          "beats": [
              B("The boats come in, and they unload. They do not ask Wilma if she has room.",
-               mark=["boats"], set={"wilma": {"fish": 4}}, move=[["bw", "req", 0], ["bw", "req", 500], ["bw", "req", 1000]]),
+               mark=["boats"], set={"wilma": {"fish": 4}}, move=[["bw", "req", 0], ["bw", "req", 500], ["bw", "req", 1000]], n=0),
              B("The real case is the thermometer of an oven. It sends a reading each millisecond, and a screen needs ten milliseconds to draw one.",
-               mark=["boats"], notes=[["left", "1 reading each ms", "plain"]]),
+               mark=["boats"], notes=[["left", "1 reading each ms", "plain"]], n=0),
              B("In the code, `Flux.interval` is the stand-in. It sends a number each millisecond, and it does not wait for a request.",
-               mark=["boats"], line=[1]),
+               mark=["boats"], line=[1], n=2, hi=["m1"]),
              B("With no rule between the two, reading one arrived before a request, and the stream failed.",
-               mark=["wilma"], line=[2, 3, 4], notes=[["right", "no rule: an error at reading 1", "danger"]]),
+               mark=["wilma"], line=[2, 3, 4], notes=[["right", "no rule: an error at reading 1", "danger"]], n=4, hi=["m2", "m3"]),
          ]},
         {"part": 2, "title": "Four rules for the fish that nobody asked for",
          "chips": ["`onBackpressureBuffer`, `Drop`, `Latest`, `Error`", "The source is as fast as before", "Each rule loses something"],

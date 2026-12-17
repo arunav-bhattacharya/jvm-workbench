@@ -11,6 +11,7 @@
   "The steps of the idea: a request is a number that goes up the chain, and an operator can change it; limitRate",
   "The first fix that fails: \"bring all of it\" (a request with no limit); no rule for the boats (an overflow error);",
   "The turn: limitRate; a loss policy chosen by the cost of one lost item; a buffer with a size, or a named strategy",
+  "Sequence diagrams: a BaseSubscriber that requests two, then one; limitRate(100) between blockLast and the",
   "The real thing: DemandDemo, LimitRateDemo, OverflowDemo, BacklogDemo and CourierLimitDemo in code panels, with the",
   "The cost or the limit: limitRate counts items and not time, and it cannot slow a source that does not obey; no",
   "The return: the town eats, and the lifeboat is paid. In your code, look for the places where items wait, and ask"
@@ -395,6 +396,9 @@
   {
    "part": 0,
    "title": "A source that obeys slows down by itself",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: request(2), then one item and request(1), again and again\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:BaseSubscriber\"><line class=\"life\" x1=\"200.0\" y1=\"58\" x2=\"200.0\" y2=\"460\"/><rect class=\"box\" x=\"123.3\" y=\"18\" width=\"153.4\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"200.0\" y=\"44\" text-anchor=\"middle\">BaseSubscriber</text></g><g data-hi=\"p:Flux.range\"><line class=\"life\" x1=\"600.0\" y1=\"58\" x2=\"600.0\" y2=\"460\"/><rect class=\"box\" x=\"541.2\" y=\"18\" width=\"117.6\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"600.0\" y=\"44\" text-anchor=\"middle\">Flux.range</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"204.0\" y1=\"96.0\" x2=\"596.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"358.7\" y=\"70.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"86.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"596.0\" y1=\"142.5\" x2=\"204.0\" y2=\"142.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"350.9\" y=\"116.5\" width=\"98.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"132.5\" text-anchor=\"middle\">onSubscribe</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"204.0\" y1=\"189.0\" x2=\"596.0\" y2=\"189.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"354.8\" y=\"163.0\" width=\"90.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"179.0\" text-anchor=\"middle\">request(2)</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"596.0\" y1=\"235.5\" x2=\"204.0\" y2=\"235.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"358.7\" y=\"209.5\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"225.5\" text-anchor=\"middle\">onNext(1)</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"204.0\" y1=\"282.0\" x2=\"596.0\" y2=\"282.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"354.8\" y=\"256.0\" width=\"90.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"272.0\" text-anchor=\"middle\">request(1)</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"596.0\" y1=\"328.5\" x2=\"204.0\" y2=\"328.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"358.7\" y=\"302.5\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"318.5\" text-anchor=\"middle\">onNext(2)</text></g><g data-hi=\"m6\" data-n=\"7\"><line class=\"ln\" x1=\"204.0\" y1=\"375.0\" x2=\"596.0\" y2=\"375.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"354.8\" y=\"349.0\" width=\"90.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"365.0\" text-anchor=\"middle\">request(1)</text></g><g data-hi=\"m7\" data-n=\"8\"><line class=\"ln\" x1=\"596.0\" y1=\"421.5\" x2=\"204.0\" y2=\"421.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"358.7\" y=\"395.5\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"411.5\" text-anchor=\"middle\">onNext(3)</text></g></svg>"
+   },
    "chips": [
     "`BaseSubscriber`",
     "`request(2)`, then `request(1)`",
@@ -431,7 +435,8 @@
      "voice": "In most code, you do not write the requests. subscribe with a lambda, block and block last ask for all items.",
      "mark": [
       "patsy"
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "To write them yourself, extend `BaseSubscriber`. This one asks for two items first, and then for one more after each item.",
@@ -444,6 +449,11 @@
       1,
       3,
       4
+     ],
+     "n": 3,
+     "hi": [
+      "m1",
+      "m2"
      ]
     },
     {
@@ -466,6 +476,15 @@
        "req",
        1000
       ]
+     ],
+     "n": 8,
+     "hi": [
+      "m2",
+      "m3",
+      "m4",
+      "m5",
+      "m6",
+      "m7"
      ]
     },
     {
@@ -480,13 +499,18 @@
        "the source obeys: no code",
        "mint"
       ]
+     ],
+     "n": 8,
+     "hi": [
+      "p:Flux.range"
      ]
     },
     {
      "say": "Then backpressure works from the subscriber to the source. But Patsy is in a hurry, and she shouts: bring all of it!",
      "mark": [
       "patsy"
-     ]
+     ],
+     "n": 8
     }
    ]
   },
@@ -582,6 +606,9 @@
   {
    "part": 1,
    "title": "limitRate asks for small parts",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: limitRate(100) changes a request for all into requests of 100, then 75\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:blockLast()\"><line class=\"life\" x1=\"133.3\" y1=\"58\" x2=\"133.3\" y2=\"460\"/><rect class=\"box\" x=\"70.1\" y=\"18\" width=\"126.6\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"133.3\" y=\"44\" text-anchor=\"middle\">blockLast()</text></g><g data-hi=\"p:limitRate(100)\"><line class=\"life\" x1=\"400.0\" y1=\"58\" x2=\"400.0\" y2=\"460\"/><rect class=\"box\" x=\"323.3\" y=\"18\" width=\"153.4\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"400.0\" y=\"44\" text-anchor=\"middle\">limitRate(100)</text></g><g data-hi=\"p:database\"><line class=\"life\" x1=\"666.7\" y1=\"58\" x2=\"666.7\" y2=\"460\"/><rect class=\"box\" x=\"611.7\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"666.7\" y=\"44\" text-anchor=\"middle\">database</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"137.3\" y1=\"96.0\" x2=\"396.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"190.1\" y=\"70.0\" width=\"153.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"86.0\" text-anchor=\"middle\">request(MAX_VALUE)</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"404.0\" y1=\"148.0\" x2=\"662.7\" y2=\"148.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"480.3\" y=\"122.0\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"138.0\" text-anchor=\"middle\">request(100)</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"662.7\" y1=\"200.0\" x2=\"404.0\" y2=\"200.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"499.9\" y=\"174.0\" width=\"66.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"190.0\" text-anchor=\"middle\">75 rows</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"404.0\" y1=\"252.0\" x2=\"662.7\" y2=\"252.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"484.2\" y=\"226.0\" width=\"98.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"242.0\" text-anchor=\"middle\">request(75)</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"662.7\" y1=\"304.0\" x2=\"404.0\" y2=\"304.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"499.9\" y=\"278.0\" width=\"66.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"294.0\" text-anchor=\"middle\">75 rows</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"404.0\" y1=\"356.0\" x2=\"662.7\" y2=\"356.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"484.2\" y=\"330.0\" width=\"98.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"533.3\" y=\"346.0\" text-anchor=\"middle\">request(75)</text></g><g data-hi=\"m6\" data-n=\"7\"><line class=\"ln\" x1=\"396.0\" y1=\"408.0\" x2=\"137.3\" y2=\"408.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"170.5\" y=\"382.0\" width=\"192.3\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"266.7\" y=\"398.0\" text-anchor=\"middle\">1,000 rows, 14 requests</text></g></svg>"
+   },
    "chips": [
     "`limitRate(100)`",
     "100, then 75 at a time",
@@ -634,6 +661,11 @@
        "req",
        1000
       ]
+     ],
+     "n": 2,
+     "hi": [
+      "m0",
+      "m1"
      ]
     },
     {
@@ -665,6 +697,11 @@
        "limitRate(100): 100, then 75",
        "mint"
       ]
+     ],
+     "n": 4,
+     "hi": [
+      "m2",
+      "m3"
      ]
     },
     {
@@ -677,6 +714,11 @@
       0,
       1,
       2
+     ],
+     "n": 4,
+     "hi": [
+      "m1",
+      "m3"
      ]
     },
     {
@@ -686,6 +728,10 @@
      ],
      "line": [
       1
+     ],
+     "n": 7,
+     "hi": [
+      "m6"
      ]
     },
     {
@@ -697,7 +743,8 @@
       3,
       4,
       5
-     ]
+     ],
+     "n": 7
     },
     {
      "say": "`take(100)` also asks for one hundred rows, but it ends the stream after them.",
@@ -708,7 +755,8 @@
      "line": [
       6,
       7
-     ]
+     ],
+     "n": 7
     }
    ]
   },
@@ -793,6 +841,9 @@
   {
    "part": 2,
    "title": "The boats do not wait, and the stream fails",
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram: Flux.interval sends reading 0, has no request for tick 1, and sends an error\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:Flux.interval\"><line class=\"life\" x1=\"200.0\" y1=\"58\" x2=\"200.0\" y2=\"460\"/><rect class=\"box\" x=\"127.8\" y=\"18\" width=\"144.5\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"200.0\" y=\"44\" text-anchor=\"middle\">Flux.interval</text></g><g data-hi=\"p:screen\"><line class=\"life\" x1=\"600.0\" y1=\"58\" x2=\"600.0\" y2=\"460\"/><rect class=\"box\" x=\"545.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"600.0\" y=\"44\" text-anchor=\"middle\">screen</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"596.0\" y1=\"96.0\" x2=\"204.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"358.7\" y=\"70.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"86.0\" text-anchor=\"middle\">subscribe</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"204.0\" y1=\"148.0\" x2=\"596.0\" y2=\"148.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"358.7\" y=\"122.0\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"138.0\" text-anchor=\"middle\">onNext(0)</text></g><g data-hi=\"m2\" data-n=\"3\"><path class=\"ln\" d=\"M200.0,192.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"260.2\" y=\"191.0\" width=\"184.5\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"352.4\" y=\"207.0\" text-anchor=\"middle\">tick 1, and no request</text></g><g data-hi=\"m3\" data-n=\"4\"><line class=\"ln\" x1=\"204.0\" y1=\"252.0\" x2=\"596.0\" y2=\"252.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"296.0\" y=\"226.0\" width=\"208.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"242.0\" text-anchor=\"middle\">onError: lack of requests</text></g></svg>"
+   },
    "chips": [
     "`Flux.interval(Duration.ofMillis(1))`",
     "Items that no one asked for",
@@ -847,7 +898,8 @@
        "req",
        1000
       ]
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "The real case is the thermometer of an oven. It sends a reading each millisecond, and a screen needs ten milliseconds to draw one.",
@@ -860,7 +912,8 @@
        "1 reading each ms",
        "plain"
       ]
-     ]
+     ],
+     "n": 0
     },
     {
      "say": "In the code, `Flux.interval` is the stand-in. It sends a number each millisecond, and it does not wait for a request.",
@@ -870,6 +923,10 @@
      ],
      "line": [
       1
+     ],
+     "n": 2,
+     "hi": [
+      "m1"
      ]
     },
     {
@@ -888,6 +945,11 @@
        "no rule: an error at reading 1",
        "danger"
       ]
+     ],
+     "n": 4,
+     "hi": [
+      "m2",
+      "m3"
      ]
     }
    ]
