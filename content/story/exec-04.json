@@ -1,0 +1,2241 @@
+{
+ "slug": "exec-04",
+ "lesson": "exec-04",
+ "section": 0,
+ "title": "A ticket, a stop note and a screen: Future and interruption",
+ "chapter": "Step",
+ "plan": [
+  "The place: your burger counter at a station, with a screen for the tickets.",
+  "The people: Sam, a customer with a train to catch; the cooks Ida and Otto, and one more cook; and you, the manager.",
+  "The stake: Sam leaves with no burger, the kitchen makes it anyway, and you pay for a burger that nobody eats (in the",
+  "The steps of the idea: submit returns a Future at once, and get with a time limit ends only the wait; cancel(true)",
+  "The first fix that fails: a stop note (cancel(true)): Otto never looks up, and the screen says cancelled while he works.",
+  "The turn: a loop that reads the flag, a catch that sets the flag again, state() in place of a wait, and invokeAny for",
+  "The real thing: Callable, Future, get(200 ms), TimeoutDemo, CancelDemo, CancelStateDemo, LostStopDemo and its fix,",
+  "The cost or the limit: cancellation is cooperative; an interrupt does not end a socket read; RUNNING also means not",
+  "The return: Sam has a train again, three cooks get his order, and he eats on the train. In your code, look for each"
+ ],
+ "labels": [
+  "Which call?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric burger counter. A dark screen in the middle shows the number 42 and one word. A customer or the manager stands behind it, and cooks with white hats stand at their stations in front of it.",
+ "legend": [
+  [
+   "an order",
+   "req"
+  ],
+  [
+   "a stop note",
+   "kill"
+  ],
+  [
+   "a failure",
+   "poison"
+  ],
+  [
+   "an answer",
+   "back"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   390
+  ],
+  "phone": [
+   -170,
+   -214,
+   340,
+   416
+  ]
+ },
+ "slots": {
+  "top": {
+   "wide": [
+    0,
+    -184
+   ]
+  },
+  "left": {
+   "wide": [
+    -262,
+    -70
+   ]
+  },
+  "right": {
+   "wide": [
+    262,
+    -70
+   ]
+  },
+  "rlow": {
+   "wide": [
+    262,
+    100
+   ]
+  }
+ },
+ "things": {
+  "screen": {
+   "kind": "OrderScreen",
+   "at": [
+    0,
+    0
+   ],
+   "opts": {
+    "ticket": "42",
+    "word": "RUNNING",
+    "tone": "amber"
+   }
+  },
+  "sam": {
+   "kind": "Waiter",
+   "at": [
+    -10,
+    0
+   ],
+   "name": "Sam",
+   "tag": "over",
+   "opts": {
+    "customer": true,
+    "face": "right",
+    "skin": "light",
+    "hair": "#6a4a33"
+   }
+  },
+  "boss": {
+   "kind": "Waiter",
+   "at": [
+    0,
+    11
+   ],
+   "name": "You",
+   "tag": "over",
+   "opts": {
+    "manager": true,
+    "face": "left",
+    "skin": "light",
+    "hair": "#8a8f99"
+   }
+  },
+  "ida": {
+   "kind": "Cook",
+   "at": [
+    0,
+    -10
+   ],
+   "name": "Ida",
+   "opts": {
+    "skin": "light",
+    "hair": "#5a3a24",
+    "face": "right",
+    "order": "42"
+   }
+  },
+  "cook2": {
+   "kind": "Cook",
+   "at": [
+    10,
+    0
+   ],
+   "opts": {
+    "skin": "deep",
+    "hair": "#1f1a17",
+    "face": "left",
+    "glasses": true,
+    "order": "42"
+   }
+  },
+  "otto": {
+   "kind": "Cook",
+   "at": [
+    -11,
+    0
+   ],
+   "name": "Otto",
+   "opts": {
+    "skin": "mid",
+    "hair": "#2a211b",
+    "order": "42",
+    "station": "board",
+    "face": "right"
+   }
+  },
+  "otto_b": {
+   "kind": "Cook",
+   "at": [
+    0,
+    -10
+   ],
+   "name": "Otto",
+   "opts": {
+    "skin": "mid",
+    "hair": "#2a211b",
+    "order": "42",
+    "station": "board",
+    "face": "right"
+   }
+  },
+  "ida_b": {
+   "kind": "Cook",
+   "at": [
+    0,
+    11
+   ],
+   "name": "Ida",
+   "opts": {
+    "skin": "light",
+    "hair": "#5a3a24",
+    "face": "left",
+    "order": "42"
+   }
+  },
+  "bin": {
+   "kind": "Bin",
+   "at": [
+    10,
+    0
+   ],
+   "name": "Bin"
+  }
+ },
+ "links": {
+  "cs": [
+   "sam",
+   "screen",
+   {
+    "heads": "end"
+   }
+  ],
+  "ms": [
+   "boss",
+   "screen",
+   {
+    "heads": "none",
+    "variant": "dashed"
+   }
+  ],
+  "s0": [
+   "screen",
+   "otto",
+   {
+    "heads": "end",
+    "prefer": "V"
+   }
+  ],
+  "s1": [
+   "screen",
+   "ida",
+   {
+    "heads": "end"
+   }
+  ],
+  "s1b": [
+   "screen",
+   "otto_b",
+   {
+    "heads": "end"
+   }
+  ],
+  "s2": [
+   "screen",
+   "cook2",
+   {
+    "heads": "end"
+   }
+  ],
+  "s3": [
+   "screen",
+   "ida_b",
+   {
+    "heads": "end",
+    "prefer": "U"
+   }
+  ],
+  "cb": [
+   "otto_b",
+   "bin",
+   {
+    "heads": "end",
+    "prefer": "U"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Sam orders a burger and gets ticket 42",
+   "chips": [
+    "`submit(callable)`",
+    "A `Future` comes back at once",
+    "A train that leaves soon"
+   ],
+   "show": [
+    "screen",
+    "sam",
+    "cook2"
+   ],
+   "set": {
+    "cook2": {
+     "state": "work"
+    }
+   },
+   "beats": [
+    {
+     "say": "Sam orders a burger at your counter at the station. He gets ticket forty-two at once, and his train leaves soon.",
+     "mark": [
+      "sam"
+     ],
+     "move": [
+      [
+       "cs",
+       "req",
+       0
+      ],
+      [
+       "s2",
+       "req",
+       1100
+      ]
+     ]
+    },
+    {
+     "say": "A cook makes the burger. The screen shows the number of the ticket and one word: running.",
+     "mark": [
+      "screen"
+     ],
+     "notes": [
+      [
+       "top",
+       "RUNNING",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the order is a task that returns a value. Java calls it a `Callable`.",
+     "voice": "In the code, the order is a task that returns a value. Java calls it a callable.",
+     "mark": [
+      "cook2"
+     ],
+     "notes": [
+      [
+       "left",
+       "the order: a Callable",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The ticket is a `Future`: a handle to a result that does not exist yet.",
+     "voice": "The ticket is a future: a handle to a result that does not exist yet.",
+     "mark": [
+      "screen"
+     ],
+     "notes": [
+      [
+       "right",
+       "the ticket: a Future",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Sam can wait at the counter, wait only five minutes, or look at the screen. What can go wrong?",
+     "mark": [
+      "sam"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "get() waits, and a time limit ends the wait",
+   "chips": [
+    "`get()` and `get(200, MILLISECONDS)`",
+    "`get()` blocks the caller",
+    "`ExecutionException`"
+   ],
+   "show": [
+    "screen",
+    "sam",
+    "cook2"
+   ],
+   "set": {
+    "cook2": {
+     "state": "work"
+    }
+   },
+   "code": {
+    "title": "Callable and Future",
+    "lines": [
+     "Future<Integer> answer =",
+     "    pool.submit(() -> 6 * 7); // at once",
+     "int n = answer.get();     // waits: 42",
+     "",
+     "answer.get(200, TimeUnit.MILLISECONDS);",
+     "// after 200 ms: TimeoutException"
+    ]
+   },
+   "beats": [
+    {
+     "say": "`submit` hands the task to the pool, and it returns a `Future` at once.",
+     "voice": "Submit hands the task to the pool, and it returns a future at once.",
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "move": [
+      [
+       "cs",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "`get()` blocks: the thread that calls it waits until the task ends. Here the answer is forty-two.",
+     "voice": "Get blocks: the thread that calls it waits until the task ends. Here the answer is forty-two.",
+     "mark": [
+      "sam"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "get() blocks",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "If the task threw an exception, `get()` throws an `ExecutionException`. The exception of the task is its cause.",
+     "voice": "If the task threw an exception, get throws an execution exception. The exception of the task is its cause.",
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Sam has a train, so he waits five minutes at most. In the code, that is `get` with a time limit.",
+     "voice": "Sam has a train, so he waits five minutes at most. In the code, that is get with a time limit.",
+     "mark": [
+      "sam"
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "a time limit on get",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "After two hundred milliseconds, it throws a `TimeoutException`.",
+     "voice": "After two hundred milliseconds, it throws a timeout exception.",
+     "mark": [
+      "sam"
+     ],
+     "line": [
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Sam leaves, and the cook makes the burger",
+   "chips": [
+    "`TimeoutDemo`: a bank that takes 600 ms",
+    "Gave up at 218 ms, charged at 633 ms",
+    "The task runs on"
+   ],
+   "show": [
+    "screen",
+    "sam",
+    "cook2"
+   ],
+   "set": {
+    "cook2": {
+     "state": "work"
+    }
+   },
+   "code": {
+    "title": "Output of TimeoutDemo",
+    "lines": [
+     " 11 ms  pool-1-thread-1  asking the bank",
+     "218 ms  main             get timed out",
+     "633 ms  pool-1-thread-1  bank answered:",
+     "                         APPROVED",
+     "633 ms  main             pool closed"
+    ]
+   },
+   "beats": [
+    {
+     "say": "After five minutes, Sam runs to his train. Nobody tells the cook, so the cook makes a burger that nobody eats.",
+     "dim": [
+      "sam"
+     ],
+     "mark": [
+      "cook2"
+     ],
+     "notes": [
+      [
+       "top",
+       "Sam is gone, the cook works",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A demo is a shop that asks a bank to charge a card. The bank takes six hundred milliseconds, and `main` waits two hundred.",
+     "voice": "A demo is a shop that asks a bank to charge a card. The bank takes six hundred milliseconds, and main waits two hundred.",
+     "dim": [
+      "sam"
+     ],
+     "mark": [
+      "cook2"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "`main` gave up at two hundred eighteen milliseconds. A real shop then tells the customer that the payment failed.",
+     "voice": "Main gave up at two hundred eighteen milliseconds. A real shop then tells the customer that the payment failed.",
+     "dim": [
+      "sam"
+     ],
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "218 ms: main gives up",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Nothing told the task. The bank charged the card at six hundred thirty-three milliseconds.",
+     "dim": [
+      "sam"
+     ],
+     "mark": [
+      "cook2"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "633 ms: card charged",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So the time limit ends your wait, and not the work. In six runs, the times changed a little, and the result did not.",
+     "dim": [
+      "sam"
+     ],
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "top",
+       "it ends the wait, not the work",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The Future leaves the decision to you",
+   "chips": [
+    "Many threads on one `Future`",
+    "`CancellationException` for the second",
+    "Who stops the work?"
+   ],
+   "show": [
+    "screen",
+    "sam",
+    "boss",
+    "cook2"
+   ],
+   "set": {
+    "cook2": {
+     "state": "work"
+    }
+   },
+   "beats": [
+    {
+     "say": "Why does the time limit not cancel the task? More than one thread can wait on one `Future`.",
+     "voice": "Why does the time limit not cancel the task? More than one thread can wait on one future.",
+     "mark": [
+      "screen"
+     ],
+     "notes": [
+      [
+       "top",
+       "two callers, one Future",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In a test, a first thread gave up and cancelled the task. A second thread that waited got a `CancellationException` in place of the result.",
+     "voice": "In a test, a first thread gave up and cancelled the task. A second thread that waited got a cancellation exception in place of the result.",
+     "mark": [
+      "sam",
+      "boss"
+     ],
+     "notes": [
+      [
+       "right",
+       "CancellationException",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So the `Future` leaves the decision to you. But who tells the cook to stop?",
+     "voice": "So the future leaves the decision to you. But who tells the cook to stop?",
+     "mark": [
+      "boss"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Only a cook who reads the note stops",
+   "chips": [
+    "`cancel(true)` sends an interrupt",
+    "Two cooks stop, one goes on",
+    "A task that never reads the flag"
+   ],
+   "show": [
+    "screen",
+    "boss",
+    "otto",
+    "ida",
+    "cook2"
+   ],
+   "set": {
+    "otto": {
+     "state": "work"
+    },
+    "cook2": {
+     "station": "board",
+     "state": "work"
+    }
+   },
+   "beats": [
+    {
+     "say": "You do. The next time, three cooks work on order forty-two, and you put a stop note on each station.",
+     "mark": [
+      "boss"
+     ],
+     "move": [
+      [
+       "ms",
+       "kill",
+       0
+      ],
+      [
+       "s0",
+       "kill",
+       1100
+      ],
+      [
+       "s1",
+       "kill",
+       1100
+      ],
+      [
+       "s2",
+       "kill",
+       1100
+      ]
+     ],
+     "set": {
+      "otto": {
+       "note": true
+      },
+      "ida": {
+       "note": true
+      },
+      "cook2": {
+       "note": true
+      }
+     }
+    },
+    {
+     "say": "In the code, the note is an interrupt. `cancel(true)` interrupts the thread that runs the task, and it does nothing more.",
+     "voice": "In the code, the note is an interrupt. Cancel true interrupts the thread that runs the task, and it does nothing more.",
+     "mark": [
+      "boss"
+     ],
+     "notes": [
+      [
+       "top",
+       "the note: an interrupt",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "An interrupt sets the interrupt flag of a thread. Two kinds of task see the flag.",
+     "mark": [
+      "otto",
+      "ida",
+      "cook2"
+     ],
+     "notes": [
+      [
+       "left",
+       "interrupt flag: true",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Ida waits for the oven, sees the note, and stops. A task that waits in `sleep`, `take` or `get` ends with an `InterruptedException`.",
+     "voice": "Ida waits for the oven, sees the note, and stops. A task that waits in sleep, take or get ends with an interrupted exception.",
+     "set": {
+      "ida": {
+       "note": true,
+       "state": "idle",
+       "order": ""
+      }
+     },
+     "mark": [
+      "ida"
+     ],
+     "notes": [
+      [
+       "top",
+       "a task that waits: it stops",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The second cook looks up after each onion, and he stops too. In the code, he reads the flag with `isInterrupted()`.",
+     "voice": "The second cook looks up after each onion, and he stops too. In the code, he reads the flag with is interrupted.",
+     "set": {
+      "ida": {
+       "note": true,
+       "state": "idle",
+       "order": ""
+      },
+      "cook2": {
+       "note": true,
+       "state": "idle",
+       "order": ""
+      }
+     },
+     "mark": [
+      "cook2"
+     ],
+     "notes": [
+      [
+       "top",
+       "a task that reads the flag",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "But Otto chops, and he never looks up. So he sees nothing.",
+     "set": {
+      "ida": {
+       "note": true,
+       "state": "idle",
+       "order": ""
+      },
+      "cook2": {
+       "note": true,
+       "state": "idle",
+       "order": ""
+      }
+     },
+     "mark": [
+      "otto"
+     ],
+     "notes": [
+      [
+       "top",
+       "never reads the flag: goes on",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Two tasks stopped at once; the third ran on",
+   "chips": [
+    "`CancelDemo`: three tasks",
+    "0 to 1 ms, or 621 ms more",
+    "No stop by force"
+   ],
+   "show": [
+    "screen",
+    "boss",
+    "otto",
+    "ida",
+    "cook2"
+   ],
+   "set": {
+    "otto": {
+     "state": "work",
+     "note": true
+    },
+    "ida": {
+     "state": "idle",
+     "order": "",
+     "note": true
+    },
+    "cook2": {
+     "station": "board",
+     "state": "idle",
+     "order": "",
+     "note": true
+    }
+   },
+   "code": {
+    "title": "Output of CancelDemo, and the fix",
+    "lines": [
+     "sleeper: stopped 0 ms after the cancel",
+     "checker: stopped 1 ms after the cancel",
+     "ignorer: ended all 400 slices,",
+     "         621 ms after the cancel",
+     "",
+     "for (int s = 0; s < 400; s++) {",
+     "  if (Thread.currentThread()",
+     "      .isInterrupted()) return;"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A demo has the three cooks as tasks. A sleeper sleeps, a checker reads the flag, and an ignorer never reads it.",
+     "mark": [
+      "ida",
+      "cook2",
+      "otto"
+     ]
+    },
+    {
+     "say": "After one hundred milliseconds, `main` calls `cancel(true)` on the three tasks. The sleeper and the checker stopped within one millisecond.",
+     "voice": "After one hundred milliseconds, main calls cancel true on the three tasks. The sleeper and the checker stopped within one millisecond.",
+     "mark": [
+      "ida",
+      "cook2"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "0 to 1 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The ignorer computed for six hundred twenty-one milliseconds more. If its work was a card charge, the bank charged the card.",
+     "mark": [
+      "otto"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "621 ms more",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Java has no call that stops a thread by force. So cancellation is cooperative: it works only if the task helps.",
+     "mark": [
+      "otto"
+     ],
+     "notes": [
+      [
+       "top",
+       "cancellation is cooperative",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A loop that computes must read the flag at a point where its data is complete. With this check, the ignorer stopped in one millisecond.",
+     "mark": [
+      "otto"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "with the check: 1 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The same call ends the bank task of the shop, because that task waits in `sleep`. With the cancel, the bank charged no card.",
+     "voice": "The same call ends the bank task of the shop, because that task waits in sleep. With the cancel, the bank charged no card.",
+     "mark": [
+      "ida"
+     ],
+     "notes": [
+      [
+       "left",
+       "no card charged",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The screen says cancelled, and Otto still works",
+   "chips": [
+    "`isCancelled()` and `isDone()`",
+    "The state changes at once",
+    "The work runs to its end"
+   ],
+   "show": [
+    "screen",
+    "boss",
+    "otto"
+   ],
+   "set": {
+    "otto": {
+     "state": "work",
+     "note": true
+    },
+    "screen": {
+     "word": "CANCELLED",
+     "tone": "red"
+    }
+   },
+   "code": {
+    "title": "Output of CancelDemo",
+    "lines": [
+     "main: after cancel(true):",
+     "  isCancelled=true/true/true",
+     "  isDone=true/true/true",
+     "ignorer: ended all 400 slices,",
+     "         621 ms after the cancel"
+    ]
+   },
+   "beats": [
+    {
+     "say": "You do not see Otto from the counter. You see only the screen, and it says cancelled.",
+     "mark": [
+      "screen"
+     ],
+     "notes": [
+      [
+       "top",
+       "CANCELLED at once",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "So you think that the kitchen is quiet. But the knife of Otto still moves.",
+     "mark": [
+      "otto"
+     ],
+     "notes": [
+      [
+       "right",
+       "the task still runs",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the demo, the three futures said cancelled and done at once. The ignorer computed for six hundred twenty-one milliseconds more.",
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "`cancel` changes the `Future` at once, and the task ends in its own time.",
+     "voice": "Cancel changes the future at once, and the task ends in its own time.",
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "the Future: at once",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So do not read `isCancelled()` as: the work did not run.",
+     "voice": "So do not read is cancelled as: the work did not run.",
+     "mark": [
+      "otto"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A cancelled Future says only: no result for you",
+   "chips": [
+    "`cancel(false)` or `cancel(true)`",
+    "Ended, in the queue, or running",
+    "The task must record its result"
+   ],
+   "show": [
+    "screen",
+    "boss",
+    "otto"
+   ],
+   "set": {
+    "otto": {
+     "state": "work"
+    },
+    "screen": {
+     "word": "CANCELLED",
+     "tone": "red"
+    }
+   },
+   "code": {
+    "title": "Output of CancelStateDemo",
+    "lines": [
+     "cancel(false)",
+     "  task that ended:   false, SUCCESS",
+     "  task in the queue: true, CANCELLED",
+     "  task that runs:    true, CANCELLED",
+     "  ended its work = true",
+     "cancel(true)",
+     "  task that runs:    true, CANCELLED",
+     "  ended its work = false"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The argument of `cancel` is `mayInterruptIfRunning`. A demo cancels three tasks: one that ended, one in the queue, and one that runs.",
+     "voice": "The argument of cancel is may interrupt if running. A demo cancels three tasks: one that ended, one in the queue, and one that runs.",
+     "mark": [
+      "boss"
+     ],
+     "line": [
+      0,
+      5
+     ]
+    },
+    {
+     "say": "For the task that ended, `cancel` returns false, and the result stays. The request came too late.",
+     "voice": "For the task that ended, cancel returns false, and the result stays. The request came too late.",
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "A task in the queue never starts, with false and with true.",
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "With `cancel(false)`, the task that runs goes on to its end, and no caller gets its result.",
+     "voice": "With cancel false, the task that runs goes on to its end, and no caller gets its result.",
+     "mark": [
+      "otto"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "cancel(false): no interrupt",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "With `cancel(true)`, the interrupt stopped the work. Both times, the screen said cancelled.",
+     "voice": "With cancel true, the interrupt stopped the work. Both times, the screen said cancelled.",
+     "set": {
+      "otto": {
+       "state": "idle",
+       "order": "",
+       "note": true
+      }
+     },
+     "mark": [
+      "otto"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "So a cancelled `Future` says one thing: no caller gets a result. If you must know what occurred, the task records its own result.",
+     "voice": "So a cancelled future says one thing: no caller gets a result. If you must know what occurred, the task records its own result.",
+     "set": {
+      "otto": {
+       "state": "idle",
+       "order": "",
+       "note": true
+      }
+     },
+     "mark": [
+      "screen"
+     ],
+     "notes": [
+      [
+       "top",
+       "the task records its result",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Use `cancel(false)` for a task that must not stop in the middle, such as a write to a file.",
+     "voice": "Use cancel false for a task that must not stop in the middle, such as a write to a file.",
+     "set": {
+      "otto": {
+       "state": "idle",
+       "order": "",
+       "note": true
+      }
+     },
+     "mark": [
+      "boss"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Otto wakes, drops the stop note, and goes on",
+   "chips": [
+    "`StatementPoller`: a loop with a sleep",
+    "`sleep` clears the flag",
+    "An empty `catch`"
+   ],
+   "show": [
+    "screen",
+    "boss",
+    "otto_b",
+    "bin"
+   ],
+   "set": {
+    "otto_b": {
+     "state": "idle",
+     "order": ""
+    }
+   },
+   "code": {
+    "title": "StatementPoller.java",
+    "lines": [
+     "while (!Thread.currentThread()",
+     "           .isInterrupted()) {",
+     "    pollOnce.run();",
+     "    try {",
+     "        Thread.sleep(interval.toMillis());",
+     "    } catch (InterruptedException e) {",
+     "        // nothing useful to do here",
+     "    } }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Otto keeps his promise: he reads the flag before each dish. But between two dishes, he sleeps.",
+     "mark": [
+      "otto_b"
+     ],
+     "line": [
+      0,
+      1,
+      4
+     ]
+    },
+    {
+     "say": "In the code, this is a poller. It asks a bank for new lines of a statement, and it sleeps in each pass.",
+     "mark": [
+      "otto_b"
+     ],
+     "line": [
+      2,
+      4
+     ],
+     "notes": [
+      [
+       "top",
+       "a loop that reads the flag",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Your note comes during his sleep. He wakes, throws the note into the bin, and starts the next dish.",
+     "set": {
+      "screen": {
+       "word": "CANCELLED",
+       "tone": "red"
+      },
+      "otto_b": {
+       "state": "work"
+      },
+      "bin": {
+       "ticket": "42"
+      }
+     },
+     "mark": [
+      "bin"
+     ],
+     "move": [
+      [
+       "ms",
+       "kill",
+       0
+      ],
+      [
+       "s1b",
+       "kill",
+       1100
+      ],
+      [
+       "cb",
+       "kill",
+       2600
+      ]
+     ],
+     "notes": [
+      [
+       "top",
+       "the stop request is lost",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the bin is an empty `catch`. Before `sleep` throws, it clears the interrupt flag.",
+     "voice": "In the code, the bin is an empty catch. Before sleep throws, it clears the interrupt flag.",
+     "set": {
+      "screen": {
+       "word": "CANCELLED",
+       "tone": "red"
+      },
+      "otto_b": {
+       "state": "work"
+      },
+      "bin": {
+       "ticket": "42"
+      }
+     },
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      4,
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "sleep clears the flag",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So the loop reads false, and it polls again. Nothing interrupts the thread a second time.",
+     "set": {
+      "screen": {
+       "word": "CANCELLED",
+       "tone": "red"
+      },
+      "otto_b": {
+       "state": "work"
+      },
+      "bin": {
+       "ticket": "42"
+      }
+     },
+     "mark": [
+      "otto_b"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Set the flag again, and the loop stops",
+   "chips": [
+    "`Thread.currentThread().interrupt()`",
+    "18 polls after the stop, or 0",
+    "A socket read ignores interrupts"
+   ],
+   "show": [
+    "screen",
+    "boss",
+    "otto_b",
+    "bin"
+   ],
+   "set": {
+    "screen": {
+     "word": "CANCELLED",
+     "tone": "red"
+    },
+    "otto_b": {
+     "state": "work"
+    },
+    "bin": {
+     "ticket": "42"
+    }
+   },
+   "code": {
+    "title": "Output of LostStopDemo, and the fix",
+    "lines": [
+     "awaitTermination(1 s) returned false",
+     "  after 1010 ms, 18 polls after the stop",
+     "",
+     "} catch (InterruptedException e) {",
+     "    Thread.currentThread().interrupt();",
+     "}",
+     "awaitTermination(1 s) returned true",
+     "  after 0 ms, 0 polls after the stop"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A demo runs this loop and calls `shutdownNow()`, which interrupts each thread of the pool. Then `main` waits one second.",
+     "voice": "A demo runs this loop and calls shutdown now, which interrupts each thread of the pool. Then main waits one second.",
+     "mark": [
+      "boss"
+     ],
+     "move": [
+      [
+       "ms",
+       "kill",
+       0
+      ],
+      [
+       "s1b",
+       "kill",
+       1100
+      ]
+     ]
+    },
+    {
+     "say": "The poller polled eighteen more times, and `awaitTermination` returned false.",
+     "voice": "The poller polled eighteen more times, and await termination returned false.",
+     "mark": [
+      "otto_b"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "right",
+       "18 polls after the stop",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The fix is one statement in the `catch`: set the flag again. Now Otto puts the note back, reads it, and stops.",
+     "voice": "The fix is one statement in the catch: set the flag again. Now Otto puts the note back, reads it, and stops.",
+     "set": {
+      "otto_b": {
+       "state": "idle",
+       "order": "",
+       "note": true
+      },
+      "bin": {
+       "ticket": ""
+      }
+     },
+     "mark": [
+      "otto_b"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "top",
+       "interrupt() again",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "With the fix, the poller made zero polls after the stop, and `awaitTermination` returned true at once.",
+     "voice": "With the fix, the poller made zero polls after the stop, and await termination returned true at once.",
+     "set": {
+      "otto_b": {
+       "state": "idle",
+       "order": "",
+       "note": true
+      },
+      "bin": {
+       "ticket": ""
+      }
+     },
+     "mark": [
+      "otto_b"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "0 polls after the stop",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The second correct way is to let the exception go up. A `Callable` can throw it, but `Runnable.run()` cannot.",
+     "voice": "The second correct way is to let the exception go up. A callable can throw it, but runnable dot run cannot.",
+     "set": {
+      "otto_b": {
+       "state": "idle",
+       "order": "",
+       "note": true
+      },
+      "bin": {
+       "ticket": ""
+      }
+     },
+     "mark": [
+      "otto_b"
+     ]
+    },
+    {
+     "say": "The limit: an interrupt does not end each wait. Two seconds after an interrupt, a read from a socket still waited.",
+     "set": {
+      "otto_b": {
+       "state": "idle",
+       "order": "",
+       "note": true
+      },
+      "bin": {
+       "ticket": ""
+      }
+     },
+     "mark": [
+      "screen"
+     ],
+     "notes": [
+      [
+       "left",
+       "a socket read waits on",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So give each network call its own time limit. With a socket timeout of three hundred milliseconds, the read ended on time.",
+     "set": {
+      "otto_b": {
+       "state": "idle",
+       "order": "",
+       "note": true
+      },
+      "bin": {
+       "ticket": ""
+      }
+     },
+     "mark": [
+      "screen"
+     ],
+     "notes": [
+      [
+       "left",
+       "setSoTimeout(300)",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "One look at the screen tells Sam the end",
+   "chips": [
+    "`state()`, with no wait",
+    "Four words, since JDK 19",
+    "No `get()` in a `try`"
+   ],
+   "show": [
+    "screen",
+    "sam",
+    "cook2"
+   ],
+   "set": {
+    "cook2": {
+     "state": "work"
+    }
+   },
+   "code": {
+    "title": "Reading a Future",
+    "lines": [
+     "switch (f.state()) {",
+     "  case RUNNING   -> log.info(\"waits\");",
+     "  case SUCCESS   -> record(f.resultNow());",
+     "  case FAILED    -> log.warn(\"failed\",",
+     "                      f.exceptionNow());",
+     "  case CANCELLED -> log.info(\"cancelled\");",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Sam is back, and he does not want to stand at the counter. One look at the screen is enough.",
+     "mark": [
+      "sam"
+     ],
+     "move": [
+      [
+       "cs",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In the code, that look is `state()`. It returns at once, with one of four values.",
+     "voice": "In the code, that look is the call state. It returns at once, with one of four values.",
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "top",
+       "state() returns at once",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Before Java nineteen, the only way was a `get()` in a `try`, with one `catch` for each case. Now a `switch` reads the `Future`.",
+     "voice": "Before Java nineteen, the only way was a get in a try, with one catch for each case. Now a switch reads the future.",
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      0,
+      6
+     ]
+    },
+    {
+     "say": "Running: the task did not end. Success: the burger is ready, and `resultNow()` gives it to Sam.",
+     "voice": "Running: the task did not end. Success: the burger is ready, and result now gives it to Sam.",
+     "set": {
+      "screen": {
+       "word": "SUCCESS",
+       "tone": "green"
+      },
+      "cook2": {
+       "state": "idle",
+       "order": ""
+      }
+     },
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "right",
+       "resultNow(): the value",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Failed: Sam gets no burger, and `exceptionNow()` tells him why.",
+     "voice": "Failed: Sam gets no burger, and exception now tells him why.",
+     "set": {
+      "screen": {
+       "word": "FAILED",
+       "tone": "red"
+      },
+      "cook2": {
+       "state": "idle",
+       "order": ""
+      }
+     },
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "exceptionNow(): the reason",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Cancelled: Sam gets no burger and no reason.",
+     "set": {
+      "screen": {
+       "word": "CANCELLED",
+       "tone": "grey"
+      },
+      "cook2": {
+       "state": "idle",
+       "order": ""
+      }
+     },
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "CANCELLED: no reason",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Ask for the value only in its state",
+   "chips": [
+    "`resultNow()`, `exceptionNow()`",
+    "Each returns in one state only",
+    "`RUNNING` can mean not started"
+   ],
+   "show": [
+    "screen",
+    "sam",
+    "cook2"
+   ],
+   "set": {
+    "screen": {
+     "word": "FAILED",
+     "tone": "red"
+    },
+    "cook2": {
+     "state": "idle",
+     "order": ""
+    }
+   },
+   "code": {
+    "title": "Output of StateDemo",
+    "lines": [
+     "SUCCESS",
+     "  resultNow():    APPROVED",
+     "FAILED",
+     "  exceptionNow(): java.io.IOException:",
+     "                  bank is down",
+     "CANCELLED",
+     "  resultNow():    throws",
+     "                  IllegalStateException"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A demo calls the two methods on one `Future` in each state. `resultNow()` returns only for success.",
+     "voice": "A demo calls the two methods on one future in each state. Result now returns only for success.",
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "`exceptionNow()` returns only for failed. It gives the exception of the task, with no `ExecutionException` around it.",
+     "voice": "Exception now returns only for failed. It gives the exception of the task, with no execution exception around it.",
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "In each other state, the two methods throw an `IllegalStateException`. A cancelled task did not fail, so both methods throw.",
+     "voice": "In each other state, the two methods throw an illegal state exception. A cancelled task did not fail, so both methods throw.",
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "the wrong state: it throws",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So read `state()` first, and then call the method of that state.",
+     "voice": "So read the state first, and then call the method of that state.",
+     "mark": [
+      "sam"
+     ],
+     "notes": [
+      [
+       "top",
+       "state() first",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Two limits. Running also means not started, and the value is a snapshot: the task can end before your next line.",
+     "set": {
+      "screen": {
+       "word": "RUNNING",
+       "tone": "amber"
+      },
+      "cook2": {
+       "state": "work"
+      }
+     },
+     "mark": [
+      "screen"
+     ],
+     "notes": [
+      [
+       "right",
+       "RUNNING: not ended",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Then Sam has a train again, and he needs a burger fast.",
+     "set": {
+      "screen": {
+       "word": "RUNNING",
+       "tone": "amber"
+      },
+      "cook2": {
+       "state": "work"
+      }
+     },
+     "mark": [
+      "sam"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Three cooks, one order: the first good burger wins",
+   "chips": [
+    "`invokeAny(tasks)`",
+    "The first success, at 210 ms",
+    "A failure is no answer"
+   ],
+   "show": [
+    "screen",
+    "sam",
+    "otto_b",
+    "cook2",
+    "ida_b"
+   ],
+   "set": {
+    "otto_b": {
+     "state": "work"
+    },
+    "cook2": {
+     "state": "work"
+    },
+    "ida_b": {
+     "state": "work"
+    }
+   },
+   "code": {
+    "title": "Output of InvokeAnyDemo",
+    "lines": [
+     "  beta: failed after 103 ms",
+     "  gamma: answered after 210 ms",
+     "  alpha: interrupted after 210 ms",
+     "invokeAny returned after 210 ms:",
+     "  gamma EUR/USD 1.0842"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So three cooks get his order. Ida, Otto and the second cook all make the same burger.",
+     "mark": [
+      "otto_b",
+      "cook2",
+      "ida_b"
+     ],
+     "move": [
+      [
+       "cs",
+       "req",
+       0
+      ],
+      [
+       "s1b",
+       "req",
+       1100
+      ],
+      [
+       "s2",
+       "req",
+       1100
+      ],
+      [
+       "s3",
+       "req",
+       1100
+      ]
+     ]
+    },
+    {
+     "say": "In the code, that is `invokeAny`. A demo asks three services for one exchange rate, the dollars that one euro buys.",
+     "voice": "In the code, that is invoke any. A demo asks three services for one exchange rate, the dollars that one euro buys.",
+     "mark": [
+      "screen"
+     ],
+     "notes": [
+      [
+       "top",
+       "invokeAny: the first success",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The second cook ends first, with a burnt burger. In the demo, beta failed after one hundred three milliseconds.",
+     "set": {
+      "cook2": {
+       "state": "idle",
+       "order": ""
+      }
+     },
+     "mark": [
+      "cook2"
+     ],
+     "line": [
+      0
+     ],
+     "move": [
+      [
+       "s2",
+       "poison",
+       0,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "rlow",
+       "beta: failed, 103 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A failure is no answer, so the call waits. Then Ida brings a good burger, and Sam takes it.",
+     "set": {
+      "cook2": {
+       "state": "idle",
+       "order": ""
+      },
+      "ida_b": {
+       "state": "idle",
+       "order": ""
+      },
+      "screen": {
+       "word": "SUCCESS",
+       "tone": "green"
+      }
+     },
+     "mark": [
+      "ida_b"
+     ],
+     "line": [
+      1,
+      3,
+      4
+     ],
+     "move": [
+      [
+       "s3",
+       "back",
+       0,
+       "back"
+      ],
+      [
+       "cs",
+       "back",
+       1100,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "gamma: 210 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Otto is late, gets a stop note, and this time he reads it. The call cancels the other tasks with `cancel(true)`.",
+     "voice": "Otto is late, gets a stop note, and this time he reads it. The call cancels the other tasks with cancel true.",
+     "set": {
+      "cook2": {
+       "state": "idle",
+       "order": ""
+      },
+      "ida_b": {
+       "state": "idle",
+       "order": ""
+      },
+      "screen": {
+       "word": "SUCCESS",
+       "tone": "green"
+      },
+      "otto_b": {
+       "state": "idle",
+       "order": "",
+       "note": true
+      }
+     },
+     "mark": [
+      "otto_b"
+     ],
+     "line": [
+      2
+     ],
+     "move": [
+      [
+       "s1b",
+       "kill",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In three runs, `invokeAny` returned after two hundred five to two hundred eleven milliseconds.",
+     "voice": "In three runs, invoke any returned after two hundred five to two hundred eleven milliseconds.",
+     "set": {
+      "cook2": {
+       "state": "idle",
+       "order": ""
+      },
+      "ida_b": {
+       "state": "idle",
+       "order": ""
+      },
+      "screen": {
+       "word": "SUCCESS",
+       "tone": "green"
+      },
+      "otto_b": {
+       "state": "idle",
+       "order": "",
+       "note": true
+      }
+     },
+     "mark": [
+      "screen"
+     ],
+     "line": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "invokeAll waits for each answer, or for a limit",
+   "chips": [
+    "`invokeAll(tasks, 250, MILLISECONDS)`",
+    "One Future of each kind",
+    "A call from a task of the same pool"
+   ],
+   "show": [
+    "screen",
+    "sam",
+    "otto_b",
+    "cook2",
+    "ida_b"
+   ],
+   "set": {
+    "otto_b": {
+     "state": "idle",
+     "order": "",
+     "note": true
+    },
+    "cook2": {
+     "state": "idle",
+     "order": ""
+    },
+    "ida_b": {
+     "state": "idle",
+     "order": ""
+    },
+    "screen": {
+     "word": "SUCCESS",
+     "tone": "green"
+    }
+   },
+   "code": {
+    "title": "Output of InvokeAnyDemo",
+    "lines": [
+     "invokeAll with a limit of 250 ms",
+     "returned after 252 ms:",
+     "  alpha: CANCELLED",
+     "  beta: FAILED, beta is down",
+     "  gamma: SUCCESS, gamma EUR/USD 1.0842"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Its partner, `invokeAll`, returns one `Future` for each task, after each task ended.",
+     "voice": "Its partner, invoke all, returns one future for each task, after each task ended.",
+     "mark": [
+      "screen"
+     ],
+     "notes": [
+      [
+       "top",
+       "invokeAll: each answer",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "With a time limit of two hundred fifty milliseconds, it cancels the tasks that still run. So each `Future` that it returns is done.",
+     "voice": "With a time limit of two hundred fifty milliseconds, it cancels the tasks that still run. So each future that it returns is done.",
+     "mark": [
+      "otto_b"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The demo got one `Future` of each kind: cancelled, failed and success.",
+     "voice": "The demo got one future of each kind: cancelled, failed and success.",
+     "mark": [
+      "otto_b",
+      "cook2",
+      "ida_b"
+     ],
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Do not call the two methods from a task of the same pool. In a test, three threads waited for nine subtasks that never left the queue.",
+     "mark": [
+      "screen"
+     ],
+     "notes": [
+      [
+       "rlow",
+       "same pool: a deadlock",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Sam eats on the train, and no work is wasted",
+   "chips": [
+    "A time limit, a cancel, a flag",
+    "The stop request is kept",
+    "An empty catch"
+   ],
+   "show": [
+    "screen",
+    "sam",
+    "otto_b",
+    "cook2",
+    "ida_b"
+   ],
+   "set": {
+    "otto_b": {
+     "state": "idle",
+     "order": "",
+     "note": true
+    },
+    "cook2": {
+     "state": "idle",
+     "order": ""
+    },
+    "ida_b": {
+     "state": "idle",
+     "order": ""
+    },
+    "screen": {
+     "word": "SUCCESS",
+     "tone": "green"
+    }
+   },
+   "beats": [
+    {
+     "say": "Sam eats on the train, and nobody cooks a burger that nobody eats.",
+     "mark": [
+      "sam"
+     ]
+    },
+    {
+     "say": "A time limit on `get` ends your wait, and `cancel(true)` sends the stop note.",
+     "voice": "A time limit on get ends your wait, and cancel true sends the stop note.",
+     "mark": [
+      "screen"
+     ],
+     "notes": [
+      [
+       "top",
+       "a time limit, then a cancel",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The task stops only if it waits or reads the flag. And a `catch` must keep the note.",
+     "voice": "The task stops only if it waits or reads the flag. And a catch must keep the note.",
+     "mark": [
+      "otto_b"
+     ],
+     "notes": [
+      [
+       "left",
+       "read the flag",
+       "mint"
+      ],
+      [
+       "right",
+       "set it again",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for each `catch` of `InterruptedException`. It must throw the exception again, or set the flag again.",
+     "voice": "In your code, look for each catch of interrupted exception. It must throw the exception again, or set the flag again.",
+     "mark": [
+      "otto_b"
+     ],
+     "notes": [
+      [
+       "top",
+       "catch (InterruptedException e)?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
