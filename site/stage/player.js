@@ -242,6 +242,16 @@
     }
     function draw(s, b, moving) {
       st.b = b; st.k = moving ? sentAt(tl(s), b, st.t) : -2; text(s, b, moving, st.k);
+      // a flat step (a UML class diagram or a sequence diagram) in place of the scene: the same as in a story video
+      if (L.steps[s].flat) { stopAnims(); flatBeat(canvas, L.steps[s], b, moving && !reduced(), s, {}, st.phone); return; }
+      // an "In the code" beat with "uml": the UML class diagram of the step in place of the scene, its parts marked
+      var ub = L.steps[s].beats[b];
+      if (ub && ub.uml && L.steps[s].uml) {
+        stopAnims();
+        flatBeat(canvas, { flat: L.steps[s].uml, beats: L.steps[s].beats.map(function (x) { return { hi: x.uml || [] }; }) }, b, moving && !reduced(), s + 'u' + b, {}, st.phone);
+        return;
+      }
+      canvas.classList.remove('jwv-flat'); canvas.removeAttribute('data-flat');
       var sc = sceneOf(L, s, b, st.phone, moving && !reduced(), uid);
       stopAnims(); D.Stage(canvas, sc);
       (sc.anims || []).forEach(function (a) {
@@ -431,6 +441,51 @@
     f.load(w).then(function () { if (live) live.redraw(); }, function () {});
   }
 
+  /* ---------------- a flat step: a UML class diagram, a sequence diagram or a large piece of code ----------------
+     It takes the place of the scene when a flat picture explains the idea better (brief/STORY.md, "Flat steps").
+     data-hi="x" is marked when the beat names x in "hi" (a class, a member "class.name", a link, a message); a part
+     that holds a marked part, or sits in one, is not dimmed. data-n="k" shows from the beat whose "n" is k or more.
+     The picture stays in place for the beats of one step, so a change can move: the parts that become marked, or that
+     come in, get "is-enter" (a class pops, a member bar sweeps in, an accent dot runs along a link, a message grows);
+     a new step brings its classes in one by one ("is-intro"). */
+  function flatBeat(canvas, step, b, moving, s, on, phone) {
+    var f = step.flat, hi = {}, nn = null, key = s + ':' + (phone ? 'p' : 'w');
+    ((step.beats[b] || {}).hi || []).forEach(function (k) { hi[k] = true; });
+    for (var j = 0; j <= b; j++) if (step.beats[j] && step.beats[j].n != null) nn = step.beats[j].n;
+    canvas.classList.add('jwv-flat');
+    var fresh = canvas.getAttribute('data-flat') !== key;
+    if (fresh) {
+      canvas.setAttribute('data-flat', key);
+      canvas.innerHTML = (phone && f.phone) || f.svg || (f.code ? '<div class="jwv-big"><div class="jwv-code__t">' + esc(f.code.title || 'Code') + '</div><pre>' + f.code.lines.map(function () { return '<span></span>'; }).join('') + '</pre></div>' : '');
+      var sv = canvas.querySelector('svg.jwf');
+      if (sv && moving) sv.classList.add('is-intro');
+    }
+    if (f.code && !f.svg) {
+      var spans = canvas.querySelectorAll('.jwv-big pre span'), any0 = Object.keys(on || {}).length;
+      f.code.lines.forEach(function (l, i) { if (!spans[i]) return; spans[i].textContent = l || ' '; spans[i].className = on[i] ? 'is-on' : any0 ? 'is-off' : ''; });
+      return;
+    }
+    var parts = canvas.querySelectorAll('[data-hi]'), any = Object.keys(hi).length;
+    Array.prototype.forEach.call(parts, function (e) { e.classList.remove('is-enter'); });
+    void canvas.offsetWidth;   // so an animation that ran before can run again
+    Array.prototype.forEach.call(parts, function (e) {
+      var k = e.getAttribute('data-hi'), was = e.classList.contains('is-hi'), is = !!hi[k];
+      e.classList.toggle('is-hi', is);
+      if (is && moving && !was) e.classList.add('is-enter');
+    });
+    // a second pass: a part near a marked part (it holds one, or sits in one) is not dimmed
+    Array.prototype.forEach.call(parts, function (e) {
+      var is = e.classList.contains('is-hi');
+      var near = e.querySelector('.is-hi') || (e.parentNode && e.parentNode.closest && e.parentNode.closest('.is-hi'));
+      var inDim = e.parentNode && e.parentNode.closest && e.parentNode.closest('.is-dim');   // dimmed once, not twice
+      e.classList.toggle('is-dim', !!any && !is && !near && !inDim);
+    });
+    Array.prototype.forEach.call(canvas.querySelectorAll('[data-n]'), function (e) {
+      var later = nn != null && +e.getAttribute('data-n') > nn, was = e.classList.contains('is-later');
+      e.classList.toggle('is-later', later);
+      if (!later && was && moving) e.classList.add('is-enter');
+    });
+  }
   /* ---------------- the story video: the same engine, one beat for each spoken sentence ----------------
      A video deck (videos/story/<slug>.html, made by site/storydeck.py) calls JWStage.video(el, data) and then
      beat(s, b, moving) on each cue of the renderer. The renderer runs a virtual clock, so the moves of the packets are
@@ -463,24 +518,8 @@
       // a flat step: a UML class diagram, a sequence diagram or a large piece of code in place of the scene, when a flat
       // picture explains the idea better. data-hi="x" is marked when the beat names x in "hi"; data-n="k" shows from the
       // beat whose "n" is k or more (the last "n" of the step so far; none: all)
-      if (step.flat) {
-        var hi = {}, nn = null, f = step.flat;
-        ((step.beats[b] || {}).hi || []).forEach(function (k) { hi[k] = true; });
-        for (var j = 0; j <= b; j++) if (step.beats[j] && step.beats[j].n != null) nn = step.beats[j].n;
-        canvas.classList.add('jwv-flat');
-        canvas.innerHTML = f.svg ? f.svg : f.code ? '<div class="jwv-big"><div class="jwv-code__t">' + esc(f.code.title || 'Code') + '</div><pre>' + f.code.lines.map(function (l, i) {
-          return '<span class="' + (on[i] ? 'is-on' : Object.keys(on).length ? 'is-off' : '') + '">' + esc(l || ' ') + '</span>';
-        }).join('') + '</pre></div>' : '';
-        var any = Object.keys(hi).length;
-        Array.prototype.forEach.call(canvas.querySelectorAll('[data-hi]'), function (e) {
-          var k = e.getAttribute('data-hi'); e.classList.toggle('is-hi', !!hi[k]); e.classList.toggle('is-dim', !!any && !hi[k]);
-        });
-        Array.prototype.forEach.call(canvas.querySelectorAll('[data-n]'), function (e) {
-          e.classList.toggle('is-later', nn != null && +e.getAttribute('data-n') > nn);
-        });
-        return;
-      }
-      canvas.classList.remove('jwv-flat');
+      if (step.flat) { flatBeat(canvas, step, b, moving, s, on, false); return; }
+      canvas.classList.remove('jwv-flat'); canvas.removeAttribute('data-flat');
       var sc = sceneOf(data, s, b, false, !!moving, uid);
       D.Stage(canvas, sc);
       if (moving) (sc.anims || []).forEach(function (a) {

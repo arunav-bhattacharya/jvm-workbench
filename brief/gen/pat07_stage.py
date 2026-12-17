@@ -20,6 +20,14 @@ How code is said: `switch` is "switch", `null` is "null", `default` is "default"
 Kevin is in the middle, between Irene and the ways to deliver. The board or the card is at the upper right.
 """
 
+import pathlib as _pl, sys as _sys
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
+from pat07_uml import strategy, template
+# the "In the code" beat of a chapter shows the UML class diagram of its pattern in place of the shop (key "uml" of the
+# beat: the parts that the voice names). The picture has no mark of its own: the beat marks it.
+UML_S = {"svg": strategy(True, mark=()), "phone": strategy(False, mark=())}
+UML_T = {"svg": template(True, mark=()), "phone": template(False, mark=())}
+
 STAGE = {
     "labels": ["Which code?", "What occurs?", "What can go wrong?"],
     "alt": "An isometric parcel shop. A clerk stands behind a yellow counter with a parcel. A customer is on one side, and a van is on the other side. A board stands behind him.",
@@ -49,6 +57,7 @@ STAGE = {
             "title": "Kevin sorts in the same way, and one rule changes the winner",
             "chips": ["`sorted(cheapest)`", "The rule comes from outside", "A rule that remembers"],
             "show": ["irene", "kev", "van", "bike", "rule"],
+            "uml": UML_S,
             "beats": [
                 {"say": "Irene brings medicine for her sister, and it must be there today. Kevin always takes the cheapest way, and that one is slow.",
                  "mark": ["irene"], "move": [["ik", "req", 2300]]},
@@ -57,7 +66,7 @@ STAGE = {
                 {"say": "Only one question changes: which one goes first? So you write the rule of the day on a board.",
                  "mark": ["rule"], "set": {"rule": {"rows": ["fast", "first", ""]}}, "move": [["kr", "back", 3600, "back"]], "notes": [["left", "the fastest: 20 minutes", "mint"]]},
                 {"say": "In the code, the rule is a strategy, and a lambda is sufficient.",
-                 "mark": ["rule"]},
+                 "mark": ["rule"], "uml": ["str", "i1", "i2"]},
                 {"say": "The rule is good. But how does Kevin know his prices?",
                  "mark": ["kev"]},
             ],
@@ -107,6 +116,7 @@ STAGE = {
             "title": "The card has all steps, and one line of it is empty",
             "chips": ["`final T execute()`", "Fixed steps, one blank", "A parent that changes later"],
             "show": ["irene", "kev", "van", "bike", "card"],
+            "uml": UML_T,
             "beats": [
                 {"say": "For each call to a courier, he writes a start line and an end line. When a call fails, he forgets the end.",
                  "mark": ["kev"]},
@@ -115,7 +125,7 @@ STAGE = {
                 {"say": "For each kind of call, a helper fills in that one line.",
                  "mark": ["card"], "set": {"card": {"blank": "book", "done": 3}}, "move": [["kc", "req", 1200]], "notes": [["left", "a good call: start, end", "mint"], ["right", "an exception: start, end", "mint"]]},
                 {"say": "In the code, the card is a template method in a base class, and the empty line is a hook.",
-                 "mark": ["card"]},
+                 "mark": ["card"], "uml": ["base.execute", "base.doCall"]},
                 {"say": "It works for a week. Then a card comes out with a strange word.",
                  "mark": ["kev"]},
             ],
