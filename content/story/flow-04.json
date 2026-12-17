@@ -1,0 +1,1729 @@
+{
+ "slug": "flow-04",
+ "lesson": "flow-04",
+ "section": 0,
+ "title": "A belt between the cook and the guest: buffer, conflate, fusion and collectLatest",
+ "chapter": "Step",
+ "plan": [
+  "The place: your sushi bar on a full evening. A cook at her board, a belt for plates, and a guest at the end of it.",
+  "The people: Naomi (the cook: the producer), Warren (the guest: the collector). Two named people only.",
+  "The stake: Warren paid for 200 plates. When his telephone rings, Naomi stands still; a wrong rule for a full belt",
+  "The steps of the idea: buffer(n) is a second coroutine and a channel with n places, n + 1 values ahead (part 1); a",
+  "The first fix that fails: a rule \"the oldest plate goes into the bin\" keeps Naomi fast, and Warren gets 11 of 200",
+  "The turn: select the rule by the cost of one lost value, and write the size and the rule in one call.",
+  "The real thing: AheadProbe and handMadeBuffer, DropPolicies, Conflate, Fusion, LatestJoin and transformLatest,",
+  "The cost or the limit: a buffer costs memory and keeps backpressure only with SUSPEND; a long cleanup makes each",
+  "The return: Naomi works, the belt holds, and each paid plate comes. In your code, ask which value you can lose."
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric sushi bar. A cook stands at her board, a belt with plates runs in the middle, and a guest sits at the end of the belt. A bin and a board with the rule stand at the sides.",
+ "legend": [
+  [
+   "a plate",
+   "req"
+  ],
+  [
+   "a wait",
+   "ping"
+  ],
+  [
+   "a lost plate",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   440
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   464
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ],
+   "phone": [
+    0,
+    -202
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ],
+   "phone": [
+    0,
+    -171
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    214
+   ],
+   "phone": [
+    0,
+    228
+   ]
+  },
+  "mid": {
+   "wide": [
+    0,
+    -186
+   ]
+  }
+ },
+ "things": {
+  "naomi": {
+   "kind": "Cook",
+   "at": [
+    -13,
+    0
+   ],
+   "phone": [
+    -8,
+    0
+   ],
+   "name": "Naomi",
+   "opts": {
+    "station": "board",
+    "shirt": "orange",
+    "skin": "mid",
+    "hair": "#2a211b",
+    "face": "right"
+   }
+  },
+  "belt": {
+   "kind": "SushiBelt",
+   "at": [
+    0,
+    0
+   ],
+   "phone": [
+    0,
+    0
+   ],
+   "name": "Belt",
+   "opts": {
+    "sign": "10"
+   }
+  },
+  "warren": {
+   "kind": "BarGuest",
+   "at": [
+    13,
+    0
+   ],
+   "phone": [
+    0,
+    -9
+   ],
+   "name": "Warren",
+   "opts": {
+    "shirt": "#bfe3b4",
+    "skin": "light",
+    "hair": "#8d8d93",
+    "glasses": true,
+    "look": -1
+   }
+  },
+  "bin": {
+   "kind": "Bin",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    9,
+    0
+   ],
+   "name": "Bin"
+  },
+  "rule": {
+   "kind": "WallBoard",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    0,
+    9
+   ],
+   "name": "Rule: belt is full",
+   "tag": "over",
+   "opts": {
+    "rows": [
+     "cook",
+     "waits"
+    ]
+   }
+  },
+  "clock": {
+   "kind": "Stopwatch",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Test clock"
+  }
+ },
+ "links": {
+  "nb": [
+   "naomi",
+   "belt"
+  ],
+  "bw": [
+   "belt",
+   "warren"
+  ],
+  "nw": [
+   "naomi",
+   "warren"
+  ],
+  "bb": [
+   "belt",
+   "bin"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Warren's telephone rings, and Naomi stands still",
+   "chips": [
+    "A sushi bar with no belt",
+    "Zero plates ahead",
+    "A producer that stands still"
+   ],
+   "show": [
+    "naomi",
+    "warren"
+   ],
+   "set": {
+    "warren": {
+     "plate": true
+    }
+   },
+   "beats": [
+    {
+     "say": "It is a full evening in your sushi bar. Warren paid for two hundred plates, and Naomi makes them one at a time.",
+     "mark": [
+      "warren"
+     ],
+     "notes": [
+      [
+       "right",
+       "200 paid plates",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Naomi carries each plate to Warren, and she waits until he takes it.",
+     "mark": [
+      "naomi"
+     ],
+     "move": [
+      [
+       "nw",
+       "req",
+       200
+      ],
+      [
+       "nw",
+       "ping",
+       1400,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Then his telephone rings, and he holds plate one. Naomi cannot make the next plate.",
+     "mark": [
+      "naomi"
+     ],
+     "set": {
+      "warren": {
+       "phone": true
+      }
+     },
+     "move": [
+      [
+       "nw",
+       "ping",
+       300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "no belt: 0 ahead",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, Naomi is the producer and Warren is the collector. With no buffer, `emit` is a call into the collector.",
+     "mark": [
+      "naomi",
+      "warren"
+     ]
+    },
+    {
+     "say": "So you buy a belt. How far can Naomi go ahead now?",
+     "mark": [
+      "naomi"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Ten places on the belt, eleven plates ahead",
+   "chips": [
+    "`buffer(10)`",
+    "n in the channel, 1 outside",
+    "A belt that fills up"
+   ],
+   "show": [
+    "naomi",
+    "belt",
+    "warren"
+   ],
+   "links": {
+    "nw": "hide"
+   },
+   "set": {
+    "warren": {
+     "plate": true,
+     "phone": true
+    },
+    "naomi": {
+     "state": "work"
+    }
+   },
+   "code": {
+    "title": "Output of AheadProbe",
+    "lines": [
+     "emit calls that returned while the",
+     "collector held value 1:",
+     "  no buffer     0",
+     "  buffer(0)     1",
+     "  buffer(10)   11",
+     "  buffer()     65",
+     "  buffer(Channel.UNLIMITED)  200"
+    ]
+   },
+   "beats": [
+    {
+     "say": "She puts each plate on the belt, and she goes back to her board.",
+     "mark": [
+      "belt"
+     ],
+     "set": {
+      "belt": {
+       "plates": 4
+      }
+     },
+     "move": [
+      [
+       "nb",
+       "req",
+       200
+      ],
+      [
+       "nb",
+       "req",
+       1300
+      ]
+     ]
+    },
+    {
+     "say": "The belt has ten places. Make a guess: how many plates does she make while Warren holds plate one?",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "A test program counted the `emit` calls that returned. With no buffer, the count was zero, and with `buffer(10)`, eleven.",
+     "voice": "A test program counted the emit calls that returned. With no buffer, the count was zero, and with buffer ten, eleven.",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      2,
+      4
+     ],
+     "set": {
+      "belt": {
+       "plates": 10
+      }
+     },
+     "move": [
+      [
+       "nb",
+       "req",
+       200
+      ],
+      [
+       "nb",
+       "req",
+       1200
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "no buffer: 0",
+       "danger"
+      ],
+      [
+       "right",
+       "buffer(10): 11",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Ten plates are on the belt, and one is in his hand. Then Naomi waits again.",
+     "mark": [
+      "naomi"
+     ],
+     "move": [
+      [
+       "nb",
+       "ping",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "`buffer()` with no size gave sixty-five, and `buffer(Channel.UNLIMITED)` gave all two hundred. The unlimited belt never stops Naomi, and its memory has no limit.",
+     "voice": "buffer with no size with no size gave sixty-five, and buffer unlimited gave all two hundred. The unlimited belt never stops Naomi, and its memory has no limit.",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      5,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Behind the belt is a second coroutine",
+   "chips": [
+    "`produce(capacity = n)`",
+    "`emit` is now a `send`",
+    "A size from a system property"
+   ],
+   "show": [
+    "naomi",
+    "belt",
+    "warren"
+   ],
+   "links": {
+    "nw": "hide"
+   },
+   "set": {
+    "warren": {
+     "plate": true,
+     "phone": true
+    },
+    "belt": {
+     "plates": 10
+    }
+   },
+   "code": {
+    "title": "handMadeBuffer",
+    "lines": [
+     "fun <T> Flow<T>.handMadeBuffer(n: Int) =",
+     "  flow { coroutineScope {",
+     "    val channel = produce(capacity = n)",
+     "      { collect { send(it) } }",
+     "    channel.consumeEach { emit(it) }",
+     "  } }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, `buffer(n)` runs all code above it in a second coroutine. There, the `emit` of Naomi is a `send` into a channel.",
+     "voice": "In the code, buffer n runs all code above it in a second coroutine. There, the emit of Naomi is a send into a channel.",
+     "mark": [
+      "naomi"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "A channel is a queue between coroutines with n places. A `send` returns when a place is free.",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "the belt is a channel",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The coroutine of the collector takes each value from the channel, and it calls the real `emit`.",
+     "mark": [
+      "warren"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "So the count is n plus one. A hand-made version of ten places also gave eleven.",
+     "mark": [
+      "belt"
+     ],
+     "notes": [
+      [
+       "right",
+       "ahead: n + 1",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "`buffer(0)` has no place, so a `send` waits for a `receive`. The second coroutine is still there, so one `emit` returned.",
+     "voice": "Buffer of zero has no place, so a send waits for a receive. The second coroutine is still there, so one emit returned.",
+     "mark": [
+      "belt"
+     ]
+    },
+    {
+     "say": "`buffer()` uses sixty-four places, and a system property can change that size for the whole program. The documentation discourages it, so write the number in the call.",
+     "voice": "buffer with no size uses sixty-four places, and a system property can change that size for the whole program. The documentation discourages it, so write the number in the call.",
+     "mark": [
+      "belt"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A full belt: wait, or lose a plate",
+   "chips": [
+    "`BufferOverflow`",
+    "Wait, or lose a value",
+    "Values that a person paid for"
+   ],
+   "show": [
+    "naomi",
+    "belt",
+    "warren",
+    "bin",
+    "rule"
+   ],
+   "links": {
+    "nw": "hide"
+   },
+   "set": {
+    "belt": {
+     "plates": 10
+    },
+    "warren": {
+     "plate": true,
+     "phone": true
+    }
+   },
+   "code": {
+    "title": "Output of DropPolicies",
+    "lines": [
+     "buffer(10)               SUSPEND",
+     "  200 values: [1, 2, 3] ... [199, 200]",
+     "buffer(10, DROP_OLDEST)",
+     "   11 values: [1, 191, 192] ... [200]",
+     "buffer(10, DROP_LATEST)",
+     "   11 values: [1, 2, 3] ... [10, 11]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Then the belt is full, and Naomi stands still again. In the code, a full buffer has an overflow policy.",
+     "mark": [
+      "naomi"
+     ],
+     "move": [
+      [
+       "nb",
+       "ping",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The default is `SUSPEND`: the producer waits for a free place, and nothing is lost.",
+     "voice": "The default is suspend: the producer waits for a free place, and nothing is lost.",
+     "mark": [
+      "rule"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "SUSPEND: all 200",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "You do not want Naomi to wait. So you write a new rule: when the belt is full, the oldest plate goes into the bin.",
+     "mark": [
+      "bin"
+     ],
+     "set": {
+      "rule": {
+       "rows": [
+        "oldest",
+        "in bin"
+       ]
+      },
+      "naomi": {
+       "state": "work"
+      },
+      "bin": {
+       "ticket": "X"
+      }
+     },
+     "move": [
+      [
+       "nb",
+       "req",
+       200
+      ],
+      [
+       "bb",
+       "kill",
+       1300
+      ],
+      [
+       "nb",
+       "req",
+       2400
+      ],
+      [
+       "bb",
+       "kill",
+       3500
+      ]
+     ]
+    },
+    {
+     "say": "That is `DROP_OLDEST`, and now she never waits. Then Warren puts the telephone away, and he counts: eleven plates of two hundred.",
+     "voice": "That is drop oldest, and now she never waits. Then Warren puts the telephone away, and he counts: eleven plates of two hundred.",
+     "mark": [
+      "warren"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "set": {
+      "warren": {
+       "phone": false,
+       "sad": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "DROP_OLDEST: 189 lost",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "He got plate one and the newest ten. With `DROP_LATEST`, the belt keeps its first ten plates, and each new plate is lost.",
+     "voice": "He got plate one and the newest ten. With drop latest, the belt keeps its first ten plates, and each new plate is lost.",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Select the rule by the cost of one plate",
+   "chips": [
+    "`SUSPEND` for paid plates",
+    "A lost value, or a wait",
+    "A buffer that fails"
+   ],
+   "callout": [
+    "next",
+    "Rule",
+    "Select the policy by the cost of one lost value."
+   ],
+   "show": [
+    "naomi",
+    "belt",
+    "warren",
+    "bin",
+    "rule"
+   ],
+   "links": {
+    "nw": "hide"
+   },
+   "set": {
+    "belt": {
+     "plates": 10
+    },
+    "warren": {
+     "plate": true
+    },
+    "rule": {
+     "rows": [
+      "cook",
+      "waits"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "So select the rule by the cost of one lost value.",
+     "mark": [
+      "rule"
+     ],
+     "notes": [
+      [
+       "mid",
+       "cost of one lost value",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A paid plate is a guest with no dinner. So paid plates get `SUSPEND`: the cook waits, and all two hundred come.",
+     "voice": "A paid plate is a guest with no dinner. So paid plates get suspend: the cook waits, and all two hundred come.",
+     "mark": [
+      "warren"
+     ],
+     "notes": [
+      [
+       "left",
+       "paid plate: SUSPEND",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A temperature on a screen is different. An old temperature has no use when a newer one is there, so a screen can lose old values.",
+     "mark": [
+      "bin"
+     ],
+     "notes": [
+      [
+       "right",
+       "old reading: lose it",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Reactor, a Java library, has the same two drop policies with the same names, and it gave the same plates.",
+     "mark": [
+      "belt"
+     ]
+    },
+    {
+     "say": "But its buffer of ten with no policy failed after eleven values: the receiver is overrun. A full Kotlin buffer with `SUSPEND` does not fail.",
+     "voice": "But its buffer of ten with no policy failed after eleven values: the receiver is overrun. A full Kotlin buffer with suspend does not fail.",
+     "mark": [
+      "belt"
+     ],
+     "notes": [
+      [
+       "low",
+       "Reactor: overrun, fails",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "For a free taste, only the newest plate counts",
+   "chips": [
+    "`conflate()`",
+    "One place, the newest value",
+    "A policy with no number"
+   ],
+   "show": [
+    "naomi",
+    "belt",
+    "warren",
+    "bin",
+    "rule"
+   ],
+   "links": {
+    "nw": "hide"
+   },
+   "set": {
+    "belt": {
+     "plates": 1,
+     "places": 1,
+     "sign": "1",
+     "name": "Taste belt"
+    },
+    "rule": {
+     "rows": [
+      "oldest",
+      "in bin"
+     ]
+    },
+    "warren": {
+     "phone": true
+    }
+   },
+   "code": {
+    "title": "Output of Conflate",
+    "lines": [
+     "conflate()",
+     "  2 values: [1, 200]",
+     "buffer(onBufferOverflow = DROP_OLDEST)",
+     "  2 values: [1, 200]  capacity=-2",
+     "buffer(64, DROP_OLDEST)",
+     "  65 values: [1, 137] ... [199, 200]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Naomi also makes free plates to taste, and nobody wants an old one. For these, you buy a belt with one place.",
+     "mark": [
+      "belt"
+     ]
+    },
+    {
+     "say": "A new plate replaces the plate that waits there, and Naomi never waits. In the code, this is `conflate()`.",
+     "voice": "A new plate replaces the plate that waits there, and Naomi never waits. In the code, this is conflate.",
+     "mark": [
+      "belt"
+     ],
+     "move": [
+      [
+       "nb",
+       "req",
+       200
+      ],
+      [
+       "bb",
+       "kill",
+       1400
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Warren is on the telephone, so he tastes only the first plate and the last one: plate one and plate two hundred.",
+     "mark": [
+      "warren"
+     ],
+     "set": {
+      "warren": {
+       "plate": true
+      }
+     },
+     "move": [
+      [
+       "bw",
+       "req",
+       300
+      ]
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "conflate: [1, 200]",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Your order form has a trap. A drop rule with no number, `buffer(onBufferOverflow = DROP_OLDEST)`, also gives one place.",
+     "voice": "Your order form has a trap. A drop rule with no number, buffer with drop oldest and no size, also gives one place.",
+     "mark": [
+      "rule"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "no size: one place",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Its size is the default, and with a drop policy the default channel has one place. So the guest got plate one and plate two hundred again.",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "If you want sixty-four places, write the number. `buffer(64, DROP_OLDEST)` gave sixty-five plates: plate one and the newest sixty-four.",
+     "voice": "If you want sixty-four places, write the number. Buffer sixty-four with drop oldest gave sixty-five plates: plate one and the newest sixty-four.",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "conflate loses plates only while Warren is busy",
+   "chips": [
+    "`conflate()` and a slow screen",
+    "A started drawing goes on",
+    "A fast collector loses nothing"
+   ],
+   "show": [
+    "naomi",
+    "belt",
+    "warren",
+    "clock",
+    "rule"
+   ],
+   "links": {
+    "nw": "hide"
+   },
+   "set": {
+    "belt": {
+     "plates": 1,
+     "places": 1,
+     "sign": "1",
+     "name": "Taste belt"
+    },
+    "rule": {
+     "rows": [
+      "oldest",
+      "in bin"
+     ]
+    },
+    "clock": {
+     "value": 0.2
+    }
+   },
+   "code": {
+    "title": "Output of Conflate",
+    "lines": [
+     "three values, one each 100 ms:",
+     "a drawing of 300 ms: [1, 3]    at 700 ms",
+     "a drawing of  50 ms: [1, 2, 3] at 350 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "`conflate()` loses a plate only while the collector is busy. A test clock shows it: three plates come, one each one hundred milliseconds.",
+     "voice": "conflate loses a plate only while the collector is busy. A test clock shows it: three plates come, one each one hundred milliseconds.",
+     "mark": [
+      "clock"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Warren needs three hundred milliseconds for each plate. He was busy with plate one when plates two and three came, so plate three replaced plate two.",
+     "mark": [
+      "warren"
+     ],
+     "set": {
+      "warren": {
+       "plate": true
+      },
+      "clock": {
+       "value": 0.7
+      }
+     },
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "300 ms: [1, 3]",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A plate that he started is not taken away. The run ended at seven hundred milliseconds.",
+     "mark": [
+      "warren"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "A faster Warren, with fifty milliseconds for each plate, got all three plates.",
+     "mark": [
+      "warren"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "right",
+       "50 ms: [1, 2, 3]",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A Java twin with a queue of one place got plates one and three. It needed seven hundred thirteen to seven hundred twenty-six milliseconds.",
+     "mark": [
+      "clock"
+     ],
+     "set": {
+      "clock": {
+       "value": 0.75
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "You order two belts, and the builder brings one",
+   "chips": [
+    "`buffer(10).buffer(20)`",
+    "Two sizes become one size",
+    "A last rule for the full belt"
+   ],
+   "show": [
+    "naomi",
+    "belt",
+    "warren",
+    "bin",
+    "rule"
+   ],
+   "links": {
+    "nw": "hide"
+   },
+   "set": {
+    "belt": {
+     "plates": 8
+    }
+   },
+   "code": {
+    "title": "Output of Fusion",
+    "lines": [
+     "buffer(10).buffer(20)  capacity=30  ahead 31",
+     "buffer(10).buffer()    capacity=10  ahead 11",
+     "buffer(10).conflate()  capacity=0   got 2",
+     "buffer(5).flowOn(IO)   capacity=5   ahead 6",
+     "",
+     "buffer(10).map { it }.buffer(20)  ahead 32"
+    ]
+   },
+   "beats": [
+    {
+     "say": "For the next party, you order a belt with ten places, and directly after it a belt with twenty.",
+     "mark": [
+      "belt"
+     ]
+    },
+    {
+     "say": "The builder brings one belt with thirty places. Naomi went thirty-one plates ahead.",
+     "mark": [
+      "belt"
+     ],
+     "set": {
+      "belt": {
+       "sign": "30",
+       "plates": 10
+      }
+     },
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "left",
+       "10 + 20 = 30 places",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is fusion. An operator with a channel looks at the flow before it, and puts its settings into that channel.",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      0,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "fusion: one channel",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Two sizes add. A buffer with no size gives way to a size, and `flowOn` uses the same channel.",
+     "voice": "Two sizes add. A buffer with no size gives way to a size, and flow on uses the same channel.",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      1,
+      3
+     ]
+    },
+    {
+     "say": "An operator between two buffers stops the fusion. With a `map` between them, Naomi went thirty-two plates ahead: ten plus one plus twenty plus one.",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A rule at the end changes the full belt",
+   "chips": [
+    "`buffer(10).conflate()`",
+    "A policy replaces the settings",
+    "Two plates of two hundred"
+   ],
+   "show": [
+    "naomi",
+    "belt",
+    "warren",
+    "bin",
+    "rule"
+   ],
+   "links": {
+    "nw": "hide"
+   },
+   "set": {
+    "belt": {
+     "plates": 10,
+     "sign": "30"
+    }
+   },
+   "code": {
+    "title": "Output of Fusion",
+    "lines": [
+     "buffer(10).conflate()",
+     "  capacity=0, onBufferOverflow=DROP_OLDEST",
+     "  got 2 of 200",
+     "",
+     "buffer(10, DROP_OLDEST)   // one call"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Then a helper writes the rule for the free plates at the end of the order. Now it counts for the full belt.",
+     "mark": [
+      "rule"
+     ],
+     "set": {
+      "rule": {
+       "rows": [
+        "oldest",
+        "in bin"
+       ]
+      },
+      "belt": {
+       "sign": "1",
+       "plates": 1,
+       "places": 1
+      }
+     }
+    },
+    {
+     "say": "Warren gets two of his paid plates, and the bin gets all the others.",
+     "mark": [
+      "bin"
+     ],
+     "set": {
+      "bin": {
+       "ticket": "X"
+      }
+     },
+     "move": [
+      [
+       "bb",
+       "kill",
+       200
+      ],
+      [
+       "bb",
+       "kill",
+       1300
+      ]
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "conflate last: 2 of 200",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a policy that is not `SUSPEND` replaces all settings before it. So `buffer(10).conflate()` is only `conflate()`.",
+     "voice": "In the code, a policy that is not suspend replaces all settings before it. So buffer ten, then conflate is only conflate.",
+     "mark": [
+      "rule"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "One sentence of the documentation says that the size stays. The run showed a capacity of zero and two values.",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "So write the size and the rule in one call: `buffer(10, DROP_OLDEST)`.",
+     "voice": "So write the size and the rule in one call: buffer ten with drop oldest.",
+     "mark": [
+      "rule"
+     ],
+     "line": [
+      4
+     ],
+     "set": {
+      "rule": {
+       "rows": [
+        "10",
+        "oldest"
+       ]
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "size and rule: one call",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Warren leaves his plate, and Naomi waits",
+   "chips": [
+    "`collectLatest { }`",
+    "Cancel, clean up, then start",
+    "A long cleanup, a late value"
+   ],
+   "show": [
+    "naomi",
+    "warren",
+    "clock",
+    "rule"
+   ],
+   "set": {
+    "warren": {
+     "half": true
+    },
+    "rule": {
+     "rows": [
+      "newest",
+      "first"
+     ],
+     "name": "Warren's wish"
+    },
+    "clock": {
+     "value": 0.3
+    }
+   },
+   "code": {
+    "title": "Output of LatestJoin",
+    "lines": [
+     "t=200 emit 2",
+     "t=200 cancelled 1 (ChildCancelledException)",
+     "t=250 cleanup of 1 finished",
+     "t=250 start 2",
+     "t=350 emit 3",
+     "...",
+     "t=700 done 3"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now Warren sits next to Naomi, with no belt. When a new plate comes, he leaves the old one half eaten.",
+     "mark": [
+      "warren"
+     ],
+     "move": [
+      [
+       "nw",
+       "req",
+       200
+      ]
+     ]
+    },
+    {
+     "say": "But first he must wipe his place. The wipe takes fifty milliseconds, and Naomi holds the new plate until his place is clean.",
+     "mark": [
+      "naomi"
+     ],
+     "set": {
+      "warren": {
+       "half": false,
+       "wipe": true
+      }
+     },
+     "move": [
+      [
+       "nw",
+       "ping",
+       300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "the wipe: 50 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is `collectLatest`. A new value cancels the old block, and the wipe runs in a block that a cancel does not stop.",
+     "voice": "In the code, this is collect latest. A new value cancels the old block, and the wipe runs in a block that a cancel does not stop.",
+     "mark": [
+      "warren"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "Plates come each one hundred milliseconds, and each plate needs three hundred. Make a guess: when does Naomi give out plate three?",
+     "mark": [
+      "clock"
+     ]
+    },
+    {
+     "say": "Most people say three hundred milliseconds. The test clock said three hundred fifty.",
+     "mark": [
+      "clock"
+     ],
+     "line": [
+      2,
+      3,
+      4
+     ],
+     "set": {
+      "clock": {
+       "value": 0.5
+      },
+      "warren": {
+       "wipe": false,
+       "half": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "emit 3 at 350 ms",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The wait for the cleanup is inside emit",
+   "chips": [
+    "`transformLatest`",
+    "`cancel()`, then `join()`",
+    "Work that must not stop"
+   ],
+   "show": [
+    "naomi",
+    "warren",
+    "clock",
+    "rule"
+   ],
+   "set": {
+    "warren": {
+     "half": true
+    },
+    "rule": {
+     "rows": [
+      "newest",
+      "first"
+     ],
+     "name": "Warren's wish"
+    },
+    "clock": {
+     "value": 0.5
+    }
+   },
+   "code": {
+    "title": "transformLatest, in the library",
+    "lines": [
+     "flow.collect { value ->",
+     "  previousFlow?.apply {",
+     "    cancel(ChildCancelledException())",
+     "    join()   // the old block, and cleanup",
+     "  }",
+     "  previousFlow = launch(...) {",
+     "    collector.transform(value) }",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The cause is in the source of `transformLatest`, the operator below `collectLatest`.",
+     "voice": "The cause is in the source of transform latest, the operator below collect latest.",
+     "mark": [
+      "warren"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "For each new value, it cancels the old block, and then `join()` waits until the old block is done, with its cleanup.",
+     "voice": "For each new value, it cancels the old block, and then join waits until the old block is done, with its cleanup.",
+     "mark": [
+      "warren"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "This code runs in the `collect` of the upstream, so the `join()` is inside the `emit` of Naomi. She cannot go on before the wipe is complete.",
+     "voice": "This code runs in the collect of the upstream, so the join is inside the emit of Naomi. She cannot go on before the wipe is complete.",
+     "mark": [
+      "naomi"
+     ],
+     "line": [
+      0,
+      3
+     ],
+     "move": [
+      [
+       "nw",
+       "ping",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "With a wipe of zero milliseconds, plate three came at three hundred. With one hundred fifty, it came at four hundred fifty.",
+     "mark": [
+      "clock"
+     ],
+     "notes": [
+      [
+       "left",
+       "wipe 0: 300 ms",
+       "plain"
+      ],
+      [
+       "mid",
+       "wipe 150: 450 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Reactor's `switchMap` does not wait for a cleanup. In real time, its plate three came at three hundred seventeen to three hundred thirty-three milliseconds.",
+     "voice": "Reactor's switch map does not wait for a cleanup. In real time, its plate three came at three hundred seventeen to three hundred thirty-three milliseconds.",
+     "mark": [
+      "clock"
+     ]
+    },
+    {
+     "say": "So keep the cleanup short, and use `collectLatest` only for work that you can throw away. A log that must get each line needs a buffer.",
+     "voice": "So keep the cleanup short, and use collect latest only for work that you can throw away. A log that must get each line needs a buffer.",
+     "mark": [
+      "rule"
+     ],
+     "notes": [
+      [
+       "right",
+       "only work you can lose",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "After Warren says stop, more plates come",
+   "chips": [
+    "`buffer().cancellable()`",
+    "The channel gives its values",
+    "Work after a cancel"
+   ],
+   "show": [
+    "naomi",
+    "belt",
+    "warren"
+   ],
+   "links": {
+    "nw": "hide"
+   },
+   "set": {
+    "belt": {
+     "plates": 9
+    },
+    "warren": {
+     "plate": true
+    }
+   },
+   "code": {
+    "title": "Output of CancelBehindBuffer",
+    "lines": [
+     "flow { }                   0 after cancel",
+     "flow { }.buffer(10)        9 after cancel",
+     "flow { }.buffer()         63 after cancel",
+     "flow { }.buffer()",
+     "  .cancellable()           0 after cancel"
+    ]
+   },
+   "beats": [
+    {
+     "say": "At the belt, Warren says stop at plate three. Naomi stops, but the belt still brings him nine more plates.",
+     "mark": [
+      "belt"
+     ],
+     "set": {
+      "belt": {
+       "plates": 5
+      }
+     },
+     "move": [
+      [
+       "bw",
+       "kill",
+       200
+      ],
+      [
+       "bw",
+       "kill",
+       1300
+      ]
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "buffer(10): 9 after the stop",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the collector cancels its own coroutine at value three, and it does not suspend. Behind `buffer()`, sixty-three values came after the cancel.",
+     "voice": "In the code, the collector cancels its own coroutine at value three, and it does not suspend. Behind buffer with no size, sixty-three values came after the cancel.",
+     "mark": [
+      "warren"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "A cancel is a mark on the job. Code sees the mark at a suspension point, or at a check.",
+     "mark": [
+      "warren"
+     ]
+    },
+    {
+     "say": "A plain `flow { }` checks in each `emit`, so the first row has zero. The loop that empties the channel checks only one time, before it starts.",
+     "voice": "A plain flow checks in each emit, so the first row has zero. The loop that empties the channel checks only one time, before it starts.",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "With `cancellable()` after the buffer, somebody looks before each plate. Then no plate comes after the stop.",
+     "voice": "With cancellable after the buffer, somebody looks before each plate. Then no plate comes after the stop.",
+     "mark": [
+      "belt"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "cancellable(): 0",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A collector that suspends also sees the mark. With a `yield()` after each value, no value came after the cancel.",
+     "voice": "A collector that suspends also sees the mark. With a yield after each value, no value came after the cancel.",
+     "mark": [
+      "warren"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Each paid plate comes, and Naomi never waits long",
+   "chips": [
+    "`buffer(n)`, `conflate()`, `collectLatest`",
+    "The rule decides what is lost",
+    "A lost value nobody chose"
+   ],
+   "show": [
+    "naomi",
+    "belt",
+    "warren",
+    "bin",
+    "rule"
+   ],
+   "links": {
+    "nw": "hide"
+   },
+   "set": {
+    "naomi": {
+     "state": "work"
+    },
+    "warren": {
+     "phone": true
+    },
+    "belt": {
+     "plates": 8
+    }
+   },
+   "beats": [
+    {
+     "say": "The next evening, his telephone rings again. Naomi works, the belt holds, and each paid plate comes.",
+     "mark": [
+      "naomi"
+     ],
+     "move": [
+      [
+       "nb",
+       "req",
+       200
+      ],
+      [
+       "nb",
+       "req",
+       1300
+      ]
+     ]
+    },
+    {
+     "say": "The belt is a buffer: Naomi goes ahead by its size plus one. The rule on the board says what happens when it is full.",
+     "mark": [
+      "belt",
+      "rule"
+     ],
+     "notes": [
+      [
+       "left",
+       "ahead: size + 1",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, which value can you lose? The answer selects the rule.",
+     "mark": [
+      "rule"
+     ],
+     "notes": [
+      [
+       "right",
+       "which value can you lose?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
