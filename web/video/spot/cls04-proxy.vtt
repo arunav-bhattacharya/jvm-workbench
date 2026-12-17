@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.140
+A dynamic proxy is a class that you could write by hand, and Java writes it for you.
+
+00:00:06.540 --> 00:00:08.860
+The proxy is the object in front of the wardrobe.
+
+00:00:09.160 --> 00:00:11.480
+The handler is your rule for each call.
+
+00:00:11.780 --> 00:00:14.900
+The target is the real wardrobe behind it.
+
+00:00:16.300 --> 00:00:19.260
+The proxy packs the role Hamlet into an object array.
+
+00:00:19.560 --> 00:00:24.040
+It calls invoke on your handler, with the method m three and the arguments.
+
+00:00:24.340 --> 00:00:28.740
+The handler gives back an Integer three, and the proxy takes the int out.
+
+00:00:30.140 --> 00:00:33.980
+Hand proxy, the class written by hand, gives the answer three.
+
+00:00:34.280 --> 00:00:40.120
+Proxy zero, the class from Java, gives the same answer, and it has no class file in the build folder.
+
+00:00:41.520 --> 00:00:46.080
+Proxy dot new proxy instance writes the class as your program runs.
+
+00:00:46.380 --> 00:00:51.020
+Its list accepts interfaces only, and a class gives an illegal argument exception.
+
+00:00:52.420 --> 00:00:57.620
+When the handler returns three, the proxy unboxes it, and the caller gets three.
+
+00:00:57.920 --> 00:01:03.760
+When it returns null, the unboxing fails with a null pointer exception in the proxy, not in the handler.
+
+00:01:05.160 --> 00:01:08.600
+Each call of the proxy becomes one invoke of your handler.

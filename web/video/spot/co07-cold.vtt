@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.740
+A flow runs when a collector reads it, and it runs again for each collector.
+
+00:00:06.140 --> 00:00:09.500
+Page zero of the fruit aisle has apples and bananas.
+
+00:00:09.800 --> 00:00:12.440
+Page one has cherries and dates.
+
+00:00:12.740 --> 00:00:16.660
+Page two has figs and grapes, and each page is one call to the shop.
+
+00:00:18.060 --> 00:00:20.780
+Building the flow sends no request to the shop.
+
+00:00:21.080 --> 00:00:24.440
+A terminal operator such as to list reads the flow to its end.
+
+00:00:24.740 --> 00:00:27.700
+Only then does the shop get a request for each page.
+
+00:00:29.100 --> 00:00:31.180
+The build fetched zero pages.
+
+00:00:31.480 --> 00:00:33.960
+The first collect fetched all three pages.
+
+00:00:34.260 --> 00:00:37.300
+The second collect fetched the same three pages again.
+
+00:00:38.700 --> 00:00:41.340
+Take three got apples and bananas from page zero.
+
+00:00:41.640 --> 00:00:45.800
+The third item was cherries, on page one, so the flow stopped there.
+
+00:00:46.100 --> 00:00:49.700
+No code asked for page two, with the figs.
+
+00:00:51.100 --> 00:00:54.140
+One collector fetches each page one time.
+
+00:00:54.440 --> 00:00:58.920
+Three collectors fetch each page three times, and no warning tells you.
+
+00:01:00.320 --> 00:01:03.600
+So each collector runs the flow again, from the top.
