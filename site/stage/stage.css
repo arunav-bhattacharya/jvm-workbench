@@ -152,8 +152,9 @@
 .jw-stage .ido-pen [stroke="#b79ce6"] { fill: none; }
 
 /* UML class and sequence diagrams (brief/gen/flat.py): one look on the page, in a lesson diagram and in a story video.
-   A class has a header band in the tint of its role (lilac: interface or abstract, sky: a class, mint: a context or a
-   client) and a white body. The accent marks what the voice names: a class (its band), a member (a bar that sweeps
+   The owner chose "Role pastels" with no outline: a class has a header band in the pastel of its role (lilac: interface
+   or abstract, sky: a class, mint: a context or a client) and a lighter body of the same hue. No line around a box, no
+   line between its parts. The colours stay the same in the dark theme: a box is a light card with Prussian ink. The accent marks what the voice names: a class (its band), a member (a bar that sweeps
    in) or a link (it gets heavy, and an accent dot runs from "from" to "to"). A diagram on the page is still. */
 svg.jwf text { font-family: var(--font-diagram, var(--font-text)); font-weight: 400; fill: var(--d-ink, #17233F); }
 svg.jwf .t-lbl { fill: var(--ink); }
@@ -161,12 +162,14 @@ svg.jwf .u-name { font-weight: 700; font-size: 17px; }
 svg.jwf .u-st { font-size: 12.5px; fill: var(--on-tint-2, #46506A); letter-spacing: .02em; }
 svg.jwf .u-m { font-size: 15px; }
 svg.jwf .t-lbl { font-size: 14px; fill: var(--ink); }
-svg.jwf .u-box { fill: var(--d-face, #fff); }
-svg.jwf .u-edge { fill: none; stroke: var(--d-ink, #17233F); stroke-width: 1.5; }
-svg.jwf .u-hdr, svg.jwf .u-hdr2 { fill: var(--m-sky-1); transition: fill .35s; }
-svg.jwf .u-abs .u-hdr { fill: var(--m-lilac-1); }
-svg.jwf .u-ctx .u-hdr { fill: var(--m-mint-1); }
-svg.jwf .u-sep { stroke: var(--d-ink, #17233F); stroke-width: 1; opacity: .35; }
+svg.jwf .u-box { fill: #EEF4FD; }
+svg.jwf .u-abs > .u-box { fill: #F3EFFC; }
+svg.jwf .u-ctx > .u-box { fill: #EFF8EC; }
+svg.jwf .u-edge { fill: none; stroke: none; }
+svg.jwf .u-hdr, svg.jwf .u-hdr2 { fill: #C9DCF6; transition: fill .35s; }
+svg.jwf .u-abs .u-hdr { fill: #D9CCF5; }
+svg.jwf .u-ctx .u-hdr { fill: #CBEBC3; }
+svg.jwf .u-sep { display: none; }
 svg.jwf .u-bar { fill: var(--accent); opacity: 0; transform-box: fill-box; transform-origin: left center; }
 svg.jwf .ln { stroke: var(--f-line, #17233F); stroke-width: 1.6; fill: none; stroke-linecap: round; transition: stroke-width .3s; }
 svg.jwf .ln.dash { stroke-dasharray: 7 5; }
@@ -179,7 +182,7 @@ svg.jwf .u-cls, svg.jwf .u-lk, svg.jwf .u-msg, svg.jwf .u-mem { transition: opac
 svg.jwf .u-cls { transform-box: fill-box; transform-origin: center; }
 /* what the voice names */
 svg.jwf .u-cls.is-hi > .u-hdr, svg.jwf .u-cls.is-hi > .u-hdr2 { fill: var(--accent); }
-svg.jwf .u-cls.is-hi > .u-edge { stroke-width: 2.6; }
+svg.jwf .u-cls.is-hi > .u-box { fill: color-mix(in srgb, var(--accent) 22%, #fff); }
 svg.jwf .u-cls.is-hi > text { fill: var(--d-ink, #17233F); }
 svg.jwf .u-mem.is-hi .u-bar { opacity: .55; }
 svg.jwf .u-mem.is-hi .u-m { font-weight: 700; }
@@ -201,7 +204,7 @@ svg.jwf .is-hi.is-enter .u-flow { animation: u-run 1.1s ease-in-out .15s 2 both;
 svg.jwf .u-msg.is-enter { animation: u-grow .6s ease-out backwards; }
 svg.jwf.is-intro .u-cls { animation: u-rise .5s ease-out backwards; animation-delay: calc(var(--i, 0) * 140ms); }
 svg.jwf.is-intro .u-lk { animation: u-fade .5s ease-out backwards; animation-delay: calc(400ms + var(--i, 0) * 120ms); }
-.jw-video svg.jwf .u-cls > .u-box { filter: drop-shadow(0 4px 10px rgba(23, 35, 63, .12)); }
+.jw-video svg.jwf .u-cls > .u-box { filter: drop-shadow(0 6px 14px rgba(23, 35, 63, .10)); }
 @media (prefers-reduced-motion: reduce) { svg.jwf * { animation: none !important; transition: none !important; } }
 .jw-stage .ido-stage__canvas.jwv-flat svg.jwf { width: 100%; height: auto; display: block; }
 .jw-stage .ido-stage__canvas.jwv-flat { display: grid; place-items: center; }
