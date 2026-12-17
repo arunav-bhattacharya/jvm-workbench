@@ -1601,8 +1601,8 @@
      ]
     },
     {
-     "say": "Each waiting thread has a fixed part: the thread object, and the frames of the JDK methods that wait.",
-     "voice": "Each waiting thread has a fixed part: the thread object, and the frames of the JDK methods that wait.",
+     "say": "Each thread that waits has a fixed part: the thread object, and the frames of the JDK methods that wait.",
+     "voice": "Each thread that waits has a fixed part: the thread object, and the frames of the JDK methods that wait.",
      "mark": [
       "card"
      ],
@@ -1612,7 +1612,7 @@
      ]
     },
     {
-     "say": "At depth one thousand, one waiting virtual thread used about nineteen kilobytes. That is about one percent of two megabytes.",
+     "say": "At depth one thousand, one virtual thread that waits used about nineteen kilobytes. That is about one percent of two megabytes.",
      "mark": [
       "cabinet"
      ],

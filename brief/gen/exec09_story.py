@@ -330,7 +330,7 @@ STORY = {
              "active=20, queued=400, completed=0",
              "findDeadlockedThreads() finds no deadlock"]},
          "beats": [
-             B("At closing time, the laundry makes the bills of four hundred customers. Twenty workers each take one bill.",
+             B("In the evening, the laundry makes the bills of four hundred customers. Twenty workers each take one bill.",
                mark=["team"], notes=[["right", "20 threads, 400 bills", "plain"]]),
              B("Each worker needs a list of the order lines. So each one asks a colleague to get the list, and waits.",
                mark=["lists"], line=[0, 1, 2, 3], move=[["qt", "ping", 0]]),
@@ -410,7 +410,7 @@ STORY = {
          "beats": [
              B("The next evening, you close the entrance first: the code that takes new requests.",
                mark=["basket"], notes=[["left", "1. the intake", "plain"]]),
-             B("Then you close the washing, and then the bills. All six baskets get a bill.",
+             B("Then you close the washing team, and then the bills. All six baskets get a bill.",
                mark=["nick"], line=[0, 1, 2], move=[["lb", "req", 0], ["lw", "req", 800]], notes=[["low", "6 of 6 have a bill", "mint"]]),
              B("All of it shares one time limit. In the code, one deadline serves the two pools, so the waits do not add up.",
                add=["clock"], mark=["clock"], line=[3, 4], notes=[["right", "one deadline", "sand"]]),
