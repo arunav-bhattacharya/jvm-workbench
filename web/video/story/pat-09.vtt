@@ -1,0 +1,445 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.020
+This is your teapot shop.
+
+00:00:02.320 --> 00:00:06.080
+Each order has a card on this board, and the card moves from column to column.
+
+00:00:06.380 --> 00:00:09.660
+The screen has four buttons: pack, ship, deliver and cancel.
+
+00:00:09.960 --> 00:00:11.000
+Nathan clicks them.
+
+00:00:11.300 --> 00:00:12.740
+Edna ordered a teapot.
+
+00:00:13.040 --> 00:00:15.200
+It is packed, and it leaves in the van.
+
+00:00:15.500 --> 00:00:16.700
+Then she cancels it.
+
+00:00:17.000 --> 00:00:20.440
+Nathan clicks cancel, and the card moves to the last column.
+
+00:00:20.740 --> 00:00:22.900
+But the teapot was in the van already.
+
+00:00:23.200 --> 00:00:25.840
+The driver delivers it, and the card moves again.
+
+00:00:26.140 --> 00:00:28.780
+The author of the cancel button forgot the van.
+
+00:00:29.080 --> 00:00:31.640
+Each button knew only its own part of the rules.
+
+00:00:33.040 --> 00:00:37.760
+So take the rules out of the buttons, and hang one card over the board with all the moves.
+
+00:00:38.060 --> 00:00:42.940
+A state says where the order is, and it has the data of that place.
+
+00:00:43.240 --> 00:00:45.800
+Out for delivery has a courier.
+
+00:00:46.100 --> 00:00:47.060
+Placed has none.
+
+00:00:47.360 --> 00:00:50.080
+The states are records under a sealed interface.
+
+00:00:50.380 --> 00:00:53.900
+Sealed means that the compiler knows the full list of types.
+
+00:00:54.200 --> 00:00:59.240
+An event is a thing that happens, such as a click on ship or on cancel.
+
+00:00:59.540 --> 00:01:04.100
+The transition function takes a state and an event, and it gives the next state.
+
+00:01:04.400 --> 00:01:05.840
+This plan is State.
+
+00:01:07.240 --> 00:01:09.400
+Here are two of the five states.
+
+00:01:09.700 --> 00:01:11.460
+The outer case is the state.
+
+00:01:11.760 --> 00:01:14.960
+The inner case is an event that this state accepts.
+
+00:01:15.260 --> 00:01:18.780
+A packed order can ship, or it can be cancelled.
+
+00:01:19.080 --> 00:01:21.640
+An order out for delivery accepts only deliver.
+
+00:01:21.940 --> 00:01:24.260
+A cancel comes to the default, and it throws.
+
+00:01:24.560 --> 00:01:26.800
+A guard is one more condition.
+
+00:01:27.100 --> 00:01:30.300
+With an empty name, the deliver case does not match.
+
+00:01:30.600 --> 00:01:35.640
+For the same five clicks, the third line is now: cancel refused in out for delivery.
+
+00:01:35.940 --> 00:01:39.380
+The function is pure: it changes nothing outside itself.
+
+00:01:39.680 --> 00:01:41.920
+So a test needs no courier.
+
+00:01:42.220 --> 00:01:44.540
+A loop over the old events gives you the state again.
+
+00:01:45.940 --> 00:01:47.620
+The shop also has returns.
+
+00:01:47.920 --> 00:01:52.400
+A return waits for approval, and later it goes back on the shelf or into the bin.
+
+00:01:52.700 --> 00:01:56.860
+Some returns must wait, so you add a new column: on hold.
+
+00:01:57.160 --> 00:01:59.800
+Which labels and rules must change now?
+
+00:02:00.100 --> 00:02:04.340
+Nathan has a label for each card that he does not know: it is in the bin.
+
+00:02:04.640 --> 00:02:06.720
+So the board says that about Edna's return.
+
+00:02:07.020 --> 00:02:09.340
+She reads it, and she is not pleased.
+
+00:02:09.640 --> 00:02:12.280
+Her return is on a shelf, and it waits.
+
+00:02:13.680 --> 00:02:16.800
+The demo has two functions with a switch over the states.
+
+00:02:17.100 --> 00:02:20.460
+next has the rules, and label gives the words for the screen.
+
+00:02:20.760 --> 00:02:25.560
+With no default, the new state stopped the build with two errors, one for each function.
+
+00:02:25.860 --> 00:02:27.940
+These errors are your list of work.
+
+00:02:28.240 --> 00:02:30.960
+When the build is green, each place has an answer.
+
+00:02:31.260 --> 00:02:35.740
+A switch that covers each type is exhaustive, and the compiler makes sure of that.
+
+00:02:36.040 --> 00:02:37.400
+This label has a default.
+
+00:02:37.700 --> 00:02:39.940
+It was correct before on hold came.
+
+00:02:40.240 --> 00:02:45.360
+Now it says binned for return thirty-three, and that return is on hold.
+
+00:02:45.660 --> 00:02:47.260
+The build gave no message.
+
+00:02:47.560 --> 00:02:51.160
+The inner switch of the order has a default, and it throws.
+
+00:02:51.460 --> 00:02:54.900
+That is correct, because most events are not allowed in most states.
+
+00:02:55.200 --> 00:02:59.120
+So the rule is: no default on the side that you expect to grow.
+
+00:02:59.420 --> 00:03:01.180
+A null can still come at run time.
+
+00:03:02.580 --> 00:03:06.500
+Then Edna opens a different parcel, and the teapot has a crack.
+
+00:03:06.800 --> 00:03:08.000
+It cost eighteen.
+
+00:03:08.300 --> 00:03:09.740
+She comes to the counter.
+
+00:03:10.040 --> 00:03:13.080
+Nathan can settle a complaint of five or less.
+
+00:03:13.380 --> 00:03:15.940
+So he passes it on to Vivian, the manager.
+
+00:03:16.240 --> 00:03:18.560
+She can go up to fifty, and she says yes.
+
+00:03:18.860 --> 00:03:20.860
+The answer comes back through Nathan.
+
+00:03:21.160 --> 00:03:24.440
+On its way back, it goes into the book of complaints.
+
+00:03:24.740 --> 00:03:27.060
+Nobody must know the full line.
+
+00:03:27.360 --> 00:03:30.960
+Each person knows one job, and that somebody comes after them.
+
+00:03:31.260 --> 00:03:33.740
+This plan is Chain of Responsibility.
+
+00:03:34.040 --> 00:03:37.560
+Each handler gives an answer, or it calls the next one.
+
+00:03:38.960 --> 00:03:40.000
+Here are the roles.
+
+00:03:40.300 --> 00:03:43.100
+A handler is a function of the complaint and next.
+
+00:03:43.400 --> 00:03:47.240
+next is a chain: the rest of the line after this handler.
+
+00:03:47.540 --> 00:03:51.220
+The book, the assistant and the manager are handlers in a list.
+
+00:03:51.520 --> 00:03:53.600
+Head office is the last stop.
+
+00:03:53.900 --> 00:03:57.100
+It always answers, so the chain always ends.
+
+00:03:57.400 --> 00:04:03.240
+The builder starts at the last stop, and it puts each handler around it, from the last one to the first.
+
+00:04:03.540 --> 00:04:06.100
+You call the result like one function.
+
+00:04:06.400 --> 00:04:08.400
+The caller does not see the handlers in it.
+
+00:04:09.800 --> 00:04:14.680
+In the code, the assistant answers when the value is five hundred cents or less.
+
+00:04:14.980 --> 00:04:16.500
+Else he calls next.
+
+00:04:16.800 --> 00:04:18.960
+The book is the first handler.
+
+00:04:19.260 --> 00:04:22.700
+It calls next first, and it writes its line after that.
+
+00:04:23.000 --> 00:04:25.880
+So the place of a line in a handler has a meaning.
+
+00:04:26.180 --> 00:04:28.820
+Code before next runs on the way in.
+
+00:04:29.120 --> 00:04:33.280
+Code after next runs on the way back, when the reply is there.
+
+00:04:33.580 --> 00:04:36.060
+With no call of next, the trip ends there.
+
+00:04:36.360 --> 00:04:41.000
+The demo printed: book, seven seven eight one, cracked teapot, manager.
+
+00:04:41.300 --> 00:04:43.140
+Then: manager, sorted.
+
+00:04:44.540 --> 00:04:46.300
+More people join this line.
+
+00:04:46.600 --> 00:04:50.440
+One check wants a receipt, and one check permits one complaint for each order.
+
+00:04:50.740 --> 00:04:54.980
+Edna brings stale bread for two fifty, and her receipt is at home.
+
+00:04:55.280 --> 00:04:59.760
+The check for one complaint comes first, and it writes down her order number.
+
+00:05:00.060 --> 00:05:02.460
+Then the receipt check sends her home.
+
+00:05:02.760 --> 00:05:06.920
+She comes back with the receipt, and she hears: we sorted this one already.
+
+00:05:07.220 --> 00:05:08.100
+Nobody did.
+
+00:05:08.400 --> 00:05:10.080
+Put the check that only reads first.
+
+00:05:10.380 --> 00:05:13.340
+With the receipt check first, both visits were sorted.
+
+00:05:14.740 --> 00:05:17.220
+Here is the wrong order, call by call.
+
+00:05:17.520 --> 00:05:19.440
+The book passes the first visit on.
+
+00:05:19.740 --> 00:05:24.940
+The check for one complaint adds seven seven eight two to its set, and it passes the visit on.
+
+00:05:25.240 --> 00:05:28.600
+The receipt check turns Edna away: please bring the receipt.
+
+00:05:28.900 --> 00:05:31.460
+At the second visit, the number is in the set.
+
+00:05:31.760 --> 00:05:34.160
+The answer is: we sorted this one already.
+
+00:05:34.460 --> 00:05:37.420
+Each handler is correct, and only the list is wrong.
+
+00:05:37.720 --> 00:05:39.240
+No compiler finds this error.
+
+00:05:39.540 --> 00:05:42.900
+So write a test with the two visits, and keep it next to the list.
+
+00:05:43.200 --> 00:05:47.440
+A good start: first the handlers that must see each request, such as the book.
+
+00:05:47.740 --> 00:05:49.580
+Then the checks that only read.
+
+00:05:49.880 --> 00:05:53.880
+Then the checks that write, and last the handlers that do the work.
+
+00:05:55.280 --> 00:05:57.920
+Vivian says yes, and she calls head office.
+
+00:05:58.220 --> 00:05:59.340
+The line is busy.
+
+00:05:59.640 --> 00:06:02.440
+Nathan is kind, so he tries again.
+
+00:06:02.740 --> 00:06:05.620
+But he starts the full line again, from the front.
+
+00:06:05.920 --> 00:06:09.360
+Each time, a person in the line puts a new teapot in the post.
+
+00:06:09.660 --> 00:06:11.340
+So Edna gets two.
+
+00:06:11.640 --> 00:06:14.280
+In the code, next is not the next person.
+
+00:06:14.580 --> 00:06:16.260
+It is the full rest of the chain.
+
+00:06:16.560 --> 00:06:19.200
+Put the retry next to the one call that it repeats.
+
+00:06:19.500 --> 00:06:22.780
+With the retry at the end, one teapot went out.
+
+00:06:24.180 --> 00:06:28.180
+What if a handler has no answer, and does not call next?
+
+00:06:28.480 --> 00:06:30.960
+In Java, return null compiles.
+
+00:06:31.260 --> 00:06:35.260
+With null from the assistant, the demo stopped with a null pointer exception.
+
+00:06:35.560 --> 00:06:37.800
+The stack trace names a line of the book.
+
+00:06:38.100 --> 00:06:41.380
+The book is correct, and the error is in the assistant.
+
+00:06:41.680 --> 00:06:47.200
+In Kotlin, the same change does not compile, because a reply cannot be null.
+
+00:06:47.500 --> 00:06:52.300
+So a handler that cannot answer says that in a reply, such as: ask at the counter.
+
+00:06:53.700 --> 00:06:56.740
+One morning, Vivian finds no answer at all.
+
+00:06:57.040 --> 00:06:59.760
+She goes to the cash box, and the box is locked.
+
+00:07:00.060 --> 00:07:03.820
+The bad news goes back through the line, and it goes past the book.
+
+00:07:04.120 --> 00:07:05.880
+The page stays empty.
+
+00:07:06.180 --> 00:07:08.020
+Nobody knows that Edna was there.
+
+00:07:08.320 --> 00:07:12.160
+In a book of complaints, that is the visit you want to read about.
+
+00:07:12.460 --> 00:07:17.740
+In the code, the bad news is an exception, and it skips each line after the call of next.
+
+00:07:19.140 --> 00:07:24.260
+The safe book calls next in a try block, and it writes its line in finally.
+
+00:07:24.560 --> 00:07:28.720
+The line comes after a reply, and also after an exception.
+
+00:07:29.020 --> 00:07:32.860
+Now the book has seven seven eight one, no reply.
+
+00:07:33.160 --> 00:07:35.320
+Look at the end of the two lines.
+
+00:07:35.620 --> 00:07:37.940
+The caller gets the exception each time.
+
+00:07:38.240 --> 00:07:40.880
+A finally block does not catch the exception.
+
+00:07:41.180 --> 00:07:44.300
+It does its work, and the exception goes on to the caller.
+
+00:07:44.600 --> 00:07:50.280
+Three jobs belong in finally: write the line in a log, stop a timer, and give back a lock or a connection.
+
+00:07:50.580 --> 00:07:52.660
+Do not write return in a finally block.
+
+00:07:52.960 --> 00:07:57.760
+In a test, the caller got that reply, and the exception was gone.
+
+00:07:58.060 --> 00:08:03.340
+Change an exception into a reply for the customer in one handler at the front, after the book.
+
+00:08:04.740 --> 00:08:06.820
+The next day, the box is open.
+
+00:08:07.120 --> 00:08:09.920
+Edna drinks her tea from one good teapot.
+
+00:08:10.220 --> 00:08:13.340
+The book has each visit, also the visit with no answer.
+
+00:08:13.640 --> 00:08:18.040
+Keep the rules of an order in one pure function, and give each state its own case.
+
+00:08:18.340 --> 00:08:24.020
+In a chain, answer or call next one time, test the order of the list, and write the log in finally.
+
+00:08:24.320 --> 00:08:28.080
+In your code, which default gives an answer for a state that is new?

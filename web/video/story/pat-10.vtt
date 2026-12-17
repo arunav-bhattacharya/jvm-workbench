@@ -1,0 +1,481 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.740
+Your youth hostel opens on Saturday.
+
+00:00:03.040 --> 00:00:06.960
+Agatha, the inspector, comes to the pantry, and you need her yes.
+
+00:00:07.260 --> 00:00:12.700
+Brian, the cook, filled the shelf: bread, jam, milk, and a breakfast box with more food in it.
+
+00:00:13.000 --> 00:00:14.840
+Today, her list is for the price.
+
+00:00:15.140 --> 00:00:20.260
+At each food, she asks what it is, and the milk says: I am fresh food.
+
+00:00:20.560 --> 00:00:22.720
+So she reads the line for fresh food.
+
+00:00:23.020 --> 00:00:26.380
+It is the last day of the milk, so it costs half.
+
+00:00:26.680 --> 00:00:29.880
+At the box, she opens it, and she starts again inside.
+
+00:00:30.180 --> 00:00:32.100
+The food does not know what is on her list.
+
+00:00:33.500 --> 00:00:34.460
+Here are the roles.
+
+00:00:34.760 --> 00:00:39.800
+The goods are three records: an item, fresh food with its days left, and a box.
+
+00:00:40.100 --> 00:00:43.860
+The visitor is an interface with one method for each kind of goods.
+
+00:00:44.160 --> 00:00:46.800
+Each job is a class that implements it.
+
+00:00:47.100 --> 00:00:50.860
+The price is one job, and Agatha is the visitor.
+
+00:00:51.160 --> 00:00:53.880
+Each kind of goods has one small method, accept.
+
+00:00:54.180 --> 00:00:56.260
+It calls the correct method of the visitor.
+
+00:00:56.560 --> 00:01:00.080
+The goods do not know the job, so a new job is one new class.
+
+00:01:00.380 --> 00:01:02.060
+This plan is Visitor.
+
+00:01:03.460 --> 00:01:07.300
+Follow one call: the breakfast box accepts a new price visitor.
+
+00:01:07.600 --> 00:01:10.000
+First, accept runs on the box.
+
+00:01:10.300 --> 00:01:13.500
+The box knows its own kind, so it calls visitBox.
+
+00:01:13.800 --> 00:01:15.880
+Then visitBox runs on the price.
+
+00:01:16.180 --> 00:01:19.460
+It asks each thing in the box to accept the same visitor.
+
+00:01:19.760 --> 00:01:25.280
+The milk is fresh, so its accept calls visitFresh, and the last day gives half the price.
+
+00:01:25.580 --> 00:01:29.260
+So two types choose the code: the goods and the job.
+
+00:01:29.560 --> 00:01:31.880
+The name for that is double dispatch.
+
+00:01:32.180 --> 00:01:36.740
+A normal call looks at one type only, the object before the dot.
+
+00:01:37.040 --> 00:01:39.760
+The demo printed one thousand sixty cents.
+
+00:01:41.160 --> 00:01:45.320
+After lunch, Agatha comes back with a new list, for the dates.
+
+00:01:45.620 --> 00:01:47.540
+You change nothing in the pantry.
+
+00:01:47.840 --> 00:01:50.560
+Then Brian puts frozen peas on the shelf.
+
+00:01:50.860 --> 00:01:53.020
+Not one of her lists has a line for them.
+
+00:01:53.320 --> 00:01:55.800
+So she must write a new line on each list.
+
+00:01:56.100 --> 00:01:59.460
+With four visitors, a new kind costs six changes.
+
+00:01:59.760 --> 00:02:00.640
+Draw a table.
+
+00:02:00.940 --> 00:02:07.260
+Each kind of goods is a row, each job is a column, and each cell is a small piece of code.
+
+00:02:07.560 --> 00:02:10.600
+A method in each class cuts the table by row.
+
+00:02:10.900 --> 00:02:12.980
+A visitor cuts it by column.
+
+00:02:13.280 --> 00:02:17.440
+So a visitor makes a new job cheap and a new kind expensive.
+
+00:02:17.740 --> 00:02:20.060
+A method in each class does the opposite.
+
+00:02:21.460 --> 00:02:29.220
+In the code, the new kind Frozen needs three changes: accept, a method in the interface, and a method in Price.
+
+00:02:29.520 --> 00:02:31.680
+The Java compiler told it in steps.
+
+00:02:31.980 --> 00:02:34.860
+First: cannot find symbol, visit frozen.
+
+00:02:35.160 --> 00:02:40.360
+After that change: price is not abstract, and it does not override visit frozen.
+
+00:02:40.660 --> 00:02:43.220
+No plan of these two makes the two changes cheap.
+
+00:02:43.520 --> 00:02:45.200
+This is the expression problem.
+
+00:02:45.500 --> 00:02:47.660
+The JDK has the same problem.
+
+00:02:47.960 --> 00:02:53.000
+Its element visitor has a method, visit unknown, for a kind that came later.
+
+00:02:53.300 --> 00:02:57.300
+So ask one question first: what grows, the kinds or the jobs?
+
+00:02:57.600 --> 00:03:00.400
+In the hostel, a new job comes each month.
+
+00:03:01.800 --> 00:03:04.600
+The pantry is yours, so you know each kind of food.
+
+00:03:04.900 --> 00:03:08.100
+The goods are a sealed type, and the list is closed.
+
+00:03:08.400 --> 00:03:11.040
+Then each job is one function with a switch.
+
+00:03:11.340 --> 00:03:13.820
+You need no visitor and no accept.
+
+00:03:14.120 --> 00:03:17.480
+The check of the inspector is one more function in the same form.
+
+00:03:17.780 --> 00:03:19.940
+No class of the goods changes for it.
+
+00:03:20.240 --> 00:03:21.600
+And the frozen peas?
+
+00:03:21.900 --> 00:03:26.620
+The two functions have no default, so the build gives one error for each.
+
+00:03:26.920 --> 00:03:33.080
+The authors of pattern matching in Java wrote: the Visitor pattern is almost completely unnecessary.
+
+00:03:33.380 --> 00:03:39.540
+Use a visitor when a library gives you one, or when other teams add kinds in code that you do not compile.
+
+00:03:40.940 --> 00:03:44.940
+A pattern can also look into a pattern: a gift with fresh food in it.
+
+00:03:45.240 --> 00:03:50.280
+On a page, the line for the last day comes before the line for all fresh food.
+
+00:03:50.580 --> 00:03:53.540
+In Java, the other order does not compile.
+
+00:03:53.840 --> 00:03:57.360
+The case label is dominated by a preceding case label.
+
+00:03:57.660 --> 00:04:05.820
+Kotlin compiled the wrong order with no message, and the milk in the gift cost two hundred seventy cents, not one hundred twenty.
+
+00:04:06.120 --> 00:04:08.360
+So put the narrow case first.
+
+00:04:08.660 --> 00:04:12.180
+The pantry is in order, but it needs more food.
+
+00:04:13.580 --> 00:04:15.580
+The farm sends its food in crates.
+
+00:04:15.880 --> 00:04:21.320
+Brian asks for one crate, unpacks it, and asks for the next one only when he needs it.
+
+00:04:21.620 --> 00:04:24.260
+The first crate has rye bread and jam.
+
+00:04:24.560 --> 00:04:26.080
+The second crate is empty.
+
+00:04:26.380 --> 00:04:29.420
+A new helper thinks: that is the end.
+
+00:04:29.720 --> 00:04:31.080
+He sends the van home.
+
+00:04:31.380 --> 00:04:35.060
+But the tea was in the third crate, and nobody saw an error.
+
+00:04:35.360 --> 00:04:39.120
+In the code, the crates are pages, and Brian is an iterator.
+
+00:04:39.420 --> 00:04:43.180
+The reader sees one item at a time, and never the pages.
+
+00:04:43.480 --> 00:04:44.920
+This plan is Iterator.
+
+00:04:45.220 --> 00:04:49.220
+With all pages in one list, the first item waits for the last page.
+
+00:04:50.620 --> 00:04:51.580
+Here are the roles.
+
+00:04:51.880 --> 00:04:57.080
+The reader knows only the interface iterator, with two methods: has next and next.
+
+00:04:57.380 --> 00:04:59.380
+The paged iterator implements it.
+
+00:04:59.680 --> 00:05:02.640
+It keeps the cursor and the items of the current page.
+
+00:05:02.940 --> 00:05:07.660
+It asks the warehouse for a page only when the current page has no more items.
+
+00:05:07.960 --> 00:05:10.840
+For a for loop over your own type, make it iterable.
+
+00:05:11.140 --> 00:05:13.780
+Its method gives a new iterator for each walk.
+
+00:05:15.180 --> 00:05:20.380
+Each page has some items and a cursor: the number of the next page, or null on the last page.
+
+00:05:20.680 --> 00:05:22.600
+Look at the while in hasNext.
+
+00:05:22.900 --> 00:05:27.380
+With an if, Java printed rye bread and jam, and the tea was gone.
+
+00:05:27.680 --> 00:05:32.400
+With a while, it asks for pages until it finds an item, or until the cursor is null.
+
+00:05:32.700 --> 00:05:35.980
+For the first two items, the warehouse sent only one page.
+
+00:05:36.280 --> 00:05:38.760
+For the full list, it sent three.
+
+00:05:39.060 --> 00:05:45.300
+In Kotlin, you write a loop in sequence, and yieldAll gives the items of a page and then pauses.
+
+00:05:45.600 --> 00:05:48.400
+The loop goes on when the reader asks for one more item.
+
+00:05:48.700 --> 00:05:51.980
+An empty page gives nothing, so you cannot make this error.
+
+00:05:53.380 --> 00:05:58.340
+The rule of the farm was: who unpacks the last crate closes the gate of the yard.
+
+00:05:58.640 --> 00:06:01.280
+Today, Brian needs only one bread.
+
+00:06:01.580 --> 00:06:04.300
+He takes it from the first crate, and he leaves.
+
+00:06:04.600 --> 00:06:08.280
+So nobody closes the gate, and the goats walk into the yard.
+
+00:06:08.580 --> 00:06:11.220
+In the code, the gate is a connection.
+
+00:06:11.520 --> 00:06:14.480
+The sequence opens it, and a finally closes it at the end.
+
+00:06:14.780 --> 00:06:16.780
+The reader took one item and left.
+
+00:06:17.080 --> 00:06:21.640
+So the code after that item did not run, and the finally did not run.
+
+00:06:23.040 --> 00:06:27.520
+Give the connection to somebody who always gets to the end of a block: the caller.
+
+00:06:27.820 --> 00:06:33.340
+The caller opens it with use in Kotlin, or with try with resources in Java.
+
+00:06:33.640 --> 00:06:36.200
+Then it is closed for one item and for all.
+
+00:06:36.500 --> 00:06:40.260
+One more fact about walks: Brian counts the items two times.
+
+00:06:40.560 --> 00:06:43.040
+How many pages does the warehouse send?
+
+00:06:43.340 --> 00:06:45.740
+The first walk asked for three pages.
+
+00:06:46.040 --> 00:06:49.080
+The second walk asked again, so six pages in all.
+
+00:06:49.380 --> 00:06:53.220
+A sequence keeps no item, and each walk starts at page zero.
+
+00:06:53.520 --> 00:06:56.720
+If you need the items two times, keep them with toList.
+
+00:06:58.120 --> 00:07:02.520
+After the goats, the pantry is a mess, and Brian wants to arrange the shelf again.
+
+00:07:02.820 --> 00:07:05.860
+First he takes a photo, so he can go back.
+
+00:07:06.160 --> 00:07:08.560
+Then he puts jam in front, and it looks bad.
+
+00:07:08.860 --> 00:07:11.180
+He clears the shelf, and looks at the photo.
+
+00:07:11.480 --> 00:07:14.200
+It is empty, because it was only a window to the shelf.
+
+00:07:14.500 --> 00:07:16.100
+That is worse than no undo.
+
+00:07:16.400 --> 00:07:21.440
+The photo and the shelf had one list, and the clear emptied the two.
+
+00:07:21.740 --> 00:07:25.100
+Nobody can write the opposite of arrange the full shelf again.
+
+00:07:25.400 --> 00:07:27.240
+A photo works for each change.
+
+00:07:27.540 --> 00:07:30.580
+So copy the list when you save, and again when you go back.
+
+00:07:30.880 --> 00:07:32.320
+Now the bread is there.
+
+00:07:33.720 --> 00:07:34.680
+Here are the roles.
+
+00:07:34.980 --> 00:07:39.220
+The shelf is the originator: it makes the photo, and it reads the photo.
+
+00:07:39.520 --> 00:07:41.760
+The type Memento is empty for the caller.
+
+00:07:42.060 --> 00:07:43.420
+The caller only keeps it.
+
+00:07:43.720 --> 00:07:48.920
+The record Photo behind it is private, so no other code can read the photo or change it.
+
+00:07:49.220 --> 00:07:50.500
+save copies the list.
+
+00:07:50.800 --> 00:07:53.600
+Later changes of the shelf must not go into the photo.
+
+00:07:53.900 --> 00:07:57.660
+restore clears the shelf, and it copies the items back in.
+
+00:07:57.960 --> 00:07:59.960
+Then you can use the same photo again.
+
+00:08:00.260 --> 00:08:03.380
+Each photo uses memory, so keep only the newest ones.
+
+00:08:03.680 --> 00:08:07.440
+If the state is an immutable record, the old record is the photo.
+
+00:08:08.840 --> 00:08:11.560
+On Friday, the last heavy box must come.
+
+00:08:11.860 --> 00:08:15.460
+A bike, a van, the counter and the stock room each have a part.
+
+00:08:15.760 --> 00:08:20.640
+If each part calls each other part, four parts have six lines between them.
+
+00:08:20.940 --> 00:08:22.540
+A fifth part adds four more.
+
+00:08:22.840 --> 00:08:26.440
+So the hostel has a dispatcher with a telephone: Lorraine.
+
+00:08:26.740 --> 00:08:29.700
+Each part knows only her, and she knows the rules.
+
+00:08:30.000 --> 00:08:34.560
+The bike rider looks at the box: thirty kilograms, and his limit is ten.
+
+00:08:34.860 --> 00:08:37.020
+He does not know who has a van.
+
+00:08:37.320 --> 00:08:39.800
+He calls Lorraine and says: too heavy.
+
+00:08:40.100 --> 00:08:42.900
+She calls the van, and the van comes for the parcel.
+
+00:08:44.300 --> 00:08:46.860
+In the code, Lorraine is a mediator.
+
+00:08:47.160 --> 00:08:49.640
+The parts know only the dispatcher.
+
+00:08:49.940 --> 00:08:53.220
+The rules are lines at the dispatcher: who hears which message.
+
+00:08:53.520 --> 00:08:56.560
+The bike sends too heavy, and it names no van.
+
+00:08:56.860 --> 00:08:59.420
+The dispatcher gives the message to the van.
+
+00:08:59.720 --> 00:09:02.040
+A new rule is one new line.
+
+00:09:02.340 --> 00:09:07.140
+For a text on too heavy, add one line, and the bike and the van stay the same.
+
+00:09:07.440 --> 00:09:09.920
+The code is almost the same as Observer.
+
+00:09:10.220 --> 00:09:14.460
+But a mediator sits between many parts, and the rules are its work.
+
+00:09:14.760 --> 00:09:19.320
+A mediator has one danger: it gets the prices, the routes and the addresses.
+
+00:09:19.620 --> 00:09:22.740
+Let it send messages, and keep the work in the parts.
+
+00:09:24.140 --> 00:09:29.020
+On Saturday, the box is there, the shelf is full, and Agatha says yes.
+
+00:09:29.320 --> 00:09:32.520
+A visitor or a sealed switch for the jobs, by what grows.
+
+00:09:32.820 --> 00:09:35.540
+An iterator that asks until the crates end.
+
+00:09:35.840 --> 00:09:40.160
+A photo that is a real copy, and one dispatcher with the rules.
+
+00:09:40.460 --> 00:09:42.140
+The first guests have breakfast.
+
+00:09:42.440 --> 00:09:47.480
+In your code, look for a copy that still shares its list, and for a walk that closes what it opened.

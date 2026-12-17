@@ -1,0 +1,448 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.180
+It is a Saturday in December, and all families want a tree today.
+
+00:00:04.480 --> 00:00:06.800
+This is your yard of fir trees.
+
+00:00:07.100 --> 00:00:09.260
+Louise takes the orders at the desk.
+
+00:00:09.560 --> 00:00:12.680
+Vic and his team of four put each tree into a net.
+
+00:00:12.980 --> 00:00:15.380
+The orders come faster than anybody can pack them.
+
+00:00:15.680 --> 00:00:17.760
+Louise does not run to a packer.
+
+00:00:18.060 --> 00:00:21.580
+She puts each slip on a rail, and the next free packer takes it.
+
+00:00:21.880 --> 00:00:25.720
+Louise knows no packer, and no packer knows Louise.
+
+00:00:26.020 --> 00:00:27.780
+They share only the rail.
+
+00:00:29.180 --> 00:00:33.900
+In Java, the rail is a blocking queue, and in Kotlin, it is a channel.
+
+00:00:34.200 --> 00:00:36.440
+The two have room for sixteen slips.
+
+00:00:36.740 --> 00:00:38.180
+Each packer is a thread.
+
+00:00:38.480 --> 00:00:41.040
+It takes a slip, and it packs one tree.
+
+00:00:41.340 --> 00:00:43.980
+Louise is the producer, and she puts the slips in.
+
+00:00:44.280 --> 00:00:46.600
+If the rail is full, put waits.
+
+00:00:46.900 --> 00:00:51.300
+So a fast producer gets slower, and the name for that is backpressure.
+
+00:00:51.600 --> 00:00:56.080
+With no limit, the slips use more and more memory, and nobody sees the problem.
+
+00:00:56.380 --> 00:00:58.940
+This plan is Producer-Consumer.
+
+00:00:59.240 --> 00:01:04.520
+On the test Mac, the demo packed one thousand of one thousand slips in each run.
+
+00:01:05.920 --> 00:01:07.040
+Here are the roles.
+
+00:01:07.340 --> 00:01:10.380
+The producer puts work in, and the consumer takes work out.
+
+00:01:10.680 --> 00:01:12.760
+Between them is the queue with a limit.
+
+00:01:13.060 --> 00:01:16.100
+put waits when it is full, and take waits when it is empty.
+
+00:01:16.400 --> 00:01:18.000
+The queue holds cards.
+
+00:01:18.300 --> 00:01:22.380
+A card is a slip with an order, or a card that says closed.
+
+00:01:22.680 --> 00:01:25.320
+The two sides share the queue, and nothing else.
+
+00:01:26.720 --> 00:01:30.080
+In the evening, how does a packer know that the yard is closed?
+
+00:01:30.380 --> 00:01:33.020
+A thread that waits in take sees nothing.
+
+00:01:33.320 --> 00:01:36.600
+So Louise puts a special card on the rail: closed.
+
+00:01:36.900 --> 00:01:39.460
+The second packer takes that card, and he goes home.
+
+00:01:39.760 --> 00:01:42.160
+But one take removes one card.
+
+00:01:42.460 --> 00:01:45.740
+The first packer asks again, and he waits all night.
+
+00:01:46.040 --> 00:01:51.880
+With one card for four packers, all slips were packed, but the demo said: all packers finished, false.
+
+00:01:52.180 --> 00:01:54.580
+So put one card for each packer on the rail.
+
+00:01:54.880 --> 00:01:56.480
+Kotlin needs no card.
+
+00:01:56.780 --> 00:02:00.380
+close ends the loop of each packer when the rail is empty.
+
+00:02:00.680 --> 00:02:02.920
+Do not use consume each in a team.
+
+00:02:03.220 --> 00:02:06.260
+It cancels the channel when one packer stops.
+
+00:02:07.660 --> 00:02:10.460
+At closing time, somebody counts the trees.
+
+00:02:10.760 --> 00:02:14.440
+A timer starts the count, and the manager has a button for it too.
+
+00:02:14.740 --> 00:02:16.660
+Two counts at the same time are bad.
+
+00:02:16.960 --> 00:02:20.320
+They read the same trees, and they write two different lists.
+
+00:02:20.620 --> 00:02:23.260
+So there is a sign: a count runs.
+
+00:02:23.560 --> 00:02:25.240
+Who sees the sign goes away.
+
+00:02:25.540 --> 00:02:28.260
+Vic sees no sign, and he goes to get it.
+
+00:02:28.560 --> 00:02:33.040
+At that moment, Louise sees no sign either, so both count.
+
+00:02:34.440 --> 00:02:36.360
+Here is the bug, call by call.
+
+00:02:36.660 --> 00:02:40.020
+The timer thread reads the flag, and it gets false.
+
+00:02:40.320 --> 00:02:44.000
+Before the timer writes true, the button thread reads false too.
+
+00:02:44.300 --> 00:02:47.180
+Then the two write true, and the two start a count.
+
+00:02:47.480 --> 00:02:52.040
+To look and then to write are two steps, and another thread can come between them.
+
+00:02:52.340 --> 00:02:54.900
+compareAndSet does the two in one step.
+
+00:02:55.200 --> 00:02:59.920
+It writes true only if the value is false, and it tells you if it did.
+
+00:03:00.220 --> 00:03:02.380
+Eight threads started the count at the same moment.
+
+00:03:02.680 --> 00:03:04.840
+One ran, and seven balked.
+
+00:03:05.140 --> 00:03:08.820
+This plan is Balking: if the job already runs, return.
+
+00:03:09.120 --> 00:03:12.560
+The flag goes back in finally, also when the count throws.
+
+00:03:13.960 --> 00:03:16.600
+The count says: more trees must come.
+
+00:03:16.900 --> 00:03:19.540
+Louise takes the telephone to book the bike courier.
+
+00:03:19.840 --> 00:03:22.080
+The bike courier has twenty lines.
+
+00:03:22.380 --> 00:03:27.180
+All the families want a booking at the same moment, and that is two hundred calls.
+
+00:03:27.480 --> 00:03:29.320
+Cheap threads make this worse.
+
+00:03:29.620 --> 00:03:34.580
+One virtual thread for each message is a good plan, but the courier still has twenty lines.
+
+00:03:34.880 --> 00:03:40.320
+With a wait for a line, all two hundred calls were served, in about three hundred milliseconds.
+
+00:03:40.620 --> 00:03:47.020
+With a busy tone, twenty were served and one hundred eighty heard no at once, in about thirty milliseconds.
+
+00:03:47.320 --> 00:03:49.720
+For a job at night, let the calls wait.
+
+00:03:50.020 --> 00:03:54.820
+For a family at the desk, a fast no is better, and Louise can ask the vans.
+
+00:03:56.220 --> 00:03:59.260
+In the code, a line is a permit of a semaphore.
+
+00:03:59.560 --> 00:04:03.240
+tryAcquire takes a permit, or it says no at once.
+
+00:04:03.540 --> 00:04:06.500
+release gives the permit back, in a finally.
+
+00:04:06.800 --> 00:04:10.640
+With no release after an exception, you lose one line each time.
+
+00:04:10.940 --> 00:04:14.780
+Use the limit of the service, and not the number of your threads.
+
+00:04:15.080 --> 00:04:19.240
+In the two plans, the courier never had more than twenty calls.
+
+00:04:19.540 --> 00:04:21.220
+This plan is Bulkhead.
+
+00:04:21.520 --> 00:04:26.000
+A bulkhead is a wall in a ship, and water behind one wall does not fill the ship.
+
+00:04:27.400 --> 00:04:29.160
+So Louise calls the vans.
+
+00:04:29.460 --> 00:04:33.140
+At ten o'clock, the booking line of the vans goes quiet.
+
+00:04:33.440 --> 00:04:36.240
+Each call rings and rings, and then it fails.
+
+00:04:36.540 --> 00:04:39.660
+She tries again for each family, and all wait for the same no.
+
+00:04:39.960 --> 00:04:41.800
+The yard has a fuse box.
+
+00:04:42.100 --> 00:04:45.300
+After three bad calls in a row, the fuse opens.
+
+00:04:45.600 --> 00:04:49.600
+For thirty seconds, each family gets the no at once, and the vans get no call.
+
+00:04:49.900 --> 00:04:53.420
+Then the fuse is half open, and one call can go through.
+
+00:04:53.720 --> 00:04:55.240
+That call is the probe.
+
+00:04:55.540 --> 00:04:58.660
+The probe works, so the fuse closes again.
+
+00:04:58.960 --> 00:05:00.800
+This plan is Circuit Breaker.
+
+00:05:02.200 --> 00:05:04.680
+In the code, the breaker has three states.
+
+00:05:04.980 --> 00:05:08.260
+Closed: calls go through, and it counts failures in a row.
+
+00:05:08.560 --> 00:05:11.200
+Open: calls get a no at once.
+
+00:05:11.500 --> 00:05:14.860
+Half open: the time is over, and one call goes through.
+
+00:05:15.160 --> 00:05:16.680
+The names come from the wire.
+
+00:05:16.980 --> 00:05:19.300
+A closed wire lets the power through.
+
+00:05:19.600 --> 00:05:22.480
+After a failure, one function gives the new state.
+
+00:05:22.780 --> 00:05:25.900
+A closed breaker with one failure too many opens.
+
+00:05:26.200 --> 00:05:29.240
+A half open breaker whose probe failed opens again.
+
+00:05:29.540 --> 00:05:31.700
+The breaker gets a clock in its constructor.
+
+00:05:32.000 --> 00:05:36.000
+A test moves that clock by hand, so thirty seconds take no time.
+
+00:05:37.400 --> 00:05:42.360
+The demo has a limit of three failures and an open time of thirty seconds.
+
+00:05:42.660 --> 00:05:45.860
+The third failure opens the breaker until thirty seconds later.
+
+00:05:46.160 --> 00:05:49.760
+In the last line, the count of the calls stays three.
+
+00:05:50.060 --> 00:05:53.660
+The fourth family got a fast answer, and the vans got no call.
+
+00:05:53.960 --> 00:05:57.160
+Count only failures that mean: the service is sick.
+
+00:05:57.460 --> 00:06:01.460
+No van is free in your area is an answer of a healthy service.
+
+00:06:01.760 --> 00:06:04.720
+And do not try again when the breaker says no.
+
+00:06:05.020 --> 00:06:06.860
+The next try gets the same no.
+
+00:06:08.260 --> 00:06:11.860
+The thirty seconds are over, and eight people stand at the telephones.
+
+00:06:12.160 --> 00:06:14.480
+Each one thinks: I can call now.
+
+00:06:14.780 --> 00:06:18.380
+If they look first and then move the switch, two or three of them call.
+
+00:06:18.680 --> 00:06:22.120
+For vans that just came back, that is too much.
+
+00:06:22.420 --> 00:06:24.420
+It is the rule of the sign at the trees.
+
+00:06:24.720 --> 00:06:28.400
+Look and move with one step, and one person wins.
+
+00:06:28.700 --> 00:06:32.860
+The seven others get the same no as in the open state, and they do not wait.
+
+00:06:34.260 --> 00:06:35.460
+Here is a bad round.
+
+00:06:35.760 --> 00:06:39.200
+Thread A reads open, and thread B reads open too.
+
+00:06:39.500 --> 00:06:43.020
+Both write half open, and both send a probe to the vans.
+
+00:06:43.320 --> 00:06:47.240
+The demo put eight threads in this place five hundred times.
+
+00:06:47.540 --> 00:06:52.260
+With get, then set, four hundred forty-three rounds made one call.
+
+00:06:52.560 --> 00:06:55.280
+Most rounds were good, and that is the danger.
+
+00:06:55.580 --> 00:06:59.340
+In fifty-seven rounds of this run, two or three threads called the vans.
+
+00:06:59.640 --> 00:07:04.760
+With compareAndSet, one thread wins, and five hundred of five hundred rounds made one call.
+
+00:07:05.060 --> 00:07:08.420
+In twelve runs, compareAndSet had no bad round.
+
+00:07:09.820 --> 00:07:12.780
+The state after a call must change in one step too.
+
+00:07:13.080 --> 00:07:15.960
+In the lab, updateAndGet does that.
+
+00:07:16.260 --> 00:07:19.620
+It takes the old state, calls your function, and writes the new state.
+
+00:07:19.920 --> 00:07:22.320
+If another thread was faster, it starts again.
+
+00:07:22.620 --> 00:07:26.300
+So the function must do nothing else than give a state.
+
+00:07:26.600 --> 00:07:28.760
+The breaker has three patterns in it.
+
+00:07:29.060 --> 00:07:30.900
+The states come from the State pattern.
+
+00:07:31.200 --> 00:07:34.800
+call puts a rule around an operation, as a decorator does.
+
+00:07:35.100 --> 00:07:37.900
+The safe holder of the state is an atomic reference.
+
+00:07:39.300 --> 00:07:45.700
+Ask two questions about each thing that threads share: who can change it, and what does a thread do when it comes too early?
+
+00:07:46.000 --> 00:07:47.600
+You know most of the answers.
+
+00:07:47.900 --> 00:07:48.940
+Here are their names.
+
+00:07:49.240 --> 00:07:52.120
+Guarded suspension is the opposite of balking.
+
+00:07:52.420 --> 00:07:54.500
+Too early, so wait until it is ready.
+
+00:07:54.800 --> 00:07:56.880
+Louise asks who comes for an order.
+
+00:07:57.180 --> 00:08:00.540
+For the first order, the answer came after the wait started.
+
+00:08:00.840 --> 00:08:04.520
+For the second order, it came before, and the future kept it.
+
+00:08:04.820 --> 00:08:10.260
+For the third order, nobody answered, and the time limit ended the wait after one hundred milliseconds.
+
+00:08:10.560 --> 00:08:12.480
+Each wait needs such a limit.
+
+00:08:12.780 --> 00:08:16.700
+Without one, a thread can wait until the program stops.
+
+00:08:18.100 --> 00:08:22.740
+All the plans of this yard have one border: the memory of one program.
+
+00:08:23.040 --> 00:08:28.320
+If the shop runs two copies of its program, there are two flags, two limits and two breakers.
+
+00:08:28.620 --> 00:08:31.740
+Then the courier with twenty lines can get forty calls.
+
+00:08:32.040 --> 00:08:37.640
+For a limit across copies, the copies must share something, such as a row in a database.
+
+00:08:37.940 --> 00:08:40.660
+In the evening, the last tree goes into its net.
+
+00:08:40.960 --> 00:08:43.600
+Each packer gets a card, and goes home.
+
+00:08:43.900 --> 00:08:47.420
+In your code, look for a place where you look first and act later.
+
+00:08:47.720 --> 00:08:48.680
+Make it one step.

@@ -1,0 +1,427 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.780
+Tonight your guests are ill, so the dinner is off.
+
+00:00:04.080 --> 00:00:07.440
+Kate waits at the stove for a soup of ten seconds.
+
+00:00:07.740 --> 00:00:09.660
+Jack sorts a sack of lentils.
+
+00:00:09.960 --> 00:00:13.000
+In the code, each of them is a coroutine.
+
+00:00:13.300 --> 00:00:15.860
+Everything they do now is work for nobody.
+
+00:00:16.160 --> 00:00:18.400
+You leave a note on the kitchen table: stop.
+
+00:00:18.700 --> 00:00:21.340
+Does each of them stop, and how soon?
+
+00:00:22.740 --> 00:00:26.020
+In the code, the note is job.cancel().
+
+00:00:26.320 --> 00:00:29.840
+It stops nobody: it only sets a mark on the job.
+
+00:00:30.140 --> 00:00:35.260
+The coroutine stops when it reads the mark, at its next suspension point or check.
+
+00:00:35.560 --> 00:00:42.840
+A suspension point is a call of a suspend function of the library, such as delay, await, join or withContext.
+
+00:00:43.140 --> 00:00:45.620
+Each of these calls reads the job first.
+
+00:00:45.920 --> 00:00:49.600
+If the job has the mark, the call throws a CancellationException.
+
+00:00:49.900 --> 00:00:54.860
+The exception goes up through the code, each finally block runs, and the job ends as cancelled.
+
+00:00:55.160 --> 00:00:59.720
+And cancel() does not stop a thread, and it does not wait for the coroutine.
+
+00:01:01.120 --> 00:01:06.160
+HearACancel cancels the cook after one hundred milliseconds.
+
+00:01:06.460 --> 00:01:08.380
+Three runs printed the same lines.
+
+00:01:08.680 --> 00:01:12.840
+After cancel(), the job is cancelled, but it is not completed.
+
+00:01:13.140 --> 00:01:15.300
+The finally block did not run yet.
+
+00:01:15.600 --> 00:01:18.400
+Then delay threw, and the finally block ran.
+
+00:01:18.700 --> 00:01:23.740
+join() waits for that end, and cancelAndJoin() makes the two calls in one.
+
+00:01:24.040 --> 00:01:26.680
+The library throws a job cancellation exception.
+
+00:01:26.980 --> 00:01:30.340
+The fourth line shows that it is an illegal state exception.
+
+00:01:30.640 --> 00:01:34.000
+So a catch of each exception also catches a cancel.
+
+00:01:34.300 --> 00:01:36.460
+Remember that, because it matters soon.
+
+00:01:37.860 --> 00:01:39.060
+How fast is the stop?
+
+00:01:39.360 --> 00:01:43.600
+Kate waits in delay, and she stopped one to two milliseconds after your note.
+
+00:01:43.900 --> 00:01:47.100
+Jack does not pause, so he does not read the note.
+
+00:01:47.400 --> 00:01:51.720
+His loop ran nine hundred eleven to one thousand five milliseconds more, to its end.
+
+00:01:52.020 --> 00:01:55.300
+Java has the same idea, with a different mark.
+
+00:01:55.600 --> 00:02:00.960
+Future.cancel(true) sets the interrupt flag of a thread, and Thread.sleep reads it.
+
+00:02:01.260 --> 00:02:03.580
+A cancel is a mark on a job.
+
+00:02:03.880 --> 00:02:08.520
+An interrupt is a flag on a thread, and delay does not read it.
+
+00:02:09.920 --> 00:02:14.080
+Jack has a sack of sixty million lentils, and he counts the small stones in it.
+
+00:02:14.380 --> 00:02:15.660
+He does not look at the table.
+
+00:02:15.960 --> 00:02:18.200
+In the code, the loop is a calculation.
+
+00:02:18.500 --> 00:02:20.100
+No line of it can pause.
+
+00:02:20.400 --> 00:02:25.360
+CancelABusyLoop cancels the loop one hundred milliseconds after the start.
+
+00:02:25.660 --> 00:02:27.500
+Make a guess: when does it stop?
+
+00:02:27.800 --> 00:02:29.080
+It did not stop.
+
+00:02:29.380 --> 00:02:34.740
+It ended when the sack was empty, nine hundred eleven to one thousand five milliseconds after the cancel.
+
+00:02:35.040 --> 00:02:38.000
+A loop with no suspension point never reads the mark.
+
+00:02:38.300 --> 00:02:40.220
+You must tell Jack to look up.
+
+00:02:41.620 --> 00:02:44.660
+Now Jack looks up after each thousand lentils.
+
+00:02:44.960 --> 00:02:50.080
+Each loop with a check for each thousand lentils stopped in zero milliseconds.
+
+00:02:50.380 --> 00:02:51.980
+How frequent must the check be?
+
+00:02:52.280 --> 00:02:59.720
+With one check for each ten million lentils, the loop stopped at its next check, after sixty-seven to ninety-seven milliseconds.
+
+00:03:00.020 --> 00:03:03.620
+The loop with no check stopped only at the end of the sack.
+
+00:03:03.920 --> 00:03:06.800
+And Kate, in delay, stopped after one millisecond.
+
+00:03:08.200 --> 00:03:09.160
+There are three checks.
+
+00:03:09.460 --> 00:03:13.620
+ensureActive() throws a CancellationException if the job has the mark.
+
+00:03:13.920 --> 00:03:18.320
+isActive is a Boolean, for a loop that ends with no exception.
+
+00:03:18.620 --> 00:03:23.660
+yield() is a suspension point, and it also lets a different coroutine use the thread.
+
+00:03:23.960 --> 00:03:25.480
+Which job does a check read?
+
+00:03:25.780 --> 00:03:28.900
+Inside launch, it reads the job of that coroutine.
+
+00:03:29.200 --> 00:03:32.160
+A suspend function such as countStones has no scope.
+
+00:03:32.460 --> 00:03:36.860
+It reads its context one time before the loop, with currentCoroutineContext().
+
+00:03:37.160 --> 00:03:38.920
+Java has the same rule.
+
+00:03:39.220 --> 00:03:46.500
+With no check of the interrupt flag, the Java twin ran nine hundred eleven to one thousand seventy-four milliseconds after the cancel.
+
+00:03:46.800 --> 00:03:48.320
+Now both of them read your note.
+
+00:03:48.620 --> 00:03:51.740
+But one evening, Kate reads it and does not understand it.
+
+00:03:53.140 --> 00:03:59.300
+Kate phones the butcher twenty times, one call for each one hundred milliseconds, to ask for the order.
+
+00:03:59.600 --> 00:04:02.560
+One failed call must not stop the round.
+
+00:04:02.860 --> 00:04:05.580
+So the code has runCatching around each call.
+
+00:04:05.880 --> 00:04:10.280
+But runCatching catches each Throwable, and a cancel is a throwable too.
+
+00:04:10.580 --> 00:04:16.660
+A catch of each exception does the same, because a cancellation exception is an illegal state exception.
+
+00:04:16.960 --> 00:04:19.120
+Then your note comes, in the third call.
+
+00:04:20.520 --> 00:04:23.160
+Kate reads the note, and thinks: the call failed.
+
+00:04:23.460 --> 00:04:26.180
+Make a guess: how many calls come after the cancel?
+
+00:04:26.480 --> 00:04:29.440
+Seventeen more calls, in two milliseconds.
+
+00:04:29.740 --> 00:04:34.860
+Each delay threw at once, runCatching caught it, and the loop went to the next call.
+
+00:04:35.160 --> 00:04:39.720
+In a real log, these are seventeen failed calls of a butcher who did nothing wrong.
+
+00:04:40.020 --> 00:04:42.020
+Why did the catch not end the cancel?
+
+00:04:42.320 --> 00:04:45.920
+A cancel is a mark on the job, and a catch does not remove a mark.
+
+00:04:46.220 --> 00:04:49.100
+So Kate throws the cancellation exception again.
+
+00:04:49.400 --> 00:04:52.280
+Then the round made zero calls after the cancel.
+
+00:04:53.680 --> 00:04:59.840
+With a try block, put a catch of the cancellation exception, with a rethrow, before the general catch.
+
+00:05:00.140 --> 00:05:05.020
+A better fix is a catch for the exceptions that you expect, such as an IO exception.
+
+00:05:05.320 --> 00:05:08.120
+Then a cancel never goes into the catch.
+
+00:05:08.420 --> 00:05:10.740
+The Java twin fails in a different way.
+
+00:05:11.040 --> 00:05:13.840
+Thread.sleep clears the interrupt flag when it throws.
+
+00:05:14.140 --> 00:05:17.980
+So each next sleep waits its full one hundred milliseconds.
+
+00:05:18.280 --> 00:05:23.480
+The twin also made seventeen more calls, and its shutdown took about one point eight seconds.
+
+00:05:23.780 --> 00:05:27.140
+A caught interrupt is gone, and a caught cancel stays.
+
+00:05:27.440 --> 00:05:30.080
+But after a cancel, who gives back the jam pan?
+
+00:05:31.480 --> 00:05:34.840
+Kate makes jam in a large pan from the community kitchen.
+
+00:05:35.140 --> 00:05:37.220
+The pan must go back in each case.
+
+00:05:37.520 --> 00:05:41.840
+To give it back, Kate phones the lending desk: a call of fifty milliseconds.
+
+00:05:42.140 --> 00:05:44.300
+So giveBack is a suspend function.
+
+00:05:44.600 --> 00:05:48.040
+The call is in a finally block, so it runs after your note.
+
+00:05:48.340 --> 00:05:50.740
+Then your note comes, during the jam.
+
+00:05:51.040 --> 00:05:53.040
+The finally block ran.
+
+00:05:53.340 --> 00:05:57.900
+But giveBack paused, read the mark, and threw one millisecond after the cancel.
+
+00:05:58.200 --> 00:06:02.040
+In a cancelled coroutine, each suspension point throws at once.
+
+00:06:02.340 --> 00:06:05.460
+So Kate goes home, and the pan stays in your kitchen.
+
+00:06:06.860 --> 00:06:10.540
+So the call goes into withContext(NonCancellable).
+
+00:06:10.840 --> 00:06:13.960
+NonCancellable is a job that is always active.
+
+00:06:14.260 --> 00:06:18.660
+Inside the block, a suspension point reads that job, so it does not throw.
+
+00:06:18.960 --> 00:06:23.120
+The pan went back fifty-nine to sixty-two milliseconds after the cancel.
+
+00:06:23.420 --> 00:06:25.500
+The coroutine stayed cancelled.
+
+00:06:25.800 --> 00:06:30.600
+Use it only in this form: in a finally block, around the cleanup call.
+
+00:06:30.900 --> 00:06:33.940
+The documentation tells you not to launch a coroutine with it.
+
+00:06:34.240 --> 00:06:37.040
+Keep the cleanup short, because nothing can cancel it.
+
+00:06:37.340 --> 00:06:42.220
+And cleanup that does not pause, such as a close of a file, needs no wrapper.
+
+00:06:42.520 --> 00:06:44.760
+Now, who leaves the note when you are not at home?
+
+00:06:46.160 --> 00:06:50.720
+Kate asks the bakery for bread, and the bakery needs one and a half seconds.
+
+00:06:51.020 --> 00:06:53.660
+You set a kitchen timer to three hundred milliseconds.
+
+00:06:53.960 --> 00:06:56.760
+In the code, withTimeout starts a timer.
+
+00:06:57.060 --> 00:07:02.660
+When the time ends, the timer cancels the block, and the block stops at its next suspension point.
+
+00:07:02.960 --> 00:07:06.160
+The timer rings, and it leaves the same note on the table.
+
+00:07:06.460 --> 00:07:09.500
+withTimeout throws a timeout cancellation exception.
+
+00:07:09.800 --> 00:07:14.360
+withTimeoutOrNull returns null, and the code gives a plan for no bread.
+
+00:07:14.660 --> 00:07:19.220
+The two calls ended after three hundred two to three hundred fourteen milliseconds.
+
+00:07:20.620 --> 00:07:21.660
+The type matters.
+
+00:07:21.960 --> 00:07:25.240
+A timeout cancellation exception is a cancellation exception.
+
+00:07:25.540 --> 00:07:32.260
+QuietTimeout runs a bread order with a timeout of one hundred milliseconds in launch, next to a soup of three hundred.
+
+00:07:32.560 --> 00:07:36.000
+The timer rang, and the soup was ready at three hundred twenty milliseconds.
+
+00:07:36.300 --> 00:07:38.380
+The scope returned with no exception.
+
+00:07:38.680 --> 00:07:43.720
+Inside launch, a timeout is a cancel of that child, and a cancel is not a failure.
+
+00:07:44.020 --> 00:07:46.340
+No line told the caller about the bread.
+
+00:07:46.640 --> 00:07:50.320
+So use withTimeoutOrNull, and make an error from the null.
+
+00:07:50.620 --> 00:07:54.940
+Then the scope failed after one hundred fifteen to one hundred twenty-one milliseconds.
+
+00:07:55.240 --> 00:07:57.560
+A timer works when Kate can read the note.
+
+00:07:57.860 --> 00:07:58.660
+What if she cannot?
+
+00:08:00.060 --> 00:08:02.460
+The bakery also has an old phone line.
+
+00:08:02.760 --> 00:08:05.960
+Its ask blocks the thread until a person answers.
+
+00:08:06.260 --> 00:08:13.540
+In the demo, Thread.sleep(1_500) is that call, with a timeout of three hundred milliseconds.
+
+00:08:13.840 --> 00:08:16.960
+The timer cancelled the block after three hundred milliseconds.
+
+00:08:17.260 --> 00:08:21.020
+But the thread of IO stayed in the sleep, at no suspension point.
+
+00:08:21.320 --> 00:08:28.040
+The call threw only when the sleep ended, after one thousand five hundred five to one thousand five hundred sixteen milliseconds.
+
+00:08:28.340 --> 00:08:31.380
+The caller waited five times its timeout.
+
+00:08:31.680 --> 00:08:35.760
+With no withContext at all, the block never read the mark.
+
+00:08:36.060 --> 00:08:40.780
+withTimeout returned the bread after about one and a half seconds, with no exception.
+
+00:08:42.180 --> 00:08:44.420
+The fix is runInterruptible.
+
+00:08:44.720 --> 00:08:49.200
+It runs blocking code, and when the coroutine is cancelled, it interrupts the thread.
+
+00:08:49.500 --> 00:08:56.060
+The sleep threw an interrupted exception, and the caller had its null after three hundred to three hundred eight milliseconds.
+
+00:08:56.360 --> 00:08:57.800
+But it can only interrupt.
+
+00:08:58.100 --> 00:09:03.300
+That helps only if the blocking call listens to an interrupt, and a read from a socket does not.
+
+00:09:03.600 --> 00:09:11.680
+With a socket read, the same code returned null after one thousand five hundred twenty-two to one thousand five hundred fifty milliseconds.
+
+00:09:11.980 --> 00:09:14.860
+So give a blocking client its own timeout too.
+
+00:09:15.160 --> 00:09:20.200
+The next time a dinner is off, Kate stops, Jack looks up, and the pan goes back first.
+
+00:09:20.500 --> 00:09:25.940
+In your code, look for a loop with no check, and for a catch that takes the cancellation exception.

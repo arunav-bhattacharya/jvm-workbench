@@ -1,0 +1,475 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.260
+Bread orders come to your windmill.
+
+00:00:02.560 --> 00:00:04.640
+Della, the miller, takes each order.
+
+00:00:04.940 --> 00:00:11.260
+Three people want to know about each order: the stock view, the sales chart, and the email to the customer.
+
+00:00:11.560 --> 00:00:16.360
+Ernest, the baker, also needs each order, because he bakes the bread.
+
+00:00:16.660 --> 00:00:20.100
+So Della runs to each person and tells each one by name.
+
+00:00:20.400 --> 00:00:23.920
+One day, the second person is ill, and she stops at his door.
+
+00:00:24.220 --> 00:00:26.380
+The email and Ernest hear nothing.
+
+00:00:26.680 --> 00:00:29.960
+And for a fourth person, Della must learn one more name.
+
+00:00:30.260 --> 00:00:32.740
+How can she tell all, and know none?
+
+00:00:34.140 --> 00:00:35.740
+So you hang up a bell.
+
+00:00:36.040 --> 00:00:40.520
+Della rings it one time, and each person who wants to know listens.
+
+00:00:40.820 --> 00:00:44.100
+A person can come or go, and Della changes nothing.
+
+00:00:44.400 --> 00:00:46.400
+She does not know who listens.
+
+00:00:46.700 --> 00:00:48.380
+This plan is Observer.
+
+00:00:48.680 --> 00:00:53.320
+The object with the list is the subject, and each name on the list is a listener.
+
+00:00:53.620 --> 00:00:56.900
+In the demo, the second listener always throws an exception.
+
+00:00:57.200 --> 00:00:59.280
+The stock view gets the order.
+
+00:00:59.580 --> 00:01:03.180
+Then the sales chart fails, and the bus prints one line about it.
+
+00:01:03.480 --> 00:01:05.880
+The email sender still gets the order.
+
+00:01:06.180 --> 00:01:08.100
+No listener can stop the others.
+
+00:01:09.500 --> 00:01:10.300
+Here are the roles.
+
+00:01:10.600 --> 00:01:14.200
+The subject is a small event bus with a list of listeners.
+
+00:01:14.500 --> 00:01:16.820
+A listener needs no interface of its own.
+
+00:01:17.120 --> 00:01:20.400
+In Java, it is a Consumer, a function that takes an event.
+
+00:01:20.700 --> 00:01:24.780
+In Kotlin, the same listener is a function type, from the event to Unit.
+
+00:01:25.080 --> 00:01:30.120
+The stock view, the sales chart and the email sender are three listeners on the list.
+
+00:01:30.420 --> 00:01:32.260
+publish calls each listener in a loop.
+
+00:01:32.560 --> 00:01:36.640
+Look at the try: it is in the loop, and not around the loop.
+
+00:01:36.940 --> 00:01:42.780
+Without it, the demo printed the first line, and then it stopped with an illegal state exception.
+
+00:01:43.080 --> 00:01:44.520
+The email got nothing.
+
+00:01:44.820 --> 00:01:47.780
+The name of the event is in the past: Ordered.
+
+00:01:48.080 --> 00:01:51.120
+It says what happened, and not what to do.
+
+00:01:52.520 --> 00:01:56.520
+Visitors of the mill also listen for news, and then they go home.
+
+00:01:56.820 --> 00:01:58.580
+But each name stays on the list.
+
+00:01:58.880 --> 00:02:02.960
+Della keeps a chair and a coat for each one, and the mill gets full.
+
+00:02:03.260 --> 00:02:09.020
+In the code, the website makes one object for each visit, and the object subscribes to the bus.
+
+00:02:09.320 --> 00:02:13.880
+The listener uses a field of that object, so the garbage collector cannot free it.
+
+00:02:14.180 --> 00:02:16.100
+This is a lapsed listener.
+
+00:02:16.400 --> 00:02:18.560
+The demo made one thousand visits.
+
+00:02:18.860 --> 00:02:23.660
+Then one order made one thousand calls, and the visits held one hundred one megabytes.
+
+00:02:25.060 --> 00:02:27.140
+So each visitor gets a ticket.
+
+00:02:27.440 --> 00:02:30.160
+At the door, the ticket takes the name off the list.
+
+00:02:30.460 --> 00:02:32.540
+In the code, subscribe returns a handle.
+
+00:02:32.840 --> 00:02:35.240
+close on the handle removes the listener.
+
+00:02:35.540 --> 00:02:40.660
+The owner keeps the handle, and it closes the handle when its own life ends.
+
+00:02:40.960 --> 00:02:43.520
+Then one order made zero calls.
+
+00:02:43.820 --> 00:02:46.460
+A listener can also leave while the bus calls it.
+
+00:02:46.760 --> 00:02:50.280
+Then the loop of publish is not at its end.
+
+00:02:50.580 --> 00:02:55.700
+With a copy on write array list, this works, because the loop reads a copy of the list.
+
+00:02:56.000 --> 00:03:00.240
+With a plain array list, the demo stopped with a concurrent modification exception.
+
+00:03:00.540 --> 00:03:05.900
+Each subscribe makes a new copy, and that is slow for a list that changes all the time.
+
+00:03:06.200 --> 00:03:09.560
+Listeners come and go rarely, so it is a good choice.
+
+00:03:10.960 --> 00:03:12.720
+Why is Della so slow today?
+
+00:03:13.020 --> 00:03:15.420
+She rings, and then she stands still.
+
+00:03:15.720 --> 00:03:19.960
+One listener writes a letter to the customer, and she waits for the last word.
+
+00:03:20.260 --> 00:03:22.660
+The mail server needs three hundred milliseconds.
+
+00:03:22.960 --> 00:03:25.440
+Make a guess: how long does one order need?
+
+00:03:25.740 --> 00:03:29.420
+With a fast listener, one order needed one hundredth of a millisecond.
+
+00:03:29.720 --> 00:03:33.880
+With the email as a listener, it needed three hundred two milliseconds.
+
+00:03:34.180 --> 00:03:37.700
+Give the letter to a helper, and the listener comes back at once.
+
+00:03:38.000 --> 00:03:40.480
+The order then needed about one tenth of a millisecond.
+
+00:03:41.880 --> 00:03:43.400
+Here is the order of the calls.
+
+00:03:43.700 --> 00:03:47.780
+publish is a normal loop of normal method calls, with no second thread.
+
+00:03:48.080 --> 00:03:51.920
+The order desk calls the stock view, and it waits for the return.
+
+00:03:52.220 --> 00:03:53.820
+Then it calls the email.
+
+00:03:54.120 --> 00:03:59.240
+The email talks to the mail server for three hundred milliseconds, and the order desk waits.
+
+00:03:59.540 --> 00:04:03.940
+Two emails of this kind gave six hundred twenty milliseconds, because the times add up.
+
+00:04:04.240 --> 00:04:06.880
+The fix gives the slow work to an executor.
+
+00:04:07.180 --> 00:04:10.620
+The listener only submits a task, and it returns at once.
+
+00:04:10.920 --> 00:04:12.200
+This has a price.
+
+00:04:12.500 --> 00:04:16.340
+An exception in the task goes into a future, and nobody reads it.
+
+00:04:16.640 --> 00:04:19.040
+The order of two emails is not sure.
+
+00:04:19.340 --> 00:04:23.260
+And if the program stops, the tasks that wait are lost.
+
+00:04:23.560 --> 00:04:28.520
+So a listener does work that is quick and that you can lose, such as a point on a chart.
+
+00:04:29.920 --> 00:04:33.040
+Ernest wants to see the sales, not only hear them.
+
+00:04:33.340 --> 00:04:36.060
+So Della writes each sale on a board.
+
+00:04:36.360 --> 00:04:39.720
+A rye bread goes out, then one more rye bread, and then jam.
+
+00:04:40.020 --> 00:04:43.380
+For the second rye bread, the board does not change.
+
+00:04:43.680 --> 00:04:46.640
+Ernest counts one rye bread, and he is wrong.
+
+00:04:46.940 --> 00:04:49.100
+In Kotlin, the board is a StateFlow.
+
+00:04:49.400 --> 00:04:53.240
+It keeps the current value, and it drops a value that is equal to the old one.
+
+00:04:53.540 --> 00:04:56.660
+A SharedFlow gives each event to each collector.
+
+00:04:56.960 --> 00:04:58.800
+Its collector saw the two rye breads.
+
+00:04:59.100 --> 00:05:03.100
+For a guest who looks now and then, the last value is sufficient.
+
+00:05:03.400 --> 00:05:05.560
+For Ernest, each sale counts.
+
+00:05:06.960 --> 00:05:11.040
+These two flows are subjects with the list already in them.
+
+00:05:11.340 --> 00:05:14.300
+A collector leaves when its coroutine is cancelled.
+
+00:05:14.600 --> 00:05:18.440
+A StateFlow also skips fast updates for a slow collector.
+
+00:05:18.740 --> 00:05:23.380
+With five quick values, a slow collector saw only zero, three and five.
+
+00:05:23.680 --> 00:05:26.560
+A SharedFlow with no replay has one more rule.
+
+00:05:26.860 --> 00:05:30.140
+A collector that starts late gets only new events.
+
+00:05:30.440 --> 00:05:32.680
+The Java library has no StateFlow.
+
+00:05:32.980 --> 00:05:36.900
+The demo has a small class, and one line drops an equal value.
+
+00:05:37.200 --> 00:05:42.000
+So put the current value in a StateFlow, and the events in a SharedFlow.
+
+00:05:42.300 --> 00:05:43.660
+Do not change the two.
+
+00:05:45.060 --> 00:05:45.940
+News is for all.
+
+00:05:46.240 --> 00:05:50.720
+For work, Della writes paper slips: put twelve on the shelf, sell five.
+
+00:05:51.020 --> 00:05:52.860
+A slip is a request on paper.
+
+00:05:53.160 --> 00:05:55.800
+You can keep it, do it later, or undo it.
+
+00:05:56.100 --> 00:05:59.140
+After the work, the slip goes on a metal pin.
+
+00:05:59.440 --> 00:06:02.400
+To undo, take the top slip and do the opposite.
+
+00:06:02.700 --> 00:06:05.180
+One helper puts the slip on the pin first.
+
+00:06:05.480 --> 00:06:09.880
+Then he tries to sell forty, and the shelf has only seven.
+
+00:06:10.180 --> 00:06:14.980
+He takes the top slip to undo it, and he puts back forty breads that nobody took.
+
+00:06:15.280 --> 00:06:17.200
+The shelf says forty-seven.
+
+00:06:17.500 --> 00:06:18.940
+This plan is Command.
+
+00:06:19.240 --> 00:06:22.440
+A slip is a command, and the pin is the history.
+
+00:06:23.840 --> 00:06:24.640
+Here are the roles.
+
+00:06:24.940 --> 00:06:28.700
+Command is an interface with two methods, apply and undo.
+
+00:06:29.000 --> 00:06:33.000
+Sell and Restock are records with their data, the number of units.
+
+00:06:33.300 --> 00:06:36.340
+Each one knows how to do its work and how to undo it.
+
+00:06:36.640 --> 00:06:38.000
+The shelf is the receiver.
+
+00:06:38.300 --> 00:06:39.420
+The command changes it.
+
+00:06:39.720 --> 00:06:41.400
+The history is the pin.
+
+00:06:41.700 --> 00:06:44.740
+It keeps the last commands, and that gives you undo.
+
+00:06:45.040 --> 00:06:48.000
+An event says: this happened, and many can listen.
+
+00:06:48.300 --> 00:06:51.260
+A command says: do this, and one receiver does it.
+
+00:06:52.660 --> 00:06:55.620
+The order of two lines in run is the important part.
+
+00:06:55.920 --> 00:06:59.280
+First apply the command, and then put it in the history.
+
+00:06:59.580 --> 00:07:03.420
+The sale of forty throws, so it never goes into the history.
+
+00:07:03.720 --> 00:07:08.520
+After one undo, the shelf has twelve again, and the history has only the restock.
+
+00:07:08.820 --> 00:07:12.980
+Change the two lines, and one undo put back forty breads.
+
+00:07:13.280 --> 00:07:16.640
+The demo printed units forty-seven, with no error message.
+
+00:07:16.940 --> 00:07:21.660
+Sell also checks first, and only then it changes the shelf.
+
+00:07:21.960 --> 00:07:24.680
+So a command that fails changes nothing.
+
+00:07:24.980 --> 00:07:26.820
+You do not always need a class.
+
+00:07:27.120 --> 00:07:30.320
+A Runnable that you give to an executor is a command too.
+
+00:07:30.620 --> 00:07:35.420
+Write a record when you need to read the command in a log, save it, compare it or undo it.
+
+00:07:36.820 --> 00:07:40.340
+A listener and a history live in memory.
+
+00:07:40.640 --> 00:07:42.800
+If the program stops, they are gone.
+
+00:07:43.100 --> 00:07:48.300
+But Ernest must bake two breads for order seven seven eight one, also after a crash.
+
+00:07:48.600 --> 00:07:52.040
+So Della writes the slip in the same transaction as the order.
+
+00:07:52.340 --> 00:07:54.580
+The two are saved, or none of them is.
+
+00:07:54.880 --> 00:07:59.360
+A job reads the table, sends each slip, and marks it as sent.
+
+00:07:59.660 --> 00:08:01.980
+This plan is a transactional outbox.
+
+00:08:02.280 --> 00:08:05.800
+A storm stops the job after the send and before the mark.
+
+00:08:06.100 --> 00:08:09.380
+The job starts again, finds no mark, and sends again.
+
+00:08:09.680 --> 00:08:12.320
+Ernest bakes four breads for an order of two.
+
+00:08:12.620 --> 00:08:14.220
+This is at least once delivery.
+
+00:08:14.520 --> 00:08:16.440
+Can the job make the mark first?
+
+00:08:16.740 --> 00:08:21.060
+Then a crash loses the slip, and the demo printed zero loaves.
+
+00:08:22.460 --> 00:08:25.260
+No order of the two steps is good alone.
+
+00:08:25.560 --> 00:08:27.720
+So the repair is at the receiver.
+
+00:08:28.020 --> 00:08:30.980
+Ernest writes down the number of each order that he baked.
+
+00:08:31.280 --> 00:08:35.200
+The second slip has a number that he knows, so he skips it.
+
+00:08:35.500 --> 00:08:37.660
+The customer gets two breads.
+
+00:08:37.960 --> 00:08:39.640
+Now the command is safe to repeat.
+
+00:08:39.940 --> 00:08:42.820
+How do you undo a command that left the program?
+
+00:08:43.120 --> 00:08:47.680
+If the bread is at the customer, the shop sends a new command: collect the parcel.
+
+00:08:47.980 --> 00:08:51.180
+A new command that reverses an old one is a compensation.
+
+00:08:51.480 --> 00:08:53.960
+It can fail too, so save it in the same way.
+
+00:08:55.360 --> 00:08:56.320
+Back at your windmill.
+
+00:08:56.620 --> 00:08:59.740
+An order comes in, and Della rings the bell one time.
+
+00:09:00.040 --> 00:09:04.360
+Each listener has a try around it and a ticket to leave, and the quick ones stay quick.
+
+00:09:04.660 --> 00:09:09.060
+The work for Ernest goes on a slip, saved with the order, and he checks each order number.
+
+00:09:09.360 --> 00:09:16.000
+In your code, ask this for each listener: what happens if the program stops one moment after the order is saved?
+
+00:09:16.300 --> 00:09:19.180
+If a point on a chart is missing, keep the listener.
+
+00:09:19.480 --> 00:09:22.200
+If the customer gets no bread, save a slip.
