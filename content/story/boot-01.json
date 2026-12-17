@@ -1,0 +1,1845 @@
+{
+ "slug": "boot-01",
+ "lesson": "boot-01",
+ "section": 0,
+ "title": "A corner shop at seven: why the JVM starts slowly, and how to measure it",
+ "chapter": "Step",
+ "plan": [
+  "The place: your corner shop at seven in the morning. The shop is dark, and the goods are in their boxes.",
+  "The people: Peggy (behind the counter: the JVM that starts) and Jake (a customer: the first user, with a bus to catch).",
+  "The stake: Jake wants a cup of tea before his bus leaves, and each morning he waits too long.",
+  "The steps of the idea: the work of each launch (about 800 classes, the CDS archive); when the static code of a class",
+  "The first fix that fails: Peggy sets up the coffee machine before she opens the door (a static field), and her",
+  "The turn: the coffee machine goes into a closed box of its own (a holder class); measure the first cup from outside;",
+  "The real thing: ClassSourcesDemo, InitTriggersDemo, EagerService and its holder, HolderStartDemo, StartRangeDemo,",
+  "The cost or the limit: the holder moves the work to the first caller; one start proves nothing; a practice request",
+  "The return: Jake drinks his tea at the bus stop. In your code, look for a static final field with a call on its"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric corner shop. A woman stands behind a counter with a sign. Boxes with goods stand behind her, a man waits in front, and a large coffee machine stands at the side.",
+ "legend": [
+  [
+   "Peggy takes a thing",
+   "req"
+  ],
+  [
+   "a customer gets it",
+   "back"
+  ],
+  [
+   "a wish",
+   "ping"
+  ],
+  [
+   "a time or a note",
+   "write"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -190,
+    -186
+   ],
+   "phone": [
+    0,
+    -202
+   ]
+  },
+  "right": {
+   "wide": [
+    190,
+    -186
+   ],
+   "phone": [
+    0,
+    -171
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ],
+   "phone": [
+    0,
+    206
+   ]
+  },
+  "low2": {
+   "wide": [
+    0,
+    160
+   ]
+  }
+ },
+ "things": {
+  "boxes": {
+   "kind": "BoxHall",
+   "at": [
+    -13,
+    0
+   ],
+   "phone": [
+    -8,
+    0
+   ],
+   "name": "Boxes",
+   "tag": "over",
+   "opts": {
+    "boxes": 12
+   }
+  },
+  "peggy": {
+   "kind": "ServiceDesk",
+   "at": [
+    0,
+    0
+   ],
+   "phone": [
+    0,
+    0
+   ],
+   "name": "Peggy",
+   "opts": {
+    "sign": "closed",
+    "bad": true,
+    "shirt": "purple",
+    "skin": "light",
+    "hair": "#b9b2aa",
+    "bun": true,
+    "glasses": true,
+    "face": "left"
+   }
+  },
+  "jake": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "phone": [
+    8,
+    0
+   ],
+   "name": "Jake",
+   "opts": {
+    "shirt": "orange",
+    "skin": "mid",
+    "hair": "#3b2a20",
+    "face": "left"
+   }
+  },
+  "door": {
+   "kind": "ShopDoor",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    0,
+    -8
+   ],
+   "name": "Shop door",
+   "opts": {
+    "closed": true
+   }
+  },
+  "shelf": {
+   "kind": "ShopShelf",
+   "at": [
+    0,
+    14
+   ],
+   "phone": [
+    0,
+    9
+   ],
+   "name": "Shelves",
+   "tag": "over",
+   "opts": {
+    "goods": false
+   }
+  },
+  "price": {
+   "kind": "Form",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    0,
+    -8
+   ],
+   "name": "Price list"
+  },
+  "coffee": {
+   "kind": "CoffeeMachine",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    0,
+    8
+   ],
+   "name": "Coffee machine",
+   "tag": "over"
+  },
+  "shut": {
+   "kind": "Parcel",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    0,
+    8
+   ],
+   "name": "Closed box",
+   "tag": "over"
+  },
+  "watch": {
+   "kind": "Stopwatch",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    0,
+    -8
+   ],
+   "name": "Your stopwatch",
+   "opts": {
+    "value": 0.1
+   }
+  },
+  "tea": {
+   "kind": "TeaSet",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    0,
+    -8
+   ],
+   "name": "Tea",
+   "opts": {
+    "cups": 0
+   }
+  },
+  "paper": {
+   "kind": "Form",
+   "at": [
+    0,
+    14
+   ],
+   "phone": [
+    0,
+    9
+   ],
+   "name": "Contract",
+   "tag": "over"
+  }
+ },
+ "links": {
+  "bm": [
+   "boxes",
+   "peggy"
+  ],
+  "ms": [
+   "peggy",
+   "jake"
+  ],
+  "mh": [
+   "peggy",
+   "shelf"
+  ],
+  "mp": [
+   "price",
+   "peggy",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "mc": [
+   "peggy",
+   "coffee"
+  ],
+  "mb": [
+   "peggy",
+   "shut"
+  ],
+  "mw": [
+   "peggy",
+   "watch",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "mt": [
+   "tea",
+   "peggy"
+  ],
+  "mo": [
+   "paper",
+   "peggy",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Each morning, Peggy opens each box again",
+   "chips": [
+    "A dark shop at seven",
+    "Box after box",
+    "Jake's bus leaves soon"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "door",
+    "shelf"
+   ],
+   "beats": [
+    {
+     "say": "It is seven in the morning, and your corner shop is dark. Jake wants a cup of tea, and his bus leaves soon.",
+     "mark": [
+      "jake"
+     ],
+     "move": [
+      [
+       "ms",
+       "ping",
+       2400,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Peggy puts on the lights. Then she opens box after box, and fills the shelves.",
+     "mark": [
+      "peggy"
+     ],
+     "set": {
+      "shelf": {
+       "goods": true
+      }
+     },
+     "move": [
+      [
+       "bm",
+       "req",
+       900
+      ],
+      [
+       "mh",
+       "req",
+       2000
+      ],
+      [
+       "bm",
+       "req",
+       2800
+      ]
+     ]
+    },
+    {
+     "say": "In the evening, all goes back into the boxes. The next morning, she starts from zero.",
+     "mark": [
+      "boxes"
+     ],
+     "set": {
+      "shelf": {
+       "goods": false
+      }
+     },
+     "move": [
+      [
+       "mh",
+       "req",
+       300,
+       "back"
+      ],
+      [
+       "bm",
+       "req",
+       1300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Jake looks at his watch. Must she open so many boxes?",
+     "mark": [
+      "jake"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "One class is yours, and the JVM loads 804",
+   "chips": [
+    "`ClassSourcesDemo`",
+    "404 before your class",
+    "782 from the archive"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "door",
+    "shelf"
+   ],
+   "set": {
+    "shelf": {
+     "goods": true
+    }
+   },
+   "code": {
+    "title": "Output of ClassSourcesDemo, JDK 25",
+    "lines": [
+     "804 classes loaded,",
+     "  404 of them before this class",
+     "  1  file: (your classes and JARs)",
+     " 16  jrt:/ (the JDK modules file)",
+     "  5  other (hidden classes)",
+     "782  shared objects file",
+     "     (the CDS archive)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the shop is a JVM, and each box is a class.",
+     "voice": "In the code, the shop is a J V M, and each box is a class.",
+     "mark": [
+      "peggy",
+      "boxes"
+     ],
+     "notes": [
+      [
+       "low",
+       "a box is a class",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A demo starts a second JVM. This JVM reads three lines of settings, formats a date, and joins some text.",
+     "voice": "A demo starts a second J V M. This J V M reads three lines of settings, formats a date, and joins some text.",
+     "mark": [
+      "peggy"
+     ]
+    },
+    {
+     "say": "Now make a guess: how many classes does it load? It loaded eight hundred four, and only one of them is yours.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      0,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "804 classes, 1 is yours",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Four hundred four classes were there before the JVM read the class of the demo.",
+     "voice": "Four hundred four classes were there before the J V M read the class of the demo.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "The JVM needs classes for text, threads, modules and class loaders before it can run a program.",
+     "voice": "The J V M needs classes for text, threads, modules and class loaders before it can run a program.",
+     "mark": [
+      "boxes"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Five jobs, again at each launch",
+   "chips": [
+    "Launcher, VM, load, verify, run",
+    "A framework adds more",
+    "All gone at the end"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "door",
+    "shelf"
+   ],
+   "set": {
+    "shelf": {
+     "goods": true
+    }
+   },
+   "code": {
+    "title": "The work of each launch",
+    "lines": [
+     "1 the launcher loads the JVM",
+     "2 the JVM makes the heap, the",
+     "  interpreter and its own threads",
+     "3 it loads each class at first use",
+     "4 it verifies your classes",
+     "5 the interpreter runs your code;",
+     "  the JIT compiles later"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Each launch does the same work. First, a small native program, the launcher, loads the JVM.",
+     "voice": "Each launch does the same work. First, a small native program, the launcher, loads the J V M.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The JVM makes the heap, the interpreter and its own threads.",
+     "voice": "The J V M makes the heap, the interpreter and its own threads.",
+     "mark": [
+      "peggy"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "It loads each class at its first use. It finds the bytes of the class, and parses them.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      3
+     ],
+     "move": [
+      [
+       "bm",
+       "req",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "It verifies your classes: it makes sure that each instruction is type-safe. Then the interpreter runs your code, and the JIT compiles it later.",
+     "voice": "It verifies your classes: it makes sure that each instruction is type-safe. Then the interpreter runs your code, and the jit compiles it later.",
+     "mark": [
+      "peggy"
+     ],
+     "line": [
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "say": "A framework adds its own work. It looks for annotations, reads settings, and makes objects by reflection.",
+     "mark": [
+      "shelf"
+     ]
+    },
+    {
+     "say": "When the process ends, all this is gone. The next launch does it again.",
+     "mark": [
+      "boxes"
+     ],
+     "set": {
+      "shelf": {
+       "goods": false
+      }
+     },
+     "move": [
+      [
+       "mh",
+       "req",
+       300,
+       "back"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Some boxes come ready from the JDK",
+   "chips": [
+    "The CDS archive",
+    "About 1,500 classes, parsed",
+    "`-Xshare:off`: 802 from jrt"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "door",
+    "shelf"
+   ],
+   "code": {
+    "title": "ClassSourcesDemo",
+    "lines": [
+     "default:",
+     "  782  shared objects file",
+     "   16  jrt:/",
+     "-Xshare:off:",
+     "  802  jrt:/  (each one parsed)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "There is one exception. The JDK ships an archive with about one thousand five hundred of its own classes, already parsed.",
+     "voice": "There is one exception. The J D K ships an archive with about one thousand five hundred of its own classes, already parsed.",
+     "mark": [
+      "boxes"
+     ],
+     "notes": [
+      [
+       "left",
+       "a ready archive",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The JVM maps this file into memory. These are the seven hundred eighty-two classes from the shared objects file.",
+     "voice": "The J V M maps this file into memory. These are the seven hundred eighty-two classes from the shared objects file.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "With the archive off, eight hundred two classes come from the modules file. The JVM parses each one.",
+     "voice": "With the archive off, eight hundred two classes come from the modules file. The J V M parses each one.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "no archive: 802 parsed",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The verify step is only for code that the JVM does not trust. In this demo, only the demo class and its lambda had the check.",
+     "voice": "The verify step is only for code that the J V M does not trust. In this demo, only the demo class and its lambda had the check.",
+     "mark": [
+      "peggy"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A box costs little until she uses its thing",
+   "chips": [
+    "`static { }` and `<clinit>`",
+    "Loaded is not initialized",
+    "The first active use"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "price",
+    "shelf"
+   ],
+   "set": {
+    "peggy": {
+     "sign": "open",
+     "bad": false
+    },
+    "door": {
+     "closed": false
+    }
+   },
+   "code": {
+    "title": "InitTriggersDemo, JDK 21, 25, 27",
+    "lines": [
+     "your code        loads  static code",
+     "A a = null        no     no",
+     "B.class           yes    no",
+     "new C[3]          yes    no",
+     "D.VERSION (const) no     no",
+     "E.version()       yes    yes",
+     "F.version         yes    yes",
+     "new G()           yes    yes"
+    ]
+   },
+   "beats": [
+    {
+     "say": "You watch Peggy. When she only reads the name on a box, nothing happens.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "But when she uses the thing in a box, she must set it up first. In the code, that work is the static code of the class.",
+     "mark": [
+      "peggy"
+     ],
+     "move": [
+      [
+       "bm",
+       "req",
+       600
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "set-up: the static code",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The static code is each initializer of a static field, and each static block. The compiler puts all of it into one method, clinit.",
+     "mark": [
+      "peggy"
+     ]
+    },
+    {
+     "say": "A class loads at its first use. Its static code runs later, at the first active use, and only one time.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "A null reference loads nothing. The class literal and a new array load the class, and its static code does not run.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      1,
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "B.class: no static code",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A static method, a static field and new run the static code.",
+     "mark": [
+      "peggy"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "new G(): static code runs",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A copied price needs no box",
+   "chips": [
+    "A constant is copied",
+    "One method call runs it all",
+    "Kotlin: a companion object"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "price",
+    "shelf"
+   ],
+   "set": {
+    "peggy": {
+     "sign": "open",
+     "bad": false
+    },
+    "door": {
+     "closed": false
+    }
+   },
+   "code": {
+    "title": "InitTriggersDemo",
+    "lines": [
+     "D.VERSION  // a constant: copied into",
+     "           // your class, D not loaded",
+     "E.version()  // needs no field, but",
+     "             // all static code of E",
+     "             // runs first"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A price from her own list does not even need the box. She copied it long ago.",
+     "mark": [
+      "price"
+     ],
+     "move": [
+      [
+       "mp",
+       "back",
+       700
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the compiler copies a constant of a primitive type or a string into your class. So the JVM does not even load D.",
+     "voice": "In the code, the compiler copies a constant of a primitive type or a string into your class. So the J V M does not even load D.",
+     "mark": [
+      "price"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Look at E too. Its method needs no field, but the call is a use, so all the static code of E runs first.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Kotlin has one surprise. A property of a companion object is a static field of the outer class, so the outer class makes it at its start.",
+     "mark": [
+      "boxes"
+     ]
+    },
+    {
+     "say": "The rule has a good side. The JVM runs the static code under a lock, so two threads cannot run it at the same time.",
+     "voice": "The rule has a good side. The J V M runs the static code under a lock, so two threads cannot run it at the same time.",
+     "mark": [
+      "peggy"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "She sets up the coffee machine each morning",
+   "chips": [
+    "A static `HttpClient`",
+    "Each start makes it",
+    "Also when nobody calls the depot"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "door",
+    "coffee"
+   ],
+   "code": {
+    "title": "EagerService.java",
+    "lines": [
+     "static class EagerService {",
+     "  static final HttpClient DEPOT =",
+     "    HttpClient.newHttpClient();",
+     "    // runs at each start",
+     "  public static void main(...) {",
+     "    serve(...); sayStarted(); }",
+     "  static HttpClient depot() {",
+     "    return DEPOT; } }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One box holds a very large coffee machine. Peggy sets it up each morning, before she opens the door.",
+     "mark": [
+      "coffee"
+     ],
+     "set": {
+      "coffee": {
+       "on": true
+      }
+     },
+     "move": [
+      [
+       "mc",
+       "req",
+       800
+      ]
+     ]
+    },
+    {
+     "say": "The machine needs its water, its pipes and its heat. Nobody asked for coffee this morning.",
+     "mark": [
+      "coffee"
+     ]
+    },
+    {
+     "say": "In the code, the parcel service calls the depot with an HTTP client. The client is a static field.",
+     "voice": "In the code, the parcel service calls the depot with an H T T P client. The client is a static field.",
+     "mark": [
+      "coffee"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The JVM must run the static code before it can run main. So each start makes the client, also when nobody calls the depot.",
+     "voice": "The J V M must run the static code before it can run main. So each start makes the client, also when nobody calls the depot.",
+     "mark": [
+      "peggy"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "static field: 187 to 193 ms",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The machine waits in a box of its own",
+   "chips": [
+    "The holder idiom",
+    "`HolderStartDemo`: 15 starts",
+    "About 90 ms at each start"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "door",
+    "shut"
+   ],
+   "set": {
+    "peggy": {
+     "sign": "open",
+     "bad": false
+    },
+    "door": {
+     "closed": false
+    }
+   },
+   "code": {
+    "title": "The holder",
+    "lines": [
+     "private static class Holder {",
+     "  static final HttpClient DEPOT =",
+     "    HttpClient.newHttpClient();",
+     "}   // runs at the first depot()",
+     "static HttpClient depot() {",
+     "  return Holder.DEPOT; }",
+     "field:  187 to 193 ms, 2,418 classes",
+     "holder:  97 to 100 ms, 1,483 classes"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Peggy puts the machine into a closed box of its own. She opens this box only when a customer asks for coffee.",
+     "mark": [
+      "shut"
+     ],
+     "move": [
+      [
+       "mb",
+       "req",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "In the code, that box is a holder class: a nested class with only this field.",
+     "mark": [
+      "shut"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "low",
+       "the closed box: a holder",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The holder is a class, so its static code runs at its first use. That is the first call of depot.",
+     "mark": [
+      "shut"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "A demo started each version fifteen times. The static field gave one hundred eighty-seven to one hundred ninety-three milliseconds to the first answer.",
+     "mark": [
+      "peggy"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "The holder gave ninety-seven to one hundred milliseconds. One line of static code cost about ninety milliseconds at each start.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "field: 187 to 193 ms",
+       "danger"
+      ],
+      [
+       "right",
+       "holder: 97 to 100 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Why so slow? The client loads more than nine hundred classes, many of them for encryption.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The first coffee customer waits",
+   "chips": [
+    "The work does not go away",
+    "Found by accident: 155 ms",
+    "A holder for rare objects"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "door",
+    "shut"
+   ],
+   "set": {
+    "peggy": {
+     "sign": "open",
+     "bad": false
+    },
+    "door": {
+     "closed": false
+    }
+   },
+   "beats": [
+    {
+     "say": "This field was found by accident. The first version of the demo had one, and the service said started in one hundred fifty-five milliseconds, in place of fifty-nine.",
+     "mark": [
+      "peggy"
+     ],
+     "notes": [
+      [
+       "low",
+       "started in 155 ms, not 59",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The holder does not remove the work. The first customer who asks for coffee waits for the machine.",
+     "mark": [
+      "shut"
+     ],
+     "move": [
+      [
+       "mb",
+       "req",
+       600
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the first caller pays",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "So use a holder for an object that many starts never need. If each request needs the object, make it at the start.",
+     "mark": [
+      "shut"
+     ]
+    },
+    {
+     "say": "The shop opens much sooner now. And Jake still misses his bus.",
+     "mark": [
+      "jake"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The sign says open, and the tea comes later",
+   "chips": [
+    "`-Xlog:startuptime`",
+    "Started in, as a framework says",
+    "The first answer with 200"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "watch",
+    "shut"
+   ],
+   "set": {
+    "peggy": {
+     "sign": "open",
+     "bad": false
+    }
+   },
+   "code": {
+    "title": "StartRangeDemo, middle of 15",
+    "lines": [
+     "Create VM      15 ms   -Xlog:startuptime",
+     "Started in     58 ms   the service log",
+     "First 200      95 ms   from outside"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Peggy does not understand it. Her notebook says that the shop was open in time.",
+     "mark": [
+      "peggy"
+     ]
+    },
+    {
+     "say": "So you take the time at three points: the lights, the sign, and the cup in Jake's hand.",
+     "mark": [
+      "watch"
+     ],
+     "set": {
+      "watch": {
+       "value": 0.6
+      }
+     },
+     "move": [
+      [
+       "mw",
+       "write",
+       900
+      ],
+      [
+       "mw",
+       "write",
+       2100
+      ],
+      [
+       "mw",
+       "write",
+       3300
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the first clock is create VM: fifteen milliseconds. The JVM is ready for main, and your code did not run yet.",
+     "voice": "In the code, the first clock is create VM: fifteen milliseconds. The J V M is ready for main, and your code did not run yet.",
+     "mark": [
+      "watch"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "left",
+       "lights: 15 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The second clock is started in: fifty-eight milliseconds. The service prints it, as a framework does.",
+     "mark": [
+      "peggy"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "right",
+       "sign: 58 ms",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The third clock is the first answer with the status two hundred: ninety-five milliseconds. Another process asks again and again until it comes.",
+     "mark": [
+      "jake"
+     ],
+     "line": [
+      2
+     ],
+     "move": [
+      [
+       "ms",
+       "back",
+       900
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "the cup: 95 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A load balancer sends requests to the copies of a service. It waits for the third moment, and so do your users.",
+     "mark": [
+      "jake"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "The second clock also starts late. The service cannot see the time that the system needs to make the process.",
+     "mark": [
+      "watch"
+     ],
+     "line": [
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "One morning proves nothing",
+   "chips": [
+    "15 starts: 91 to 153 ms",
+    "Start two versions in turns",
+    "No archive: 31, 93, 132 ms"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "watch",
+    "shut"
+   ],
+   "set": {
+    "peggy": {
+     "sign": "open",
+     "bad": false
+    },
+    "watch": {
+     "value": 0.6
+    }
+   },
+   "code": {
+    "title": "StartRangeDemo, on the test Mac",
+    "lines": [
+     "first 200, 15 starts: 91 to 153 ms",
+     "",
+     "-Xshare:off",
+     "  Create VM   31 ms",
+     "  Started in  93 ms",
+     "  First 200  132 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Jake cannot drink a sign, and one morning proves nothing.",
+     "mark": [
+      "jake"
+     ]
+    },
+    {
+     "say": "Fifteen starts gave ninety-one to one hundred fifty-three milliseconds for the third clock. Other programs had much work at the same time.",
+     "mark": [
+      "watch"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "left",
+       "91 to 153 ms",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "So start the service many times, and compare the middle values. Start two versions in turns, so the other work slows both in the same way.",
+     "mark": [
+      "watch"
+     ]
+    },
+    {
+     "say": "With no archive, the three clocks gave thirty-one, ninety-three and one hundred thirty-two milliseconds.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "The archive of the JDK saved about thirty-five milliseconds, and about fifteen of them were before main.",
+     "voice": "The archive of the J D K saved about thirty-five milliseconds, and about fifteen of them were before main.",
+     "mark": [
+      "boxes"
+     ],
+     "notes": [
+      [
+       "right",
+       "the archive: about 35 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A real framework starts in seconds, and the three clocks have the same order. But what does Peggy do between the sign and the cup?",
+     "mark": [
+      "peggy"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The first cup needs boxes nobody opened",
+   "chips": [
+    "`FirstRequestCostDemo`",
+    "235 more classes",
+    "Lazy loading"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "tea",
+    "shut"
+   ],
+   "set": {
+    "peggy": {
+     "sign": "open",
+     "bad": false
+    },
+    "tea": {
+     "cups": 0
+    }
+   },
+   "code": {
+    "title": "Output of FirstRequestCostDemo",
+    "lines": [
+     "ready: 1,246 classes loaded,",
+     "       and no request yet",
+     "request 1:  32.0 ms,  235 more classes",
+     "request 2:   1.4 ms,    0 more classes",
+     "request 3:   1.3 ms,    0 more classes",
+     "request 4:   1.2 ms,    0 more classes",
+     "request 5:   1.3 ms,    0 more classes"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Peggy looks for the tea, then for the pot, then for a cup. Each one is in a box that is still closed.",
+     "mark": [
+      "peggy"
+     ],
+     "move": [
+      [
+       "bm",
+       "req",
+       600
+      ],
+      [
+       "bm",
+       "req",
+       1800
+      ],
+      [
+       "bm",
+       "req",
+       3000
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a demo waits until the service is ready and quiet, with one thousand two hundred forty-six classes. Then it sends five requests.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The first request took thirty-two milliseconds, and the service loaded two hundred thirty-five more classes.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "request 1: 235 classes, 32.0 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The second customer gets tea at once, because all of it stands on the counter. The second request took one point four milliseconds.",
+     "mark": [
+      "tea"
+     ],
+     "set": {
+      "tea": {
+       "cups": 2
+      }
+     },
+     "line": [
+      3
+     ],
+     "move": [
+      [
+       "mt",
+       "back",
+       700
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "request 2: 1.4 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The first request needs code to read the request, call your handler and write the answer. The JVM loads it now: that is lazy loading.",
+     "voice": "The first request needs code to read the request, call your handler and write the answer. The J V M loads it now: that is lazy loading.",
+     "mark": [
+      "boxes"
+     ],
+     "line": [
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Peggy makes one cup before she turns the sign",
+   "chips": [
+    "A practice request",
+    "Ready is your decision",
+    "One path for each practice"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "tea",
+    "shut"
+   ],
+   "set": {
+    "peggy": {
+     "sign": "open",
+     "bad": false
+    },
+    "tea": {
+     "cups": 0
+    }
+   },
+   "code": {
+    "title": "Three runs, on the test Mac",
+    "lines": [
+     "first request:   32 to 35 ms",
+     "second request: 1.3 to 1.5 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In three runs, the first request took thirty-two to thirty-five milliseconds, and the second took one point three to one point five.",
+     "mark": [
+      "tea"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "So Peggy makes one cup for herself, before she turns the sign. In the code, that is a practice request.",
+     "mark": [
+      "peggy"
+     ],
+     "set": {
+      "tea": {
+       "cups": 1
+      }
+     },
+     "move": [
+      [
+       "mt",
+       "req",
+       600
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "a practice request",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Many services have a health check: an address that says if the service can take requests.",
+     "mark": [
+      "peggy"
+     ]
+    },
+    {
+     "say": "If your health check only says yes, the first user pays. If it makes one real request first, the users do not.",
+     "mark": [
+      "jake"
+     ],
+     "move": [
+      [
+       "ms",
+       "back",
+       500
+      ]
+     ]
+    },
+    {
+     "say": "The trick has a limit. One practice request loads only the classes of its own path, so a search and an order each need a practice.",
+     "mark": [
+      "boxes"
+     ],
+     "notes": [
+      [
+       "right",
+       "one path each",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "And until the JIT compiler makes machine code, the interpreter runs most of your code. That takes many more requests.",
+     "voice": "And until the jit compiler makes machine code, the interpreter runs most of your code. That takes many more requests.",
+     "mark": [
+      "peggy"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "You pay for the corner you use",
+   "chips": [
+    "`StartFootprintDemo`",
+    "Committed is not in RAM",
+    "RSS: resident set size"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "paper",
+    "tea"
+   ],
+   "set": {
+    "peggy": {
+     "sign": "open",
+     "bad": false
+    },
+    "tea": {
+     "cups": 1
+    }
+   },
+   "code": {
+    "title": "StartFootprintDemo, in MB",
+    "lines": [
+     "flags           used heap  all   RSS",
+     "(none)            10  516  614    63",
+     "-Xms2g            17 2052 2180    67",
+     "-Xms2g",
+     " +AlwaysPreTouch  17 2052 2180  2153",
+     "-Xmx64m",
+     " +UseSerialGC      6   64   98    61"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now the rent. Your contract gives you a large space, and Peggy uses one corner of it.",
+     "mark": [
+      "paper"
+     ]
+    },
+    {
+     "say": "In the code, the contract is the committed memory: the memory that the JVM asked for. The service asked for six hundred fourteen megabytes.",
+     "voice": "In the code, the contract is the committed memory: the memory that the J V M asked for. The service asked for six hundred fourteen megabytes.",
+     "mark": [
+      "paper"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "A page of memory comes into RAM only when the program first touches it. The corner in RAM is the resident set size, RSS: sixty-three megabytes.",
+     "voice": "A page of memory comes into ram only when the program first touches it. The corner in ram is the resident set size, R S S: sixty-three megabytes.",
+     "mark": [
+      "peggy"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "committed 614 MB, RSS 63 MB",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A heap of two gigabytes from the start adds only four megabytes of RSS.",
+     "voice": "A heap of two gigabytes from the start adds only four megabytes of R S S.",
+     "mark": [
+      "paper"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "The flag always pre-touch makes the JVM touch each page at the start. Then the RSS is two thousand one hundred fifty-three megabytes.",
+     "voice": "The flag always pre-touch makes the J V M touch each page at the start. Then the R S S is two thousand one hundred fifty-three megabytes.",
+     "mark": [
+      "paper"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "pre-touch: 2,153 MB",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The goods are only part of the corner",
+   "chips": [
+    "Heap used: 10 MB",
+    "The smallest heap: 61 MB",
+    "`ps` and `jcmd`"
+   ],
+   "show": [
+    "boxes",
+    "peggy",
+    "jake",
+    "paper",
+    "tea"
+   ],
+   "set": {
+    "peggy": {
+     "sign": "open",
+     "bad": false
+    },
+    "tea": {
+     "cups": 1
+    }
+   },
+   "code": {
+    "title": "For any Java process",
+    "lines": [
+     "ps -o pid,rss,args -p <pid>",
+     "",
+     "# with -XX:NativeMemoryTracking=summary",
+     "jcmd <pid> VM.native_memory summary"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The goods on the shelves are a small part of that corner. The counter and the lights need space too.",
+     "mark": [
+      "boxes"
+     ]
+    },
+    {
+     "say": "In the code, ten megabytes are in the heap, and the RSS is sixty-three. The rest is the JVM, the classes, the machine code, the stacks and the garbage collector.",
+     "voice": "In the code, ten megabytes are in the heap, and the R S S is sixty-three. The rest is the J V M, the classes, the machine code, the stacks and the garbage collector.",
+     "mark": [
+      "peggy"
+     ],
+     "notes": [
+      [
+       "left",
+       "heap used: 10 MB",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "With the smallest heap, the service still has sixty-one megabytes. A smaller heap does not make a small JVM.",
+     "voice": "With the smallest heap, the service still has sixty-one megabytes. A smaller heap does not make a small J V M.",
+     "mark": [
+      "peggy"
+     ],
+     "notes": [
+      [
+       "right",
+       "smallest heap: 61 MB",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A container has a limit for the pages that are in RAM. So the RSS is the number for a memory limit.",
+     "voice": "A container has a limit for the pages that are in ram. So the R S S is the number for a memory limit.",
+     "mark": [
+      "paper"
+     ]
+    },
+    {
+     "say": "Two commands give you the numbers for any Java process. The second one needs native memory tracking at the start.",
+     "mark": [
+      "paper"
+     ],
+     "line": [
+      0,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "The next morning, Jake drinks his tea at the bus stop, and the bus comes.",
+     "mark": [
+      "jake"
+     ],
+     "move": [
+      [
+       "ms",
+       "back",
+       400
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for a static final field with a call on its right side. Also look at the clock that your team reports, and at the RSS.",
+     "voice": "In your code, look for a static final field with a call on its right side. Also look at the clock that your team reports, and at the R S S.",
+     "mark": [
+      "boxes"
+     ]
+    }
+   ]
+  }
+ ]
+}
