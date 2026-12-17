@@ -1,0 +1,1482 @@
+{
+ "slug": "pat-01",
+ "lesson": "pat-01",
+ "section": 0,
+ "title": "One price list for eight clerks: Singleton, and when to pass it in",
+ "chapter": "Step",
+ "plan": [
+  "The place: your pie shop, on its first day. All clerks must read one price list.",
+  "The people: Alfie (a clerk behind the pie counter), Florence (a customer) and the eight clerks.",
+  "The stake: Florence asks two clerks for the price of one pie, and she hears two prices.",
+  "The steps of the idea: a pattern is a name for a problem and its solution, and the JDK has some; a null check builds",
+  "The first fix that fails: \"if the wall is empty, write the list\" (a null check): eight clerks see an empty wall.",
+  "The turn: a room with one door (a class that the JVM initializes one time), and later one list in each hand",
+  "The real thing: the UML class diagram of Singleton, the racy getter and its output, the holder idiom, FirstUse,",
+  "The cost or the limit: a global instance hides the need and keeps each change, so one test breaks the next one.",
+  "The return: Florence comes back and hears one price. In your code, look for each lazy getter with a plain null check,"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric pie shop. Eight clerks stand in the middle, between a counter with pies and a customer. A board for the price list stands behind them.",
+ "legend": [
+  [
+   "a look at the list",
+   "req"
+  ],
+  [
+   "the list",
+   "back"
+  ],
+  [
+   "a wrong price",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "pies": {
+   "kind": "PieCounter",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Alfie",
+   "opts": {
+    "shirt": "green",
+    "skin": "mid",
+    "hair": "#2a211b"
+   }
+  },
+  "clerks": {
+   "kind": "Crowd",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Eight clerks",
+   "opts": {
+    "people": 8
+   }
+  },
+  "flo": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Florence",
+   "opts": {
+    "shirt": "pink",
+    "skin": "light",
+    "hair": "#8d8d93",
+    "bun": true,
+    "glasses": true,
+    "face": "left"
+   }
+  },
+  "wall": {
+   "kind": "WallBoard",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Wall",
+   "tag": "over",
+   "opts": {
+    "rows": [
+     "",
+     "",
+     ""
+    ]
+   }
+  },
+  "room": {
+   "kind": "ListRoom",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Room with one door",
+   "tag": "over"
+  },
+  "van": {
+   "kind": "Van",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Pie van",
+   "tag": "over"
+  },
+  "key": {
+   "kind": "KeyRack",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Key",
+   "opts": {
+    "keys": [
+     "*"
+    ]
+   }
+  }
+ },
+ "links": {
+  "cw": [
+   "clerks",
+   "wall"
+  ],
+  "cr": [
+   "clerks",
+   "room"
+  ],
+  "cv": [
+   "clerks",
+   "van"
+  ],
+  "fc": [
+   "clerks",
+   "flo"
+  ],
+  "pc": [
+   "pies",
+   "clerks"
+  ],
+  "kc": [
+   "key",
+   "clerks",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Florence hears two prices for one pie",
+   "chips": [
+    "Your pie shop, first day",
+    "Eight clerks, one price list",
+    "Two prices for one pie"
+   ],
+   "show": [
+    "pies",
+    "clerks",
+    "flo",
+    "wall"
+   ],
+   "beats": [
+    {
+     "say": "It is the first day of your pie shop. Eight clerks stand between the pies and the customers.",
+     "mark": [
+      "clerks"
+     ],
+     "notes": [
+      [
+       "low",
+       "the first day",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Alfie is one of the clerks. He stands at the pie counter.",
+     "mark": [
+      "pies"
+     ]
+    },
+    {
+     "say": "Florence asks two clerks for the price of one pie. She hears two different prices.",
+     "mark": [
+      "flo"
+     ],
+     "move": [
+      [
+       "fc",
+       "req",
+       0
+      ],
+      [
+       "fc",
+       "kill",
+       1400,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "two prices, one pie",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So you say to Alfie: one price list for all. Alfie knows at once what you mean.",
+     "mark": [
+      "pies",
+      "wall"
+     ],
+     "notes": [
+      [
+       "left",
+       "one list for all",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "But who writes the list, and when? And how do all clerks find the same list?",
+     "mark": [
+      "wall"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A pattern is a short name for a design",
+   "chips": [
+    "Design Patterns, 1994",
+    "The language, a library, or you",
+    "`PatternsYouAlreadyUse`"
+   ],
+   "show": [
+    "pies",
+    "clerks",
+    "flo",
+    "wall"
+   ],
+   "code": {
+    "title": "Output of PatternsYouAlreadyUse",
+    "lines": [
+     "1. Runtime is a singleton:  true",
+     "2. 127 == 127 (boxed):      true",
+     "3. 128 == 128 (boxed):      false",
+     "4. EUR == EUR (Currency):   true",
+     "5. view after ids.add:     [o-1, o-2]",
+     "6. sorted by total, desc:  [o-3, o-9]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One price list for all is a short name for a problem that comes back. In software, such a name is a design pattern.",
+     "mark": [
+      "pies"
+     ],
+     "notes": [
+      [
+       "left",
+       "a pattern: a name",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A design pattern is a name for a design problem, together with the shape of its solution.",
+     "mark": [
+      "wall"
+     ]
+    },
+    {
+     "say": "Four authors wrote down twenty-three patterns in nineteen ninety-four. People call them the Gang of Four.",
+     "mark": [
+      "wall"
+     ],
+     "notes": [
+      [
+       "right",
+       "23 patterns, 1994",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Today, the language has some patterns, a library has some, and you write the rest.",
+     "mark": [
+      "clerks"
+     ]
+    },
+    {
+     "say": "The JDK uses patterns too. `Runtime` has one instance in each JVM: that is a singleton.",
+     "voice": "The J D K uses patterns too. Runtime has one instance in each J V M: that is a singleton.",
+     "mark": [
+      "wall"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "A boxed one hundred twenty-seven is one shared object. A boxed one hundred twenty-eight is two objects.",
+     "mark": [
+      "wall"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "127: one object",
+       "mint"
+      ],
+      [
+       "right",
+       "128: two objects",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "`Integer.valueOf` shares the numbers from minus one hundred twenty-eight to one hundred twenty-seven. That pattern is Flyweight.",
+     "voice": "Integer value of shares the numbers from minus one hundred twenty-eight to one hundred twenty-seven. That pattern is Flyweight.",
+     "mark": [
+      "wall"
+     ],
+     "line": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Line five is a proxy, and line six is a strategy. Today, the pattern of the shop is Singleton.",
+     "mark": [
+      "wall"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Eight clerks look at an empty wall",
+   "chips": [
+    "`if (racy == null)`",
+    "A slow load of the list",
+    "Eight lists on the wall"
+   ],
+   "show": [
+    "pies",
+    "clerks",
+    "flo",
+    "wall"
+   ],
+   "beats": [
+    {
+     "say": "A singleton is a class with one instance and one way to get it. Here, the price list is the singleton.",
+     "mark": [
+      "wall"
+     ],
+     "notes": [
+      [
+       "left",
+       "one instance, one way in",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The list is slow to write, because it comes from a file. So nobody writes it before the first customer.",
+     "mark": [
+      "wall"
+     ]
+    },
+    {
+     "say": "Your rule for the clerks: look at the wall. If the wall is empty, write the list.",
+     "mark": [
+      "wall"
+     ],
+     "move": [
+      [
+       "cw",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Then eight customers come together. Eight clerks look at the wall, and for each of them it is empty.",
+     "mark": [
+      "clerks"
+     ],
+     "move": [
+      [
+       "cw",
+       "req",
+       0
+      ],
+      [
+       "cw",
+       "req",
+       500
+      ],
+      [
+       "cw",
+       "req",
+       1000
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess: how many lists does the shop have now?",
+     "mark": [
+      "wall"
+     ]
+    },
+    {
+     "say": "Each clerk writes a list. Now the shop has eight price lists, and the prices can differ.",
+     "mark": [
+      "wall"
+     ],
+     "set": {
+      "wall": {
+       "rows": [
+        "list 1",
+        "!list 2",
+        "!list 3"
+       ],
+       "torn": true
+      }
+     },
+     "move": [
+      [
+       "cw",
+       "kill",
+       0
+      ],
+      [
+       "cw",
+       "kill",
+       600
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "8 clerks: 8 lists",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Singleton: one class, one instance, one getter",
+   "chips": [
+    "The roles of Singleton",
+    "A private constructor",
+    "One static getter"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram of Singleton: two client threads use PriceList, which has a private constructor, a static field and one static getter.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"ga\"><line class=\"ln\" x1=\"197.0\" y1=\"147.2\" x2=\"389.6\" y2=\"196.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"252.0\" y=\"159.8\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"293.3\" y=\"175.8\" text-anchor=\"middle\">racyGet()</text></g><g data-hi=\"gb\"><line class=\"ln\" x1=\"197.0\" y1=\"322.8\" x2=\"389.6\" y2=\"273.5\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"252.0\" y=\"286.2\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"293.3\" y=\"302.2\" text-anchor=\"middle\">racyGet()</text></g><g data-hi=\"a\"><rect class=\"box\" x=\"65.0\" y=\"88.0\" width=\"130.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"130\" y=\"108.0\" text-anchor=\"middle\">«client»</text><text class=\"t-name\" x=\"130\" y=\"128.0\" text-anchor=\"middle\">Thread A</text><line class=\"sep\" x1=\"65.0\" y1=\"136.0\" x2=\"195.0\" y2=\"136.0\"/><text class=\"t-m\" x=\"77.0\" y=\"159.0\">run()</text></g><g data-hi=\"b\"><rect class=\"box\" x=\"65.0\" y=\"298.0\" width=\"130.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"130\" y=\"318.0\" text-anchor=\"middle\">«client»</text><text class=\"t-name\" x=\"130\" y=\"338.0\" text-anchor=\"middle\">Thread B</text><line class=\"sep\" x1=\"65.0\" y1=\"346.0\" x2=\"195.0\" y2=\"346.0\"/><text class=\"t-m\" x=\"77.0\" y=\"369.0\">run()</text></g><g data-hi=\"single\"><rect class=\"box\" x=\"391.6\" y=\"166.0\" width=\"296.8\" height=\"138.0\" rx=\"6\"/><text class=\"t-st\" x=\"540\" y=\"186.0\" text-anchor=\"middle\">«singleton»</text><text class=\"t-name\" x=\"540\" y=\"206.0\" text-anchor=\"middle\">PriceList</text><line class=\"sep\" x1=\"391.6\" y1=\"214.0\" x2=\"688.4\" y2=\"214.0\"/><text class=\"t-m\" x=\"403.6\" y=\"237.0\">- racy: PriceList  {static}</text><line class=\"sep\" x1=\"391.6\" y1=\"246.0\" x2=\"688.4\" y2=\"246.0\"/><text class=\"t-m\" x=\"403.6\" y=\"269.0\">- PriceList()</text><text class=\"t-m\" x=\"403.6\" y=\"291.0\">+ racyGet(): PriceList  {static}</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here are the roles of Singleton in a class diagram. A box is a class, and an arrow shows a use."
+    },
+    {
+     "say": "The client is the code that needs the object. In the shop, the client is a clerk, and in the code it is a thread.",
+     "hi": [
+      "a",
+      "b"
+     ]
+    },
+    {
+     "say": "A thread is one path of work. It runs at the same time as other threads.",
+     "hi": [
+      "a",
+      "b"
+     ]
+    },
+    {
+     "say": "The singleton class is `PriceList`. Its constructor is private, so no other class can call `new`.",
+     "voice": "The singleton class is Price List. Its constructor is private, so no other class can call new.",
+     "hi": [
+      "single"
+     ]
+    },
+    {
+     "say": "A static field keeps the one instance. In the shop, that field is the wall.",
+     "hi": [
+      "single"
+     ]
+    },
+    {
+     "say": "Each client calls one static getter, `racyGet`. The getter must give each client the same object.",
+     "voice": "Each client calls one static getter, racy get. The getter must give each client the same object.",
+     "hi": [
+      "ga",
+      "gb",
+      "single"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Two threads read null, and each builds a list",
+   "chips": [
+    "`LazyRaceDemo`",
+    "Check, then act",
+    "A fast load fails too"
+   ],
+   "flat": {
+    "code": {
+     "title": "LazyRaceDemo.java and its output",
+     "lines": [
+      "static PriceList racy;",
+      "static PriceList racyGet() {",
+      "    if (racy == null) racy = new PriceList();",
+      "    return racy;",
+      "}",
+      "",
+      "racy check-then-act: constructor ran 8 time(s),",
+      "                     callers saw 8 instance(s)",
+      "",
+      "racy, a load of 0 ms:",
+      "  130, 141 and 176 of 1,000 rounds",
+      "  built more than one price list"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Here is the rule in Java. If the field is `null`, build a new price list.",
+     "voice": "Here is the rule in Java. If the field is null, build a new price list.",
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Thread A reads `null`, and it starts the load. The load takes twenty milliseconds.",
+     "voice": "Thread A reads null, and it starts the load. The load takes twenty milliseconds.",
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Before A stores its list, thread B reads the field. B also reads `null`.",
+     "voice": "Before A stores its list, thread B reads the field. B also reads null.",
+     "line": [
+      0,
+      2
+     ]
+    },
+    {
+     "say": "This is a check-then-act race. The check and the act are two steps, and a different thread comes between them.",
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Eight threads came at the same moment. The constructor ran eight times, and the threads saw eight instances.",
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "Is a fast load safe? With no load time, one hundred thirty to one hundred seventy-six rounds of one thousand failed.",
+     "line": [
+      9,
+      10,
+      11
+     ]
+    },
+    {
+     "say": "So a short test usually passes, and the error stays. A null check cannot promise one instance.",
+     "line": [
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A room with one door: one clerk writes",
+   "chips": [
+    "`Holder.INSTANCE`",
+    "The JVM keeps the door",
+    "One list for eight threads"
+   ],
+   "show": [
+    "pies",
+    "clerks",
+    "flo",
+    "room"
+   ],
+   "code": {
+    "title": "LazyRaceDemo.java",
+    "lines": [
+     "static final class Holder {",
+     "  static final PriceList INSTANCE =",
+     "      new PriceList();",
+     "}",
+     "static PriceList holderGet() {",
+     "  return Holder.INSTANCE;",
+     "}",
+     "holder idiom: constructor ran 1 time(s)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So you build a small room with one door, and the list hangs inside.",
+     "mark": [
+      "room"
+     ]
+    },
+    {
+     "say": "One clerk goes in and writes the list. The other clerks wait at the door.",
+     "mark": [
+      "room"
+     ],
+     "move": [
+      [
+       "cr",
+       "req",
+       0
+      ],
+      [
+       "cr",
+       "req",
+       700
+      ]
+     ]
+    },
+    {
+     "say": "Then the door opens, and all eight clerks read the same list.",
+     "mark": [
+      "room"
+     ],
+     "set": {
+      "room": {
+       "open": true,
+       "list": true
+      }
+     },
+     "move": [
+      [
+       "cr",
+       "back",
+       0,
+       "back"
+      ],
+      [
+       "cr",
+       "back",
+       700,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "8 clerks: 1 list",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the room is a class. The Java Virtual Machine initializes a class one time, at its first use.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "One thread does the work under a lock of the class. Each other thread waits, and then it reads the same field.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "This is the holder idiom. The getter only reads `Holder.INSTANCE`.",
+     "voice": "This is the holder idiom. The getter only reads holder dot instance.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "With eight threads, the constructor ran one time, and each thread got the same list.",
+     "mark": [
+      "clerks"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "constructor ran 1 time",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The holder waits for the getter",
+   "chips": [
+    "`enum`, Kotlin `object`, holder",
+    "Built at the first use",
+    "A second instance"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram: PriceList with a private nested Holder class, and an enum OrderNumbers with one constant.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"get\"><line class=\"ln\" x1=\"187.0\" y1=\"93.5\" x2=\"374.8\" y2=\"103.4\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"223.9\" y=\"86.5\" width=\"113.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"280.9\" y=\"102.5\" text-anchor=\"middle\">getInstance()</text></g><g data-hi=\"init\"><line class=\"ln dash\" x1=\"500.0\" y1=\"167.0\" x2=\"500.0\" y2=\"286.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"458.7\" y=\"214.5\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"500.0\" y=\"230.5\" text-anchor=\"middle\">first use</text></g><g data-hi=\"client\"><rect class=\"box\" x=\"55.0\" y=\"57.0\" width=\"130.0\" height=\"66.0\" rx=\"6\"/><text class=\"t-name\" x=\"120\" y=\"79.0\" text-anchor=\"middle\">OrderThread</text><line class=\"sep\" x1=\"55.0\" y1=\"87.0\" x2=\"185.0\" y2=\"87.0\"/><text class=\"t-m\" x=\"67.0\" y=\"110.0\">run()</text></g><g data-hi=\"single\"><rect class=\"box\" x=\"376.8\" y=\"55.0\" width=\"246.4\" height=\"110.0\" rx=\"6\"/><text class=\"t-name\" x=\"500\" y=\"77.0\" text-anchor=\"middle\">PriceList</text><line class=\"sep\" x1=\"376.8\" y1=\"85.0\" x2=\"623.2\" y2=\"85.0\"/><text class=\"t-m\" x=\"388.8\" y=\"108.0\">- PriceList()</text><text class=\"t-m\" x=\"388.8\" y=\"130.0\">+ getInstance(): PriceList</text><text class=\"t-m\" x=\"388.8\" y=\"152.0\">+ currency(): String</text></g><g data-hi=\"holder\"><rect class=\"box\" x=\"376.8\" y=\"288.0\" width=\"246.4\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"500\" y=\"308.0\" text-anchor=\"middle\">«private static class»</text><text class=\"t-name\" x=\"500\" y=\"328.0\" text-anchor=\"middle\">Holder</text><line class=\"sep\" x1=\"376.8\" y1=\"336.0\" x2=\"623.2\" y2=\"336.0\"/><text class=\"t-m\" x=\"388.8\" y=\"359.0\">INSTANCE = new PriceList()</text></g><g data-hi=\"enum\"><rect class=\"box\" x=\"31.0\" y=\"282.0\" width=\"238.0\" height=\"116.0\" rx=\"6\"/><text class=\"t-st\" x=\"150\" y=\"302.0\" text-anchor=\"middle\">«enum»</text><text class=\"t-name\" x=\"150\" y=\"322.0\" text-anchor=\"middle\">OrderNumbers</text><line class=\"sep\" x1=\"31.0\" y1=\"330.0\" x2=\"269.0\" y2=\"330.0\"/><text class=\"t-m\" x=\"43.0\" y=\"353.0\">INSTANCE</text><line class=\"sep\" x1=\"31.0\" y1=\"362.0\" x2=\"269.0\" y2=\"362.0\"/><text class=\"t-m\" x=\"43.0\" y=\"385.0\">synchronized next(): long</text></g></svg>"
+   },
+   "code": {
+    "title": "Output of FirstUse",
+    "lines": [
+     "static field, currency()  builds the object",
+     "holder, currency()        builds nothing",
+     "holder, getInstance()     builds the object",
+     "enum, prefix()            builds the object"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The holder is a room inside the room. Only `getInstance` touches the class `Holder`.",
+     "voice": "The holder is a room inside the room. Only get instance touches the class Holder.",
+     "hi": [
+      "holder",
+      "init"
+     ]
+    },
+    {
+     "say": "When does each form build its object? Make a guess for each line, then look.",
+     "hi": [
+      "single"
+     ]
+    },
+    {
+     "say": "A plain static field is built at the first use of its class, for any reason. A call of `currency` built it.",
+     "voice": "A plain static field is built at the first use of its class, for any reason. A call of currency built it.",
+     "hi": [
+      "single"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The holder waited. `currency` built nothing, and `getInstance` built the list.",
+     "voice": "The holder waited. Currency built nothing, and get instance built the list.",
+     "hi": [
+      "holder"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The short form is an `enum` with one constant. In Kotlin, `object` declares a class and its one instance together.",
+     "voice": "The short form is an enum with one constant. In Kotlin, object declares a class and its one instance together.",
+     "hi": [
+      "enum"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "Can code make a second instance? With reflection and with serialization, a class with a private constructor gave a second object.",
+     "hi": [
+      "single"
+     ]
+    },
+    {
+     "say": "The `enum` did not. A Kotlin `object` did, so only the `enum` is safe from the two attacks.",
+     "voice": "The enum did not. A Kotlin object did, so only the enum is safe from the two attacks.",
+     "hi": [
+      "enum"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Each van needs its own lazy list",
+   "chips": [
+    "A field in each object",
+    "Look, take the key, look again",
+    "Double-checked locking"
+   ],
+   "show": [
+    "pies",
+    "clerks",
+    "flo",
+    "van",
+    "key"
+   ],
+   "beats": [
+    {
+     "say": "Your pie vans drive to different districts. Each van has its own delivery prices.",
+     "mark": [
+      "van"
+     ]
+    },
+    {
+     "say": "One room for the full shop cannot help here. The holder has one static field for the full program.",
+     "mark": [
+      "van"
+     ],
+     "notes": [
+      [
+       "left",
+       "holder: one for all",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So each van gets a box with a lock. If the list is in the box, the clerk reads it and takes no key.",
+     "mark": [
+      "van"
+     ],
+     "move": [
+      [
+       "cv",
+       "req",
+       0
+      ],
+      [
+       "cv",
+       "back",
+       1300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "If the box is empty, the clerk takes the key. Then he looks into the box again.",
+     "mark": [
+      "key"
+     ],
+     "move": [
+      [
+       "kc",
+       "req",
+       0
+      ],
+      [
+       "cv",
+       "req",
+       1300
+      ]
+     ]
+    },
+    {
+     "say": "Why the second look? A different clerk with the key can be faster, and the list can be there now.",
+     "mark": [
+      "van"
+     ],
+     "notes": [
+      [
+       "right",
+       "the second look",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is double-checked locking. The key is a lock, and the box is a field.",
+     "mark": [
+      "key",
+      "van"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Double-checked locking needs volatile",
+   "chips": [
+    "`private volatile Map table`",
+    "The fast path takes no lock",
+    "`by lazy` in Kotlin"
+   ],
+   "flat": {
+    "code": {
+     "title": "DeliveryChargeDemo.java, and the Kotlin form",
+     "lines": [
+      "private volatile Map<String, Long> table;",
+      "",
+      "Map<String, Long> t = table;     // no lock",
+      "if (t == null) {",
+      "    synchronized (lock) {",
+      "        t = table;                // look again",
+      "        if (t == null) table = t = file.get();",
+      "    }",
+      "}",
+      "",
+      "// Kotlin: the field, the lock and the second check",
+      "private val table by lazy { file() }"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The first read takes no lock. When the table is there, this read is the full cost.",
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Only when the field is `null`, the thread takes the lock.",
+     "voice": "Only when the field is null, the thread takes the lock.",
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Under the lock, it reads the field again. A thread that waited at the lock finds the table there, and does not load it again.",
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "The field must be `volatile`. Then a reader gets the full table, and not a table in the middle of its build.",
+     "voice": "The field must be volatile. Then a reader gets the full table, and not a table in the middle of its build.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Without `volatile`, one build had seventy-seven to four hundred ninety-two such tables in a round.",
+     "voice": "Without volatile, one build had seventy-seven to four hundred ninety-two such tables in a round.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "In Kotlin, write `by lazy`. Its default is the volatile field, the lock and the second check in one line.",
+     "voice": "In Kotlin, write by lazy. Its default is the volatile field, the lock and the second check in one line.",
+     "line": [
+      10,
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Three modes of by lazy, and one quiet mistake",
+   "chips": [
+    "`LazyModes`",
+    "`SYNCHRONIZED`, `PUBLICATION`, `NONE`",
+    "Eight loads, one owner"
+   ],
+   "show": [
+    "pies",
+    "clerks",
+    "flo",
+    "van",
+    "key"
+   ],
+   "code": {
+    "title": "Output of LazyModes",
+    "lines": [
+     "SYNCHRONIZED  ran 1 time,  saw 1 object",
+     "PUBLICATION   ran 8 times, saw 1 object",
+     "NONE          ran 8 times, saw 6 to 8",
+     "",
+     "first read throws: price file not found",
+     "second read gives 450, the function ran 2"
+    ]
+   },
+   "beats": [
+    {
+     "say": "`by lazy` has three modes. Eight threads read each one, and the load takes twenty milliseconds.",
+     "voice": "By lazy has three modes. Eight threads read each one, and the load takes twenty milliseconds.",
+     "mark": [
+      "van"
+     ]
+    },
+    {
+     "say": "The default mode, synchronized, ran the function one time. All eight threads saw one object.",
+     "mark": [
+      "key"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "left",
+       "default: ran 1 time",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The mode publication takes no lock. The function ran eight times, and the first stored value won.",
+     "mark": [
+      "clerks"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "right",
+       "PUBLICATION: ran 8 times",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The program looks correct. But if the function opens a connection, seven connections have no owner.",
+     "mark": [
+      "clerks"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "The mode none ran eight times too, and the threads saw six to eight objects. Use it only with one thread.",
+     "mark": [
+      "van"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "A failed load is not stored. The first read threw, and the second read ran the function again.",
+     "mark": [
+      "van"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A sale test breaks the next test",
+   "chips": [
+    "`PriceList.INSTANCE`",
+    "A change that stays",
+    "The order of the tests"
+   ],
+   "show": [
+    "pies",
+    "clerks",
+    "flo",
+    "room"
+   ],
+   "set": {
+    "room": {
+     "open": true,
+     "list": true
+    }
+   },
+   "code": {
+    "title": "Output of PassItIn",
+    "lines": [
+     "global list",
+     "  basket test, expects 900: 900",
+     "  sale test, 1 cent a loaf: 2",
+     "global list, the basket test again",
+     "  basket test, expects 900: 2"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the evening, Alfie tests the shop. The basket test buys two loaves, and expects nine hundred cents.",
+     "mark": [
+      "pies"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "expects 900: 900",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Then the sale test writes a price of one cent on the one list. Nobody puts the old price back.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      2
+     ],
+     "move": [
+      [
+       "cr",
+       "kill",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess: what does the basket test get now?",
+     "mark": [
+      "clerks"
+     ]
+    },
+    {
+     "say": "It gets two cents. The test did not change, and its result did.",
+     "mark": [
+      "clerks"
+     ],
+     "line": [
+      4
+     ],
+     "move": [
+      [
+       "cr",
+       "kill",
+       0,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "expects 900: 2",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The instance lives as long as the JVM, so each change stays. The result depends on the order of the tests.",
+     "voice": "The instance lives as long as the J V M, so each change stays. The result depends on the order of the tests.",
+     "mark": [
+      "room"
+     ]
+    },
+    {
+     "say": "There is a second problem. `new GlobalPricer()` does not tell you that it reads a price list.",
+     "voice": "There is a second problem. New global pricer does not tell you that it reads a price list.",
+     "mark": [
+      "clerks"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Give the one list to each constructor",
+   "chips": [
+    "`interface Prices`",
+    "Dependency injection",
+    "A test with its own prices"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram: main makes OrderPricer, which has a Prices interface; ShopPrices and a test lambda implement Prices.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"new\"><line class=\"ln dash\" x1=\"187.0\" y1=\"81.9\" x2=\"344.8\" y2=\"86.4\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"248.1\" y=\"72.2\" width=\"35.5\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"265.9\" y=\"88.2\" text-anchor=\"middle\">new</text></g><g data-hi=\"has\"><line class=\"ln\" x1=\"470.0\" y1=\"152.0\" x2=\"470.0\" y2=\"256.0\" marker-start=\"url(#dia)\"/></g><g data-hi=\"i1\"><line class=\"ln dash\" x1=\"306.4\" y1=\"375.0\" x2=\"374.2\" y2=\"343.9\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i2\"><line class=\"ln dash\" x1=\"638.0\" y1=\"384.0\" x2=\"558.0\" y2=\"344.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"main\"><rect class=\"box\" x=\"55.0\" y=\"56.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"120\" y=\"76.0\" text-anchor=\"middle\">«the program»</text><text class=\"t-name\" x=\"120\" y=\"96.0\" text-anchor=\"middle\">main()</text></g><g data-hi=\"pricer\"><rect class=\"box\" x=\"346.8\" y=\"30.0\" width=\"246.4\" height=\"120.0\" rx=\"6\"/><text class=\"t-name\" x=\"470\" y=\"52.0\" text-anchor=\"middle\">OrderPricer</text><line class=\"sep\" x1=\"346.8\" y1=\"60.0\" x2=\"593.2\" y2=\"60.0\"/><text class=\"t-m\" x=\"358.8\" y=\"83.0\">- prices: Prices</text><line class=\"sep\" x1=\"346.8\" y1=\"92.0\" x2=\"593.2\" y2=\"92.0\"/><text class=\"t-m\" x=\"358.8\" y=\"115.0\">+ OrderPricer(prices)</text><text class=\"t-m\" x=\"358.8\" y=\"137.0\">+ totalCents(basket): long</text></g><g data-hi=\"prices\"><rect class=\"box\" x=\"376.2\" y=\"258.0\" width=\"187.6\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"470\" y=\"278.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"470\" y=\"298.0\" text-anchor=\"middle\" font-style=\"italic\">Prices</text><line class=\"sep\" x1=\"376.2\" y1=\"306.0\" x2=\"563.8\" y2=\"306.0\"/><text class=\"t-m\" x=\"388.2\" y=\"329.0\">priceOf(code): long</text></g><g data-hi=\"shop\"><rect class=\"box\" x=\"136.2\" y=\"377.0\" width=\"187.6\" height=\"66.0\" rx=\"6\"/><text class=\"t-name\" x=\"230\" y=\"399.0\" text-anchor=\"middle\">ShopPrices</text><line class=\"sep\" x1=\"136.2\" y1=\"407.0\" x2=\"323.8\" y2=\"407.0\"/><text class=\"t-m\" x=\"148.2\" y=\"430.0\">priceOf(code): long</text></g><g data-hi=\"fake\"><rect class=\"box\" x=\"625.0\" y=\"386.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"690\" y=\"406.0\" text-anchor=\"middle\">«a test»</text><text class=\"t-name\" x=\"690\" y=\"426.0\" text-anchor=\"middle\">code -&gt; 450</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "So in the morning, you give one list to each clerk. Nobody goes to look for it.",
+     "hi": [
+      "main"
+     ]
+    },
+    {
+     "say": "In the code, `main` makes one object, and it gives the object to each constructor.",
+     "voice": "In the code, main makes one object, and it gives the object to each constructor.",
+     "hi": [
+      "main",
+      "new",
+      "pricer"
+     ]
+    },
+    {
+     "say": "`OrderPricer` has a field of the interface `Prices`. Its constructor says what it needs.",
+     "voice": "Order pricer has a field of the interface Prices. Its constructor says what it needs.",
+     "hi": [
+      "pricer",
+      "has",
+      "prices"
+     ]
+    },
+    {
+     "say": "This is dependency injection. An object gets what it needs, and does not look for it.",
+     "hi": [
+      "has"
+     ]
+    },
+    {
+     "say": "The program gives the real price list. A test gives a lambda that returns four hundred fifty.",
+     "hi": [
+      "shop",
+      "fake",
+      "i1",
+      "i2"
+     ]
+    },
+    {
+     "say": "A framework such as Spring does this work for you. It makes one object of each class, and gives it to the constructors.",
+     "hi": [
+      "main"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The constructor says what it needs",
+   "chips": [
+    "`new OrderPricer(prices)`",
+    "Each test, its own prices",
+    "When a global is good"
+   ],
+   "show": [
+    "pies",
+    "clerks",
+    "flo",
+    "room"
+   ],
+   "set": {
+    "room": {
+     "open": true,
+     "list": true
+    }
+   },
+   "code": {
+    "title": "PassItIn.java",
+    "lines": [
+     "interface Prices { long priceOf(String c); }",
+     "",
+     "OrderPricer(Prices prices) {",
+     "  this.prices = prices;",
+     "}",
+     "",
+     "new OrderPricer(code -> 1)    // sale: 2",
+     "new OrderPricer(code -> 450)  // basket: 900"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Each clerk now holds a list, and the sale test cannot change the list of a different test.",
+     "mark": [
+      "clerks"
+     ],
+     "move": [
+      [
+       "cr",
+       "back",
+       0,
+       "back"
+      ],
+      [
+       "cr",
+       "back",
+       700,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "The sale test gives its own prices: one cent for each loaf. It gets two.",
+     "mark": [
+      "pies"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "The basket test gives its own prices too. It got nine hundred, also after the sale test.",
+     "mark": [
+      "clerks"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "passed in: 900",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In Kotlin, the test is one lambda: `OrderPricer { 450 }`.",
+     "voice": "In Kotlin, the test is one lambda: order pricer, with the lambda four hundred fifty.",
+     "mark": [
+      "clerks"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "When is a global singleton good? Use it for an object with no state, such as a comparator, and for `Runtime`.",
+     "voice": "When is a global singleton good? Use it for an object with no state, such as a comparator, and for Runtime.",
+     "mark": [
+      "room"
+     ]
+    },
+    {
+     "say": "Pass in each object that reads a file, uses the network or holds settings.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "One list, and Florence hears one price",
+   "chips": [
+    "Let the JVM or a lock promise it",
+    "Pass the one instance in",
+    "Look for a null check"
+   ],
+   "show": [
+    "pies",
+    "clerks",
+    "flo",
+    "room"
+   ],
+   "set": {
+    "room": {
+     "open": true,
+     "list": true
+    }
+   },
+   "beats": [
+    {
+     "say": "Florence comes back to your pie shop. She asks two clerks, and she hears one price.",
+     "mark": [
+      "flo"
+     ],
+     "move": [
+      [
+       "fc",
+       "back",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "one price",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A null check gave eight lists. The room of the JVM gave one list, because only one thread builds it.",
+     "voice": "A null check gave eight lists. The room of the J V M gave one list, because only one thread builds it.",
+     "mark": [
+      "room"
+     ]
+    },
+    {
+     "say": "For a lazy field in each object, use `by lazy` in Kotlin, or double-checked locking with `volatile` in Java.",
+     "voice": "For a lazy field in each object, use by lazy in Kotlin, or double-checked locking with volatile in Java.",
+     "mark": [
+      "clerks"
+     ]
+    },
+    {
+     "say": "Then make one instance in `main`, and pass it in. A test gives its own, and no change stays.",
+     "voice": "Then make one instance in main, and pass it in. A test gives its own, and no change stays.",
+     "mark": [
+      "clerks"
+     ],
+     "move": [
+      [
+       "cr",
+       "back",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for a lazy getter with a plain null check. Look also for each class that reads a global instance.",
+     "mark": [
+      "room"
+     ],
+     "notes": [
+      [
+       "left",
+       "a plain null check?",
+       "sand"
+      ],
+      [
+       "right",
+       "a hidden global?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

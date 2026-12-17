@@ -1,0 +1,1360 @@
+{
+ "slug": "pat-04",
+ "lesson": "pat-04",
+ "section": 0,
+ "title": "An interpreter and a reception desk: Adapter and Facade",
+ "chapter": "Step",
+ "plan": [
+  "The place: your campsite in a foreign country, in the holidays. It rains.",
+  "The people: Ingrid, who speaks two languages, and Harvey, a guest with a wet tent.",
+  "The stake: it rains into the tent of Harvey, and he must get to the town. The taxi office does not speak his",
+  "The steps of the idea: an adapter translates the request, the answer and the error; for data, a function is the",
+  "The first fix that fails: Ingrid translates only the good answers; then the office is closed, and Harvey hears a",
+  "The turn: all goes through her: the question, the answer and the bad news. Then the reception does the full job with",
+  "The real thing: the UML class diagrams of Adapter, Facade and ports and adapters; OldCourierAdapter and its output;",
+  "The cost or the limit: Kotlin does not warn you when the error leaks; an extension function cannot be a fake; a",
+  "The return: a new taxi company comes, and only one person is new. In your code, look for the words, codes and"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric campsite. A woman with two speech bubbles stands between a tent with a hole and a taxi. Later, a reception hut stands in the middle, next to a table with lunch boxes.",
+ "legend": [
+  [
+   "a question",
+   "req"
+  ],
+  [
+   "an answer",
+   "back"
+  ],
+  [
+   "bad news",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "tent": {
+   "kind": "Tent",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Harvey's tent",
+   "tag": "over",
+   "opts": {
+    "rip": true
+   }
+  },
+  "ing": {
+   "kind": "Interpreter",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Ingrid",
+   "opts": {
+    "shirt": "yellow",
+    "skin": "light",
+    "hair": "#c98a2e",
+    "bun": true,
+    "face": "right"
+   }
+  },
+  "taxi": {
+   "kind": "Taxi",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Old taxi office"
+  },
+  "card": {
+   "kind": "WallBoard",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Ingrid's card",
+   "tag": "over",
+   "opts": {
+    "rows": [
+     "pounds",
+     "= grams",
+     ""
+    ]
+   }
+  },
+  "hut": {
+   "kind": "CampHut",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Your reception",
+   "opts": {
+    "sign": "camp",
+    "shirt": "blue",
+    "skin": "mid"
+   }
+  },
+  "ing2": {
+   "kind": "Interpreter",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Ingrid, for the taxi",
+   "tag": "over",
+   "opts": {
+    "shirt": "yellow",
+    "skin": "light",
+    "hair": "#c98a2e",
+    "bun": true,
+    "face": "right"
+   }
+  },
+  "food": {
+   "kind": "LunchTable",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Kitchen",
+   "opts": {
+    "boxes": 3
+   }
+  },
+  "new": {
+   "kind": "Interpreter",
+   "at": [
+    13,
+    0
+   ],
+   "name": "New helper",
+   "opts": {
+    "shirt": "green",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "face": "left",
+    "m": "#e7ddf5"
+   }
+  }
+ },
+ "links": {
+  "ti": [
+   "tent",
+   "ing"
+  ],
+  "ix": [
+   "ing",
+   "taxi"
+  ],
+  "ic": [
+   "ing",
+   "card"
+  ],
+  "th": [
+   "tent",
+   "hut"
+  ],
+  "hi": [
+   "hut",
+   "ing2"
+  ],
+  "hf": [
+   "hut",
+   "food"
+  ],
+  "hn": [
+   "hut",
+   "new"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Rain in the tent, and a foreign taxi office",
+   "chips": [
+    "A campsite in a foreign country",
+    "Harvey needs a taxi",
+    "Words that he does not know"
+   ],
+   "show": [
+    "tent",
+    "ing",
+    "taxi"
+   ],
+   "beats": [
+    {
+     "say": "You run a campsite in a foreign country. It rains, and the rain comes into the tent of Harvey, a guest.",
+     "mark": [
+      "tent"
+     ],
+     "notes": [
+      [
+       "left",
+       "a hole in the tent",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Harvey wants a taxi to the town. But the taxi office does not speak his language.",
+     "mark": [
+      "taxi"
+     ],
+     "move": [
+      [
+       "ti",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Ingrid works for you, and she speaks both languages. Harvey asks her, she asks the office, and she brings the answer back.",
+     "mark": [
+      "ing"
+     ],
+     "move": [
+      [
+       "ti",
+       "req",
+       0
+      ],
+      [
+       "ix",
+       "req",
+       1000
+      ],
+      [
+       "ix",
+       "back",
+       2000,
+       "back"
+      ],
+      [
+       "ti",
+       "back",
+       3000,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Then one day the office is closed. Ingrid only holds out the telephone, and Harvey hears words that he does not know.",
+     "mark": [
+      "tent"
+     ],
+     "set": {
+      "ing": {
+       "says": "no"
+      }
+     },
+     "move": [
+      [
+       "ix",
+       "kill",
+       0,
+       "back"
+      ],
+      [
+       "ti",
+       "kill",
+       1300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "foreign bad news",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "What must Ingrid translate, and who must never hear the foreign words?",
+     "mark": [
+      "ing"
+     ],
+     "set": {
+      "ing": {
+       "says": null
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "An adapter translates the request, answer and error",
+   "chips": [
+    "A port in your own words",
+    "XML in, XML out",
+    "The error goes through"
+   ],
+   "show": [
+    "tent",
+    "ing",
+    "taxi"
+   ],
+   "code": {
+    "title": "XmlAdapterDemo.kt",
+    "lines": [
+     "fun interface Courier {",
+     "  fun book(address: String,",
+     "           grams: Int): String",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the shop books deliveries with the old library of a courier company. The taxi office is that library.",
+     "mark": [
+      "taxi"
+     ]
+    },
+    {
+     "say": "The library wants XML, which is text with tags. It answers in XML, and it throws an I O exception when its office is closed.",
+     "mark": [
+      "taxi"
+     ],
+     "notes": [
+      [
+       "right",
+       "XML and IOException",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Harvey is the code of the shop. He must not know the words of the library.",
+     "mark": [
+      "tent"
+     ]
+    },
+    {
+     "say": "So you write an interface in your own words first. Such an interface is a port.",
+     "mark": [
+      "tent"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "a port: your words",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Ingrid is an adapter. An adapter makes a program that you cannot change fit your port.",
+     "mark": [
+      "ing"
+     ],
+     "notes": [
+      [
+       "left",
+       "a port: your words",
+       "sand"
+      ],
+      [
+       "low",
+       "Ingrid is an adapter",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "She translates three things: the request, the answer and the error. Most people forget the error.",
+     "mark": [
+      "ing"
+     ],
+     "move": [
+      [
+       "ti",
+       "req",
+       0
+      ],
+      [
+       "ix",
+       "req",
+       900
+      ],
+      [
+       "ix",
+       "kill",
+       1800,
+       "back"
+      ],
+      [
+       "ti",
+       "back",
+       2700,
+       "back"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Adapter: the adapter has the outside program",
+   "chips": [
+    "The roles of Adapter",
+    "`implements Courier`",
+    "`throws CourierUnavailable`"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram of Adapter: the shop code uses the Courier port; OldCourierAdapter implements it, has the OldCourierClient, and throws CourierUnavailable.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"use\"><line class=\"ln\" x1=\"207.4\" y1=\"95.0\" x2=\"306.4\" y2=\"95.0\" marker-end=\"url(#open)\"/></g><g data-hi=\"impl\"><line class=\"ln dash\" x1=\"447.9\" y1=\"320.0\" x2=\"441.5\" y2=\"139.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"has\"><line class=\"ln\" x1=\"592.0\" y1=\"380.0\" x2=\"609.2\" y2=\"380.0\" marker-start=\"url(#dia)\"/></g><g data-hi=\"throws\"><line class=\"ln dash\" x1=\"335.5\" y1=\"320.0\" x2=\"219.0\" y2=\"259.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"247.7\" y=\"277.5\" width=\"59.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"277.2\" y=\"293.5\" text-anchor=\"middle\">throws</text></g><g data-hi=\"client\"><rect class=\"box\" x=\"34.6\" y=\"53.0\" width=\"170.8\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"120\" y=\"73.0\" text-anchor=\"middle\">«client»</text><text class=\"t-name\" x=\"120\" y=\"93.0\" text-anchor=\"middle\">Shop code</text><line class=\"sep\" x1=\"34.6\" y1=\"101.0\" x2=\"205.4\" y2=\"101.0\"/><text class=\"t-m\" x=\"46.6\" y=\"124.0\">courier.book(...)</text></g><g data-hi=\"port\"><rect class=\"box\" x=\"308.4\" y=\"53.0\" width=\"263.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"440\" y=\"73.0\" text-anchor=\"middle\">«interface: the port»</text><text class=\"t-name\" x=\"440\" y=\"93.0\" text-anchor=\"middle\">Courier</text><line class=\"sep\" x1=\"308.4\" y1=\"101.0\" x2=\"571.6\" y2=\"101.0\"/><text class=\"t-m\" x=\"320.4\" y=\"124.0\">book(address, grams): String</text></g><g data-hi=\"adapter\"><rect class=\"box\" x=\"310.0\" y=\"322.0\" width=\"280.0\" height=\"116.0\" rx=\"6\"/><text class=\"t-st\" x=\"450\" y=\"342.0\" text-anchor=\"middle\">«adapter»</text><text class=\"t-name\" x=\"450\" y=\"362.0\" text-anchor=\"middle\">OldCourierAdapter</text><line class=\"sep\" x1=\"310.0\" y1=\"370.0\" x2=\"590.0\" y2=\"370.0\"/><text class=\"t-m\" x=\"322.0\" y=\"393.0\">- old: OldCourierClient</text><line class=\"sep\" x1=\"310.0\" y1=\"402.0\" x2=\"590.0\" y2=\"402.0\"/><text class=\"t-m\" x=\"322.0\" y=\"425.0\">+ book(address, grams): String</text></g><g data-hi=\"adaptee\"><rect class=\"box\" x=\"611.2\" y=\"327.0\" width=\"187.6\" height=\"106.0\" rx=\"6\"/><text class=\"t-st\" x=\"705\" y=\"347.0\" text-anchor=\"middle\">«outside program»</text><text class=\"t-name\" x=\"705\" y=\"367.0\" text-anchor=\"middle\">OldCourierClient</text><line class=\"sep\" x1=\"611.2\" y1=\"375.0\" x2=\"798.8\" y2=\"375.0\"/><text class=\"t-m\" x=\"623.2\" y=\"398.0\">submit(xml): String</text><text class=\"t-m\" x=\"623.2\" y=\"420.0\">throws IOException</text></g><g data-hi=\"exc\"><rect class=\"box\" x=\"20.2\" y=\"173.0\" width=\"229.6\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"135\" y=\"193.0\" text-anchor=\"middle\">«our exception»</text><text class=\"t-name\" x=\"135\" y=\"213.0\" text-anchor=\"middle\">CourierUnavailable</text><line class=\"sep\" x1=\"20.2\" y1=\"221.0\" x2=\"249.8\" y2=\"221.0\"/><text class=\"t-m\" x=\"32.2\" y=\"244.0\">extends RuntimeException</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here are the roles of Adapter in a class diagram."
+    },
+    {
+     "say": "The client is the code of the shop. It knows only the port, `Courier`, with one method: `book`.",
+     "voice": "The client is the code of the shop. It knows only the port, Courier, with one method: book.",
+     "hi": [
+      "client",
+      "use",
+      "port"
+     ]
+    },
+    {
+     "say": "The adaptee is the outside program, `OldCourierClient`. Its method `submit` takes XML and throws an I O exception.",
+     "voice": "The adaptee is the outside program, old courier client. Its method submit takes XML and throws an I O exception.",
+     "hi": [
+      "adaptee"
+     ]
+    },
+    {
+     "say": "The adapter implements the port, and it has the old client in a field.",
+     "hi": [
+      "adapter",
+      "impl",
+      "has"
+     ]
+    },
+    {
+     "say": "When the office is closed, the adapter throws an exception of the shop: `CourierUnavailable`.",
+     "voice": "When the office is closed, the adapter throws an exception of the shop: courier unavailable.",
+     "hi": [
+      "exc",
+      "throws"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Without the catch, the error leaks through",
+   "chips": [
+    "`catch (IOException e)`",
+    "Java stops the build",
+    "Kotlin compiles the leak"
+   ],
+   "flat": {
+    "code": {
+     "title": "XmlAdapterDemo.java, and its output",
+     "lines": [
+      "// record OldCourierAdapter(OldCourierClient old)",
+      "//     implements Courier",
+      "public String book(String address, int grams) {",
+      "  String xml = \"<parcel grams='\" + grams + \"' ...\";",
+      "  try {",
+      "    String answer = old.submit(xml);",
+      "    return answer.substring(...);  // ref='R-2500'",
+      "  } catch (IOException e) {",
+      "    throw new CourierUnavailable(\"courier unreachable\", e);",
+      "  }",
+      "}",
+      "",
+      "booked, ref R-2500",
+      "caller sees CourierUnavailable: courier unreachable"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The adapter builds the XML from the address and the weight. That is the request.",
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "It reads the reference out of the XML answer. The format of the courier ends there.",
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "It catches the I O exception, and it throws an exception of the shop. That is the error.",
+     "line": [
+      7,
+      8
+     ]
+    },
+    {
+     "say": "The demo booked a parcel with the reference R two thousand five hundred. When the office was closed, the caller saw courier unavailable.",
+     "line": [
+      12,
+      13
+     ]
+    },
+    {
+     "say": "What occurs with no `catch`? Java stops the build, because the port does not declare the I O exception.",
+     "voice": "What occurs with no catch? Java stops the build, because the port does not declare the I O exception.",
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "Kotlin has no checked exceptions, so it compiles the same mistake. The caller saw: I O exception, courier office closed, five hundred three.",
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "For a port with one method, a lambda is also an adapter, and a good fake for a test.",
+     "line": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "For the price list, one card is sufficient",
+   "chips": [
+    "`SupplierItem.toProduct()`",
+    "Pounds stop at the card",
+    "A unit that nobody knows"
+   ],
+   "show": [
+    "tent",
+    "ing",
+    "taxi",
+    "card"
+   ],
+   "code": {
+    "title": "Output of ExtensionAdapters",
+    "lines": [
+     "Product(code=T-1001, grams=2500,",
+     "        inStock=true)",
+     "Product(code=T-1002, grams=680,",
+     "        inStock=true)",
+     "Product(code=T-1003, grams=10000,",
+     "        inStock=false)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Does each small word need a person? The shop in the town sends a list of food, and the weights are in pounds.",
+     "mark": [
+      "card"
+     ]
+    },
+    {
+     "say": "So Ingrid writes a card: this many pounds are this many grams. Harvey reads the card alone.",
+     "mark": [
+      "card"
+     ],
+     "move": [
+      [
+       "ic",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "1.5 pounds: 680 grams",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a supplier sends rows with its own names, and one of its units is the pound.",
+     "mark": [
+      "card"
+     ]
+    },
+    {
+     "say": "The shop wants its own product, with grams. One function changes each row.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      0,
+      2,
+      4
+     ]
+    },
+    {
+     "say": "The second row had one and a half pounds. It became six hundred eighty grams.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "No other part of the shop must know that pounds exist. For data, you need no port and no class.",
+     "mark": [
+      "tent"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "An extension function is a static method",
+   "chips": [
+    "`fun SupplierItem.toProduct()`",
+    "`javap`: a static method",
+    "`unknown unit OZ`"
+   ],
+   "show": [
+    "tent",
+    "ing",
+    "taxi",
+    "card"
+   ],
+   "code": {
+    "title": "ExtensionAdapters.kt",
+    "lines": [
+     "fun SupplierItem.toProduct(): Product {",
+     "  val perUnit = when (unit) {",
+     "    \"KG\" -> 1_000.0",
+     "    \"LB\" -> 453.59237",
+     "    else -> error(\"unknown unit $unit\")",
+     "  }",
+     "  return Product(code, ..., avail == \"Y\")",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In Kotlin, the card is an extension function on the type of the supplier. In Java, it is a static method.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "You call it as if it were a method of the supplier class, but that class does not change.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "`javap` shows what it is: a static method that takes the supplier item. So the two languages have the same adapter.",
+     "voice": "Java P shows what it is: a static method that takes the supplier item. So the two languages have the same adapter.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Keep it near the code that talks to the supplier. Use it for data only, because a test cannot replace it with a fake.",
+     "mark": [
+      "ing"
+     ]
+    },
+    {
+     "say": "One day, the list has a unit that is not on the card. Ingrid does not guess: she stops.",
+     "mark": [
+      "ing"
+     ],
+     "move": [
+      [
+       "ic",
+       "kill",
+       0,
+       "back"
+      ]
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "unknown unit OZ",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The `else` throws unknown unit O Z. A wrong weight is worse than an error.",
+     "voice": "The else throws unknown unit O Z. A wrong weight is worse than an error.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Harvey asks once; the reception does three things",
+   "chips": [
+    "A lunch box, a taxi, a call",
+    "One call, a fixed order",
+    "A box that nobody gets"
+   ],
+   "show": [
+    "tent",
+    "hut",
+    "ing2",
+    "food"
+   ],
+   "beats": [
+    {
+     "say": "The next day, it still rains. Harvey wants to leave early, with a lunch box and a taxi.",
+     "mark": [
+      "tent"
+     ]
+    },
+    {
+     "say": "He must ask the kitchen, the interpreter and the night guard. Each guest forgets a different one.",
+     "mark": [
+      "tent"
+     ],
+     "notes": [
+      [
+       "left",
+       "three asks, three ways",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So you build a reception, and he asks one time. The reception holds a lunch box, books the taxi, and calls his tent.",
+     "mark": [
+      "hut"
+     ],
+     "set": {
+      "food": {
+       "held": true
+      }
+     },
+     "move": [
+      [
+       "th",
+       "req",
+       0
+      ],
+      [
+       "hf",
+       "req",
+       900
+      ],
+      [
+       "hi",
+       "req",
+       1800
+      ],
+      [
+       "th",
+       "back",
+       2700,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "One morning, no taxi can come. Without a repair, the lunch box stays there with his name, and no other guest gets it.",
+     "mark": [
+      "food"
+     ],
+     "move": [
+      [
+       "hi",
+       "kill",
+       0,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "a box that nobody gets",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So the reception gives the box back to the kitchen.",
+     "mark": [
+      "food"
+     ],
+     "set": {
+      "food": {
+       "held": false
+      }
+     },
+     "move": [
+      [
+       "hf",
+       "back",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the reception is a facade: one method for a job with more than one step.",
+     "mark": [
+      "hut"
+     ],
+     "notes": [
+      [
+       "low",
+       "the reception is a facade",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Facade: one call in front of three parts",
+   "chips": [
+    "The roles of Facade",
+    "`FrontDesk.order(...)`",
+    "Three versions of one job"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram of Facade: the website and the shop counter call FrontDesk.order, which uses Stock, Vans and Notifier in a fixed order.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"u1\"><line class=\"ln\" x1=\"162.0\" y1=\"142.3\" x2=\"214.6\" y2=\"159.9\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"154.9\" y=\"139.1\" width=\"66.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"188.3\" y=\"155.1\" text-anchor=\"middle\">order()</text></g><g data-hi=\"u2\"><line class=\"ln\" x1=\"162.0\" y1=\"277.7\" x2=\"214.6\" y2=\"260.1\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"154.9\" y=\"256.9\" width=\"66.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"188.3\" y=\"272.9\" text-anchor=\"middle\">order()</text></g><g data-hi=\"s1\"><line class=\"ln\" x1=\"500.0\" y1=\"150.0\" x2=\"596.8\" y2=\"107.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"526.7\" y=\"116.5\" width=\"43.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"548.4\" y=\"132.5\" text-anchor=\"middle\">1, 3</text></g><g data-hi=\"s2\"><line class=\"ln\" x1=\"515.4\" y1=\"221.9\" x2=\"571.6\" y2=\"226.4\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"533.6\" y=\"212.2\" width=\"19.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"543.5\" y=\"228.2\" text-anchor=\"middle\">2</text></g><g data-hi=\"s3\"><line class=\"ln\" x1=\"470.0\" y1=\"270.0\" x2=\"603.0\" y2=\"346.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"526.6\" y=\"296.0\" width=\"19.8\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"536.5\" y=\"312.0\" text-anchor=\"middle\">4</text></g><g data-hi=\"web\"><rect class=\"box\" x=\"30.0\" y=\"96.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"95\" y=\"116.0\" text-anchor=\"middle\">«caller»</text><text class=\"t-name\" x=\"95\" y=\"136.0\" text-anchor=\"middle\">Website</text></g><g data-hi=\"counter\"><rect class=\"box\" x=\"30.0\" y=\"276.0\" width=\"130.0\" height=\"48.0\" rx=\"6\"/><text class=\"t-st\" x=\"95\" y=\"296.0\" text-anchor=\"middle\">«caller»</text><text class=\"t-name\" x=\"95\" y=\"316.0\" text-anchor=\"middle\">Shop counter</text></g><g data-hi=\"desk\"><rect class=\"box\" x=\"216.6\" y=\"152.0\" width=\"296.8\" height=\"116.0\" rx=\"6\"/><text class=\"t-st\" x=\"365\" y=\"172.0\" text-anchor=\"middle\">«facade»</text><text class=\"t-name\" x=\"365\" y=\"192.0\" text-anchor=\"middle\">FrontDesk</text><line class=\"sep\" x1=\"216.6\" y1=\"200.0\" x2=\"513.4\" y2=\"200.0\"/><text class=\"t-m\" x=\"228.6\" y=\"223.0\">stock, vans, notifier</text><line class=\"sep\" x1=\"216.6\" y1=\"232.0\" x2=\"513.4\" y2=\"232.0\"/><text class=\"t-m\" x=\"228.6\" y=\"255.0\">+ order(product, address, email)</text></g><g data-hi=\"stock\"><rect class=\"box\" x=\"598.8\" y=\"17.0\" width=\"162.4\" height=\"106.0\" rx=\"6\"/><text class=\"t-st\" x=\"680\" y=\"37.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"680\" y=\"57.0\" text-anchor=\"middle\" font-style=\"italic\">Stock</text><line class=\"sep\" x1=\"598.8\" y1=\"65.0\" x2=\"761.2\" y2=\"65.0\"/><text class=\"t-m\" x=\"610.8\" y=\"88.0\">reserve(product)</text><text class=\"t-m\" x=\"610.8\" y=\"110.0\">release(product)</text></g><g data-hi=\"vans\"><rect class=\"box\" x=\"573.6\" y=\"193.0\" width=\"212.8\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"680\" y=\"213.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"680\" y=\"233.0\" text-anchor=\"middle\" font-style=\"italic\">Vans</text><line class=\"sep\" x1=\"573.6\" y1=\"241.0\" x2=\"786.4\" y2=\"241.0\"/><text class=\"t-m\" x=\"585.6\" y=\"264.0\">book(product, address)</text></g><g data-hi=\"notifier\"><rect class=\"box\" x=\"594.6\" y=\"348.0\" width=\"170.8\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"680\" y=\"368.0\" text-anchor=\"middle\">«interface»</text><text class=\"t-name\" x=\"680\" y=\"388.0\" text-anchor=\"middle\" font-style=\"italic\">Notifier</text><line class=\"sep\" x1=\"594.6\" y1=\"396.0\" x2=\"765.4\" y2=\"396.0\"/><text class=\"t-m\" x=\"606.6\" y=\"419.0\">send(to, message)</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here is Facade in a class diagram. An order in the shop has three steps: reserve the product, book a van, tell the customer."
+    },
+    {
+     "say": "The website, the phone line and the shop counter all take orders. Here are two of them.",
+     "hi": [
+      "web",
+      "counter"
+     ]
+    },
+    {
+     "say": "If each caller does the three steps itself, you get three versions, and each has its own errors.",
+     "hi": [
+      "web",
+      "counter"
+     ]
+    },
+    {
+     "say": "So each caller makes one call: `order`, on the facade `FrontDesk`.",
+     "voice": "So each caller makes one call: order, on the facade front desk.",
+     "hi": [
+      "u1",
+      "u2",
+      "desk"
+     ]
+    },
+    {
+     "say": "The facade owns the order of the steps. It reserves the stock, books a van, and sends a message.",
+     "hi": [
+      "desk",
+      "s1",
+      "s2",
+      "s3",
+      "stock",
+      "vans",
+      "notifier"
+     ]
+    },
+    {
+     "say": "When the van fails, step three gives the stock back.",
+     "hi": [
+      "s1",
+      "stock"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The repair after a failure is in the catch",
+   "chips": [
+    "`stock.release(product)`",
+    "Reserve first, then book",
+    "A facade with forty methods"
+   ],
+   "flat": {
+    "code": {
+     "title": "FrontDeskDemo.java, and its output",
+     "lines": [
+      "String order(String product, String address, String email) {",
+      "  if (!stock.reserve(product))                 // 1. reserve",
+      "    throw new IllegalStateException(\"out of stock\");",
+      "  String booking;",
+      "  try {",
+      "    booking = vans.book(product, address);     // 2. book",
+      "  } catch (RuntimeException e) {",
+      "    stock.release(product);                    // 3. undo",
+      "    throw e;",
+      "  }",
+      "  notifier.send(email, \"on its way, \" + booking); // 4. tell",
+      "  return booking;",
+      "}",
+      "failed: no van goes to Gull Island; reserved: [flour]"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The important lines are in the `catch`.",
+     "voice": "The important lines are in the catch.",
+     "line": [
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "say": "The demo sends flour to Mill Lane, and sugar to Gull Island, where no van goes.",
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "For the sugar, the van failed, and the `catch` gave the sugar back. Only the flour stays reserved.",
+     "voice": "For the sugar, the van failed, and the catch gave the sugar back. Only the flour stays reserved.",
+     "line": [
+      7,
+      13
+     ]
+    },
+    {
+     "say": "Without the `catch`, the line ended with flour and sugar. The shop had sugar that nobody can buy.",
+     "voice": "Without the catch, the line ended with flour and sugar. The shop had sugar that nobody can buy.",
+     "line": [
+      13
+     ]
+    },
+    {
+     "say": "Why does the desk reserve first? If it books the van first, a van can come for flour that the shop does not have.",
+     "line": [
+      1,
+      5
+     ]
+    },
+    {
+     "say": "A facade must stay small. It calls the parts in the correct order, and it does no other work.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "If it has forty methods, divide it by job, such as one desk for orders and one for returns.",
+     "line": [
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "A new taxi company, and only one new person",
+   "chips": [
+    "A third language",
+    "A second interpreter",
+    "The same three answers"
+   ],
+   "show": [
+    "tent",
+    "hut",
+    "ing2",
+    "food",
+    "new"
+   ],
+   "code": {
+    "title": "PortsDemo.java",
+    "lines": [
+     "interface Store {",
+     "  Answer reserve(String product, int kilos);",
+     "}",
+     "record Desk(Store store) { ... }",
+     "record OldStore(OldProgram old)",
+     "    implements Store { ... }",
+     "record NewStore(NewProgram program)",
+     "    implements Store { ... }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The old taxi company closed. A new company comes, and it speaks a third language.",
+     "mark": [
+      "new"
+     ]
+    },
+    {
+     "say": "You do not teach the new language to Harvey, and you do not learn it.",
+     "mark": [
+      "tent"
+     ]
+    },
+    {
+     "say": "You hire a second interpreter. She gives the reception the same three answers: yes, no, or try again later.",
+     "mark": [
+      "new"
+     ],
+     "move": [
+      [
+       "hn",
+       "req",
+       0
+      ],
+      [
+       "hn",
+       "back",
+       1300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "yes, no, try later",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, your reception knows only a port. Each outside program has its own adapter behind it.",
+     "mark": [
+      "hut"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "one adapter for each",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The desk gets the port, `Store`. The old program and the new program each get an adapter that implements it.",
+     "voice": "The desk gets the port, Store. The old program and the new program each get an adapter that implements it.",
+     "mark": [
+      "new"
+     ],
+     "line": [
+      4,
+      5,
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Ports and adapters: the shop knows only ports",
+   "chips": [
+    "`interface Store`",
+    "Hexagonal architecture",
+    "An anti-corruption layer"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram of ports and adapters: the Desk uses the Store port; OldStore and NewStore implement it, and each one has its own outside program.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"use\"><line class=\"ln\" x1=\"224.2\" y1=\"90.0\" x2=\"319.0\" y2=\"90.0\" marker-end=\"url(#open)\"/></g><g data-hi=\"i1\"><line class=\"ln dash\" x1=\"330.0\" y1=\"211.0\" x2=\"400.0\" y2=\"134.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"i2\"><line class=\"ln dash\" x1=\"542.7\" y1=\"211.0\" x2=\"477.3\" y2=\"134.0\" marker-end=\"url(#tri)\"/></g><g data-hi=\"h1\"><line class=\"ln\" x1=\"290.0\" y1=\"299.0\" x2=\"290.0\" y2=\"366.0\" marker-start=\"url(#dia)\"/><rect class=\"bg lblbg\" x=\"248.7\" y=\"320.5\" width=\"82.6\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"290.0\" y=\"336.5\" text-anchor=\"middle\">00|H, 51|</text></g><g data-hi=\"h2\"><line class=\"ln\" x1=\"580.0\" y1=\"299.0\" x2=\"580.0\" y2=\"366.0\" marker-start=\"url(#dia)\"/><rect class=\"bg lblbg\" x=\"530.9\" y=\"320.5\" width=\"98.2\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"580.0\" y=\"336.5\" text-anchor=\"middle\">-1, timeout</text></g><g data-hi=\"desk\"><rect class=\"box\" x=\"17.8\" y=\"48.0\" width=\"204.4\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"120\" y=\"68.0\" text-anchor=\"middle\">«the shop»</text><text class=\"t-name\" x=\"120\" y=\"88.0\" text-anchor=\"middle\">Desk</text><line class=\"sep\" x1=\"17.8\" y1=\"96.0\" x2=\"222.2\" y2=\"96.0\"/><text class=\"t-m\" x=\"29.8\" y=\"119.0\">order(product, kilos)</text></g><g data-hi=\"store\"><rect class=\"box\" x=\"321.0\" y=\"48.0\" width=\"238.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"440\" y=\"68.0\" text-anchor=\"middle\">«interface: the port»</text><text class=\"t-name\" x=\"440\" y=\"88.0\" text-anchor=\"middle\">Store</text><line class=\"sep\" x1=\"321.0\" y1=\"96.0\" x2=\"559.0\" y2=\"96.0\"/><text class=\"t-m\" x=\"333.0\" y=\"119.0\">reserve(p, kilos): Answer</text></g><g data-hi=\"olds\"><rect class=\"box\" x=\"192.0\" y=\"213.0\" width=\"196.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"290\" y=\"233.0\" text-anchor=\"middle\">«adapter»</text><text class=\"t-name\" x=\"290\" y=\"253.0\" text-anchor=\"middle\">OldStore</text><line class=\"sep\" x1=\"192.0\" y1=\"261.0\" x2=\"388.0\" y2=\"261.0\"/><text class=\"t-m\" x=\"204.0\" y=\"284.0\">reserve(...): Answer</text></g><g data-hi=\"news\"><rect class=\"box\" x=\"482.0\" y=\"213.0\" width=\"196.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"580\" y=\"233.0\" text-anchor=\"middle\">«adapter»</text><text class=\"t-name\" x=\"580\" y=\"253.0\" text-anchor=\"middle\">NewStore</text><line class=\"sep\" x1=\"482.0\" y1=\"261.0\" x2=\"678.0\" y2=\"261.0\"/><text class=\"t-m\" x=\"494.0\" y=\"284.0\">reserve(...): Answer</text></g><g data-hi=\"oldp\"><rect class=\"box\" x=\"166.8\" y=\"368.0\" width=\"246.4\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"290\" y=\"388.0\" text-anchor=\"middle\">«outside program»</text><text class=\"t-name\" x=\"290\" y=\"408.0\" text-anchor=\"middle\">OldProgram</text><line class=\"sep\" x1=\"166.8\" y1=\"416.0\" x2=\"413.2\" y2=\"416.0\"/><text class=\"t-m\" x=\"178.8\" y=\"439.0\">hold(item, weight): String</text></g><g data-hi=\"newp\"><rect class=\"box\" x=\"469.4\" y=\"368.0\" width=\"221.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"580\" y=\"388.0\" text-anchor=\"middle\">«outside program»</text><text class=\"t-name\" x=\"580\" y=\"408.0\" text-anchor=\"middle\">NewProgram</text><line class=\"sep\" x1=\"469.4\" y1=\"416.0\" x2=\"690.6\" y2=\"416.0\"/><text class=\"t-m\" x=\"481.4\" y=\"439.0\">book(item, grams): long</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here is the plan in a class diagram. The desk of the shop knows one port: `Store`.",
+     "voice": "Here is the plan in a class diagram. The desk of the shop knows one port: Store.",
+     "hi": [
+      "desk",
+      "use",
+      "store"
+     ]
+    },
+    {
+     "say": "The old program answers with text: zero zero and a hold, or fifty-one for no stock. Only its adapter knows these codes.",
+     "hi": [
+      "olds",
+      "h1",
+      "oldp"
+     ]
+    },
+    {
+     "say": "The new program answers with a number, and minus one for no stock. It throws a timeout when it is slow.",
+     "hi": [
+      "news",
+      "h2",
+      "newp"
+     ]
+    },
+    {
+     "say": "Each adapter implements the same port, and it gives the desk an answer in the words of the shop.",
+     "hi": [
+      "i1",
+      "i2",
+      "store"
+     ]
+    },
+    {
+     "say": "This plan is ports and adapters, or hexagonal architecture. Alistair Cockburn described it.",
+     "hi": [
+      "store"
+     ]
+    },
+    {
+     "say": "A layer of adapters that keeps an outside model out of your code is an anti-corruption layer. The name comes from Eric Evans.",
+     "hi": [
+      "olds",
+      "news"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Two programs, one answer, and no foreign word",
+   "chips": [
+    "`sealed interface Answer`",
+    "`51|` and -1 are one answer",
+    "Search for foreign words"
+   ],
+   "show": [
+    "tent",
+    "hut",
+    "ing2",
+    "food",
+    "new"
+   ],
+   "code": {
+    "title": "PortsDemo, the Kotlin form",
+    "lines": [
+     "sealed interface Answer {",
+     "  data class Held(val id: String) : Answer",
+     "  data object NoStock : Answer",
+     "  data object Closed : Answer",
+     "}",
+     "old program, 60 kg flour: refused, no stock",
+     "new program, 60 kg flour: refused, no stock",
+     "new program, 1 kg tea: try again later"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The port answers with a sealed type of three kinds: held, no stock, and closed.",
+     "mark": [
+      "hut"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Sixty kilograms of flour gave the same answer from both programs: refused, no stock.",
+     "mark": [
+      "new"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "51| and -1: NoStock",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The timeout became: try again later. No code and no exception of the two programs came to the desk.",
+     "mark": [
+      "hut"
+     ],
+     "line": [
+      3,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "timeout: Closed",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The same desk also worked with a lambda for a test.",
+     "mark": [
+      "hut"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "How do you find a hole? Search your code for the words of the outside program, such as fifty-one or the timeout.",
+     "mark": [
+      "hut"
+     ],
+     "line": [
+      5,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Harvey asks once, and hears no foreign word",
+   "chips": [
+    "Translate the error too",
+    "One call for the job",
+    "One adapter for each program"
+   ],
+   "show": [
+    "tent",
+    "hut",
+    "ing2",
+    "food",
+    "new"
+   ],
+   "beats": [
+    {
+     "say": "The next wet morning, Harvey asks the reception one time. He gets his lunch box, and the taxi comes.",
+     "mark": [
+      "tent"
+     ],
+     "set": {
+      "food": {
+       "boxes": 2
+      }
+     },
+     "move": [
+      [
+       "th",
+       "req",
+       0
+      ],
+      [
+       "hn",
+       "req",
+       1000
+      ],
+      [
+       "th",
+       "back",
+       2200,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "He never hears a foreign word. The interpreters keep the foreign words at the edge.",
+     "mark": [
+      "new"
+     ],
+     "notes": [
+      [
+       "right",
+       "no foreign words",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "An adapter translates the request, the answer and the error. For data, one function is sufficient.",
+     "mark": [
+      "new"
+     ]
+    },
+    {
+     "say": "A facade gives one call for a job with steps, and it owns the repair after a failure.",
+     "mark": [
+      "hut"
+     ]
+    },
+    {
+     "say": "In your code, look for the words, codes and exceptions of an outside program outside its adapter.",
+     "mark": [
+      "hut"
+     ],
+     "notes": [
+      [
+       "left",
+       "a foreign word here?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
