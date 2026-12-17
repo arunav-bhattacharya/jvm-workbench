@@ -1,0 +1,1619 @@
+{
+ "slug": "pat-03",
+ "lesson": "pat-03",
+ "section": 0,
+ "title": "A form, a pad and a copy machine: Builder and Prototype",
+ "chapter": "Step",
+ "plan": [
+  "The place: your party hire company, which lends tables, chairs and glasses.",
+  "The people: Bridget, who writes the forms, and Greg, who drives the van.",
+  "The stake: a box of glasses must be at a party today, and the form does not say it.",
+  "The steps of the idea: named arguments and defaults; a builder that only collects, and a record that checks; a",
+  "The first fix that fails: a copy of a good form; two parties share one list on the board, and one change is in both.",
+  "The turn: each form has its own printed list, and the check is in the form (the compact constructor, init), and not",
+  "The real thing: LabelDemo, the UML class diagram of Builder, DeliveryRequest and its builder, the DSL of DslScope,",
+  "The cost or the limit: @JvmOverloads leaves out parameters only from the end; a DSL is only for data in levels; a",
+  "The return: the glasses come in time. In your code, look for a row of booleans, a rule only in a builder or a"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric office of a party hire company. A paper form with boxes to tick stands between a clerk with a stamp and a driver with a van.",
+ "legend": [
+  [
+   "a form",
+   "req"
+  ],
+  [
+   "a copy",
+   "mine"
+  ],
+  [
+   "a wrong order",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "bri": {
+   "kind": "StampDesk",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Bridget",
+   "opts": {
+    "shirt": "purple",
+    "skin": "mid",
+    "hair": "#3b2a20",
+    "bun": true,
+    "paper": false
+   }
+  },
+  "form": {
+   "kind": "TickForm",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Form"
+  },
+  "greg": {
+   "kind": "Van",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Greg's van"
+  },
+  "board": {
+   "kind": "WallBoard",
+   "at": [
+    0,
+    13
+   ],
+   "name": "List on the board",
+   "tag": "over",
+   "opts": {
+    "rows": [
+     "tables",
+     "",
+     ""
+    ]
+   }
+  },
+  "copy": {
+   "kind": "CopyMachine",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Copy machine"
+  }
+ },
+ "links": {
+  "bf": [
+   "bri",
+   "form"
+  ],
+  "fg": [
+   "form",
+   "greg"
+  ],
+  "fb": [
+   "form",
+   "board"
+  ],
+  "cf": [
+   "copy",
+   "form",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "One wrong tick sends the glasses late",
+   "chips": [
+    "A party hire company",
+    "Seven boxes, no words",
+    "A wrong label, no error"
+   ],
+   "show": [
+    "bri",
+    "form",
+    "greg"
+   ],
+   "beats": [
+    {
+     "say": "Your company lends tables, chairs and glasses for parties. Today, a box of glasses must be at a party.",
+     "mark": [
+      "greg"
+     ],
+     "notes": [
+      [
+       "right",
+       "glasses, today",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Bridget writes the forms, and Greg drives the van.",
+     "mark": [
+      "bri",
+      "greg"
+     ]
+    },
+    {
+     "say": "Bridget wants two ticks on the form: fragile, and fast. The form has a row of seven empty boxes, and no words.",
+     "mark": [
+      "form"
+     ],
+     "move": [
+      [
+       "bf",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "She puts the second tick one box too early. Greg reads fragile and this way up, so he drives there last.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "ticks": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+       ],
+       "bad": true
+      }
+     },
+     "move": [
+      [
+       "fg",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "one tick too early",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The glasses come late, and nobody saw an error. How can a form stop such a mistake?",
+     "mark": [
+      "greg"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Give each argument a name and a default",
+   "chips": [
+    "`OldLabel` with seven arguments",
+    "Named arguments in Kotlin",
+    "`init` has the rules"
+   ],
+   "show": [
+    "bri",
+    "form",
+    "greg"
+   ],
+   "set": {
+    "form": {
+     "ticks": [
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0
+     ],
+     "bad": true
+    }
+   },
+   "code": {
+    "title": "LabelDemo.kt",
+    "lines": [
+     "OldLabel(\"12 Mill Lane\", \"Anna\",",
+     "  true, true, false, 2, null)",
+     "// seven arguments: FRAGILE THIS-WAY-UP x2",
+     "",
+     "Label(\"12 Mill Lane\", \"Anna\",",
+     "  fragile = true, copies = 2)",
+     "",
+     "init { require(copies >= 1) { ... } }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the form is a constructor call, and a tick is a `true` in a row of arguments.",
+     "voice": "In the code, the form is a constructor call, and a tick is a true in a row of arguments.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The old label has seven parameters, and three of them are booleans. Only the position says what each one means.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "The second `true` was one place too early. The label said fragile, this way up, two copies.",
+     "voice": "The second true was one place too early. The label said fragile, this way up, two copies.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The compiler said nothing, because each argument has the correct type.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Kotlin has the repair in the language. Give each optional parameter a default, and name the arguments at the call.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "ticks": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0
+       ],
+       "bad": false,
+       "names": true
+      }
+     },
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "each box has a word",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Now each box has a word. A named argument cannot go to the wrong place, and the other ones keep their defaults.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "The block `init` has the rules. It runs each time that an object is made.",
+     "voice": "The block init has the rules. It runs each time that an object is made.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "`copy` also makes an object, so a copy with zero copies was refused.",
+     "voice": "Copy also makes an object, so a copy with zero copies was refused.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Java has no names, so the position comes back",
+   "chips": [
+    "`@JvmOverloads`",
+    "Six constructors",
+    "No named arguments in Java"
+   ],
+   "show": [
+    "bri",
+    "form",
+    "greg"
+   ],
+   "set": {
+    "form": {
+     "ticks": [
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+     ],
+     "names": true
+    }
+   },
+   "code": {
+    "title": "LabelDemo.java",
+    "lines": [
+     "// Java sees the Kotlin Label as one",
+     "// constructor with seven parameters.",
+     "// With @JvmOverloads: six constructors,",
+     "// with [2, 3, 4, 5, 6, 7] parameters",
+     "",
+     "NewLabel.builder(\"12 Mill Lane\", \"Anna\")",
+     "  .fragile().copies(2).build();"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Java has no named arguments and no defaults. It sees the Kotlin label as one constructor with seven parameters.",
+     "mark": [
+      "bri"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Add `@JvmOverloads`, and Java sees six constructors, with two to seven parameters.",
+     "voice": "Add J V M overloads, and Java sees six constructors, with two to seven parameters.",
+     "mark": [
+      "bri"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "6 constructors: 2 to 7",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "They leave out parameters only from the end. So the problem of the position comes back.",
+     "mark": [
+      "form"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "only from the end",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A Java team writes a builder. Each method has a name: fragile, copies, and then build.",
+     "mark": [
+      "bri"
+     ],
+     "line": [
+      5,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Bridget collects wishes, and a stamp checks",
+   "chips": [
+    "A pad of wishes",
+    "One stamp for each form",
+    "Three ways to a form"
+   ],
+   "show": [
+    "bri",
+    "form",
+    "greg"
+   ],
+   "set": {
+    "form": {
+     "names": true
+    }
+   },
+   "beats": [
+    {
+     "say": "Bridget takes a pad. On the telephone, a customer tells her one wish after the other, and she writes each one down.",
+     "mark": [
+      "bri"
+     ]
+    },
+    {
+     "say": "At the end, she makes one form from the pad. In the code, the pad is a builder.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "ticks": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0
+       ],
+       "names": true
+      }
+     },
+     "move": [
+      [
+       "bf",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "the pad is a builder",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A builder is a helper object. It collects the values, and its method `build` makes the finished object.",
+     "voice": "A builder is a helper object. It collects the values, and its method build makes the finished object.",
+     "mark": [
+      "bri"
+     ]
+    },
+    {
+     "say": "Where does the check go? Not on the pad, because some forms come by a different way.",
+     "mark": [
+      "bri"
+     ]
+    },
+    {
+     "say": "So each form gets a stamp when it is made. In the code, the stamp is the compact constructor of a record.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "stamp": true
+      }
+     },
+     "move": [
+      [
+       "bf",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the stamp: the record checks",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Builder: the builder collects, the record checks",
+   "chips": [
+    "The roles of Builder",
+    "`build()`",
+    "Rules in the type"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram of Builder: main uses DeliveryRequest.Builder, which collects the values, and build() makes the record DeliveryRequest, which has the checks.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"use\"><line class=\"ln\" x1=\"193.2\" y1=\"96.9\" x2=\"344.8\" y2=\"109.6\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"235.6\" y=\"91.2\" width=\"66.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"269.0\" y=\"107.2\" text-anchor=\"middle\">collect</text></g><g data-hi=\"build\"><line class=\"ln dash\" x1=\"470.0\" y1=\"235.0\" x2=\"470.0\" y2=\"335.0\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"436.6\" y=\"273.0\" width=\"66.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"470.0\" y=\"289.0\" text-anchor=\"middle\">build()</text></g><g data-hi=\"client\"><rect class=\"box\" x=\"28.8\" y=\"48.0\" width=\"162.4\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"110\" y=\"68.0\" text-anchor=\"middle\">«client»</text><text class=\"t-name\" x=\"110\" y=\"88.0\" text-anchor=\"middle\">main()</text><line class=\"sep\" x1=\"28.8\" y1=\"96.0\" x2=\"191.2\" y2=\"96.0\"/><text class=\"t-m\" x=\"40.8\" y=\"119.0\">builder(address)</text></g><g data-hi=\"builder\"><rect class=\"box\" x=\"346.8\" y=\"7.0\" width=\"246.4\" height=\"226.0\" rx=\"6\"/><text class=\"t-st\" x=\"470\" y=\"27.0\" text-anchor=\"middle\">«builder»</text><text class=\"t-name\" x=\"470\" y=\"47.0\" text-anchor=\"middle\">DeliveryRequest.Builder</text><line class=\"sep\" x1=\"346.8\" y1=\"55.0\" x2=\"593.2\" y2=\"55.0\"/><text class=\"t-m\" x=\"358.8\" y=\"78.0\">- speed = &quot;STANDARD&quot;</text><text class=\"t-m\" x=\"358.8\" y=\"100.0\">- notes: Map</text><text class=\"t-m\" x=\"358.8\" y=\"122.0\">- retries = 0</text><line class=\"sep\" x1=\"346.8\" y1=\"131.0\" x2=\"593.2\" y2=\"131.0\"/><text class=\"t-m\" x=\"358.8\" y=\"154.0\">+ speed(s): Builder</text><text class=\"t-m\" x=\"358.8\" y=\"176.0\">+ note(k, v): Builder</text><text class=\"t-m\" x=\"358.8\" y=\"198.0\">+ retries(n): Builder</text><text class=\"t-m\" x=\"358.8\" y=\"220.0\">+ build(): DeliveryRequest</text></g><g data-hi=\"product\"><rect class=\"box\" x=\"330.0\" y=\"337.0\" width=\"280.0\" height=\"106.0\" rx=\"6\"/><text class=\"t-st\" x=\"470\" y=\"357.0\" text-anchor=\"middle\">«record»</text><text class=\"t-name\" x=\"470\" y=\"377.0\" text-anchor=\"middle\">DeliveryRequest</text><line class=\"sep\" x1=\"330.0\" y1=\"385.0\" x2=\"610.0\" y2=\"385.0\"/><text class=\"t-m\" x=\"342.0\" y=\"408.0\">DeliveryRequest { checks }</text><text class=\"t-m\" x=\"342.0\" y=\"430.0\">withWindow(w): DeliveryRequest</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here are the roles of Builder in a class diagram."
+    },
+    {
+     "say": "The client asks for a builder, and gives one value after the other.",
+     "hi": [
+      "client",
+      "use"
+     ]
+    },
+    {
+     "say": "The builder has the fields and the defaults, such as the speed standard and zero retries. It has no rules.",
+     "hi": [
+      "builder"
+     ]
+    },
+    {
+     "say": "Its method `build` makes the product. Here, the product is the record `DeliveryRequest`.",
+     "voice": "Its method build makes the product. Here, the product is the record delivery request.",
+     "hi": [
+      "build",
+      "product"
+     ]
+    },
+    {
+     "say": "The record has the rules, in its compact constructor. Each path to a request goes through it.",
+     "hi": [
+      "product"
+     ]
+    },
+    {
+     "say": "Use a builder when the callers are in Java, or when a loop or an `if` adds the parts. Else, a Kotlin class with defaults is sufficient.",
+     "voice": "Use a builder when the callers are in Java, or when a loop or an if adds the parts. Else, a Kotlin class with defaults is sufficient.",
+     "hi": [
+      "builder"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Three paths make a request, and one check runs",
+   "chips": [
+    "A compact constructor",
+    "A wither",
+    "`retries must be >= 0`"
+   ],
+   "flat": {
+    "code": {
+     "title": "RecordBuilderDemo.java",
+     "lines": [
+      "record DeliveryRequest(String address, String speed,",
+      "    Map<String, String> notes, Duration window,",
+      "    int retries) {",
+      "  DeliveryRequest {                  // each path runs this",
+      "    Objects.requireNonNull(address, \"address\");",
+      "    notes = Map.copyOf(notes);       // unmodifiable",
+      "    if (retries < 0) throw new IllegalArgument...;",
+      "  }",
+      "  DeliveryRequest withRetries(int n) {",
+      "    return new DeliveryRequest(address, ..., n);",
+      "  }",
+      "}",
+      "",
+      "wither:       retries must be >= 0, was -1"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "A compact constructor is the constructor of a record with no list of parameters.",
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "Its body runs before Java stores the fields. So the line with `Map.copyOf` changes the value that the record stores.",
+     "voice": "Its body runs before Java stores the fields. So the line with map copy of changes the value that the record stores.",
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "A wither, such as `withRetries`, returns a copy with one field changed. Java twenty-five has no syntax for it.",
+     "voice": "A wither, such as with retries, returns a copy with one field changed. Java twenty-five has no syntax for it.",
+     "line": [
+      8,
+      9
+     ]
+    },
+    {
+     "say": "Three paths make a request: `build`, each wither, and `new`. All three go through the compact constructor.",
+     "voice": "Three paths make a request: build, each wither, and new. All three go through the compact constructor.",
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "The demo called the wither with minus one. The check of the record refused it.",
+     "line": [
+      6,
+      13
+     ]
+    },
+    {
+     "say": "With the rule only in `build`, the wither and `new` go around it.",
+     "voice": "With the rule only in build, the wither and new go around it.",
+     "line": [
+      13
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "One line in the wrong block changes the driver",
+   "chips": [
+    "A round with stops",
+    "A form inside a form",
+    "The wrong builder listens"
+   ],
+   "show": [
+    "bri",
+    "form",
+    "greg"
+   ],
+   "set": {
+    "form": {
+     "names": true,
+     "stamp": true,
+     "ticks": [
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "A round of Greg has one driver and many stops. Each stop has its own small form, inside the large one.",
+     "mark": [
+      "greg"
+     ]
+    },
+    {
+     "say": "Bridget writes a note in the block of a stop. But the pen goes to the large form, and the driver changes.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "bad": true,
+       "note": "oops"
+      }
+     },
+     "move": [
+      [
+       "bf",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "driver=oops",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the round is a DSL. A DSL is a small language for one job, and in Kotlin you write it with lambdas.",
+     "mark": [
+      "form"
+     ]
+    },
+    {
+     "say": "In the inner block, two builders listen: the one for the stops, and the outer one for the round.",
+     "mark": [
+      "form"
+     ]
+    },
+    {
+     "say": "A marker on each builder lets only the nearest one listen. Then the same line stops the build.",
+     "mark": [
+      "bri"
+     ],
+     "set": {
+      "form": {
+       "bad": false,
+       "note": ""
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "a marker: a compiler error",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A lambda with receiver, and a marker",
+   "chips": [
+    "`RoundBuilder.() -> Unit`",
+    "`@DslMarker`",
+    "Only data in levels"
+   ],
+   "flat": {
+    "code": {
+     "title": "DslScope.kt",
+     "lines": [
+      "@DslMarker annotation class RoundDsl",
+      "",
+      "fun round(block: RoundBuilder.() -> Unit): Round =",
+      "    RoundBuilder().apply(block).build()",
+      "",
+      "val r = round {",
+      "    driver = \"Sam\"",
+      "    stops {",
+      "        stop(\"o-101\", 2)",
+      "        driver = \"oops\"     // the outer builder",
+      "    }",
+      "}",
+      "",
+      "Round(driver=oops, stops=[Stop(o-101, 2), ...])"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "This is the round in Kotlin. Sam is the driver, and each stop has an order and a number of parcels.",
+     "line": [
+      5,
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "say": "The function `round` takes a lambda with receiver. In this lambda, `this` is the builder, so `driver` needs no prefix.",
+     "voice": "The function round takes a lambda with receiver. In this lambda, this is the builder, so driver needs no prefix.",
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Java has no such lambda. It gives the builder to the block as a parameter, and you write its name each time.",
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Now the trap. The line `driver = \"oops\"` is in the block of the stops, but it finds the outer builder.",
+     "voice": "Now the trap. The line driver equals oops is in the block of the stops, but it finds the outer builder.",
+     "line": [
+      9
+     ]
+    },
+    {
+     "say": "Without a marker, it compiled. The round printed the driver oops, and nothing warned you.",
+     "line": [
+      13
+     ]
+    },
+    {
+     "say": "Declare an annotation with `@DslMarker`, and put it on each builder. Then only the nearest builder works with no prefix.",
+     "voice": "Declare an annotation with D S L marker, and put it on each builder. Then only the nearest builder works with no prefix.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The same line gave a compiler error. Use a DSL only for data in levels, and named arguments for a flat label.",
+     "line": [
+      9
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Two forms, one board: glasses for both parties",
+   "chips": [
+    "The copy machine",
+    "The list is on the board",
+    "A change in both parties"
+   ],
+   "show": [
+    "bri",
+    "form",
+    "greg",
+    "board",
+    "copy"
+   ],
+   "set": {
+    "form": {
+     "names": true,
+     "stamp": true,
+     "ticks": [
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "board": {
+     "rows": [
+      "tables",
+      "",
+      ""
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The next customer wants the same party. So Bridget puts the form into the copy machine, and writes a new name on the copy.",
+     "mark": [
+      "copy"
+     ],
+     "move": [
+      [
+       "cf",
+       "mine",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is the pattern Prototype: copy an object that exists, and change some fields.",
+     "mark": [
+      "copy"
+     ],
+     "notes": [
+      [
+       "left",
+       "Prototype: copy, then change",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "On the form is one line: the list is on the board. The second customer also wants glasses, so Bridget writes them there.",
+     "mark": [
+      "board"
+     ],
+     "set": {
+      "board": {
+       "rows": [
+        "tables",
+        "!glasses",
+        ""
+       ]
+      }
+     },
+     "move": [
+      [
+       "fb",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess: what does the first party get?",
+     "mark": [
+      "form"
+     ]
+    },
+    {
+     "say": "The first party gets glasses too. Nobody asked for them.",
+     "mark": [
+      "form"
+     ],
+     "move": [
+      [
+       "fb",
+       "kill",
+       0,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "glasses in both parties",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Prototype: the copy shares what its fields point to",
+   "chips": [
+    "The roles of Prototype",
+    "`copy()` copies addresses",
+    "A list that can change"
+   ],
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A UML class diagram of Prototype: main copies a Cart, which holds a MutableList that the copies share, and a SafeBox, which holds an unmodifiable list.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"c1\"><line class=\"ln\" x1=\"336.8\" y1=\"114.0\" x2=\"261.6\" y2=\"166.3\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"269.7\" y=\"128.1\" width=\"59.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"299.2\" y=\"144.1\" text-anchor=\"middle\">copy()</text></g><g data-hi=\"c2\"><line class=\"ln\" x1=\"460.5\" y1=\"114.0\" x2=\"528.4\" y2=\"163.4\" marker-end=\"url(#open)\"/><rect class=\"bg lblbg\" x=\"437.5\" y=\"126.7\" width=\"113.9\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"494.4\" y=\"142.7\" text-anchor=\"middle\">forCustomer()</text></g><g data-hi=\"hm\"><line class=\"ln\" x1=\"170.0\" y1=\"301.0\" x2=\"170.0\" y2=\"366.0\" marker-start=\"url(#odia)\"/><rect class=\"bg lblbg\" x=\"140.5\" y=\"321.5\" width=\"59.0\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"170.0\" y=\"337.5\" text-anchor=\"middle\">shared</text></g><g data-hi=\"hi\"><line class=\"ln\" x1=\"620.0\" y1=\"312.0\" x2=\"620.0\" y2=\"366.0\" marker-start=\"url(#odia)\"/><rect class=\"bg lblbg\" x=\"567.0\" y=\"327.0\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"620.0\" y=\"343.0\" text-anchor=\"middle\">shared, safe</text></g><g data-hi=\"client\"><rect class=\"box\" x=\"323.0\" y=\"28.0\" width=\"154.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"400\" y=\"48.0\" text-anchor=\"middle\">«client»</text><text class=\"t-name\" x=\"400\" y=\"68.0\" text-anchor=\"middle\">main()</text><line class=\"sep\" x1=\"323.0\" y1=\"76.0\" x2=\"477.0\" y2=\"76.0\"/><text class=\"t-m\" x=\"335.0\" y=\"99.0\">copy(id = &quot;c2&quot;)</text></g><g data-hi=\"cart\"><rect class=\"box\" x=\"80.4\" y=\"161.0\" width=\"179.2\" height=\"138.0\" rx=\"6\"/><text class=\"t-st\" x=\"170\" y=\"181.0\" text-anchor=\"middle\">«data class»</text><text class=\"t-name\" x=\"170\" y=\"201.0\" text-anchor=\"middle\">Cart</text><line class=\"sep\" x1=\"80.4\" y1=\"209.0\" x2=\"259.6\" y2=\"209.0\"/><text class=\"t-m\" x=\"92.4\" y=\"232.0\">id: String</text><text class=\"t-m\" x=\"92.4\" y=\"254.0\">items: MutableList</text><line class=\"sep\" x1=\"80.4\" y1=\"263.0\" x2=\"259.6\" y2=\"263.0\"/><text class=\"t-m\" x=\"92.4\" y=\"286.0\">copy(...): Cart</text></g><g data-hi=\"box\"><rect class=\"box\" x=\"530.4\" y=\"150.0\" width=\"179.2\" height=\"160.0\" rx=\"6\"/><text class=\"t-st\" x=\"620\" y=\"170.0\" text-anchor=\"middle\">«prototype»</text><text class=\"t-name\" x=\"620\" y=\"190.0\" text-anchor=\"middle\">SafeBox</text><line class=\"sep\" x1=\"530.4\" y1=\"198.0\" x2=\"709.6\" y2=\"198.0\"/><text class=\"t-m\" x=\"542.4\" y=\"221.0\">customer: String</text><text class=\"t-m\" x=\"542.4\" y=\"243.0\">tags: List&lt;String&gt;</text><line class=\"sep\" x1=\"530.4\" y1=\"252.0\" x2=\"709.6\" y2=\"252.0\"/><text class=\"t-m\" x=\"542.4\" y=\"275.0\">forCustomer(name)</text><text class=\"t-m\" x=\"542.4\" y=\"297.0\">withTag(tag)</text></g><g data-hi=\"mlist\"><rect class=\"box\" x=\"101.4\" y=\"368.0\" width=\"137.2\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"170\" y=\"388.0\" text-anchor=\"middle\">«can change»</text><text class=\"t-name\" x=\"170\" y=\"408.0\" text-anchor=\"middle\">MutableList</text><line class=\"sep\" x1=\"101.4\" y1=\"416.0\" x2=\"238.6\" y2=\"416.0\"/><text class=\"t-m\" x=\"113.4\" y=\"439.0\">[bread, milk]</text></g><g data-hi=\"ilist\"><rect class=\"box\" x=\"555.0\" y=\"368.0\" width=\"130.0\" height=\"84.0\" rx=\"6\"/><text class=\"t-st\" x=\"620\" y=\"388.0\" text-anchor=\"middle\">«cannot change»</text><text class=\"t-name\" x=\"620\" y=\"408.0\" text-anchor=\"middle\">List.copyOf</text><line class=\"sep\" x1=\"555.0\" y1=\"416.0\" x2=\"685.0\" y2=\"416.0\"/><text class=\"t-m\" x=\"567.0\" y=\"439.0\">[weekly]</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Here is Prototype in a class diagram. The client makes a new object from an object that exists."
+    },
+    {
+     "say": "A Kotlin data class has `copy`. The client copies the cart, and gives the copy a new id.",
+     "voice": "A Kotlin data class has copy. The client copies the cart, and gives the copy a new id.",
+     "hi": [
+      "client",
+      "c1",
+      "cart"
+     ]
+    },
+    {
+     "say": "But the field `items` has no list in it. It has a reference: the address of a list.",
+     "voice": "But the field items has no list in it. It has a reference: the address of a list.",
+     "hi": [
+      "cart",
+      "hm"
+     ]
+    },
+    {
+     "say": "`copy` copies the value of each field, so it copies the address. Two carts point to one list.",
+     "voice": "Copy copies the value of each field, so it copies the address. Two carts point to one list.",
+     "hi": [
+      "hm",
+      "mlist"
+     ]
+    },
+    {
+     "say": "This is a shallow copy. The board is the list, and each form has only its address.",
+     "hi": [
+      "mlist"
+     ]
+    },
+    {
+     "say": "The safe prototype is the box on the right. It shares a list that cannot change.",
+     "hi": [
+      "box",
+      "hi",
+      "ilist",
+      "c2"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Nobody put milk into the first cart",
+   "chips": [
+    "`CopyTrap`",
+    "A reference, not a list",
+    "`val` does not help"
+   ],
+   "show": [
+    "bri",
+    "form",
+    "greg",
+    "board",
+    "copy"
+   ],
+   "set": {
+    "form": {
+     "names": true,
+     "stamp": true,
+     "ticks": [
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "board": {
+     "rows": [
+      "tables",
+      "glasses",
+      ""
+     ]
+    }
+   },
+   "code": {
+    "title": "CopyTrap.kt",
+    "lines": [
+     "val c1 = Cart(\"c1\", mutableListOf(\"bread\"))",
+     "val c2 = c1.copy(id = \"c2\")",
+     "c2.items += \"milk\"",
+     "",
+     "c1.items after changing c2: [bread, milk]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The demo makes a cart with bread, copies it, and adds milk to the copy.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "move": [
+      [
+       "cf",
+       "mine",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Nobody put milk into the first cart. But Java and Kotlin printed the same line: bread, milk.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "c1: [bread, milk]",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "For a number or a `String`, this is not a problem, because nobody can change them.",
+     "voice": "For a number or a string, this is not a problem, because nobody can change them.",
+     "mark": [
+      "form"
+     ]
+    },
+    {
+     "say": "It is a problem for a field that can change: a mutable list, a hash map, an array.",
+     "mark": [
+      "board"
+     ]
+    },
+    {
+     "say": "And `val` does not help. It stops a new address in the field, and not a change of the list.",
+     "voice": "And val does not help. It stops a new address in the field, and not a change of the list.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A printed list that nobody can change",
+   "chips": [
+    "`List.copyOf(tags)`",
+    "Share it, or make a new list",
+    "`clone()` is shallow"
+   ],
+   "show": [
+    "bri",
+    "form",
+    "greg",
+    "board",
+    "copy"
+   ],
+   "set": {
+    "form": {
+     "names": true,
+     "stamp": true,
+     "ticks": [
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "board": {
+     "rows": [
+      "tables",
+      "",
+      ""
+     ],
+     "name": "Printed list"
+    }
+   },
+   "code": {
+    "title": "Output of SafeCopy",
+    "lines": [
+     "clone():     template [weekly, no nuts],",
+     "             Anna [weekly, no nuts]",
+     "caller adds: template [weekly, sneaky]",
+     "own copy:    template [weekly],",
+     "             Anna [weekly, no nuts]",
+     "add to it:   refused,",
+     "             UnsupportedOperationException"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Bridget makes one model form, with a printed list on it. Nobody can write on a print.",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "right",
+       "a printed list",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Each copy can share the print, and that costs nothing. A customer with an extra wish gets a new print.",
+     "mark": [
+      "copy"
+     ],
+     "move": [
+      [
+       "cf",
+       "mine",
+       0
+      ],
+      [
+       "cf",
+       "mine",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "The first of three boxes uses `clone`, the old tool of Java. The template got the tag no nuts of Anna.",
+     "voice": "The first of three boxes uses clone, the old tool of Java. The template got the tag no nuts of Anna.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "`Object.clone` is shallow too. Do not use it.",
+     "voice": "Object clone is shallow too. Do not use it.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The second box stores the list of the caller. The caller adds to it later, so the template changes.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "The third box owns its own unmodifiable copy. The template stays the same, and an add is refused.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      3,
+      4,
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "the template stays",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The box owns its list; tags make new lists",
+   "chips": [
+    "`record SafeBox`",
+    "`tags + tag` in Kotlin",
+    "A read-only `List` can still change"
+   ],
+   "flat": {
+    "code": {
+     "title": "SafeCopyJava.java, and Kotlin",
+     "lines": [
+      "record SafeBox(String customer, List<String> tags) {",
+      "  SafeBox {",
+      "    tags = List.copyOf(tags);",
+      "  }",
+      "  SafeBox forCustomer(String name) {",
+      "    return new SafeBox(name, tags);      // share it",
+      "  }",
+      "  SafeBox withTag(String tag) {",
+      "    List<String> more = new ArrayList<>(tags);",
+      "    more.add(tag);                       // a new list",
+      "    return new SafeBox(customer, more);",
+      "  }",
+      "}",
+      "fun withTag(tag: String) = SafeBox(customer, tags + tag)"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "In the code, the print is an unmodifiable copy of the list. The compact constructor makes it.",
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "A new customer shares the list with the template. That is safe, because nobody can change the list.",
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "A new tag makes a new list, and the old list stays as it was. In Kotlin, plus gives a new list.",
+     "line": [
+      7,
+      8,
+      9,
+      10,
+      13
+     ]
+    },
+    {
+     "say": "A Kotlin `List` is read-only: the type has no `add`. But a person with a mutable list can still change the list behind it.",
+     "voice": "A Kotlin List is read-only: the type has no add. But a person with a mutable list can still change the list behind it.",
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "A copy is as safe as the parts that it shares. So share only parts that cannot change.",
+     "line": [
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "A copy skips the desk, so the form checks",
+   "chips": [
+    "`Email private constructor`",
+    "`copy()` is public",
+    "`init`, or `@ConsistentCopyVisibility`"
+   ],
+   "show": [
+    "bri",
+    "form",
+    "greg",
+    "board",
+    "copy"
+   ],
+   "set": {
+    "form": {
+     "names": true,
+     "stamp": true,
+     "ticks": [
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "board": {
+     "rows": [
+      "tables",
+      "",
+      ""
+     ],
+     "name": "Printed list"
+    }
+   },
+   "code": {
+    "title": "CopyTrap.kt",
+    "lines": [
+     "data class Email private constructor(",
+     "    val value: String) { ... of(raw) ... }",
+     "email.copy(value = \"not-an-email\")",
+     "// copy() skipped the factory:",
+     "//   Email(value=not-an-email)",
+     "",
+     "Price(5).copy(cents = -1)",
+     "// negative price: -1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Bridget checks each form at her desk. But the copy machine is behind the desk, and it asks nobody.",
+     "mark": [
+      "copy"
+     ],
+     "set": {
+      "form": {
+       "stamp": false,
+       "bad": true
+      }
+     },
+     "move": [
+      [
+       "cf",
+       "kill",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the desk is a factory with a check, and the constructor of `Email` is private.",
+     "voice": "In the code, the desk is a factory with a check, and the constructor of Email is private.",
+     "mark": [
+      "bri"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The `copy` of a data class is public, although the constructor is private. So a copy made an email with no at sign.",
+     "voice": "The copy of a data class is public, although the constructor is private. So a copy made an email with no at sign.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      2,
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "copy(): no check",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Kotlin two point four warns at the call. In version two point five, it becomes an error.",
+     "mark": [
+      "copy"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "The first repair: put the rule into `init`. `copy` calls the constructor, so the rule runs.",
+     "voice": "The first repair: put the rule into init. Copy calls the constructor, so the rule runs.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "stamp": true,
+       "bad": false
+      }
+     },
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "init: -1 refused",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The second repair: `@ConsistentCopyVisibility`. Then `copy` is as private as the constructor.",
+     "voice": "The second repair: consistent copy visibility. Then copy is as private as the constructor.",
+     "mark": [
+      "bri"
+     ]
+    },
+    {
+     "say": "A Java record never had this hole. Its constructor cannot be more private than the record.",
+     "mark": [
+      "form"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The glasses go out, with words on each box",
+   "chips": [
+    "Names, not positions",
+    "Rules in the type",
+    "Share only what cannot change"
+   ],
+   "show": [
+    "bri",
+    "form",
+    "greg",
+    "board",
+    "copy"
+   ],
+   "set": {
+    "form": {
+     "names": true,
+     "stamp": true,
+     "ticks": [
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    "board": {
+     "rows": [
+      "tables",
+      "",
+      ""
+     ],
+     "name": "Printed list"
+    }
+   },
+   "beats": [
+    {
+     "say": "The next glasses go out. Each box has its word, the list is in print, and each form has its stamp.",
+     "mark": [
+      "form"
+     ],
+     "move": [
+      [
+       "fg",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Greg drives there first, and the glasses come in time.",
+     "mark": [
+      "greg"
+     ],
+     "notes": [
+      [
+       "right",
+       "in time",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Name the arguments, and give them defaults. Write a builder for Java callers, and put each rule into the type.",
+     "mark": [
+      "bri"
+     ]
+    },
+    {
+     "say": "A copy is shallow, so a template owns a list that nobody can change.",
+     "mark": [
+      "board"
+     ]
+    },
+    {
+     "say": "In your code, look for a row of booleans, and for a rule only in a builder or a factory.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "left",
+       "a row of booleans?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Look also for a copy that shares a list that can change.",
+     "mark": [
+      "copy"
+     ],
+     "notes": [
+      [
+       "left",
+       "a row of booleans?",
+       "sand"
+      ],
+      [
+       "low",
+       "a shared mutable list?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
