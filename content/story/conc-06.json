@@ -455,24 +455,6 @@
        "plain"
       ]
      ]
-    },
-    {
-     "say": "The two threads must take their first locks at almost the same time. The bug was still in the code.",
-     "mark": [
-      "bridge"
-     ],
-     "notes": [
-      [
-       "low",
-       "no sleep: 10 of 10 ended",
-       "plain"
-      ],
-      [
-       "low",
-       "the bug stays",
-       "danger"
-      ]
-     ]
     }
    ]
   },
@@ -713,17 +695,6 @@
      ]
     },
     {
-     "say": "A program can ask the same question about itself, for example in a health check.",
-     "mark": [
-      "photo"
-     ],
-     "line": [
-      0,
-      1,
-      2
-     ]
-    },
-    {
      "say": "`findDeadlockedThreads()` returns the ids of the threads in a circle, or `null` if there is no deadlock.",
      "voice": "Find deadlocked threads returns the ids of the threads in a circle, or null if there is no deadlock.",
      "mark": [
@@ -778,7 +749,7 @@
      ]
     },
     {
-     "say": "A resource is a thing that a thread must hold to do its work, such as a lock or one half of the bridge.",
+     "say": "A resource is a thing that a thread must hold, such as a lock or one half of the bridge.",
      "mark": [
       "bridge"
      ]
@@ -888,7 +859,7 @@
    "chips": [
     "Three fixes",
     "A lock order costs the least",
-    "Twenty cooks, twenty pans"
+    "Usually, mutual exclusion stays"
    ],
    "show": [
     "bridge",
@@ -969,19 +940,6 @@
      "say": "Mutual exclusion usually stays, because it is the reason for the lock.",
      "mark": [
       "bridge"
-     ]
-    },
-    {
-     "say": "The conditions are not only about locks. Twenty cooks with twenty pans, and two pans for each dish, can also stop.",
-     "mark": [
-      "you"
-     ],
-     "notes": [
-      [
-       "tr",
-       "20 cooks, 20 pans",
-       "plain"
-      ]
      ]
     }
    ]
@@ -1711,25 +1669,6 @@
      ]
     },
     {
-     "say": "In one run, six hundred fifteen attempts gave up in two seconds, and no transfer ended.",
-     "mark": [
-      "adam",
-      "sara"
-     ],
-     "notes": [
-      [
-       "low",
-       "7 runs: 9 to 230 attempts",
-       "plain"
-      ],
-      [
-       "low",
-       "1 run: 615, no transfer",
-       "danger"
-      ]
-     ]
-    },
-    {
      "say": "No thread waits for a lock without end, so the JVM reports no deadlock.",
      "mark": [
       "you"
@@ -1874,12 +1813,6 @@
     },
     {
      "say": "A thread dump does not help much, because the threads look healthy. Count the work that ends.",
-     "mark": [
-      "you"
-     ]
-    },
-    {
-     "say": "If the processor is busy and the count stays the same, look for a loop that tries again with no rest.",
      "mark": [
       "you"
      ],
@@ -2106,7 +2039,7 @@
      ]
     },
     {
-     "say": "The fair lock did six hundred seventy-one thousand to six hundred eighty-two thousand turns: about forty-seven times fewer.",
+     "say": "The fair lock did about forty-seven times fewer turns.",
      "mark": [
       "keys"
      ],
