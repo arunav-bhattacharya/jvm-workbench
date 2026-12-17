@@ -1,0 +1,1868 @@
+{
+ "slug": "rx-03",
+ "lesson": "rx-03",
+ "section": 0,
+ "title": "A wedding album before the plane: map, flatMap, concatMap and switchMap",
+ "chapter": "Step",
+ "plan": [
+  "The place: your photo shop, on the day after a wedding. The grandmother of the bride flies home tonight.",
+  "The people: Frida (she works in the shop: the operator) and Nancy (the bride: the subscriber).",
+  "The stake: the wedding album must be ready, and in the correct order, before the plane leaves.",
+  "The steps of the idea: map and filter work on one item at a time; flatMap subscribes to each inner and gives the",
+  "The first fix that fails: map with a print job gives an album of tickets; flatMap gives an album in the wrong",
+  "The turn: flatMap with a limit; flatMapSequential for an order of the output only; switchMap for the newest wish.",
+  "The real thing: MapFilterDemo, MapVsFlatMapDemo, FlatMapThreadsDemo, OrderingDemo and SwitchMapDemo in code",
+  "The cost or the limit: a limit that is too low is slow (7.6 seconds in place of 391 ms); flatMapSequential holds",
+  "The return: the grandmother reads the album in order on the plane. In your code, look for a flatMap with no"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric photo shop. A pile of photographs, a woman who carries them, and an open album stand on one line. Four print machines stand at the back, and a bride waits at the front.",
+ "legend": [
+  [
+   "a picture",
+   "req"
+  ],
+  [
+   "a ticket or a wish",
+   "msg"
+  ],
+  [
+   "a picture for the bin",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   432
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   448
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ],
+   "phone": [
+    0,
+    -202
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ],
+   "phone": [
+    0,
+    -171
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    206
+   ],
+   "phone": [
+    0,
+    212
+   ]
+  }
+ },
+ "things": {
+  "photos": {
+   "kind": "PhotoPile",
+   "at": [
+    -13,
+    0
+   ],
+   "phone": [
+    -8,
+    0
+   ],
+   "name": "Pictures"
+  },
+  "frida": {
+   "kind": "Person",
+   "at": [
+    0,
+    0
+   ],
+   "phone": [
+    0,
+    0
+   ],
+   "name": "Frida",
+   "opts": {
+    "shirt": "orange",
+    "skin": "mid",
+    "hair": "#2a211b",
+    "bun": true,
+    "face": "right"
+   }
+  },
+  "album": {
+   "kind": "PhotoAlbum",
+   "at": [
+    13,
+    0
+   ],
+   "phone": [
+    8,
+    0
+   ],
+   "name": "Album"
+  },
+  "bin": {
+   "kind": "Bin",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    0,
+    8
+   ],
+   "name": "Bin",
+   "tag": "over"
+  },
+  "prints": {
+   "kind": "PrintRow",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    0,
+    8
+   ],
+   "name": "Print machines",
+   "tag": "over"
+  },
+  "nancy": {
+   "kind": "Person",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    0,
+    -8
+   ],
+   "name": "Nancy",
+   "opts": {
+    "shirt": "pink",
+    "skin": "light",
+    "hair": "#c98b45",
+    "face": "right"
+   }
+  },
+  "plane": {
+   "kind": "Plane",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Plane"
+  }
+ },
+ "links": {
+  "pf": [
+   "photos",
+   "frida"
+  ],
+  "fa": [
+   "frida",
+   "album"
+  ],
+  "fb": [
+   "frida",
+   "bin"
+  ],
+  "fm": [
+   "frida",
+   "prints"
+  ],
+  "nf": [
+   "nancy",
+   "frida"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Nancy needs her album before the plane leaves",
+   "chips": [
+    "A stream of pictures",
+    "One picture at a time",
+    "A late album"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "plane"
+   ],
+   "beats": [
+    {
+     "say": "Nancy married yesterday, and her grandmother flies home tonight. Nancy wants the wedding album before the plane leaves.",
+     "mark": [
+      "nancy",
+      "plane"
+     ]
+    },
+    {
+     "say": "The pictures of the wedding are in your photo shop. Frida takes them from the pile, one picture at a time.",
+     "mark": [
+      "frida"
+     ],
+     "move": [
+      [
+       "pf",
+       "req",
+       0
+      ],
+      [
+       "pf",
+       "req",
+       1200
+      ]
+     ]
+    },
+    {
+     "say": "Each picture goes into the album, in the order of the day. The order tells the story of the wedding.",
+     "mark": [
+      "album"
+     ],
+     "move": [
+      [
+       "fa",
+       "req",
+       0
+      ]
+     ],
+     "set": {
+      "album": {
+       "pages": [
+        "3",
+        "",
+        ""
+       ]
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "the order tells the story",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Can Frida make the album in time, and in the correct order?",
+     "mark": [
+      "plane"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The bin is filter, and the stamp is map",
+   "chips": [
+    "`filter` and `map`",
+    "One item in, one item out",
+    "A slow function holds all"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "bin"
+   ],
+   "code": {
+    "title": "MapFilterDemo.java",
+    "lines": [
+     "Flux.range(1, 10)",
+     "  .doOnRequest(n -> print(\"asked \" + n))",
+     "  .filter(loaf -> loaf % 3 == 0)",
+     "  .map(loaf -> \"sliced loaf-\" + loaf)",
+     "  .take(2)",
+     "  .subscribe(s -> print(\"got \" + s));"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A dark picture goes into the bin. A good picture gets a stamp with the date.",
+     "mark": [
+      "frida"
+     ],
+     "move": [
+      [
+       "pf",
+       "req",
+       0
+      ],
+      [
+       "fb",
+       "kill",
+       1200
+      ],
+      [
+       "pf",
+       "req",
+       2200
+      ],
+      [
+       "fa",
+       "req",
+       3400
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the pictures are a `Flux`. The bin is the operator `filter`, and it removes items.",
+     "voice": "In the code, the pictures are a flux. The bin is the operator filter, and it removes items.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "the bin is filter",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The stamp is the operator `map`. It changes each item into a new item.",
+     "mark": [
+      "frida"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "the stamp is map",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The two operators are synchronous. Your function gets one item, and it returns before the next item comes.",
+     "mark": [
+      "photos"
+     ],
+     "notes": [
+      [
+       "low",
+       "synchronous: one at a time",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The demo is a bakery. An oven makes ten loaves, `filter` keeps every third loaf, and `take(2)` keeps two.",
+     "voice": "The demo is a bakery. An oven makes ten loaves, filter keeps every third loaf, and take of two keeps two.",
+     "mark": [
+      "photos"
+     ],
+     "line": [
+      0,
+      2,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Two loaves asked, and six loaves came",
+   "chips": [
+    "`doOnRequest` before `filter`",
+    "`filter` asks for a replacement",
+    "More work than results"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "bin"
+   ],
+   "code": {
+    "title": "Output of MapFilterDemo",
+    "lines": [
+     "  oven asked for 2",
+     "got sliced loaf-3",
+     "got sliced loaf-6",
+     "",
+     "with hide() before the filter:",
+     "  requests 2, 1, 1, 1 and 1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Nancy asks for two pictures. How many pictures does Frida take from the pile?",
+     "mark": [
+      "nancy"
+     ],
+     "move": [
+      [
+       "nf",
+       "msg",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "She takes six. Each dark picture goes into the bin, and she takes a new picture for it.",
+     "mark": [
+      "bin"
+     ],
+     "move": [
+      [
+       "pf",
+       "req",
+       0
+      ],
+      [
+       "fb",
+       "kill",
+       900
+      ],
+      [
+       "pf",
+       "req",
+       1600
+      ],
+      [
+       "fb",
+       "kill",
+       2500
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "2 asked, 6 came",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `take(2)` sent one request for two loaves. The oven sent six loaves for that request.",
+     "voice": "In the code, take of two sent one request for two loaves. The oven sent six loaves for that request.",
+     "mark": [
+      "photos"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "A loaf that `filter` removes does not count. So `filter` gets a replacement for each loaf that it removes.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Here, Reactor used a shortcut, and no new request went up. With `hide()`, the shortcut is off, and the demo printed five requests.",
+     "voice": "Here, Reactor used a shortcut, and no new request went up. With hide, the shortcut is off, and the demo printed five requests.",
+     "mark": [
+      "frida"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The stamp is quick, and a print needs minutes",
+   "chips": [
+    "The function of `map`",
+    "No `null`, no wait",
+    "A blocked stream"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "bin"
+   ],
+   "code": {
+    "title": "MapFilterDemo, part two",
+    "lines": [
+     "Flux.just(\"rye\", \"spelt\")",
+     "  .map(f -> f.equals(\"rye\")",
+     "      ? \"dark bread\" : null)",
+     "",
+     "made dark bread",
+     "error: NullPointerException:",
+     "  The mapper [...] returned",
+     "  a null value."
+    ]
+   },
+   "beats": [
+    {
+     "say": "Two rules apply to the function of `map`. First, it cannot return null.",
+     "mark": [
+      "frida"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "In the demo, the mapper returned null for spelt, and the stream failed with a null pointer exception.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "map returned null: an error",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "To skip an item, use `handle` in place of `map`. The Kotlin twin of the demo did that, and it printed only dark bread.",
+     "mark": [
+      "frida"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "Second, the function must be quick, and it must not block. The next item waits until your function returns.",
+     "mark": [
+      "photos"
+     ],
+     "notes": [
+      [
+       "right",
+       "map: quick, no wait",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A stamp takes no time. But a print needs minutes in a machine, and `map` cannot wait for it.",
+     "mark": [
+      "frida"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "With map, the album gets only print tickets",
+   "chips": [
+    "`map(cake -> ice(cake))`",
+    "A stream of `Mono` objects",
+    "No work starts"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "prints"
+   ],
+   "code": {
+    "title": "MapVsFlatMapDemo.java",
+    "lines": [
+     "// cake i takes i x 100 ms",
+     "Mono<String> ice(int cake) { ... }",
+     "",
+     "Flux<Mono<String>> forms =",
+     "    cakes.map(cake -> ice(cake));",
+     "",
+     "map: 3 items of type Mono,",
+     "  icing started for 0 cakes"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A print is slow. So, for each picture, Frida writes a print ticket.",
+     "mark": [
+      "frida"
+     ]
+    },
+    {
+     "say": "With `map`, Frida puts each ticket into the album. Nancy opens it, and she sees only tickets.",
+     "mark": [
+      "album"
+     ],
+     "set": {
+      "album": {
+       "pages": [
+        "3",
+        "1",
+        "2"
+       ],
+       "tickets": true
+      }
+     },
+     "move": [
+      [
+       "fa",
+       "msg",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "an album of tickets",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the print job is a method that returns a `Mono`. A ticket is that `Mono`, and nobody subscribes to it.",
+     "voice": "In the code, the print job is a method that returns a mono. A ticket is that mono, and nobody subscribes to it.",
+     "mark": [
+      "album"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "The lesson uses an icing machine for cakes. Cake one needs one hundred milliseconds, and cake three needs three hundred.",
+     "mark": [
+      "prints"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "`map` gave three items of the type `Mono`, and icing started for zero cakes. The type shows the fault: `Flux<Mono<String>>`.",
+     "voice": "map gave three items of the type mono, and icing started for zero cakes. The type shows the fault: a flux of monos.",
+     "mark": [
+      "album"
+     ],
+     "line": [
+      3,
+      4,
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "flatMap prints all at once, in the wrong order",
+   "chips": [
+    "`flatMap(cake -> ice(cake))`",
+    "Results in the order of completion",
+    "The cake before the wedding"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "prints"
+   ],
+   "code": {
+    "title": "Output of MapVsFlatMapDemo",
+    "lines": [
+     "  cake 1 is iced after 113 ms",
+     "  cake 2 is iced after 214 ms",
+     "  cake 3 is iced after 314 ms",
+     "flatMap: [cake 1, cake 2, cake 3],",
+     "  icing started for 3 cakes"
+    ]
+   },
+   "beats": [
+    {
+     "say": "`flatMap` takes each ticket to a machine. In the code, it subscribes to each `Mono`.",
+     "voice": "flat map takes each ticket to a machine. In the code, it subscribes to each mono.",
+     "mark": [
+      "prints"
+     ],
+     "set": {
+      "prints": {
+       "busy": 3
+      }
+     },
+     "move": [
+      [
+       "fm",
+       "msg",
+       0
+      ],
+      [
+       "fm",
+       "msg",
+       500
+      ],
+      [
+       "fm",
+       "msg",
+       1000
+      ]
+     ]
+    },
+    {
+     "say": "It does three things. It calls your function for each item, and it subscribes to each result at once.",
+     "mark": [
+      "frida"
+     ],
+     "notes": [
+      [
+       "low",
+       "1. call  2. subscribe at once",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Third, it sends each result down when the result arrives. The publisher that your function returns is the inner publisher.",
+     "mark": [
+      "album"
+     ],
+     "notes": [
+      [
+       "low",
+       "3. send when it arrives",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The wedding needs three minutes, the dance one minute, and the cake two. Make a guess: which picture comes first?",
+     "mark": [
+      "prints"
+     ]
+    },
+    {
+     "say": "Three machines print at the same time, and the album is ready early. The last cake came after three hundred fourteen milliseconds, not six hundred.",
+     "mark": [
+      "prints"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "set": {
+      "prints": {
+       "busy": 0
+      },
+      "album": {
+       "pages": [
+        "1",
+        "2",
+        "3"
+       ]
+      }
+     },
+     "move": [
+      [
+       "fm",
+       "req",
+       0,
+       "back"
+      ],
+      [
+       "fa",
+       "req",
+       900
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "3 jobs: 314 ms, not 600 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Then Nancy opens the album. First comes the dance, then the cake, and the wedding is last.",
+     "mark": [
+      "album",
+      "nancy"
+     ],
+     "line": [
+      3
+     ],
+     "set": {
+      "nancy": {
+       "sad": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The quick result comes first, and one failure ends all",
+   "chips": [
+    "`flatMap` and its order",
+    "No promise of the input order",
+    "One error cancels the rest"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "prints"
+   ],
+   "set": {
+    "album": {
+     "pages": [
+      "1",
+      "2",
+      "3"
+     ]
+    },
+    "nancy": {
+     "sad": true
+    }
+   },
+   "beats": [
+    {
+     "say": "The output order of `flatMap` is the order of completion. It is not the input order.",
+     "voice": "The output order of flat map is the order of completion. It is not the input order.",
+     "mark": [
+      "album"
+     ],
+     "notes": [
+      [
+       "left",
+       "the order of completion",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The Javadoc of `flatMap` says that it does not necessarily preserve the original order.",
+     "voice": "The Javadoc of flat map says that it does not necessarily preserve the original order.",
+     "mark": [
+      "album"
+     ]
+    },
+    {
+     "say": "In three runs, the first cake came after one hundred seven to one hundred fourteen milliseconds. The times change with the load on the computer.",
+     "mark": [
+      "prints"
+     ],
+     "notes": [
+      [
+       "right",
+       "first cake: 107 to 114 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "And one failure ends the stream. When a machine breaks, Frida stops all the machines.",
+     "mark": [
+      "prints"
+     ],
+     "set": {
+      "prints": {
+       "busy": 0
+      }
+     },
+     "move": [
+      [
+       "fm",
+       "kill",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In a test run, the first inner failed after fifty milliseconds. `flatMap` cancelled the other two, and it sent the error down.",
+     "voice": "In a test run, the first inner failed after fifty milliseconds. flat map cancelled the other two, and it sent the error down.",
+     "mark": [
+      "frida"
+     ],
+     "notes": [
+      [
+       "right",
+       "1 error: 2 inners cancelled",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "For now, no machine breaks. But Frida wants to be faster still.",
+     "mark": [
+      "frida"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Frida sends all the pictures, and the lights go out",
+   "chips": [
+    "`flatMap(f)` with no limit",
+    "256 calls in flight",
+    "A shared service that fails"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "prints"
+   ],
+   "code": {
+    "title": "Measured on the test Mac",
+    "lines": [
+     "600 calls of 120 ms each:",
+     "",
+     "flatMap(f)      256 in flight",
+     "                385 to 391 ms",
+     "flatMap(f, 10)   10 in flight",
+     "                about 7.6 s"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Frida sends all the pictures of the day at one time. The machines take them, and the lights go out.",
+     "mark": [
+      "prints"
+     ],
+     "set": {
+      "prints": {
+       "dark": true
+      }
+     },
+     "move": [
+      [
+       "fm",
+       "msg",
+       0
+      ],
+      [
+       "fm",
+       "msg",
+       400
+      ],
+      [
+       "fm",
+       "msg",
+       800
+      ],
+      [
+       "fm",
+       "msg",
+       1200
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `flatMap` with no second argument has a limit of two hundred fifty-six inners at one time.",
+     "voice": "In the code, flat map with no second argument has a limit of two hundred fifty-six inners at one time.",
+     "mark": [
+      "prints"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "no limit: 256 in flight",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A test with three items does not find this. It shows only under real load, when the inner calls a shared service.",
+     "mark": [
+      "prints"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "So give `flatMap` a second argument. With `flatMap(f, 4)`, four inners are in flight at most.",
+     "voice": "So give flat map a second argument. With flat map with a limit of four, four inners are in flight at most.",
+     "mark": [
+      "frida"
+     ],
+     "set": {
+      "prints": {
+       "dark": false,
+       "busy": 4
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "flatMap(f, 4): 4 at most",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The limit has a cost. Six hundred calls ran in less than half a second with no limit, and in about seven point six seconds with a limit of ten.",
+     "mark": [
+      "prints"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "So pick the number from the service: how many calls can it take at one time?",
+     "mark": [
+      "prints"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The limit of flatMap is its demand",
+   "chips": [
+    "`doOnRequest` before `flatMap`",
+    "The first request is the limit",
+    "One more for each end"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "prints"
+   ],
+   "set": {
+    "prints": {
+     "busy": 2
+    }
+   },
+   "code": {
+    "title": "Output of FlatMapThreadsDemo",
+    "lines": [
+     "  flatMap(f)    requests: 256",
+     "  flatMap(f, 2) requests: 2 1 1 1 1",
+     "  concatMap(f)  requests: 1 1 1 1 1 1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "How does the limit work? Frida asks the pile for two pictures, because two machines are free.",
+     "mark": [
+      "frida"
+     ],
+     "move": [
+      [
+       "pf",
+       "msg",
+       0,
+       "back"
+      ],
+      [
+       "pf",
+       "req",
+       1000
+      ]
+     ]
+    },
+    {
+     "say": "When a machine is done, she asks for one more picture.",
+     "mark": [
+      "photos"
+     ],
+     "move": [
+      [
+       "fm",
+       "req",
+       0,
+       "back"
+      ],
+      [
+       "pf",
+       "msg",
+       900,
+       "back"
+      ],
+      [
+       "pf",
+       "req",
+       1800
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the limit works through demand. `flatMap` first requests as many items as its limit.",
+     "voice": "In the code, the limit works through demand. flat map first requests as many items as its limit.",
+     "mark": [
+      "frida"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Then it requests one more item for each inner that completes. With a limit of two, the requests were two, one, one, one and one.",
+     "mark": [
+      "photos"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "requests: 2 1 1 1 1",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "With no limit, it requested two hundred fifty-six items at once. Item three cannot come before an inner ends.",
+     "mark": [
+      "photos"
+     ],
+     "line": [
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Frida prints nothing herself: flatMap makes no threads",
+   "chips": [
+    "`fromCallable` or `Mono.delay` inners",
+    "The inner gives the threads",
+    "Inners that block run in a row"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "prints"
+   ],
+   "code": {
+    "title": "Output of FlatMapThreadsDemo",
+    "lines": [
+     "1. synchronous inners:",
+     "  iced cake 1 on main",
+     "  iced cake 2 on main",
+     "  iced cake 3 on main",
+     "2. asynchronous inners:",
+     "  iced cake 3 on parallel-3",
+     "  iced cake 2 on parallel-2",
+     "  iced cake 1 on parallel-1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Frida only carries tickets. The machines do the work at the same time, and Frida prints nothing herself.",
+     "mark": [
+      "frida"
+     ],
+     "notes": [
+      [
+       "left",
+       "flatMap makes no threads",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In the first part of the demo, each inner is a `fromCallable`. The three inners ran on `main`, one after the other.",
+     "voice": "In the first part of the demo, each inner is a from callable. The three inners ran on main, one after the other.",
+     "mark": [
+      "frida"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "In the second part, each inner is `Mono.delay`: a timer that ends on a thread of Reactor.",
+     "voice": "In the second part, each inner is mono delay: a timer that ends on a thread of Reactor.",
+     "mark": [
+      "prints"
+     ],
+     "line": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "set": {
+      "prints": {
+       "busy": 3
+      }
+     }
+    },
+    {
+     "say": "So the work at the same time comes from the inner publishers, such as a timer or a network call that does not block.",
+     "mark": [
+      "prints"
+     ],
+     "notes": [
+      [
+       "right",
+       "the inners give the threads",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "`flatMap` only subscribes to many inners before the first one ends. The lights stay on, but the cake is still first.",
+     "voice": "flat map only subscribes to many inners before the first one ends. The lights stay on, but the cake is still first.",
+     "mark": [
+      "album"
+     ],
+     "set": {
+      "album": {
+       "pages": [
+        "1",
+        "2",
+        "3"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "concatMap keeps the order, and the plane is gone",
+   "chips": [
+    "`concatMap(f)`",
+    "One inner at a time",
+    "The times add up"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "prints"
+   ],
+   "code": {
+    "title": "Output of OrderingDemo",
+    "lines": [
+     "source 3, 1, 2; item i takes i x 100 ms",
+     "",
+     "flatMap    -> [1, 2, 3] about 300 ms",
+     "concatMap  -> [3, 1, 2] about 600 ms",
+     "  items after [308, 414, 624] ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "With `concatMap`, Frida prints one picture, waits for it, and then starts the next picture.",
+     "voice": "With concat map, Frida prints one picture, waits for it, and then starts the next picture.",
+     "mark": [
+      "frida"
+     ],
+     "set": {
+      "prints": {
+       "busy": 1
+      }
+     },
+     "move": [
+      [
+       "fm",
+       "msg",
+       0
+      ],
+      [
+       "fm",
+       "req",
+       1500,
+       "back"
+      ],
+      [
+       "fm",
+       "msg",
+       2400
+      ]
+     ]
+    },
+    {
+     "say": "The order is correct: the wedding, the dance, the cake. But the plane is gone.",
+     "mark": [
+      "album",
+      "nancy"
+     ],
+     "set": {
+      "album": {
+       "pages": [
+        "3",
+        "1",
+        "2"
+       ]
+      },
+      "prints": {
+       "busy": 0
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "the order is good, and slow",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `concatMap` subscribes to one inner at a time. It requests one item, and it waits until the inner of that item completes.",
+     "voice": "In the code, concat map subscribes to one inner at a time. It requests one item, and it waits until the inner of that item completes.",
+     "mark": [
+      "prints"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "The times add up: three hundred, then one hundred, then two hundred milliseconds. The run took about six hundred milliseconds.",
+     "mark": [
+      "prints"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "concatMap: about 600 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So ask one question. Does the work need the order, or only the result?",
+     "mark": [
+      "nancy"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "flatMapSequential prints at once and holds early pictures",
+   "chips": [
+    "`flatMapSequential(f, n)`",
+    "Results wait for the ones before",
+    "Memory and a slow head"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "prints"
+   ],
+   "code": {
+    "title": "Output of OrderingDemo",
+    "lines": [
+     "flatMapSequential -> [3, 1, 2]",
+     "  in about 300 ms",
+     "  items after [313, 313, 313] ms",
+     "",
+     "any order, at once: flatMap(f, n)",
+     "in order, at once:  flatMapSequential",
+     "one after the other: concatMap(f)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Here, only the album needs the order. So all the machines print, and Frida holds each early picture in her hand.",
+     "mark": [
+      "frida"
+     ],
+     "set": {
+      "prints": {
+       "busy": 3
+      }
+     },
+     "move": [
+      [
+       "fm",
+       "msg",
+       0
+      ],
+      [
+       "fm",
+       "req",
+       1300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "The wedding goes in first, then the dance, then the cake, and the plane is still at the airport.",
+     "mark": [
+      "album"
+     ],
+     "set": {
+      "album": {
+       "pages": [
+        "3",
+        "1",
+        "2"
+       ]
+      },
+      "prints": {
+       "busy": 0
+      }
+     },
+     "move": [
+      [
+       "fa",
+       "req",
+       0
+      ],
+      [
+       "fa",
+       "req",
+       700
+      ],
+      [
+       "fa",
+       "req",
+       1400
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "in order, about 300 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `flatMapSequential` subscribes to all inners at once. It holds a result until all the results before it are out.",
+     "voice": "In the code, flat map sequential subscribes to all inners at once. It holds a result until all the results before it are out.",
+     "mark": [
+      "frida"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "That has two costs. A result that is ready early waits in memory, and one slow item at the front holds all the items behind it.",
+     "mark": [
+      "frida"
+     ],
+     "notes": [
+      [
+       "right",
+       "early results wait in memory",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "And it puts the results in order, not the work. A tall cake needs `concatMap`, because a layer goes on only when the layer under it is firm.",
+     "voice": "And it puts the results in order, not the work. A tall cake needs concat map, because a layer goes on only when the layer under it is firm.",
+     "mark": [
+      "prints"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "With `flatMapSequential`, the test of the lesson counted four layers in work at one time.",
+     "voice": "With flat map sequential, the test of the lesson counted four layers in work at one time.",
+     "mark": [
+      "prints"
+     ],
+     "line": [
+      4,
+      5,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Nancy changes her wish, and an old cover arrives",
+   "chips": [
+    "`flatMap` for each new wish",
+    "Old work continues",
+    "An old result arrives late"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "prints"
+   ],
+   "set": {
+    "album": {
+     "cover": "?"
+    }
+   },
+   "code": {
+    "title": "SwitchMapDemo with flatMap",
+    "lines": [
+     "// typed: cr, then cro 100 ms later",
+     "",
+     "[cr-match0, cr-match1, cro-match0,",
+     " cr-match2, cro-match1, cro-match2]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "For the cover, Nancy wants the kiss. Then she wants the car, and then the dog.",
+     "mark": [
+      "nancy"
+     ],
+     "move": [
+      [
+       "nf",
+       "msg",
+       0
+      ],
+      [
+       "nf",
+       "msg",
+       1200
+      ],
+      [
+       "nf",
+       "msg",
+       2400
+      ]
+     ]
+    },
+    {
+     "say": "With `flatMap`, each wish goes to a machine, and the car comes out last. The album shows an old wish.",
+     "voice": "With flat map, each wish goes to a machine, and the car comes out last. The album shows an old wish.",
+     "mark": [
+      "album"
+     ],
+     "set": {
+      "album": {
+       "cover": "car"
+      },
+      "prints": {
+       "busy": 2
+      }
+     },
+     "move": [
+      [
+       "fa",
+       "kill",
+       900
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "an old wish on the cover",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The real case is the search box on a website. Each prefix that a customer types starts a lookup.",
+     "mark": [
+      "nancy"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The customer typed c r, and then c r o. With `flatMap`, six suggestions came, and two old ones came after the new prefix.",
+     "voice": "The customer typed c r, and then c r o. With flat map, six suggestions came, and two old ones came after the new prefix.",
+     "mark": [
+      "album"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "2 old results came late",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "With switchMap, a new wish cancels the old print",
+   "chips": [
+    "`switchMap(prefix -> suggestions(prefix))`",
+    "Cancel the old, subscribe to the new",
+    "Only the newest result"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "prints"
+   ],
+   "set": {
+    "album": {
+     "cover": "?"
+    }
+   },
+   "code": {
+    "title": "Output of SwitchMapDemo",
+    "lines": [
+     "typed cr after 105 ms",
+     "show cr-match0 after 179 ms",
+     "typed cro after 215 ms",
+     "  cancelled lookup for cr after 215 ms",
+     "show cro-match0 after 279 ms",
+     "show cro-match1 after 336 ms",
+     "show cro-match2 after 406 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "With `switchMap`, each new wish cancels the old print. The dog is on the cover.",
+     "voice": "With switch map, each new wish cancels the old print. The dog is on the cover.",
+     "mark": [
+      "prints"
+     ],
+     "set": {
+      "album": {
+       "cover": "dog"
+      },
+      "prints": {
+       "busy": 1
+      }
+     },
+     "move": [
+      [
+       "fm",
+       "kill",
+       0
+      ],
+      [
+       "fa",
+       "req",
+       1400
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "switchMap: the newest wish",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `switchMap` cancels the inner of the item before. Then it subscribes to a new inner.",
+     "voice": "In the code, switch map cancels the inner of the item before. Then it subscribes to a new inner.",
+     "mark": [
+      "frida"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "The lookup for c r showed one suggestion. `switchMap` cancelled it in the same millisecond when c r o arrived.",
+     "voice": "The lookup for c r showed one suggestion. switch map cancelled it in the same millisecond when c r o arrived.",
+     "mark": [
+      "album"
+     ],
+     "line": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "After that, only suggestions for c r o came.",
+     "mark": [
+      "album"
+     ],
+     "line": [
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "say": "Use `switchMap` when a new item makes the old work useless.",
+     "voice": "Use switch map when a new item makes the old work useless.",
+     "mark": [
+      "nancy"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A cancel stops your program, not the far machine",
+   "chips": [
+    "`switchMap` and its source",
+    "No backpressure",
+    "Work that still finishes far away"
+   ],
+   "show": [
+    "photos",
+    "frida",
+    "album",
+    "nancy",
+    "plane"
+   ],
+   "set": {
+    "album": {
+     "pages": [
+      "3",
+      "1",
+      "2"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "`switchMap` has two limits. A cancel stops the inner in your program, and a machine in a different town can still finish.",
+     "voice": "switch map has two limits. A cancel stops the inner in your program, and a machine in a different town can still finish.",
+     "mark": [
+      "album"
+     ],
+     "notes": [
+      [
+       "left",
+       "a far service can finish",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Also, `switchMap` gives no backpressure to its source. In a test run, it sent one request for `Long.MAX_VALUE` items.",
+     "voice": "Also, switch map gives no backpressure to its source. In a test run, it sent one request for long max value items.",
+     "mark": [
+      "photos"
+     ],
+     "notes": [
+      [
+       "right",
+       "1 request: Long.MAX_VALUE",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The album is ready, and in order. On the plane, the grandmother reads the story of the wedding, page by page.",
+     "mark": [
+      "plane"
+     ],
+     "set": {
+      "plane": {
+       "fly": true
+      },
+      "nancy": {
+       "sad": false
+      }
+     },
+     "move": [
+      [
+       "fa",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for each `flatMap` with no limit around a shared service.",
+     "voice": "In your code, look for each flat map with no limit around a shared service.",
+     "mark": [
+      "frida"
+     ],
+     "notes": [
+      [
+       "left",
+       "flatMap with no limit?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Then ask one question: does the work need the order, or only the result?",
+     "mark": [
+      "album"
+     ],
+     "notes": [
+      [
+       "right",
+       "the order, or the result?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
