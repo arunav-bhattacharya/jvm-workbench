@@ -25,8 +25,12 @@ node "$R/video/render.mjs" "$SLUG.html" --lines > "clips/$SLUG/lines.tsv"
 # 4. render with the voice; the captions are a WebVTT track, then level the sound
 node "$R/video/render.mjs" "$SLUG.html" "stills/$SLUG/raw.mp4" --voice "clips/$SLUG" --vtt "stills/$SLUG/raw.vtt"
 cd ../..
-ffmpeg -loglevel error -y -i "$W/stills/$SLUG/raw.mp4" -c:v copy -af "loudnorm=I=-16:TP=-1.5:LRA=11" -c:a aac -b:a 128k -ac 1 -ar 48000 \
-  -movflags +faststart "$OUT/$SLUG.mp4"
+# Cloudflare serves an asset of 25 MiB at most. The frames are flat drawings that change little, so CRF 30 with the
+# animation tune keeps text sharp at about 12 MiB for 9 minutes; speech needs 64 kbit/s mono.
+ffmpeg -loglevel error -y -i "$W/stills/$SLUG/raw.mp4" -c:v libx264 -preset slow -tune animation -crf 30 -pix_fmt yuv420p \
+  -af "loudnorm=I=-16:TP=-1.5:LRA=11" -c:a aac -b:a 64k -ac 1 -ar 48000 -movflags +faststart "$OUT/$SLUG.mp4"
+SZ=$(stat -f %z "$OUT/$SLUG.mp4" 2>/dev/null || stat -c %s "$OUT/$SLUG.mp4")
+[ "$SZ" -lt 25000000 ] || { echo "$SLUG.mp4 is $SZ bytes: over the 25 MiB limit of an asset" >&2; exit 1; }
 # the caption lines, made again here (a writer can delete the file while this render runs)
 "$PYS" site/storydeck.py "$SLUG" > /dev/null
 # the cues keep their times and get the caption text (digits and code as written), when the counts agree
