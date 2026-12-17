@@ -1,0 +1,337 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.340
+You run a show cave in a mountain.
+
+00:00:02.640 --> 00:00:06.640
+The lamps cost much, so the cave opens only for the first visitor of the day.
+
+00:00:06.940 --> 00:00:11.180
+One key hangs on a board, so only one guide opens the door.
+
+00:00:11.480 --> 00:00:14.360
+Ruby takes the key, and she opens the door.
+
+00:00:14.660 --> 00:00:16.420
+Then she walks in to find the switch.
+
+00:00:16.720 --> 00:00:20.080
+Ivan sees an open door, so he does not take the key.
+
+00:00:20.380 --> 00:00:22.700
+He takes his visitors in, and they stand in the dark.
+
+00:00:23.000 --> 00:00:24.280
+A child cries.
+
+00:00:25.680 --> 00:00:29.920
+In the code, the cave is a table that the program builds at its first use.
+
+00:00:30.220 --> 00:00:32.140
+This is lazy initialization.
+
+00:00:32.440 --> 00:00:34.680
+Double-checked locking is one way to do it.
+
+00:00:34.980 --> 00:00:38.900
+It has one check outside a lock, and one check inside the lock.
+
+00:00:39.200 --> 00:00:44.000
+The lock and the second check do their job: only one thread builds the table.
+
+00:00:44.300 --> 00:00:45.820
+The fault is in the first check.
+
+00:00:46.120 --> 00:00:51.080
+A caller that finds a table there takes no lock, so nothing links its read to the builder.
+
+00:00:51.380 --> 00:00:55.380
+The open door is the reference, and the lamps are the writes of the constructor.
+
+00:00:55.680 --> 00:00:57.840
+Ivan saw the reference before the lamps.
+
+00:00:59.240 --> 00:01:05.800
+A test asks 2,097,152 lazies for a table, with two threads at the same moment for each one.
+
+00:01:06.100 --> 00:01:11.780
+With only the C one compiler, a round gave seventy-seven to four hundred ninety-two half-built tables.
+
+00:01:12.080 --> 00:01:15.040
+One table had zero rows, and a bank name.
+
+00:01:15.340 --> 00:01:17.900
+Its constructor wrote three rows.
+
+00:01:18.200 --> 00:01:23.480
+The default setting gave none in fifteen rounds, and C two alone gave none.
+
+00:01:23.780 --> 00:01:26.820
+The race is the same, and only the count changes.
+
+00:01:27.120 --> 00:01:32.640
+On an ARM computer, a jcstress test ran about 2.33 billion samples.
+
+00:01:32.940 --> 00:01:37.260
+It found 1,789,381 objects with no data.
+
+00:01:38.660 --> 00:01:40.740
+So Ruby gets a sign with the word open.
+
+00:01:41.040 --> 00:01:46.400
+First she turns on the lamps, and then, as her last act, she hangs up the sign.
+
+00:01:46.700 --> 00:01:49.180
+Who sees the sign finds the light.
+
+00:01:49.480 --> 00:01:54.280
+In the code, the sign is a volatile field, and its write is the release.
+
+00:01:54.580 --> 00:01:57.700
+On the fast path, one volatile read is the acquire.
+
+00:01:58.000 --> 00:02:02.320
+A caller that sees the reference also sees each write of the constructor.
+
+00:02:02.620 --> 00:02:05.900
+The lock lets one thread at a time into the slow path.
+
+00:02:06.200 --> 00:02:09.000
+The second check stops a thread that waited for the lock.
+
+00:02:09.300 --> 00:02:13.540
+The local variable t keeps the fast path to one volatile read.
+
+00:02:14.940 --> 00:02:18.380
+A test starts eight threads that ask for the table at the same time.
+
+00:02:18.680 --> 00:02:21.000
+Its load sleeps fifty milliseconds.
+
+00:02:21.300 --> 00:02:24.900
+The correct code loaded the table one time, in each of nine rounds.
+
+00:02:25.200 --> 00:02:31.120
+With the second check deleted, each thread that waited for the key built its own table: eight loads, eight tables.
+
+00:02:31.420 --> 00:02:34.300
+With volatile deleted, the output did not change.
+
+00:02:34.600 --> 00:02:37.880
+This test counts tables, and it does not look inside them.
+
+00:02:38.180 --> 00:02:41.060
+So a test that passes is no proof for a double check.
+
+00:02:41.360 --> 00:02:42.960
+Read the declaration of the field.
+
+00:02:44.360 --> 00:02:49.160
+A simpler rule needs no sign: each guide takes the key for each visit.
+
+00:02:49.460 --> 00:02:50.500
+It is safe.
+
+00:02:50.800 --> 00:02:55.600
+Ruby returns the key only when the lamps are on, so nobody walks into the dark.
+
+00:02:55.900 --> 00:02:58.940
+In the code, this is a synchronized getter.
+
+00:02:59.240 --> 00:03:04.440
+The lock gives each caller a link to the writes of the builder, also with a plain field.
+
+00:03:04.740 --> 00:03:08.020
+Each call takes the lock, also long after the first build.
+
+00:03:08.320 --> 00:03:11.520
+The price is time, and it depends on the number of threads.
+
+00:03:12.920 --> 00:03:16.840
+On a quiet day, with one guide, the key costs almost nothing.
+
+00:03:17.140 --> 00:03:20.740
+Then comes a holiday, and eight guides stand in line.
+
+00:03:21.040 --> 00:03:25.760
+Make a guess: how long do eight threads need for eighty million calls through the lock?
+
+00:03:26.060 --> 00:03:32.140
+The synchronized getter took 1,957 to 3,349 milliseconds.
+
+00:03:32.440 --> 00:03:35.800
+The double check took 24 to 33 milliseconds.
+
+00:03:36.100 --> 00:03:41.780
+With one thread, ten million calls took sixty-six to seventy-one milliseconds.
+
+00:03:42.080 --> 00:03:44.960
+That is about seven nanoseconds for a call.
+
+00:03:45.260 --> 00:03:47.340
+So start with the synchronized getter.
+
+00:03:47.640 --> 00:03:50.120
+Change it only when many threads call it all the time.
+
+00:03:51.520 --> 00:03:54.640
+On the other side of the mountain, you build a stone door.
+
+00:03:54.940 --> 00:03:57.180
+It has no key and no sign.
+
+00:03:57.480 --> 00:04:02.280
+When the first visitor stands in front of it, the stone rolls away, and the lamps are already on.
+
+00:04:02.580 --> 00:04:08.740
+In the code, this is a holder class: the instance is in a static final field of a small nested class.
+
+00:04:09.040 --> 00:04:13.840
+The JVM initializes a class at its first use, and not when the program starts.
+
+00:04:14.140 --> 00:04:17.260
+So the holder stays untouched until the first call of instance.
+
+00:04:17.560 --> 00:04:21.560
+The JVM also gives each class one initialization lock.
+
+00:04:21.860 --> 00:04:26.500
+One thread runs the static initializer, and a later thread waits for the complete instance.
+
+00:04:27.900 --> 00:04:30.780
+A test prints a line when a table is built.
+
+00:04:31.080 --> 00:04:36.600
+The eager class keeps its instance in its own static field, so its first use builds the table.
+
+00:04:36.900 --> 00:04:39.700
+The lazy class builds nothing in step two.
+
+00:04:40.000 --> 00:04:43.520
+It builds the table in step three, at the call of instance.
+
+00:04:43.820 --> 00:04:47.740
+An enum with one constant builds at the first use of the enum class.
+
+00:04:48.040 --> 00:04:50.360
+A Kotlin object does the same.
+
+00:04:50.660 --> 00:04:52.340
+The holder class has two limits.
+
+00:04:52.640 --> 00:04:57.200
+It holds one instance for the program, so it does not fit a field of an object.
+
+00:04:57.500 --> 00:04:59.420
+And its build gets only one attempt.
+
+00:04:59.720 --> 00:05:03.000
+Then, one night, a storm takes the power away.
+
+00:05:04.400 --> 00:05:06.080
+In the morning, there is still no power.
+
+00:05:06.380 --> 00:05:11.340
+Ruby tries the old door: no lamps, so she hangs up no sign.
+
+00:05:11.640 --> 00:05:14.040
+Ivan stands in front of the stone.
+
+00:05:14.340 --> 00:05:17.780
+It starts to roll, it stops, and rocks fall down.
+
+00:05:18.080 --> 00:05:19.920
+At noon, the power is back.
+
+00:05:20.220 --> 00:05:22.620
+Ruby tries again, and the lamps go on.
+
+00:05:22.920 --> 00:05:25.800
+The double check stores nothing when the constructor throws.
+
+00:05:26.100 --> 00:05:30.020
+So the field stays null, and the next call builds again.
+
+00:05:30.320 --> 00:05:32.640
+The stone has only one attempt.
+
+00:05:32.940 --> 00:05:39.420
+When a static initializer throws, the JVM marks the class as erroneous, and each later use throws an error.
+
+00:05:40.820 --> 00:05:43.220
+The message of that error names only the class.
+
+00:05:43.520 --> 00:05:47.760
+On JDK twenty-five, its cause still carried the text of the first exception.
+
+00:05:48.060 --> 00:05:52.940
+The Kotlin twin uses by lazy and an object, and it showed the same two results.
+
+00:05:53.240 --> 00:05:55.320
+So the build decides the tool.
+
+00:05:55.620 --> 00:06:01.380
+A build from constants, or from files that come with the program, can use a holder class.
+
+00:06:01.680 --> 00:06:06.960
+A build that uses the network, a database or a device needs a double check or by lazy.
+
+00:06:08.360 --> 00:06:09.560
+You call a door shop.
+
+00:06:09.860 --> 00:06:15.380
+It sells a door with a key, a second look and a sign inside: in Kotlin, by lazy.
+
+00:06:15.680 --> 00:06:19.520
+The compiler stores a lazy object in a private final field.
+
+00:06:19.820 --> 00:06:22.300
+The getter asks that object for the value.
+
+00:06:22.600 --> 00:06:29.560
+The default mode uses the same code: a volatile field, one read into a local variable, a lock and a second check.
+
+00:06:30.960 --> 00:06:34.960
+A test asks eight threads for one lazy value at the same time.
+
+00:06:35.260 --> 00:06:38.140
+Its initializer sleeps fifty milliseconds.
+
+00:06:38.440 --> 00:06:44.040
+With synchronized, the default, one thread runs the initializer, and the other threads wait for it.
+
+00:06:44.340 --> 00:06:48.820
+With publication, each guide can do the work, and the first result wins.
+
+00:06:49.120 --> 00:06:51.200
+Use it when a second run does no harm.
+
+00:06:51.500 --> 00:06:53.820
+None has no key and no sign.
+
+00:06:54.120 --> 00:06:59.480
+It gave six to eight values for eight threads, so it is for a value that one thread owns.
+
+00:06:59.780 --> 00:07:01.700
+A failed build is not final.
+
+00:07:02.000 --> 00:07:05.840
+If the initializer throws, the next access runs it again.
+
+00:07:07.240 --> 00:07:12.040
+The next morning, Ruby opens the door, turns on the lamps, and then she hangs up the sign.
+
+00:07:12.340 --> 00:07:13.620
+Ivan looks for the sign.
+
+00:07:13.920 --> 00:07:16.720
+Then his visitors walk into a bright cave.
+
+00:07:17.020 --> 00:07:22.140
+The usual mistake is a sentence: the write is inside the synchronized block, so it is safe.
+
+00:07:22.440 --> 00:07:24.520
+But the fast path takes no lock.
+
+00:07:24.820 --> 00:07:29.460
+In your code, look for each lazy field with a double check, and ask: is it volatile?

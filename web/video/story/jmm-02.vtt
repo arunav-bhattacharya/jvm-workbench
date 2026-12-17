@@ -1,0 +1,391 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.220
+It is evening in the children's ward of your hospital.
+
+00:00:03.520 --> 00:00:06.880
+Wendy, the day nurse, goes home, and Victor comes for the night.
+
+00:00:07.180 --> 00:00:09.100
+A child has a fever.
+
+00:00:09.400 --> 00:00:12.360
+Wendy writes a new dose on her sheet before she leaves.
+
+00:00:12.660 --> 00:00:15.060
+Later, Victor reads the dose on his sheet.
+
+00:00:15.360 --> 00:00:16.960
+He reads the old dose.
+
+00:00:17.260 --> 00:00:20.300
+Her write came first, and his read came later.
+
+00:00:20.600 --> 00:00:22.600
+Why did he not see the new dose?
+
+00:00:24.000 --> 00:00:27.840
+In the code, each nurse is a thread, and the dose is a plain field.
+
+00:00:28.140 --> 00:00:29.820
+The two threads share the field.
+
+00:00:30.120 --> 00:00:32.440
+A real test shows the same problem.
+
+00:00:32.740 --> 00:00:36.500
+The main thread writes a stop flag, and a worker reads it in a loop.
+
+00:00:36.800 --> 00:00:40.560
+Three seconds after the write, the worker still read the old value.
+
+00:00:40.860 --> 00:00:43.420
+So the order on the clock is not sufficient.
+
+00:00:43.720 --> 00:00:45.800
+A read needs a link to the write.
+
+00:00:47.200 --> 00:00:50.240
+Java calls this link happens-before.
+
+00:00:50.540 --> 00:00:54.540
+If a write happens-before a read, the read is sure to see the write.
+
+00:00:54.840 --> 00:00:56.600
+Two kinds of rule build it.
+
+00:00:56.900 --> 00:01:01.860
+First, in one thread, each action happens-before each later action of that thread.
+
+00:01:02.160 --> 00:01:07.520
+Second, one thread does a release, and a second thread does the acquire that fits it.
+
+00:01:07.820 --> 00:01:10.060
+The release happens-before the acquire.
+
+00:01:10.360 --> 00:01:14.760
+The rules chain: a write, a release, an acquire, and then a read.
+
+00:01:15.060 --> 00:01:17.940
+So the write happens-before the read.
+
+00:01:18.240 --> 00:01:20.960
+With no link, the program has a data race.
+
+00:01:21.260 --> 00:01:24.300
+Then the read can give the new value or the old value.
+
+00:01:25.700 --> 00:01:28.020
+So you buy steel cabinets with a lock.
+
+00:01:28.320 --> 00:01:31.680
+Wendy puts her sheet into her cabinet, and she locks it.
+
+00:01:31.980 --> 00:01:33.740
+Victor is careful too.
+
+00:01:34.040 --> 00:01:38.120
+He opens his own cabinet with his own key, and he finds no new sheet.
+
+00:01:38.420 --> 00:01:41.620
+In the code, the reader locks a new object in each pass.
+
+00:01:41.920 --> 00:01:45.440
+On the test Mac, it still ran three seconds after the write.
+
+00:01:45.740 --> 00:01:48.140
+No other thread can get that new object.
+
+00:01:48.440 --> 00:01:53.160
+So no thread releases its lock, and the pair of release and acquire does not exist.
+
+00:01:54.560 --> 00:01:57.520
+So the two nurses use one cabinet with one key.
+
+00:01:57.820 --> 00:02:00.380
+Wendy locks it, and Victor opens the same one.
+
+00:02:00.680 --> 00:02:02.680
+Now Victor reads the new dose.
+
+00:02:02.980 --> 00:02:06.100
+Reader two printed the balance, and it stopped.
+
+00:02:06.400 --> 00:02:11.520
+The lock rule: the release of a lock happens-before each later acquire of the same lock.
+
+00:02:11.820 --> 00:02:17.660
+The volatile rule: a write of a volatile field happens-before each later read of the same field.
+
+00:02:17.960 --> 00:02:20.280
+A volatile field makes no thread wait.
+
+00:02:20.580 --> 00:02:24.820
+With balance as a volatile field, reader one also printed the balance.
+
+00:02:26.220 --> 00:02:27.900
+Why did reader one fail?
+
+00:02:28.200 --> 00:02:33.960
+The JIT compiler, which turns hot code into machine code, saw a lock that no other thread can take.
+
+00:02:34.260 --> 00:02:38.020
+So it removed the lock, and it read balance one time only.
+
+00:02:38.320 --> 00:02:42.160
+With -XX:-EliminateLocks, each lock stays, and reader one saw the balance.
+
+00:02:42.460 --> 00:02:45.500
+With -Xint, it also saw the balance.
+
+00:02:45.800 --> 00:02:47.720
+These runs make no code correct.
+
+00:02:48.020 --> 00:02:50.500
+Each of them still has a data race.
+
+00:02:51.900 --> 00:02:54.300
+The same mistake has a more usual form.
+
+00:02:54.600 --> 00:02:58.840
+Wendy locks the cabinet, but Victor reads the sheet through the glass, with no key.
+
+00:02:59.140 --> 00:03:02.900
+In the code, the setter is synchronized, and the getter is plain.
+
+00:03:03.200 --> 00:03:06.560
+The writer releases the lock, and the reader never takes it.
+
+00:03:06.860 --> 00:03:11.260
+In the lab, the report thread still waited five seconds after the last write.
+
+00:03:11.560 --> 00:03:13.960
+The fix is the same lock on the read side.
+
+00:03:14.260 --> 00:03:16.580
+Make the getter synchronized too.
+
+00:03:16.880 --> 00:03:19.040
+A volatile field also gives the link.
+
+00:03:19.340 --> 00:03:24.780
+But the lock on add must stay, because plus equals is a read, an add and a write.
+
+00:03:26.180 --> 00:03:28.260
+The night is long, and Victor needs help.
+
+00:03:28.560 --> 00:03:33.680
+He gives Jill, a student, a list of twenty rooms, and she counts the pills in each room.
+
+00:03:33.980 --> 00:03:37.820
+Each line that Victor wrote on the list before she left, she sees.
+
+00:03:38.120 --> 00:03:40.280
+In the code, that is the rule of start.
+
+00:03:40.580 --> 00:03:44.260
+The start rule: start happens-before each action of the new thread.
+
+00:03:44.560 --> 00:03:48.960
+Then Victor drinks a coffee of fifty milliseconds, and he looks for the total.
+
+00:03:49.260 --> 00:03:51.180
+Make a guess: what does he read?
+
+00:03:52.580 --> 00:03:54.020
+He reads zero.
+
+00:03:54.320 --> 00:03:57.040
+Each of three runs printed a total of zero.
+
+00:03:57.340 --> 00:03:58.780
+The coffee was too short.
+
+00:03:59.080 --> 00:04:03.880
+In ten runs, the worker needed two hundred fifty-nine to two hundred eighty milliseconds.
+
+00:04:04.180 --> 00:04:07.620
+A coffee of five seconds gave the correct total, three times.
+
+00:04:07.920 --> 00:04:11.600
+But the code still had a data race, because a sleep links no threads.
+
+00:04:11.900 --> 00:04:15.500
+So Victor waits until Jill stands in front of him with her list.
+
+00:04:15.800 --> 00:04:17.720
+In the code, that is join.
+
+00:04:18.020 --> 00:04:23.620
+The join rule: each action of a thread happens-before the return of join on that thread.
+
+00:04:23.920 --> 00:04:26.480
+Three runs printed two million.
+
+00:04:27.880 --> 00:04:30.840
+The start rule covers only the writes before start.
+
+00:04:31.140 --> 00:04:35.380
+One evening, Jill leaves, and then Victor writes one more line on the list.
+
+00:04:35.680 --> 00:04:37.440
+Jill never sees that line.
+
+00:04:37.740 --> 00:04:42.460
+In the code, a printer thread reads the settings, and main writes them after start.
+
+00:04:42.760 --> 00:04:45.080
+The load took one millisecond.
+
+00:04:45.380 --> 00:04:49.940
+The printer thread read null in one thousand trials of one thousand.
+
+00:04:50.240 --> 00:04:53.200
+So write each value first, and then call start.
+
+00:04:54.600 --> 00:04:56.760
+Wendy has many sheets for Victor.
+
+00:04:57.060 --> 00:04:58.820
+So you put a lamp on the cabinet.
+
+00:04:59.120 --> 00:05:03.120
+In the code, the lamp is a volatile flag, and the sheets are plain fields.
+
+00:05:03.420 --> 00:05:06.940
+Wendy puts in all her sheets, and then she turns on the lamp.
+
+00:05:07.240 --> 00:05:09.800
+When Victor sees the light, each sheet is there.
+
+00:05:10.100 --> 00:05:11.620
+Happens-before chains.
+
+00:05:11.920 --> 00:05:17.120
+A comes before B in one thread, B links to C, and C comes before D.
+
+00:05:17.420 --> 00:05:19.340
+So A happens-before D.
+
+00:05:19.640 --> 00:05:22.600
+One volatile flag carries the write of rates, a plain field.
+
+00:05:24.000 --> 00:05:26.160
+One evening, Wendy is in a hurry.
+
+00:05:26.460 --> 00:05:30.060
+She turns on the lamp first, and Victor opens an empty cabinet.
+
+00:05:30.360 --> 00:05:35.480
+In the test, the flag first gave null in up to four hundred forty trials of two hundred thousand.
+
+00:05:35.780 --> 00:05:38.340
+Then run three gave zero.
+
+00:05:38.640 --> 00:05:43.280
+But a zero does not show that the wrong order is safe: a data race can hide.
+
+00:05:43.580 --> 00:05:45.260
+The chain has two conditions.
+
+00:05:45.560 --> 00:05:51.160
+The plain writes come before the release, and the reader uses the data only after its acquire saw the release.
+
+00:05:51.460 --> 00:05:53.460
+A lock chains in the same way.
+
+00:05:53.760 --> 00:05:58.480
+Each write before the end of a synchronized block is visible to the next thread with the same lock.
+
+00:05:59.880 --> 00:06:03.240
+All night, Victor stares at the lamp and does no other work.
+
+00:06:03.540 --> 00:06:06.500
+In the code, that is a loop on a flag of your own.
+
+00:06:06.800 --> 00:06:09.360
+A flag of your own has three problems.
+
+00:06:09.660 --> 00:06:15.420
+The flag needs volatile, the loop uses a full core, and the loop does not react to an interrupt.
+
+00:06:15.720 --> 00:06:19.080
+In the lab, a class with a plain flag failed its test.
+
+00:06:19.380 --> 00:06:22.580
+The request thread still waited five seconds after the reply.
+
+00:06:23.980 --> 00:06:26.300
+So you replace the lamp with a bell.
+
+00:06:26.600 --> 00:06:29.080
+Now Victor can sleep until the bell rings.
+
+00:06:29.380 --> 00:06:32.260
+In the code, the bell is a countdown latch.
+
+00:06:32.560 --> 00:06:36.080
+A latch is a gate that opens when its count gets to zero.
+
+00:06:36.380 --> 00:06:40.140
+Wendy writes the new dose, and only then she rings the bell.
+
+00:06:40.440 --> 00:06:42.680
+In the code, count down is the release.
+
+00:06:42.980 --> 00:06:45.140
+Victor wakes and reads the dose.
+
+00:06:45.440 --> 00:06:50.080
+The return of await is the acquire, so he sees each write before the ring.
+
+00:06:50.380 --> 00:06:53.980
+While Victor waits, his thread sleeps and uses no core.
+
+00:06:54.280 --> 00:06:58.360
+So the auth code stays a plain field, and the test passed.
+
+00:06:59.760 --> 00:07:02.480
+Java has more of these ready links.
+
+00:07:02.780 --> 00:07:07.500
+Each class of java util concurrent names its release side and its acquire side.
+
+00:07:07.800 --> 00:07:10.280
+A put on a queue links to the take.
+
+00:07:10.580 --> 00:07:13.940
+The submit of a task links to the start of the task.
+
+00:07:14.240 --> 00:07:16.800
+The end of a task links to the return of future get.
+
+00:07:17.100 --> 00:07:18.380
+Two conditions stay.
+
+00:07:18.680 --> 00:07:24.120
+The two sides use the same object: the same queue, the same latch, the same future.
+
+00:07:24.420 --> 00:07:27.220
+And the writer stops its writes after the release.
+
+00:07:27.520 --> 00:07:30.080
+A note on a ticket after the put has no link.
+
+00:07:31.480 --> 00:07:34.840
+The next evening, Wendy writes the new dose and rings.
+
+00:07:35.140 --> 00:07:37.700
+Victor reads it, and the child sleeps.
+
+00:07:38.000 --> 00:07:44.640
+Each link came from a rule: the same lock, the same volatile field, start and join, or a ready class.
+
+00:07:44.940 --> 00:07:47.660
+A sleep and the order on the clock gave no link.
+
+00:07:47.960 --> 00:07:53.880
+In your code, look for each field that two threads share, and name the link between the write and the read.
+
+00:07:54.180 --> 00:07:57.220
+If you cannot name a link, the code has a data race.

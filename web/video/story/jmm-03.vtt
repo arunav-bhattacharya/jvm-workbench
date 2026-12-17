@@ -1,0 +1,343 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.100
+It is a warm day in your zoo.
+
+00:00:02.400 --> 00:00:06.000
+Owen walks his tigers, and Bella walks her school class.
+
+00:00:06.300 --> 00:00:10.700
+The two groups use the same narrow path, and the tigers must never meet the children.
+
+00:00:11.000 --> 00:00:12.920
+So each side has a lamp.
+
+00:00:13.220 --> 00:00:17.060
+Owen turns on his lamp, and then he looks at the lamp of Bella.
+
+00:00:17.360 --> 00:00:18.960
+Bella does the same.
+
+00:00:19.260 --> 00:00:22.300
+If the other lamp is dark, the group goes onto the path.
+
+00:00:22.600 --> 00:00:26.360
+Can the two groups both see a dark lamp, and both go?
+
+00:00:27.760 --> 00:00:30.640
+The lamps are old, and the light comes late.
+
+00:00:30.940 --> 00:00:34.540
+Each one looks before the other light is on, and both groups go.
+
+00:00:34.840 --> 00:00:38.600
+In the code, each lamp is a field, and an old lamp is a plain field.
+
+00:00:38.900 --> 00:00:41.140
+Owen and Bella are two threads.
+
+00:00:41.440 --> 00:00:44.320
+Thread A writes x, and then it reads y.
+
+00:00:44.620 --> 00:00:48.940
+Thread B writes y, and then it reads x: the store-buffer test.
+
+00:00:49.240 --> 00:00:52.280
+With plain fields, the two threads each read zero.
+
+00:00:52.580 --> 00:00:57.380
+In one run, that occurred in one hundred forty-four thousand trials.
+
+00:00:58.780 --> 00:01:01.260
+So Owen buys a new electric lamp.
+
+00:01:01.560 --> 00:01:04.280
+In the code, a new lamp is a volatile field.
+
+00:01:04.580 --> 00:01:08.660
+Make a guess: with only x as volatile, does the count go to zero?
+
+00:01:08.960 --> 00:01:09.520
+No.
+
+00:01:09.820 --> 00:01:17.340
+In nine runs, the two threads still read zero in five thousand to seventeen thousand trials.
+
+00:01:17.640 --> 00:01:21.320
+In one run, the count was larger than with plain fields.
+
+00:01:21.620 --> 00:01:26.500
+The field y is plain, so its write and its read are still a data race.
+
+00:01:27.900 --> 00:01:29.980
+Then Bella gets a new lamp too.
+
+00:01:30.280 --> 00:01:32.760
+Now the second one who looks always sees a light.
+
+00:01:33.060 --> 00:01:35.620
+A volatile field gives three promises.
+
+00:01:35.920 --> 00:01:41.200
+First, a read sees the last write, because the JIT compiler cannot keep the value in a register.
+
+00:01:41.500 --> 00:01:49.260
+Second, each plain write before a volatile write is visible after a read that sees that write: data first, flag last.
+
+00:01:49.560 --> 00:01:54.280
+Third, all volatile reads and writes are in one sequence, and each thread agrees with it.
+
+00:01:54.580 --> 00:01:57.220
+The last read in that sequence sees a light.
+
+00:01:57.520 --> 00:02:00.720
+The promises hold only for accesses to volatile fields.
+
+00:02:01.020 --> 00:02:05.180
+So make each field of the protocol volatile, and not only one.
+
+00:02:06.580 --> 00:02:10.020
+You like the new lamps, so you buy more electric signs.
+
+00:02:10.320 --> 00:02:14.480
+The next sign shows the number of visitors, and four gates add to it.
+
+00:02:14.780 --> 00:02:16.220
+Owen reads forty-one.
+
+00:02:16.520 --> 00:02:19.400
+Before he writes, Bella also reads forty-one.
+
+00:02:19.700 --> 00:02:23.860
+Owen writes forty-two, and then Bella writes forty-two.
+
+00:02:24.160 --> 00:02:27.440
+Two visitors came in, and the number went up by one.
+
+00:02:27.740 --> 00:02:31.740
+Plus plus is three steps: a read, an add and a write.
+
+00:02:32.040 --> 00:02:35.800
+Volatile makes each step visible, but it does not join the steps.
+
+00:02:37.200 --> 00:02:41.760
+A test runs four threads, and each thread adds one million to four counters.
+
+00:02:42.060 --> 00:02:44.700
+Make a guess: which counters show four million?
+
+00:02:45.000 --> 00:02:49.960
+The volatile counter showed one million, six hundred thousand, two hundred fifty-six.
+
+00:02:50.260 --> 00:02:55.220
+The plain counter showed one million, nine hundred eighteen thousand, seven hundred forty.
+
+00:02:55.520 --> 00:02:59.520
+In three launches, each of the two lost more than half of the visitors.
+
+00:02:59.820 --> 00:03:02.060
+Volatile was not better than plain.
+
+00:03:03.460 --> 00:03:06.020
+So you put a counter with one button on the sign.
+
+00:03:06.320 --> 00:03:09.360
+One press reads, adds and writes.
+
+00:03:09.660 --> 00:03:12.060
+In the code, that is an atomic integer.
+
+00:03:12.360 --> 00:03:17.560
+An atomic operation is one that other threads see as not started or as complete.
+
+00:03:17.860 --> 00:03:23.220
+The atomic integer showed exactly four million in each launch, and so did the long adder.
+
+00:03:23.520 --> 00:03:28.560
+The documentation prefers a long adder when many threads add to a sum for statistics.
+
+00:03:29.960 --> 00:03:33.800
+The zoo train has one free seat, and an electric sign says so.
+
+00:03:34.100 --> 00:03:35.780
+Owen and Bella sell the tickets.
+
+00:03:36.080 --> 00:03:38.080
+Owen looks at the sign: one seat.
+
+00:03:38.380 --> 00:03:40.540
+Bella looks too: one seat.
+
+00:03:40.840 --> 00:03:44.200
+Each one sells a ticket, and then the sign changes to full.
+
+00:03:44.500 --> 00:03:46.500
+Two children run to one seat.
+
+00:03:46.800 --> 00:03:48.560
+The sign was correct each time.
+
+00:03:48.860 --> 00:03:53.260
+But the check and the sale are two steps, and a second thread can come between them.
+
+00:03:53.560 --> 00:03:56.040
+This fault has the name check-then-act.
+
+00:03:56.340 --> 00:04:00.900
+The code tests a condition, and then it acts as if the condition still holds.
+
+00:04:02.300 --> 00:04:06.700
+A test ran this sale on 524,288 tours.
+
+00:04:07.000 --> 00:04:13.000
+The tours with volatile fields sold the last seat two times in up to thirty-two thousand.
+
+00:04:13.300 --> 00:04:16.020
+So only the person with the key looks and sells.
+
+00:04:16.320 --> 00:04:20.320
+In the code, the key is a lock: a synchronized sell method.
+
+00:04:20.620 --> 00:04:23.820
+With the lock, no tour sold the last seat two times.
+
+00:04:24.120 --> 00:04:28.840
+Each statement that reads a volatile field and then writes it has the same fault.
+
+00:04:29.140 --> 00:04:34.100
+An example is max = Math.max(max, x).
+
+00:04:34.400 --> 00:04:38.160
+Two threads wrote five and nine into one volatile max.
+
+00:04:38.460 --> 00:04:42.780
+The field lost the nine in twenty-eight to three hundred forty-nine trials.
+
+00:04:44.180 --> 00:04:46.660
+So you walk through the zoo with a list.
+
+00:04:46.960 --> 00:04:51.440
+For each sign, you ask: who writes it, and does the write use the old value?
+
+00:04:51.740 --> 00:04:56.700
+One person turns on the closed lamp, and the new state does not use the old state.
+
+00:04:57.000 --> 00:04:59.320
+A volatile field is sufficient.
+
+00:04:59.620 --> 00:05:01.780
+Many gates add to one number.
+
+00:05:02.080 --> 00:05:04.720
+That needs the button: an atomic class.
+
+00:05:05.020 --> 00:05:07.420
+The seats and the word full belong together.
+
+00:05:07.720 --> 00:05:10.680
+One rule joins two fields, so that needs the key.
+
+00:05:10.980 --> 00:05:12.900
+Nobody changes the plan of the day.
+
+00:05:13.200 --> 00:05:17.280
+You hang up a full new plan, so a volatile reference is sufficient.
+
+00:05:18.680 --> 00:05:22.440
+One mix of two tools helps when writes are rare and reads are frequent.
+
+00:05:22.740 --> 00:05:25.380
+The writers take the key before they change the number.
+
+00:05:25.680 --> 00:05:30.560
+In the code, the write method is synchronized, so plus equals is safe.
+
+00:05:30.860 --> 00:05:32.780
+A reader only looks at the sign.
+
+00:05:33.080 --> 00:05:36.200
+It does one volatile read, and it waits for no lock.
+
+00:05:36.500 --> 00:05:42.340
+A test ran this class with four threads, and each thread applied one, one million times.
+
+00:05:42.640 --> 00:05:45.680
+The balance was four million in each of three runs.
+
+00:05:47.080 --> 00:05:50.360
+An electric arrow shows the visitors the plan of the day.
+
+00:05:50.660 --> 00:05:53.540
+It points at plan A, on paper.
+
+00:05:53.840 --> 00:05:56.000
+Owen changes one line of that paper.
+
+00:05:56.300 --> 00:05:59.580
+The arrow does not change, so the visitors see nothing, and they wait.
+
+00:05:59.880 --> 00:06:04.520
+In the code, the arrow is a volatile reference, and the paper is the object behind it.
+
+00:06:04.820 --> 00:06:07.060
+Volatile covers the field only.
+
+00:06:07.360 --> 00:06:11.520
+A volatile array is the same, because each element is plain.
+
+00:06:11.820 --> 00:06:14.380
+Main set the first element after one second.
+
+00:06:14.680 --> 00:06:19.080
+In each of three runs, the gate thread still waited three seconds later.
+
+00:06:20.480 --> 00:06:24.480
+A sample test of the OpenJDK shows the same fault with an object.
+
+00:06:24.780 --> 00:06:32.540
+On an ARM computer, a reader got zero in five hundred fifty-three of about four hundred seventy-eight million samples.
+
+00:06:32.840 --> 00:06:34.760
+Two fixes are correct.
+
+00:06:35.060 --> 00:06:39.060
+First, Owen writes a full new plan, and then he turns the arrow to it.
+
+00:06:39.360 --> 00:06:44.880
+In the code, you build a new immutable object, and you publish it with one write of the volatile field.
+
+00:06:45.180 --> 00:06:51.500
+Second, use a class that makes each element safe, such as an atomic integer array or a concurrent hash map.
+
+00:06:51.800 --> 00:06:58.200
+With an atomic integer array, the gate thread saw the write and stopped, in three runs of three.
+
+00:06:59.600 --> 00:07:04.800
+The usual mistake is a quick fix: volatile on each field of a class that has a race.
+
+00:07:05.100 --> 00:07:09.180
+In the lab, a payment class with no volatile failed four tests of five.
+
+00:07:09.480 --> 00:07:13.800
+With volatile on each of its five fields, two tests still failed.
+
+00:07:14.100 --> 00:07:19.220
+The counter of attempts showed 296,361 of 1,600,000.
+
+00:07:19.520 --> 00:07:25.680
+The fix is one question for each field: who writes it, and does the write use a value that the thread read?
+
+00:07:27.080 --> 00:07:30.360
+Back on the path: two new lamps, and the tigers cross alone.
+
+00:07:30.660 --> 00:07:33.140
+On the train, each child has a seat.
+
+00:07:33.440 --> 00:07:36.640
+Volatile gives visibility, order and one sequence.
+
+00:07:36.940 --> 00:07:40.940
+It does not join a read and a write, and it covers only the field.
+
+00:07:41.240 --> 00:07:47.800
+In your code, look for each volatile field with a plus plus, a check and then a write, or a list that changes.

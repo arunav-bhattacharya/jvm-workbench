@@ -1,0 +1,415 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:01.860
+A flood comes tonight.
+
+00:00:02.160 --> 00:00:05.200
+The families of the town bring their things to your warehouse.
+
+00:00:05.500 --> 00:00:09.020
+Norma sits at the desk, and she finds a place for each box in the hall.
+
+00:00:09.320 --> 00:00:11.400
+The hall has a fixed size.
+
+00:00:11.700 --> 00:00:15.220
+When it is full, the next family waits in the rain.
+
+00:00:15.520 --> 00:00:17.360
+How much room does each box really take?
+
+00:00:17.660 --> 00:00:20.780
+And is the hall the only room in the warehouse?
+
+00:00:22.180 --> 00:00:25.460
+In the code, the warehouse is a JVM process.
+
+00:00:25.760 --> 00:00:29.040
+The hall is the heap, and each new puts one object there.
+
+00:00:29.340 --> 00:00:33.020
+On her desk, Norma has only a list of shelf numbers.
+
+00:00:33.320 --> 00:00:35.240
+The desk is the stack of a thread.
+
+00:00:35.540 --> 00:00:38.340
+A local variable does not hold an object.
+
+00:00:38.640 --> 00:00:41.760
+It holds a reference: the place of the object on the heap.
+
+00:00:42.060 --> 00:00:44.060
+The plans are metaspace.
+
+00:00:44.360 --> 00:00:48.120
+Metaspace has the description of each class that your program loaded.
+
+00:00:48.420 --> 00:00:52.500
+At night, a sweeper takes back the places of boxes that nobody needs.
+
+00:00:52.800 --> 00:00:55.280
+In the code, he is the garbage collector.
+
+00:00:56.680 --> 00:01:01.720
+A test program started a JVM with -Xmx256m.
+
+00:01:02.020 --> 00:01:05.620
+That flag limits the heap to two hundred fifty-six megabytes.
+
+00:01:05.920 --> 00:01:08.960
+It made one hundred megabytes of arrays and fifty more threads.
+
+00:01:09.260 --> 00:01:12.460
+It also made a direct buffer of sixty-four megabytes.
+
+00:01:12.760 --> 00:01:16.360
+Direct memory is outside the heap, like boxes in the yard.
+
+00:01:16.660 --> 00:01:21.140
+Then the JVM printed its own account of memory: Native Memory Tracking.
+
+00:01:21.440 --> 00:01:24.800
+The process took four hundred seventeen megabytes from the operating system.
+
+00:01:25.100 --> 00:01:27.180
+The heap was only two hundred fifty-six of them.
+
+00:01:27.480 --> 00:01:33.960
+The rest is stacks, metaspace, compiled code, the records of the garbage collector, and direct memory.
+
+00:01:34.260 --> 00:01:38.100
+So give the process more memory than the value of -Xmx.
+
+00:01:39.500 --> 00:01:41.420
+Two areas can surprise you.
+
+00:01:41.720 --> 00:01:45.640
+The first area is the stacks: one desk for each thread.
+
+00:01:45.940 --> 00:01:49.700
+On this Mac, a platform thread reserves a stack of two megabytes.
+
+00:01:50.000 --> 00:01:53.120
+On Linux x sixty-four, it reserves one megabyte.
+
+00:01:53.420 --> 00:01:56.300
+A stack takes only the pages that it uses.
+
+00:01:56.600 --> 00:01:59.640
+All stacks of the test took four point five megabytes together.
+
+00:01:59.940 --> 00:02:02.580
+The second area is metaspace.
+
+00:02:02.880 --> 00:02:04.960
+It has no limit by default.
+
+00:02:05.260 --> 00:02:09.580
+A program that loads more and more classes makes metaspace larger and larger.
+
+00:02:09.880 --> 00:02:11.400
+A virtual thread is different.
+
+00:02:11.700 --> 00:02:14.660
+While it waits, its stack is in objects on the heap.
+
+00:02:16.060 --> 00:02:17.820
+Liam packs the boxes.
+
+00:02:18.120 --> 00:02:21.560
+Norma opens one box, and first she sees the label.
+
+00:02:21.860 --> 00:02:25.300
+In the code, the label is the header of the object.
+
+00:02:25.600 --> 00:02:27.200
+It has twelve bytes.
+
+00:02:27.500 --> 00:02:28.940
+The header has two parts.
+
+00:02:29.240 --> 00:02:31.800
+The first part is the mark word, eight bytes.
+
+00:02:32.100 --> 00:02:38.180
+The mark word holds the identity hash code, the age of the object, and the lock bits of synchronized.
+
+00:02:38.480 --> 00:02:41.840
+The age is the number of collections that the object survived.
+
+00:02:42.140 --> 00:02:45.420
+The second part is the class pointer, four bytes.
+
+00:02:45.720 --> 00:02:48.520
+It points to the plan of the class in metaspace.
+
+00:02:48.820 --> 00:02:52.020
+Each box must fill full places of eight bytes.
+
+00:02:52.320 --> 00:02:55.600
+So an empty box, new Object(), takes sixteen bytes.
+
+00:02:57.000 --> 00:03:02.200
+So the rule is: twelve bytes for the header, plus the fields, and then round up to a multiple of eight.
+
+00:03:02.500 --> 00:03:05.700
+An Integer holds one int of four bytes.
+
+00:03:06.000 --> 00:03:07.680
+Twelve and four are sixteen.
+
+00:03:07.980 --> 00:03:09.820
+A Long holds eight bytes.
+
+00:03:10.120 --> 00:03:13.480
+Twelve and eight are twenty, and that becomes twenty-four.
+
+00:03:13.780 --> 00:03:18.020
+The site keeps a small photo, a thumbnail, as an object with six fields.
+
+00:03:18.320 --> 00:03:20.480
+Make a guess: how large is it?
+
+00:03:20.780 --> 00:03:23.100
+A reference takes four bytes here.
+
+00:03:23.400 --> 00:03:27.160
+The fields come to twenty-two bytes, and with the header, to thirty-four.
+
+00:03:27.460 --> 00:03:29.460
+The next multiple of eight is forty.
+
+00:03:29.760 --> 00:03:33.360
+The tool JOL printed: instance size, forty bytes.
+
+00:03:33.660 --> 00:03:40.700
+JOL is Java Object Layout, a small tool of OpenJDK that shows the real places of the fields.
+
+00:03:41.000 --> 00:03:45.800
+The int width is the fifth field in the code, but the first in memory, at byte twelve.
+
+00:03:46.100 --> 00:03:53.460
+A long must start at a multiple of eight, so the JVM puts the int in that place, and wastes nothing.
+
+00:03:53.760 --> 00:03:56.080
+The white gaps are room for later.
+
+00:03:56.380 --> 00:04:00.700
+A subclass added a String and a short, and it stayed at forty bytes.
+
+00:04:02.100 --> 00:04:04.660
+So count the boxes, and not the things in them.
+
+00:04:04.960 --> 00:04:11.520
+The short text jpg is two boxes: a String of twenty-four bytes, and an array of twenty-four bytes.
+
+00:04:11.820 --> 00:04:13.580
+Now one thousand numbers.
+
+00:04:13.880 --> 00:04:18.920
+In an ArrayList of Integer, they took almost twenty-one thousand bytes.
+
+00:04:19.220 --> 00:04:22.660
+In an array of int, the same numbers took about four thousand bytes.
+
+00:04:22.960 --> 00:04:29.920
+Each Integer is a box with its own label and its own gap, and the list keeps a shelf number for each box.
+
+00:04:30.220 --> 00:04:33.340
+The hall is full, and two families still wait in the rain.
+
+00:04:33.640 --> 00:04:37.400
+Norma has an easy answer: a larger hall.
+
+00:04:38.800 --> 00:04:40.960
+First, look at the shelf numbers.
+
+00:04:41.260 --> 00:04:45.260
+In a program of sixty-four bits, an address has eight bytes.
+
+00:04:45.560 --> 00:04:48.360
+So why does a reference take only four bytes?
+
+00:04:48.660 --> 00:04:50.820
+Each box starts at a multiple of eight.
+
+00:04:51.120 --> 00:04:54.800
+So the last three bits of each address are always zero.
+
+00:04:55.100 --> 00:04:56.860
+The JVM does not store them.
+
+00:04:57.160 --> 00:05:02.920
+It stores a number of thirty-two bits, and it multiplies the number by eight when it uses the reference.
+
+00:05:03.220 --> 00:05:06.340
+Thirty-two bits count about four billion places.
+
+00:05:06.640 --> 00:05:10.800
+Each place has eight bytes, and that gives thirty-two gigabytes.
+
+00:05:11.100 --> 00:05:13.740
+The name of this is compressed oops.
+
+00:05:14.040 --> 00:05:19.080
+An oop is an ordinary object pointer: the word of the JVM for a reference.
+
+00:05:20.480 --> 00:05:23.840
+Norma opens a wall, and the hall is larger.
+
+00:05:24.140 --> 00:05:27.180
+But the short shelf numbers cannot reach the new shelves.
+
+00:05:27.480 --> 00:05:32.920
+So each number must be two times as long, also the numbers inside the boxes.
+
+00:05:33.220 --> 00:05:38.340
+In the code, from -Xmx32g, each reference takes eight bytes, not four.
+
+00:05:38.640 --> 00:05:41.120
+The JVM makes this decision for you.
+
+00:05:41.420 --> 00:05:44.380
+The thumbnail grew from forty to forty-eight bytes.
+
+00:05:44.680 --> 00:05:47.160
+A String grew from twenty-four to thirty-two.
+
+00:05:47.460 --> 00:05:51.140
+The list of one thousand numbers became twenty-four percent larger.
+
+00:05:51.440 --> 00:05:54.400
+The array of int has no references, so it did not change.
+
+00:05:54.700 --> 00:05:58.780
+From thirty-one to forty gigabytes, you get twenty-nine percent more heap.
+
+00:05:59.080 --> 00:06:02.120
+A list like this one takes twenty-four percent more of it.
+
+00:06:02.420 --> 00:06:06.900
+So the families still wait, and the money for the wall is gone.
+
+00:06:08.300 --> 00:06:13.100
+One flag moves the limit: object alignment in bytes, sixteen.
+
+00:06:13.400 --> 00:06:18.600
+Then each place has sixteen bytes, so the same thirty-two bits reach sixty-four gigabytes.
+
+00:06:18.900 --> 00:06:21.540
+But each box is now a multiple of sixteen.
+
+00:06:21.840 --> 00:06:26.000
+The thumbnail was forty-eight bytes again, and a Long was thirty-two.
+
+00:06:26.300 --> 00:06:30.140
+Two JVMs with thirty-one gigabytes each are usually the better plan.
+
+00:06:30.440 --> 00:06:33.720
+The class pointer stays at four bytes in all these runs.
+
+00:06:34.020 --> 00:06:36.820
+It points into a different space, with its own short numbers.
+
+00:06:37.120 --> 00:06:40.400
+So Norma closes the wall, and she looks at the label again.
+
+00:06:41.800 --> 00:06:45.880
+The label has two parts: the notes, and the number of the plan.
+
+00:06:46.180 --> 00:06:48.900
+Norma writes the two parts on one small card.
+
+00:06:49.200 --> 00:06:52.160
+In the code, these are compact object headers.
+
+00:06:52.460 --> 00:06:56.860
+The class pointer moves into the mark word, and takes twenty-two bits there.
+
+00:06:57.160 --> 00:06:59.960
+Now the header has eight bytes, not twelve.
+
+00:07:00.260 --> 00:07:04.820
+On JDK twenty-five, you turn it on with the flag use compact object headers.
+
+00:07:05.120 --> 00:07:08.640
+It is a product flag, and it is off by default.
+
+00:07:08.940 --> 00:07:13.180
+JDK twenty-one does not know the flag, and the JVM stops.
+
+00:07:13.480 --> 00:07:16.120
+On JDK twenty-four, it is experimental.
+
+00:07:16.420 --> 00:07:20.500
+The source code of JDK twenty-seven has the flag on by default.
+
+00:07:20.800 --> 00:07:23.600
+The test Mac did not measure that version.
+
+00:07:25.000 --> 00:07:25.960
+How much do you save?
+
+00:07:26.260 --> 00:07:31.300
+The manual of JDK twenty-five says four bytes for each object, on average.
+
+00:07:31.600 --> 00:07:33.920
+But one box never saves four.
+
+00:07:34.220 --> 00:07:38.380
+A box fills full places of eight bytes, so it saves eight or nothing.
+
+00:07:38.680 --> 00:07:41.400
+Make a guess for the thumbnail and for an Integer.
+
+00:07:41.700 --> 00:07:44.980
+An empty object went from sixteen to eight bytes.
+
+00:07:45.280 --> 00:07:47.680
+The thumbnail went from forty to thirty-two.
+
+00:07:47.980 --> 00:07:50.620
+A Long went from twenty-four to sixteen.
+
+00:07:50.920 --> 00:07:53.160
+An Integer and a String stayed the same.
+
+00:07:53.460 --> 00:07:58.260
+So the list of one thousand Integer objects stayed at almost twenty-one thousand bytes.
+
+00:07:58.560 --> 00:08:02.160
+A map with one million entries became seventeen percent smaller.
+
+00:08:02.460 --> 00:08:05.580
+So the gain comes from the number of small objects.
+
+00:08:05.880 --> 00:08:09.080
+A large array saves eight bytes at most.
+
+00:08:09.380 --> 00:08:12.180
+Your Java and Kotlin code does not see the header.
+
+00:08:12.480 --> 00:08:17.200
+But a library that reads fields at fixed places with Unsafe can break.
+
+00:08:17.500 --> 00:08:20.860
+So run the tests of such libraries with the flag.
+
+00:08:22.260 --> 00:08:23.300
+Back in your warehouse.
+
+00:08:23.600 --> 00:08:27.200
+Each box has a small card, and the hall has room again.
+
+00:08:27.500 --> 00:08:31.020
+Liam carries in the last box, and the last family is dry.
+
+00:08:31.320 --> 00:08:36.440
+In your code, look for many small objects, such as numbers in a list of Integer.
+
+00:08:36.740 --> 00:08:39.380
+Look for a heap of thirty-two gigabytes or more.
+
+00:08:39.680 --> 00:08:44.400
+And give the process more memory than the value of -Xmx.
