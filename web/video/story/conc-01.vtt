@@ -57,368 +57,419 @@ Before your code starts a thread, the Java Virtual Machine already has six threa
 00:00:54.040 --> 00:00:56.600
 Five of them do background work, such as cleanup.
 
-00:00:58.000 --> 00:01:00.880
+00:00:56.900 --> 00:01:02.980
+On the test Mac, the list shows main and five daemon threads, such as the Finalizer and the Reference Handler.
+
+00:01:04.380 --> 00:01:07.260
 Each helper has a notepad for the numbers of that helper.
 
-00:01:01.180 --> 00:01:03.580
+00:01:07.560 --> 00:01:09.960
 In the code, the notepad is the stack.
 
-00:01:03.880 --> 00:01:05.960
+00:01:10.260 --> 00:01:12.340
 Only Nina writes on the notepad of Nina.
 
-00:01:06.260 --> 00:01:09.300
+00:01:12.640 --> 00:01:15.680
 Her local variables and her method calls are on it.
 
-00:01:09.600 --> 00:01:11.840
+00:01:15.980 --> 00:01:18.220
 The cabinet is for all helpers.
 
-00:01:12.140 --> 00:01:14.620
+00:01:18.520 --> 00:01:21.000
 In the code, the cabinet is the heap.
 
-00:01:14.920 --> 00:01:17.400
+00:01:21.300 --> 00:01:23.780
 Each object that you make with new goes into the heap.
 
-00:01:17.700 --> 00:01:19.300
+00:01:24.080 --> 00:01:27.920
+In the code, slot is a local variable, so it is on the stack of one thread.
+
+00:01:28.220 --> 00:01:34.140
+The array partial comes from new, so it is on the heap, and all four workers can write to it.
+
+00:01:34.440 --> 00:01:36.040
 The shared cabinet helps.
 
-00:01:19.600 --> 00:01:22.880
+00:01:36.340 --> 00:01:39.620
 Omar can read a paper of Nina, and he needs no copy.
 
-00:01:23.180 --> 00:01:25.500
+00:01:39.920 --> 00:01:42.240
 The shared cabinet is also a danger.
 
-00:01:25.800 --> 00:01:28.840
+00:01:42.540 --> 00:01:45.580
 Two helpers can change one paper at the same moment.
 
-00:01:29.140 --> 00:01:33.940
+00:01:45.880 --> 00:01:50.680
 So, for each value in your code, ask one question first: is it on the heap?
 
-00:01:35.340 --> 00:01:36.220
+00:01:52.080 --> 00:01:52.960
 Now the plan.
 
-00:01:36.520 --> 00:01:40.440
+00:01:53.260 --> 00:01:57.180
 You cut the receipts into four slices, one slice for each helper.
 
-00:01:40.740 --> 00:01:43.300
+00:01:57.480 --> 00:02:00.040
 In Java, a helper is a Thread object.
 
-00:01:43.600 --> 00:01:45.600
+00:02:00.340 --> 00:02:02.340
 You give it the work and a name.
 
-00:01:45.900 --> 00:01:48.380
+00:02:02.640 --> 00:02:04.240
+The work is a lambda.
+
+00:02:04.540 --> 00:02:08.300
+It is a Runnable: an interface with one method, run().
+
+00:02:08.600 --> 00:02:11.080
 Then you call run() on each helper.
 
-00:01:48.680 --> 00:01:50.520
+00:02:11.380 --> 00:02:13.220
 You expect four helpers at work.
 
-00:01:50.820 --> 00:01:54.020
+00:02:13.520 --> 00:02:16.720
 The board shows the correct total, and the party can start.
 
-00:01:54.320 --> 00:01:55.680
+00:02:17.020 --> 00:02:18.380
 But look at the output.
 
-00:01:55.980 --> 00:01:58.780
+00:02:18.680 --> 00:02:21.480
 Each of the four slices says: summed on main.
 
-00:01:59.080 --> 00:02:03.960
+00:02:21.780 --> 00:02:26.660
 You added all four slices yourself, and the helpers only watched you.
 
-00:02:05.360 --> 00:02:07.440
+00:02:28.060 --> 00:02:30.140
 run() is a plain method call.
 
-00:02:07.740 --> 00:02:10.540
+00:02:30.440 --> 00:02:33.240
 The work stays with the caller, and the caller is you.
 
-00:02:10.840 --> 00:02:11.960
+00:02:33.540 --> 00:02:34.660
 start() is different.
 
-00:02:12.260 --> 00:02:17.780
+00:02:34.960 --> 00:02:40.480
 The Java Virtual Machine asks the operating system for a new thread, and the new thread calls run().
 
-00:02:18.080 --> 00:02:22.800
+00:02:40.780 --> 00:02:45.500
 Now the output shows four names: sales worker zero to sales worker three.
 
-00:02:23.100 --> 00:02:27.740
+00:02:45.800 --> 00:02:50.440
 The order of the names changes in each run, because the four threads work at the same time.
 
-00:02:28.040 --> 00:02:30.200
+00:02:50.740 --> 00:02:52.900
 A thread runs one time only.
 
-00:02:30.500 --> 00:02:33.460
+00:02:53.200 --> 00:02:56.160
 A second start() on the same thread gives an error.
 
-00:02:33.760 --> 00:02:35.360
+00:02:56.460 --> 00:02:57.580
+Kotlin has a helper.
+
+00:02:57.880 --> 00:03:03.000
+thread { } makes a Java thread and calls start() for you, so the run() mistake is rare in Kotlin.
+
+00:03:03.300 --> 00:03:04.900
 Give each thread a clear name.
 
-00:02:35.660 --> 00:02:38.700
+00:03:05.200 --> 00:03:08.240
 In a list of threads, the name tells you whose work it is.
 
-00:02:40.100 --> 00:02:42.260
+00:03:09.640 --> 00:03:11.800
 You call start() four times.
 
-00:02:42.560 --> 00:02:44.640
+00:03:12.100 --> 00:03:14.180
 Then you read the board at once.
 
-00:02:44.940 --> 00:02:46.380
+00:03:14.480 --> 00:03:15.920
 The board shows zero.
 
-00:02:46.680 --> 00:02:49.720
+00:03:16.220 --> 00:03:19.260
 The helpers still add, and nothing tells you about the problem.
 
-00:02:50.020 --> 00:02:51.780
+00:03:19.560 --> 00:03:21.320
 You try fifteen times.
 
-00:02:52.080 --> 00:02:54.160
+00:03:21.620 --> 00:03:23.700
 Fourteen times, the board shows zero.
 
-00:02:54.460 --> 00:02:58.380
+00:03:24.000 --> 00:03:27.920
 One time, the board shows the total of one slice only.
 
-00:02:58.680 --> 00:03:03.000
+00:03:28.220 --> 00:03:32.540
 start() returns at once, so you read the board before the helpers wrote their numbers.
 
-00:03:04.400 --> 00:03:05.520
+00:03:33.940 --> 00:03:35.060
 Can a short pause help?
 
-00:03:05.820 --> 00:03:09.020
+00:03:35.360 --> 00:03:38.560
 You wait one hundred milliseconds, and then you read the board.
 
-00:03:09.320 --> 00:03:11.880
+00:03:38.860 --> 00:03:41.420
 A pause does not know when Nina is done.
 
-00:03:12.180 --> 00:03:14.740
+00:03:41.720 --> 00:03:44.280
 On a slow computer, she needs more time.
 
-00:03:15.040 --> 00:03:16.640
+00:03:44.580 --> 00:03:46.180
 join() is the correct tool.
 
-00:03:16.940 --> 00:03:19.820
+00:03:46.480 --> 00:03:49.360
 You wait until Nina is done, and not longer.
 
-00:03:20.120 --> 00:03:23.560
+00:03:49.660 --> 00:03:53.100
 When join() returns, you also see each number that Nina wrote.
 
-00:03:23.860 --> 00:03:25.860
+00:03:53.400 --> 00:03:55.400
 The Java rules give this promise.
 
-00:03:26.160 --> 00:03:28.560
+00:03:55.700 --> 00:04:00.900
+In the code, t.join() blocks the caller until thread t ends.
+
+00:04:01.200 --> 00:04:03.600
+The caller waits and does no other work.
+
+00:04:03.900 --> 00:04:06.300
 First, start all four helpers.
 
-00:03:28.860 --> 00:03:31.180
+00:04:06.600 --> 00:04:08.920
 Then, join all four helpers.
 
-00:03:31.480 --> 00:03:33.000
+00:04:09.220 --> 00:04:10.740
 Do not join in the first loop.
 
-00:03:33.300 --> 00:03:37.780
+00:04:11.040 --> 00:04:15.520
 Then Nina is done before Omar starts, and only one helper works at a time.
 
-00:03:38.080 --> 00:03:42.000
+00:04:15.820 --> 00:04:19.740
 With the two loops, fifteen runs of fifteen show the correct total.
 
-00:03:43.400 --> 00:03:47.240
+00:04:21.140 --> 00:04:24.980
 Next year, the job is bigger: four hundred million small additions.
 
-00:03:47.540 --> 00:03:50.500
+00:04:25.280 --> 00:04:28.240
 To add, a helper needs an adding machine.
 
-00:03:50.800 --> 00:03:53.200
+00:04:28.540 --> 00:04:30.940
 In the computer, the adding machine is a core.
 
-00:03:53.500 --> 00:03:55.580
+00:04:31.240 --> 00:04:33.320
 A core runs one thread at a time.
 
-00:03:55.880 --> 00:03:57.720
+00:04:33.620 --> 00:04:35.460
 The test Mac has twelve cores.
 
-00:03:58.020 --> 00:04:01.380
+00:04:35.760 --> 00:04:40.880
+In Java, availableProcessors() gives the number of cores that the Java Virtual Machine can use.
+
+00:04:41.180 --> 00:04:44.540
 One helper alone needs three hundred twenty-four milliseconds.
 
-00:04:01.680 --> 00:04:03.360
+00:04:44.840 --> 00:04:46.520
 Two helpers need half of that time.
 
-00:04:03.660 --> 00:04:06.060
+00:04:46.820 --> 00:04:49.220
 Eight helpers need forty-six milliseconds.
 
-00:04:06.360 --> 00:04:09.880
+00:04:49.520 --> 00:04:53.040
 Now make a guess: how long do thirty-two helpers need?
 
-00:04:11.280 --> 00:04:14.160
+00:04:54.440 --> 00:04:57.320
 Thirty-two helpers need forty-two milliseconds.
 
-00:04:14.460 --> 00:04:16.380
+00:04:57.620 --> 00:04:59.540
 That is almost no gain.
 
-00:04:16.680 --> 00:04:19.880
+00:04:59.840 --> 00:05:03.040
 There are only twelve machines, so the helpers take turns.
 
-00:04:20.180 --> 00:04:25.380
+00:05:03.340 --> 00:05:08.540
 The scheduler is the part of the operating system that decides who uses a machine next.
 
-00:04:25.680 --> 00:04:29.040
+00:05:08.840 --> 00:05:12.200
 Each change of helper at a machine is a context switch.
 
-00:04:29.340 --> 00:04:32.380
+00:05:12.500 --> 00:05:15.540
 A context switch costs time and adds no work.
 
-00:04:32.680 --> 00:04:36.600
+00:05:15.840 --> 00:05:19.760
 On the test Mac, the gain stopped at eight helpers, not at twelve.
 
-00:04:36.900 --> 00:04:39.860
+00:05:20.060 --> 00:05:23.020
 Four of its twelve cores are slow cores.
 
-00:04:40.160 --> 00:04:43.760
+00:05:23.320 --> 00:05:26.920
 So, for busy work, use about one thread for each core.
 
-00:04:45.160 --> 00:04:47.320
+00:05:28.320 --> 00:05:30.480
 Some receipts are not in the cabinet.
 
-00:04:47.620 --> 00:04:52.500
+00:05:30.780 --> 00:05:35.660
 A helper must phone the bank, and the bank replies after one hundred twenty milliseconds.
 
-00:04:52.800 --> 00:04:56.640
+00:05:35.960 --> 00:05:39.800
 Nina alone makes one hundred calls, one after the other.
 
-00:04:56.940 --> 00:04:58.540
+00:05:40.100 --> 00:05:41.700
 She waits for twelve seconds.
 
-00:04:58.840 --> 00:05:02.680
+00:05:42.000 --> 00:05:45.840
 With one hundred helpers, all the calls wait at the same time.
 
-00:05:02.980 --> 00:05:05.140
+00:05:46.140 --> 00:05:48.300
 The job ends after about one wait.
 
-00:05:05.440 --> 00:05:08.960
+00:05:48.600 --> 00:05:52.120
 Even one thousand helpers need only about one hundred sixty milliseconds.
 
-00:05:09.260 --> 00:05:09.980
+00:05:52.420 --> 00:05:57.300
+In the code, Thread.sleep(120) stands for the slow bank.
+
+00:05:57.600 --> 00:06:01.520
+A thread in sleep waits, and the scheduler gives its core to a different thread.
+
+00:06:01.820 --> 00:06:02.540
 Why?
 
-00:05:10.280 --> 00:05:13.160
+00:06:02.840 --> 00:06:05.720
 A helper who waits at the phone does not use an adding machine.
 
-00:05:14.560 --> 00:05:18.560
+00:06:07.120 --> 00:06:11.120
 Tasks that are in progress in the same period are concurrent.
 
-00:05:18.860 --> 00:05:20.700
+00:06:11.420 --> 00:06:13.260
 They can take turns on one core.
 
-00:05:21.000 --> 00:05:25.560
+00:06:13.560 --> 00:06:18.120
 Tasks that run at the same instant, on different cores, are parallel.
 
-00:05:25.860 --> 00:05:27.860
+00:06:18.420 --> 00:06:20.420
 The helpers at the phone are concurrent.
 
-00:05:28.160 --> 00:05:30.800
+00:06:20.720 --> 00:06:23.360
 The helpers at the adding machines are parallel.
 
-00:05:31.100 --> 00:05:32.300
+00:06:23.660 --> 00:06:24.860
 So the rule has two parts.
 
-00:05:32.600 --> 00:05:35.320
+00:06:25.160 --> 00:06:27.880
 Busy work gets about one thread for each core.
 
-00:05:35.620 --> 00:05:38.820
+00:06:28.180 --> 00:06:31.380
 Work that waits can use many more threads than cores.
 
-00:05:39.120 --> 00:05:40.640
+00:06:31.680 --> 00:06:33.200
 But is a thread free?
 
-00:05:42.040 --> 00:05:44.200
+00:06:34.600 --> 00:06:36.760
 You try one new helper for each receipt.
 
-00:05:44.500 --> 00:05:47.620
+00:06:37.060 --> 00:06:40.180
 A helper comes, adds one receipt, and leaves.
 
-00:05:47.920 --> 00:05:52.720
+00:06:40.480 --> 00:06:45.280
 For ten thousand receipts, one loop on main needs about one tenth of a millisecond.
 
-00:05:53.020 --> 00:05:57.020
+00:06:45.580 --> 00:06:49.580
 Ten thousand new helpers need about four hundred milliseconds for the same total.
 
-00:05:57.320 --> 00:06:00.760
+00:06:49.880 --> 00:06:53.320
 Each start and each join is a request to the operating system.
 
-00:06:01.060 --> 00:06:03.460
+00:06:53.620 --> 00:06:56.020
 One pair costs about forty microseconds.
 
-00:06:03.760 --> 00:06:07.840
+00:06:56.320 --> 00:07:02.320
+Each thread of this video is a platform thread: one Java thread on one thread of the operating system.
+
+00:07:02.620 --> 00:07:06.700
 For one million receipts, that is forty seconds of starts and joins.
 
-00:06:08.140 --> 00:06:12.620
+00:07:07.000 --> 00:07:11.480
 Forty microseconds is small next to a call of one hundred twenty milliseconds.
 
-00:06:12.920 --> 00:06:15.480
+00:07:11.780 --> 00:07:14.340
 So the cost matters only for small tasks.
 
-00:06:16.880 --> 00:06:19.280
+00:07:15.740 --> 00:07:18.140
 Each thread also gets space for its stack.
 
-00:06:19.580 --> 00:06:24.780
+00:07:18.440 --> 00:07:23.640
 On the test Mac, the Java Virtual Machine reserves two megabytes for each stack.
 
-00:06:25.080 --> 00:06:28.680
+00:07:23.940 --> 00:07:26.980
+The flag ThreadStackSize shows this size.
+
+00:07:27.280 --> 00:07:31.280
+On the test Mac, the value is two thousand forty-eight kilobytes.
+
+00:07:31.580 --> 00:07:35.180
 The operating system gives real memory only when a stack grows.
 
-00:06:28.980 --> 00:06:32.740
+00:07:35.480 --> 00:07:39.240
 One thousand helpers who wait reserved two point one gigabytes.
 
-00:06:33.040 --> 00:06:35.840
+00:07:39.540 --> 00:07:42.340
 They used less than one hundred megabytes of real memory.
 
-00:06:36.140 --> 00:06:39.100
+00:07:42.640 --> 00:07:45.600
 So give many receipts to a small number of helpers.
 
-00:06:39.400 --> 00:06:41.960
+00:07:45.900 --> 00:07:48.460
 A thread pool is the tool that does this.
 
-00:06:43.360 --> 00:06:46.080
+00:07:49.860 --> 00:07:52.580
 The total is on the board, and you go to the party.
 
-00:06:46.380 --> 00:06:48.300
+00:07:52.880 --> 00:07:54.800
 In the code, main returns.
 
-00:06:48.600 --> 00:06:53.240
+00:07:55.100 --> 00:07:59.740
 The light does not go out, because Nina still prints a report of five pages.
 
-00:06:53.540 --> 00:06:55.940
+00:08:00.040 --> 00:08:02.440
 The Java Virtual Machine waits for her.
 
-00:06:56.240 --> 00:07:00.880
+00:08:02.740 --> 00:08:07.380
 The program runs for about one and a half seconds, most of that time without you.
 
-00:07:01.180 --> 00:07:05.260
+00:08:07.680 --> 00:08:11.760
 The program ends when the last thread that is not a daemon ends.
 
-00:07:05.560 --> 00:07:07.960
+00:08:12.060 --> 00:08:14.460
 A daemon is a background thread.
 
-00:07:08.260 --> 00:07:11.140
+00:08:14.760 --> 00:08:17.640
 The Java Virtual Machine does not wait for a daemon.
 
-00:07:11.440 --> 00:07:14.080
+00:08:17.940 --> 00:08:20.580
 Make Nina a daemon before you start her.
 
-00:07:14.380 --> 00:07:17.580
+00:08:20.880 --> 00:08:24.080
 Now the light goes out at once, and no page comes.
 
-00:07:18.980 --> 00:07:21.220
+00:08:24.380 --> 00:08:29.180
+In the code, one call does this: worker.setDaemon(true), before start().
+
+00:08:29.480 --> 00:08:31.960
+Then the output has only the line of main.
+
+00:08:33.360 --> 00:08:35.600
 A plain thread has two limits.
 
-00:07:21.520 --> 00:07:25.680
+00:08:35.900 --> 00:08:40.060
 If a helper fails, that helper stops alone, and main gets no error.
 
-00:07:25.980 --> 00:07:29.260
+00:08:40.360 --> 00:08:43.640
 And join() waits for a helper, but it cannot stop a helper.
 
-00:07:29.560 --> 00:07:34.360
+00:08:43.940 --> 00:08:48.740
 Back in your cinema: four helpers, one cabinet, and the correct total on the board.
 
-00:07:34.660 --> 00:07:37.940
+00:08:49.040 --> 00:08:52.320
 Start all helpers, join all helpers, and then read the board.
 
-00:07:38.240 --> 00:07:41.360
+00:08:52.620 --> 00:08:55.740
 For busy work, use about one helper for each machine.
 
-00:07:41.660 --> 00:07:46.140
+00:08:56.040 --> 00:09:00.520
 In your code, look for each value on the heap, and for each start() with no join().

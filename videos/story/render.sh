@@ -27,7 +27,18 @@ node "$R/video/render.mjs" "$SLUG.html" "stills/$SLUG/raw.mp4" --voice "clips/$S
 cd ../..
 ffmpeg -loglevel error -y -i "$W/stills/$SLUG/raw.mp4" -c:v copy -af "loudnorm=I=-16:TP=-1.5:LRA=11" -c:a aac -b:a 128k -ac 1 -ar 48000 \
   -movflags +faststart "$OUT/$SLUG.mp4"
-cp "$W/stills/$SLUG/raw.vtt" "$OUT/$SLUG.vtt"
+# the cues keep their times and get the caption text (digits and code as written), when the counts agree
+python3 - "$W/stills/$SLUG/raw.vtt" "$W/$SLUG.captions.json" "$OUT/$SLUG.vtt" <<'PY'
+import json, re, sys
+vtt, caps, out = open(sys.argv[1]).read(), json.load(open(sys.argv[2])), sys.argv[3]
+blocks = vtt.strip().split("\n\n"); cues = [b for b in blocks[1:] if "-->" in b]
+if len(cues) == len(caps):
+    cues = [b.split("\n")[0] + "\n" + c for b, c in zip(cues, caps)]
+    vtt = "WEBVTT\n\n" + "\n\n".join(cues) + "\n"
+else:
+    print(f"captions: {len(caps)} lines for {len(cues)} cues, the spoken text stays", file=sys.stderr)
+open(out, "w").write(vtt)
+PY
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/$SLUG.mp4")
 T=${PAT:-$(python3 -c "print(round($D*0.3,2))")}
 ffmpeg -loglevel error -y -ss "$T" -i "$OUT/$SLUG.mp4" -frames:v 1 -vf scale=1280:-1 -q:v 3 "$OUT/$SLUG.jpg"
