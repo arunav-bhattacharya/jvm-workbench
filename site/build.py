@@ -231,23 +231,24 @@ def compile_course():
             cur["spot"] = sp
         else:
             vids[v["lesson"]][v["section"]] = dict(sp, slug=v["slug"], voices={}, only="spot")
-    # The story video (brief/STORY.md): one for each lesson, the version that plays first. It continues the lesson
-    # diagram and explains the whole page. Its story is content/story/<id>.json, its files are in web/video/story/.
+    # The concept video (brief/STORY.md, brief/CONCEPT-VIDEOS.md): a story video for each concept lesson of
+    # content/concept.json. It is its own block on the lesson page and its own sub-section of the playlist page; the
+    # short videos of the lesson stay as they are. Its story is content/story/<id>.json, its files are in web/video/story/.
+    concept_ids = set(json.loads((ROOT / "content/concept.json").read_text())["concept"])
+    concepts = {}
     for sp_ in sorted((ROOT / "content/story").glob("*.json")):
         v = json.loads(sp_.read_text())
         meta = ROOT / "web/video/story" / f"{v['slug']}.json"
-        if not ((ROOT / "web/video/story" / f"{v['slug']}.mp4").exists() and meta.exists()):
-            print(f"story video {v['slug']} is written but not rendered yet", file=sys.stderr)
+        if v["lesson"] not in concept_ids:
             continue
-        st = {"src": f"video/story/{v['slug']}.mp4", "poster": f"video/story/{v['slug']}.jpg",
-              "secs": json.loads(meta.read_text())["secs"], "title": inline(v["title"])}
+        if not ((ROOT / "web/video/story" / f"{v['slug']}.mp4").exists() and meta.exists()):
+            print(f"concept video {v['slug']} is written but not rendered yet", file=sys.stderr)
+            continue
+        st = {"src": f"video/story/{v['slug']}.mp4", "poster": f"video/story/{v['slug']}.jpg", "slug": "concept-" + v["slug"],
+              "secs": json.loads(meta.read_text())["secs"], "title": inline(v["title"]), "voices": {}, "only": "story", "concept": True}
         if (ROOT / "web/video/story" / f"{v['slug']}.vtt").exists():
             st["vtt"] = f"video/story/{v['slug']}.vtt"
-        cur = vids.setdefault(v["lesson"], {}).get(v["section"])
-        if cur:
-            cur["story"] = st
-        else:
-            vids[v["lesson"]][v["section"]] = dict(st, slug="story-" + v["slug"], voices={}, only="story")
+        concepts[v["lesson"]] = st
     for t in C["tracks"]:
         tp = ROOT / "content/tracks" / f"{t['id']}.json"
         T = json.loads(tp.read_text()) if tp.exists() and not validate.check_track(t["id"]).errors else {}
@@ -264,6 +265,8 @@ def compile_course():
                     for si, v in vids.get(ref["id"], {}).items():
                         if si < len(out["lessons"][ref["id"]]["sections"]):
                             out["lessons"][ref["id"]]["sections"][si]["video"] = v
+                    if ref["id"] in concepts:
+                        out["lessons"][ref["id"]]["concept"] = concepts[ref["id"]]
                     out["lessons"][ref["id"]]["vid"] = sum(1 for sec in out["lessons"][ref["id"]]["sections"] if sec.get("video"))
                     continue
                 except Exception as e:
@@ -275,6 +278,7 @@ def compile_course():
             "recap": [inline(x) for x in T.get("recap", [])], "quiz": [mcq(q) for q in T.get("quiz", [])],
         })
     # the Video playlist page: every video in the order of the sidebar. It is in the page, because a lesson body loads later
+    out["concepts"] = [dict(concepts[lid], lid=lid) for lid in out["order"] if lid in concepts and "concept" in out["lessons"][lid]]
     out["videos"] = [dict(sec["video"], lid=lid) for lid in out["order"] for sec in out["lessons"][lid].get("sections", []) if sec.get("video")]
     secs = C.get("sections") or []
     if secs:
@@ -351,7 +355,7 @@ def page(course, mode, data=None):
 CORE = {"id", "track", "n", "title", "ready", "minutes", "goal", "quiz", "cards", "terms", "vid"}
 
 
-SKIP_KEYS = {"svg", "phone", "spot", "story", "src", "url", "poster", "vtt", "voices", "sim", "secs", "lang", "answer", "from", "id", "track", "n", "ready", "minutes"}
+SKIP_KEYS = {"concept", "svg", "phone", "spot", "story", "src", "url", "poster", "vtt", "voices", "sim", "secs", "lang", "answer", "from", "id", "track", "n", "ready", "minutes"}
 
 
 def plain(x):

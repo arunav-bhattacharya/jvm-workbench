@@ -10,7 +10,7 @@
   const partOf = {};
   PARTS.forEach((p) => p.tracks.forEach((id) => { partOf[id] = p; }));
   const ORDER = C.order;
-  const PL = C.videos || [];   // every video in course order, for the Video playlist page
+  const PL = [...(C.concepts || []), ...(C.videos || [])];   // the concept videos, then every short video, each in course order, for the Video playlist page
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -496,16 +496,20 @@
   const plCount = (vs) => `${vs.length} video${vs.length === 1 ? "" : "s"}`;
   function playlistPage() {
     const row = (v) => {
-      const i = PL.indexOf(v), same = PL.filter((x) => x.lid === v.lid), title = L[v.lid].title + (same.length > 1 ? ` (${same.indexOf(v) + 1} of ${same.length})` : "");
+      const i = PL.indexOf(v), same = PL.filter((x) => x.lid === v.lid && !x.concept), title = L[v.lid].title + (same.length > 1 ? ` (${same.indexOf(v) + 1} of ${same.length})` : "");
       return `<li><button data-act="pl-play" data-i="${i}"><span class="pl-ic"></span><span class="pl-t">${esc(title)}</span><span class="pl-len tnum"></span></button>
         <a href="#${v.lid}" aria-label="Open the lesson: ${esc(L[v.lid].title)}" title="Open the lesson">${icon.lesson}</a></li>`;
     };
-    const groups = C.tracks.map((t) => {
-      const vs = PL.filter((v) => L[v.lid].track === t.id), part = partOf[t.id];
+    const cvs = PL.filter((v) => v.concept);
+    const crow = (v) => `<li><button data-act="pl-play" data-i="${PL.indexOf(v)}"><span class="pl-ic"></span><span class="pl-t">${esc(L[v.lid].title)}<small class="pl-claim">${v.title}</small></span><span class="pl-len tnum"></span></button>
+        <a href="#${v.lid}" aria-label="Open the lesson: ${esc(L[v.lid].title)}" title="Open the lesson">${icon.lesson}</a></li>`;
+    const concept = cvs.length ? `<details open><summary><b>Concept videos</b><span class="pl-sum" data-track="concept"></span></summary><ul>${cvs.map(crow).join("")}</ul></details><h2 class="label">Lesson videos</h2>` : "";
+    const groups = concept + C.tracks.map((t) => {
+      const vs = PL.filter((v) => !v.concept && L[v.lid].track === t.id), part = partOf[t.id];
       return (part && part.tracks[0] === t.id ? `<h2 class="label">${esc(part.title)}</h2>` : "")
         + (vs.length ? `<details><summary><b><span class="tn">${pad(t.idx)}</span> ${esc(t.title)}</b><span class="pl-sum" data-track="${t.id}"></span></summary><ul>${vs.map(row).join("")}</ul></details>` : "");
     }).join("");
-    return `<header class="lhead"><h1>Video playlist</h1><p class="goal">Every lesson video, in course order. The page keeps your place.</p></header>
+    return `<header class="lhead"><h1>Video playlist</h1><p class="goal">The concept videos first: one story for each concept lesson. Then every short lesson video, in course order. The page keeps your place.</p></header>
       <div class="pl"><section class="pl-main" aria-label="Player"><div class="pl-head"><div class="pl-now"></div>
         <button class="iconbtn" data-act="pl-step" data-step="-1" aria-label="Previous video" title="Previous video">${icon.prev}</button>
         <button class="iconbtn" data-act="pl-step" data-step="1" aria-label="Next video" title="Next video">${icon.next}</button></div>${videoFig(PL[plI])}</section>
@@ -561,7 +565,7 @@
       const keep = () => { if (video.readyState) { S.vlast = { slug: fig.dataset.slug, t: video.ended ? 0 : video.currentTime }; plSaved = Date.now(); save(); } };
       video.addEventListener("timeupdate", () => { if (Date.now() - plSaved > 3000) keep(); });
       video.addEventListener("pause", keep);
-      video.addEventListener("ended", () => { if (plI < PL.length - 1) plShow(plI + 1, 0, true); });
+      video.addEventListener("ended", () => { if (plI < PL.length - 1 && !PL[plI + 1].concept === !PL[plI].concept) plShow(plI + 1, 0, true); });   // a group plays on to its own end
       video.addEventListener("error", () => toast("This video did not load. Press it in the list to try again, or go to the next one."));
       liveVids = [wireVideo(fig)];
     }
@@ -599,7 +603,7 @@
       $(".pl-len", b).textContent = mmss(plSecs(PL[i]));
       $(".pl-ic", b).innerHTML = seen && !now ? icon.check + '<span class="sr">Watched: </span>' : icon.play;
     });
-    $$(".pl-sum", list).forEach((el) => { const vs = PL.filter((v) => L[v.lid].track === el.dataset.track); el.textContent = `${plCount(vs)} · ${plTime(vs)} · ${plWatched(vs)} watched`; });
+    $$(".pl-sum", list).forEach((el) => { const vs = PL.filter((v) => (el.dataset.track === "concept" ? v.concept : !v.concept && L[v.lid].track === el.dataset.track)); el.textContent = `${plCount(vs)} · ${plTime(vs)} · ${plWatched(vs)} watched`; });
     $(".pl-total", plEl).innerHTML = `<span>${plCount(PL)} · ${plWatched(PL)} watched</span><b>${plTime(PL)}</b>`;
   }
   // the list scrolls to the current video, the page does not
@@ -733,6 +737,8 @@
       <header class="lhead">${crumb}<h1>${esc(l.title)}</h1>${meta}<p class="goal">${l.goal}</p></header>`;
     // the stage: the lesson in steps, as the first thing under the head (site/stage/player.js fills it after the page is drawn)
     if (l.stage && window.JWStage) { contents.push(["stage", "Lesson diagram"]); h += `<div id="stage" data-stage="${l.id}"></div>`; }
+    // the concept video: a story video that explains the whole page, after the stage and before the first part. Nothing loads before play
+    if (l.concept) { contents.push(["concept", "Concept video"]); h += `<section class="block concept" id="concept"><span class="label">Concept video</span>${videoFig(l.concept)}</section>`; }
     const top = h;
     h = "";
     if (l.opening) {
