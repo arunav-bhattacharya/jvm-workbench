@@ -1,0 +1,1789 @@
+{
+ "slug": "cls-07",
+ "lesson": "cls-07",
+ "section": 0,
+ "title": "An ice show that cannot stop: a Java agent changes a class while it runs",
+ "chapter": "Step",
+ "plan": [
+  "The place: your ice show on tour, in the middle of the evening.",
+  "The people: Bonnie (she skates: an object that already exists, and her number is a method) and Trevor (he has the",
+  "The stake: Bonnie falls each evening in the same number. If she falls tonight, the tour ends, and the show cannot stop.",
+  "The steps of the idea: an agent sees each class before it loads (-javaagent, premain, ClassFileTransformer); change a",
+  "The first fix that fails: Trevor pushes a full new page into the book: a new field. The book refuses it.",
+  "The turn: he writes only over the old text: one small line at the start of her number and one at its end (advice).",
+  "The real thing: the flag and premain, the transformer and its output (875 classes, 30 definitions), retransformClasses",
+  "The cost or the limit: no new field or method in a loaded class; a late agent warns, and a future JDK refuses it; an",
+  "The return: the book counts a turn that nobody saw; Bonnie leaves it out, and she lands. In your code, look for"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric ice show. A woman skates on a small round rink. A man stands at a counter with the sign show. An open book on a stand and a guard are at the sides.",
+ "legend": [
+  [
+   "a page before its use",
+   "req"
+  ],
+  [
+   "a new text",
+   "write"
+  ],
+  [
+   "a measured time",
+   "back"
+  ],
+  [
+   "a refused change",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -190,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    190,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "ice": {
+   "kind": "IceRink",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Bonnie",
+   "tag": "over"
+  },
+  "trevor": {
+   "kind": "ServiceDesk",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Trevor",
+   "opts": {
+    "sign": "show",
+    "shirt": "purple",
+    "skin": "light",
+    "hair": "#8a4b2a",
+    "glasses": true,
+    "face": "left"
+   }
+  },
+  "guard": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Ice guard",
+   "opts": {
+    "shirt": "blue",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "face": "left"
+   }
+  },
+  "book": {
+   "kind": "LogStand",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Show book",
+   "tag": "over",
+   "opts": {
+    "lines": 5
+   }
+  },
+  "pages": {
+   "kind": "LetterTray",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Next pages"
+  },
+  "watch": {
+   "kind": "Stopwatch",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Time",
+   "opts": {
+    "value": 0.3
+   }
+  },
+  "sheet": {
+   "kind": "Form",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "New page",
+   "opts": {
+    "rows": [
+     {},
+     {}
+    ]
+   }
+  },
+  "door": {
+   "kind": "FrontDoor",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Back door"
+  },
+  "line": {
+   "kind": "RuleCard",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Two small lines",
+   "opts": {
+    "word": "now()",
+    "tone": "green",
+    "lines": 2
+   }
+  },
+  "tally": {
+   "kind": "Tally",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Turns",
+   "opts": {
+    "marks": 0
+   }
+  }
+ },
+ "links": {
+  "ti": [
+   "ice",
+   "trevor"
+  ],
+  "tb": [
+   "trevor",
+   "book"
+  ],
+  "tg": [
+   "trevor",
+   "guard"
+  ],
+  "pt": [
+   "pages",
+   "trevor"
+  ],
+  "wt": [
+   "watch",
+   "trevor"
+  ],
+  "st": [
+   "sheet",
+   "trevor"
+  ],
+  "dt": [
+   "door",
+   "trevor"
+  ],
+  "lt": [
+   "line",
+   "trevor"
+  ],
+  "yt": [
+   "tally",
+   "trevor"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Bonnie falls, and the show cannot stop",
+   "chips": [
+    "Your ice show on tour",
+    "One fall more ends the tour",
+    "Trevor has the show book"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "pages"
+   ],
+   "beats": [
+    {
+     "say": "In your ice show, Bonnie falls each evening in the same number. If she falls tonight, the tour ends.",
+     "mark": [
+      "ice"
+     ],
+     "set": {
+      "ice": {
+       "fall": true
+      }
+     }
+    },
+    {
+     "say": "Nobody knows why. Somebody must measure her number, but the show cannot stop for it.",
+     "mark": [
+      "ice"
+     ]
+    },
+    {
+     "say": "The show works from one book. Trevor gets each page just before a skater uses it, and he can change it.",
+     "mark": [
+      "trevor"
+     ],
+     "move": [
+      [
+       "pt",
+       "req",
+       600
+      ],
+      [
+       "tb",
+       "write",
+       2200
+      ]
+     ]
+    },
+    {
+     "say": "In the code, Trevor is a Java agent. A page of the book is a class, and Bonnie's number is a method.",
+     "mark": [
+      "trevor"
+     ],
+     "notes": [
+      [
+       "left",
+       "Trevor is an agent",
+       "sand"
+      ],
+      [
+       "right",
+       "a page is a class",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A proxy stands in front of one object. An agent works on the class, and so on each object of it.",
+     "mark": [
+      "guard",
+      "trevor"
+     ],
+     "notes": [
+      [
+       "left",
+       "Trevor is an agent",
+       "sand"
+      ],
+      [
+       "right",
+       "the guard is a proxy",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The JVM calls the agent before main",
+   "chips": [
+    "`-javaagent:agent.jar`",
+    "`Premain-Class`",
+    "`Instrumentation`"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "pages"
+   ],
+   "set": {
+    "ice": {
+     "fall": false
+    }
+   },
+   "code": {
+    "title": "Start the JVM with an agent",
+    "lines": [
+     "java -javaagent:agent.jar=opening-night \\",
+     "     -cp app.jar Main",
+     "",
+     "MANIFEST.MF:  Premain-Class: ...",
+     "",
+     "public static void premain(",
+     "        String args, Instrumentation inst)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "You give the agent with a flag: minus java agent, the jar, and a text after the equals sign.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The jar has a small text file, the manifest. Its line `Premain-Class` names the agent class.",
+     "voice": "The jar has a small text file, the manifest. Its line premain class names the agent class.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "The JVM calls the method `premain` of this class, before your `main`.",
+     "voice": "The JVM calls the method premain of this class, before your main.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "low",
+       "premain runs before main",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "It passes the text after the equals sign, and an `Instrumentation`.",
+     "voice": "It passes the text after the equals sign, and an instrumentation.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "The `Instrumentation` object can list the classes, watch them and change them.",
+     "voice": "The instrumentation object can list the classes, watch them and change them.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The transformer gets the bytes of each class",
+   "chips": [
+    "`ClassFileTransformer`",
+    "`null` means no change",
+    "875 classes before premain"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "pages"
+   ],
+   "flat": {
+    "code": {
+     "title": "StartupAgent.java, and the output on the test Mac",
+     "lines": [
+      "inst.addTransformer(new ClassFileTransformer() {",
+      "  public byte[] transform(ClassLoader loader,",
+      "      String className, Class<?> classBeingRedefined,",
+      "      ProtectionDomain domain, byte[] classfileBuffer) {",
+      "    return null;               // null means \"no change\"",
+      "  }});",
+      "",
+      "[agent] premain args=opening-night,",
+      "        classes already loaded: 875",
+      "[agent] loading .../l07/AgentTarget (1376 bytes)",
+      "main: started",
+      "[agent] loading .../AgentTarget$Ticket (1667 bytes)",
+      "main: Ticket[show=Hamlet, seat=B12]",
+      "[agent] transformer saw 30 class definitions"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Most agents add a `ClassFileTransformer`. From then on, the JVM gives it the bytes of each class, just before it makes the class.",
+     "voice": "Most agents add a class file transformer. From then on, the JVM gives it the bytes of each class, just before it makes the class.",
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "`transform` gives back new bytes, or `null` for no change. This agent only watches.",
+     "voice": "Transform gives back new bytes, or null for no change. This agent only watches.",
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "On the test Mac, eight hundred seventy-five classes were in memory when `premain` ran. The agent did not see them load.",
+     "voice": "On the test Mac, eight hundred seventy-five classes were in memory when premain ran. The agent did not see them load.",
+     "line": [
+      7,
+      8
+     ]
+    },
+    {
+     "say": "Then it saw `AgentTarget`, before `main` started.",
+     "voice": "Then it saw agent target, before main started.",
+     "line": [
+      9,
+      10
+     ]
+    },
+    {
+     "say": "It saw the record `Ticket` just before the first use, because the JVM loads a class late.",
+     "voice": "It saw the record ticket just before the first use, because the JVM loads a class late.",
+     "line": [
+      11,
+      12
+     ]
+    },
+    {
+     "say": "In all, the transformer saw thirty class definitions.",
+     "line": [
+      13
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A new watcher does not see old pages",
+   "chips": [
+    "`retransformClasses`",
+    "The argument `true`",
+    "`Can-Retransform-Classes`"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "pages"
+   ],
+   "code": {
+    "title": "LateTransformerDemo, and its output",
+    "lines": [
+     "inst.addTransformer(",
+     "    new Watcher(\"watcher 1\"));",
+     "inst.addTransformer(",
+     "    new Watcher(\"watcher 2\"), true);",
+     "inst.retransformClasses(SeatMap.class);",
+     "",
+     "  watcher 2 sees SeatMap, 524 bytes,",
+     "  loaded before: true"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Bonnie's page is in use already. Trevor came after it, so he did not see it.",
+     "mark": [
+      "ice"
+     ]
+    },
+    {
+     "say": "In the code, a new transformer sees only the classes that load after it. The class `SeatMap` is loaded, and then the demo adds two watchers.",
+     "voice": "In the code, a new transformer sees only the classes that load after it. The class seat map is loaded, and then the demo adds two watchers.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      3
+     ]
+    },
+    {
+     "say": "Watcher one sees nothing.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "`retransformClasses` asks the JVM to give the class to the transformers again.",
+     "voice": "Retransform classes asks the JVM to give the class to the transformers again.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      4
+     ],
+     "move": [
+      [
+       "tb",
+       "req",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "It asks only the transformers with the argument `true`. So watcher two sees `SeatMap`, five hundred twenty-four bytes.",
+     "voice": "It asks only the transformers with the argument true. So watcher two sees seat map, five hundred twenty-four bytes.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      3,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "The manifest of the agent must also have the line `Can-Retransform-Classes: true`.",
+     "voice": "The manifest of the agent must also have the line can retransform classes, true.",
+     "mark": [
+      "trevor"
+     ],
+     "notes": [
+      [
+       "low",
+       "Can-Retransform-Classes: true",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Old objects run the new body, with no restart",
+   "chips": [
+    "The same object",
+    "`now took 5750 ns`",
+    "A call in the middle ends the old way"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "watch"
+   ],
+   "code": {
+    "title": "Output on the test Mac",
+    "lines": [
+     "before: tick",
+     "retransform supported: true",
+     "  [advice] ...$StageClock.now took 5750 ns",
+     "after:  tick   (the same object)",
+     "",
+     "main: the class has its new body",
+     "ana, first call:  old body",
+     "ana, second call: new body"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Trevor wants to know how long her number takes. So he puts a new text over the old one.",
+     "mark": [
+      "trevor"
+     ],
+     "move": [
+      [
+       "tb",
+       "write",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the demo makes one clock. Then an agent adds a time measurement to the method `now`.",
+     "voice": "In the code, the demo makes one clock. Then an agent adds a time measurement to the method now.",
+     "mark": [
+      "watch"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The clock is older than the agent, and its next call runs the new body. It took five thousand seven hundred fifty nanoseconds.",
+     "mark": [
+      "watch"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "move": [
+      [
+       "wt",
+       "back",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "now took 5750 ns",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "An object has no copy of the code. It points to its class, and the class has a new body now.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "The class `StageClock` is final, so no tool can make a subclass of it. An agent does not need one.",
+     "voice": "The class stage clock is final, so no tool can make a subclass of it. An agent does not need one.",
+     "mark": [
+      "book"
+     ]
+    },
+    {
+     "say": "And a call in the middle of the method? Bonnie is in the middle of her number, and she ends it in the old way.",
+     "mark": [
+      "ice"
+     ],
+     "set": {
+      "ice": {
+       "jump": true
+      }
+     },
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "In the code, the thread `ana` waited in `reserve` at the time of the change. That call ended with the old body, and the next call ran the new body.",
+     "voice": "In the code, the thread Anna waited in reserve at the time of the change. That call ended with the old body, and the next call ran the new body.",
+     "mark": [
+      "ice"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "The time is one number, and it does not explain the fall. Trevor needs more.",
+     "mark": [
+      "trevor"
+     ],
+     "set": {
+      "ice": {
+       "jump": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The book takes a new text, and refuses a new page",
+   "chips": [
+    "`redefineClasses`",
+    "A new field: refused",
+    "A new body: accepted"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "sheet"
+   ],
+   "code": {
+    "title": "ShapeRulesDemo on the test Mac",
+    "lines": [
+     "new body: accepted",
+     "new field: class redefinition failed:",
+     "  attempted to change the schema",
+     "  (add/remove fields)",
+     "new method: class redefinition failed:",
+     "  attempted to add a method",
+     "at the end:    tock, created 1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "He writes a full new page, with a place for each turn of Bonnie. He pushes it in, and the book does not close any more.",
+     "mark": [
+      "sheet"
+     ],
+     "set": {
+      "sheet": {
+       "rows": [
+        {
+         "mark": "bad"
+        },
+        {
+         "mark": "bad"
+        }
+       ]
+      }
+     },
+     "move": [
+      [
+       "st",
+       "write",
+       300
+      ],
+      [
+       "tb",
+       "kill",
+       1800
+      ]
+     ]
+    },
+    {
+     "say": "Each skater knows her place by the number of the page. One page more, and all stand on the wrong spot.",
+     "mark": [
+      "book"
+     ]
+    },
+    {
+     "say": "In the code, the demo gives new bytes to the loaded class three times, with `redefineClasses`.",
+     "voice": "In the code, the demo gives new bytes to the loaded class three times, with redefine classes.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The JVM accepted the new body. It refused the new field and the new method.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0,
+      1,
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "new field, new method: no",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The two refused changes throw an `UnsupportedOperationException`. After them, the class works as before.",
+     "voice": "The two refused changes throw an unsupported operation exception. After them, the class works as before.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "Each object in memory has a fixed place for each field. So a new field has no place in the objects that exist.",
+     "mark": [
+      "ice"
+     ],
+     "notes": [
+      [
+       "left",
+       "new field, new method: no",
+       "danger"
+      ],
+      [
+       "right",
+       "a new body needs no place",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A new body needs no place in an object. So a loaded class accepts new bodies only.",
+     "mark": [
+      "book"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Before the page is in use, it can grow",
+   "chips": [
+    "The full list of rules",
+    "`created` is still 1",
+    "Add a field before the load"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "sheet"
+   ],
+   "code": {
+    "title": "ShapeRulesDemo on the test Mac",
+    "lines": [
+     "at the end:    tock, created 1",
+     "",
+     "NewClock, not loaded yet:",
+     "  [public long ...NewClock.calls]",
+     "",
+     "Two rules for an agent:",
+     "  a new field: come with -javaagent",
+     "  late: keep data in your own class"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The documentation has the full list. A change must not add, remove or rename a field or a method.",
+     "mark": [
+      "book"
+     ]
+    },
+    {
+     "say": "It must not change the parameters of a method, its modifiers, or the parent of the class.",
+     "mark": [
+      "book"
+     ]
+    },
+    {
+     "say": "The static field `created` is still one, and the static initializer ran one time only.",
+     "voice": "The static field created is still one, and the static initializer ran one time only.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "So a class with a new body keeps its values, and it does not start again.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Before the class loads, the limit does not exist. The demo added the field `calls` to `NewClock`, which was not loaded yet.",
+     "voice": "Before the class loads, the limit does not exist. The demo added the field calls to new clock, which was not loaded yet.",
+     "mark": [
+      "sheet"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "set": {
+      "sheet": {
+       "rows": [
+        {
+         "mark": "ok"
+        },
+        {
+         "mark": "ok"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "say": "So the first rule: an agent that must add a field or a method must come before the class, with `-javaagent`.",
+     "voice": "So the first rule: an agent that must add a field or a method must come before the class, with minus java agent.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "The second rule: a late agent keeps new data in a class of its own. The new body calls a public static method of that class.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "low",
+       "late: data in your own class",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Trevor takes the page out, and his notes go into his own notebook. Then he hears a voice behind him.",
+     "mark": [
+      "trevor"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "He came through the back door, and she warns him",
+   "chips": [
+    "A dynamic load",
+    "Four lines of warning",
+    "`ByteBuddyAgent.install()`"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "door"
+   ],
+   "code": {
+    "title": "JDK 25 on the test Mac",
+    "lines": [
+     "WARNING: A Java agent has been loaded",
+     "  dynamically (.../byte-buddy-agent...jar)",
+     "WARNING: ... please run with",
+     "  -XX:+EnableDynamicAgentLoading ...",
+     "WARNING: ... -Djdk.instrument.traceUsage",
+     "WARNING: Dynamic loading of agents will be",
+     "  disallowed by default in a future release"
+    ]
+   },
+   "beats": [
+    {
+     "say": "It is the manager of the hall. Trevor was late tonight, and he came in through the back door.",
+     "mark": [
+      "door"
+     ],
+     "move": [
+      [
+       "dt",
+       "req",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "Today she only warns him. One day, she says, this door is closed.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "left",
+       "a late agent: a warning",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a program can load an agent into a JVM that already runs. This is a dynamic load.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "A profiler does it, and some test libraries do it to their own JVM. `ByteBuddyAgent.install()` in the demos does it too.",
+     "voice": "A profiler does it, and some test libraries do it to their own JVM. Byte buddy agent dot install, in the demos, does it too.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "On JDK twenty-five, the JVM printed four lines of warning.",
+     "voice": "On J D K twenty-five, the JVM printed four lines of warning.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      0,
+      2,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "The last line says it: a future release disallows the dynamic load of agents by default.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "a late agent: a warning",
+       "sand"
+      ],
+      [
+       "right",
+       "a future JDK: refused",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Come through the front door, or say so",
+   "chips": [
+    "`-XX:+EnableDynamicAgentLoading`",
+    "JEP 451 gives no version",
+    "The `Unsafe` lines stay"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "door"
+   ],
+   "flat": {
+    "code": {
+     "title": "JDK 25.0.5 on the test Mac",
+     "lines": [
+      "The agent comes with -javaagent, no flag:",
+      "    it loads, with no warning",
+      "",
+      "The agent comes later, no flag:",
+      "    it loads, with four lines of warning",
+      "",
+      "Later, with -XX:+EnableDynamicAgentLoading:",
+      "    it loads, with no warning",
+      "",
+      "Later, with -XX:-EnableDynamicAgentLoading:",
+      "    it does not load:",
+      "    IllegalStateException: Could not self-attach",
+      "    to current VM"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "A serviceability tool looks into a program as it runs, such as a profiler. One flag decides what occurs.",
+     "line": [
+      6,
+      9
+     ]
+    },
+    {
+     "say": "An agent that comes with `-javaagent` loads with no warning.",
+     "voice": "An agent that comes with minus java agent loads with no warning.",
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "A late agent with no flag loads, with four lines of warning.",
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "With the flag enable dynamic agent loading and a plus, the late agent loads with no warning.",
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "With a minus, it does not load. Byte Buddy threw an `IllegalStateException`, and the program stopped.",
+     "voice": "With a minus, it does not load. Byte Buddy threw an illegal state exception, and the program stopped.",
+     "line": [
+      9,
+      10,
+      11,
+      12
+     ]
+    },
+    {
+     "say": "This is how the demo ends when a future JDK changes its default. The plan is JEP four fifty-one, and it gives no version.",
+     "voice": "This is how the demo ends when a future J D K changes its default. The plan is jep four fifty-one, and it gives no version.",
+     "line": [
+      11,
+      12
+     ]
+    },
+    {
+     "say": "A monitoring agent in production gets `-javaagent`. A test JVM that loads its own agent gets the flag with the plus.",
+     "voice": "A monitoring agent in production gets minus java agent. A test JVM that loads its own agent gets the flag with the plus.",
+     "line": [
+      0,
+      6
+     ]
+    },
+    {
+     "say": "On JDK twenty-five, four more lines warn about `sun.misc.Unsafe`, an old internal class. The flag does not hide them.",
+     "voice": "On J D K twenty-five, four more lines warn about sun dot misc dot unsafe, an old internal class. The flag does not hide them."
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "One line at the start, one at the end",
+   "chips": [
+    "Advice from Byte Buddy",
+    "`AgentBuilder`",
+    "`disableClassFormatChanges`"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "line"
+   ],
+   "code": {
+    "title": "LiveRetransformDemo.java",
+    "lines": [
+     "new AgentBuilder.Default()",
+     "  .disableClassFormatChanges()",
+     "  .with(RedefinitionStrategy",
+     "        .RETRANSFORMATION)",
+     "  .type(is(StageClock.class))",
+     "  .transform((b, ...) -> b.visit(",
+     "    Advice.to(TimingAdvice.class)",
+     "      .on(named(\"now\"))))"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Trevor promises the front door. Then he has one good idea, and it needs only two lines.",
+     "mark": [
+      "trevor"
+     ]
+    },
+    {
+     "say": "Over the first word of her number he writes: look at the clock. Over the last word he writes: look again.",
+     "mark": [
+      "line"
+     ],
+     "move": [
+      [
+       "lt",
+       "write",
+       300
+      ],
+      [
+       "tb",
+       "write",
+       1600
+      ]
+     ]
+    },
+    {
+     "say": "He adds no page, so the book takes it. In the code, Byte Buddy writes the new body, and you write an advice.",
+     "mark": [
+      "book"
+     ],
+     "notes": [
+      [
+       "left",
+       "an advice: two small lines",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "`disableClassFormatChanges` promises that no field and no method is new.",
+     "voice": "Disable class format changes promises that no field and no method is new.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "`RETRANSFORMATION` also asks for the classes that are already loaded.",
+     "voice": "Retransformation also asks for the classes that are already loaded.",
+     "mark": [
+      "book"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "`type` says which classes, and `transform` says what to change: the advice `TimingAdvice` on the method `now`.",
+     "voice": "Type says which classes, and transform says what to change: the advice timing advice on the method now.",
+     "mark": [
+      "line"
+     ],
+     "line": [
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "Then `installOn` adds the transformer, and changes the loaded classes now.",
+     "voice": "Then install on adds the transformer, and changes the loaded classes now.",
+     "mark": [
+      "trevor"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Byte Buddy copies the advice, and does not call it",
+   "chips": [
+    "`@Advice.OnMethodEnter`",
+    "`@Advice.OnMethodExit`",
+    "`javap -c` of the new body"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "line"
+   ],
+   "flat": {
+    "code": {
+     "title": "TimingAdvice, and javap -c after an advice with Counter.calls++",
+     "lines": [
+      "public static class TimingAdvice {",
+      "  @Advice.OnMethodEnter",
+      "  static long enter() { return System.nanoTime(); }",
+      "  @Advice.OnMethodExit(onThrowable = Throwable.class)",
+      "  static void exit(@Advice.Origin(\"#t.#m\") String where,",
+      "                   @Advice.Enter long t0) { ... }",
+      "}",
+      "",
+      " 0: getstatic  #30   // Field ...Counter.calls:I",
+      " 3: iconst_1",
+      " 4: iadd",
+      " 5: putstatic  #30   // Field ...Counter.calls:I",
+      " 8: goto 11      11: nop",
+      "12: aload_1      13: areturn"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "An advice has no object. It is a static method with an annotation.",
+     "line": [
+      0,
+      2
+     ]
+    },
+    {
+     "say": "`OnMethodEnter` is for the start of the method. Here it reads the clock.",
+     "voice": "On method enter is for the start of the method. Here it reads the clock.",
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "`OnMethodExit` is for each end, also an end with an exception.",
+     "voice": "On method exit is for each end, also an end with an exception.",
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "`Origin` gives the name of the method, and `Enter` gives the result of the first part.",
+     "voice": "Origin gives the name of the method, and enter gives the result of the first part.",
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Byte Buddy does not call these methods, it copies their code. A demo added an advice with `Counter.calls++` to a method that only returns its argument.",
+     "voice": "Byte Buddy does not call these methods, it copies their code. A demo added an advice with counter dot calls plus plus to a method that only returns its argument.",
+     "line": [
+      8
+     ]
+    },
+    {
+     "say": "Look at `javap -c`. The first four instructions are the advice, and the last two are the old body.",
+     "voice": "Look at java P, minus C. The first four instructions are the advice, and the last two are the old body.",
+     "line": [
+      8,
+      9,
+      10,
+      11,
+      13
+     ]
+    },
+    {
+     "say": "So the code of the advice runs inside the other class. All that it uses must be visible from there.",
+     "line": [
+      8,
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "An agent that fails tells you nothing",
+   "chips": [
+    "Errors are caught",
+    "Add a listener",
+    "Test that it did something"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "line"
+   ],
+   "code": {
+    "title": "The mistake, on the test Mac",
+    "lines": [
+     "TimingAdvice without the two annotations:",
+     "before: tick",
+     "after: tick       (no advice, no error)",
+     "",
+     ".with(AgentBuilder.Listener.StreamWriting",
+     "  .toSystemOut().withErrorsOnly())",
+     "",
+     "IllegalArgumentException: No advice ..."
+    ]
+   },
+   "beats": [
+    {
+     "say": "One danger stays. `AgentBuilder` catches each error in your transformer, and leaves the class as it was.",
+     "voice": "One danger stays. Agent builder catches each error in your transformer, and leaves the class as it was.",
+     "mark": [
+      "book"
+     ]
+    },
+    {
+     "say": "The lab removed the two annotations from the advice. The demo printed tick and tick, with no advice and no error.",
+     "mark": [
+      "line"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "right",
+       "no advice, no error",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So add a listener to each `AgentBuilder`, before you look for anything else.",
+     "voice": "So add a listener to each agent builder, before you look for anything else.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "With it, the same demo printed the error: no advice defined by the class.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "Then test that the agent did something: call the method, and check the count.",
+     "mark": [
+      "trevor"
+     ],
+     "notes": [
+      [
+       "right",
+       "no advice, no error",
+       "danger"
+      ],
+      [
+       "low",
+       "a listener, then a test",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Also, `installOn` gives you an object with a `reset` method. It puts the old bodies back.",
+     "voice": "Also, install on gives you an object with a reset method. It puts the old bodies back.",
+     "mark": [
+      "book"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The guard counts one turn, and the book counts four",
+   "chips": [
+    "`this.play(cue)` in `playAll`",
+    "A proxy sees calls from outside",
+    "An agent sees each call"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "tally"
+   ],
+   "code": {
+    "title": "FourWaysDemo on the test Mac",
+    "lines": [
+     "JDK proxy               sees 1 of 4 calls",
+     "subclass that forwards  sees 1 of 4 calls",
+     "subclass is the object  sees 4 of 4 calls",
+     "agent with advice       sees 4 of 4 calls"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The music starts. Trevor's lines count each turn, and the guard at the ice counts too, with his fingers.",
+     "mark": [
+      "guard"
+     ]
+    },
+    {
+     "say": "The guard sees Bonnie go in. He counts one, because he stands at the door.",
+     "mark": [
+      "guard"
+     ],
+     "notes": [
+      [
+       "left",
+       "the guard: 1 turn",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The book counts four. She does three turns more inside, and the last one is in no plan.",
+     "mark": [
+      "tally"
+     ],
+     "set": {
+      "tally": {
+       "marks": 4,
+       "total": "4"
+      }
+     },
+     "move": [
+      [
+       "yt",
+       "back",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "the guard: 1 turn",
+       "danger"
+      ],
+      [
+       "right",
+       "the book: 4 turns",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a `SoundBoard` has the method `playAll`. It calls `this.play` for three cues, so one call makes four calls.",
+     "voice": "In the code, a sound board has the method play all. It calls this dot play for three cues, so one call makes four calls.",
+     "mark": [
+      "ice"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Make a guess: how many calls does each tool see?",
+     "mark": [
+      "guard",
+      "tally"
+     ]
+    },
+    {
+     "say": "A JDK proxy and a subclass that forwards saw one of four. A call on this goes past them.",
+     "voice": "A J D K proxy and a subclass that forwards saw one of four. A call on this goes past them.",
+     "mark": [
+      "guard"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "The agent with advice saw four of four. The count is in the method itself, so each call runs it.",
+     "mark": [
+      "tally"
+     ],
+     "line": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "An agent sees all, and it has a price",
+   "chips": [
+    "Proxy: callers get it",
+    "Agent: all callers change",
+    "First use: 293 to 464 ms"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "tally"
+   ],
+   "set": {
+    "tally": {
+     "marks": 4,
+     "total": "4"
+    }
+   },
+   "code": {
+    "title": "A proxy, a subclass or an agent",
+    "lines": [
+     "            needs          object that",
+     "                           exists?",
+     "JDK proxy   an interface   no",
+     "subclass    an open class  no",
+     "agent       a flag         yes",
+     "",
+     "first use of the agent in the demo:",
+     "  293 to 464 ms, five runs"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A proxy needs an interface, and a caller must get the proxy. A subclass needs an open class and a new object.",
+     "mark": [
+      "guard"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "An agent needs a flag, and it works for an object that exists, also in a final class.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "But an agent changes the class for all callers in the program. A proxy changes one object.",
+     "mark": [
+      "book"
+     ]
+    },
+    {
+     "say": "The change is not in your source code, so a person who reads the method does not see it.",
+     "mark": [
+      "book"
+     ]
+    },
+    {
+     "say": "And the first use is slow. The agent of the demo needed two hundred ninety-three to four hundred sixty-four milliseconds in five runs.",
+     "mark": [
+      "trevor"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "first use: 293 to 464 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So an agent is the tool for monitoring, profiling and tests. For the rules of your application, use the interceptors of your framework.",
+     "mark": [
+      "trevor"
+     ],
+     "notes": [
+      [
+       "low",
+       "agents: monitor, profile, test",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Bonnie leaves the last turn out, and lands",
+   "chips": [
+    "`-javaagent` at the start",
+    "A listener on each builder",
+    "A test that it worked"
+   ],
+   "show": [
+    "ice",
+    "trevor",
+    "guard",
+    "book",
+    "tally"
+   ],
+   "set": {
+    "tally": {
+     "marks": 4,
+     "total": "4"
+    }
+   },
+   "beats": [
+    {
+     "say": "Back on the ice. The book showed a turn that nobody saw, and nobody stopped the show for it.",
+     "mark": [
+      "tally"
+     ]
+    },
+    {
+     "say": "Bonnie leaves the last turn out. She jumps, she lands, and the hall stands up.",
+     "mark": [
+      "ice"
+     ],
+     "set": {
+      "ice": {
+       "jump": true
+      }
+     }
+    },
+    {
+     "say": "In your code, look for agents that come late. Give them `-javaagent`, or the flag with the plus.",
+     "voice": "In your code, look for agents that come late. Give them minus java agent, or the flag with the plus.",
+     "mark": [
+      "trevor"
+     ],
+     "notes": [
+      [
+       "left",
+       "late agents?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Look for a listener on each `AgentBuilder`, and for a test that the agent changed something.",
+     "voice": "Look for a listener on each agent builder, and for a test that the agent changed something.",
+     "mark": [
+      "trevor"
+     ],
+     "notes": [
+      [
+       "left",
+       "late agents?",
+       "sand"
+      ],
+      [
+       "right",
+       "a listener and a test?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "And what can you measure in your own service, with no restart and no new field?",
+     "mark": [
+      "trevor"
+     ]
+    }
+   ]
+  }
+ ]
+}

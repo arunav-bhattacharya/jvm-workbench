@@ -1,0 +1,2176 @@
+{
+ "slug": "boot-04",
+ "lesson": "boot-04",
+ "section": 0,
+ "title": "A photo of the warm bar: how CRaC saves a warm JVM, and what it cannot save",
+ "chapter": "Step",
+ "plan": [
+  "The place: your coffee bar at a busy corner, with a magic camera from your grandfather. The bar opens at seven.",
+  "The people: Rosie, who makes the coffee, and Barney, who must be at his desk at eight.",
+  "The stake: at seven the machine is cold and the first coffee is slow, so Barney is late each day. Each new JVM is",
+  "The steps of the idea: a new JVM is cold (interpreter, C1, C2, the warm-up, what other tools do); CRaC saves a warm",
+  "The first fix that fails: a photo of the warm bar while Rosie is on the telephone: the photo is black (an open socket",
+  "The turn: Rosie ends each call before the click and calls again after it (beforeCheckpoint and afterRestore), keeps",
+  "The real thing: WarmupDemo, the three commands, the CRaC times, Resource and the global context, HookOrderDemo,",
+  "The cost or the limit: CRaC needs Linux, a JDK with CRaC and root rights for CRIU; the folder holds each password;",
+  "The return: seven in the morning, the bar is warm and Barney is at his desk at eight. In your code, look for each"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric coffee bar. A woman stands behind a counter, with a large red coffee machine at the back. An old camera on three legs points at her, and a man waits in front.",
+ "legend": [
+  [
+   "a coffee",
+   "back"
+  ],
+  [
+   "into the photo or out of it",
+   "mine"
+  ],
+  [
+   "a telephone call",
+   "ping"
+  ],
+  [
+   "a thing that fails",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -190,
+    -186
+   ],
+   "phone": [
+    0,
+    -202
+   ]
+  },
+  "right": {
+   "wide": [
+    190,
+    -186
+   ],
+   "phone": [
+    0,
+    -171
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ],
+   "phone": [
+    0,
+    206
+   ]
+  }
+ },
+ "things": {
+  "camera": {
+   "kind": "OldCamera",
+   "at": [
+    -13,
+    0
+   ],
+   "phone": [
+    -8,
+    0
+   ],
+   "name": "Magic camera",
+   "tag": "over"
+  },
+  "rosie": {
+   "kind": "ServiceDesk",
+   "at": [
+    0,
+    0
+   ],
+   "phone": [
+    0,
+    0
+   ],
+   "name": "Rosie",
+   "opts": {
+    "sign": "coffee",
+    "shirt": "purple",
+    "skin": "light",
+    "hair": "#8a4b2a",
+    "bun": true,
+    "face": "left"
+   }
+  },
+  "barney": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "phone": [
+    8,
+    0
+   ],
+   "name": "Barney",
+   "opts": {
+    "shirt": "blue",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "face": "left",
+    "glasses": true
+   }
+  },
+  "machine": {
+   "kind": "CoffeeMachine",
+   "at": [
+    0,
+    13
+   ],
+   "phone": [
+    0,
+    8
+   ],
+   "name": "Coffee machine",
+   "tag": "over"
+  },
+  "clock": {
+   "kind": "AlarmClock",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    0,
+    -8
+   ],
+   "name": "Seven in the morning"
+  },
+  "photo": {
+   "kind": "BigPhoto",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    0,
+    -8
+   ],
+   "name": "Photo"
+  },
+  "phone": {
+   "kind": "Telephone",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    0,
+    -8
+   ],
+   "name": "Milk shop",
+   "opts": {
+    "state": "up"
+   }
+  },
+  "bin": {
+   "kind": "Bin",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    0,
+    -8
+   ],
+   "name": "Waste bin"
+  },
+  "form": {
+   "kind": "Form",
+   "at": [
+    0,
+    -13
+   ],
+   "phone": [
+    0,
+    -8
+   ],
+   "name": "Your questions",
+   "opts": {
+    "rows": [
+     {},
+     {},
+     {},
+     {}
+    ]
+   }
+  },
+  "card": {
+   "kind": "NoteCard",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Rosie's card",
+   "opts": {
+    "title": "coffee",
+    "rows": [
+     "1 grind",
+     "2 press",
+     "3 pour"
+    ]
+   }
+  },
+  "vault": {
+   "kind": "Vault",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Your safe"
+  }
+ },
+ "links": {
+  "cr": [
+   "camera",
+   "rosie"
+  ],
+  "rb": [
+   "rosie",
+   "barney"
+  ],
+  "rm": [
+   "rosie",
+   "machine"
+  ],
+  "kr": [
+   "clock",
+   "rosie",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "pr": [
+   "photo",
+   "rosie"
+  ],
+  "hr": [
+   "rosie",
+   "phone"
+  ],
+  "br": [
+   "rosie",
+   "bin",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "fr": [
+   "form",
+   "rosie",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "ar": [
+   "card",
+   "rosie",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "vr": [
+   "vault",
+   "rosie",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "At seven the bar is slow, at eleven quick",
+   "chips": [
+    "The first coffees of the day",
+    "The same work, other times",
+    "Barney is late each day"
+   ],
+   "show": [
+    "rosie",
+    "barney",
+    "machine",
+    "clock"
+   ],
+   "beats": [
+    {
+     "say": "This is your coffee bar on a busy corner. Rosie makes the coffee, and Barney comes in each morning.",
+     "mark": [
+      "rosie",
+      "barney"
+     ]
+    },
+    {
+     "say": "The bar opens at seven. Barney must be at his desk at eight.",
+     "mark": [
+      "clock"
+     ],
+     "move": [
+      [
+       "rb",
+       "req",
+       1200,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "open at 7, desk at 8",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "At seven, the machine is cold, and Rosie reads each step from a card. The first coffee takes much too long.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "right",
+       "the first coffee: slow",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "At eleven, the machine is hot, and her hands know each step. Each coffee is quick.",
+     "mark": [
+      "rosie"
+     ],
+     "set": {
+      "machine": {
+       "on": true,
+       "cups": 2
+      }
+     },
+     "move": [
+      [
+       "rb",
+       "back",
+       600
+      ],
+      [
+       "rb",
+       "back",
+       1800
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "at eleven: quick",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the evening, you close the bar. The next morning, it is cold again, and Barney is late.",
+     "mark": [
+      "barney"
+     ],
+     "set": {
+      "machine": {
+       "on": false,
+       "cups": 0
+      }
+     }
+    },
+    {
+     "say": "Why is the bar so slow at seven? And can you keep the warm bar for the next morning?",
+     "mark": [
+      "machine"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A new JVM is seven times slower at first",
+   "chips": [
+    "`WarmupDemo`",
+    "Ten equal rounds in a new JVM",
+    "Round 1 is the slowest"
+   ],
+   "show": [
+    "rosie",
+    "barney",
+    "machine",
+    "clock"
+   ],
+   "code": {
+    "title": "Output of WarmupDemo",
+    "lines": [
+     "round  1:  14,001 us",
+     "round  2:   2,560 us",
+     "round  3:   2,684 us",
+     "round  4:   2,382 us",
+     "round  5:   1,947 us",
+     "...",
+     "round 10:   1,886 us"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, your bar is a JVM, a Java Virtual Machine. It is the program that runs your Java code.",
+     "mark": [
+      "rosie"
+     ],
+     "notes": [
+      [
+       "left",
+       "the bar is a JVM",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A coffee is one round of work. The demo `WarmupDemo` starts a new JVM and does the same round ten times.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "right",
+       "10 equal rounds",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In each round, it checks the last digit of twenty thousand parcel numbers.",
+     "mark": [
+      "machine"
+     ],
+     "move": [
+      [
+       "rb",
+       "back",
+       400
+      ]
+     ]
+    },
+    {
+     "say": "The first round took fourteen milliseconds. Make a guess: how long did the last round take?",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "left",
+       "round 1: 14 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The last round took less than two milliseconds. The code was the same in each round, so the JVM changed.",
+     "mark": [
+      "rosie"
+     ],
+     "set": {
+      "machine": {
+       "on": true,
+       "cups": 2
+      }
+     },
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "round 10: 1.9 ms",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The card is the interpreter, practice is the JIT",
+   "chips": [
+    "Interpreter, C1 and C2",
+    "Hot methods get machine code",
+    "`-Xint` stays slow"
+   ],
+   "show": [
+    "rosie",
+    "barney",
+    "machine",
+    "card"
+   ],
+   "code": {
+    "title": "Measured on the test Mac",
+    "lines": [
+     "                 round 1     last rounds",
+     "default, C1+C2   14-32 ms    1.9-4.6 ms",
+     "-XX:TieredStopAtLevel=1",
+     "  C1 only        12-26 ms    2.8-6.8 ms",
+     "-Xint",
+     "  no compiler    130-310 ms  116-245 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "At the start, the interpreter runs each method. It reads the bytecode one instruction at a time, as Rosie reads her card.",
+     "mark": [
+      "card"
+     ],
+     "notes": [
+      [
+       "left",
+       "the card is the interpreter",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The interpreter also counts the calls of each method. A method with many calls is hot.",
+     "mark": [
+      "card"
+     ],
+     "notes": [
+      [
+       "left",
+       "many calls: a hot method",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "For a hot method, C1, the quick compiler, makes machine code. If the method stays hot, C2 makes better machine code.",
+     "voice": "For a hot method, C one, the quick compiler, makes machine code. If the method stays hot, C two makes better machine code.",
+     "mark": [
+      "rosie"
+     ],
+     "set": {
+      "machine": {
+       "on": true,
+       "cups": 2
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "C1 quick, C2 better",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Together, C1 and C2 are the JIT compiler. The time until the hot code is fast is the warm-up.",
+     "voice": "Together, C one and C two are the jit compiler. The time until the hot code is fast is the warm-up.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "right",
+       "the warm-up",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "With the interpreter only, the flag `-Xint`, each round took more than one hundred milliseconds. No round was quick.",
+     "voice": "With the interpreter only, the flag minus X int, each round took more than one hundred milliseconds. No round was quick.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "-Xint: no quick round",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With C1 only, the code was soon quick. With C2 too, the last rounds were faster again.",
+     "voice": "With C one only, the code was soon quick. With C two too, the last rounds were faster again.",
+     "mark": [
+      "machine"
+     ],
+     "line": [
+      1,
+      2,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Other start-up tools leave each JVM cold",
+   "chips": [
+    "AppCDS, AOT cache, native image",
+    "Each new JVM compiles again",
+    "Do not throw the warm JVM away"
+   ],
+   "show": [
+    "rosie",
+    "barney",
+    "machine",
+    "clock"
+   ],
+   "beats": [
+    {
+     "say": "Each new JVM starts cold and does its warm-up again. What do other start-up tools do about it?",
+     "mark": [
+      "machine"
+     ]
+    },
+    {
+     "say": "AppCDS is an archive of loaded classes. It does nothing for the warm-up.",
+     "voice": "App C D S is an archive of loaded classes. It does nothing for the warm-up.",
+     "mark": [
+      "rosie"
+     ],
+     "notes": [
+      [
+       "left",
+       "AppCDS: no help here",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The AOT cache of JDK twenty-five gives the compilers the numbers from a training run. So they start earlier, but each new JVM still compiles.",
+     "voice": "The A O T cache of JDK twenty-five gives the compilers the numbers from a training run. So they start earlier, but each new JVM still compiles.",
+     "mark": [
+      "rosie"
+     ],
+     "notes": [
+      [
+       "left",
+       "AOT cache: earlier, still compiles",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A native image has machine code from the start. But it has no C2 that learns from real work.",
+     "voice": "A native image has machine code from the start. But it has no C two that learns from real work.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "right",
+       "native image: no C2",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "One idea is left: do not throw the warm JVM away.",
+     "mark": [
+      "machine"
+     ],
+     "set": {
+      "machine": {
+       "on": true,
+       "cups": 2
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "keep the warm JVM",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A photo of the warm bar is a checkpoint",
+   "chips": [
+    "`JDK.checkpoint`",
+    "Checkpoint, then restore",
+    "A folder with all the memory"
+   ],
+   "show": [
+    "camera",
+    "rosie",
+    "barney",
+    "machine"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    }
+   },
+   "code": {
+    "title": "terminal",
+    "lines": [
+     "java -XX:CRaCCheckpointTo=cr \\",
+     "     -jar tracker.jar",
+     "# after real work: write cr, and end",
+     "jcmd tracker.jar JDK.checkpoint",
+     "# each start after that:",
+     "java -XX:CRaCRestoreFrom=cr"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Your grandfather left you a magic camera. You can step into its photos, and all is as it was at the click.",
+     "mark": [
+      "camera"
+     ]
+    },
+    {
+     "say": "So at eleven, with the machine hot, you press the button.",
+     "mark": [
+      "camera"
+     ],
+     "add": [
+      "photo"
+     ],
+     "set": {
+      "camera": {
+       "flash": true
+      }
+     },
+     "move": [
+      [
+       "cr",
+       "mine",
+       600
+      ],
+      [
+       "pr",
+       "mine",
+       1800,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "The next morning, you step into the photo. The bar is warm at once.",
+     "mark": [
+      "photo"
+     ],
+     "set": {
+      "camera": {
+       "flash": false
+      }
+     },
+     "move": [
+      [
+       "pr",
+       "mine",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this camera is CRaC: Coordinated Restore at Checkpoint.",
+     "voice": "In the code, this camera is crack: Coordinated Restore at Checkpoint.",
+     "mark": [
+      "camera"
+     ],
+     "notes": [
+      [
+       "left",
+       "the camera is CRaC",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The click is a checkpoint. The JVM writes its heap, its classes and its machine code into a folder, and ends.",
+     "mark": [
+      "photo"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "checkpoint: into a folder",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The step into the photo is a restore. It makes a new process from the folder, and the process goes on from the click.",
+     "mark": [
+      "photo"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "restore: from the folder",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A restore starts in tens of milliseconds",
+   "chips": [
+    "Time to the first operation",
+    "Measured by the CRaC project",
+    "Not measured on the test Mac"
+   ],
+   "show": [
+    "camera",
+    "rosie",
+    "barney",
+    "machine",
+    "photo"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    }
+   },
+   "code": {
+    "title": "From the CRaC project, JDK 14",
+    "lines": [
+     "time to the first operation:",
+     "              normal start  restore",
+     "Spring Boot     3,898 ms     38 ms",
+     "Micronaut       1,001 ms     46 ms",
+     "Quarkus           980 ms     33 ms",
+     "a job for XML   4,352 ms     53 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "How fast is a restore? The CRaC project measured four programs on a laptop, with an early version.",
+     "voice": "How fast is a restore? The crack project measured four programs on a laptop, with an early version.",
+     "mark": [
+      "photo"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "A normal start of Spring Boot needed three thousand eight hundred ninety-eight milliseconds to its first operation.",
+     "mark": [
+      "barney"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "Spring Boot: 3,898 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The restore needed thirty-eight milliseconds.",
+     "mark": [
+      "photo"
+     ],
+     "line": [
+      2
+     ],
+     "move": [
+      [
+       "pr",
+       "mine",
+       200
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "restore: 38 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The other three programs needed between thirty-three and fifty-three milliseconds after a restore.",
+     "mark": [
+      "photo"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "These times come from the documentation of the project. The test Mac has no JDK with CRaC.",
+     "voice": "These times come from the documentation of the project. The test Mac has no JDK with crack.",
+     "mark": [
+      "camera"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The camera has a price, and the photo is black",
+   "chips": [
+    "A JDK with CRaC, on Linux",
+    "CRIU needs root rights",
+    "Each password is in the folder"
+   ],
+   "show": [
+    "camera",
+    "rosie",
+    "barney",
+    "machine"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    }
+   },
+   "beats": [
+    {
+     "say": "The camera has a price. CRaC is not in the normal OpenJDK.",
+     "voice": "The camera has a price. crack is not in the normal OpenJDK.",
+     "mark": [
+      "camera"
+     ]
+    },
+    {
+     "say": "You need a JDK that has it, such as a Zulu build from Azul. And it works only on Linux.",
+     "mark": [
+      "camera"
+     ],
+     "notes": [
+      [
+       "left",
+       "a JDK with CRaC, Linux",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "On Linux, it uses the tool CRIU to save the process. CRIU needs the rights of the user root.",
+     "voice": "On Linux, it uses the tool C R I U to save the process. C R I U needs the rights of the user root.",
+     "mark": [
+      "camera"
+     ],
+     "notes": [
+      [
+       "left",
+       "CRIU: root rights",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The processor at the restore must have the same features as at the checkpoint.",
+     "mark": [
+      "camera"
+     ]
+    },
+    {
+     "say": "And each photo shows all, also the key of your safe. The folder has all the memory, with each password in it.",
+     "add": [
+      "vault"
+     ],
+     "mark": [
+      "vault"
+     ],
+     "notes": [
+      [
+       "right",
+       "the folder holds secrets",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Keep the folder as safe as a heap dump. Then you look at your own first photo.",
+     "mark": [
+      "vault"
+     ]
+    },
+    {
+     "say": "It is black.",
+     "remove": [
+      "vault"
+     ],
+     "add": [
+      "photo"
+     ],
+     "set": {
+      "photo": {
+       "black": true
+      }
+     },
+     "mark": [
+      "photo"
+     ],
+     "notes": [
+      [
+       "right",
+       "the photo is black",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A telephone call cannot go into the photo",
+   "chips": [
+    "`Resource` of `org.crac`",
+    "Close before, open after",
+    "One open socket stops all"
+   ],
+   "show": [
+    "camera",
+    "rosie",
+    "barney",
+    "machine",
+    "phone"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    }
+   },
+   "code": {
+    "title": "DepotPool.java",
+    "lines": [
+     "class DepotPool implements Resource {",
+     "  DepotPool() {",
+     "    Core.getGlobalContext().register(this);",
+     "  }",
+     "  beforeCheckpoint(c) { closeAll(); }",
+     "  afterRestore(c)     { connect(); }",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Why black? At the click, Rosie had the telephone in her hand, and the milk shop was on the line.",
+     "mark": [
+      "phone"
+     ],
+     "move": [
+      [
+       "hr",
+       "ping",
+       300
+      ],
+      [
+       "hr",
+       "kill",
+       2000
+      ]
+     ]
+    },
+    {
+     "say": "The milk shop is in another place. Its end of the call cannot be in your photo.",
+     "mark": [
+      "phone"
+     ],
+     "notes": [
+      [
+       "right",
+       "the other end: not in the photo",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a call is an open connection, such as a socket or a file. A checkpoint stops when one is open.",
+     "mark": [
+      "phone"
+     ],
+     "notes": [
+      [
+       "left",
+       "a call is a connection",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "So your code must close them first. That is the word coordinated in the name.",
+     "mark": [
+      "rosie"
+     ]
+    },
+    {
+     "say": "Before the click, Rosie ends the call. After the step into the photo, she calls the milk shop again.",
+     "mark": [
+      "rosie"
+     ],
+     "set": {
+      "phone": {
+       "state": "down"
+      }
+     },
+     "move": [
+      [
+       "hr",
+       "ping",
+       1800
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "end the call, then click",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, your class implements the interface `Resource` of the library `org.crac`.",
+     "voice": "In the code, your class implements the interface `Resource` of the library `org dot crack`.",
+     "mark": [
+      "rosie"
+     ],
+     "set": {
+      "phone": {
+       "state": "up"
+      }
+     },
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "It registers itself at the global context. The context is the list of all resources.",
+     "mark": [
+      "rosie"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "CRaC calls `beforeCheckpoint` before the click, and `afterRestore` after the restore.",
+     "voice": "crack calls before checkpoint before the click, and after restore after the restore.",
+     "mark": [
+      "phone"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The last one registered closes first",
+   "chips": [
+    "`HookOrderDemo`",
+    "Close in reverse, open in order",
+    "A listener with no pool"
+   ],
+   "show": [
+    "camera",
+    "rosie",
+    "barney",
+    "machine",
+    "phone"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    }
+   },
+   "flat": {
+    "svg": "<svg class=\"jwf\" viewBox=\"0 0 800 470\" role=\"img\" aria-label=\"A sequence diagram of HookOrderDemo: the context closes the reporter, the listener and the pool, writes the folder, and then opens the pool, the listener and the reporter.\" xmlns=\"http://www.w3.org/2000/svg\"><defs>\n<marker id=\"tri\" viewBox=\"0 0 14 14\" refX=\"13\" refY=\"7\" markerWidth=\"14\" markerHeight=\"14\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,1 L13,7 L1,13 z\"/></marker>\n<marker id=\"open\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"ln\" d=\"M1,1 L11,6 L1,11\"/></marker>\n<marker id=\"fill\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"12\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,1 L11,6 L1,11 z\"/></marker>\n<marker id=\"dia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-fill\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n<marker id=\"odia\" viewBox=\"0 0 20 12\" refX=\"1\" refY=\"6\" markerWidth=\"20\" markerHeight=\"12\" markerUnits=\"userSpaceOnUse\" orient=\"auto\"><path class=\"mk-open\" d=\"M1,6 L10,1 L19,6 L10,11 z\"/></marker>\n</defs><g data-hi=\"p:context\"><line class=\"life\" x1=\"100.0\" y1=\"58\" x2=\"100.0\" y2=\"460\"/><rect class=\"box\" x=\"45.0\" y=\"18\" width=\"110.0\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"100.0\" y=\"44\" text-anchor=\"middle\">context</text></g><g data-hi=\"p:stats reporter\"><line class=\"life\" x1=\"300.0\" y1=\"58\" x2=\"300.0\" y2=\"460\"/><rect class=\"box\" x=\"223.3\" y=\"18\" width=\"153.4\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"300.0\" y=\"44\" text-anchor=\"middle\">stats reporter</text></g><g data-hi=\"p:scan listener\"><line class=\"life\" x1=\"500.0\" y1=\"58\" x2=\"500.0\" y2=\"460\"/><rect class=\"box\" x=\"427.8\" y=\"18\" width=\"144.5\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"500.0\" y=\"44\" text-anchor=\"middle\">scan listener</text></g><g data-hi=\"p:database pool\"><line class=\"life\" x1=\"700.0\" y1=\"58\" x2=\"700.0\" y2=\"460\"/><rect class=\"box\" x=\"627.8\" y=\"18\" width=\"144.5\" height=\"40\" rx=\"6\"/><text class=\"t-name\" x=\"700.0\" y=\"44\" text-anchor=\"middle\">database pool</text></g><g data-hi=\"m0\" data-n=\"1\"><line class=\"ln\" x1=\"104.0\" y1=\"96.0\" x2=\"296.0\" y2=\"96.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"131.3\" y=\"70.0\" width=\"137.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"86.0\" text-anchor=\"middle\">beforeCheckpoint</text></g><g data-hi=\"m1\" data-n=\"2\"><line class=\"ln\" x1=\"104.0\" y1=\"148.0\" x2=\"496.0\" y2=\"148.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"231.3\" y=\"122.0\" width=\"137.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"300.0\" y=\"138.0\" text-anchor=\"middle\">beforeCheckpoint</text></g><g data-hi=\"m2\" data-n=\"3\"><line class=\"ln\" x1=\"104.0\" y1=\"200.0\" x2=\"696.0\" y2=\"200.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"331.3\" y=\"174.0\" width=\"137.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"190.0\" text-anchor=\"middle\">beforeCheckpoint</text></g><g data-hi=\"m3\" data-n=\"4\"><path class=\"ln\" d=\"M100.0,244.0 h46 v22 h-44\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"158.5\" y=\"243.0\" width=\"137.4\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"227.2\" y=\"259.0\" text-anchor=\"middle\">write the folder</text></g><g data-hi=\"m4\" data-n=\"5\"><line class=\"ln\" x1=\"104.0\" y1=\"304.0\" x2=\"696.0\" y2=\"304.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"347.0\" y=\"278.0\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"400.0\" y=\"294.0\" text-anchor=\"middle\">afterRestore</text></g><g data-hi=\"m5\" data-n=\"6\"><line class=\"ln\" x1=\"104.0\" y1=\"356.0\" x2=\"496.0\" y2=\"356.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"247.0\" y=\"330.0\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"300.0\" y=\"346.0\" text-anchor=\"middle\">afterRestore</text></g><g data-hi=\"m6\" data-n=\"7\"><line class=\"ln\" x1=\"104.0\" y1=\"408.0\" x2=\"296.0\" y2=\"408.0\" marker-end=\"url(#fill)\"/><rect class=\"bg lblbg\" x=\"147.0\" y=\"382.0\" width=\"106.1\" height=\"22\" rx=\"4\"/><text class=\"t-lbl\" x=\"200.0\" y=\"398.0\" text-anchor=\"middle\">afterRestore</text></g></svg>"
+   },
+   "beats": [
+    {
+     "say": "Your real service has three parts with a connection: a database pool, a scan listener and a stats reporter.",
+     "hi": [
+      "p:database pool",
+      "p:scan listener",
+      "p:stats reporter"
+     ],
+     "n": 0
+    },
+    {
+     "say": "The service made the pool first. The listener saves each scan through the pool, so it came after the pool.",
+     "hi": [
+      "p:database pool",
+      "p:scan listener"
+     ],
+     "n": 0
+    },
+    {
+     "say": "At the checkpoint, the context calls the last registered resource first. The reporter closes, then the listener, then the pool.",
+     "hi": [
+      "m0",
+      "m1",
+      "m2"
+     ],
+     "n": 3
+    },
+    {
+     "say": "With all connections closed, the JVM writes the folder.",
+     "hi": [
+      "m3"
+     ],
+     "n": 4
+    },
+    {
+     "say": "After the restore, the order turns around. The pool opens first, so the listener has a pool when it starts again.",
+     "hi": [
+      "m4",
+      "m5",
+      "m6"
+     ],
+     "n": 7
+    },
+    {
+     "say": "Rosie does the same. Before the click, she takes no new order, and then she ends the call.",
+     "hi": [
+      "m1",
+      "m2"
+     ],
+     "n": 7
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "One open socket refuses the checkpoint",
+   "chips": [
+    "`HookOrderDemo leak`",
+    "`afterRestore` still runs",
+    "`jcmd` says success"
+   ],
+   "show": [
+    "camera",
+    "rosie",
+    "barney",
+    "machine",
+    "phone"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    }
+   },
+   "code": {
+    "title": "Output of HookOrderDemo leak",
+    "lines": [
+     "checkpoint requested",
+     "  beforeCheckpoint: stats reporter",
+     "  beforeCheckpoint: scan listener",
+     "  beforeCheckpoint: database pool",
+     "  -- checkpoint refused, still open:",
+     "     [stats reporter] --",
+     "  afterRestore:     database pool",
+     "  afterRestore:     scan listener"
+    ]
+   },
+   "beats": [
+    {
+     "say": "With the argument leak, the stats reporter forgets to close its socket.",
+     "mark": [
+      "phone"
+     ],
+     "line": [
+      1
+     ],
+     "move": [
+      [
+       "hr",
+       "ping",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The model refuses the checkpoint and names the open socket.",
+     "mark": [
+      "camera"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "move": [
+      [
+       "cr",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "refused: still open",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "It still calls `afterRestore` for each part, so the service goes on as before. The real context does the same.",
+     "mark": [
+      "rosie"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "the service goes on",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A file with rules can tell CRaC to close or to ignore an open file. Use it only for a library that you cannot change.",
+     "voice": "A file with rules can tell crack to close or to ignore an open file. Use it only for a library that you cannot change.",
+     "mark": [
+      "camera"
+     ]
+    },
+    {
+     "say": "Be careful with the tool `jcmd`. It says that the command executed successfully, also when the checkpoint failed.",
+     "voice": "Be careful with the tool J command. It says that the command executed successfully, also when the checkpoint failed.",
+     "mark": [
+      "camera"
+     ],
+     "notes": [
+      [
+       "left",
+       "Command executed successfully",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Only the console of your service shows the open file or socket. So add a test to the build: checkpoint, restore, and send a real request.",
+     "mark": [
+      "barney"
+     ],
+     "move": [
+      [
+       "rb",
+       "req",
+       300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "test: restore, then a request",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The cleaner throws the loose paper away",
+   "chips": [
+    "A hook with no field",
+    "A weak reference",
+    "The hook never runs"
+   ],
+   "show": [
+    "camera",
+    "rosie",
+    "barney",
+    "machine",
+    "bin"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    }
+   },
+   "code": {
+    "title": "Output of WeakHookDemo",
+    "lines": [
+     "hooks in the context:           2",
+     "hooks after a collection:       1",
+     "pool with the hook in a field:  closed",
+     "pool with no field:             still open"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Rosie writes her rule on a piece of paper: end each call before the click.",
+     "mark": [
+      "rosie"
+     ]
+    },
+    {
+     "say": "The paper lies on the counter, and nobody holds it. In the evening, the cleaner throws it away.",
+     "mark": [
+      "bin"
+     ],
+     "move": [
+      [
+       "br",
+       "kill",
+       900
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "nobody holds the paper",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The next click comes, and nobody ends the call. The photo is black again.",
+     "mark": [
+      "camera"
+     ],
+     "set": {
+      "camera": {
+       "flash": true
+      }
+     },
+     "move": [
+      [
+       "cr",
+       "kill",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the paper is your hook, and the cleaner is the garbage collector.",
+     "mark": [
+      "bin"
+     ],
+     "set": {
+      "camera": {
+       "flash": false
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "the cleaner is the GC",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The global context holds each hook with a weak reference. A weak reference does not keep an object alive.",
+     "mark": [
+      "bin"
+     ],
+     "notes": [
+      [
+       "left",
+       "the context holds it weakly",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "`WeakHookDemo` registers two hooks and runs a garbage collection. Make a guess: how many hooks are left?",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "One hook is left. The pool with no field stays open, and nobody closes its connections.",
+     "mark": [
+      "bin"
+     ],
+     "line": [
+      1,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "after a collection: 1 of 2",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The paper goes into her apron",
+   "chips": [
+    "`private final Resource hook`",
+    "The field keeps the hook alive",
+    "Kotlin: hook above `init`"
+   ],
+   "show": [
+    "camera",
+    "rosie",
+    "barney",
+    "machine"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    }
+   },
+   "code": {
+    "title": "DepotPool.java and .kt",
+    "lines": [
+     "private final Resource hook =",
+     "    new Resource() { ... };",
+     "DepotPool() {",
+     "  Core.getGlobalContext().register(hook);",
+     "}",
+     "// Kotlin: the hook above the init block",
+     "private val hook = object : Resource {...}",
+     "init { register(hook) }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Rosie puts the paper into her apron. In the code, the apron is a field of your own object.",
+     "mark": [
+      "rosie"
+     ],
+     "notes": [
+      [
+       "left",
+       "the apron is a field",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The service holds the pool, and the pool holds its hook in a field. Now the garbage collector leaves the hook alone.",
+     "mark": [
+      "rosie"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "the hook in a field: closed",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Why a weak reference at all? The context has no method to remove a resource.",
+     "mark": [
+      "rosie"
+     ]
+    },
+    {
+     "say": "With a strong reference, each closed pool stays in memory for all time.",
+     "mark": [
+      "rosie"
+     ]
+    },
+    {
+     "say": "Here the lost hook is good luck, because the checkpoint fails and you see it. A lost hook that makes a new id fails with no message.",
+     "mark": [
+      "camera"
+     ]
+    },
+    {
+     "say": "Kotlin has one more trap. It runs properties and init blocks from the top to the bottom, so write the hook above the init block.",
+     "mark": [
+      "rosie"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Ten bars from one photo give one ticket",
+   "chips": [
+    "`CopyIdsDemo`",
+    "All copies, one memory",
+    "Two events with one number"
+   ],
+   "show": [
+    "camera",
+    "rosie",
+    "barney",
+    "machine",
+    "photo"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    },
+    "photo": {
+     "n": 3
+    }
+   },
+   "code": {
+    "title": "Output of CopyIdsDemo",
+    "lines": [
+     "with no hook:",
+     "  copy 1: event 0fb51b12-42, wait 26 ms",
+     "  copy 2: event 0fb51b12-42, wait 26 ms",
+     "  copy 3: event 0fb51b12-42, wait 26 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now the photo is good, and the bar is busy. So you make ten bars from one photo.",
+     "mark": [
+      "photo"
+     ],
+     "move": [
+      [
+       "pr",
+       "mine",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The next morning, ten bars open at once, each one warm. In each bar, Rosie thinks that the next ticket is forty-two.",
+     "mark": [
+      "rosie"
+     ],
+     "notes": [
+      [
+       "left",
+       "ten bars: ticket 42",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Barney goes to pay, and a stranger has the same number.",
+     "mark": [
+      "barney"
+     ],
+     "move": [
+      [
+       "rb",
+       "kill",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "two people, one number",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, all copies come from one folder, so they start with the same memory.",
+     "mark": [
+      "photo"
+     ]
+    },
+    {
+     "say": "`CopyIdsDemo` writes the state of a service into bytes one time, and makes three copies from these bytes. Are the event ids different?",
+     "mark": [
+      "photo"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The three copies have the same id. The random wait is the same too, because the state of the random numbers is also in memory.",
+     "mark": [
+      "photo"
+     ],
+     "line": [
+      1,
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "copy 1 to 3: 0fb51b12-42",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Each copy writes its own name after the restore",
+   "chips": [
+    "`afterRestore` makes new values",
+    "A new id, a new `Random`",
+    "SnapStart has the same idea"
+   ],
+   "show": [
+    "camera",
+    "rosie",
+    "barney",
+    "machine",
+    "photo"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    },
+    "photo": {
+     "n": 3
+    }
+   },
+   "code": {
+    "title": "CopyIdsDemo.java",
+    "lines": [
+     "void afterRestore() {",
+     "  instanceId = UUID.randomUUID()",
+     "      .toString().substring(0, 8);",
+     "  jitter = new Random();",
+     "}",
+     "// with afterRestore:",
+     "//   copy 1: event 12f72a77-42, wait 226 ms",
+     "//   copy 2: event 640ce690-42, wait 101 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So each bar writes its own name in front of the number, at once after the step into the photo.",
+     "mark": [
+      "rosie"
+     ],
+     "notes": [
+      [
+       "left",
+       "a name for each bar",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `afterRestore` makes a new id and a new `Random` for this copy.",
+     "mark": [
+      "rosie"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Now each copy has a different id and a different wait. The ticket number is still forty-two, and that is correct here.",
+     "mark": [
+      "photo"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "12f72a77-42, 640ce690-42",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Look for these values in your service: an id of this copy, a random number generator, and a counter that other systems see.",
+     "mark": [
+      "rosie"
+     ]
+    },
+    {
+     "say": "Look also for a token with an end time, the name of the computer, and a time that the service read at its start.",
+     "mark": [
+      "rosie"
+     ]
+    },
+    {
+     "say": "AWS Lambda has the same idea in SnapStart. It uses the same two methods, in the same order.",
+     "voice": "A W S Lambda has the same idea in SnapStart. It uses the same two methods, in the same order.",
+     "mark": [
+      "camera"
+     ],
+     "notes": [
+      [
+       "left",
+       "SnapStart: same two methods",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Many shops need only a good evening",
+   "chips": [
+    "The AOT cache",
+    "No change of your code",
+    "A camera for a small gain"
+   ],
+   "show": [
+    "camera",
+    "rosie",
+    "barney",
+    "machine",
+    "form"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    }
+   },
+   "beats": [
+    {
+     "say": "The magic camera costs work, and each photo holds your secrets. Is it the right tool for each shop?",
+     "mark": [
+      "camera"
+     ]
+    },
+    {
+     "say": "Many shops only need a good evening. They put the things ready, and the next start is quicker.",
+     "mark": [
+      "form"
+     ],
+     "move": [
+      [
+       "fr",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In the code, that is the AOT cache. It changes no code, and a wrong cache does not stop your program.",
+     "voice": "In the code, that is the A O T cache. It changes no code, and a wrong cache does not stop your program.",
+     "mark": [
+      "form"
+     ],
+     "set": {
+      "form": {
+       "rows": [
+        {
+         "mark": "ok"
+        },
+        {},
+        {},
+        {}
+       ]
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "AOT cache: no code change",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In our measurement, the AOT cache brought the first answer after eighty-two milliseconds, in place of one hundred ten.",
+     "voice": "In our measurement, the A O T cache brought the first answer after eighty-two milliseconds, in place of one hundred ten.",
+     "mark": [
+      "form"
+     ],
+     "notes": [
+      [
+       "right",
+       "82 ms in place of 110",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Ask four questions, and stop at yes",
+   "chips": [
+    "Five tools, five prices",
+    "Measure first",
+    "The cheapest tool that is enough"
+   ],
+   "show": [
+    "camera",
+    "rosie",
+    "barney",
+    "machine",
+    "form"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    }
+   },
+   "flat": {
+    "code": {
+     "title": "Five start-up tools",
+     "lines": [
+      "tool          you need                change of your code",
+      "nothing       any JDK                 none",
+      "AppCDS        JDK 13 or later         none",
+      "AOT cache     JDK 24, better 25.0.4   none",
+      "native image  GraalVM or Mandrel      metadata, static code",
+      "CRaC          Linux, a JDK with CRaC  two methods for each",
+      "                                      connection",
+      "",
+      "the price:",
+      "nothing       the full start",
+      "AppCDS        one more step in the build",
+      "AOT cache     a training run for each JAR",
+      "native image  a long build, less speed at full load",
+      "CRaC          rights for CRIU, a folder with secrets"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Here are five start-up tools, from the cheapest to the most work. Ask four questions in order, and stop at the first yes.",
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "First: does the service start only now and then, and nobody waits for it? Then do nothing.",
+     "line": [
+      1,
+      9
+     ]
+    },
+    {
+     "say": "Second: is the start quick enough with an archive? Then make an AOT cache on JDK twenty-five, or AppCDS on JDK twenty-one.",
+     "voice": "Second: is the start quick enough with an archive? Then make an A O T cache on JDK twenty-five, or App C D S on JDK twenty-one.",
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Third: must it start in a few milliseconds, or is memory your limit? Then try a native image.",
+     "line": [
+      4,
+      12
+     ]
+    },
+    {
+     "say": "Fourth: must each new copy have its full speed at once, on a Linux machine that you control? Then try CRaC.",
+     "voice": "Fourth: must each new copy have its full speed at once, on a Linux machine that you control? Then try crack.",
+     "line": [
+      5,
+      6,
+      13
+     ]
+    },
+    {
+     "say": "The last two tools can win much more, but each has a limit to test. A native image does not find a class that nobody listed.",
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "AppCDS and an AOT cache are two forms of one thing, so take one. A native image has no JVM, so the other tools do not fit it.",
+     "voice": "App C D S and an A O T cache are two forms of one thing, so take one. A native image has no JVM, so the other tools do not fit it.",
+     "line": [
+      2,
+      3,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "At seven the bar is warm",
+   "chips": [
+    "A night job of 40 minutes",
+    "Measure who waits",
+    "Close, keep, make new"
+   ],
+   "show": [
+    "rosie",
+    "barney",
+    "machine",
+    "clock"
+   ],
+   "set": {
+    "machine": {
+     "on": true,
+     "cups": 2
+    }
+   },
+   "beats": [
+    {
+     "say": "One case to try. A job runs each night for forty minutes, and its start takes four seconds.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "left",
+       "40 min of work, 4 s start",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Which tool does it need? It needs none, because the start is less than one percent of the time.",
+     "mark": [
+      "machine"
+     ],
+     "notes": [
+      [
+       "right",
+       "start: less than 1%",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "And a native image can make the forty minutes longer.",
+     "mark": [
+      "machine"
+     ]
+    },
+    {
+     "say": "Back in your coffee bar, it is seven again. The bar is warm, and Barney gets his coffee at once.",
+     "mark": [
+      "clock"
+     ],
+     "move": [
+      [
+       "rb",
+       "back",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "At eight, Barney is at his desk.",
+     "mark": [
+      "barney"
+     ],
+     "notes": [
+      [
+       "right",
+       "at the desk at 8",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for each open connection, and for each hook with no field.",
+     "mark": [
+      "rosie"
+     ],
+     "notes": [
+      [
+       "left",
+       "close it, keep it in a field",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Look also for each id that the service makes at its start. And ask: how often does it start, and who waits?",
+     "mark": [
+      "barney"
+     ],
+     "notes": [
+      [
+       "left",
+       "who waits for the start?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
