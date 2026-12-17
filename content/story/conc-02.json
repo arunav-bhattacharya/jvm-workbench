@@ -1,0 +1,2473 @@
+{
+ "slug": "conc-02",
+ "lesson": "conc-02",
+ "section": 0,
+ "title": "A note on the desk: how a thread lives, and how it stops",
+ "chapter": "Step",
+ "plan": [
+  "The place: the mail room of your company, on a Friday evening. You want to lock the door and go home.",
+  "The people: you (main), Vera (the relay, a thread that sends the letters) and Felix (a daemon that counts letters).",
+  "The stake: you put a note \"stop\" on the desk of Vera, but five seconds later she is still in the room. The door",
+  "The steps of the idea: the six states and the end of each wait; the thread dump (state line and stack, RUNNABLE and",
+  "The first fix that fails: a catch block that prints a line and goes on; then a sleep of two seconds in place of",
+  "The turn: set the flag again and return; ask with interrupt(), then wait with join() and a limit.",
+  "The cost or the limit: a stop is cooperation, so a thread that never reads the flag does all its work; a plain",
+  "The return: the next Friday, the note stays on the desk and you lock the door on time. In your code, look for each"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric mail room: Vera behind a desk, an out tray, a post box, an alarm clock and you.",
+ "legend": [
+  [
+   "a letter",
+   "msg"
+  ],
+  [
+   "an interrupt",
+   "req"
+  ],
+  [
+   "the alarm",
+   "ping"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -360,
+   -182,
+   720,
+   400
+  ],
+  "phone": [
+   -170,
+   -210,
+   340,
+   464
+  ]
+ },
+ "slots": {
+  "top": {
+   "wide": [
+    0,
+    -162
+   ]
+  },
+  "left": {
+   "wide": [
+    -270,
+    0
+   ]
+  },
+  "right": {
+   "wide": [
+    272,
+    -14
+   ]
+  },
+  "low": {
+   "wide": [
+    -140,
+    176
+   ]
+  },
+  "desks": {
+   "wide": [
+    250,
+    34
+   ]
+  },
+  "low2": {
+   "wide": [
+    150,
+    180
+   ]
+  }
+ },
+ "things": {
+  "vera": {
+   "kind": "Waiter",
+   "at": [
+    -4,
+    4
+   ],
+   "name": "Vera",
+   "tag": "over",
+   "opts": {
+    "shirt": "green",
+    "face": "right",
+    "skin": "deep",
+    "hair": "#1f1a17",
+    "glasses": true
+   }
+  },
+  "desk": {
+   "kind": "MailDesk",
+   "at": [
+    0,
+    0
+   ]
+  },
+  "tray": {
+   "kind": "LetterTray",
+   "at": [
+    -12,
+    0
+   ],
+   "name": "Out tray"
+  },
+  "clock": {
+   "kind": "AlarmClock",
+   "at": [
+    0,
+    12
+   ],
+   "name": "Alarm"
+  },
+  "you": {
+   "kind": "Waiter",
+   "at": [
+    0,
+    -12
+   ],
+   "name": "You",
+   "opts": {
+    "manager": true,
+    "shirt": "orange",
+    "face": "right",
+    "skin": "light",
+    "hair": "#5a3a24"
+   }
+  },
+  "post": {
+   "kind": "PostBox",
+   "at": [
+    12,
+    0
+   ],
+   "name": "Post box"
+  },
+  "report": {
+   "kind": "Form",
+   "at": [
+    8,
+    -8
+   ],
+   "name": "A report",
+   "opts": {
+    "rows": [
+     {},
+     {},
+     {},
+     {
+      "short": true
+     }
+    ]
+   }
+  },
+  "watch": {
+   "kind": "Stopwatch",
+   "at": [
+    8,
+    -8
+   ],
+   "name": "A limit",
+   "opts": {
+    "value": 0.26
+   }
+  },
+  "door": {
+   "kind": "SignDoor",
+   "at": [
+    6,
+    -6
+   ],
+   "name": "A door with one key",
+   "opts": {
+    "signs": [
+     "sync"
+    ],
+    "state": "open"
+   }
+  },
+  "door2": {
+   "kind": "SignDoor",
+   "at": [
+    12,
+    0
+   ],
+   "name": "A door with one key",
+   "opts": {
+    "signs": [
+     "sync"
+    ],
+    "state": "stop"
+   }
+  },
+  "phone": {
+   "kind": "Telephone",
+   "at": [
+    -8,
+    -8
+   ],
+   "name": "Phone"
+  },
+  "s1": {
+   "kind": "ServiceDesk",
+   "at": [
+    -6,
+    0
+   ],
+   "opts": {
+    "sign": "sleeper",
+    "sleep": true,
+    "shirt": "blue",
+    "skin": "mid",
+    "hair": "#2a211b"
+   }
+  },
+  "s2": {
+   "kind": "ServiceDesk",
+   "at": [
+    -2,
+    4
+   ],
+   "opts": {
+    "sign": "looks",
+    "shirt": "blue",
+    "skin": "light",
+    "hair": "#5a3a24",
+    "bun": true
+   }
+  },
+  "s3": {
+   "kind": "ServiceDesk",
+   "at": [
+    2,
+    8
+   ],
+   "opts": {
+    "sign": "deaf",
+    "shirt": "blue",
+    "skin": "deep",
+    "hair": "#1f1a17"
+   }
+  },
+  "felix": {
+   "kind": "Typist",
+   "at": [
+    8,
+    -8
+   ],
+   "name": "Felix",
+   "opts": {
+    "lines": 0,
+    "shirt": "purple",
+    "skin": "mid",
+    "hair": "#9aa0aa",
+    "face": "right"
+   }
+  },
+  "lamp": {
+   "kind": "FloorLamp",
+   "at": [
+    -8,
+    -8
+   ],
+   "name": "Light"
+  }
+ },
+ "links": {
+  "in": [
+   "tray",
+   "desk"
+  ],
+  "out": [
+   "desk",
+   "post"
+  ],
+  "note": [
+   "you",
+   "desk"
+  ],
+  "alarm": [
+   "clock",
+   "desk",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "wait": [
+   "you",
+   "vera",
+   {
+    "variant": "dashed",
+    "heads": "none"
+   }
+  ],
+  "y1": [
+   "you",
+   "s1"
+  ],
+  "y2": [
+   "you",
+   "s2",
+   {
+    "prefer": "U"
+   }
+  ],
+  "y3": [
+   "you",
+   "s3",
+   {
+    "prefer": "U"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Friday evening, and Vera does not leave",
+   "chips": [
+    "A relay that sends letters",
+    "A request to stop",
+    "A thread that stays alive"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "post"
+   ],
+   "beats": [
+    {
+     "say": "It is Friday evening in the mail room of your company. You want to lock the door and go home.",
+     "mark": [
+      "you"
+     ],
+     "notes": [
+      [
+       "low",
+       "you want to go home",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Vera takes each letter from the out tray, and she puts it in the post box.",
+     "mark": [
+      "vera"
+     ],
+     "move": [
+      [
+       "in",
+       "msg",
+       0
+      ],
+      [
+       "out",
+       "msg",
+       1300
+      ],
+      [
+       "in",
+       "msg",
+       2400
+      ],
+      [
+       "out",
+       "msg",
+       3700
+      ]
+     ]
+    },
+    {
+     "say": "When the tray is empty, she sleeps for 200 ms. Then she looks at the tray again.",
+     "voice": "When the tray is empty, she sleeps for two hundred milliseconds. Then she looks at the tray again.",
+     "mark": [
+      "clock"
+     ],
+     "set": {
+      "tray": {
+       "letters": 0
+      }
+     },
+     "move": [
+      [
+       "alarm",
+       "ping",
+       1800
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "empty tray: sleep 200 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "You put a note on her desk: stop. Five seconds later, Vera is still in the room.",
+     "mark": [
+      "desk"
+     ],
+     "set": {
+      "desk": {
+       "note": "STOP"
+      }
+     },
+     "move": [
+      [
+       "note",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "5 s later: still there",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Why does she not stop? And when can you lock the door?",
+     "mark": [
+      "vera"
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   }
+  },
+  {
+   "part": 0,
+   "title": "Vera is a thread, and a thread has a state",
+   "chips": [
+    "`t.getState()`",
+    "Six values of `Thread.State`",
+    "A state is a snapshot"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "post"
+   ],
+   "beats": [
+    {
+     "say": "In the code, Vera is a thread, and you are the thread `main`.",
+     "voice": "In the code, Vera is a thread, and you are the thread main.",
+     "mark": [
+      "vera",
+      "you"
+     ],
+     "notes": [
+      [
+       "top",
+       "Vera is a thread",
+       "sand"
+      ],
+      [
+       "low",
+       "you are main",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A thread is one path of work in a program. Ask a thread for its state, and it gives one of six answers.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "top",
+       "t.getState(): 1 of 6 states",
+       "plain"
+      ]
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Before `start()`, Vera is `NEW`. She is only an object, and the operating system has no thread for her.",
+     "voice": "Before start, Vera is new. She is only an object, and the operating system has no thread for her.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "left",
+       "before start(): NEW",
+       "plain"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "After `start()`, she is `RUNNABLE`. She works, or she is ready and waits for her turn.",
+     "voice": "After start, she is runnable. She works, or she is ready and waits for her turn.",
+     "mark": [
+      "vera"
+     ],
+     "move": [
+      [
+       "in",
+       "msg",
+       0
+      ],
+      [
+       "out",
+       "msg",
+       1300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "before start(): NEW",
+       "plain"
+      ],
+      [
+       "left",
+       "after start(): RUNNABLE",
+       "mint"
+      ]
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "In the code, `start()` makes the thread of the operating system, and that thread calls `run()`.",
+     "voice": "In the code, start makes the thread of the operating system, and that thread calls the run method.",
+     "mark": [
+      "vera"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "In her sleep of 200 ms, she is `TIMED_WAITING`. She waits with a time limit.",
+     "voice": "In her sleep of two hundred milliseconds, she is timed waiting. She waits with a time limit.",
+     "mark": [
+      "clock"
+     ],
+     "set": {
+      "tray": {
+       "letters": 0
+      }
+     },
+     "move": [
+      [
+       "alarm",
+       "ping",
+       1600
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "sleep(200): TIMED_WAITING",
+       "plain"
+      ]
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "When `run()` returns or throws an exception, she is `TERMINATED`. That state is final.",
+     "voice": "When her run method returns or throws an exception, she is terminated. That state is final.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "right",
+       "sleep(200): TIMED_WAITING",
+       "plain"
+      ],
+      [
+       "right",
+       "run() ended: TERMINATED",
+       "plain"
+      ]
+     ],
+     "line": [
+      5
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   },
+   "code": {
+    "title": "Output of ThreadStates",
+    "lines": [
+     "before start():         NEW",
+     "inside sleep(2000):     TIMED_WAITING",
+     "in a busy loop:         RUNNABLE",
+     "inside wait():          WAITING",
+     "entering a held lock:   BLOCKED",
+     "after join():           TERMINATED"
+    ]
+   }
+  },
+  {
+   "part": 0,
+   "title": "Three states wait, and each wait has its end",
+   "chips": [
+    "`synchronized`, `join()`, `sleep()`",
+    "A free lock, a thread, a clock",
+    "A state can change at once"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "door"
+   ],
+   "set": {
+    "tray": {
+     "letters": 0
+    }
+   },
+   "beats": [
+    {
+     "say": "Two more states also wait. A `synchronized` block is a door with one key, and the key is a lock.",
+     "voice": "Two more states also wait. A synchronized block is a door with one key, and the key is a lock.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "right",
+       "synchronized: one key",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Only the thread with the key goes in. A thread at a locked door is `BLOCKED`.",
+     "voice": "Only the thread with the key goes in. A thread at a locked door is blocked.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "at a held lock: BLOCKED",
+       "plain"
+      ]
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "A thread that waits for a second thread, with no time limit, is `WAITING`. `join()` and `wait()` lead there.",
+     "voice": "A thread that waits for a second thread, with no time limit, is waiting. Join and wait lead there.",
+     "mark": [
+      "you"
+     ],
+     "notes": [
+      [
+       "low",
+       "for a thread: WAITING",
+       "plain"
+      ]
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "Each wait has its own end. A free lock ends the blocked state.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "go"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "BLOCKED: a free lock",
+       "mint"
+      ]
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "A second thread ends the waiting state. A second thread or the clock ends the timed wait.",
+     "mark": [
+      "clock"
+     ],
+     "move": [
+      [
+       "alarm",
+       "ping",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "BLOCKED: a free lock",
+       "mint"
+      ],
+      [
+       "right",
+       "WAITING: a second thread",
+       "mint"
+      ],
+      [
+       "right",
+       "TIMED_WAITING: thread or clock",
+       "mint"
+      ]
+     ],
+     "line": [
+      3,
+      1
+     ]
+    },
+    {
+     "say": "A state is only a snapshot. One microsecond later, the thread can be in a different state.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "top",
+       "a state is a snapshot",
+       "sand"
+      ]
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   },
+   "code": {
+    "title": "Output of ThreadStates",
+    "lines": [
+     "before start():         NEW",
+     "inside sleep(2000):     TIMED_WAITING",
+     "in a busy loop:         RUNNABLE",
+     "inside wait():          WAITING",
+     "entering a held lock:   BLOCKED",
+     "after join():           TERMINATED"
+    ]
+   }
+  },
+  {
+   "part": 1,
+   "title": "A thread dump shows the state and the stack",
+   "chips": [
+    "`jcmd <pid> Thread.print`",
+    "A state line and a stack",
+    "Line 39 of `OutboxRelay.run`"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "post"
+   ],
+   "set": {
+    "tray": {
+     "letters": 0
+    },
+    "desk": {
+     "note": "STOP"
+    }
+   },
+   "beats": [
+    {
+     "say": "Five seconds after the note, you write a report about each person in the room. In the code, this report is a thread dump.",
+     "add": [
+      "report"
+     ],
+     "mark": [
+      "report"
+     ],
+     "notes": [
+      [
+       "low",
+       "5 s after the note: alive",
+       "danger"
+      ],
+      [
+       "low",
+       "a report: a thread dump",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A tool of the JDK, `jcmd`, makes the dump. You give it the process id, the number of the program.",
+     "voice": "A tool of the Java kit, J C M D, makes the dump. You give it the process id, the number of the program.",
+     "mark": [
+      "report"
+     ],
+     "notes": [
+      [
+       "top",
+       "jcmd <pid> Thread.print",
+       "plain"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The dump gives two things for each thread: the state, and the stack. The stack is the list of method calls of the thread.",
+     "mark": [
+      "report"
+     ],
+     "notes": [
+      [
+       "right",
+       "the state and the stack",
+       "plain"
+      ]
+     ],
+     "line": [
+      1,
+      3
+     ]
+    },
+    {
+     "say": "The state line of Vera says `TIMED_WAITING (sleeping)`.",
+     "voice": "The state line of Vera says timed waiting, sleeping.",
+     "mark": [
+      "report"
+     ],
+     "notes": [
+      [
+       "right",
+       "TIMED_WAITING (sleeping)",
+       "danger"
+      ]
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Her stack says where: in `sleep`, from line 39 of the run method of the relay.",
+     "voice": "Her stack says where: in sleep, from line thirty-nine of the run method of the relay.",
+     "mark": [
+      "report"
+     ],
+     "notes": [
+      [
+       "right",
+       "TIMED_WAITING (sleeping)",
+       "danger"
+      ],
+      [
+       "right",
+       "at Thread.sleep",
+       "plain"
+      ],
+      [
+       "right",
+       "OutboxRelay.run: line 39",
+       "plain"
+      ]
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "So Vera got your note, and then she went to sleep again.",
+     "mark": [
+      "vera",
+      "clock"
+     ],
+     "line": [
+      3
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   },
+   "code": {
+    "title": "jcmd <pid> Thread.print",
+    "lines": [
+     "\"outbox-relay\" #28 ... waiting on condition",
+     "  java.lang.Thread.State: TIMED_WAITING",
+     "                          (sleeping)",
+     "  at java.lang.Thread.sleep(...)",
+     "  at ...OutboxRelay.run(",
+     "         OutboxRelay.java:39)"
+    ]
+   }
+  },
+  {
+   "part": 1,
+   "title": "A state is a hint, and the stack is evidence",
+   "chips": [
+    "`RUNNABLE` with no work",
+    "`BLOCKED` only for `synchronized`",
+    "Two or three dumps"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "report",
+    "door2",
+    "phone"
+   ],
+   "set": {
+    "tray": {
+     "letters": 0
+    }
+   },
+   "beats": [
+    {
+     "say": "Two states need care in a dump. First, `RUNNABLE` is not always work.",
+     "voice": "Two states need care in a dump. First, runnable is not always work.",
+     "mark": [
+      "report"
+     ]
+    },
+    {
+     "say": "A thread that waited for a network connection showed `RUNNABLE`. It did no work: it only waited for a call.",
+     "voice": "A thread that waited for a network connection showed runnable. It did no work: it only waited for a call.",
+     "mark": [
+      "phone"
+     ],
+     "notes": [
+      [
+       "low",
+       "accept(): RUNNABLE, no work",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Second, `BLOCKED` is only for `synchronized`. A thread at a `ReentrantLock`, the second type of lock, showed `WAITING`.",
+     "voice": "Second, blocked is only for synchronized. A thread at a reentrant lock, the second type of lock, showed waiting.",
+     "mark": [
+      "door2"
+     ],
+     "notes": [
+      [
+       "right",
+       "synchronized: BLOCKED",
+       "plain"
+      ],
+      [
+       "right",
+       "ReentrantLock: WAITING",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So the state is a hint, and the stack is the evidence.",
+     "mark": [
+      "report"
+     ],
+     "notes": [
+      [
+       "top",
+       "the stack is the evidence",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Take two or three dumps, five seconds apart. A thread at the same line in each dump is stuck there.",
+     "mark": [
+      "report"
+     ],
+     "notes": [
+      [
+       "top",
+       "the stack is the evidence",
+       "mint"
+      ],
+      [
+       "top",
+       "2 or 3 dumps, 5 s apart",
+       "plain"
+      ]
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   }
+  },
+  {
+   "part": 2,
+   "title": "No call stops a thread: you leave a note",
+   "chips": [
+    "`t.interrupt()`",
+    "A flag, and a wake-up",
+    "`Thread.stop()` is gone"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "post"
+   ],
+   "beats": [
+    {
+     "say": "You cannot pull Vera out of the room. Java has no call that stops a thread by force.",
+     "mark": [
+      "you"
+     ],
+     "notes": [
+      [
+       "low",
+       "no stop by force",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The old call, `Thread.stop()`, ended a thread at any line, in the middle of an update.",
+     "voice": "The old call, thread stop, ended a thread at any line, in the middle of an update.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "left",
+       "Thread.stop(): at any line",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In JDK 25, that call throws an exception. The pages of JDK 26 no longer list it.",
+     "voice": "In Java twenty-five, that call throws an exception. The pages of Java twenty-six no longer list it.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "left",
+       "Thread.stop(): at any line",
+       "danger"
+      ],
+      [
+       "left",
+       "JDK 25: an exception",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "You can only leave a note, and the note is `interrupt()`. It sets a flag in the thread: the interrupt flag.",
+     "voice": "You can only leave a note, and the note is interrupt. It sets a flag in the thread: the interrupt flag.",
+     "mark": [
+      "desk"
+     ],
+     "set": {
+      "desk": {
+       "note": "STOP"
+      }
+     },
+     "move": [
+      [
+       "note",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "top",
+       "the note is the interrupt flag",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "If she sleeps, the alarm wakes her at once. Then `sleep` throws an `InterruptedException`.",
+     "voice": "If she sleeps, the alarm wakes her at once. Then sleep throws an interrupted exception.",
+     "mark": [
+      "clock"
+     ],
+     "set": {
+      "clock": {
+       "ringing": true
+      },
+      "tray": {
+       "letters": 0
+      }
+     },
+     "move": [
+      [
+       "alarm",
+       "ping",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "sleep, wait, join: wake at once",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "If she works, the note only lies on the desk. Nothing occurs until her code looks at the flag.",
+     "mark": [
+      "desk"
+     ],
+     "set": {
+      "clock": {
+       "ringing": false
+      },
+      "tray": {
+       "letters": 3
+      }
+     },
+     "move": [
+      [
+       "in",
+       "msg",
+       0
+      ],
+      [
+       "out",
+       "msg",
+       1300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "sleep, wait, join: wake at once",
+       "plain"
+      ],
+      [
+       "right",
+       "a busy thread must look",
+       "danger"
+      ]
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   }
+  },
+  {
+   "part": 2,
+   "title": "One thread looked at the flag, one never looked",
+   "chips": [
+    "`StopRequest`",
+    "Three threads, one request",
+    "A thread that never looks"
+   ],
+   "show": [
+    "you",
+    "s1",
+    "s2",
+    "s3"
+   ],
+   "beats": [
+    {
+     "say": "A test shows the two cases with three threads, one at each desk.",
+     "mark": [
+      "s1",
+      "s2",
+      "s3"
+     ]
+    },
+    {
+     "say": "The first thread sleeps for ten seconds.",
+     "mark": [
+      "s1"
+     ],
+     "notes": [
+      [
+       "desks",
+       "sleeper: sleep 10 s",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The second thread does short batches of work. It looks at its flag after each batch.",
+     "mark": [
+      "s2"
+     ],
+     "notes": [
+      [
+       "desks",
+       "sleeper: sleep 10 s",
+       "plain"
+      ],
+      [
+       "desks",
+       "looks: reads the flag",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The third thread does twenty thousand batches, and it never looks at its flag.",
+     "mark": [
+      "s3"
+     ],
+     "notes": [
+      [
+       "desks",
+       "sleeper: sleep 10 s",
+       "plain"
+      ],
+      [
+       "desks",
+       "looks: reads the flag",
+       "plain"
+      ],
+      [
+       "desks",
+       "deaf: 20,000 batches",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "After two hundred milliseconds, `main` interrupts all three threads. What do you expect?",
+     "voice": "After two hundred milliseconds, main interrupts all three threads. What do you expect?",
+     "mark": [
+      "you"
+     ],
+     "move": [
+      [
+       "y1",
+       "req",
+       0
+      ],
+      [
+       "y2",
+       "req",
+       200
+      ],
+      [
+       "y3",
+       "req",
+       400
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "interrupt() at 219 ms",
+       "plain"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The sleeper woke at once, and it stopped eighteen milliseconds after the request.",
+     "mark": [
+      "s1"
+     ],
+     "set": {
+      "s1": {
+       "sleep": false,
+       "clerk": false
+      }
+     },
+     "notes": [
+      [
+       "desks",
+       "sleeper: stopped, 18 ms",
+       "mint"
+      ]
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "The second thread saw the flag after three thousand fifty-two batches. It also stopped after eighteen milliseconds.",
+     "mark": [
+      "s2"
+     ],
+     "set": {
+      "s2": {
+       "clerk": false
+      }
+     },
+     "notes": [
+      [
+       "desks",
+       "sleeper: stopped, 18 ms",
+       "mint"
+      ],
+      [
+       "desks",
+       "looks: stopped, 18 ms",
+       "mint"
+      ]
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "The third thread did all twenty thousand batches. It had the flag for one point two six seconds, and it did not stop.",
+     "mark": [
+      "s3"
+     ],
+     "set": {
+      "s3": {
+       "bad": true
+      }
+     },
+     "notes": [
+      [
+       "desks",
+       "sleeper: stopped, 18 ms",
+       "mint"
+      ],
+      [
+       "desks",
+       "looks: stopped, 18 ms",
+       "mint"
+      ],
+      [
+       "desks",
+       "deaf: 1.26 s more",
+       "danger"
+      ]
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "So a stop in Java is cooperation. The interrupt asks, and the thread reads the flag when its data is complete.",
+     "mark": [
+      "s2"
+     ],
+     "notes": [
+      [
+       "top",
+       "a stop is cooperation",
+       "sand"
+      ],
+      [
+       "top",
+       "read the flag after a full batch",
+       "mint"
+      ]
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   },
+   "code": {
+    "title": "Output of StopRequest",
+    "lines": [
+     " 219 ms main:    interrupt() on all three",
+     " 237 ms sleeper: InterruptedException",
+     " 237 ms looks:   saw the flag after 3,052",
+     "                 batches, and stopped",
+     "1478 ms deaf:    20,000 of 20,000 batches,",
+     "                 flag is true"
+    ]
+   }
+  },
+  {
+   "part": 3,
+   "title": "The alarm wakes Vera, and takes the note away",
+   "chips": [
+    "`catch (InterruptedException e)`",
+    "The exception clears the flag",
+    "The request is gone"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "post"
+   ],
+   "set": {
+    "tray": {
+     "letters": 0
+    },
+    "desk": {
+     "note": "STOP"
+    }
+   },
+   "beats": [
+    {
+     "say": "Now back to Vera. She was asleep when your note came.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "low",
+       "Vera: in sleep(200)",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The alarm rings, and Vera wakes up. In the code, `sleep` throws an `InterruptedException`.",
+     "voice": "The alarm rings, and Vera wakes up. In the code, sleep throws an interrupted exception.",
+     "mark": [
+      "clock"
+     ],
+     "set": {
+      "clock": {
+       "ringing": true
+      }
+     },
+     "move": [
+      [
+       "alarm",
+       "ping",
+       0
+      ]
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "Before the exception goes out, it clears the flag. So the alarm takes your note away.",
+     "mark": [
+      "desk"
+     ],
+     "set": {
+      "desk": {
+       "note": null
+      },
+      "clock": {
+       "ringing": false
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "the flag is false",
+       "danger"
+      ]
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Vera catches the exception, prints one line, and goes back to her loop.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "right",
+       "relay interrupted, carrying on",
+       "plain"
+      ]
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "She finds an empty desk, and she sleeps again. Only her catch block knew about the request, and it told nobody.",
+     "mark": [
+      "clock"
+     ],
+     "notes": [
+      [
+       "left",
+       "the flag is false",
+       "danger"
+      ],
+      [
+       "left",
+       "the request is gone",
+       "danger"
+      ]
+     ],
+     "line": [
+      5
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   },
+   "code": {
+    "title": "OutboxRelay.java (the bug)",
+    "lines": [
+     "try {",
+     "    Thread.sleep(idleMillis);",
+     "} catch (InterruptedException e) {",
+     "    System.err.println(",
+     "        \"relay interrupted, carrying on\");",
+     "}   // the request is gone"
+    ]
+   }
+  },
+  {
+   "part": 3,
+   "title": "Put the note back, and then stop",
+   "chips": [
+    "`Thread.currentThread().interrupt()`",
+    "`isInterrupted()` only reads",
+    "`Thread.interrupted()` clears"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "post"
+   ],
+   "set": {
+    "tray": {
+     "letters": 0
+    }
+   },
+   "callout": [
+    "next",
+    "Rule",
+    "After you catch `InterruptedException`, set the flag again, and stop the work."
+   ],
+   "beats": [
+    {
+     "say": "The fix has two parts. In the catch block, Vera sets the flag again, and then she returns.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "left",
+       "1. interrupt() again",
+       "mint"
+      ],
+      [
+       "left",
+       "2. return",
+       "mint"
+      ]
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Now the note is on the desk again, and the loop sees it and ends.",
+     "mark": [
+      "desk"
+     ],
+     "set": {
+      "desk": {
+       "note": "STOP"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "the flag is true",
+       "mint"
+      ]
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "A second correct way: do not catch the exception. Let it go up to the caller of the method.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "top",
+       "throws InterruptedException",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Two calls read the flag. `isInterrupted()` only reads it.",
+     "voice": "Two calls read the flag. Is interrupted only reads it.",
+     "mark": [
+      "desk"
+     ],
+     "notes": [
+      [
+       "low",
+       "isInterrupted(): only reads",
+       "mint"
+      ]
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "The static `Thread.interrupted()` reads the flag, and it also clears it.",
+     "voice": "The static call thread dot interrupted reads the flag, and it also clears it.",
+     "mark": [
+      "desk"
+     ],
+     "notes": [
+      [
+       "low",
+       "isInterrupted(): only reads",
+       "mint"
+      ],
+      [
+       "low",
+       "Thread.interrupted(): clears",
+       "danger"
+      ]
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "So use `isInterrupted()` in the condition of a loop.",
+     "voice": "So use is interrupted in the condition of a loop.",
+     "mark": [
+      "desk"
+     ],
+     "notes": [
+      [
+       "top",
+       "while (!isInterrupted())",
+       "mint"
+      ]
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Now Vera stops. But she can still have one letter in her hand.",
+     "mark": [
+      "vera"
+     ],
+     "set": {
+      "tray": {
+       "letters": 1
+      }
+     },
+     "move": [
+      [
+       "in",
+       "msg",
+       0
+      ]
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   },
+   "code": {
+    "title": "OutboxRelay.java (the fix)",
+    "lines": [
+     "} catch (InterruptedException e) {",
+     "    Thread.currentThread().interrupt();",
+     "    return;",
+     "}",
+     "while (!Thread.currentThread()",
+     "        .isInterrupted()) { ... }",
+     "Thread.interrupted()  // reads AND clears"
+    ]
+   }
+  },
+  {
+   "part": 4,
+   "title": "A sleep is a guess about Vera",
+   "chips": [
+    "`Thread.sleep(2_000)`",
+    "`join()` waits for the end",
+    "A wait with no limit"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "post"
+   ],
+   "set": {
+    "desk": {
+     "note": "STOP"
+    },
+    "tray": {
+     "letters": 1
+    }
+   },
+   "beats": [
+    {
+     "say": "Before you lock the door, Vera must be out. In the code, `main` must wait before it closes the mail connection.",
+     "voice": "Before you lock the door, Vera must be out. In the code, main must wait before it closes the mail connection.",
+     "mark": [
+      "you"
+     ],
+     "notes": [
+      [
+       "low",
+       "wait, then mailer.close()",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The first idea: interrupt her, sleep for two seconds, and then lock the door.",
+     "mark": [
+      "clock"
+     ],
+     "notes": [
+      [
+       "right",
+       "Thread.sleep(2_000)",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A sleep always costs two full seconds. And it makes no promise about Vera.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "right",
+       "Thread.sleep(2_000)",
+       "plain"
+      ],
+      [
+       "right",
+       "2 s, and no promise",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "`join()` waits for the thread itself. It returns when the thread ends.",
+     "voice": "Join waits for the thread itself. It returns when the thread ends.",
+     "mark": [
+      "you",
+      "vera"
+     ],
+     "notes": [
+      [
+       "low",
+       "join(): wait for the end",
+       "mint"
+      ]
+     ],
+     "links": {
+      "wait": "dashed"
+     }
+    },
+    {
+     "say": "After `join()` returns, you also see each value that the thread wrote.",
+     "voice": "After join returns, you also see each value that the thread wrote.",
+     "mark": [
+      "you"
+     ],
+     "notes": [
+      [
+       "low",
+       "join(): wait for the end",
+       "mint"
+      ],
+      [
+       "low",
+       "then: all writes seen",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "But a plain `join()` waits with no limit. A Vera with the bug never ends, so you wait until you press Control C.",
+     "voice": "But a plain join waits with no limit. A Vera with the bug never ends, so you wait until you press Control C.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "right",
+       "join(): no limit",
+       "danger"
+      ]
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   }
+  },
+  {
+   "part": 4,
+   "title": "A limit on join() makes no wait longer",
+   "chips": [
+    "`join(Duration.ofSeconds(5))`",
+    "`true` if the thread ended",
+    "Keep `sleep` for a pause"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "post"
+   ],
+   "set": {
+    "desk": {
+     "note": "STOP"
+    },
+    "tray": {
+     "letters": 1
+    }
+   },
+   "callout": [
+    "next",
+    "Rule",
+    "Ask with `interrupt()`, and then wait with `join()` and a time limit."
+   ],
+   "beats": [
+    {
+     "say": "So give the wait a limit: `join` with a `Duration` of five seconds. Since JDK 19, this call returns true if the thread ended.",
+     "voice": "So give the wait a limit: join with a duration of five seconds. Since Java nineteen, this call returns true if the thread ended.",
+     "add": [
+      "watch"
+     ],
+     "mark": [
+      "watch"
+     ],
+     "notes": [
+      [
+       "top",
+       "join(Duration.ofSeconds(5))",
+       "mint"
+      ]
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Does a limit make the wait longer? Make a guess.",
+     "mark": [
+      "watch"
+     ]
+    },
+    {
+     "say": "In a test, a worker got a price from a slow service after five hundred milliseconds.",
+     "mark": [
+      "vera"
+     ],
+     "move": [
+      [
+       "in",
+       "msg",
+       0
+      ],
+      [
+       "out",
+       "msg",
+       1300
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "the service: 500 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "With a limit of one hundred milliseconds, `join()` returned after one hundred thirteen to one hundred eighteen milliseconds.",
+     "voice": "With a limit of one hundred milliseconds, join returned after one hundred thirteen to one hundred eighteen milliseconds.",
+     "mark": [
+      "watch"
+     ],
+     "set": {
+      "watch": {
+       "value": 0.06
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "limit 100 ms: 113 to 118 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The worker was not done, and the price was zero.",
+     "mark": [
+      "vera"
+     ],
+     "notes": [
+      [
+       "right",
+       "limit 100 ms: 113 to 118 ms",
+       "plain"
+      ],
+      [
+       "right",
+       "ended=false, price=0",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With a limit of two seconds, `join()` returned after five hundred nine to five hundred twenty milliseconds, with the price.",
+     "voice": "With a limit of two seconds, join returned after five hundred nine to five hundred twenty milliseconds, with the price.",
+     "mark": [
+      "watch"
+     ],
+     "set": {
+      "watch": {
+       "value": 0.26
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "limit 2,000 ms: 509 to 520 ms",
+       "mint"
+      ],
+      [
+       "right",
+       "ended=true, price=10842",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The second call did not use its two seconds. It returned when the worker ended.",
+     "mark": [
+      "watch"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Keep `sleep` for a pause, such as the pause of Vera between two looks at the tray.",
+     "voice": "Keep sleep for a pause, such as the pause of Vera between two looks at the tray.",
+     "mark": [
+      "clock"
+     ],
+     "move": [
+      [
+       "alarm",
+       "ping",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "sleep: only for a pause",
+       "plain"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   },
+   "code": {
+    "title": "Shutdown.java",
+    "lines": [
+     "relay.interrupt();",
+     "boolean stopped =",
+     "    relay.join(Duration.ofSeconds(5));",
+     "if (!stopped) System.err.println(",
+     "    \"the relay still runs after 5 s\");",
+     "mailer.close();"
+    ]
+   }
+  },
+  {
+   "part": 5,
+   "title": "The light goes out on Felix",
+   "chips": [
+    "`setDaemon(true)`",
+    "The JVM does not wait",
+    "A `finally` that does not run"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "post",
+    "lamp"
+   ],
+   "set": {
+    "tray": {
+     "letters": 3
+    }
+   },
+   "beats": [
+    {
+     "say": "Felix also works in the mail room. He counts the letters, and he writes one line each two hundred milliseconds.",
+     "add": [
+      "felix"
+     ],
+     "mark": [
+      "felix"
+     ],
+     "set": {
+      "felix": {
+       "lines": 1
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "one line each 200 ms",
+       "plain"
+      ]
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "You made Felix a daemon. A daemon is a thread that the Java Virtual Machine does not wait for.",
+     "mark": [
+      "felix"
+     ],
+     "notes": [
+      [
+       "low",
+       "a daemon: nobody waits",
+       "sand"
+      ]
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "You set this before `start()`. After `start()`, the call throws an `IllegalThreadStateException`.",
+     "voice": "You set this before start. After start, the call throws an illegal thread state exception.",
+     "mark": [
+      "felix"
+     ],
+     "set": {
+      "felix": {
+       "lines": 2
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "a daemon: nobody waits",
+       "sand"
+      ],
+      [
+       "low",
+       "setDaemon(true), then start()",
+       "plain"
+      ]
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "The program ends when the last thread that is not a daemon ends.",
+     "mark": [
+      "lamp"
+     ],
+     "notes": [
+      [
+       "top",
+       "the end: the last normal thread",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Vera is done. You go home after seven hundred milliseconds, and Felix wrote four lines.",
+     "remove": [
+      "you",
+      "vera"
+     ],
+     "mark": [
+      "felix"
+     ],
+     "set": {
+      "felix": {
+       "lines": 4
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "main returned: 700 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The light goes out at once. The Java Virtual Machine did not stop Felix: it left him in the middle of his work.",
+     "mark": [
+      "lamp",
+      "felix"
+     ],
+     "set": {
+      "lamp": {
+       "on": false
+      }
+     }
+    },
+    {
+     "say": "His `finally` block did not run, so his cleanup did not occur. Three runs showed the same.",
+     "voice": "His finally block did not run, so his cleanup did not occur. Three runs showed the same.",
+     "mark": [
+      "felix"
+     ],
+     "notes": [
+      [
+       "right",
+       "finally: did not run",
+       "danger"
+      ]
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   },
+   "code": {
+    "title": "DaemonDemo.java",
+    "lines": [
+     "Thread metrics =",
+     "    new Thread(flusher, \"metrics-flusher\");",
+     "metrics.setDaemon(true);  // before start()",
+     "metrics.start();"
+    ]
+   }
+  },
+  {
+   "part": 5,
+   "title": "Ask, wait, and then go home",
+   "chips": [
+    "`interrupt()`, then `join()`",
+    "The `finally` block runs",
+    "A daemon for work you can lose"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "post",
+    "lamp",
+    "felix"
+   ],
+   "set": {
+    "felix": {
+     "lines": 4
+    }
+   },
+   "beats": [
+    {
+     "say": "The clean way is a request and a wait. Felix is not a daemon now.",
+     "mark": [
+      "felix"
+     ],
+     "notes": [
+      [
+       "right",
+       "setDaemon(false)",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Before `main` returns, it interrupts Felix and joins him. Now his `finally` block runs, and then `main` ends.",
+     "voice": "Before main returns, it interrupts Felix and joins him. Now his finally block runs, and then main ends.",
+     "mark": [
+      "you",
+      "felix"
+     ],
+     "notes": [
+      [
+       "right",
+       "setDaemon(false)",
+       "plain"
+      ],
+      [
+       "right",
+       "finally block ran",
+       "mint"
+      ]
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "So when is a daemon correct? Only for work that you can lose at any line.",
+     "mark": [
+      "felix"
+     ],
+     "notes": [
+      [
+       "low",
+       "a daemon: work you can lose",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "You can lose a count. Vera must not stop between sent and marked as sent, so she is never a daemon.",
+     "mark": [
+      "vera"
+     ],
+     "move": [
+      [
+       "in",
+       "msg",
+       0
+      ],
+      [
+       "out",
+       "msg",
+       1300
+      ]
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   },
+   "code": {
+    "title": "Output, with interrupt() and join()",
+    "lines": [
+     "metrics: flush 4",
+     "metrics: finally block ran",
+     "main: done, returning"
+    ]
+   }
+  },
+  {
+   "part": 5,
+   "title": "Next Friday, you lock the door on time",
+   "chips": [
+    "`interrupt()` asks",
+    "Set the flag again, and return",
+    "`join()` with a limit"
+   ],
+   "show": [
+    "vera",
+    "desk",
+    "tray",
+    "clock",
+    "you",
+    "post",
+    "watch"
+   ],
+   "set": {
+    "tray": {
+     "letters": 0
+    }
+   },
+   "beats": [
+    {
+     "say": "Next Friday, in the same mail room, you put the note on the desk again. In the code, that is `interrupt()`.",
+     "voice": "Next Friday, in the same mail room, you put the note on the desk again. In the code, that is interrupt.",
+     "mark": [
+      "desk"
+     ],
+     "set": {
+      "desk": {
+       "note": "STOP"
+      }
+     },
+     "move": [
+      [
+       "note",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "interrupt(): the request",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The alarm wakes Vera, and she puts the note back. She ends after a full batch.",
+     "mark": [
+      "vera"
+     ],
+     "set": {
+      "clock": {
+       "ringing": true
+      }
+     },
+     "move": [
+      [
+       "alarm",
+       "ping",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the note stays on the desk",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "You wait at the door with a limit of five seconds. She comes out, and you lock the door.",
+     "mark": [
+      "watch"
+     ],
+     "set": {
+      "clock": {
+       "ringing": false
+      }
+     },
+     "notes": [
+      [
+       "top",
+       "join() with a limit of 5 s",
+       "mint"
+      ]
+     ],
+     "links": {
+      "wait": "dashed"
+     }
+    },
+    {
+     "say": "In your code, look for each catch of `InterruptedException` that throws the note away.",
+     "voice": "In your code, look for each catch of an interrupted exception that throws the note away.",
+     "mark": [
+      "desk"
+     ],
+     "notes": [
+      [
+       "low",
+       "a catch that loses the flag?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "And look for each sleep that waits for a thread, in place of `join()` with a limit.",
+     "voice": "And look for each sleep that waits for a thread, in place of join with a limit.",
+     "mark": [
+      "clock"
+     ],
+     "notes": [
+      [
+       "low",
+       "a catch that loses the flag?",
+       "sand"
+      ],
+      [
+       "low",
+       "a sleep in place of join()?",
+       "sand"
+      ]
+     ]
+    }
+   ],
+   "links": {
+    "wait": "hide"
+   }
+  }
+ ]
+}

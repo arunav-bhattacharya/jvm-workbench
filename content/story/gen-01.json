@@ -1,0 +1,2195 @@
+{
+ "slug": "gen-01",
+ "lesson": "gen-01",
+ "section": 0,
+ "title": "A label with a gap: how a type parameter moves the check to the write",
+ "chapter": "Step",
+ "plan": [
+  "The place: the storeroom behind a small fruit shop. The shop opens at eight, and the sign must show the name of the",
+  "The people: Walt (the back room: restock, the code that writes) and Audrey (the counter: signFor, the code that",
+  "The stake: a box with no label lets Walt put a count where Audrey expects a name. The error comes at her counter,",
+  "The steps of the idea: a cast from Any fails at the read; a type parameter moves the check to the write; fill the",
+  "The first fix that fails: a cast at the read (the check only moves to run time, at the reader).",
+  "The turn: a label with a gap (Box<T>), so the compiler checks each write, and the reader needs no cast.",
+  "The cost or the limit: the compiler checks only the code that it compiles with the label; a raw type or an",
+  "The return: eight o'clock, each box has a label, the sign says Gala. In your code, look for each field of Any with a"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric storeroom of a fruit shop: an open box with a label in the middle, Walt who fills it, Audrey who reads from it, a door with a guard and a shelf with boxes.",
+ "legend": [
+  [
+   "a paper with a name",
+   "req"
+  ],
+  [
+   "the wrong paper",
+   "kill"
+  ],
+  [
+   "an answer",
+   "back"
+  ],
+  [
+   "a look",
+   "ping"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -380,
+   -206,
+   760,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  },
+  "midl": {
+   "wide": [
+    -262,
+    0
+   ]
+  },
+  "midr": {
+   "wide": [
+    262,
+    0
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    194
+   ]
+  }
+ },
+ "things": {
+  "walt": {
+   "kind": "Person",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Walt",
+   "opts": {
+    "shirt": "orange",
+    "skin": "mid",
+    "hair": "#8a8f99",
+    "face": "right"
+   }
+  },
+  "box": {
+   "kind": "FruitCrate",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Box",
+   "opts": {
+    "label": null
+   }
+  },
+  "door": {
+   "kind": "SignDoor",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Door guard",
+   "tag": "over",
+   "opts": {
+    "signs": [
+     "label?"
+    ]
+   }
+  },
+  "audrey": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Audrey",
+   "opts": {
+    "shirt": "pink",
+    "skin": "light",
+    "hair": "#a5632f",
+    "bun": true,
+    "face": "left"
+   }
+  },
+  "shelf": {
+   "kind": "CrateRack",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Shelf"
+  },
+  "second": {
+   "kind": "FruitCrate",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Second box",
+   "opts": {
+    "label": "counts",
+    "tone": "blue",
+    "goods": [
+     "note"
+    ]
+   }
+  },
+  "old": {
+   "kind": "FruitCrate",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Old box",
+   "opts": {
+    "old": true,
+    "label": null,
+    "goods": [
+     "note"
+    ]
+   }
+  },
+  "order": {
+   "kind": "NoteCard",
+   "at": [
+    -14,
+    -6
+   ],
+   "name": "An order",
+   "opts": {
+    "title": "order",
+    "rows": [
+     "any box",
+     "bring the",
+     "first one"
+    ]
+   }
+  }
+ },
+ "links": {
+  "wb": [
+   "walt",
+   "box"
+  ],
+  "ba": [
+   "box",
+   "audrey"
+  ],
+  "db": [
+   "door",
+   "box",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "sb": [
+   "shelf",
+   "box",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "nb": [
+   "second",
+   "box",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "ob": [
+   "old",
+   "box"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "The sign needs a name, and gets a number",
+   "chips": [
+    "A box with no label",
+    "Walt writes, Audrey reads",
+    "The error at the wrong place"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "audrey",
+    "shelf"
+   ],
+   "beats": [
+    {
+     "say": "This is the storeroom of a small fruit shop. The shop opens at eight.",
+     "mark": [
+      "shelf",
+      "box"
+     ]
+    },
+    {
+     "say": "Audrey works at the counter. At eight, she must paint the sign with the name of the apple of the day.",
+     "mark": [
+      "audrey"
+     ],
+     "notes": [
+      [
+       "midr",
+       "the sign: today's apple",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Walt works in the back room. In the night, he fills the box for her.",
+     "mark": [
+      "walt"
+     ]
+    },
+    {
+     "say": "The box has no label. So Walt puts a paper in it with a count: twelve.",
+     "mark": [
+      "walt",
+      "box"
+     ],
+     "set": {
+      "box": {
+       "goods": [
+        "note"
+       ]
+      }
+     },
+     "move": [
+      [
+       "wb",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midl",
+       "12: a count, not a name",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Nobody stops him, and he goes home.",
+     "mark": [
+      "walt"
+     ]
+    },
+    {
+     "say": "Hours later, Audrey takes the paper out. She looks for a name, and she finds a number.",
+     "mark": [
+      "audrey"
+     ],
+     "move": [
+      [
+       "ba",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midr",
+       "the sign: today's apple",
+       "plain"
+      ],
+      [
+       "midr",
+       "a number, not a name",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Who made the mistake? And who gets the error?",
+     "mark": [
+      "walt",
+      "audrey"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The error names Audrey, but the bug is Walt's",
+   "chips": [
+    "`Any` and `as String`",
+    "`ClassCastException` at the read",
+    "A bug far from its error"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "audrey",
+    "shelf"
+   ],
+   "set": {
+    "box": {
+     "goods": [
+      "note"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "In the code, the box is a field of type `Any`. `Any` is the type of each Kotlin value that is not null.",
+     "voice": "In the code, the box is a field of type Any. Any is the type of each Kotlin value that is not null.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "left",
+       "class AnyBox(var value: Any)",
+       "plain"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "In Java, the same type is `Object`.",
+     "voice": "In Java, the same type is Object.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "left",
+       "class AnyBox(var value: Any)",
+       "plain"
+      ],
+      [
+       "left",
+       "Java: Object",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Walt is the function `restock`. It stores the count, twelve, in the box.",
+     "voice": "Walt is the function restock. It stores the count, twelve, in the box.",
+     "mark": [
+      "walt"
+     ],
+     "move": [
+      [
+       "wb",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midl",
+       "restock(): value = 12",
+       "danger"
+      ]
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "An `Int` is an `Any`, so the compiler accepts the line.",
+     "voice": "An Int is an Any, so the compiler accepts the line.",
+     "mark": [
+      "walt"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Audrey is the function `signFor`. She reads the value with a cast: `as String`.",
+     "voice": "Audrey is the function sign for. She reads the value with a cast: as String.",
+     "mark": [
+      "audrey"
+     ],
+     "notes": [
+      [
+       "midr",
+       "value as String",
+       "plain"
+      ]
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "A cast tells the compiler that a value is a `String`. The Java Virtual Machine does the real check later, when the program runs.",
+     "voice": "A cast tells the compiler that a value is a String. The Java Virtual Machine does the real check later, when the program runs.",
+     "mark": [
+      "audrey"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "`restock` returned with no error. Then the cast at the counter threw a `ClassCastException`.",
+     "voice": "Restock returned with no error. Then the cast at the counter threw a class cast exception.",
+     "mark": [
+      "audrey"
+     ],
+     "move": [
+      [
+       "ba",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "ClassCastException",
+       "danger"
+      ]
+     ],
+     "line": [
+      2,
+      5
+     ]
+    },
+    {
+     "say": "The exception names `signFor`, line 13. But Audrey did nothing wrong, and the bug is in `restock`.",
+     "voice": "The exception names sign for, line thirteen. But Audrey did nothing wrong, and the bug is in restock.",
+     "mark": [
+      "walt"
+     ],
+     "notes": [
+      [
+       "right",
+       "ClassCastException",
+       "danger"
+      ],
+      [
+       "right",
+       "in signFor, line 13",
+       "danger"
+      ]
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "So the check did not go away. It moved to the read, and to run time.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "low",
+       "the check moved to the read",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In a large program, the read can be in a different module, in the code of a different team.",
+     "mark": [
+      "audrey"
+     ]
+    }
+   ],
+   "code": {
+    "title": "AnyBoxDemo.kt",
+    "lines": [
+     "class AnyBox(var value: Any)",
+     "fun restock(box: AnyBox) {",
+     "    box.value = 12          // the bug",
+     "}",
+     "fun signFor(box: AnyBox): String {",
+     "    val v = box.value as String // fails",
+     "    return \"Today's apple: $v\"",
+     "}"
+    ]
+   }
+  },
+  {
+   "part": 1,
+   "title": "A label with a gap, and a guard",
+   "chips": [
+    "`class Box<T>(var value: T)`",
+    "The gap and the word",
+    "The compiler reads the label"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "door",
+    "audrey",
+    "shelf"
+   ],
+   "set": {
+    "box": {
+     "label": ""
+    }
+   },
+   "beats": [
+    {
+     "say": "Now you print labels with a gap: box of, and then a line. The printer does not know what goes in.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "left",
+       "Box of ____",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the gap is a type parameter. A type parameter is a name in angle brackets that stands for a type.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "left",
+       "Box of ____",
+       "plain"
+      ],
+      [
+       "left",
+       "class Box<T>(var value: T)",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Audrey writes one word in the gap: names. That word, `String`, is the type argument.",
+     "voice": "Audrey writes one word in the gap: names. That word, String, is the type argument.",
+     "mark": [
+      "audrey",
+      "box"
+     ],
+     "set": {
+      "box": {
+       "label": "names",
+       "tone": "green"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "Box<String>: a box of names",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Now a guard stands at the door, and he reads each label. In the code, the guard is the compiler.",
+     "mark": [
+      "door"
+     ],
+     "move": [
+      [
+       "db",
+       "ping",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "the guard is the compiler",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The guard stops Walt at the write",
+   "chips": [
+    "`Box<String>`",
+    "A compile error on the bad line",
+    "Only code with the label"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "door",
+    "audrey",
+    "shelf"
+   ],
+   "set": {
+    "box": {
+     "label": "names",
+     "tone": "green"
+    }
+   },
+   "beats": [
+    {
+     "say": "In the night, Walt brings a paper with a name, Fuji. The guard reads the label, and he lets it in.",
+     "mark": [
+      "walt",
+      "door"
+     ],
+     "set": {
+      "box": {
+       "goods": [
+        "note"
+       ]
+      }
+     },
+     "move": [
+      [
+       "db",
+       "ping",
+       0
+      ],
+      [
+       "wb",
+       "req",
+       600
+      ]
+     ],
+     "notes": [
+      [
+       "midl",
+       "value = \"Fuji\"",
+       "mint"
+      ]
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Then Walt comes with his twelve. The guard stops him, with the paper still in his hand.",
+     "mark": [
+      "walt",
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "move": [
+      [
+       "db",
+       "ping",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midl",
+       "value = \"Fuji\"",
+       "mint"
+      ],
+      [
+       "midl",
+       "value = 12",
+       "danger"
+      ]
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "The build stops on line eight, in `restockTyped`: the line with the bug.",
+     "voice": "The build stops on line eight, in restock typed: the line with the bug.",
+     "mark": [
+      "walt"
+     ],
+     "notes": [
+      [
+       "left",
+       "line 8: Int, not String",
+       "danger"
+      ]
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "The program does not start, so no customer sees the failure.",
+     "mark": [
+      "door"
+     ]
+    },
+    {
+     "say": "And at the counter, Audrey needs no cast. The value of a box of names is a `String`.",
+     "voice": "And at the counter, Audrey needs no cast. The value of a box of names is a String.",
+     "mark": [
+      "audrey"
+     ],
+     "move": [
+      [
+       "ba",
+       "back",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midr",
+       "signFor: no cast",
+       "mint"
+      ]
+     ],
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "So the check moved from the read to the write, and from run time to compile time.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "low",
+       "the check moved to the write",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "But the guard has a limit. He checks only the code that he compiles with the label.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "low",
+       "only code with the label",
+       "plain"
+      ]
+     ]
+    }
+   ],
+   "code": {
+    "title": "TypedBoxDemo.kt",
+    "lines": [
+     "class Box<T>(var value: T)",
+     "fun restockTyped(box: Box<String>) {",
+     "    box.value = \"Fuji\"",
+     "    box.value = 12    // line 8: error",
+     "}",
+     "fun signForTyped(box: Box<String>) =",
+     "    \"Today's apple: ${box.value}\""
+    ]
+   }
+  },
+  {
+   "part": 2,
+   "title": "Put your word in each gap to predict",
+   "chips": [
+    "`replace(newValue: T): T`",
+    "`Box<Int>` takes an `Int`",
+    "A name in a box of counts"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "door",
+    "audrey",
+    "second"
+   ],
+   "set": {
+    "box": {
+     "label": "names",
+     "tone": "green",
+     "goods": [
+      "note"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Walt needs a place for his counts. So you take a second label from the same stack, and you write counts in the gap.",
+     "mark": [
+      "second"
+     ],
+     "notes": [
+      [
+       "left",
+       "Box(12): a Box<Int>",
+       "plain"
+      ]
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "The box has one more job, `replace`. It puts a new value in, and it gives back the old value.",
+     "voice": "The box has one more job, replace. It puts a new value in, and it gives back the old value.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "right",
+       "replace(newValue: T): T",
+       "plain"
+      ]
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Make a guess: can Walt put the name Fuji in the box of counts?",
+     "mark": [
+      "second",
+      "walt"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "To know, read the label aloud, and put your word in each gap.",
+     "mark": [
+      "second"
+     ]
+    },
+    {
+     "say": "For the box of counts, `replace` takes an `Int` and gives back an `Int`. Fuji is a `String`, so it does not fit.",
+     "voice": "For the box of counts, replace takes an Int and gives back an Int. Fuji is a String, so it does not fit.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "replace(newValue: T): T",
+       "plain"
+      ],
+      [
+       "right",
+       "Box<Int>: takes an Int",
+       "plain"
+      ],
+      [
+       "left",
+       "count.replace(\"Fuji\"): error",
+       "danger"
+      ]
+     ],
+     "line": [
+      0,
+      6
+     ]
+    },
+    {
+     "say": "The same call on the box of names is correct. The demo printed: variety was Gala, now Fuji.",
+     "mark": [
+      "box"
+     ],
+     "set": {
+      "door": {
+       "state": "go"
+      }
+     },
+     "move": [
+      [
+       "db",
+       "ping",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midr",
+       "variety was Gala, now Fuji",
+       "mint"
+      ]
+     ],
+     "line": [
+      7
+     ]
+    }
+   ],
+   "code": {
+    "title": "BoxDemo.kt",
+    "lines": [
+     "fun replace(newValue: T): T {",
+     "    val old = value",
+     "    value = newValue",
+     "    return old",
+     "}",
+     "val count = Box(12)       // Box<Int>",
+     "count.replace(\"Fuji\")     // error",
+     "variety.replace(\"Fuji\")   // correct"
+    ]
+   }
+  },
+  {
+   "part": 2,
+   "title": "One class gives many types, only for the compiler",
+   "chips": [
+    "`Box<String>` and `Box<Int>`",
+    "Two types, one class",
+    "No label at run time"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "door",
+    "audrey",
+    "second"
+   ],
+   "set": {
+    "box": {
+     "label": "names",
+     "tone": "green",
+     "goods": [
+      "note"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "One class gives you many types. To the compiler, a box of names and a box of counts are as different as `String` and `Int`.",
+     "voice": "One class gives you many types. To the compiler, a box of names and a box of counts are as different as String and Int.",
+     "mark": [
+      "box",
+      "second"
+     ],
+     "notes": [
+      [
+       "low",
+       "Box<String> is not Box<Int>",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "So a box of counts cannot stand where the code expects a box of names. That line also stops the build.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "val wrong: Box<String> = Box(42)",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "But the program that runs sees no label. At run time, the demo asked each box for its class.",
+     "mark": [
+      "box",
+      "second"
+     ],
+     "set": {
+      "box": {
+       "label": null
+      },
+      "second": {
+       "label": null
+      },
+      "door": {
+       "state": "open"
+      }
+     }
+    },
+    {
+     "say": "It printed: variety is a Box, count is a Box.",
+     "mark": [
+      "box",
+      "second"
+     ],
+     "notes": [
+      [
+       "right",
+       "at run time: a Box, a Box",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The Java Virtual Machine has one class, `Box`, and the type argument is not in it.",
+     "voice": "The Java Virtual Machine has one class, Box, and the type argument is not in it.",
+     "mark": [
+      "box"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "An order can have its own gap",
+   "chips": [
+    "`fun <T> firstOrNull(items: List<T>): T?`",
+    "In and out: one type",
+    "An empty list"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "door",
+    "audrey",
+    "shelf"
+   ],
+   "set": {
+    "box": {
+     "label": "names",
+     "tone": "green",
+     "goods": [
+      "note",
+      "note"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Must each gap be on a box? Audrey gives Walt a small order.",
+     "add": [
+      "order"
+     ],
+     "mark": [
+      "order",
+      "audrey"
+     ]
+    },
+    {
+     "say": "The order says: go to any box, and bring me the first thing in it.",
+     "mark": [
+      "order"
+     ]
+    },
+    {
+     "say": "From a box of names, Walt brings a name. From a box of counts, he brings a count.",
+     "mark": [
+      "walt",
+      "box"
+     ],
+     "move": [
+      [
+       "wb",
+       "back",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the function `firstOrNull` has its own type parameter. In Kotlin, it goes after `fun`.",
+     "voice": "In the code, the function first or null has its own type parameter. In Kotlin, it goes after fun.",
+     "mark": [
+      "order"
+     ],
+     "notes": [
+      [
+       "left",
+       "fun <T> firstOrNull(items: List<T>): T?",
+       "plain"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "In Java, it goes before the return type.",
+     "mark": [
+      "order"
+     ],
+     "notes": [
+      [
+       "left",
+       "fun <T> firstOrNull(items: List<T>): T?",
+       "plain"
+      ],
+      [
+       "left",
+       "Java: static <T> T firstOrNull(...)",
+       "plain"
+      ]
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "The list fills the gap, and the result has the same type. A list of `String` goes in, and a `String` comes out, with no cast.",
+     "voice": "The list fills the gap, and the result has the same type. A list of String goes in, and a String comes out, with no cast.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "right",
+       "List<String> in: String out",
+       "mint"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "And if the box is empty? Walt comes back with empty hands.",
+     "mark": [
+      "walt"
+     ],
+     "set": {
+      "box": {
+       "goods": [
+        "empty"
+       ]
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "an empty list: null",
+       "plain"
+      ]
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "So the result type has a question mark: the first thing, or nothing.",
+     "mark": [
+      "order"
+     ],
+     "notes": [
+      [
+       "right",
+       "List<String> in: String out",
+       "mint"
+      ],
+      [
+       "right",
+       "T?: the first thing, or null",
+       "sand"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    }
+   ],
+   "code": {
+    "title": "GenericFunDemo.kt",
+    "lines": [
+     "fun <T> firstOrNull(items: List<T>): T? =",
+     "    if (items.isEmpty()) null",
+     "    else items[0]",
+     "",
+     "// Java",
+     "static <T> T firstOrNull(List<T> items)"
+    ]
+   }
+  },
+  {
+   "part": 3,
+   "title": "The tie between in and out catches bugs",
+   "chips": [
+    "`T?` in Kotlin, none in Java",
+    "Two gaps: `<T, K>`",
+    "The letters T, E, K, V, R"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "door",
+    "audrey",
+    "shelf",
+    "order"
+   ],
+   "set": {
+    "box": {
+     "label": "names",
+     "tone": "green",
+     "goods": [
+      "note",
+      "note"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The tie between the argument and the result catches bugs. Make a guess: what comes out of a list of `Int`?",
+     "voice": "The tie between the argument and the result catches bugs. Make a guess: what comes out of a list of Int?",
+     "mark": [
+      "order"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "An `Int`, or nothing. So the build stops when the code expects a `String`.",
+     "voice": "An Int, or nothing. So the build stops when the code expects a String.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "expected String?, actual Int?",
+       "danger"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "A second line expects a `String` with no question mark. The build stops again, because the list can be empty.",
+     "voice": "A second line expects a String with no question mark. The build stops again, because the list can be empty.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "left",
+       "expected String?, actual Int?",
+       "danger"
+      ],
+      [
+       "left",
+       "expected String, actual String?",
+       "danger"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Java has no question mark on a type. The Java line compiled, and the next line threw a `NullPointerException` at run time.",
+     "voice": "Java has no question mark on a type. The Java line compiled, and the next line threw a null pointer exception at run time.",
+     "mark": [
+      "audrey"
+     ],
+     "set": {
+      "door": {
+       "state": "open"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "Java: NullPointerException",
+       "danger"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "A function can also have two gaps. In `countBy`, `T` is the item, and the lambda of the caller decides the key, `K`.",
+     "voice": "A function can also have two gaps. In count by, T is the item, and the lambda of the caller decides the key, K.",
+     "mark": [
+      "order"
+     ],
+     "notes": [
+      [
+       "midr",
+       "countBy: {G=2, F=1}",
+       "plain"
+      ]
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "And a method can have a gap that its class does not have. `Jar` has the gap `T`, and one call of `refill` has the gap `R`.",
+     "voice": "And a method can have a gap that its class does not have. Jar has the gap T, and one call of refill has the gap R.",
+     "mark": [
+      "order"
+     ],
+     "notes": [
+      [
+       "midr",
+       "countBy: {G=2, F=1}",
+       "plain"
+      ],
+      [
+       "midr",
+       "Jar<T>.refill: <R>",
+       "plain"
+      ]
+     ],
+     "line": [
+      5,
+      6
+     ]
+    }
+   ],
+   "code": {
+    "title": "GenericFunDemo.kt",
+    "lines": [
+     "fun <T> firstOrNull(items: List<T>): T?",
+     "",
+     "fun <T, K> countBy(items: List<T>,",
+     "    key: (T) -> K): Map<K, Int>",
+     "",
+     "class Jar<T>(val content: T) {",
+     "    fun <R> refill(f: (T) -> R): Jar<R>",
+     "}"
+    ]
+   }
+  },
+  {
+   "part": 4,
+   "title": "The guard can write the word for you",
+   "chips": [
+    "`listOf(180, 150, 210)`",
+    "A probe shows the type",
+    "`40` becomes a `Long`"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "door",
+    "audrey",
+    "shelf"
+   ],
+   "set": {
+    "box": {
+     "label": "",
+     "goods": [
+      "note",
+      "note"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "It is almost eight, and nobody has time to write labels. So the guard helps.",
+     "mark": [
+      "door"
+     ]
+    },
+    {
+     "say": "He looks into the box, sees names, and writes names on the label.",
+     "mark": [
+      "door",
+      "box"
+     ],
+     "set": {
+      "box": {
+       "label": "names",
+       "tone": "green"
+      }
+     },
+     "move": [
+      [
+       "db",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is type inference. The compiler finds the type argument from the values and from the type that you expect.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "low",
+       "type inference",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "For a list of one hundred eighty, one hundred fifty and two hundred ten, the compiler writes a list of `Int`.",
+     "voice": "For a list of one hundred eighty, one hundred fifty and two hundred ten, the compiler writes a list of Int.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "left",
+       "listOf(180, 150, 210): List<Int>",
+       "plain"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "How do you see the word that the compiler chose? Assign the value to a wrong type, and the error message prints the real type.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "val probe: Int = weights",
+       "plain"
+      ]
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "A list of ripe and null is a list of `String`, with a question mark.",
+     "voice": "A list of ripe and null is a list of String, with a question mark.",
+     "mark": [
+      "box"
+     ],
+     "set": {
+      "door": {
+       "state": "open"
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "listOf(180, 150, 210): List<Int>",
+       "plain"
+      ],
+      [
+       "left",
+       "listOf(\"ripe\", null): List<String?>",
+       "plain"
+      ]
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "In a map of forty and two hundred fifty L, Kotlin saw the `Long`. So it made the forty a `Long` too.",
+     "voice": "In a map of forty and two hundred fifty L, Kotlin saw the Long. So it made the forty a Long too.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "left",
+       "listOf(180, 150, 210): List<Int>",
+       "plain"
+      ],
+      [
+       "left",
+       "listOf(\"ripe\", null): List<String?>",
+       "plain"
+      ],
+      [
+       "left",
+       "40 and 250L: Map<String, Long>",
+       "sand"
+      ]
+     ],
+     "line": [
+      2,
+      3
+     ]
+    }
+   ],
+   "code": {
+    "title": "InferenceDemo.kt",
+    "lines": [
+     "val weights = listOf(180, 150, 210)",
+     "val tags = listOf(\"ripe\", null)",
+     "val prices = mapOf(\"apple\" to 40,",
+     "                   \"mango\" to 250L)",
+     "val probe1: Int = weights   // error"
+    ]
+   }
+  },
+  {
+   "part": 4,
+   "title": "Sometimes the guard has nothing to read",
+   "chips": [
+    "`listOf(180, 2.5)`",
+    "An intersection type",
+    "`emptyList()` with no type"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "door",
+    "audrey",
+    "shelf"
+   ],
+   "set": {
+    "box": {
+     "label": "",
+     "goods": [
+      "note",
+      "apple"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Now a box with one hundred eighty and two point five. These two numbers have no common number type.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "left",
+       "listOf(180, 2.5)",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So Kotlin used an intersection type: a type that is two types at the same time.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "left",
+       "listOf(180, 2.5)",
+       "plain"
+      ],
+      [
+       "left",
+       "List<Number & Comparable<*>>",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "You cannot write that type in your code. When you see one, you usually mixed two types by accident.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "right",
+       "two types by accident?",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Then an empty box comes. The guard looks in, and he finds nothing to read.",
+     "mark": [
+      "box"
+     ],
+     "set": {
+      "box": {
+       "label": "",
+       "goods": []
+      }
+     }
+    },
+    {
+     "say": "The build stops: the compiler cannot infer the type for the type parameter `T`.",
+     "voice": "The build stops: the compiler cannot infer the type for the type parameter T.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "emptyList(): cannot infer T",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Write the word yourself: give the type argument at the call, or give the variable a type.",
+     "mark": [
+      "box"
+     ],
+     "set": {
+      "box": {
+       "label": "names",
+       "tone": "green"
+      },
+      "door": {
+       "state": "go"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "emptyList<String>()",
+       "mint"
+      ],
+      [
+       "right",
+       "val x: List<String> = emptyList()",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Java gives no error here. It picks a list of `Object`, and that is rarely the type that you want.",
+     "voice": "Java gives no error here. It picks a list of Object, and that is rarely the type that you want.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "low",
+       "Java: List<Object>",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "An old box with no label walks past the guard",
+   "chips": [
+    "`List` with no type argument",
+    "javac only warns",
+    "The read fails again"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "door",
+    "audrey",
+    "old"
+   ],
+   "set": {
+    "box": {
+     "label": "names",
+     "tone": "green",
+     "goods": [
+      "note"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "In the corner stand the old boxes of the shop, with no label. The guard has nothing to read, so he lets them pass.",
+     "mark": [
+      "old",
+      "door"
+     ]
+    },
+    {
+     "say": "In Java, such a box is a raw type: a generic type with no type argument, such as `List`.",
+     "voice": "In Java, such a box is a raw type: a generic type with no type argument, such as List.",
+     "mark": [
+      "old"
+     ],
+     "notes": [
+      [
+       "left",
+       "List, not List<String>",
+       "plain"
+      ]
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Java keeps raw types, so that code from before Java five still compiles.",
+     "mark": [
+      "old"
+     ]
+    },
+    {
+     "say": "An old helper takes the box of names as a raw list, and it puts the number forty-two in it.",
+     "mark": [
+      "box"
+     ],
+     "set": {
+      "box": {
+       "goods": [
+        "note",
+        "note"
+       ]
+      }
+     },
+     "move": [
+      [
+       "ob",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "List, not List<String>",
+       "plain"
+      ],
+      [
+       "left",
+       "names.add(42)",
+       "danger"
+      ]
+     ],
+     "line": [
+      1,
+      5
+     ]
+    },
+    {
+     "say": "Javac only warns. The build prints two notes, and the program runs.",
+     "voice": "Java C only warns. The build prints two notes, and the program runs.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "right",
+       "Note: unchecked operations",
+       "plain"
+      ]
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "The list says size two, and nothing failed yet. The label still says names.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "right",
+       "Note: unchecked operations",
+       "plain"
+      ],
+      [
+       "right",
+       "size = 2, nothing failed yet",
+       "plain"
+      ]
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "Audrey reads the first paper: Gala. She reads the second, and she gets the `ClassCastException` again.",
+     "voice": "Audrey reads the first paper: Gala. She reads the second, and she gets the class cast exception again.",
+     "mark": [
+      "audrey"
+     ],
+     "move": [
+      [
+       "ba",
+       "back",
+       0
+      ],
+      [
+       "ba",
+       "kill",
+       1300
+      ]
+     ],
+     "notes": [
+      [
+       "midr",
+       "GALA, then ClassCastException",
+       "danger"
+      ]
+     ],
+     "line": [
+      6,
+      7
+     ]
+    }
+   ],
+   "code": {
+    "title": "RawTypeDemo.java",
+    "lines": [
+     "static void addOldStock(List names) {",
+     "    names.add(42);     // a warning only",
+     "}",
+     "List<String> varieties = new ArrayList<>();",
+     "varieties.add(\"Gala\");",
+     "addOldStock(varieties);",
+     "for (String v : varieties)  // cast here",
+     "    System.out.println(v.toUpperCase());"
+    ]
+   }
+  },
+  {
+   "part": 5,
+   "title": "The cast that nobody wrote",
+   "chips": [
+    "`checkcast java/lang/String`",
+    "An unchecked cast in Kotlin",
+    "`List<int>` does not compile"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "door",
+    "audrey",
+    "old"
+   ],
+   "set": {
+    "box": {
+     "label": "names",
+     "tone": "green",
+     "goods": [
+      "note",
+      "note"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Why does the read fail, and not the add? At run time, the list holds plain objects, so the add has nothing to compare with.",
+     "mark": [
+      "box"
+     ]
+    },
+    {
+     "say": "The failure came in the loop, on a line with no cast in the source.",
+     "mark": [
+      "audrey"
+     ]
+    },
+    {
+     "say": "Javac put the cast in the class file. The tool `javap` shows a check cast to `String` after each call of next.",
+     "voice": "Java C put the cast in the class file. The tool java P shows a check cast to String after each call of next.",
+     "mark": [
+      "audrey"
+     ],
+     "notes": [
+      [
+       "left",
+       "javap -c: checkcast String",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "This is the box of `Any` again, inside a type that looks safe.",
+     "voice": "This is the box of Any again, inside a type that looks safe.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "low",
+       "the box of Any again",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Kotlin has no raw types. Its twin uses an unchecked cast, and without a suppress line, Kotlin warns.",
+     "mark": [
+      "old"
+     ],
+     "notes": [
+      [
+       "right",
+       "Unchecked cast: a warning",
+       "plain"
+      ]
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Give the old helper the label, and the guard works again. The add of forty-two becomes a compile error.",
+     "mark": [
+      "old",
+      "door"
+     ],
+     "set": {
+      "old": {
+       "label": "names",
+       "tone": "green",
+       "goods": []
+      },
+      "box": {
+       "goods": [
+        "note"
+       ]
+      },
+      "door": {
+       "state": "stop"
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "add(42): a compile error",
+       "mint"
+      ]
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "Two more Java rules. The diamond, `new ArrayList<>()`, asks javac to find the type argument.",
+     "voice": "Two more Java rules. The diamond, new array list with empty angle brackets, asks Java C to find the type argument.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "state": "open"
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "new ArrayList<>()",
+       "plain"
+      ]
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "And a type argument cannot be a primitive type. A list of `int` stops the build, so write a list of `Integer`.",
+     "voice": "And a type argument cannot be a primitive type. A list of int stops the build, so write a list of Integer.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "left",
+       "new ArrayList<>()",
+       "plain"
+      ],
+      [
+       "left",
+       "List<int>: error",
+       "danger"
+      ],
+      [
+       "left",
+       "List<Integer>: correct",
+       "mint"
+      ]
+     ],
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "In Kotlin you write a list of `Int`, and that list also holds `Integer` objects.",
+     "voice": "In Kotlin you write a list of Int, and that list also holds Integer objects.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "right",
+       "Kotlin List<Int>: java.lang.Integer",
+       "plain"
+      ]
+     ]
+    }
+   ],
+   "code": {
+    "title": "RawTypeDemo.kt",
+    "lines": [
+     "fun addOldStock(names: MutableList<*>) {",
+     "    @Suppress(\"UNCHECKED_CAST\")",
+     "    (names as MutableList<Any?>).add(42)",
+     "}",
+     "",
+     "// Java: List<int> does not compile",
+     "List<Integer> counts = new ArrayList<>();"
+    ]
+   }
+  },
+  {
+   "part": 5,
+   "title": "At eight, the sign says Gala",
+   "chips": [
+    "`Box<T>`",
+    "A compile error on the bad line",
+    "No cast at the read"
+   ],
+   "show": [
+    "walt",
+    "box",
+    "door",
+    "audrey",
+    "shelf"
+   ],
+   "set": {
+    "box": {
+     "label": "names",
+     "tone": "green",
+     "goods": [
+      "note"
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Back in the storeroom, at eight. Each box has a label, and the guard reads each label at the door.",
+     "mark": [
+      "door",
+      "box"
+     ],
+     "move": [
+      [
+       "db",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Walt cannot put a count in the box of names. The build stops on his line, not on hers.",
+     "mark": [
+      "walt"
+     ],
+     "set": {
+      "door": {
+       "state": "stop"
+      }
+     },
+     "notes": [
+      [
+       "midl",
+       "the error: on his line",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Audrey reads a name with no cast, and the sign says Gala.",
+     "mark": [
+      "audrey"
+     ],
+     "set": {
+      "door": {
+       "state": "go"
+      }
+     },
+     "move": [
+      [
+       "ba",
+       "back",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midr",
+       "Today's apple: Gala",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for each field of type `Any` with a cast at the read.",
+     "voice": "In your code, look for each field of type Any with a cast at the read.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "left",
+       "a field of Any, a cast?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "And look for each raw type, and for each unchecked cast that walks past the guard.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "left",
+       "a field of Any, a cast?",
+       "sand"
+      ],
+      [
+       "left",
+       "a raw type, an unchecked cast?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
