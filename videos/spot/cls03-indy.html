@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cls03-indy: invokedynamic links one time</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Title -->
+<section data-say="A lambda line asks for its target one time, and then it keeps the answer." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="invokedynamic asks for its target one time.">
+<text class="big" x="640" y="316">invokedynamic asks</text>
+<text class="big" x="640" y="396">for its target one time.</text>
+  </svg>
+</section>
+
+<!-- Anatomy: the instruction and its three names. -->
+<section data-say="Each lambda line of delay and early becomes the instruction invoke dynamic, and it names no class. It names a bootstrap method, library code that finds the target of the call.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="invokedynamic names a name, a type and a bootstrap method.">
+<text class="title" x="640" y="130">invokedynamic names three things</text>
+<g class="part" data-now="1">
+<rect class="shape m-sky" x="450" y="200" width="380" height="96" rx="12"/>
+<text class="name mid" x="640.0" y="257.0">invokedynamic</text>
+<rect class="hl" x="612.0" y="269.0" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+<rect class="shape m-stone" x="180.0" y="370" width="280" height="140" rx="12"/>
+<text class="name mid" x="320.0" y="436.0">Name</text>
+<rect class="hl" x="292.0" y="448.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="320.0" y="482.0">what to call</text>
+</g>
+<g class="part">
+<rect class="shape m-stone" x="500.0" y="370" width="280" height="140" rx="12"/>
+<text class="name mid" x="640.0" y="436.0">Type</text>
+<rect class="hl" x="612.0" y="448.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="482.0">the exact types</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-mint" x="820.0" y="370" width="280" height="140" rx="12"/>
+<text class="name mid" x="960.0" y="436.0">Bootstrap method</text>
+<rect class="hl" x="932.0" y="448.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="960.0" y="482.0">finds the target</text>
+</g>
+  </svg>
+</section>
+
+<!-- Flow: three steps of the first run. -->
+<section data-say="At the first run, Java calls the bootstrap method, Lambda Metafactory. The bootstrap method gives back a call site that holds the target. Java links the line to the call site, and calls the target.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Call the bootstrap method, get a CallSite, link the line.">
+<text class="title" x="640" y="130">The first run links the line</text>
+<g class="part" data-now="1">
+<rect class="shape m-mint" x="120.0" y="290" width="300" height="160" rx="12"/>
+<text class="name mid" x="270.0" y="366.0">Call bootstrap</text>
+<rect class="hl" x="242.0" y="378.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="270.0" y="412.0">LambdaMetafactory</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-lilac" x="490.0" y="290" width="300" height="160" rx="12"/>
+<text class="name mid" x="640.0" y="366.0">CallSite</text>
+<rect class="hl" x="612.0" y="378.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="412.0">holds the target</text>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-sky" x="860.0" y="290" width="300" height="160" rx="12"/>
+<text class="name mid" x="1010.0" y="366.0">Link the line</text>
+<rect class="hl" x="982.0" y="378.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="1010.0" y="412.0">calls the target</text>
+</g>
+<g class="part">
+<line class="line" x1="434.0" y1="370" x2="462.0" y2="370"/>
+<polygon class="head" points="476.0,370 458.0,361 458.0,379"/>
+</g>
+<g class="part">
+<line class="line" x1="804.0" y1="370" x2="832.0" y2="370"/>
+<polygon class="head" points="846.0,370 828.0,361 828.0,379"/>
+</g>
+  </svg>
+</section>
+
+<!-- Bars: three times on one scale. Source: FirstUseDemo on the test Mac. -->
+<section data-say="The first run of delay took seven hundred seventy to nine hundred thirty microseconds, in three runs of the demo. The second run took about one microsecond, because the line has its link. The third run took half a microsecond.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Run 1: 770 to 930 microseconds. Run 2: about 1. Run 3: 0.5.">
+<text class="title" x="640" y="130">After the link, a run takes about 1 µs</text>
+<g class="part" data-now="1">
+<text class="name" x="240" y="230">Run 1</text>
+<text class="value end" x="1040" y="230">770 to 930 µs</text>
+<rect class="shape m-stone" x="240" y="248" width="800" height="40" rx="8"/>
+<rect class="shape hl m-peach" x="240" y="248" width="800" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+<text class="name" x="240" y="340">Run 2</text>
+<text class="value end" x="1040" y="340">about 1 µs</text>
+<rect class="shape m-stone" x="240" y="358" width="800" height="40" rx="8"/>
+<rect class="shape hl m-mint" x="240" y="358" width="10" height="40" rx="8"/>
+</g>
+<g class="part" data-now="3">
+<text class="name" x="240" y="450">Run 3</text>
+<text class="value end" x="1040" y="450">0.5 µs</text>
+<rect class="shape m-stone" x="240" y="468" width="800" height="40" rx="8"/>
+<rect class="shape hl m-mint" x="240" y="468" width="10" height="40" rx="8"/>
+</g>
+  </svg>
+</section>
+
+<!-- Compare: two lambda lines. -->
+<section data-say="The delay line made one lambda class at its first run. The early line made its own class, because each line links only for itself.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="delay and early each made one Lambda class.">
+<text class="title" x="640" y="130">Two lines of source, two classes</text>
+<g class="part" data-now="1">
+<rect class="shape m-sky" x="140.0" y="270" width="440" height="200" rx="12"/>
+<text class="name mid" x="360.0" y="344.0">delay</text>
+<rect class="hl" x="332.0" y="356.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="360.0" y="390.0">s -&gt; s + extra</text>
+<text class="value mid" x="360.0" y="428.0">one Lambda class</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-sky" x="700.0" y="270" width="440" height="200" rx="12"/>
+<text class="name mid" x="920.0" y="344.0">early</text>
+<rect class="hl" x="892.0" y="356.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="920.0" y="390.0">s -&gt; s - less</text>
+<text class="value mid" x="920.0" y="428.0">one Lambda class</text>
+</g>
+  </svg>
+</section>
+
+<!-- Flow: a pair of threads into one result on the centre line. -->
+<section data-say="When two threads do the first run together, the bootstrap method can run in each thread. Java then keeps one answer for the line.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Two threads bootstrap; one CallSite is kept.">
+<text class="title" x="640" y="130">Two threads can both bootstrap</text>
+<g class="part" data-now="1" data-pair>
+<rect class="shape m-peach" x="150" y="210" width="340" height="96" rx="12"/>
+<text class="name mid" x="320.0" y="267.0">Thread 1</text>
+<rect class="hl" x="292.0" y="279.0" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="1" data-pair>
+<rect class="shape m-peach" x="790" y="210" width="340" height="96" rx="12"/>
+<text class="name mid" x="960.0" y="267.0">Thread 2</text>
+<rect class="hl" x="932.0" y="279.0" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+<line class="line" x1="400" y1="318" x2="502" y2="380"/>
+<polygon class="head" points="514,388 494,386 503,371"/>
+</g>
+<g class="part">
+<line class="line" x1="880" y1="318" x2="778" y2="380"/>
+<polygon class="head" points="766,388 786,386 777,371"/>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-lilac" x="440" y="400" width="400" height="110" rx="12"/>
+<text class="name mid" x="640.0" y="464.0">One CallSite kept</text>
+<rect class="hl" x="612.0" y="476.0" width="56" height="6" rx="3"/>
+</g>
+  </svg>
+</section>
+
+<!-- Closing -->
+<section data-say="The first run of a lambda line links it, and each later run calls the target directly." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Link one time, then call directly.">
+<text class="big" x="640" y="316">Link one time,</text>
+<text class="big" x="640" y="396">then call directly.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

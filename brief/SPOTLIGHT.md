@@ -15,7 +15,7 @@ The model is `videos/spot/conc03-race.html`.
 |---|---|
 | `videos/spot/<slug>.html` | The deck: one `<section data-say>` for each scene. Same slug as the Manim video. |
 | `videos/spot/render.sh <slug> [poster_seconds]` | Frame check, voice clips, render, poster, duration. |
-| `web/video/spot/<slug>.mp4`, `.jpg`, `.json` | The published files. The captions are in the picture. |
+| `web/video/spot/<slug>.mp4`, `.jpg`, `.json`, `.vtt` | The published files. The captions are a WebVTT track (`.vtt`), so the reader can switch them off. `render.sh` needs a `render.mjs` with the `--vtt` option. |
 | `content/videos/_spotlight.json` | One entry for each finished video: `slug`, `lesson`, `section`, `title` (the claim). |
 | `videos/spot/clips/`, `videos/spot/stills/` | Voice clips and check pictures. Not in git. |
 

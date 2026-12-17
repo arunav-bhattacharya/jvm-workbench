@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.460
+A lambda line asks for its target one time, and then it keeps the answer.
+
+00:00:06.860 --> 00:00:13.100
+Each lambda line of delay and early becomes the instruction invoke dynamic, and it names no class.
+
+00:00:13.400 --> 00:00:17.720
+It names a bootstrap method, library code that finds the target of the call.
+
+00:00:19.120 --> 00:00:23.920
+At the first run, Java calls the bootstrap method, Lambda Metafactory.
+
+00:00:24.220 --> 00:00:27.500
+The bootstrap method gives back a call site that holds the target.
+
+00:00:27.800 --> 00:00:31.720
+Java links the line to the call site, and calls the target.
+
+00:00:33.120 --> 00:00:39.040
+The first run of delay took seven hundred seventy to nine hundred thirty microseconds, in three runs of the demo.
+
+00:00:39.340 --> 00:00:44.060
+The second run took about one microsecond, because the line has its link.
+
+00:00:44.360 --> 00:00:46.760
+The third run took half a microsecond.
+
+00:00:48.160 --> 00:00:51.200
+The delay line made one lambda class at its first run.
+
+00:00:51.500 --> 00:00:55.500
+The early line made its own class, because each line links only for itself.
+
+00:00:56.900 --> 00:01:01.780
+When two threads do the first run together, the bootstrap method can run in each thread.
+
+00:01:02.080 --> 00:01:04.560
+Java then keeps one answer for the line.
+
+00:01:05.960 --> 00:01:11.000
+The first run of a lambda line links it, and each later run calls the target directly.

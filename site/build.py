@@ -220,9 +220,11 @@ def compile_course():
         if not ((ROOT / "web/video/spot" / f"{v['slug']}.mp4").exists() and meta.exists()):
             print(f"spotlight video {v['slug']} is listed but not rendered yet", file=sys.stderr)
             continue
-        # a Spotlight video has its captions in the picture, so it has no caption track
         sp = {"src": f"video/spot/{v['slug']}.mp4", "poster": f"video/spot/{v['slug']}.jpg",
               "secs": json.loads(meta.read_text())["secs"], "title": inline(v["title"])}
+        # the captions are a WebVTT track, so the player can switch them off (older renders have them in the picture)
+        if (ROOT / "web/video/spot" / f"{v['slug']}.vtt").exists():
+            sp["vtt"] = f"video/spot/{v['slug']}.vtt"
         cur = vids.setdefault(v["lesson"], {}).get(v["section"])
         # "replaces": true takes the Manim version off the page, for a Manim video with a wrong spoken line
         if cur and not v.get("replaces"):

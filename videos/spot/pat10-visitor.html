@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pat10-visitor: the goods pick the method, the visitor has the code</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="A visitor lets two types pick the code: the kind of goods and the job." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A visitor lets two types pick the code: the goods and the job.">
+<text class="big" x="640" y="316">Two types pick the code:</text>
+<text class="big" x="640" y="396">the goods and the job</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: anatomy. Reason: the three kinds of one sealed type; Box in the centre. -->
+<section data-say="An item has only a price, like the jam and the tea. A box holds other goods, and it can hold a box too. Fresh food has a price and its days left, like the rye bread and the milk.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Three kinds of goods: Item with a price only, Box that holds other goods, Fresh with a price and days left.">
+<text class="title" x="640" y="124">The breakfast box holds three kinds of goods</text>
+<g class="part" data-now="1">
+<rect class="shape m-peach" x="110" y="270" width="320" height="210" rx="12"/>
+<text class="name mid" x="270.0" y="350">Item</text>
+<rect class="hl" x="242.0" y="362" width="56" height="6" rx="3"/>
+<text class="value mid" x="270.0" y="396">a price only</text>
+<text class="value mid" x="270.0" y="430">jam, tea</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-stone" x="480" y="270" width="320" height="210" rx="12"/>
+<text class="name mid" x="640.0" y="350">Box</text>
+<rect class="hl" x="612.0" y="362" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="396">holds other goods</text>
+<text class="value mid" x="640.0" y="430">a box in a box</text>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-peach" x="850" y="270" width="320" height="210" rx="12"/>
+<text class="name mid" x="1010.0" y="350">Fresh</text>
+<rect class="hl" x="982.0" y="362" width="56" height="6" rx="3"/>
+<text class="value mid" x="1010.0" y="396">price, days left</text>
+<text class="value mid" x="1010.0" y="430">rye bread, milk</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: sequence. Reason: calls in time order between three parties; the visitor on the centre line. -->
+<section data-say="The call starts at the box, and the box calls visit box on the price. The price asks the milk to accept it. The milk calls visit fresh, and the price counts sixty cents for the milk. The price adds up all the goods and gives one thousand sixty cents to the box.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A sequence: the box calls visitBox on the Price visitor; the visitor asks the milk to accept it; the milk calls visitFresh, which gives 60; the visitor answers 1060 cents to the box.">
+<text class="title" x="640" y="124">The milk picks the method, the visitor has the code</text>
+<g class="part">
+<line class="line" x1="260" y1="292" x2="260" y2="530" style="stroke-dasharray:4 6"/>
+<line class="line" x1="640" y1="292" x2="640" y2="530" style="stroke-dasharray:4 6"/>
+<line class="line" x1="1020" y1="292" x2="1020" y2="530" style="stroke-dasharray:4 6"/>
+</g>
+<g class="part">
+<rect class="shape m-stone" x="140" y="226" width="240" height="62" rx="12"/>
+<text class="name mid" x="260.0" y="263">The box</text>
+<rect class="hl" x="232.0" y="275" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+<rect class="shape m-sky" x="520" y="226" width="240" height="62" rx="12"/>
+<text class="name mid" x="640.0" y="263">Visitor: Price</text>
+<rect class="hl" x="612.0" y="275" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+<rect class="shape m-peach" x="900" y="226" width="240" height="62" rx="12"/>
+<text class="name mid" x="1020.0" y="263">The milk</text>
+<rect class="hl" x="992.0" y="275" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="1">
+<line class="line" x1="268" y1="380" x2="616.0" y2="380.0"/>
+<polygon class="head" points="630.0,380.0 614.0,388.0 614.0,372.0"/>
+<text class="cap" x="449" y="366">visitBox(this)</text>
+</g>
+<g class="part" data-now="2">
+<line class="line" x1="650" y1="380" x2="998.0" y2="380.0"/>
+<polygon class="head" points="1012.0,380.0 996.0,388.0 996.0,372.0"/>
+<text class="cap" x="831" y="366">accept(Price)</text>
+</g>
+<g class="part" data-now="3">
+<line class="line" x1="1012" y1="490" x2="664.0" y2="490.0"/>
+<polygon class="head" points="650.0,490.0 666.0,482.0 666.0,498.0"/>
+<text class="cap" x="831" y="476">visitFresh: 60</text>
+</g>
+<g class="part" data-now="4">
+<line class="line reply" x1="630" y1="490" x2="282.0" y2="490.0"/>
+<polygon class="head" points="268.0,490.0 284.0,482.0 284.0,498.0"/>
+<text class="cap" x="449" y="476">1060 cents</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: bars. Reason: four prices on one scale. -->
+<section data-say="The tea costs the most, four hundred fifty cents, and it keeps its full price. The milk costs one hundred twenty cents, but it has no day left, so it counts sixty.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Prices: rye bread 250 cents, jam 300, tea 450, milk on its last day 60 of 120 cents.">
+<text class="title" x="640" y="124">On its last day, the milk counts half</text>
+<g class="part">
+<text class="name" x="240" y="196">Rye bread</text>
+<text class="value end" x="1040" y="196">250 cents</text>
+<rect class="shape m-stone" x="240" y="214" width="800" height="40" rx="8"/>
+<rect class="shape hl m-sky" x="240" y="214" width="444.444" height="40" rx="8"/>
+</g>
+<g class="part">
+<text class="name" x="240" y="286">Jam</text>
+<text class="value end" x="1040" y="286">300 cents</text>
+<rect class="shape m-stone" x="240" y="304" width="800" height="40" rx="8"/>
+<rect class="shape hl m-sky" x="240" y="304" width="533.333" height="40" rx="8"/>
+</g>
+<g class="part" data-now="1">
+<text class="name" x="240" y="376">Tea</text>
+<text class="value end" x="1040" y="376">450 cents</text>
+<rect class="shape m-stone" x="240" y="394" width="800" height="40" rx="8"/>
+<rect class="shape hl m-sky" x="240" y="394" width="800.000" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+<text class="name" x="240" y="466">Milk, last day</text>
+<text class="value end" x="1040" y="466">60 of 120 cents</text>
+<rect class="shape m-stone" x="240" y="484" width="800" height="40" rx="8"/>
+<rect class="shape hl m-mint" x="240" y="484" width="106.667" height="40" rx="8"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: compare. Reason: two ways to the same number. -->
+<section data-say="The visitor class Price gave one thousand sixty cents for the box. A switch over the sealed type gave the same one thousand sixty cents.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The visitor Price gives 1060 cents. A sealed switch gives 1060 cents too.">
+<text class="title" x="640" y="124">A visitor and a switch give the same total</text>
+<g class="part" data-now="1">
+<rect class="shape m-sky" x="150" y="250" width="420" height="230" rx="12"/>
+<text class="name mid" x="360.0" y="340">Visitor</text>
+<rect class="hl" x="332.0" y="352" width="56" height="6" rx="3"/>
+<text class="value mid" x="360.0" y="386">class Price</text>
+<text class="value mid" x="360.0" y="420">1060 cents</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-sky" x="710" y="250" width="420" height="230" rx="12"/>
+<text class="name mid" x="920.0" y="340">Sealed switch</text>
+<rect class="hl" x="892.0" y="352" width="56" height="6" rx="3"/>
+<text class="value mid" x="920.0" y="386">price(goods)</text>
+<text class="value mid" x="920.0" y="420">1060 cents</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: compare with the goods on the centre line. Reason: old job and new job, fixed goods. -->
+<section data-say="The goods keep one small accept method each, and nothing more. A new job, Count, is one new visitor class. Count gave four things, and no class of the goods changed.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Price gives 1060 cents. A new visitor, Count, gives 4 things. The goods do not change.">
+<text class="title" x="640" y="124">A new job is one new visitor class</text>
+<g class="part">
+<rect class="shape m-sky" x="120" y="270" width="320" height="210" rx="12"/>
+<text class="name mid" x="280.0" y="350">Price</text>
+<rect class="hl" x="252.0" y="362" width="56" height="6" rx="3"/>
+<text class="value mid" x="280.0" y="396">visitor</text>
+<text class="value mid" x="280.0" y="430">1060 cents</text>
+</g>
+<g class="part" data-now="1 3" data-pair>
+<rect class="shape m-stone" x="480" y="270" width="320" height="210" rx="12"/>
+<text class="name mid" x="640.0" y="350">Goods</text>
+<rect class="hl" x="612.0" y="362" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="396">one accept each</text>
+<text class="value mid" x="640.0" y="430">no change</text>
+</g>
+<g class="part" data-now="2 3" data-pair>
+<rect class="shape m-sky" x="840" y="270" width="320" height="210" rx="12"/>
+<text class="name mid" x="1000.0" y="350">Count</text>
+<rect class="hl" x="972.0" y="362" width="56" height="6" rx="3"/>
+<text class="value mid" x="1000.0" y="396">new visitor</text>
+<text class="value mid" x="1000.0" y="430">4 things</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing. -->
+<section data-say="The goods pick the method, and the visitor has the code." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The goods pick the method, and the visitor has the code.">
+<text class="big" x="640" y="316">The goods pick the method,</text>
+<text class="big" x="640" y="396">the visitor has the code.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

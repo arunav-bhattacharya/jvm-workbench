@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pat02-factory: Ask for a messenger, and let a function pick the class</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<!-- Scene 1. Title: the question. -->
+<section data-say="The shop sends a notice when an order leaves, and a test must send nothing. So which code picks the messenger?" data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Who picks the messenger?">
+    
+    <text class="big" x="640" y="316">Who picks</text><text class="big" x="640" y="396">the messenger?</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: anatomy, three parts in a row. -->
+<section data-say="A notice can go out as a text message. It can also go out as an email. A test needs the fake messenger, which sends nothing.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Three messengers: text message, email, and a fake that sends nothing.">
+    <text class="title" x="640" y="120">One notice, three messengers</text>
+    <g class="part" data-now="1"><rect class="shape m-sky" x="120" y="300" width="320" height="150" rx="12"/><text class="name mid" x="280" y="359">Text message</text><rect class="hl" x="252" y="371" width="56" height="6" rx="3"/><text class="value mid" x="280" y="409">sms to anna</text></g><g class="part" data-now="2"><rect class="shape m-sky" x="480" y="300" width="320" height="150" rx="12"/><text class="name mid" x="640" y="359">Email</text><rect class="hl" x="612" y="371" width="56" height="6" rx="3"/><text class="value mid" x="640" y="409">email to anna</text></g><g class="part" data-now="3"><rect class="shape m-mint" x="840" y="300" width="320" height="150" rx="12"/><text class="name mid" x="1000" y="359">Fake messenger</text><rect class="hl" x="972" y="371" width="56" height="6" rx="3"/><text class="value mid" x="1000" y="409">fake: nothing sent</text></g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: flow, three levels on the centre line. -->
+<section data-say="Factory Method puts an abstract maker method in the class NoticesWithHook. The subclass FakeNotices exists only to pick one constructor. It makes a FakeMessenger, and the notice prints fake, nothing sent.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="NoticesWithHook calls createMessenger. The subclass FakeNotices picks the constructor. It makes a FakeMessenger, which prints fake: nothing sent.">
+    <text class="title" x="640" y="120">Factory Method: a subclass picks the class</text>
+    <g class="part" data-now="1"><rect class="shape m-sky" x="410" y="168" width="460" height="92" rx="12"/><text class="name mid" x="640" y="198">NoticesWithHook</text><rect class="hl" x="612" y="210" width="56" height="6" rx="3"/><text class="value mid" x="640" y="248">calls createMessenger()</text></g><g class="part" data-now="2"><rect class="shape m-stone" x="410" y="304" width="460" height="92" rx="12"/><text class="name mid" x="640" y="334">class FakeNotices</text><rect class="hl" x="612" y="346" width="56" height="6" rx="3"/><text class="value mid" x="640" y="384">a new class for each messenger</text></g><g class="part" data-now="3"><rect class="shape m-mint" x="410" y="440" width="460" height="92" rx="12"/><text class="name mid" x="640" y="470">FakeMessenger</text><rect class="hl" x="612" y="482" width="56" height="6" rx="3"/><text class="value mid" x="640" y="520">fake: nothing sent</text></g><g class="part"><line class="line" x1="640" y1="264" x2="640" y2="280"/><polygon class="head" points="640,294 631,276 649,276"/></g><g class="part"><line class="line" x1="640" y1="400" x2="640" y2="416"/><polygon class="head" points="640,430 631,412 649,412"/></g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: flow, the same three levels. -->
+<section data-say="OrderNotices takes a function, and it names no messenger class. A reference to the FakeMessenger constructor is the complete factory. It makes the same FakeMessenger, and the same line prints.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="OrderNotices calls messengers.get. The function FakeMessenger::new picks the constructor. It makes a FakeMessenger, which prints fake: nothing sent.">
+    <text class="title" x="640" y="120">A function picks the class, with no subclass</text>
+    <g class="part" data-now="1"><rect class="shape m-sky" x="410" y="168" width="460" height="92" rx="12"/><text class="name mid" x="640" y="198">OrderNotices</text><rect class="hl" x="612" y="210" width="56" height="6" rx="3"/><text class="value mid" x="640" y="248">calls messengers.get()</text></g><g class="part" data-now="2"><rect class="shape m-stone" x="410" y="304" width="460" height="92" rx="12"/><text class="name mid" x="640" y="334">FakeMessenger::new</text><rect class="hl" x="612" y="346" width="56" height="6" rx="3"/><text class="value mid" x="640" y="384">a function, and no new class</text></g><g class="part" data-now="3"><rect class="shape m-mint" x="410" y="440" width="460" height="92" rx="12"/><text class="name mid" x="640" y="470">FakeMessenger</text><rect class="hl" x="612" y="482" width="56" height="6" rx="3"/><text class="value mid" x="640" y="520">fake: nothing sent</text></g><g class="part"><line class="line" x1="640" y1="264" x2="640" y2="280"/><polygon class="head" points="640,294 631,276 649,276"/></g><g class="part"><line class="line" x1="640" y1="400" x2="640" y2="416"/><polygon class="head" points="640,430 631,412 649,412"/></g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: compare, the same change in two forms. -->
+<section data-say="To send email with the subclass form, you write a new class. With the function, you change one line to the email constructor.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="With a subclass, email needs a new class. With a function, email needs one change: EmailMessenger::new.">
+    <text class="title" x="640" y="120">Email costs a new class, or one change</text>
+    <g class="part" data-now="1"><rect class="shape m-stone" x="150" y="250" width="420" height="230" rx="12"/><text class="name mid" x="360" y="332">With a subclass</text><rect class="hl" x="332" y="344" width="56" height="6" rx="3"/><text class="value mid" x="360" y="382">for email:</text><text class="value mid" x="360" y="416">a new class</text></g><g class="part" data-now="2"><rect class="shape m-mint" x="710" y="250" width="420" height="230" rx="12"/><text class="name mid" x="920" y="332">With a function</text><rect class="hl" x="892" y="344" width="56" height="6" rx="3"/><text class="value mid" x="920" y="382">for email:</text><text class="value mid" x="920" y="416">EmailMessenger::new</text></g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: flow, the bakery of the lesson. -->
+<section data-say="Think of a customer who asks for a loaf, and names no recipe. The baker picks the recipe, as the function picks the class. The customer gets a loaf, as OrderNotices gets a messenger.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The customer is OrderNotices, the baker is the function, the loaf is the messenger.">
+    <text class="title" x="640" y="120">The customer names no recipe</text>
+    <g class="part" data-now="1"><rect class="shape m-sky" x="120" y="300" width="300" height="150" rx="12"/><text class="name mid" x="270" y="359">Customer</text><rect class="hl" x="242" y="371" width="56" height="6" rx="3"/><text class="value mid" x="270" y="409">OrderNotices</text></g><g class="part" data-now="2"><rect class="shape m-stone" x="490" y="300" width="300" height="150" rx="12"/><text class="name mid" x="640" y="359">Baker</text><rect class="hl" x="612" y="371" width="56" height="6" rx="3"/><text class="value mid" x="640" y="409">the function</text></g><g class="part" data-now="3"><rect class="shape m-mint" x="860" y="300" width="300" height="150" rx="12"/><text class="name mid" x="1010" y="359">Loaf</text><rect class="hl" x="982" y="371" width="56" height="6" rx="3"/><text class="value mid" x="1010" y="409">the messenger</text></g><g class="part"><line class="line" x1="432" y1="375" x2="464" y2="375"/><polygon class="head" points="478,375 460,366 460,384"/></g><g class="part"><line class="line" x1="802" y1="375" x2="834" y2="375"/><polygon class="head" points="848,375 830,366 830,384"/></g>
+  </svg>
+</section>
+
+<!-- Scene 7. Form: compare, the two choices. -->
+<section data-say="Use the function when you only pick a constructor. Keep the subclass when it has more methods to change.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Use a function when you only pick a constructor. Keep a subclass when it has more methods to change.">
+    <text class="title" x="640" y="120">A function for one constructor, a class for more</text>
+    <g class="part" data-now="1"><rect class="shape m-mint" x="150" y="250" width="420" height="230" rx="12"/><text class="name mid" x="360" y="332">Function</text><rect class="hl" x="332" y="344" width="56" height="6" rx="3"/><text class="value mid" x="360" y="382">you only pick</text><text class="value mid" x="360" y="416">a constructor</text></g><g class="part" data-now="2"><rect class="shape m-stone" x="710" y="250" width="420" height="230" rx="12"/><text class="name mid" x="920" y="332">Subclass</text><rect class="hl" x="892" y="344" width="56" height="6" rx="3"/><text class="value mid" x="920" y="382">it has more</text><text class="value mid" x="920" y="416">methods to change</text></g>
+  </svg>
+</section>
+
+<!-- Scene 8. Closing: the rule. -->
+<section data-say="When you only pick a constructor, pass a function, and keep the subclass for more." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Only a constructor to pick? Pass a function.">
+    
+    <text class="big" x="640" y="316">Only a constructor to pick?</text><text class="big" x="640" y="396">Pass a function.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

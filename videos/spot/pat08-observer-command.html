@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pat08-observer-command: Ring one bell, and let the others listen</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+<!-- Scene 1. Title: the claim. -->
+<section data-say="When Ana orders rye bread, three parts of the shop want to know. The order desk should ring one bell, and let them listen." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Ring one bell, and let the others listen.">
+    
+    <text class="big" x="640" y="316">Ring one bell,</text><text class="big" x="640" y="396">and let the others listen.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: flow, the desk on the centre line and three parts below. -->
+<section data-say="If the order desk calls each part by name, the desk must know them all. A sales chart that fails then stops the order.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The order desk calls the stock view, the sales chart and the email by name. The failing sales chart stops the order.">
+    <text class="title" x="640" y="120">Calls by name: one failure stops the order</text>
+    <g class="part" data-now="1"><rect class="shape m-mint" x="470" y="170" width="340" height="92" rx="12"/><text class="name mid" x="640" y="200">Order desk</text><rect class="hl" x="612" y="212" width="56" height="6" rx="3"/><text class="value mid" x="640" y="250">place()</text></g><g class="part"><line class="line" x1="600" y1="266" x2="283.4" y2="361.9"/><polygon class="head" points="270,366 284.6,352.2 289.8,369.4"/><line class="line" x1="640" y1="266" x2="640.0" y2="352.0"/><polygon class="head" points="640,366 631.0,348.0 649.0,348.0"/><line class="line" x1="680" y1="266" x2="996.6" y2="361.9"/><polygon class="head" points="1010,366 990.2,369.4 995.4,352.2"/></g><g class="part"><rect class="shape m-sky" x="100" y="380" width="300" height="110" rx="12"/><text class="name mid" x="250" y="419">Stock view</text><rect class="hl" x="222" y="431" width="56" height="6" rx="3"/><text class="value mid" x="250" y="469">by name</text></g><g class="part" data-now="2"><rect class="shape m-peach" x="490" y="380" width="300" height="110" rx="12"/><text class="name mid" x="640" y="419">Sales chart</text><rect class="hl" x="612" y="431" width="56" height="6" rx="3"/><text class="value mid" x="640" y="469">fails: order stops</text></g><g class="part"><rect class="shape m-sky" x="880" y="380" width="300" height="110" rx="12"/><text class="name mid" x="1030" y="419">Email</text><rect class="hl" x="1002" y="431" width="56" height="6" rx="3"/><text class="value mid" x="1030" y="469">by name</text></g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: flow, desk and bus on the centre line, three listeners below. -->
+<section data-say="The desk publishes one event to a small bus, and the desk does not know the listeners. The stock view gets the order of Ana. The sales chart always throws an exception. The email still gets the order, so the failure stopped nobody.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The order desk publishes Ordered to the event bus. The stock view got it, the sales chart failed, the email got it.">
+    <text class="title" x="640" y="120">The desk rings one bell</text>
+    <g class="part"><rect class="shape m-mint" x="490" y="160" width="300" height="80" rx="12"/><text class="name mid" x="640" y="201">Order desk</text><rect class="hl" x="612" y="213" width="56" height="6" rx="3"/></g><g class="part" data-now="1"><rect class="shape m-butter" x="470" y="292" width="340" height="80" rx="12"/><text class="name mid" x="640" y="333">Event bus</text><rect class="hl" x="612" y="345" width="56" height="6" rx="3"/></g><g class="part"><line class="line" x1="640" y1="244" x2="640.0" y2="268.0"/><polygon class="head" points="640,282 631.0,264.0 649.0,264.0"/><line class="line" x1="600" y1="374" x2="283.9" y2="410.4"/><polygon class="head" points="270,412 286.9,401.0 288.9,418.9"/><line class="line" x1="640" y1="374" x2="640.0" y2="398.0"/><polygon class="head" points="640,412 631.0,394.0 649.0,394.0"/><line class="line" x1="680" y1="374" x2="996.1" y2="410.4"/><polygon class="head" points="1010,412 991.1,418.9 993.1,401.0"/></g><g class="part" data-now="2"><rect class="shape m-sky" x="100" y="422" width="300" height="110" rx="12"/><text class="name mid" x="250" y="461">Stock view</text><rect class="hl" x="222" y="473" width="56" height="6" rx="3"/><text class="value mid" x="250" y="511">got Ordered</text></g><g class="part" data-now="3"><rect class="shape m-peach" x="490" y="422" width="300" height="110" rx="12"/><text class="name mid" x="640" y="461">Sales chart</text><rect class="hl" x="612" y="473" width="56" height="6" rx="3"/><text class="value mid" x="640" y="511">failed: chart is down</text></g><g class="part" data-now="4"><rect class="shape m-sky" x="880" y="422" width="300" height="110" rx="12"/><text class="name mid" x="1030" y="461">Email</text><rect class="hl" x="1002" y="473" width="56" height="6" rx="3"/><text class="value mid" x="1030" y="511">got Ordered</text></g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: code walk, the try and the catch. -->
+<section data-say="The try sits inside the loop, around one call of one listener. The catch writes one line, and the loop goes on to the next listener.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="for (l in listeners) { try { l(event) } catch (e: RuntimeException) { println(a listener failed) } }">
+    <text class="title" x="640" y="120">The try is inside the loop</text>
+    <g class="part"><rect class="shape m-stone" x="200" y="190" width="880" height="52" rx="8"/><text class="code" x="230" y="224" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">for (l in listeners) {</text><rect class="hl" x="230" y="232" width="56" height="6" rx="3"/></g><g class="part" data-now="1"><rect class="shape m-stone" x="200" y="256" width="880" height="52" rx="8"/><text class="code" x="256.4" y="290" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">try {</text><rect class="hl" x="256.4" y="298" width="56" height="6" rx="3"/></g><g class="part"><rect class="shape m-stone" x="200" y="322" width="880" height="52" rx="8"/><text class="code" x="282.8" y="356" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">l(event)</text><rect class="hl" x="282.8" y="364" width="56" height="6" rx="3"/></g><g class="part" data-now="2"><rect class="shape m-stone" x="200" y="388" width="880" height="52" rx="8"/><text class="code" x="256.4" y="422" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">} catch (e: RuntimeException) { println(...) }</text><rect class="hl" x="256.4" y="430" width="56" height="6" rx="3"/></g><g class="part"><rect class="shape m-stone" x="200" y="454" width="880" height="52" rx="8"/><text class="code" x="230" y="488" style="font-family: Menlo, ui-monospace, monospace; font-size: 22px; font-weight: 500;">}</text><rect class="hl" x="230" y="496" width="56" height="6" rx="3"/></g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: compare, the same bus with and without the try. -->
+<section data-say="With the try, the bus printed three lines, and the email got the order. Without the try, the program stopped with an illegal state exception, and the email got nothing.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="With the try: three lines, the email got the order. Without it: one line, then IllegalStateException: the sales chart is down. The email got nothing.">
+    <text class="title" x="640" y="120">Without the try, the email gets nothing</text>
+    <g class="part" data-now="1"><rect class="shape m-mint" x="150" y="250" width="420" height="230" rx="12"/><text class="name mid" x="360" y="332">With the try</text><rect class="hl" x="332" y="344" width="56" height="6" rx="3"/><text class="value mid" x="360" y="382">3 lines printed</text><text class="value mid" x="360" y="416">the email got it</text></g><g class="part" data-now="2"><rect class="shape m-peach" x="710" y="250" width="420" height="230" rx="12"/><text class="name mid" x="920" y="332">Without the try</text><rect class="hl" x="892" y="344" width="56" height="6" rx="3"/><text class="value mid" x="920" y="382">1 line, then an exception</text><text class="value mid" x="920" y="416">the email got nothing</text></g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: anatomy, one event on the centre line. -->
+<section data-say="The event name Ordered is in the past, so it says what happened, and not what to do.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The event Ordered[customer=Ana, item=rye bread] has a name in the past.">
+    <text class="title" x="640" y="120">An event says what happened</text>
+    <g class="part" data-now="1"><rect class="shape m-butter" x="440" y="250" width="400" height="200" rx="12"/><text class="name mid" x="640" y="317">Ordered</text><rect class="hl" x="612" y="329" width="56" height="6" rx="3"/><text class="value mid" x="640" y="367">customer=Ana</text><text class="value mid" x="640" y="401">item=rye bread</text></g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing: the rule. -->
+<section data-say="Ring one bell, and let no listener stop the others." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="No listener can stop the others.">
+    
+    <text class="big" x="640" y="316">No listener can</text><text class="big" x="640" y="396">stop the others.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

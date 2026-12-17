@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cls01-loading: only initialization runs your code</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Title -->
+<section data-say="Loading a class does not run its code. Only the last of three steps runs code that you wrote." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Loading a class does not run its code.">
+<text class="big" x="640" y="316">Loading a class</text>
+<text class="big" x="640" y="396">does not run its code.</text>
+  </svg>
+</section>
+
+<!-- Flow: three steps in order. -->
+<section data-say="Loading finds the bytes and makes a Class object from them. Linking checks the class and makes it ready. Initialization runs the static initializer, the first code that you wrote.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Loading, then linking, then initialization, which runs clinit.">
+<text class="title" x="640" y="130">Only the last step runs your code</text>
+<g class="part" data-now="1">
+<rect class="shape m-peach" x="120.0" y="290" width="300" height="160" rx="12"/>
+<text class="name mid" x="270.0" y="366.0">Loading</text>
+<rect class="hl" x="242.0" y="378.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="270.0" y="412.0">bytes to Class</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-sky" x="490.0" y="290" width="300" height="160" rx="12"/>
+<text class="name mid" x="640.0" y="366.0">Linking</text>
+<rect class="hl" x="612.0" y="378.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="412.0">check, prepare</text>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-mint" x="860.0" y="290" width="300" height="160" rx="12"/>
+<text class="name mid" x="1010.0" y="366.0">Initialization</text>
+<rect class="hl" x="982.0" y="378.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="1010.0" y="412.0">runs &lt;clinit&gt;</text>
+</g>
+<g class="part">
+<line class="line" x1="434.0" y1="370" x2="462.0" y2="370"/>
+<polygon class="head" points="476.0,370 458.0,361 458.0,379"/>
+</g>
+<g class="part">
+<line class="line" x1="804.0" y1="370" x2="832.0" y2="370"/>
+<polygon class="head" points="846.0,370 828.0,361 828.0,379"/>
+</g>
+  </svg>
+</section>
+
+<!-- Flow: the three parts of linking. -->
+<section data-say="Verification checks each instruction, so no number can act as a reference. Preparation makes the static fields, with zero, false or null. Resolution changes each name in the code into a direct link.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Linking: verification, preparation, resolution.">
+<text class="title" x="640" y="130">Linking has three parts</text>
+<g class="part" data-now="1">
+<rect class="shape m-sky" x="120.0" y="290" width="300" height="160" rx="12"/>
+<text class="name mid" x="270.0" y="366.0">Verification</text>
+<rect class="hl" x="242.0" y="378.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="270.0" y="412.0">checks instructions</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-sky" x="490.0" y="290" width="300" height="160" rx="12"/>
+<text class="name mid" x="640.0" y="366.0">Preparation</text>
+<rect class="hl" x="612.0" y="378.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="412.0">statics: 0, false, null</text>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-sky" x="860.0" y="290" width="300" height="160" rx="12"/>
+<text class="name mid" x="1010.0" y="366.0">Resolution</text>
+<rect class="hl" x="982.0" y="378.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="1010.0" y="412.0">names to links</text>
+</g>
+<g class="part">
+<line class="line" x1="434.0" y1="370" x2="462.0" y2="370"/>
+<polygon class="head" points="476.0,370 458.0,361 458.0,379"/>
+</g>
+<g class="part">
+<line class="line" x1="804.0" y1="370" x2="832.0" y2="370"/>
+<polygon class="head" points="846.0,370 828.0,361 828.0,379"/>
+</g>
+  </svg>
+</section>
+
+<!-- Bars: four uses on one scale of steps reached. Source: StepsLogDemo and LazyStepsDemo. -->
+<section data-say="A read of the constant max cast did not even load the class Limits. Making an array of Lazy loaded the class, and did no more. A call of get declared methods linked the class. A read of the field cap went all the way, and your code ran.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Four uses and the last step each one reaches.">
+<text class="title" x="640" y="130">Each use goes only as far as it must</text>
+<g class="part" data-now="1">
+<text class="name" x="240" y="206">Limits.MAX_CAST</text>
+<text class="value end" x="1040" y="206">not loaded</text>
+<rect class="shape m-stone" x="240" y="224" width="800" height="32" rx="8"/>
+<rect class="shape hl m-peach" x="240" y="224" width="10" height="32" rx="8"/>
+</g>
+<g class="part" data-now="2">
+<text class="name" x="240" y="300">new Lazy[3]</text>
+<text class="value end" x="1040" y="300">loaded</text>
+<rect class="shape m-stone" x="240" y="318" width="800" height="32" rx="8"/>
+<rect class="shape hl m-peach" x="240" y="318" width="266.667" height="32" rx="8"/>
+</g>
+<g class="part" data-now="3">
+<text class="name" x="240" y="394">getDeclaredMethods()</text>
+<text class="value end" x="1040" y="394">linked</text>
+<rect class="shape m-stone" x="240" y="412" width="800" height="32" rx="8"/>
+<rect class="shape hl m-sky" x="240" y="412" width="533.333" height="32" rx="8"/>
+</g>
+<g class="part" data-now="4">
+<text class="name" x="240" y="488">Limits.CAP</text>
+<text class="value end" x="1040" y="488">your code runs</text>
+<rect class="shape m-stone" x="240" y="506" width="800" height="32" rx="8"/>
+<rect class="shape hl m-mint" x="240" y="506" width="800" height="32" rx="8"/>
+</g>
+  </svg>
+</section>
+
+<!-- Compare: constant and not constant. -->
+<section data-say="Max cast is a static final int, so the compiler copies twelve into the class that reads it. Cap is an Integer, so its value comes from Integer value of, and Limits initializes.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="MAX_CAST is a constant, CAP is not.">
+<text class="title" x="640" y="130">A constant never reaches its class</text>
+<g class="part" data-now="1">
+<rect class="shape m-lilac" x="140.0" y="270" width="440" height="200" rx="12"/>
+<text class="name mid" x="360.0" y="344.0">MAX_CAST = 12</text>
+<rect class="hl" x="332.0" y="356.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="360.0" y="390.0">static final int</text>
+<text class="value mid" x="360.0" y="428.0">javac copies 12</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-lilac" x="700.0" y="270" width="440" height="200" rx="12"/>
+<text class="name mid" x="920.0" y="344.0">Integer CAP = 12</text>
+<rect class="hl" x="892.0" y="356.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="920.0" y="390.0">calls Integer.valueOf</text>
+<text class="value mid" x="920.0" y="428.0">Limits initializes</text>
+</g>
+  </svg>
+</section>
+
+<!-- Compare: the two classes of one read. -->
+<section data-say="A read of child dot parent value initializes Parent, the class that has the field. Child stays as it was, and its static block does not run.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Only Parent initializes.">
+<text class="title" x="640" y="130">Child.parentValue starts only Parent</text>
+<g class="part" data-now="1">
+<rect class="shape m-mint" x="140.0" y="280" width="440" height="180" rx="12"/>
+<text class="name mid" x="360.0" y="344.0">Parent</text>
+<rect class="hl" x="332.0" y="356.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="360.0" y="390.0">has parentValue</text>
+<text class="value mid" x="360.0" y="428.0">initialized</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-stone" x="700.0" y="280" width="440" height="180" rx="12"/>
+<text class="name mid" x="920.0" y="344.0">Child</text>
+<rect class="hl" x="892.0" y="356.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="920.0" y="390.0">static block</text>
+<text class="value mid" x="920.0" y="428.0">does not run</text>
+</g>
+  </svg>
+</section>
+
+<!-- Compare: two late errors from LazyStepsDemo. -->
+<section data-say="A class with a wrong instruction passed define class, and the verify error came at its first use. A scene that used a missing fog machine played, and failed only at the line with the fog.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="VerifyError at first use; missing FogMachine fails at its line.">
+<text class="title" x="640" y="130">Late steps give late errors</text>
+<g class="part" data-now="1">
+<rect class="shape m-peach" x="140.0" y="270" width="440" height="200" rx="12"/>
+<text class="name mid" x="360.0" y="344.0">VerifyError</text>
+<rect class="hl" x="332.0" y="356.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="360.0" y="390.0">defineClass accepted it</text>
+<text class="value mid" x="360.0" y="428.0">error at first use</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-peach" x="700.0" y="270" width="440" height="200" rx="12"/>
+<text class="name mid" x="920.0" y="344.0">FogMachine missing</text>
+<rect class="hl" x="892.0" y="356.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="920.0" y="390.0">the scene played</text>
+<text class="value mid" x="920.0" y="428.0">fails at the fog line</text>
+</g>
+  </svg>
+</section>
+
+<!-- Closing -->
+<section data-say="Each step comes as late as the rules permit, and only initialization runs your code." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Each step comes late. Only initialization runs your code.">
+<text class="big" x="640" y="316">Each step comes late.</text>
+<text class="big" x="640" y="396">Only initialization runs your code.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

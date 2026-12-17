@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>dop01-records: list the data one time, and Java writes the rest</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="A record lists its data one time, and Java writes the rest." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A record lists its data one time, and Java writes the rest.">
+<text class="big" x="640" y="316">List the data one time,</text>
+<text class="big" x="640" y="396">and Java writes the rest</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: compare. Reason: the same five rows in two columns. Source: RecordAnatomy and the figure. -->
+<section data-say="The old shelfmark class got its shelf later, in the fields and the constructor. Equals, hash code and to string still list only the section, and the class still compiles. The record Shelfmark lists the section and the shelf in all five places.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Five places list the data of a shelfmark. The old class has the shelf in the fields and the constructor only; equals, hashCode and toString have only the section. The record has the section and the shelf in all five.">
+<text class="title" x="640" y="124">The old class forgot the shelf in three places</text>
+<g class="part" data-now="1">
+<text class="name mid" x="370.0" y="190">OldShelfmark</text>
+<rect class="hl" x="342.0" y="200" width="56" height="6" rx="3"/>
+<rect class="shape m-mint" x="150" y="216" width="440" height="50" rx="8"/>
+<text class="value mid" x="370.0" y="248">fields: section, shelf</text>
+<rect class="shape m-mint" x="150" y="276" width="440" height="50" rx="8"/>
+<text class="value mid" x="370.0" y="308">constructor: section, shelf</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-peach" x="150" y="336" width="440" height="50" rx="8" style="stroke-dasharray:9 7"/>
+<text class="value mid" x="370.0" y="368">equals: section only</text>
+<rect class="shape m-peach" x="150" y="396" width="440" height="50" rx="8" style="stroke-dasharray:9 7"/>
+<text class="value mid" x="370.0" y="428">hashCode: section only</text>
+<rect class="shape m-peach" x="150" y="456" width="440" height="50" rx="8" style="stroke-dasharray:9 7"/>
+<text class="value mid" x="370.0" y="488">toString: section only</text>
+<rect class="hl" x="342.0" y="520" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="3" data-pair>
+<text class="name mid" x="910.0" y="190">record Shelfmark</text>
+<rect class="hl" x="882.0" y="200" width="56" height="6" rx="3"/>
+<rect class="shape m-mint" x="690" y="216" width="440" height="50" rx="8"/>
+<text class="value mid" x="910.0" y="248">fields: section, shelf</text>
+<rect class="shape m-mint" x="690" y="276" width="440" height="50" rx="8"/>
+<text class="value mid" x="910.0" y="308">constructor: section, shelf</text>
+</g>
+<g class="part" data-now="3" data-pair>
+<rect class="shape m-mint" x="690" y="336" width="440" height="50" rx="8"/>
+<text class="value mid" x="910.0" y="368">equals: section, shelf</text>
+<rect class="shape m-mint" x="690" y="396" width="440" height="50" rx="8"/>
+<text class="value mid" x="910.0" y="428">hashCode: section, shelf</text>
+<rect class="shape m-mint" x="690" y="456" width="440" height="50" rx="8"/>
+<text class="value mid" x="910.0" y="488">toString: section, shelf</text>
+<rect class="hl" x="882.0" y="520" width="56" height="6" rx="3"/>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: compare, the verdict on the centre line. Reason: two values and one answer. -->
+<section data-say="The demo compared a book on shelf twelve with a book on shelf forty. The old equals said true, because it never looks at the shelf.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The old equals compared FIC 12 with FIC 40 and gave true.">
+<text class="title" x="640" y="124">Shelf 12 and shelf 40 were equal</text>
+<g class="part" data-now="1" data-pair>
+<rect class="shape m-lilac" x="110" y="300" width="320" height="170" rx="12"/>
+<text class="name mid" x="270.0" y="377">Book on shelf 12</text>
+<rect class="hl" x="242.0" y="389" width="56" height="6" rx="3"/>
+<text class="value mid" x="270.0" y="423">FIC 12</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-peach" x="500" y="300" width="280" height="170" rx="12"/>
+<text class="name mid" x="640.0" y="377">Old equals</text>
+<rect class="hl" x="612.0" y="389" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="423">true</text>
+</g>
+<g class="part" data-now="1" data-pair>
+<rect class="shape m-lilac" x="850" y="300" width="320" height="170" rx="12"/>
+<text class="name mid" x="1010.0" y="377">Book on shelf 40</text>
+<rect class="hl" x="982.0" y="389" width="56" height="6" rx="3"/>
+<text class="value mid" x="1010.0" y="423">FIC 40</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: anatomy. Reason: the parts that one line makes; javap shows eight members. -->
+<section data-say="From this one header line, the Java compiler writes eight members. Each component gets a private final field. Each component also gets an accessor with its own name, such as section, with no get in front. The canonical constructor takes all the components in order. Equals, hash code and to string use all the components.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="record Shelfmark(String section, int shelf) gives 2 fields, the canonical constructor, the accessors section() and shelf(), and equals, hashCode and toString.">
+<text class="title" x="640" y="124">One header line gives eight members</text>
+<g class="part" data-now="1">
+<rect class="shape m-sky" x="290" y="172" width="700" height="80" rx="12"/>
+<text class="name mid" x="640.0" y="218">record Shelfmark(String section, int shelf)</text>
+<rect class="hl" x="612.0" y="230" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-lilac" x="110" y="320" width="250" height="190" rx="12"/>
+<text class="name mid" x="235.0" y="390">2 fields</text>
+<rect class="hl" x="207.0" y="402" width="56" height="6" rx="3"/>
+<text class="value mid" x="235.0" y="436">private final</text>
+<text class="value mid" x="235.0" y="470">section, shelf</text>
+</g>
+<g class="part" data-now="4">
+<rect class="shape m-lilac" x="380" y="320" width="250" height="190" rx="12"/>
+<text class="name mid" x="505.0" y="390">Constructor</text>
+<rect class="hl" x="477.0" y="402" width="56" height="6" rx="3"/>
+<text class="value mid" x="505.0" y="436">canonical</text>
+<text class="value mid" x="505.0" y="470">all components</text>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-lilac" x="650" y="320" width="250" height="190" rx="12"/>
+<text class="name mid" x="775.0" y="390">2 accessors</text>
+<rect class="hl" x="747.0" y="402" width="56" height="6" rx="3"/>
+<text class="value mid" x="775.0" y="436">section()</text>
+<text class="value mid" x="775.0" y="470">shelf()</text>
+</g>
+<g class="part" data-now="5">
+<rect class="shape m-lilac" x="920" y="320" width="250" height="190" rx="12"/>
+<text class="name mid" x="1045.0" y="390">3 methods</text>
+<rect class="hl" x="1017.0" y="402" width="56" height="6" rx="3"/>
+<text class="value mid" x="1045.0" y="436">equals, hashCode</text>
+<text class="value mid" x="1045.0" y="470">toString</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 5. Form: compare. Reason: the two limits of a record, side by side. -->
+<section data-say="An extra field in the body of a record did not compile, because the field must be static. Two shelfmarks with the same data were equal with equals, but the double equals sign gave false.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="An extra field gives: field declaration must be static. Two equal Shelfmark records: equals gives true, == gives false.">
+<text class="title" x="640" y="124">No other state, and still an object</text>
+<g class="part" data-now="1">
+<rect class="shape m-peach" x="150" y="260" width="440" height="220" rx="12"/>
+<text class="name mid" x="370.0" y="345">Extra field</text>
+<rect class="hl" x="342.0" y="357" width="56" height="6" rx="3"/>
+<text class="value mid" x="370.0" y="391">private int cache;</text>
+<text class="value mid" x="370.0" y="425">must be static</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-lilac" x="690" y="260" width="440" height="220" rx="12"/>
+<text class="name mid" x="910.0" y="345">Two equal records</text>
+<rect class="hl" x="882.0" y="357" width="56" height="6" rx="3"/>
+<text class="value mid" x="910.0" y="391">equals: true</text>
+<text class="value mid" x="910.0" y="425">==: false</text>
+</g>
+  </svg>
+</section>
+
+<!-- Scene 6. Closing. -->
+<section data-say="Write the list of the data one time, in the header of a record." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Write the list of the data one time, in the header of a record.">
+<text class="big" x="640" y="316">Write the data one time,</text>
+<text class="big" x="640" y="396">in the header.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

@@ -66,8 +66,8 @@
 .jw-stage .ido-stage__cap p { margin: 0; min-height: 3.1em; }
 .jw-stage .ido-stage__cap p > span { transition: color .2s; }
 .jw-stage .ido-stage__cap .is-said { color: var(--ink-2); }
-/* the sentence that the voice says now has the full accent as its fill: the same colour as the mark of the thing that it names */
-.jw-stage .ido-stage__cap .is-now { color: var(--on-accent); background: var(--accent); border-radius: 5px; padding: 1px 5px; margin: 0 -5px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* the sentence that the voice says now has the accent as its fill, made lighter with the paper, so the text stays easy to read */
+.jw-stage .ido-stage__cap .is-now { color: var(--ink); background: color-mix(in srgb, var(--accent) 50%, var(--paper)); border-radius: 5px; padding: 1px 5px; margin: 0 -5px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .jw-stage .ido-stage__cap .is-now code { color: inherit; background: none; }
 .jw-stage .ido-rule { display: flex; gap: 12px; align-items: baseline; margin-top: 10px; font: var(--tw) 16px/1.5 var(--font-text); color: var(--ink-2); }
 .jw-stage .ido-rule b { flex: none; font: 600 12px/1.3 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }

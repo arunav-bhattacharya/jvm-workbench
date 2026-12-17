@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mem01-object-layout: an object is a header, its fields and gaps</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title. -->
+<section data-say="Your fields are only one part of the size of an object." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="An object is a header, its fields and the gaps.">
+    <text class="big" x="640" y="316">An object is a header,</text>
+    <text class="big" x="640" y="396">its fields and the gaps.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Compare: the two parts of the header. -->
+<section data-say="The mark word takes eight bytes, for the hash code, the age and the lock bits. The class pointer takes four bytes, and it points to the class in metaspace.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The header: a mark word of 8 bytes with the hash, the age and the lock bits, and a class pointer of 4 bytes.">
+    <text class="title" x="640" y="130">Each object starts with a 12-byte header</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="150" y="285" width="440" height="170" rx="12"/>
+      <text class="name mid" x="370" y="342">Mark word</text>
+      <rect class="hl" x="342" y="354" width="56" height="6" rx="3"/>
+      <text class="value mid" x="370" y="388">8 bytes</text>
+      <text class="value mid" x="370" y="422">hash, age, lock bits</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-stone" x="690" y="285" width="440" height="170" rx="12"/>
+      <text class="name mid" x="910" y="342">Class pointer</text>
+      <rect class="hl" x="882" y="354" width="56" height="6" rx="3"/>
+      <text class="value mid" x="910" y="388">4 bytes</text>
+      <text class="value mid" x="910" y="422">points into metaspace</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 3. Bars. -->
+<section data-say="A new object with no field still takes sixteen bytes. An integer is twelve plus four, so it takes sixteen bytes. A long is twelve plus eight, which is twenty, and that becomes twenty-four.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="new Object() takes 16 bytes, Integer 16 bytes, Long 24 bytes.">
+    <text class="title" x="640" y="130">The size rounds up to a multiple of 8</text>
+    <g class="part" data-now="1">
+      <text class="name" x="240" y="222">new Object()</text>
+      <text class="value end" x="1040" y="222">16 bytes: 12 + a gap of 4</text>
+      <rect class="shape m-stone" x="240" y="240" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="240" width="533.3" height="40" rx="8"/>
+    </g>
+    <g class="part" data-now="2">
+      <text class="name" x="240" y="342">Integer</text>
+      <text class="value end" x="1040" y="342">16 bytes: 12 + 4</text>
+      <rect class="shape m-stone" x="240" y="360" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="360" width="533.3" height="40" rx="8"/>
+    </g>
+    <g class="part" data-now="3">
+      <text class="name" x="240" y="462">Long</text>
+      <text class="value end" x="1040" y="462">24 bytes: 12 + 8 = 20</text>
+      <rect class="shape m-stone" x="240" y="480" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="480" width="800" height="40" rx="8"/>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 4. Flow: the sum. -->
+<section data-say="The six fields of a thumbnail add up to twenty-two bytes. With the header of twelve, the sum is thirty-four. The next multiple of eight is forty, and the layout tool printed forty bytes.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Six fields of 22 bytes, plus the header makes 34, rounded up to 40 bytes.">
+    <text class="title" x="640" y="130">A thumbnail: 22 bytes of fields, 40 in memory</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-lilac" x="130" y="300" width="280" height="150" rx="12"/>
+      <text class="name mid" x="270" y="365">Six fields</text>
+      <rect class="hl" x="242" y="377" width="56" height="6" rx="3"/>
+      <text class="value mid" x="270" y="411">22 bytes</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="424" y1="375" x2="468" y2="375"/>
+      <polygon class="head" points="486,375 468,384 468,366"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-stone" x="500" y="300" width="280" height="150" rx="12"/>
+      <text class="name mid" x="640" y="365">+ header</text>
+      <rect class="hl" x="612" y="377" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="411">34 bytes</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="794" y1="375" x2="838" y2="375"/>
+      <polygon class="head" points="856,375 838,384 838,366"/>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-butter" x="870" y="300" width="280" height="150" rx="12"/>
+      <text class="name mid" x="1010" y="365">Round up</text>
+      <rect class="hl" x="982" y="377" width="56" height="6" rx="3"/>
+      <text class="value mid" x="1010" y="411">40 bytes</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 5. Anatomy: the layout in rows of 8 bytes. -->
+<section data-say="The width field is fifth in the code, and first in memory, right after the header. The long field must start at a multiple of eight, so it waits for byte sixteen. Two gaps stay empty: two bytes and four bytes.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The 40 bytes of a Thumbnail in rows of 8: mark word, class pointer, width, createdAtMillis, cached, format, a gap of 2, name, pixels, a gap of 4.">
+    <text class="title" x="640" y="130">The JVM puts width right after the header</text>
+    <text class="value end" x="304" y="262" style="fill:var(--quiet)">byte 0</text>
+    <text class="value" x="976" y="262" style="fill:var(--quiet)">byte 8</text>
+    <text class="value end" x="304" y="322" style="fill:var(--quiet)">byte 8</text>
+    <text class="value" x="976" y="322" style="fill:var(--quiet)">byte 16</text>
+    <text class="value end" x="304" y="382" style="fill:var(--quiet)">byte 16</text>
+    <text class="value" x="976" y="382" style="fill:var(--quiet)">byte 24</text>
+    <text class="value end" x="304" y="442" style="fill:var(--quiet)">byte 24</text>
+    <text class="value" x="976" y="442" style="fill:var(--quiet)">byte 32</text>
+    <text class="value end" x="304" y="502" style="fill:var(--quiet)">byte 32</text>
+    <text class="value" x="976" y="502" style="fill:var(--quiet)">byte 40</text>
+    <g class="part">
+      <rect class="shape hl m-stone" x="323" y="230" width="634" height="50" rx="8"/>
+      <text class="name mid" x="640" y="263">mark word</text>
+    </g>
+    <g class="part">
+      <rect class="shape hl m-stone" x="323" y="290" width="314" height="50" rx="8"/>
+      <text class="name mid" x="480" y="323">class pointer</text>
+    </g>
+    <g class="part" data-now="1">
+      <rect class="shape hl m-lilac" x="643" y="290" width="314" height="50" rx="8"/>
+      <text class="name mid" x="800" y="323">width</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape hl m-lilac" x="323" y="350" width="634" height="50" rx="8"/>
+      <text class="name mid" x="640" y="383">createdAtMillis</text>
+    </g>
+    <g class="part" data-free>
+      <rect class="shape hl m-lilac" x="323" y="410" width="74" height="50" rx="8"/>
+      <text class="value mid" x="360" y="442">cached</text>
+    </g>
+    <g class="part" data-free>
+      <rect class="shape hl m-lilac" x="403" y="410" width="74" height="50" rx="8"/>
+      <text class="value mid" x="440" y="442">format</text>
+    </g>
+    <g class="part" data-now="3" data-pair data-free>
+      <rect class="shape hl" x="483" y="410" width="154" height="50" rx="8" style="stroke-dasharray:6 5"/>
+      <text class="value mid" x="560" y="442">gap</text>
+    </g>
+    <g class="part" data-free>
+      <rect class="shape hl m-lilac" x="643" y="410" width="314" height="50" rx="8"/>
+      <text class="name mid" x="800" y="443">name</text>
+    </g>
+    <g class="part">
+      <rect class="shape hl m-lilac" x="323" y="470" width="314" height="50" rx="8"/>
+      <text class="name mid" x="480" y="503">pixels</text>
+    </g>
+    <g class="part" data-now="3" data-pair>
+      <rect class="shape hl" x="643" y="470" width="314" height="50" rx="8" style="stroke-dasharray:6 5"/>
+      <text class="value mid" x="800" y="502">gap</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 6. Bars. -->
+<section data-say="A list of one thousand boxed integers took twenty thousand nine hundred seventy-six bytes. An int array of one thousand took four thousand sixteen bytes.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="ArrayList&lt;Integer&gt; with 1,000 numbers: 20,976 bytes. int[1000]: 4,016 bytes.">
+    <text class="title" x="640" y="130">Count the objects, not the data</text>
+    <g class="part" data-now="1">
+      <text class="name" x="240" y="292">ArrayList&lt;Integer&gt;, 1,000 numbers</text>
+      <text class="value end" x="1040" y="292">20,976 bytes</text>
+      <rect class="shape m-stone" x="240" y="310" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="310" width="800" height="40" rx="8"/>
+    </g>
+    <g class="part" data-now="2">
+      <text class="name" x="240" y="412">int[1000]</text>
+      <text class="value end" x="1040" y="412">4,016 bytes</text>
+      <rect class="shape m-stone" x="240" y="430" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="430" width="153.2" height="40" rx="8"/>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing. -->
+<section data-say="Take twelve bytes for the header, add the fields, and round up to a multiple of eight." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="12 bytes of header, the fields, then round up to 8.">
+    <text class="big" x="640" y="316">12 bytes of header, the fields,</text>
+    <text class="big" x="640" y="396">then round up to 8.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

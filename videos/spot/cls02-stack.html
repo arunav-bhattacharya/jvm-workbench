@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cls02-stack: follow the pile</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Title -->
+<section data-say="Each bytecode instruction takes values from a pile, does one job, and puts the result back on the pile." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Each instruction works on a pile of values.">
+<text class="big" x="640" y="316">Each instruction works</text>
+<text class="big" x="640" y="396">on a pile of values.</text>
+  </svg>
+</section>
+
+<!-- Compare: the two areas of a frame. -->
+<section data-say="The local slots hold the parameters, and a long takes two slots. The operand stack is the pile that each instruction works on.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A frame has local slots and an operand stack.">
+<text class="title" x="640" y="130">Each call gets slots and a pile</text>
+<g class="part" data-now="1">
+<rect class="shape m-lilac" x="130.0" y="260" width="460" height="220" rx="12"/>
+<text class="name mid" x="360.0" y="344.0">Local slots</text>
+<rect class="hl" x="332.0" y="356.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="360.0" y="390.0">0, 1: stepMillis (long)</text>
+<text class="value mid" x="360.0" y="428.0">2: steps (int)</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-butter" x="690.0" y="260" width="460" height="220" rx="12"/>
+<text class="name mid" x="920.0" y="344.0">Operand stack</text>
+<rect class="hl" x="892.0" y="356.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="920.0" y="390.0">the pile</text>
+<text class="value mid" x="920.0" y="428.0">instructions use it</text>
+</g>
+  </svg>
+</section>
+
+<!-- Code walk as five tiles: the pile after each step, from javap and the demo. -->
+<section data-say="The two loads copy thirty-two and twelve thousand five hundred onto the pile. I two L makes a long from the int. L mul multiplies them, and four hundred thousand is left. L D C two W puts the constant one thousand on the pile. L div divides, and four hundred is left for the caller.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The pile after each step: 32 and 12,500; i2l; 400,000; 400,000 and 1,000; 400.">
+<text class="title" x="640" y="130">seconds(32, 12_500) on the pile</text>
+<g class="part" data-now="1">
+<rect class="shape m-butter" x="94.0" y="270" width="196" height="220" rx="12"/>
+<text class="name mid" x="192.0" y="316">2 loads</text>
+<rect class="hl" x="164.0" y="328" width="56" height="6" rx="3"/>
+<text class="value mid" x="192.0" y="370">32</text>
+<text class="value mid" x="192.0" y="408">12,500</text>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-butter" x="318.0" y="270" width="196" height="220" rx="12"/>
+<text class="name mid" x="416.0" y="316">i2l</text>
+<rect class="hl" x="388.0" y="328" width="56" height="6" rx="3"/>
+<text class="value mid" x="416.0" y="370">32</text>
+<text class="value mid" x="416.0" y="408">12,500 long</text>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-butter" x="542.0" y="270" width="196" height="220" rx="12"/>
+<text class="name mid" x="640.0" y="316">lmul</text>
+<rect class="hl" x="612.0" y="328" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="370">400,000</text>
+</g>
+<g class="part" data-now="4">
+<rect class="shape m-butter" x="766.0" y="270" width="196" height="220" rx="12"/>
+<text class="name mid" x="864.0" y="316">ldc2_w</text>
+<rect class="hl" x="836.0" y="328" width="56" height="6" rx="3"/>
+<text class="value mid" x="864.0" y="370">400,000</text>
+<text class="value mid" x="864.0" y="408">1,000</text>
+</g>
+<g class="part" data-now="5">
+<rect class="shape m-butter" x="990.0" y="270" width="196" height="220" rx="12"/>
+<text class="name mid" x="1088.0" y="316">ldiv</text>
+<rect class="hl" x="1060.0" y="328" width="56" height="6" rx="3"/>
+<text class="value mid" x="1088.0" y="370">400</text>
+</g>
+  </svg>
+</section>
+
+<!-- Anatomy: the five type letters. -->
+<section data-say="L mul accepts only two long values. The steps value is an int, so i two l must come before L mul. The letter a is a reference, and the verifier checks each letter before the code runs.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="i int, l long, f float, d double, a reference.">
+<text class="title" x="640" y="130">The first letter gives the type</text>
+<g class="part" data-now="2">
+<rect class="shape m-sky" x="130.0" y="300" width="180" height="150" rx="12"/>
+<text class="name mid" x="220.0" y="371.0">i</text>
+<rect class="hl" x="192.0" y="383.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="220.0" y="417.0">int</text>
+</g>
+<g class="part" data-now="1">
+<rect class="shape m-sky" x="340.0" y="300" width="180" height="150" rx="12"/>
+<text class="name mid" x="430.0" y="371.0">l</text>
+<rect class="hl" x="402.0" y="383.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="430.0" y="417.0">long</text>
+</g>
+<g class="part">
+<rect class="shape m-sky" x="550.0" y="300" width="180" height="150" rx="12"/>
+<text class="name mid" x="640.0" y="371.0">f</text>
+<rect class="hl" x="612.0" y="383.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="640.0" y="417.0">float</text>
+</g>
+<g class="part">
+<rect class="shape m-sky" x="760.0" y="300" width="180" height="150" rx="12"/>
+<text class="name mid" x="850.0" y="371.0">d</text>
+<rect class="hl" x="822.0" y="383.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="850.0" y="417.0">double</text>
+</g>
+<g class="part" data-now="3">
+<rect class="shape m-sky" x="970.0" y="300" width="180" height="150" rx="12"/>
+<text class="name mid" x="1060.0" y="371.0">a</text>
+<rect class="hl" x="1032.0" y="383.0" width="56" height="6" rx="3"/>
+<text class="value mid" x="1060.0" y="417.0">reference</text>
+</g>
+  </svg>
+</section>
+
+<!-- Bars: two numbers on one scale. -->
+<section data-say="At its highest point, the pile holds only two values. Each long takes two slots, so javap prints a stack of four.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Two values at the peak fill four slots.">
+<text class="title" x="640" y="130">Two values, but stack=4</text>
+<g class="part" data-now="1">
+<text class="name" x="240" y="300">Values at the peak</text>
+<text class="value end" x="1040" y="300">2</text>
+<rect class="shape m-stone" x="240" y="318" width="800" height="40" rx="8"/>
+<rect class="shape hl m-butter" x="240" y="318" width="400.0" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+<text class="name" x="240" y="430">Slots at the peak</text>
+<text class="value end" x="1040" y="430">4</text>
+<rect class="shape m-stone" x="240" y="448" width="800" height="40" rx="8"/>
+<rect class="shape hl m-butter" x="240" y="448" width="800" height="40" rx="8"/>
+</g>
+  </svg>
+</section>
+
+<!-- Code walk: the four instructions of cues++ from javac. -->
+<section data-say="Get static copies the field onto the pile of this thread. Another thread can change the field before put static writes it back.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="getstatic, iconst_1, iadd, putstatic.">
+<text class="title" x="640" y="130">cues++ is four instructions</text>
+<g class="part" data-now="1">
+<rect class="shape m-stone" x="360.0" y="236" width="560" height="52" rx="8"/>
+<text class="code" x="392.0" y="270" style="font-family: Menlo, &quot;SF Mono&quot;, monospace; font-size: 24px; font-weight: 500;">getstatic  #38</text>
+<rect class="hl" x="392.0" y="278" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+<rect class="shape m-stone" x="360.0" y="300" width="560" height="52" rx="8"/>
+<text class="code" x="392.0" y="334" style="font-family: Menlo, &quot;SF Mono&quot;, monospace; font-size: 24px; font-weight: 500;">iconst_1</text>
+<rect class="hl" x="392.0" y="342" width="56" height="6" rx="3"/>
+</g>
+<g class="part">
+<rect class="shape m-stone" x="360.0" y="364" width="560" height="52" rx="8"/>
+<text class="code" x="392.0" y="398" style="font-family: Menlo, &quot;SF Mono&quot;, monospace; font-size: 24px; font-weight: 500;">iadd</text>
+<rect class="hl" x="392.0" y="406" width="56" height="6" rx="3"/>
+</g>
+<g class="part" data-now="2">
+<rect class="shape m-stone" x="360.0" y="428" width="560" height="52" rx="8"/>
+<text class="code" x="392.0" y="462" style="font-family: Menlo, &quot;SF Mono&quot;, monospace; font-size: 24px; font-weight: 500;">putstatic  #38</text>
+<rect class="hl" x="392.0" y="470" width="56" height="6" rx="3"/>
+</g>
+  </svg>
+</section>
+
+<!-- Bars: two counts on one scale. -->
+<section data-say="The Java compiler wrote four instructions for cues plus plus. The Kotlin compiler wrote six, because it put the old value into a local slot first.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="javac 4 instructions, kotlinc 6.">
+<text class="title" x="640" y="130">Kotlin used six instructions</text>
+<g class="part" data-now="1">
+<text class="name" x="240" y="300">javac</text>
+<text class="value end" x="1040" y="300">4 instructions</text>
+<rect class="shape m-stone" x="240" y="318" width="800" height="40" rx="8"/>
+<rect class="shape hl m-sky" x="240" y="318" width="533.333" height="40" rx="8"/>
+</g>
+<g class="part" data-now="2">
+<text class="name" x="240" y="430">kotlinc</text>
+<text class="value end" x="1040" y="430">6 instructions</text>
+<rect class="shape m-stone" x="240" y="448" width="800" height="40" rx="8"/>
+<rect class="shape hl m-sky" x="240" y="448" width="800" height="40" rx="8"/>
+</g>
+  </svg>
+</section>
+
+<!-- Closing -->
+<section data-say="To read bytecode, follow the pile, one instruction at a time." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Follow the pile, one instruction at a time.">
+<text class="big" x="640" y="316">Follow the pile,</text>
+<text class="big" x="640" y="396">one instruction at a time.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

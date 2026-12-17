@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>fp05-sequences: a sequence takes one element through all the steps</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+  .code { font-family: "SF Mono", Menlo, monospace; font-size: 24px; font-weight: 500; }
+  .part.now .code { font-weight: 700; }
+</style>
+</head>
+<body>
+
+<section data-say="A sequence takes one element through all the steps before the next element starts." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A sequence takes one element through all the steps.">
+    <text class="big" x="640" y="316">A sequence takes one element</text>
+    <text class="big" x="640" y="396">through all the steps.</text>
+  </svg>
+</section>
+
+<!-- Form: bars. Reason: two counts on one scale; 518 is a sliver of 1,000,000. Source: ScanCount. -->
+<section data-say="The list chain called the matching service one million times to find recipe five hundred eighteen. The sequence chain called it five hundred eighteen times, for the same recipe.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The list chain scored 1,000,000 recipes to find 518">
+    <text class="title" x="640" y="130">The list chain scored 1,000,000 recipes to find 518</text>
+    <g class="part" data-now="1">
+      <text class="name" x="240" y="292">List chain</text>
+      <text class="value end" x="1040" y="292">1,000,000 calls</text>
+      <rect class="shape m-stone" x="240" y="310" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-stone" x="240" y="310" width="800" height="40" rx="8"/>
+    </g>
+    <g class="part" data-now="2">
+      <text class="name" x="240" y="412">Sequence chain</text>
+      <text class="value end" x="1040" y="412">518 calls</text>
+      <rect class="shape m-stone" x="240" y="430" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-mint" x="240" y="430" width="6" height="40" rx="8"/>
+    </g>
+  </svg>
+</section>
+
+<!-- Form: compare. Reason: the same two chains, same rows. -->
+<section data-say="At two milliseconds a call, the list chain takes thirty-three minutes. The sequence chain takes one second, and the two give the same answer.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="At 2 ms a call: 33 minutes or 1 second">
+    <text class="title" x="640" y="130">At 2 ms a call: 33 minutes or 1 second</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="150" y="280" width="420" height="200" rx="12"/>
+      <text class="name mid" x="360" y="348">List chain</text>
+      <rect class="hl" x="332" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="394">1,000,000 calls</text>
+      <text class="value mid" x="360" y="434">33 minutes</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-mint" x="710" y="280" width="420" height="200" rx="12"/>
+      <text class="name mid" x="920" y="348">Sequence chain</text>
+      <rect class="hl" x="892" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="394">518 calls</text>
+      <text class="value mid" x="920" y="434">1 second</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Form: compare. Reason: the two orders of the calls in OrderDemo, side by side. -->
+<section data-say="The list chain filters all five cookies before it maps one, so it makes eight calls. The sequence takes each cookie through filter and map, and makes five calls.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="List chain: 8 calls; sequence: 5 calls">
+    <text class="title" x="640" y="130">List chain: 8 calls; sequence: 5 calls</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="150" y="170" width="420" height="370" rx="12"/>
+      <text class="name mid" x="360" y="212">List chain</text>
+      <rect class="hl" x="332" y="224" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="266">filter c1</text>
+      <text class="value mid" x="360" y="300">filter c2</text>
+      <text class="value mid" x="360" y="334">filter c3</text>
+      <text class="value mid" x="360" y="368">filter c4</text>
+      <text class="value mid" x="360" y="402">filter c5</text>
+      <text class="value mid" x="360" y="436">map c1</text>
+      <text class="value mid" x="360" y="470">map c3</text>
+      <text class="value mid" x="360" y="504">map c5</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-mint" x="710" y="170" width="420" height="370" rx="12"/>
+      <text class="name mid" x="920" y="212">Sequence</text>
+      <rect class="hl" x="892" y="224" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="266">filter c1</text>
+      <text class="value mid" x="920" y="300">map c1</text>
+      <text class="value mid" x="920" y="334">filter c2</text>
+      <text class="value mid" x="920" y="368">filter c3</text>
+      <text class="value mid" x="920" y="402">map c3</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Form: row of five, cookie 3 on the centre line. Reason: the tray in order; take(2) is the lunchbox. -->
+<section data-say="Cookie one is golden, so forty-five grams go into the lunchbox. Cookie three is golden too, and fifty grams fill the lunchbox. No step looked at cookie four or cookie five.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The lunchbox was full, so cookie 4 never started">
+    <text class="title" x="640" y="130">The lunchbox was full, so cookie 4 never started</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-mint" x="130" y="305" width="180" height="150" rx="12"/>
+      <text class="name mid" x="220" y="368">Cookie 1</text>
+      <rect class="hl" x="192" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="220" y="414">golden, 45 g</text>
+    </g>
+    <g class="part">
+      <rect class="shape m-stone" x="340" y="305" width="180" height="150" rx="12"/>
+      <text class="name mid" x="430" y="368">Cookie 2</text>
+      <rect class="hl" x="402" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="430" y="414">raw, out</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-mint" x="550" y="305" width="180" height="150" rx="12"/>
+      <text class="name mid" x="640" y="368">Cookie 3</text>
+      <rect class="hl" x="612" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="414">golden, 50 g</text>
+    </g>
+    <g class="part" data-now="3" data-pair>
+      <rect class="shape m-stone" x="760" y="305" width="180" height="150" rx="12"/>
+      <text class="name mid" x="850" y="368">Cookie 4</text>
+      <rect class="hl" x="822" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="850" y="414">not read</text>
+    </g>
+    <g class="part" data-now="3" data-pair>
+      <rect class="shape m-stone" x="970" y="305" width="180" height="150" rx="12"/>
+      <text class="name mid" x="1060" y="368">Cookie 5</text>
+      <rect class="hl" x="1032" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="1060" y="414">not read</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Form: compare. Reason: a step that stops early and a step that needs all elements. -->
+<section data-say="Take two stops the work after two cookies. Sorted by needs every element, so the sequence read all one million recipes first.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A sort cannot stop early">
+    <text class="title" x="640" y="130">A sort cannot stop early</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-mint" x="150" y="280" width="420" height="200" rx="12"/>
+      <text class="name mid" x="360" y="368">take(2)</text>
+      <rect class="hl" x="332" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="414">stops after 2 elements</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-stone" x="710" y="280" width="420" height="200" rx="12"/>
+      <text class="name mid" x="920" y="368">sortedBy</text>
+      <rect class="hl" x="892" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="414">reads all 1,000,000 first</text>
+    </g>
+  </svg>
+</section>
+
+<section data-say="When you need only the first few results, put as sequence before the first step." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Need only the first few? Put asSequence() first.">
+    <text class="big" x="640" y="316">Need only the first few?</text>
+    <text class="big" x="640" y="396">Put asSequence() first.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

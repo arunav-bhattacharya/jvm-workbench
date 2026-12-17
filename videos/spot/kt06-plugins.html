@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>kt06-plugins: an annotation is only a note until the build names it</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+  .code { font-family: "SF Mono", Menlo, monospace; font-size: 24px; font-weight: 500; }
+  .part.now .code { font-weight: 700; }
+</style>
+</head>
+<body>
+
+<section data-say="An annotation on your class does nothing until the build file names it for a plugin." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="An annotation is only a note.">
+    <text class="big" x="640" y="360">An annotation is only a note.</text>
+  </svg>
+</section>
+
+<!-- Form: compare. Reason: the class and the subclass that cannot extend it. Source: the compile errors on the test Mac. -->
+<section data-say="Print queue is final, like each Kotlin class without the word open. The proxy subclass of a measurement library then does not compile.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A Kotlin class is final, so the proxy fails">
+    <text class="title" x="640" y="130">A Kotlin class is final, so the proxy fails</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-sky" x="150" y="280" width="420" height="200" rx="12"/>
+      <text class="name mid" x="360" y="368">PrintQueue</text>
+      <rect class="hl" x="332" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="414">final class</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-peach" x="710" y="280" width="420" height="200" rx="12"/>
+      <text class="name mid" x="920" y="368">Proxy subclass</text>
+      <rect class="hl" x="892" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="414">This type is final</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Form: flow. Reason: note, build line, result in order. Source: javap of PrintQueue. -->
+<section data-say="The annotation open for proxies is only a note on the class. The all open line in the build file tells the plugin which note to look for. The plugin then makes print queue open, and the proxy compiles. Without the build line, the old errors came back.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The build file tells the plugin which note to read">
+    <text class="title" x="640" y="130">The build file tells the plugin which note to read</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-sky" x="100" y="285" width="320" height="190" rx="12"/>
+      <text class="name mid" x="260" y="368">@OpenForProxies</text>
+      <rect class="hl" x="232" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="260" y="414">a note</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="434" y1="380" x2="478" y2="380"/>
+      <polygon class="head" points="492,380 474,371 474,389"/>
+    </g>
+    <g class="part" data-now="2 4">
+      <rect class="shape m-stone" x="510" y="285" width="260" height="190" rx="12"/>
+      <text class="name mid" x="640" y="368">allOpen { }</text>
+      <rect class="hl" x="612" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="414">in the build file</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="788" y1="380" x2="832" y2="380"/>
+      <polygon class="head" points="846,380 828,371 828,389"/>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-mint" x="860" y="285" width="320" height="190" rx="12"/>
+      <text class="name mid" x="1020" y="368">PrintQueue</text>
+      <rect class="hl" x="992" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="1020" y="414">open class</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Form: compare. Reason: two constructors of an empty JobRow, same rows. Source: the demo and javap -c. -->
+<section data-say="The Java constructor by hand sets status to new. The constructor of the no-arg plugin sets no field, so status of the type String is null.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The no-arg constructor sets no field">
+    <text class="title" x="640" y="130">The no-arg constructor sets no field</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-mint" x="150" y="280" width="420" height="200" rx="12"/>
+      <text class="name mid" x="360" y="368">Java, by hand</text>
+      <rect class="hl" x="332" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="414">status = NEW</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-stone" x="710" y="280" width="420" height="200" rx="12"/>
+      <text class="name mid" x="920" y="348">no-arg plugin</text>
+      <rect class="hl" x="892" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="394">status is null: true</text>
+      <text class="value mid" x="920" y="434">pages = 0</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Form: flow. Reason: annotation, generated class, text in order. Source: javap -p of Queued$$serializer. -->
+<section data-say="Serializable on the class Queued asks the plugin for a serializer. The compiler writes a second class, Queued serializer, with serialize and deserialize. That class turns a queued event into text and back, with no search for fields at run time.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The compiler writes the class that makes the JSON">
+    <text class="title" x="640" y="130">The compiler writes the class that makes the JSON</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-sky" x="100" y="285" width="320" height="190" rx="12"/>
+      <text class="name mid" x="260" y="368">@Serializable</text>
+      <rect class="hl" x="232" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="260" y="414">class Queued</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="434" y1="380" x2="478" y2="380"/>
+      <polygon class="head" points="492,380 474,371 474,389"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-sky" x="510" y="285" width="260" height="190" rx="12"/>
+      <text class="name mid" x="640" y="368">Queued$$serializer</text>
+      <rect class="hl" x="612" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="414">you did not write it</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="788" y1="380" x2="832" y2="380"/>
+      <polygon class="head" points="846,380 828,371 828,389"/>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-lilac" x="860" y="285" width="320" height="190" rx="12"/>
+      <text class="name mid" x="1020" y="368">JSON text</text>
+      <rect class="hl" x="992" y="380" width="56" height="6" rx="3"/>
+      <text class="value mid" x="1020" y="414">and back</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Form: compare. Reason: the two missing parts, same rows. -->
+<section data-say="Without the plugin, the build stops with an unresolved reference to serializer. Without the annotation, the build is green, and the program fails at run time.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="A missing annotation fails at run time">
+    <text class="title" x="640" y="130">A missing annotation fails at run time</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="130" y="280" width="460" height="200" rx="12"/>
+      <text class="name mid" x="360" y="348">No plugin</text>
+      <rect class="hl" x="332" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="394">compile time</text>
+      <text class="value mid" x="360" y="434">Unresolved reference 'serializer'.</text>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-peach" x="690" y="280" width="460" height="200" rx="12"/>
+      <text class="name mid" x="920" y="348">No @Serializable</text>
+      <rect class="hl" x="892" y="360" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="394">run time</text>
+      <text class="value mid" x="920" y="434">Serializer ... is not found.</text>
+    </g>
+  </svg>
+</section>
+
+<section data-say="So name each annotation in the build file, and test each class with one save and one read." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Name the annotation in the build, and test each class.">
+    <text class="big" x="640" y="316">Name the annotation in the build,</text>
+    <text class="big" x="640" y="396">and test each class.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>
