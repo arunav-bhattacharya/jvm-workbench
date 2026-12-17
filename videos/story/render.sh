@@ -13,6 +13,8 @@ PYS=${SITE_PY:-/Library/Frameworks/Python.framework/Versions/3.14/bin/python3}
 OUT=web/video/story; W=videos/story; mkdir -p "$OUT" "$W/clips/$SLUG" "$W/stills/$SLUG"
 grep -q -- "--vtt" "$R/video/render.mjs" || { echo "FAIL: this render.mjs has no --vtt option"; exit 1; }
 
+# ENCODE_ONLY=1: the raw video of an earlier run exists; only encode it again and make the captions and the poster
+if [ -z "$ENCODE_ONLY" ]; then
 # 1. the deck from the story file (it stops on a digit in the voice, or a sentence over 25 words)
 "$PYS" site/storydeck.py "$SLUG"
 cd "$W"
@@ -25,12 +27,18 @@ node "$R/video/render.mjs" "$SLUG.html" --lines > "clips/$SLUG/lines.tsv"
 # 4. render with the voice; the captions are a WebVTT track, then level the sound
 node "$R/video/render.mjs" "$SLUG.html" "stills/$SLUG/raw.mp4" --voice "clips/$SLUG" --vtt "stills/$SLUG/raw.vtt"
 cd ../..
+fi
 # Cloudflare serves an asset of 25 MiB at most. The frames are flat drawings that change little, so CRF 30 with the
 # animation tune keeps text sharp at about 12 MiB for 9 minutes; speech needs 64 kbit/s mono.
-ffmpeg -loglevel error -y -i "$W/stills/$SLUG/raw.mp4" -c:v libx264 -preset slow -tune animation -crf 30 -pix_fmt yuv420p \
-  -af "loudnorm=I=-16:TP=-1.5:LRA=11" -c:a aac -b:a 64k -ac 1 -ar 48000 -movflags +faststart "$OUT/$SLUG.mp4"
-SZ=$(stat -f %z "$OUT/$SLUG.mp4" 2>/dev/null || stat -c %s "$OUT/$SLUG.mp4")
-[ "$SZ" -lt 25000000 ] || { echo "$SLUG.mp4 is $SZ bytes: over the 25 MiB limit of an asset" >&2; exit 1; }
+# A long story (over about 18 minutes) needs a higher CRF to stay under the limit: try 30, then 33, then 36.
+for CRF in 30 33 36; do
+  ffmpeg -loglevel error -y -i "$W/stills/$SLUG/raw.mp4" -c:v libx264 -preset slow -tune animation -crf $CRF -pix_fmt yuv420p \
+    -af "loudnorm=I=-16:TP=-1.5:LRA=11" -c:a aac -b:a 64k -ac 1 -ar 48000 -movflags +faststart "$OUT/$SLUG.mp4"
+  SZ=$(stat -f %z "$OUT/$SLUG.mp4" 2>/dev/null || stat -c %s "$OUT/$SLUG.mp4")
+  [ "$SZ" -lt 25000000 ] && break
+  echo "$SLUG.mp4 is $SZ bytes at CRF $CRF: over the 25 MiB limit of an asset" >&2
+done
+[ "$SZ" -lt 25000000 ] || exit 1
 # the caption lines, made again here (a writer can delete the file while this render runs)
 "$PYS" site/storydeck.py "$SLUG" > /dev/null
 # the cues keep their times and get the caption text (digits and code as written), when the counts agree

@@ -666,6 +666,13 @@ def check_stage(L, r):
             for key in ("add", "remove", "mark", "dim"):
                 if ids(key, b):
                     r.err(f"{ww}.{key}: unknown thing {ids(key, b)}")
+            if b.get("uml") is not None:   # an "In the code" beat that shows the UML picture of its step (brief/gen/flat.py)
+                if not (st.get("uml") or {}).get("svg"):
+                    r.err(f"{ww}.uml: the step has no key uml with the picture")
+                for k in b["uml"]:
+                    for kind in ("svg", "phone"):
+                        if f'data-hi="{k}"' not in (st.get("uml") or {}).get(kind, ""):
+                            r.err(f"{ww}.uml: '{k}' is not a part of the {kind} picture")
             if len(b.get("mark") or []) > 2:
                 r.err(f"{ww}.mark: {len(b['mark'])} things (mark at most two; the mark is the accent)")
             for m in b.get("move") or []:

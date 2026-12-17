@@ -113,6 +113,9 @@ def lesson(L, n, track):
                            "phone": s["figure"].get("phone", ""),
                            **({"legend": [{**x, "text": inline(x["text"])} for x in s["figure"]["legend"]]} if s["figure"].get("legend") else {})}
                           if s["figure"].get("title") else {})} if s.get("figure") else None,
+            # a UML class diagram of the roles of a pattern (brief/gen/flat.py), before the figure of the part
+            "uml": {"title": inline(s["uml"]["title"]), "lead": inline(s["uml"].get("lead", "")), "svg": s["uml"]["svg"],
+                    "phone": s["uml"].get("phone", ""), "caption": inline(s["uml"].get("caption", ""))} if s.get("uml") else None,
             "sim": s.get("sim"),
             "try": {"title": inline(t.get("title", "")), "minutes": t.get("minutes", 3),
                     "steps": [inline(x) for x in t.get("steps", [])], "code": code(t.get("code")),

@@ -759,6 +759,7 @@
         ${s.video ? videoFig(s.video) : ""}
         <div class="prose">${splitNext(s.html)[0]}</div>
         ${s.aside ? callout("aside", s.aside.title || "You might be wondering", s.aside.html) : ""}
+        ${s.uml ? figBlock(s.uml, si, "UML") : ""}
         ${s.figure ? figBlock(s.figure, si) : ""}
         ${s.sim ? `<div class="sim" data-sim="${l.id}-${si}"></div>` : ""}
         ${splitNext(s.html)[1] ? `<div class="prose">${splitNext(s.html)[1]}</div>` : ""}
@@ -846,8 +847,8 @@
       .then((b) => { Object.assign(l, b); if (route() === l.id) render(true); else if (($("#dg-stage") || {}).dataset?.id === l.id) dgMount(); })
       .catch(() => { l.failed = true; delete loading[l.id]; if (route() === l.id) render(true); });
   }
-  const figBlock = (f, si) => (f.title
-    ? `<figure class="fig2"><div class="ft"><b>FIG ${pad(si + 1)}</b><span>${f.title}</span></div>${f.lead ? `<p class="fl">${f.lead}</p>` : ""}
+  const figBlock = (f, si, tag) => (f.title
+    ? `<figure class="fig2${tag ? " uml" : ""}"><div class="ft"><b>${tag || "FIG " + pad(si + 1)}</b><span>${f.title}</span></div>${f.lead ? `<p class="fl">${f.lead}</p>` : ""}
         <div class="svg wide">${figTint(f.svg)}</div><div class="svg phone">${figTint(f.phone || f.svg)}</div>${f.legend ? `<ol class="o-legend">${f.legend.map((x) => `<li${x.on ? ' class="is-on"' : ""}><i>${x.n}</i>${x.text}</li>`).join("")}</ol>` : ""}<figcaption>${f.caption}</figcaption></figure>`
     : `<figure class="fig"><div class="svg">${f.svg}</div><figcaption><b>FIG ${pad(si + 1)}</b>${f.caption}</figcaption></figure>`);
   // a format 2 part ends with one "Next action" line; it goes after the figure and before the box to do

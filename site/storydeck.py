@@ -114,26 +114,6 @@ section[data-say] {{ display: none; }}
 /* a flat step (brief/STORY.md, "Flat steps"): UML, sequence or a large code block in place of the scene */
 #v .jwv-flat {{ padding: 8px 12px; }}
 #v .jwv-flat svg {{ max-width: 100%; max-height: 100%; }}
-#v .jwf text {{ font-family: var(--font-text); fill: var(--ink); }}
-#v .jwf .t-name {{ font-weight: 700; font-size: 17px; }}
-#v .jwf .t-st {{ font-size: 13px; fill: var(--muted); }}
-#v .jwf .t-m {{ font-size: 15px; }}
-#v .jwf .t-lbl {{ font-size: 14px; }}
-#v .jwf .box {{ fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }}
-#v .jwf .sep {{ stroke: var(--ink); stroke-width: 1; opacity: .5; }}
-#v .jwf .ln {{ stroke: var(--ink); stroke-width: 1.5; fill: none; }}
-#v .jwf .ln.dash {{ stroke-dasharray: 6 5; }}
-#v .jwf .life {{ stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 5; }}
-#v .jwf .bg {{ fill: var(--paper); }}
-#v .jwf .mk-fill {{ fill: var(--ink); }}
-#v .jwf .mk-open {{ fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }}
-#v .jwf [data-hi] {{ transition: opacity .3s; }}
-#v .jwf .is-hi .box {{ fill: color-mix(in srgb, var(--accent) 45%, var(--paper)); }}
-#v .jwf .is-hi .ln {{ stroke-width: 3; }}
-#v .jwf .is-hi .t-lbl {{ font-weight: 700; }}
-#v .jwf .is-hi .lblbg {{ fill: color-mix(in srgb, var(--accent) 45%, var(--paper)); }}
-#v .jwf .is-dim {{ opacity: .38; }}
-#v .jwf .is-later {{ opacity: 0; }}
 #v .jwv-big {{ width: 100%; background: var(--surface-1, #f3f1ec); border-radius: 12px; padding: 16px 0 18px; }}
 #v .jwv-big pre {{ margin: 0; font: 400 19px/1.55 var(--font-mono); color: var(--ink); white-space: pre; overflow: hidden; }}
 #v .jwv-big pre span {{ display: block; padding: 0 18px; transition: background .25s, opacity .25s; }}

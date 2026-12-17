@@ -38,9 +38,10 @@ def B(say, voice=None, **kw):
 
 def shift(svg, hid, dx):
     """Move the link with data-hi=hid sideways by dx, so that it does not lie on a second link between the same boxes."""
-    i = svg.index(f'<g data-hi="{hid}"')
+    i = svg.index(f'data-hi="{hid}"')
     j = svg.index("</g>", i)
     part = re.sub(r'(\b(?:x|x1|x2)=")([-\d.]+)"', lambda m: f'{m.group(1)}{float(m.group(2)) + dx:.1f}"', svg[i:j])
+    part = re.sub(r'([ML])([-\d.]+),', lambda m: f'{m.group(1)}{float(m.group(2)) + dx:.1f},', part)
     return svg[:i] + part + svg[j:]
 
 

@@ -8,6 +8,7 @@ import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
 from fig2 import Svg, bars, figure, iso
+from flat import uml
 
 UNIT = "l07"
 SRC = "labs/patterns/src"
@@ -352,6 +353,17 @@ DK = """inline fun <T> retrying(attempts: Int, body: () -> T): T {
         }
     }
 }"""
+from pat07_uml import strategy as _strategy, template as _template
+UML0 = {"title": "The context asks one interface, and each rule implements it",
+        "lead": "The roles of Strategy in `StrategyDemo`, as a UML class diagram.".replace("`", ""),
+        "svg": _strategy(True), "phone": _strategy(False),
+        "caption": "A dashed line with a hollow triangle means: implements. An open arrow means: uses. The context knows only the interface, so a new rule needs no change in the context."}
+
+UML3 = {"title": "The base class has the final method, and each subclass writes the hooks",
+        "lead": "The roles of Template Method in `TemplateDemo`, and the same plan in the JDK.".replace("`", ""),
+        "svg": _template(True), "phone": _template(False),
+        "caption": "A solid line with a hollow triangle means: extends. `#` marks a protected hook, and `{final}` a method that no subclass can change."}
+
 L = {
  "id": "pat-07", "format": 2,
  "title": "Strategy and Template Method",
@@ -367,7 +379,7 @@ L = {
   "why": "The compiler checks that a `switch` on an enum has each constant. It does not know which keys a map must have. `RouterDemo` showed the two results: a build error for the `switch`, and a `NullPointerException` for the map. Part 3 shows when the map is still the correct choice."
  },
  "sections": [
-  {"h": "Pass the one decision that changes, and keep the rest", "body": S0, "figure": FIG0,
+  {"h": "Pass the one decision that changes, and keep the rest", "body": S0, "uml": UML0, "figure": FIG0,
    "refs": [{"title": "Comparator (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Comparator.html", "kind": "docs"}],
    "try": {"title": "Three rules for the same offers", "minutes": 4,
     "steps": ["Read the three offers in the file, and write the three lines that you expect. Then run the command.",
@@ -390,7 +402,7 @@ L = {
               "Undo the two changes."],
     "code": demo("RouterDemo", "RouterDemo"),
     "expect": "First, three lines with equal prices: 275, 450 and 0. With `DRONE`, the build stops at the `switch`. With the missing line, the program prints `DRONE   switch=990` and then an exception, because the map has no entry. In Kotlin, the line starts with `DRONE   when=990`."}},
-  {"h": "A base class with a blank", "body": S3, "figure": FIG3,
+  {"h": "A base class with a blank", "body": S3, "uml": UML3, "figure": FIG3,
    "refs": [{"title": "AbstractList (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/AbstractList.html", "kind": "docs"}],
    "try": {"title": "Go around the steps", "minutes": 4,
     "steps": ["Run the command of the box, and find the end line after the error.",
