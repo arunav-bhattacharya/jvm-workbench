@@ -128,6 +128,15 @@ def main(args):
         out = ROOT / "videos/story" / f"{slug}.html"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(deck(d))
+        # the caption track shows the caption text ("say"), and the voice says "voice": one caption line for each spoken
+        # sentence, when the two have the same number of sentences; else the spoken sentence
+        caps = []
+        for st in d["steps"]:
+            for bt in st["beats"]:
+                sp = [x for x in SPLIT.split(spoken(bt)) if x]
+                cs = [x for x in SPLIT.split(re.sub(r"`([^`]*)`", r"\1", bt["say"]).strip()) if x]
+                caps += cs if len(cs) == len(sp) else sp
+        (out.parent / f"{slug}.captions.json").write_text(json.dumps(caps, ensure_ascii=False))
         n = sum(len(st["beats"]) for st in d["steps"])
         print(f"OK {slug}: {len(d['steps'])} steps, {n} beats -> {out.relative_to(ROOT)}")
     return 1 if bad else 0

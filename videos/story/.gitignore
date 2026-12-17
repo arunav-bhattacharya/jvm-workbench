@@ -1,3 +1,5 @@
 clips/
 stills/
 *.stills/
+*.html
+*.captions.json
