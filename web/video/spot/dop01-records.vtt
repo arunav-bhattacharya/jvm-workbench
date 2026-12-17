@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.340
+A record lists its data one time, and Java writes the rest.
+
+00:00:05.740 --> 00:00:10.380
+The old shelfmark class got its shelf later, in the fields and the constructor.
+
+00:00:10.680 --> 00:00:16.280
+Equals, hash code and to string still list only the section, and the class still compiles.
+
+00:00:16.580 --> 00:00:20.580
+The record Shelfmark lists the section and the shelf in all five places.
+
+00:00:21.980 --> 00:00:26.380
+The demo compared a book on shelf twelve with a book on shelf forty.
+
+00:00:26.680 --> 00:00:30.040
+The old equals said true, because it never looks at the shelf.
+
+00:00:31.440 --> 00:00:35.200
+From this one header line, the Java compiler writes eight members.
+
+00:00:35.500 --> 00:00:37.980
+Each component gets a private final field.
+
+00:00:38.280 --> 00:00:43.720
+Each component also gets an accessor with its own name, such as section, with no get in front.
+
+00:00:44.020 --> 00:00:46.980
+The canonical constructor takes all the components in order.
+
+00:00:47.280 --> 00:00:50.640
+Equals, hash code and to string use all the components.
+
+00:00:52.040 --> 00:00:56.520
+An extra field in the body of a record did not compile, because the field must be static.
+
+00:00:56.820 --> 00:01:02.020
+Two shelfmarks with the same data were equal with equals, but the double equals sign gave false.
+
+00:01:03.420 --> 00:01:07.260
+Write the list of the data one time, in the header of a record.

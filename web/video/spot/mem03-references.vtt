@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.100
+The garbage collector keeps an object only when a root can reach it.
+
+00:00:05.500 --> 00:00:09.260
+A local variable of a method that runs now is a root.
+
+00:00:09.560 --> 00:00:11.960
+A static field is a root too.
+
+00:00:12.260 --> 00:00:16.820
+A reference in native code, such as a library in C, is the third kind.
+
+00:00:18.220 --> 00:00:22.780
+The album in the static field stays, and so does the album that it points to.
+
+00:00:23.080 --> 00:00:25.560
+The album in the local variable stays too.
+
+00:00:25.860 --> 00:00:27.940
+The ring of three albums is collected.
+
+00:00:29.340 --> 00:00:33.580
+Each root leads to an album, and the collector keeps the two albums.
+
+00:00:33.880 --> 00:00:37.080
+The three albums of the ring point to each other in a circle.
+
+00:00:37.380 --> 00:00:40.900
+No root leads into the ring, so the collector takes all three.
+
+00:00:42.300 --> 00:00:46.380
+Each album of the ring has a reference to it, and that does not help.
+
+00:00:46.680 --> 00:00:50.280
+The collector asks one question: can a root reach this object?
+
+00:00:51.680 --> 00:00:54.320
+A busy service can collect many times in a second.
+
+00:00:54.620 --> 00:00:59.740
+A quiet service may not collect one time in an hour, so never plan on the time of a collection.
+
+00:01:01.140 --> 00:01:04.740
+To free an object, remove the last path from a root to it.

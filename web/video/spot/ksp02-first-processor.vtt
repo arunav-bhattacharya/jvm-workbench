@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.060
+Your first processor writes one new file for each class with the Inventory note.
+
+00:00:06.460 --> 00:00:08.380
+The package gives the folder, movemate.
+
+00:00:08.680 --> 00:00:12.120
+The name gives the file, LampInventoryCard.
+
+00:00:12.420 --> 00:00:15.380
+The text gives the function inventoryCard.
+
+00:00:15.680 --> 00:00:20.240
+Dependencies gives no text: it tells K S P when to write the card again.
+
+00:00:21.640 --> 00:00:25.640
+The processor is Kotlin, and it replaces each dollar name at once.
+
+00:00:25.940 --> 00:00:28.420
+The backslash protects the second dollar sign.
+
+00:00:28.720 --> 00:00:32.800
+For the property name, the card then gets name equals dollar name.
+
+00:00:34.200 --> 00:00:38.520
+A parameter with val is a property, so the card reads it.
+
+00:00:38.820 --> 00:00:42.900
+A parameter with no val is not a property, so the filter leaves it out.
+
+00:00:44.300 --> 00:00:48.860
+The card demo runs the full processor on two classes, Lamp and Plant.
+
+00:00:49.160 --> 00:00:51.880
+It writes two new files, one for each class.
+
+00:00:52.180 --> 00:00:56.820
+A call of the lamp card gives name desk lamp, one bulb, and a shade of null.
+
+00:00:58.220 --> 00:01:01.660
+Each card comes from one file, and Dependencies says which.
+
+00:01:01.960 --> 00:01:06.520
+After an edit of Lamp, K S P can write only the card of the lamp again.
+
+00:01:06.820 --> 00:01:09.140
+The card of the plant stays as it is.
+
+00:01:10.540 --> 00:01:15.180
+So write one file for each class, and name the source file that it comes from.

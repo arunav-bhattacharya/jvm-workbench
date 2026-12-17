@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.220
+The histogram says what fills the heap.
+
+00:00:03.520 --> 00:00:05.840
+A heap dump says who holds it.
+
+00:00:07.240 --> 00:00:12.360
+From outside, a command line tool writes the dump, and its help text warns of a high impact.
+
+00:00:12.660 --> 00:00:16.580
+A start-up flag writes one at the first out of memory error.
+
+00:00:16.880 --> 00:00:20.240
+Your own code can write one too, as the leak demo does.
+
+00:00:21.640 --> 00:00:25.400
+The shallow size counts the map itself: sixty-four bytes.
+
+00:00:25.700 --> 00:00:30.740
+The retained size counts all memory that goes free with the map: forty-four point six megabytes.
+
+00:00:31.040 --> 00:00:35.760
+The dominator tree sorts by retained size, so the map comes near the top.
+
+00:00:37.160 --> 00:00:42.280
+The map leads to twenty thousand thumbnails, with their keys and their pixels.
+
+00:00:42.580 --> 00:00:45.620
+Only the map leads to them, so the map dominates them.
+
+00:00:45.920 --> 00:00:49.760
+The shared string stays, because the formats list also leads to it.
+
+00:00:51.160 --> 00:00:57.720
+Twenty thousand uploads of about two thousand two hundred bytes, plus the table, make forty-four point three megabytes.
+
+00:00:58.020 --> 00:01:01.220
+The leak demo measured forty-four point six megabytes.
+
+00:01:02.620 --> 00:01:06.620
+Flight Recorder starts at the pixels, and prints each holder above them.
+
+00:01:06.920 --> 00:01:11.960
+The last line names the static field thumbnails: that is the field to repair.
+
+00:01:13.360 --> 00:01:17.200
+Read the path up to its root, and repair the field at the end of it.

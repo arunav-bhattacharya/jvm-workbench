@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.580
+A fold is the loop that you write: a start value and one step.
+
+00:00:05.980 --> 00:00:10.060
+The start is the cookie jar on the kitchen scale, at two hundred grams.
+
+00:00:10.360 --> 00:00:13.800
+The step adds one golden cookie, without its bite.
+
+00:00:14.100 --> 00:00:17.540
+The accumulator carries the result from one step to the next.
+
+00:00:18.940 --> 00:00:21.180
+The scale starts at two hundred grams.
+
+00:00:21.480 --> 00:00:25.320
+The first cookie is golden, so the jar goes to two hundred forty-five.
+
+00:00:25.620 --> 00:00:29.700
+The raw cookie stays out, and the jar stays at two hundred forty-five.
+
+00:00:30.000 --> 00:00:34.800
+The burnt cookie also stays out, and the jar stays at two hundred eighty-five.
+
+00:00:35.100 --> 00:00:39.260
+The last golden cookie ends the fold at three hundred fifteen grams.
+
+00:00:40.660 --> 00:00:44.580
+With no cookies, the fold gives the start value of two hundred grams.
+
+00:00:44.880 --> 00:00:48.480
+Reduce or null gives null for an empty list.
+
+00:00:48.780 --> 00:00:52.540
+Reduce has no start value, so it throws for an empty list.
+
+00:00:53.940 --> 00:00:57.780
+A loop with a var also gave three hundred fifteen grams.
+
+00:00:58.080 --> 00:01:04.160
+Fold is that same loop, inline, with the var in one place that no other line can change.
+
+00:01:05.560 --> 00:01:11.400
+An empty list is a normal case, so use fold, and keep reduce for a list that is never empty.

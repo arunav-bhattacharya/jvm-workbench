@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.940
+A sealed type closes the list of its subtypes, and the compiler knows the full list.
+
+00:00:07.340 --> 00:00:12.700
+A library member can ask for three things: borrow a book, renew a loan, or return it.
+
+00:00:13.000 --> 00:00:18.200
+With an ordinary interface, any class in any package can add a fourth, such as Donate.
+
+00:00:18.500 --> 00:00:23.220
+Your if and else chain does not know Donate, so the last else gets it.
+
+00:00:24.620 --> 00:00:30.460
+A sealed interface names its permitted subtypes: borrow, renew and return.
+
+00:00:30.760 --> 00:00:35.880
+Donate is not in the list, so the compiler said: class is not allowed to extend sealed class.
+
+00:00:37.280 --> 00:00:42.160
+Java takes the list from permits, or from the one file when you leave permits out.
+
+00:00:42.460 --> 00:00:49.740
+Kotlin has no permits, so Donate compiled in the same package and module, and the list had four names.
+
+00:00:51.140 --> 00:00:56.180
+The library adds a new status, in repair, for each copy of a book.
+
+00:00:56.480 --> 00:01:02.080
+Two switches with no default stopped the build, so you get the list of the code to change.
+
+00:01:02.380 --> 00:01:07.420
+The third switch had a default, so it compiled and gave a reminder in zero days.
+
+00:01:08.820 --> 00:01:13.780
+Seal the type, and leave default out of the switch, so the compiler finds each new case.

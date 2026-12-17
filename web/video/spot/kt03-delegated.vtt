@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.660
+A delegated property is a hidden field and two calls to another object.
+
+00:00:06.060 --> 00:00:10.140
+The class Order declares status by Audited, with the start value new.
+
+00:00:10.440 --> 00:00:14.760
+Copies gets its own Audited object, with the start value zero.
+
+00:00:16.160 --> 00:00:21.280
+A write of status calls set value on the Audited object, and it logs new to printing.
+
+00:00:21.580 --> 00:00:23.740
+A read of status calls get value.
+
+00:00:24.040 --> 00:00:27.480
+The Audited object gives back printing, the value that it keeps.
+
+00:00:28.880 --> 00:00:33.040
+The class file has one static array with the descriptions of the properties.
+
+00:00:33.340 --> 00:00:37.100
+The field status delegate holds the Audited object of status.
+
+00:00:37.400 --> 00:00:42.040
+The field copies delegate holds the other one, and no field has the type String.
+
+00:00:43.440 --> 00:00:47.120
+Java sees get status and set status, and nothing more.
+
+00:00:47.420 --> 00:00:51.820
+Inside, get status reads the delegate field and calls get value.
+
+00:00:53.220 --> 00:00:54.980
+A val needs only get value.
+
+00:00:55.280 --> 00:00:59.600
+A var also needs set value, so a var by lazy does not compile.
+
+00:01:01.000 --> 00:01:05.960
+So after a property, by turns each read and each write into a call of the delegate.

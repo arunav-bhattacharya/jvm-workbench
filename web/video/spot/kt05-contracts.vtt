@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.540
+The compiler does not look into the body of your check function.
+
+00:00:04.940 --> 00:00:10.460
+After require paper plain, the next line does not compile, because paper can still be null.
+
+00:00:10.760 --> 00:00:16.360
+Require paper has a contract, so the next line compiles and prints paper equals A four.
+
+00:00:17.760 --> 00:00:23.600
+The contract is a promise on the outside of the function: if it returns, paper is not null.
+
+00:00:23.900 --> 00:00:27.420
+The compiler reads that promise, and never the body below it.
+
+00:00:28.820 --> 00:00:34.420
+Without a contract, the compiler does not know how many times step runs the block, so the val fails.
+
+00:00:34.720 --> 00:00:39.840
+With calls in place, exactly once, the block gives sheets its value, five hundred.
+
+00:00:41.240 --> 00:00:46.520
+Lying is printed says true to each event, and its contract says that true means printed.
+
+00:00:46.820 --> 00:00:50.500
+The compiler then writes a check cast to printed in the caller.
+
+00:00:50.800 --> 00:00:53.520
+A jammed event ends in a class cast exception.
+
+00:00:54.920 --> 00:00:58.600
+Write the condition in the contract and in the body, in the same words.
+
+00:00:58.900 --> 00:01:01.780
+Read the build warnings for each function with a contract.
+
+00:01:02.080 --> 00:01:06.400
+If a plain result is enough, return it, and write no contract.
+
+00:01:07.800 --> 00:01:12.040
+The compiler believes each contract, so you must keep each contract true.

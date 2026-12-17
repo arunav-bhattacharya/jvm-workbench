@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.540
+An annotation on your class does nothing until the build file names it for a plugin.
+
+00:00:06.940 --> 00:00:10.380
+Print queue is final, like each Kotlin class without the word open.
+
+00:00:10.680 --> 00:00:14.760
+The proxy subclass of a measurement library then does not compile.
+
+00:00:16.160 --> 00:00:19.760
+The annotation open for proxies is only a note on the class.
+
+00:00:20.060 --> 00:00:24.060
+The all open line in the build file tells the plugin which note to look for.
+
+00:00:24.360 --> 00:00:28.360
+The plugin then makes print queue open, and the proxy compiles.
+
+00:00:28.660 --> 00:00:31.300
+Without the build line, the old errors came back.
+
+00:00:32.700 --> 00:00:35.900
+The Java constructor by hand sets status to new.
+
+00:00:36.200 --> 00:00:43.080
+The constructor of the no-arg plugin sets no field, so status of the type String is null.
+
+00:00:44.480 --> 00:00:50.720
+Serializable on the class Queued asks the plugin for a serializer.
+
+00:00:51.020 --> 00:00:56.140
+The compiler writes a second class, Queued serializer, with serialize and deserialize.
+
+00:00:56.440 --> 00:01:02.120
+That class turns a queued event into text and back, with no search for fields at run time.
+
+00:01:03.520 --> 00:01:07.920
+Without the plugin, the build stops with an unresolved reference to serializer.
+
+00:01:08.220 --> 00:01:13.340
+Without the annotation, the build is green, and the program fails at run time.
+
+00:01:14.740 --> 00:01:20.660
+So name each annotation in the build file, and test each class with one save and one read.

@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.220
+Give each correct mix of fields its own record, and nobody can build a wrong mix.
+
+00:00:06.620 --> 00:00:09.180
+The reply class has a status with three values.
+
+00:00:09.480 --> 00:00:12.440
+Each of its four optional fields has a value or null.
+
+00:00:12.740 --> 00:00:17.860
+So the class allows three times two times two times two times two shapes, which is forty-eight.
+
+00:00:19.260 --> 00:00:22.540
+Each cell is one shape, sixteen for each status.
+
+00:00:22.840 --> 00:00:27.400
+Only three of the forty-eight shapes make sense, and only the comments say which ones.
+
+00:00:28.800 --> 00:00:32.720
+The class let the demo build a ready reply with no pickup code.
+
+00:00:33.020 --> 00:00:38.700
+The slip printed shelf twelve, code null, and the member stood at the desk with no code.
+
+00:00:39.000 --> 00:00:43.080
+The record Ready needs a code, and its constructor refuses a missing one.
+
+00:00:44.480 --> 00:00:48.400
+Each correct mix gets its own record under one sealed interface.
+
+00:00:48.700 --> 00:00:53.500
+A ready book has no place for a reason, so that mix cannot exist.
+
+00:00:53.800 --> 00:00:59.160
+In Kotlin, the type String refuses null, so Ready with a null code did not compile.
+
+00:01:00.560 --> 00:01:05.120
+Give each correct mix its own record, and a wrong mix cannot exist.
