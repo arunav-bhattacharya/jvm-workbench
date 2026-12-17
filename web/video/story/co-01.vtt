@@ -1,0 +1,475 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.940
+Your guests come tonight, and Tom cooks alone in your kitchen.
+
+00:00:04.240 --> 00:00:09.600
+Five pots must simmer, and each pot needs two hundred milliseconds.
+
+00:00:09.900 --> 00:00:13.660
+There is also a salad to make, and the guests want the food soon.
+
+00:00:13.960 --> 00:00:16.200
+In the code, Tom is a thread.
+
+00:00:16.500 --> 00:00:21.140
+Each pot is a coroutine: one piece of work that can pause and go on later.
+
+00:00:21.440 --> 00:00:23.760
+How long does Tom need for five pots?
+
+00:00:24.060 --> 00:00:25.740
+That depends on how Tom waits.
+
+00:00:27.140 --> 00:00:29.860
+First, Tom stands at a pot until it is ready.
+
+00:00:30.160 --> 00:00:32.000
+Then he goes to the next pot.
+
+00:00:32.300 --> 00:00:37.180
+In the code, each coroutine calls Thread.sleep(200).
+
+00:00:37.480 --> 00:00:41.960
+A sleep holds the thread for the full time, and the thread does no other work.
+
+00:00:42.260 --> 00:00:48.340
+The demo SleepVsDelay starts five coroutines on one thread, the thread main.
+
+00:00:48.640 --> 00:00:51.360
+Make a guess: how long do the five pots need?
+
+00:00:51.660 --> 00:00:56.140
+Three runs took one thousand fifty-four to one thousand seventy-two milliseconds.
+
+00:00:56.440 --> 00:00:58.440
+The five waits came one after the other.
+
+00:00:58.740 --> 00:01:01.780
+The salad waits too, because Tom is busy at the pots.
+
+00:01:02.080 --> 00:01:05.680
+The Kotlin compiler accepted the call, and it printed no warning.
+
+00:01:07.080 --> 00:01:09.080
+So you give Tom a kitchen timer.
+
+00:01:09.380 --> 00:01:12.980
+Tom puts each pot on the hob, sets the timer, and goes to the salad.
+
+00:01:13.280 --> 00:01:16.640
+In the code, the timer is delay(200).
+
+00:01:16.940 --> 00:01:20.700
+It pauses the coroutine, and the thread is free during the wait.
+
+00:01:21.000 --> 00:01:24.120
+All five pots start on the thread main, one after the other.
+
+00:01:24.420 --> 00:01:26.260
+The five waits ran at the same time.
+
+00:01:26.560 --> 00:01:32.960
+One run took two hundred thirty-nine milliseconds, and three runs took two hundred thirty-eight to two hundred forty.
+
+00:01:33.260 --> 00:01:35.420
+The pots did not cook faster.
+
+00:01:35.720 --> 00:01:37.960
+Tom only stopped the wait at each pot.
+
+00:01:39.360 --> 00:01:41.120
+Why can delay free the thread?
+
+00:01:41.420 --> 00:01:44.300
+Because delay is a suspend function.
+
+00:01:44.600 --> 00:01:47.400
+A suspend function has the modifier suspend.
+
+00:01:47.700 --> 00:01:52.900
+It can pause in the middle and go on later, and during the pause it holds no thread.
+
+00:01:53.200 --> 00:01:58.720
+A suspension point is a call to a suspend function: a place where the coroutine can pause.
+
+00:01:59.020 --> 00:02:03.820
+In makeSoup, the coroutine can pause at boilStock and at addVegetables.
+
+00:02:04.120 --> 00:02:08.680
+Only a coroutine or a different suspend function can call a suspend function.
+
+00:02:08.980 --> 00:02:12.900
+A builder such as runBlocking starts the first coroutine.
+
+00:02:14.300 --> 00:02:16.780
+How many pots can one cook hold with a timer?
+
+00:02:17.080 --> 00:02:17.800
+Make a guess.
+
+00:02:18.100 --> 00:02:24.180
+With one hundred thousand coroutines and delay, three runs took three hundred fifty-six to four hundred nineteen milliseconds.
+
+00:02:24.480 --> 00:02:25.440
+But there is a limit.
+
+00:02:25.740 --> 00:02:28.780
+A coroutine frees its thread only at a suspension point.
+
+00:02:29.080 --> 00:02:32.600
+If Tom stirs one pot for a long time, he holds the thread.
+
+00:02:32.900 --> 00:02:36.180
+A blocking call or a long calculation does the same.
+
+00:02:36.480 --> 00:02:41.280
+And the word suspend in front of Thread.sleep changes nothing.
+
+00:02:41.580 --> 00:02:43.980
+Does suspend give the work to a different cook?
+
+00:02:45.380 --> 00:02:48.740
+Mia comes to help, so your kitchen has two cooks.
+
+00:02:49.040 --> 00:02:51.760
+Does the word suspend send a recipe to Mia?
+
+00:02:52.060 --> 00:02:55.100
+No, it permits a pause, and it does nothing more.
+
+00:02:55.400 --> 00:02:59.400
+scaleRecipe is a suspend function with no suspension point.
+
+00:02:59.700 --> 00:03:01.860
+It only adds the grams for the guests.
+
+00:03:02.160 --> 00:03:07.280
+It runs from start to end on the thread of its caller, as a function with no modifier does.
+
+00:03:07.580 --> 00:03:10.460
+On the test Mac, it ran on main.
+
+00:03:10.760 --> 00:03:15.960
+So a calculation of two seconds in a suspend function holds the thread of the caller for two seconds.
+
+00:03:16.260 --> 00:03:19.620
+The dispatcher decides which thread runs a coroutine.
+
+00:03:19.920 --> 00:03:24.080
+A dispatcher is the part of the library that gives coroutines to threads.
+
+00:03:25.480 --> 00:03:28.840
+A dish pauses for twenty milliseconds, and Tom leaves it.
+
+00:03:29.140 --> 00:03:33.460
+When the timer rings, Mia is free, and Mia goes on with the dish.
+
+00:03:33.760 --> 00:03:37.680
+Dispatchers.Default is a thread pool of the library.
+
+00:03:37.980 --> 00:03:41.660
+Its threads have names such as default dispatcher worker one.
+
+00:03:41.960 --> 00:03:45.000
+WhichThread starts four dishes on this pool.
+
+00:03:45.300 --> 00:03:50.180
+Each dish writes down its thread and pauses for twenty milliseconds, four times.
+
+00:03:50.480 --> 00:03:56.240
+Dish two ran on worker three, then worker one, then worker four, then worker three again.
+
+00:03:56.540 --> 00:04:01.580
+In each of three runs, each dish changed its thread after one pause or more.
+
+00:04:01.880 --> 00:04:03.880
+The order was different in each run.
+
+00:04:05.280 --> 00:04:11.200
+Before the pause, Tom writes the guest of the dish on a note, and he puts the note in his pocket.
+
+00:04:11.500 --> 00:04:16.460
+In the code, the pocket is a ThreadLocal: a variable with one value for each thread.
+
+00:04:16.760 --> 00:04:18.680
+It does not follow a coroutine.
+
+00:04:18.980 --> 00:04:23.060
+In a test, dish two wrote guest two on worker three.
+
+00:04:23.360 --> 00:04:26.960
+After the pause, it ran on worker two and read guest one.
+
+00:04:27.260 --> 00:04:31.260
+That is the value of a different dish, and no error came.
+
+00:04:31.560 --> 00:04:33.960
+The local variables of a coroutine are safe.
+
+00:04:34.260 --> 00:04:38.420
+Each dish kept its list of four thread names across three pauses.
+
+00:04:38.720 --> 00:04:42.320
+So how does Mia know the next step of a dish that Tom started?
+
+00:04:43.720 --> 00:04:47.080
+Before each pause, Tom puts a bookmark in the recipe book.
+
+00:04:47.380 --> 00:04:50.260
+Mia opens the book at the bookmark, and she goes on.
+
+00:04:50.560 --> 00:04:54.960
+makeSauce has two suspension points: fryOnions and simmer.
+
+00:04:55.260 --> 00:04:58.460
+The two pauses cut the recipe into three states.
+
+00:04:58.760 --> 00:05:01.400
+The bookmark has the number of the next state.
+
+00:05:01.700 --> 00:05:10.100
+In the code, the Kotlin compiler turns each suspend function into a state machine: code that keeps a number for its next step.
+
+00:05:10.400 --> 00:05:14.960
+So coroutines need no special feature of the Java Virtual Machine.
+
+00:05:15.260 --> 00:05:17.100
+The compiler writes all of it.
+
+00:05:18.500 --> 00:05:22.340
+The JDK tool javap prints the content of a compiled class.
+
+00:05:22.640 --> 00:05:24.240
+Here is the line for makeSauce.
+
+00:05:24.540 --> 00:05:28.460
+The compiler added a last parameter, a Continuation.
+
+00:05:28.760 --> 00:05:31.240
+It also changed the return type to Object.
+
+00:05:31.540 --> 00:05:35.940
+A continuation is an object that can go on with a paused coroutine.
+
+00:05:36.240 --> 00:05:39.600
+Some code calls its method resumeWith with the result.
+
+00:05:39.900 --> 00:05:45.180
+The function returns its result, or it returns the marker COROUTINE SUSPENDED.
+
+00:05:45.480 --> 00:05:49.560
+The marker says: I paused, and I call your continuation later.
+
+00:05:49.860 --> 00:05:52.020
+When Tom sees the marker, he is free.
+
+00:05:53.420 --> 00:05:56.060
+The compiler also made one class for the function.
+
+00:05:56.360 --> 00:05:59.800
+One call of makeSauce makes one object of this class.
+
+00:06:00.100 --> 00:06:02.820
+The field label is the number of the next state.
+
+00:06:03.120 --> 00:06:06.560
+L$0 and L$1 keep local variables during a pause.
+
+00:06:06.860 --> 00:06:10.540
+State zero sets label to one and calls fryOnions.
+
+00:06:10.840 --> 00:06:13.560
+The call returns the marker, so the thread is free.
+
+00:06:13.860 --> 00:06:17.060
+Later, a timer of the library calls resumeWith.
+
+00:06:17.360 --> 00:06:21.200
+The object calls makeSauce again, and a jump on label goes to state one.
+
+00:06:21.500 --> 00:06:24.860
+State one sets label to two and calls simmer.
+
+00:06:25.160 --> 00:06:28.520
+After the next resume, state two returns the sauce.
+
+00:06:28.820 --> 00:06:34.100
+In a test, the caller of makeSauce after the pause was invokeSuspend of this object, not main.
+
+00:06:35.500 --> 00:06:37.580
+What does a paused coroutine cost?
+
+00:06:37.880 --> 00:06:41.000
+A few small objects on the heap, and no thread stack.
+
+00:06:41.300 --> 00:06:46.100
+In a test, one hundred thousand coroutines in delay used about thirty-two megabytes of heap.
+
+00:06:46.400 --> 00:06:49.760
+The limit: a paused coroutine does nothing by itself.
+
+00:06:50.060 --> 00:06:52.860
+It waits until some code calls resumeWith.
+
+00:06:53.160 --> 00:06:55.720
+For delay, the timer of the library calls it.
+
+00:06:56.020 --> 00:06:59.700
+But your bread comes from a bakery, and the bakery has no timer.
+
+00:07:01.100 --> 00:07:03.100
+Tom orders the bread by telephone.
+
+00:07:03.400 --> 00:07:05.880
+The bakery says: we call you back.
+
+00:07:06.180 --> 00:07:13.220
+In the code, that is a callback: a function that you give to a library, and the library calls it later with the answer.
+
+00:07:13.520 --> 00:07:17.440
+The function order of BakerySdk returns at once.
+
+00:07:17.740 --> 00:07:22.780
+One second later, the library calls your callback with a ticket, on its own thread.
+
+00:07:23.080 --> 00:07:25.560
+Tom puts in the bookmark and makes the salad.
+
+00:07:25.860 --> 00:07:30.900
+In the code, suspendCoroutine pauses the coroutine and gives you its continuation.
+
+00:07:31.200 --> 00:07:32.480
+The telephone rings.
+
+00:07:32.780 --> 00:07:36.140
+The callback calls resume with the ticket, and Tom goes on.
+
+00:07:36.440 --> 00:07:39.400
+The caller writes one line, the same as a usual call.
+
+00:07:39.700 --> 00:07:46.100
+Three runs took one thousand twelve to one thousand twenty-seven milliseconds: the one second of the bakery.
+
+00:07:47.500 --> 00:07:51.660
+For delay, the timer of the library calls resumeWith.
+
+00:07:51.960 --> 00:07:54.040
+For a callback, your wrapper calls it.
+
+00:07:54.340 --> 00:07:55.860
+resume gives a value.
+
+00:07:56.160 --> 00:08:00.880
+resumeWithException gives an error, and the paused call throws that error in the coroutine.
+
+00:08:01.180 --> 00:08:04.460
+Rule one: resume exactly one time.
+
+00:08:04.760 --> 00:08:09.800
+In a test, a second resume threw an illegal state exception: already resumed.
+
+00:08:10.100 --> 00:08:14.020
+Rule two: resume on each path, also on the path of an error.
+
+00:08:14.320 --> 00:08:17.360
+With no resume, the coroutine waits with no end.
+
+00:08:17.660 --> 00:08:20.700
+In a test, the callback did not call resume.
+
+00:08:21.000 --> 00:08:25.240
+The program did not end, and the test stopped it after nine seconds.
+
+00:08:25.540 --> 00:08:30.260
+The caller had a limit of two thousand milliseconds, and the limit did not end the wait.
+
+00:08:30.560 --> 00:08:31.280
+Why not?
+
+00:08:32.680 --> 00:08:35.720
+To cancel a coroutine is to ask it to stop.
+
+00:08:36.020 --> 00:08:40.500
+withTimeout(100) cancels its block after one hundred milliseconds.
+
+00:08:40.800 --> 00:08:43.120
+You give Tom this limit for the bread.
+
+00:08:43.420 --> 00:08:45.100
+The bakery needs one second.
+
+00:08:45.400 --> 00:08:48.120
+Make a guess: when does the call return?
+
+00:08:48.420 --> 00:08:49.620
+The limit looks correct.
+
+00:08:49.920 --> 00:08:54.160
+The call returned after one thousand sixteen to one thousand nineteen milliseconds.
+
+00:08:54.460 --> 00:08:56.620
+Tom waited for the full second.
+
+00:08:56.920 --> 00:09:01.320
+A coroutine that is paused in suspendCoroutine cannot react to a cancel.
+
+00:09:01.620 --> 00:09:04.340
+It stays paused until the bakery calls back.
+
+00:09:04.640 --> 00:09:08.720
+And the bakery got no message, so it made bread that nobody wanted.
+
+00:09:10.120 --> 00:09:11.720
+The fix has two changes.
+
+00:09:12.020 --> 00:09:16.660
+First, use suspendCancellableCoroutine: a cancel can end its wait.
+
+00:09:16.960 --> 00:09:19.520
+Second, keep the function that order returns.
+
+00:09:19.820 --> 00:09:21.180
+It cancels the order.
+
+00:09:21.480 --> 00:09:23.960
+Call that function in invokeOnCancellation.
+
+00:09:24.260 --> 00:09:27.460
+Now a cancel of the coroutine reaches the bakery too.
+
+00:09:27.760 --> 00:09:32.480
+With this wrapper, three runs took one hundred four to one hundred fourteen milliseconds.
+
+00:09:32.780 --> 00:09:35.420
+Tom stops at the limit, and the bakery stops the bread.
+
+00:09:36.820 --> 00:09:39.140
+What if the bakery calls back after the cancel?
+
+00:09:39.440 --> 00:09:44.400
+The coroutine ignores the call, and the late resume throws no exception.
+
+00:09:44.700 --> 00:09:49.340
+The documentation names this rule the prompt cancellation guarantee.
+
+00:09:49.640 --> 00:09:53.000
+A cancelled coroutine does not go on with a value.
+
+00:09:53.300 --> 00:09:57.620
+A late value can be a thing that you must give back, such as an open file.
+
+00:09:57.920 --> 00:10:00.960
+Then use the resume overload with a cleanup function.
+
+00:10:01.260 --> 00:10:04.140
+This tool is for a callback that comes one time.
+
+00:10:04.440 --> 00:10:08.920
+A CompletableFuture needs no wrapper of your own, because the library has await() for it.
+
+00:10:09.220 --> 00:10:13.860
+Dinner is ready: five pots, one timer, the bread, and a cook who does not stand at a pot.
+
+00:10:14.160 --> 00:10:20.560
+In your code, look for Thread.sleep in a suspend function, and for a callback wrapper that a cancel cannot reach.
