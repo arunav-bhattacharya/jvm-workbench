@@ -220,20 +220,24 @@
   const RATES = ["0.75", "0.9", "1", "1.1", "1.25", "1.5", "2"];
   const vidVoices = (voices) => VOICE_ORDER.filter((k) => k === "orig" || (voices && voices[k]));
   const pickVoice = (voices) => { const vs = vidVoices(voices); return vs.includes(S.narrator) ? S.narrator : vs.includes("us-f") ? "us-f" : "orig"; };
-  /* a video can have two versions: Spotlight (flat frames, one calm highlight on the object the voice names) and the earlier Manim one */
-  const VER_LABEL = { spot: "Spotlight", manim: "Manim" };
+  /* a video can have up to three versions: Story (it continues the lesson diagram and explains the whole page, the
+     version that plays first), Spotlight (flat frames, one calm highlight) and the earlier Manim one. The base record is
+     Manim, or the one version named by "only"; the other versions are its keys "story" and "spot". */
+  const VER_LABEL = { story: "Story", spot: "Spotlight", manim: "Manim" };
   const capsOn = () => S.vcap !== "off";   // captions are a track that the reader can switch off; on by default
-  const verOf = (v) => (v.spot ? (S.vver === "manim" ? "manim" : "spot") : "");
+  const versOf = (v) => ["story", "spot", "manim"].filter((k) => (k === "manim" ? !v.only : v.only === k || v[k]));
+  const verOf = (v) => { const vs = versOf(v); return vs.includes(S.vver) ? S.vver : vs[0]; };
+  const verData = (v0, ver) => (ver === "manim" || ver === v0.only ? v0 : Object.assign({ voices: {} }, v0[ver]));
   const videoFig = (v0) => {
-    const ver = verOf(v0);
-    const v = ver === "spot" ? Object.assign({ voices: {} }, v0.spot) : v0;
+    const ver = verOf(v0), vers = versOf(v0);
+    const v = verData(v0, ver);
     const vs = vidVoices(v.voices), cur = pickVoice(v.voices), rate = S.vrate || "1";
     const sel = (key, label, opts) => `<label class="vpick"><span>${label}</span><select class="field" data-vset="${key}" aria-label="${label} for all videos">${opts}</select></label>`;
     return `<figure class="vid" data-slug="${esc(v0.slug)}" data-voices="${esc(JSON.stringify(v.voices || {}))}">
       <video controls preload="none" playsinline poster="${v.poster}">
       <source src="${v.src}" type="video/mp4">${v.vtt ? `<track kind="captions" srclang="en" label="English" src="${v.vtt}"${capsOn() ? " default" : ""}>` : ""}</video>
       <figcaption><b>WATCH · ${mmss(v.secs)}</b><span class="vt">${v.title}</span><span class="vpicks">
-        ${ver ? sel("vver", "Version", ["spot", "manim"].map((k) => `<option value="${k}"${k === ver ? " selected" : ""}>${VER_LABEL[k]}</option>`).join("")) : ""}
+        ${vers.length > 1 ? sel("vver", "Version", vers.map((k) => `<option value="${k}"${k === ver ? " selected" : ""}>${VER_LABEL[k]}</option>`).join("")) : ""}
         ${vs.length > 1 ? sel("narrator", "Voice", vs.map((k) => `<option value="${k}"${k === cur ? " selected" : ""}>${VOICE_LABEL[k]}</option>`).join("")) : ""}
         ${v.vtt ? sel("vcap", "Captions", [["on", "On"], ["off", "Off"]].map(([k, w]) => `<option value="${k}"${(capsOn() ? "on" : "off") === k ? " selected" : ""}>${w}</option>`).join("")) : ""}
         ${sel("vrate", "Speed", RATES.map((r) => `<option value="${r}"${r === rate ? " selected" : ""}>${r}×</option>`).join(""))}</span></figcaption></figure>`;
@@ -486,7 +490,7 @@
      lets a video that the reader started go on to the next one, also in full screen. The last place is S.vlast. */
   let plEl = null, plI = -1, plSaved = 0;
   const span = (t) => { const m = Math.round(t / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
-  const plSecs = (v) => (verOf(v) === "spot" ? v.spot : v).secs;
+  const plSecs = (v) => verData(v, verOf(v)).secs;
   const plTime = (vs) => span(vs.reduce((n, v) => n + plSecs(v), 0));
   const plWatched = (vs) => vs.filter((v) => S.vseen[v.slug] === 1).length;
   const plCount = (vs) => `${vs.length} video${vs.length === 1 ? "" : "s"}`;

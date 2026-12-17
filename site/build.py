@@ -231,6 +231,23 @@ def compile_course():
             cur["spot"] = sp
         else:
             vids[v["lesson"]][v["section"]] = dict(sp, slug=v["slug"], voices={}, only="spot")
+    # The story video (brief/STORY.md): one for each lesson, the version that plays first. It continues the lesson
+    # diagram and explains the whole page. Its story is content/story/<id>.json, its files are in web/video/story/.
+    for sp_ in sorted((ROOT / "content/story").glob("*.json")):
+        v = json.loads(sp_.read_text())
+        meta = ROOT / "web/video/story" / f"{v['slug']}.json"
+        if not ((ROOT / "web/video/story" / f"{v['slug']}.mp4").exists() and meta.exists()):
+            print(f"story video {v['slug']} is written but not rendered yet", file=sys.stderr)
+            continue
+        st = {"src": f"video/story/{v['slug']}.mp4", "poster": f"video/story/{v['slug']}.jpg",
+              "secs": json.loads(meta.read_text())["secs"], "title": inline(v["title"])}
+        if (ROOT / "web/video/story" / f"{v['slug']}.vtt").exists():
+            st["vtt"] = f"video/story/{v['slug']}.vtt"
+        cur = vids.setdefault(v["lesson"], {}).get(v["section"])
+        if cur:
+            cur["story"] = st
+        else:
+            vids[v["lesson"]][v["section"]] = dict(st, slug="story-" + v["slug"], voices={}, only="story")
     for t in C["tracks"]:
         tp = ROOT / "content/tracks" / f"{t['id']}.json"
         T = json.loads(tp.read_text()) if tp.exists() and not validate.check_track(t["id"]).errors else {}
@@ -334,7 +351,7 @@ def page(course, mode, data=None):
 CORE = {"id", "track", "n", "title", "ready", "minutes", "goal", "quiz", "cards", "terms", "vid"}
 
 
-SKIP_KEYS = {"svg", "phone", "spot", "src", "url", "poster", "vtt", "voices", "sim", "secs", "lang", "answer", "from", "id", "track", "n", "ready", "minutes"}
+SKIP_KEYS = {"svg", "phone", "spot", "story", "src", "url", "poster", "vtt", "voices", "sim", "secs", "lang", "answer", "from", "id", "track", "n", "ready", "minutes"}
 
 
 def plain(x):
