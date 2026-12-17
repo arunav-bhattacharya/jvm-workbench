@@ -180,7 +180,10 @@ def main(args):
         for st in d["steps"]:
             for bt in st["beats"]:
                 sp = [x for x in SPLIT.split(spoken(bt)) if x]
-                cs = [x for x in SPLIT.split(re.sub(r"`([^`]*)`", r"\1", bt["say"]).strip()) if x]
+                cap = re.sub(r"`([^`]*)`", r"\1", bt["say"]).strip()
+                # a name spelled for the voice ("J V M") reads as the name in a caption ("JVM")
+                cap = re.sub(r"\b[A-Z](?: [A-Z]){1,4}\b", lambda m: m.group(0).replace(" ", ""), cap)
+                cs = [x for x in SPLIT.split(cap) if x]
                 caps += cs if len(cs) == len(sp) else sp
         (out.parent / f"{slug}.captions.json").write_text(json.dumps(caps, ensure_ascii=False))
         n = sum(len(st["beats"]) for st in d["steps"])
