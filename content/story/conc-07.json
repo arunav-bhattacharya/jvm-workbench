@@ -352,8 +352,8 @@
    },
    "beats": [
     {
-     "say": "Peter has a bus to catch. He waits two hundred milliseconds at most, and then he goes. In the code, that is `tryLock` with a time limit.",
-     "voice": "Peter has a bus to catch. He waits two hundred milliseconds at most, and then he goes. In the code, that is try lock with a time limit.",
+     "say": "Peter has a bus to catch, so he waits two hundred milliseconds at most. In the code, that is `tryLock` with a time limit.",
+     "voice": "Peter has a bus to catch, so he waits two hundred milliseconds at most. In the code, that is try lock with a time limit.",
      "mark": [
       "peter"
      ],
@@ -1185,7 +1185,7 @@
      ]
     },
     {
-     "say": "Its write lock is exclusive. It waits until no reader and no writer holds the lock. Grace needs it to move the books.",
+     "say": "Its write lock is exclusive: it waits until no reader and no writer holds the lock. Grace needs it to move the books.",
      "mark": [
       "grace"
      ],
@@ -1315,7 +1315,7 @@
      ]
     },
     {
-     "say": "Is a read lock always faster? Make a guess. Now each read is one field.",
+     "say": "Now each read is one field. Make a guess: is a read lock always faster?",
      "mark": [
       "room"
      ],
@@ -1430,7 +1430,7 @@
      ]
     },
     {
-     "say": "Seven others leave. One reader is still in the room: Peter. So Peter waits for Peter, without end.",
+     "say": "Seven others leave, and one reader is still in the room: Peter. So Peter waits for Peter, without end.",
      "mark": [
       "room"
      ],
@@ -1528,7 +1528,7 @@
      ]
     },
     {
-     "say": "The fix has three steps. Peter leaves the room first: release the read lock. Then he comes in alone: take the write lock.",
+     "say": "First, Peter leaves the room: release the read lock. Then he comes in alone: take the write lock.",
      "mark": [
       "peter"
      ],
@@ -1559,7 +1559,7 @@
      ]
     },
     {
-     "say": "Third, he looks for the page again. A second student can bring the page between the two steps.",
+     "say": "Last, he looks for the page again. A second student can bring the page between the two steps.",
      "mark": [
       "peter"
      ],
