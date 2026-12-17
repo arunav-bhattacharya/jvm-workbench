@@ -27,6 +27,8 @@ node "$R/video/render.mjs" "$SLUG.html" "stills/$SLUG/raw.mp4" --voice "clips/$S
 cd ../..
 ffmpeg -loglevel error -y -i "$W/stills/$SLUG/raw.mp4" -c:v copy -af "loudnorm=I=-16:TP=-1.5:LRA=11" -c:a aac -b:a 128k -ac 1 -ar 48000 \
   -movflags +faststart "$OUT/$SLUG.mp4"
+# the caption lines, made again here (a writer can delete the file while this render runs)
+"$PYS" site/storydeck.py "$SLUG" > /dev/null
 # the cues keep their times and get the caption text (digits and code as written), when the counts agree
 python3 - "$W/stills/$SLUG/raw.vtt" "$W/$SLUG.captions.json" "$OUT/$SLUG.vtt" <<'PY'
 import json, re, sys

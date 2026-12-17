@@ -98,6 +98,8 @@ section[data-say] {{ display: none; }}
 #v .ido-chip {{ font-size: 17px; }}
 </style></head>
 <body><div id="v"></div>
+<!-- each face once at the start, so the renderer waits for them (document.fonts.ready) before the first frame -->
+<div aria-hidden="true" style="position:absolute;left:-9999px;top:0"><span style="font:400 14px var(--font-mono)">a</span><span style="font:600 14px var(--font-mono)">a</span><span style="font:400 14px var(--font-text)">a</span><span style="font:500 14px var(--font-text)">a</span><span style="font:600 14px var(--font-text)">a</span><span style="font:700 14px var(--font-text)">a</span></div>
 {sections}
 {scripts}<script>
 (function () {{
