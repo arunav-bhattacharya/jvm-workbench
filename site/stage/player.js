@@ -459,8 +459,29 @@
       box.innerHTML = code ? '<div class="jwv-code__t">' + esc(code.title || 'Code') + '</div><pre>' + code.lines.map(function (l, i) {
         return '<span class="' + (on[i] ? 'is-on' : Object.keys(on).length ? 'is-off' : '') + '">' + esc(l || ' ') + '</span>';
       }).join('') + '</pre>' : '';
-      var sc = sceneOf(data, s, b, false, !!moving, uid);
       stops.forEach(function (f) { f(); }); stops = [];
+      // a flat step: a UML class diagram, a sequence diagram or a large piece of code in place of the scene, when a flat
+      // picture explains the idea better. data-hi="x" is marked when the beat names x in "hi"; data-n="k" shows from the
+      // beat whose "n" is k or more (the last "n" of the step so far; none: all)
+      if (step.flat) {
+        var hi = {}, nn = null, f = step.flat;
+        ((step.beats[b] || {}).hi || []).forEach(function (k) { hi[k] = true; });
+        for (var j = 0; j <= b; j++) if (step.beats[j] && step.beats[j].n != null) nn = step.beats[j].n;
+        canvas.classList.add('jwv-flat');
+        canvas.innerHTML = f.svg ? f.svg : f.code ? '<div class="jwv-big"><div class="jwv-code__t">' + esc(f.code.title || 'Code') + '</div><pre>' + f.code.lines.map(function (l, i) {
+          return '<span class="' + (on[i] ? 'is-on' : Object.keys(on).length ? 'is-off' : '') + '">' + esc(l || ' ') + '</span>';
+        }).join('') + '</pre></div>' : '';
+        var any = Object.keys(hi).length;
+        Array.prototype.forEach.call(canvas.querySelectorAll('[data-hi]'), function (e) {
+          var k = e.getAttribute('data-hi'); e.classList.toggle('is-hi', !!hi[k]); e.classList.toggle('is-dim', !!any && !hi[k]);
+        });
+        Array.prototype.forEach.call(canvas.querySelectorAll('[data-n]'), function (e) {
+          e.classList.toggle('is-later', nn != null && +e.getAttribute('data-n') > nn);
+        });
+        return;
+      }
+      canvas.classList.remove('jwv-flat');
+      var sc = sceneOf(data, s, b, false, !!moving, uid);
       D.Stage(canvas, sc);
       if (moving) (sc.anims || []).forEach(function (a) {
         var o = Object.assign({}, a[2] || {}), delay = o.delay || 0; delete o.delay;

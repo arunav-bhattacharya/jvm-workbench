@@ -58,6 +58,33 @@ idea clear; then the video shows and names the real thing:
   "Output of SalesTotal" for real output. A beat marks the lines that it talks about with `"line": [0, 1]` (0-based).
 - The story beats come first in a step, and the real-thing beats follow. The spoken text says code in words.
 
+## Flat steps: UML, sequence diagrams and code
+
+The owner asked: "The complete video necessarily doesn't need to have 3d iso diagrams completely." A step can show a
+flat picture in place of the isometric scene when it explains the idea better. The story, the people and the voice go on;
+only the picture of that step changes. Make them with `brief/gen/flat.py`:
+
+- `step["flat"] = {"svg": uml(classes, links)}`: a UML class diagram. Classes with a stereotype (`interface`,
+  `abstract`), fields and methods; links `extends`, `implements`, `uses`, `depends`, `has`, `holds`.
+- `step["flat"] = {"svg": seq(parties, msgs)}`: a sequence diagram. Calls, replies (dashed), async signals, loops to self.
+  Message `i` shows from the beat with `"n": i + 1`, so the picture grows sentence by sentence.
+- `step["flat"] = {"code": {"title": ..., "lines": [...]}}`: a large code block (at most 14 lines of 60 characters), for
+  an example that the side panel cannot hold. The beats mark lines with `"line"`. No side code panel on that step.
+- A beat marks parts with `"hi": [ids]`: class ids, link ids, `"m0"`, `"m1"` ... for messages, `"p:<name>"` for a party.
+  The other parts fade, so the eye goes where the voice is.
+
+Which picture, by topic (the owner's words):
+- **Design patterns:** "use UML class diagrams for the patterns along with the concepts." Each pattern gets a UML step
+  of its classes (the roles: Strategy, Context, ConcreteStrategy ...) after the story picture has shown the idea, and a
+  code step of the lesson's own classes. Mark the role that the voice names.
+- **Reactive streams:** concepts, and a sequence diagram "if it makes sense for explaining how reactive streams work":
+  subscribe, onSubscribe, request(n), onNext, onComplete or onError, cancel. Use it for the protocol, for backpressure
+  and for operators that change the order or the timing of signals.
+- **Each other topic:** "try using code samples/examples along with concepts." Each part has a code panel or a large
+  code step with a small example from the lesson, and the beats walk through its lines.
+- A step uses the picture that suits its idea: the isometric scene for places and movement, UML for structure, a
+  sequence diagram for an order of calls, code for the real thing. Most videos mix them; none needs to be all isometric.
+
 ## The narration (ASD-STE100)
 
 - One idea in one sentence. A sentence has 20 words or fewer (25 is the hard limit; `storydeck.py` stops on more).
