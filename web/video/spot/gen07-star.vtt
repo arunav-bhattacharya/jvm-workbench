@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.300
+A list of star is a list of one type, and the code does not know which type.
+
+00:00:06.700 --> 00:00:09.660
+A box in the storeroom lost its label in the rain.
+
+00:00:09.960 --> 00:00:12.040
+All the things in it are of one kind.
+
+00:00:12.340 --> 00:00:15.620
+Nobody can read which kind, so nobody puts a thing in.
+
+00:00:17.020 --> 00:00:21.740
+The function empty takes a mutable list of star, so it takes a list of any type.
+
+00:00:22.040 --> 00:00:26.120
+From the list of names, the demo read the first name, Gala.
+
+00:00:26.420 --> 00:00:30.180
+Then empty took both lists, and it emptied two names and three weights.
+
+00:00:31.580 --> 00:00:37.100
+A read gives an any, and size and clear stay open, because they take no element.
+
+00:00:37.400 --> 00:00:40.120
+An add of the string Eureka stopped the build.
+
+00:00:40.420 --> 00:00:45.220
+Kotlin also refuses an add of null, because the unknown type can be a type without null.
+
+00:00:46.620 --> 00:00:49.420
+Java writes the same idea as a list of question mark.
+
+00:00:49.720 --> 00:00:53.800
+Java let add null compile, and the twin printed a list with one null.
+
+00:00:54.100 --> 00:00:56.980
+Both languages refused the string Eureka.
+
+00:00:58.380 --> 00:01:01.820
+The star closes the way in, and it does not stop a change of the list.

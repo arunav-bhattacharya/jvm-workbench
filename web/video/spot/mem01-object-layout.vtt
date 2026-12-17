@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.380
+Your fields are only one part of the size of an object.
+
+00:00:04.780 --> 00:00:10.060
+The mark word takes eight bytes, for the hash code, the age and the lock bits.
+
+00:00:10.360 --> 00:00:14.600
+The class pointer takes four bytes, and it points to the class in metaspace.
+
+00:00:16.000 --> 00:00:19.680
+A new object with no field still takes sixteen bytes.
+
+00:00:19.980 --> 00:00:23.740
+An integer is twelve plus four, so it takes sixteen bytes.
+
+00:00:24.040 --> 00:00:28.440
+A long is twelve plus eight, which is twenty, and that becomes twenty-four.
+
+00:00:29.840 --> 00:00:32.800
+The six fields of a thumbnail add up to twenty-two bytes.
+
+00:00:33.100 --> 00:00:36.540
+With the header of twelve, the sum is thirty-four.
+
+00:00:36.840 --> 00:00:40.920
+The next multiple of eight is forty, and the layout tool printed forty bytes.
+
+00:00:42.320 --> 00:00:46.800
+The width field is fifth in the code, and first in memory, right after the header.
+
+00:00:47.100 --> 00:00:52.300
+The long field must start at a multiple of eight, so it waits for byte sixteen.
+
+00:00:52.600 --> 00:00:55.800
+Two gaps stay empty: two bytes and four bytes.
+
+00:00:57.200 --> 00:01:03.200
+A list of one thousand boxed integers took twenty thousand nine hundred seventy-six bytes.
+
+00:01:03.500 --> 00:01:07.580
+An int array of one thousand took four thousand sixteen bytes.
+
+00:01:08.980 --> 00:01:14.100
+Take twelve bytes for the header, add the fields, and round up to a multiple of eight.

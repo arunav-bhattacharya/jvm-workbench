@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.980
+A program can write the inventory card of each class for you, during the build.
+
+00:00:06.380 --> 00:00:08.940
+The class Lamp carries the Inventory note.
+
+00:00:09.240 --> 00:00:13.160
+The processor reads each class with that note, and K S P runs it.
+
+00:00:13.460 --> 00:00:16.180
+The processor writes a new file, the card.
+
+00:00:16.480 --> 00:00:19.280
+Then the compiler takes your class and the card together.
+
+00:00:20.680 --> 00:00:23.480
+The first line says that a processor wrote the file.
+
+00:00:23.780 --> 00:00:28.100
+The card is an ordinary Kotlin function, and the compiler checks it like your code.
+
+00:00:28.400 --> 00:00:30.560
+Its text names each property of the lamp.
+
+00:00:31.960 --> 00:00:36.360
+The lab folder has four classes with the Inventory note, and no card.
+
+00:00:36.660 --> 00:00:40.740
+One run of the task writes four new files, one for each class.
+
+00:00:42.140 --> 00:00:45.980
+Add the property watts to the Lamp class, and run the task again.
+
+00:00:46.280 --> 00:00:49.400
+The new card ends with watts, and nobody wrote that line.
+
+00:00:50.800 --> 00:00:55.680
+A card by hand took fifteen to seventy-three nanoseconds a call, in six runs.
+
+00:00:55.980 --> 00:01:00.300
+Reflection took one hundred ninety-one to five hundred seventy-five nanoseconds.
+
+00:01:00.600 --> 00:01:04.680
+The generated card is plain code, so it runs like the card by hand.
+
+00:01:06.080 --> 00:01:08.080
+Add a comment to a generated card.
+
+00:01:08.380 --> 00:01:09.660
+Run the task again.
+
+00:01:09.960 --> 00:01:13.320
+The processor writes the card from the start, and the comment is gone.
+
+00:01:14.720 --> 00:01:19.200
+So let the build write the card, and never edit the card by hand.
