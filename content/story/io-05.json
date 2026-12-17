@@ -1,0 +1,1913 @@
+{
+ "slug": "io-05",
+ "lesson": "io-05",
+ "section": 0,
+ "title": "One clerk for each desk: how Vert.x runs your handlers",
+ "chapter": "Step",
+ "plan": [
+  "The place: your department store on the first day of the big sale. The store closes at six, and the queue is long.",
+  "The people: Selma (the clerk of the toy desk), Norris (the clerk of the gift desk) and Pam (the floor manager).",
+  "The stake: sales that disappear from the paper with no error, and a queue that does not move while one clerk does a slow job.",
+  "The steps of the idea: one clerk writes on her paper, one line at a time (a context, part 1); a second desk with its own clerk and paper, and three kinds of desk (a verticle instance and the threading model, part 2); a capsule to one desk and a notice to all (the event bus, part 3); no desk, a clear no, or silence (three failures and a timeout, part 4); Pam writes down a long block, but she does not stop it (the blocked-thread checker, part 5); the back room and the order of the slips (executeBlocking, ordered or not, part 6).",
+  "The first fix that fails: four helpers write on one paper (a race); then the slow job goes to the back room, but one worker takes the slips one after the other.",
+  "The turn: one desk for each clerk, with no lock; \"any order\" for jobs that do not depend on each other.",
+  "The real thing: OneAtATimeDemo (362,797 and 1,000,000), ContextsDemo (24 event loops, 20 workers), EventBusDemo (round robin, publish, NO_HANDLERS, RECIPIENT_FAILURE, TIMEOUT after 308 ms), BlockedThreadDemo (2,407 ms, 6,005 ms, 3,053 ms with no warning), ExecuteBlockingDemo (2,145 ms, 2,026 ms, 519 ms), OrderedDemo.",
+  "The cost or the limit: while a handler runs, its event loop does nothing else; the checker only writes, and it does not see many short blocks; \"any order\" breaks jobs that must stay in order.",
+  "The return: at six, the queue is empty. In your code, look for a slow call in a handler, a request with no timeout, and executeBlocking with no false."
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric department store: a toy desk with a clerk and a mail tube, a gift desk behind it, a queue at the left, a floor manager at the right and a back room with workers.",
+ "legend": [
+  [
+   "a job",
+   "req"
+  ],
+  [
+   "an answer",
+   "back"
+  ],
+  [
+   "a capsule in a tube",
+   "msg"
+  ],
+  [
+   "a look",
+   "ping"
+  ],
+  [
+   "it gets lost",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "queue": {
+   "kind": "Crowd",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Queue",
+   "opts": {
+    "people": 5,
+    "face": "right"
+   }
+  },
+  "toys": {
+   "kind": "TubeDesk",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Selma",
+   "opts": {
+    "skin": "deep",
+    "hair": "#2a211b",
+    "bun": true,
+    "shirt": "pink",
+    "sign": "toys",
+    "count": 1
+   }
+  },
+  "gifts": {
+   "kind": "TubeDesk",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Norris",
+   "opts": {
+    "skin": "light",
+    "hair": "#8a8f99",
+    "shirt": "blue",
+    "sign": "gifts",
+    "count": 1,
+    "mat": {
+     "top": "#fffdf9",
+     "side": "#5d8fc7"
+    }
+   }
+  },
+  "pam": {
+   "kind": "Person",
+   "at": [
+    14,
+    0
+   ],
+   "name": "Pam",
+   "opts": {
+    "shirt": "violet",
+    "skin": "light",
+    "hair": "#a5632f",
+    "bun": true,
+    "glasses": true,
+    "face": "left"
+   }
+  },
+  "back": {
+   "kind": "WorkerBench",
+   "at": [
+    1,
+    -13
+   ],
+   "name": "Back room"
+  },
+  "helpers": {
+   "kind": "Crowd",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Helpers",
+   "opts": {
+    "people": 4,
+    "face": "right"
+   }
+  },
+  "clock": {
+   "kind": "Stopwatch",
+   "at": [
+    -12,
+    12
+   ],
+   "name": "Timeout",
+   "tag": "over",
+   "opts": {
+    "value": 0.3
+   }
+  }
+ },
+ "links": {
+  "qt": [
+   "queue",
+   "toys"
+  ],
+  "tg": [
+   "toys",
+   "gifts",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "pt": [
+   "pam",
+   "toys",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "ht": [
+   "helpers",
+   "toys"
+  ],
+  "tb": [
+   "toys",
+   "back"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "The big sale starts, and the queue is long",
+   "chips": [
+    "A toolkit for network programs",
+    "One desk, one clerk, one paper",
+    "Lost sales, with no error"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "pam"
+   ],
+   "beats": [
+    {
+     "say": "It is the first day of the big sale in your department store. The store closes at six.",
+     "mark": [
+      "queue"
+     ],
+     "move": [
+      [
+       "qt",
+       "req",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "Selma serves the toy desk. She writes each sale on the paper in her drawer.",
+     "mark": [
+      "toys"
+     ],
+     "notes": [
+      [
+       "low",
+       "one desk, one paper",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Pam is the floor manager. She wants a correct count of the sales, and a queue that moves.",
+     "mark": [
+      "pam"
+     ]
+    },
+    {
+     "say": "Your store is a program on Vert.x. Vert.x is a toolkit for network programs, and it runs on Netty.",
+     "voice": "Your store is a program on Vert X. Vert X is a toolkit for network programs, and it runs on Netty.",
+     "mark": [
+      "toys"
+     ],
+     "notes": [
+      [
+       "left",
+       "Vert.x 5.2.3 on Netty 4.2.20",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Can the count stay correct with no lock? And what stops the queue?",
+     "mark": [
+      "queue",
+      "pam"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Four helpers on one paper lose sales",
+   "chips": [
+    "A plain `int` with no lock",
+    "4 threads, 250,000 additions each",
+    "637,203 additions lost"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "pam",
+    "helpers"
+   ],
+   "beats": [
+    {
+     "say": "The queue is long, so four helpers also write sales on the paper of Selma.",
+     "mark": [
+      "helpers"
+     ],
+     "move": [
+      [
+       "ht",
+       "write",
+       300
+      ],
+      [
+       "ht",
+       "write",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "Each helper adds 250,000 sales. Now make a guess: what number is on the paper at the end?",
+     "voice": "Each helper adds two hundred fifty thousand sales. Now make a guess: what number is on the paper at the end?",
+     "mark": [
+      "helpers"
+     ]
+    },
+    {
+     "say": "The paper shows 362,797 of 1,000,000 sales. More than half of the sales disappeared, with no error.",
+     "voice": "The paper shows three hundred sixty-two thousand seven hundred ninety-seven of one million sales. More than half of the sales disappeared, with no error.",
+     "mark": [
+      "toys"
+     ],
+     "move": [
+      [
+       "ht",
+       "kill",
+       600
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "362,797 of 1,000,000",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Two helpers read the same number at the same moment. Each one writes that number plus one, and one sale is lost.",
+     "mark": [
+      "helpers"
+     ],
+     "move": [
+      [
+       "ht",
+       "write",
+       200
+      ],
+      [
+       "ht",
+       "write",
+       200
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "two reads, one sale lost",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, four threads add to one plain int with no lock. That is a race.",
+     "mark": [
+      "helpers"
+     ]
+    },
+    {
+     "say": "In three runs, the count was a different number each time, and it was never correct.",
+     "mark": [
+      "toys"
+     ],
+     "notes": [
+      [
+       "right",
+       "3 runs: 362,588 to 368,504",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Only Selma writes, one line after the other",
+   "chips": [
+    "A handler on one context",
+    "One event loop calls it",
+    "The queue waits for each call"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "pam",
+    "helpers"
+   ],
+   "code": {
+    "title": "OneAtATimeDemo.java",
+    "lines": [
+     "int count;  // no lock",
+     "",
+     "vertx.eventBus().<String>consumer(",
+     "    \"tally.add\", msg -> {",
+     "  count++;",
+     "});",
+     "// count = 1,000,000 of 1,000,000",
+     "// [vert.x-eventloop-thread-0]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Pam takes the pencils away. The helpers give each sale to Selma, and only Selma writes.",
+     "mark": [
+      "pam",
+      "toys"
+     ],
+     "move": [
+      [
+       "ht",
+       "req",
+       200
+      ],
+      [
+       "ht",
+       "req",
+       800
+      ],
+      [
+       "ht",
+       "req",
+       1400
+      ]
+     ]
+    },
+    {
+     "say": "Now the paper shows 1,000,000 of 1,000,000. No sale is lost, and the paper has no lock.",
+     "voice": "Now the paper shows one million of one million. No sale is lost, and the paper has no lock.",
+     "mark": [
+      "toys"
+     ],
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "1,000,000 of 1,000,000",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, Selma is an event loop. An event loop is one thread that runs many small tasks, one after the other.",
+     "mark": [
+      "toys"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "Selma is an event loop",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A handler is your code that Vert.x calls when a request, a timer or a message comes.",
+     "voice": "A handler is your code that Vert X calls when a request, a timer or a message comes.",
+     "mark": [
+      "toys"
+     ],
+     "line": [
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "A context is the home of a handler. An event-loop context calls each handler on one event loop, one call at a time.",
+     "mark": [
+      "toys"
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "low",
+       "one call at a time",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "There is a price. While Selma writes, she does nothing else, and the queue waits.",
+     "mark": [
+      "queue"
+     ],
+     "notes": [
+      [
+       "low",
+       "one handler blocks the loop",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "A second desk gets its own clerk and paper",
+   "chips": [
+    "`setInstances(2)`",
+    "Each instance: its own context",
+    "A lock on a desk: not needed"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "gifts",
+    "pam"
+   ],
+   "code": {
+    "title": "WeighingDesk.java",
+    "lines": [
+     "class WeighingDesk extends VerticleBase {",
+     "  public Future<?> start() {",
+     "    return vertx.eventBus()",
+     "      .consumer(\"desk.weigh\", ...)",
+     "      .completion(); } }",
+     "vertx.deployVerticle(WeighingDesk::new,",
+     "  new DeploymentOptions()",
+     "    .setInstances(2));"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One desk is too slow for the queue. Pam does not put a second person at the desk of Selma.",
+     "mark": [
+      "pam",
+      "toys"
+     ]
+    },
+    {
+     "say": "She opens a second desk for Norris. He has his own drawers, his own paper and his own pencil.",
+     "mark": [
+      "gifts"
+     ],
+     "notes": [
+      [
+       "right",
+       "a second desk",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a desk is an instance of a verticle. A verticle is a class that you deploy into Vert.x.",
+     "voice": "In the code, a desk is an instance of a verticle. A verticle is a class that you deploy into Vert X.",
+     "mark": [
+      "gifts"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "left",
+       "a desk is a verticle",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "In Vert.x five, you extend `VerticleBase`. Its `start()` returns a future, an object that gets its result later.",
+     "voice": "In Vert X five, you extend `verticle base`. Its start returns a future, an object that gets its result later.",
+     "mark": [
+      "gifts"
+     ],
+     "line": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Two instances need a factory, because each instance is a new object. Each instance gets its own context and its own fields.",
+     "mark": [
+      "toys",
+      "gifts"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "2 instances: 2 contexts",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "So you never lock a desk: you add one more desk. Vert.x starts two event loops for each core, 24 on the test Mac.",
+     "voice": "So you never lock a desk: you add one more desk. Vert X starts two event loops for each core, twenty-four on the test Mac.",
+     "mark": [
+      "pam"
+     ],
+     "notes": [
+      [
+       "right",
+       "12 cores: 24 event loops",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Three kinds of desk: event loop, worker, virtual",
+   "chips": [
+    "The threading model",
+    "20 threads in the worker pool",
+    "A worker desk changes its clerk"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "gifts",
+    "pam",
+    "back"
+   ],
+   "code": {
+    "title": "Output of ContextsDemo (cut down)",
+    "lines": [
+     "default event loops: 24 (cpus=12)",
+     "default worker pool: 20",
+     "[EVENT_LOOP] vert.x-eventloop-thread-0",
+     "[WORKER] vert.x-worker-thread-0",
+     "[VIRTUAL_THREAD]",
+     "  vert.x-virtual-thread-0 (virtual)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The threading model of a deployment selects the kind of desk. There are three kinds.",
+     "mark": [
+      "toys"
+     ]
+    },
+    {
+     "say": "`EVENT_LOOP` is the default: the desk of Selma. Its code must not block.",
+     "voice": "`event loop` is the default: the desk of Selma. Its code must not block.",
+     "mark": [
+      "toys"
+     ],
+     "line": [
+      0,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "EVENT_LOOP: must not block",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "`WORKER` uses the back room: a pool of 20 threads that can block.",
+     "voice": "Worker uses the back room: a pool of twenty threads that can block.",
+     "mark": [
+      "back"
+     ],
+     "line": [
+      1,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "WORKER: 20 threads",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "`VIRTUAL_THREAD` runs the code on virtual threads. The documentation says that this model needs Java 21.",
+     "voice": "Virtual thread runs the code on virtual threads. The documentation says that this model needs Java twenty-one.",
+     "mark": [
+      "back"
+     ]
+    },
+    {
+     "say": "Here the desk picture breaks. A real desk keeps its clerk all day.",
+     "mark": [
+      "toys"
+     ]
+    },
+    {
+     "say": "A worker desk can get a different thread for each job. But two threads never run its code at the same time.",
+     "mark": [
+      "back"
+     ],
+     "notes": [
+      [
+       "low",
+       "worker: one thread at once",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A capsule goes to one desk only",
+   "chips": [
+    "`send` and `request`",
+    "The desks take turns",
+    "You build on the exact order"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "gifts",
+    "pam"
+   ],
+   "code": {
+    "title": "Output of EventBusDemo (cut down)",
+    "lines": [
+     "greet #0 -> instance#2 on thread-0",
+     "greet #1 -> instance#1 on thread-1",
+     "greet #2 -> instance#2 on thread-0",
+     "greet #3 -> instance#1 on thread-1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A customer wants a toy train with gift paper. Selma must not touch the desk of Norris, so how do they talk?",
+     "mark": [
+      "queue",
+      "toys"
+     ],
+     "move": [
+      [
+       "qt",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Selma writes a note, puts it in a capsule, and the mail tube takes it to the gift desk.",
+     "mark": [
+      "toys"
+     ],
+     "set": {
+      "toys": {
+       "capsule": true
+      }
+     },
+     "move": [
+      [
+       "tg",
+       "msg",
+       1200
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the mail tubes are the event bus. The event bus is the message system inside one Vert.x object.",
+     "voice": "In the code, the mail tubes are the event bus. The event bus is the message system inside one Vert X object.",
+     "mark": [
+      "toys",
+      "gifts"
+     ],
+     "notes": [
+      [
+       "left",
+       "tubes: the event bus",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Each tube has a name. In the code, the name is an address, a plain string.",
+     "mark": [
+      "gifts"
+     ],
+     "set": {
+      "toys": {
+       "capsule": false
+      },
+      "gifts": {
+       "capsule": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "an address: a string",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A consumer is a handler for one address. `send` gives a message to one consumer, and `request` also returns a future of the reply.",
+     "mark": [
+      "gifts"
+     ],
+     "move": [
+      [
+       "tg",
+       "back",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Two instances of one verticle share an address. In the output, four requests went to the two desks in turn.",
+     "mark": [
+      "toys",
+      "gifts"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "4 requests: 2 for each",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Do not build on the exact order. In two of six runs, the first answer came from a different instance.",
+     "mark": [
+      "gifts"
+     ],
+     "notes": [
+      [
+       "low",
+       "no exact order",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A notice goes to each desk",
+   "chips": [
+    "`publish`",
+    "Each consumer gets it",
+    "Delivery is best effort"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "gifts",
+    "pam"
+   ],
+   "set": {
+    "gifts": {
+     "capsule": false
+    }
+   },
+   "beats": [
+    {
+     "say": "A notice is different. The store closes at six, and each desk must know it.",
+     "mark": [
+      "pam"
+     ],
+     "move": [
+      [
+       "pt",
+       "msg",
+       200
+      ],
+      [
+       "tg",
+       "msg",
+       1100
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `publish` gives the message to each consumer of the address. Both instances got the news.",
+     "mark": [
+      "toys",
+      "gifts"
+     ],
+     "notes": [
+      [
+       "right",
+       "publish: each instance",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The tubes are no message store. Vert.x does its best, and a capsule can get lost if the event bus fails.",
+     "voice": "The tubes are no message store. Vert X does its best, and a capsule can get lost if the event bus fails.",
+     "mark": [
+      "toys"
+     ],
+     "move": [
+      [
+       "tg",
+       "kill",
+       400
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "best effort, no store",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So make each handler idempotent: a second delivery of the same message does no harm.",
+     "mark": [
+      "gifts"
+     ],
+     "notes": [
+      [
+       "low",
+       "a second copy: no harm",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "No desk, a clear no, or only silence",
+   "chips": [
+    "A `ReplyException`",
+    "Three failure types",
+    "Two fail fast, one is silent"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "gifts",
+    "pam"
+   ],
+   "code": {
+    "title": "Output of EventBusDemo (cut down)",
+    "lines": [
+     "nobody -> NO_HANDLERS, after 3 ms",
+     "fail -> RECIPIENT_FAILURE code=42,",
+     "        after 1 ms",
+     "silent (timeout 300 ms)",
+     "  -> TIMEOUT, after 308 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Selma sends three capsules. The first one comes back at once, because no desk has that name.",
+     "mark": [
+      "toys"
+     ],
+     "line": [
+      0
+     ],
+     "move": [
+      [
+       "tg",
+       "kill",
+       400
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "no desk: after 3 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a failed request gives a `ReplyException`. Its `failureType()` here is `NO_HANDLERS`.",
+     "voice": "In the code, a failed request gives a `reply exception`. Its `failure type` here is `no handlers`.",
+     "mark": [
+      "toys"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The second capsule comes back with a clear no from Norris: the gold paper is finished.",
+     "mark": [
+      "gifts"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "move": [
+      [
+       "tg",
+       "msg",
+       200
+      ],
+      [
+       "tg",
+       "back",
+       1200,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the consumer calls `msg.fail` with a code and a text. The type is `RECIPIENT_FAILURE`, after one millisecond.",
+     "voice": "In the code, the consumer calls `message dot fail` with a code and a text. The type is `recipient failure`, after one millisecond.",
+     "mark": [
+      "gifts"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "right",
+       "a clear no: code 42",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The third capsule never comes back. Norris put it in his pocket and forgot it.",
+     "mark": [
+      "gifts"
+     ],
+     "move": [
+      [
+       "tg",
+       "msg",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Now make a guess: how long does Selma wait for that answer?",
+     "mark": [
+      "toys"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Without a limit, silence lasts thirty seconds",
+   "chips": [
+    "`setSendTimeout(300)`",
+    "The default wait: 30,000 ms",
+    "A timeout is not a no"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "gifts",
+    "pam",
+    "clock"
+   ],
+   "code": {
+    "title": "EventBusDemo.java",
+    "lines": [
+     "eb.request(\"silent\", \"x\",",
+     "  new DeliveryOptions()",
+     "    .setSendTimeout(timeoutMs))",
+     "",
+     "silent (timeout 300 ms)",
+     "  -> TIMEOUT, after 308 ms",
+     "default request timeout: 30000 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "With no limit of her own, Selma waits thirty seconds. Her own customer waits thirty seconds too.",
+     "mark": [
+      "clock"
+     ],
+     "line": [
+      6
+     ],
+     "set": {
+      "clock": {
+       "value": 0.95
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "the default: 30,000 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So Selma looks at the clock. She sets a limit of three hundred milliseconds for each capsule.",
+     "mark": [
+      "clock"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "set": {
+      "clock": {
+       "value": 0.2
+      }
+     }
+    },
+    {
+     "say": "In the code, `setSendTimeout` sets the limit. The type of the failure is `TIMEOUT`.",
+     "voice": "In the code, `set send timeout` sets the limit. The type of the failure is `timeout`.",
+     "mark": [
+      "toys"
+     ],
+     "line": [
+      2,
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "limit 300 ms: 308 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "But silence is not a no. Norris possibly did the job, and only the answer is lost.",
+     "mark": [
+      "gifts"
+     ],
+     "notes": [
+      [
+       "low",
+       "silence is not a no",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So send the capsule again only if the consumer is idempotent.",
+     "mark": [
+      "toys"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A slow job at the desk stops the queue",
+   "chips": [
+    "The golden rule",
+    "Do not block the event loop",
+    "One slow job stops all"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "gifts",
+    "pam"
+   ],
+   "set": {
+    "queue": {
+     "people": 5
+    }
+   },
+   "beats": [
+    {
+     "say": "Now a customer wants a name on a silver spoon. Selma writes it at her desk, very slowly.",
+     "mark": [
+      "toys"
+     ]
+    },
+    {
+     "say": "The whole queue waits. No one else gets service from Selma, because she does one job at a time.",
+     "mark": [
+      "queue"
+     ],
+     "notes": [
+      [
+       "left",
+       "the queue does not move",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Vert.x calls its main rule the golden rule: do not block the event loop.",
+     "voice": "Vert X calls its main rule the golden rule: do not block the event loop.",
+     "mark": [
+      "toys"
+     ],
+     "notes": [
+      [
+       "low",
+       "never block the loop",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Examples of a block are `Thread.sleep`, a wait for a lock, and a loop that spins.",
+     "voice": "Examples of a block are `thread dot sleep`, a wait for a lock, and a loop that spins.",
+     "mark": [
+      "toys"
+     ]
+    },
+    {
+     "say": "The budget is small. An event loop with ten thousand requests in a second has one tenth of a millisecond for each.",
+     "mark": [
+      "toys"
+     ],
+     "notes": [
+      [
+       "right",
+       "0.1 ms for each request",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Pam writes it down, but does not stop it",
+   "chips": [
+    "`has been blocked for`",
+    "A look each second",
+    "A warning above 2 s"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "gifts",
+    "pam"
+   ],
+   "code": {
+    "title": "Output of BlockedThreadDemo (cut down)",
+    "lines": [
+     "a check each 1000 ms, a warning above",
+     "2000 ms, a stack trace above 5000 ms",
+     "vert.x-eventloop-thread-0 has been",
+     "  blocked for 2407 ms",
+     "... blocked for 5436 ms",
+     "VertxException: Thread blocked",
+     "the event loop was busy for 6005 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Who looks at Selma? Pam does: each second, she walks past the desks and looks.",
+     "mark": [
+      "pam"
+     ],
+     "line": [
+      0
+     ],
+     "move": [
+      [
+       "pt",
+       "ping",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In the code, Pam is the blocked-thread checker. It is a thread that looks at each event loop one time in a second.",
+     "mark": [
+      "pam"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "right",
+       "Pam is the checker",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Selma works on the spoon for six seconds. After 2,407 milliseconds, Pam writes a warning in her notebook.",
+     "voice": "Selma works on the spoon for six seconds. After two thousand four hundred seven milliseconds, Pam writes a warning in her notebook.",
+     "mark": [
+      "pam"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "move": [
+      [
+       "pt",
+       "ping",
+       300
+      ],
+      [
+       "pt",
+       "ping",
+       1500
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "warning at 2,407 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The limit is two seconds, but Pam looks only one time in a second. So the warning comes a little late.",
+     "mark": [
+      "pam"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "After five seconds, the warning also has a stack trace. The trace names your line of code.",
+     "mark": [
+      "pam"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Selma worked for the full six seconds, because Pam only writes. She does not stop Selma.",
+     "mark": [
+      "toys"
+     ],
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "low",
+       "the checker only writes",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Ten short blocks leave the notebook empty",
+   "chips": [
+    "10 tasks of 300 ms",
+    "Busy for 3,053 ms",
+    "No warning in the log"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "gifts",
+    "pam"
+   ],
+   "beats": [
+    {
+     "say": "Now Selma does ten short jobs, one after the other. Each one takes three hundred milliseconds.",
+     "mark": [
+      "toys"
+     ],
+     "move": [
+      [
+       "qt",
+       "req",
+       200
+      ],
+      [
+       "qt",
+       "req",
+       700
+      ],
+      [
+       "qt",
+       "req",
+       1200
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess: how many warnings does Pam write?",
+     "mark": [
+      "pam"
+     ]
+    },
+    {
+     "say": "None. The desk was busy for 3,053 milliseconds, but each job was under the limit.",
+     "voice": "None. The desk was busy for three thousand fifty-three milliseconds, but each job was under the limit.",
+     "mark": [
+      "pam"
+     ],
+     "move": [
+      [
+       "pt",
+       "ping",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "busy 3,053 ms: no warning",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The checker measures one task at a time. It finds the long block, not the many short ones.",
+     "mark": [
+      "pam"
+     ]
+    },
+    {
+     "say": "So a clean log is no proof. Short calls that block do not show in the log.",
+     "mark": [
+      "queue"
+     ],
+     "notes": [
+      [
+       "low",
+       "a clean log: no proof",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The back room frees Selma, but one worker works",
+   "chips": [
+    "`executeBlocking(job)`",
+    "The jobs of one context: in order",
+    "19 of 20 workers wait"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "pam",
+    "back"
+   ],
+   "set": {
+    "queue": {
+     "people": 4
+    },
+    "back": {
+     "slips": 4
+    }
+   },
+   "code": {
+    "title": "Output of ExecuteBlockingDemo (cut down)",
+    "lines": [
+     "4 requests x 500 ms",
+     "on the event loop -> 2145 ms",
+     "ordered            -> 2026 ms,",
+     "  on [vert.x-worker-thread-0]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So the spoons go to the back room. Selma hangs a slip on the rail, and she is free at once.",
+     "mark": [
+      "back"
+     ],
+     "set": {
+      "back": {
+       "slips": 4,
+       "busy": 0
+      }
+     },
+     "move": [
+      [
+       "tb",
+       "req",
+       300
+      ],
+      [
+       "tb",
+       "req",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the back room is the worker pool. `executeBlocking` runs a job there and returns a future.",
+     "voice": "In the code, the back room is the worker pool. `execute blocking` runs a job there and returns a future.",
+     "mark": [
+      "back"
+     ],
+     "notes": [
+      [
+       "right",
+       "the back room: worker pool",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The future completes on the context of Selma, so her own event loop writes the answer.",
+     "mark": [
+      "toys"
+     ],
+     "move": [
+      [
+       "tb",
+       "back",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Four customers want a spoon, and each spoon takes half a second. Make a guess: how long do the four take?",
+     "mark": [
+      "queue"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "They take 2,026 milliseconds. On the desk itself, they took 2,145 milliseconds, so the gain is almost zero.",
+     "voice": "They take two thousand twenty-six milliseconds. On the desk itself, they took two thousand one hundred forty-five milliseconds, so the gain is almost zero.",
+     "mark": [
+      "back"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "set": {
+      "back": {
+       "slips": 3,
+       "busy": 1
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "in order: 2,026 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "One worker writes, and the others look at the slips. Nineteen of twenty workers have no job.",
+     "mark": [
+      "back"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "Why? The documentation says that the calls of execute blocking from one context run one after the other.",
+     "mark": [
+      "back"
+     ],
+     "notes": [
+      [
+       "low",
+       "one context, one queue",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Any order, says Pam, and four workers start",
+   "chips": [
+    "`executeBlocking(job, false)`",
+    "From 2,026 ms to 519 ms",
+    "A test with one request passes"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "pam",
+    "back"
+   ],
+   "set": {
+    "queue": {
+     "people": 4
+    },
+    "back": {
+     "slips": 3,
+     "busy": 1
+    }
+   },
+   "code": {
+    "title": "ExecuteBlockingDemo.java",
+    "lines": [
+     "executeBlocking(slowLookup)",
+     "  .onComplete(...); // ordered",
+     "executeBlocking(slowLookup, false)",
+     "  .onComplete(...); // not ordered",
+     "",
+     "ordered     -> 2026 ms",
+     "not ordered ->  519 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Pam opens the door of the back room. The spoons do not depend on each other, so she says: any order.",
+     "mark": [
+      "pam",
+      "back"
+     ]
+    },
+    {
+     "say": "Four workers take the four slips at the same time. The four spoons are ready in 519 milliseconds.",
+     "voice": "Four workers take the four slips at the same time. The four spoons are ready in five hundred nineteen milliseconds.",
+     "mark": [
+      "back"
+     ],
+     "line": [
+      6
+     ],
+     "set": {
+      "back": {
+       "slips": 0,
+       "busy": 4
+      },
+      "queue": {
+       "people": 1
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "not in order: 519 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is one word: `false`, the second argument of `executeBlocking`.",
+     "voice": "In the code, this is one word: `false`, the second argument of `execute blocking`.",
+     "mark": [
+      "back"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "This is the usual mistake. The warnings stop after the first fix, and a test with one request passes.",
+     "mark": [
+      "pam"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "low",
+       "no warning, still slow",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Under load, the jobs wait in one queue. In a second demo, six lookups took 1,837 milliseconds, and 310 with false.",
+     "voice": "Under load, the jobs wait in one queue. In a second demo, six lookups took one thousand eight hundred thirty-seven milliseconds, and three hundred ten with false.",
+     "mark": [
+      "back"
+     ],
+     "notes": [
+      [
+       "left",
+       "6 lookups: 1,837 ms",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Some jobs must stay in order",
+   "chips": [
+    "`OrderedDemo`",
+    "Weighed, then shipped",
+    "Shipped before it was weighed"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "pam",
+    "back"
+   ],
+   "set": {
+    "queue": {
+     "people": 1
+    },
+    "back": {
+     "slips": 2,
+     "busy": 0
+    }
+   },
+   "code": {
+    "title": "Output of OrderedDemo",
+    "lines": [
+     "ordered=true  -> the record of the parcel:",
+     "  [weighed, shipped]",
+     "ordered=false -> the record of the parcel:",
+     "  [shipped, weighed]"
+    ]
+   },
+   "beats": [
+    {
+     "say": "But is any order always correct? A parcel needs two slips: first weigh it, then ship it.",
+     "mark": [
+      "back"
+     ],
+     "move": [
+      [
+       "tb",
+       "req",
+       300
+      ],
+      [
+       "tb",
+       "req",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "The weight takes two hundred milliseconds, and the shipment takes fifty.",
+     "mark": [
+      "back"
+     ]
+    },
+    {
+     "say": "With the default order, the record says: weighed, shipped. That is correct.",
+     "mark": [
+      "back"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "set": {
+      "back": {
+       "slips": 1,
+       "busy": 1
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "in order: weighed, shipped",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "With false, two workers take the two slips at once. The parcel was shipped before it was weighed.",
+     "mark": [
+      "back"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "set": {
+      "back": {
+       "slips": 0,
+       "busy": 2
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "any order: shipped first",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So keep the default when the order of the jobs is important. Use false only for jobs that are independent.",
+     "mark": [
+      "pam"
+     ],
+     "notes": [
+      [
+       "low",
+       "false: only for independent jobs",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "At six, the last child goes home",
+   "chips": [
+    "One clerk for each desk",
+    "Slow jobs to the back room",
+    "A slow call in a handler"
+   ],
+   "show": [
+    "queue",
+    "toys",
+    "gifts",
+    "pam",
+    "back"
+   ],
+   "set": {
+    "queue": {
+     "people": 1
+    },
+    "back": {
+     "slips": 0,
+     "busy": 4
+    }
+   },
+   "beats": [
+    {
+     "say": "At six, the last child goes home with a spoon, and the count of the sales is correct.",
+     "mark": [
+      "queue"
+     ],
+     "move": [
+      [
+       "qt",
+       "back",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Each desk has one clerk and its own paper. For more speed, add a desk, not a lock.",
+     "mark": [
+      "toys",
+      "gifts"
+     ]
+    },
+    {
+     "say": "Each capsule has a limit, and each handler can take the same capsule two times with no harm.",
+     "mark": [
+      "toys"
+     ]
+    },
+    {
+     "say": "Slow jobs go to the back room, and independent jobs go in any order.",
+     "mark": [
+      "back"
+     ]
+    },
+    {
+     "say": "In your code, look for slow calls in handlers, requests with no timeout, and execute blocking with no false.",
+     "mark": [
+      "pam"
+     ],
+     "notes": [
+      [
+       "low",
+       "slow call in handler?",
+       "sand"
+      ],
+      [
+       "low",
+       "a request with no timeout?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

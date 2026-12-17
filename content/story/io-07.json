@@ -1,0 +1,1797 @@
+{
+ "slug": "io-07",
+ "lesson": "io-07",
+ "section": 0,
+ "title": "Lights on a wall: how Jetty gives each request a thread",
+ "chapter": "Step",
+ "plan": [
+  "The place: your cruise ship at night. Each cabin has a button and a light on a wall of lights; one crew does all the jobs.",
+  "The people: Ursula (a guest in a cold cabin), Clive (who stands at the gangway and lets new guests in) and Faye (who watches the wall of lights).",
+  "The stake: a guest who presses the button and waits in the cold, with no answer.",
+  "The steps of the idea: seven of the crew have a fixed place before the first job (a server, its connector and one pool, part 1); say mine, and finish the call one time (true and the callback, part 2); a word on each job decides who does it (the invocation type and the three modes, part 3); a long job with the word quick (a wrong label stops the selector, part 4); a young helper for each long job (a virtual threads executor, part 5).",
+  "The first fix that fails: write quick on the long jobs (Handler.Abstract.NonBlocking on a handler that sleeps); a crew that is too small for forty jobs.",
+  "The turn: the true word (Handler.Abstract); a helper for each long job (setVirtualThreadsExecutor), and a limit at the door of the fuse room.",
+  "The real thing: JettyThreadsDemo (6 selectors, 7 leased threads), HandlerContractDemo (200, 404, 208 ms, no response after 1,000 ms), StrategyDemo (epcRunTask, pcRunTask), WrongLabelDemo (1,223 ms and 1,168 ms), JettyLoadDemo (1,608, 323 and 2,488 ms).",
+  "The cost or the limit: Jetty trusts the label and never tests it; a handler that says mine and does not finish sends nothing; forty helpers make forty calls to one store at the same moment.",
+  "The return: Ursula is warm, and her light is off. In your code, look for a NonBlocking handler that waits, and for a path that does not complete the callback."
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric cruise ship at night: a wall of cabin doors with a light over each, a man at the gangway, a woman who watches the wall, a guest and a crew.",
+ "legend": [
+  [
+   "a job",
+   "req"
+  ],
+  [
+   "a job is done",
+   "back"
+  ],
+  [
+   "a light",
+   "ping"
+  ],
+  [
+   "no answer",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -206,
+   700,
+   424
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   442
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -186
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "clive": {
+   "kind": "Person",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Clive",
+   "opts": {
+    "shirt": "blue",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "face": "right"
+   }
+  },
+  "wall": {
+   "kind": "LightWall",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Cabins",
+   "opts": {
+    "kind": "cabin",
+    "lit": [
+     7
+    ]
+   }
+  },
+  "faye": {
+   "kind": "Visitor",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Faye",
+   "tag": "over",
+   "opts": {
+    "shirt": "green",
+    "skin": "light",
+    "hair": "#a5632f",
+    "bun": true,
+    "face": "left"
+   }
+  },
+  "ursula": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Ursula",
+   "opts": {
+    "shirt": "pink",
+    "skin": "light",
+    "hair": "#8a8f99",
+    "glasses": true,
+    "face": "left"
+   }
+  },
+  "crew": {
+   "kind": "Crowd",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Crew",
+   "opts": {
+    "people": 4,
+    "face": "right"
+   }
+  },
+  "fuses": {
+   "kind": "FuseBox",
+   "at": [
+    -12,
+    12
+   ],
+   "name": "Fuse room",
+   "tag": "over",
+   "opts": {
+    "state": "closed",
+    "word": "fuses"
+   }
+  }
+ },
+ "links": {
+  "cw": [
+   "clive",
+   "wall",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "wf": [
+   "wall",
+   "faye"
+  ],
+  "wu": [
+   "wall",
+   "ursula"
+  ],
+  "rw": [
+   "crew",
+   "wall"
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "A cold cabin on a ship at night",
+   "chips": [
+    "A web server inside your program",
+    "A light for each job",
+    "A guest waits in the cold"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "beats": [
+    {
+     "say": "This is your cruise ship at night. Ursula wakes up in a cold cabin, because her heater is off.",
+     "mark": [
+      "ursula"
+     ]
+    },
+    {
+     "say": "She presses a button, and a light goes on over her door, on a wall of lights.",
+     "mark": [
+      "wall"
+     ],
+     "move": [
+      [
+       "wu",
+       "ping",
+       300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "a light: a job",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "All who can help come from one crew. Who comes, and how fast?",
+     "mark": [
+      "crew"
+     ]
+    },
+    {
+     "say": "Your ship is a Jetty server. Jetty is a Java web server that a program often starts inside its own process.",
+     "mark": [
+      "wall"
+     ],
+     "notes": [
+      [
+       "left",
+       "Jetty 12.1.14",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Each cabin is a connection, and each light is a request with data.",
+     "mark": [
+      "wall"
+     ],
+     "notes": [
+      [
+       "low",
+       "a cabin is a connection",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Seven of the crew have a fixed place",
+   "chips": [
+    "`Server`, connector, handler",
+    "One `ThreadPool` for all",
+    "Leased threads run no handler"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "code": {
+    "title": "The server of the lab",
+    "lines": [
+     "Server server = new Server(pool);",
+     "ServerConnector connector =",
+     "    new ServerConnector(server);",
+     "connector.setHost(\"127.0.0.1\");",
+     "server.addConnector(connector);",
+     "server.setHandler(handler);",
+     "server.start();"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Clive always stands at the gangway, and he lets new guests in.",
+     "mark": [
+      "clive"
+     ],
+     "move": [
+      [
+       "cw",
+       "req",
+       400
+      ]
+     ]
+    },
+    {
+     "say": "Faye and five others always watch the walls. They carry no blankets.",
+     "mark": [
+      "faye"
+     ],
+     "move": [
+      [
+       "wf",
+       "ping",
+       400
+      ]
+     ]
+    },
+    {
+     "say": "A `Server` links connectors and handlers. A connector accepts connections and reads requests, and a handler is your code.",
+     "mark": [
+      "wall"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "In the code, Clive is the acceptor: a thread that accepts new connections.",
+     "mark": [
+      "clive"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "Clive is the acceptor",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Faye is a selector: a thread with a selector of java nio that watches many connections.",
+     "mark": [
+      "faye"
+     ],
+     "notes": [
+      [
+       "right",
+       "Faye is a selector",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Their threads come from the same pool as your handlers. The connector leases them, and a leased thread runs no handler.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "low",
+       "one pool for all",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Count the fixed places before you shrink the crew",
+   "chips": [
+    "`QueuedThreadPool` of 8 to 200",
+    "6 selectors on 12 cores",
+    "A small pool, few handlers"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "code": {
+    "title": "Output of JettyThreadsDemo (cut down)",
+    "lines": [
+     "cpus=12",
+     "max=200 -> acceptors=1 selectors=6,",
+     "           leased=7",
+     "max=64  -> acceptors=1 selectors=4,",
+     "           leased=5",
+     "max=12  -> acceptors=1 selectors=1,",
+     "           leased=2"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The default pool is a `QueuedThreadPool` with eight to two hundred threads.",
+     "voice": "The default pool is a `queued thread pool` with eight to two hundred threads.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "On the test Mac, with twelve cores, the connector leased seven threads: one acceptor and six selectors.",
+     "mark": [
+      "clive",
+      "faye"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "1 acceptor + 6 selectors",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Jetty takes half of the cores, or the maximum of the pool divided by sixteen, whichever is smaller.",
+     "mark": [
+      "faye"
+     ],
+     "line": [
+      3,
+      4,
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "max 64: 4 selectors",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "With a pool of twelve, two threads are leased, and only ten are left for your handlers.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "low",
+       "max 12: 10 for handlers",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The documentation says: give max threads the leased threads plus a generous number for handlers.",
+     "mark": [
+      "crew"
+     ]
+    },
+    {
+     "say": "Keep the queue of the pool unbounded, and limit the load with the `QoSHandler`.",
+     "voice": "Keep the queue of the pool unbounded, and limit the load with the `Q O S handler`.",
+     "mark": [
+      "crew"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Say mine, and finish the call one time",
+   "chips": [
+    "`handle(request, response, callback)`",
+    "`true` or `false`",
+    "A callback never complete"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "code": {
+    "title": "Output of HandlerContractDemo (cut down)",
+    "lines": [
+     "true, callback complete in handle",
+     "  -> 200, after 71 ms",
+     "false",
+     "  -> 404, after 5 ms",
+     "true, callback complete 200 ms later",
+     "  -> 200, after 208 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Who takes the light of Ursula? A crew member says: mine, and then nobody else looks at this cabin.",
+     "mark": [
+      "crew"
+     ],
+     "move": [
+      [
+       "rw",
+       "req",
+       400
+      ]
+     ]
+    },
+    {
+     "say": "He can come back later with the blanket. Ursula gets it, and he ends the call with one press.",
+     "mark": [
+      "ursula"
+     ],
+     "move": [
+      [
+       "wu",
+       "back",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a handler has one method: handle, with a request, a response and a callback.",
+     "mark": [
+      "crew"
+     ]
+    },
+    {
+     "say": "Mine is return true. Then you must complete the callback, one time: in handle, or later.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "true: complete the callback",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A callback is the object that tells Jetty that the response is done. The press is the callback.",
+     "mark": [
+      "ursula"
+     ],
+     "notes": [
+      [
+       "right",
+       "the press: the callback",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Return false to refuse the request. If no handler takes it, Jetty sends the status four hundred four.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "In the third case, handle returned at once, and a different thread wrote the answer two hundred milliseconds later.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "No thread waited in between. The handle method of Jetty twelve can return before the response is done.",
+     "mark": [
+      "crew"
+     ],
+     "notes": [
+      [
+       "low",
+       "no thread waits in between",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Mine, and then he goes to bed",
+   "chips": [
+    "`true` and nothing more",
+    "No response at all",
+    "The client stops after 1 s"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "set": {
+    "crew": {
+     "people": 3
+    }
+   },
+   "beats": [
+    {
+     "say": "But what if he says mine, and then he goes to bed?",
+     "mark": [
+      "crew"
+     ]
+    },
+    {
+     "say": "Her light stays on, and nobody comes, because nobody else looks at a cabin that is taken.",
+     "mark": [
+      "wall",
+      "ursula"
+     ],
+     "move": [
+      [
+       "wu",
+       "kill",
+       500
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "the light stays on",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the fourth handler returned true and did nothing more. Jetty sent no response.",
+     "mark": [
+      "crew"
+     ]
+    },
+    {
+     "say": "The client of the demo waited one second, and then it stopped with an HTTP timeout exception.",
+     "mark": [
+      "ursula"
+     ],
+     "notes": [
+      [
+       "right",
+       "no response after 1,000 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So complete the callback on each path of a handler that returns true, also on the path of an error.",
+     "mark": [
+      "crew"
+     ],
+     "notes": [
+      [
+       "low",
+       "each path completes it",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Read the letter of the guest with no wait",
+   "chips": [
+    "`asStringAsync`",
+    "`true` before the body is here",
+    "A source left half read"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "code": {
+    "title": "Echo (cut down)",
+    "lines": [
+     "class Echo extends",
+     "    Handler.Abstract.NonBlocking {",
+     "  asStringAsync(request, UTF_8)",
+     "    .whenComplete((body, failure) -> {",
+     "      // writeError or write:",
+     "      // each completes the callback",
+     "    });",
+     "  return true; // before the body"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Sometimes a guest sends a long letter with the request. The crew member does not stand and wait for the last page.",
+     "mark": [
+      "ursula"
+     ],
+     "move": [
+      [
+       "wu",
+       "req",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `asStringAsync` returns a future of the full body. Handle returns true before the body is there.",
+     "voice": "In the code, `as string async` returns a future of the full body. Handle returns true before the body is there.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      2,
+      3,
+      7
+     ]
+    },
+    {
+     "say": "When the future completes, the code writes the answer or the error. Each of the two completes the callback.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "answer or error: complete",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The demo read the letter and answered in three milliseconds.",
+     "mark": [
+      "ursula"
+     ],
+     "notes": [
+      [
+       "right",
+       "echo: letter-42, 3 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "You can also read the body in chunks. Then release each chunk that `read()` returns, and read to the last chunk.",
+     "voice": "You can also read the body in chunks. Then release each chunk that `read` returns, and read to the last chunk.",
+     "mark": [
+      "crew"
+     ]
+    },
+    {
+     "say": "A source that you leave half read can leak. A helper such as `asStringAsync` does this work for you.",
+     "voice": "A source that you leave half read can leak. A helper such as `as string async` does this work for you.",
+     "mark": [
+      "crew"
+     ],
+     "notes": [
+      [
+       "low",
+       "half read: a leak",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Faye reads the word on each job",
+   "chips": [
+    "`AdaptiveExecutionStrategy`",
+    "Three modes: PC, EPC, PEC",
+    "The next job waits"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "set": {
+    "wall": {
+     "lit": [
+      2,
+      7,
+      11
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "And who says mine: Faye, or the crew? Each job has a word on it.",
+     "mark": [
+      "faye",
+      "crew"
+     ]
+    },
+    {
+     "say": "If it says quick, for example the time of breakfast, Faye does it herself, at the wall.",
+     "mark": [
+      "faye"
+     ],
+     "set": {
+      "wall": {
+       "lit": [
+        7,
+        11
+       ]
+      }
+     },
+     "move": [
+      [
+       "wf",
+       "back",
+       400,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "quick: Faye does it",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "No other person is necessary, and Faye already knows the cabin. But the next light waits until she is done.",
+     "mark": [
+      "faye"
+     ]
+    },
+    {
+     "say": "If it says long, a standby member of the crew takes her place at the wall. Then Faye goes with the blanket.",
+     "mark": [
+      "crew",
+      "faye"
+     ],
+     "move": [
+      [
+       "rw",
+       "req",
+       400
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "long: a standby watches",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "If nobody is free to watch, Faye stays at the wall, and the job goes to the crew room.",
+     "mark": [
+      "crew"
+     ],
+     "move": [
+      [
+       "rw",
+       "req",
+       300,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "no standby: the crew room",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the selector produces a task. The adaptive execution strategy of Jetty decides which thread runs it.",
+     "mark": [
+      "faye"
+     ]
+    },
+    {
+     "say": "Faye at once is the mode Produce Consume. A standby at the wall is the mode Execute Produce Consume.",
+     "voice": "Faye at once is the mode produce consume. A standby at the wall is the mode execute produce consume.",
+     "mark": [
+      "faye",
+      "crew"
+     ],
+     "notes": [
+      [
+       "left",
+       "quick: PC",
+       "plain"
+      ],
+      [
+       "left",
+       "standby: EPC",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The crew room is the mode Produce Execute Consume. There, the job waits in a queue, with more latency.",
+     "voice": "The crew room is the mode produce execute consume. There, the job waits in a queue, with more latency.",
+     "mark": [
+      "crew"
+     ],
+     "notes": [
+      [
+       "low",
+       "the crew room: PEC",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The word comes from the superclass",
+   "chips": [
+    "`Handler.Abstract` or `.NonBlocking`",
+    "The invocation type",
+    "Jetty never tests the word"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "set": {
+    "wall": {
+     "lit": [
+      7,
+      11
+     ]
+    }
+   },
+   "code": {
+    "title": "Output of StrategyDemo (cut down)",
+    "lines": [
+     "default pool, BLOCKING",
+     "  -> qtp-36 :: epcRunTask",
+     "default pool, NON_BLOCKING",
+     "  -> qtp-48 :: pcRunTask",
+     "reservedThreads=0, BLOCKING",
+     "  -> qtp-64 :: dispatched to the pool"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the word is the invocation type of the handler. It comes from its superclass.",
+     "mark": [
+      "wall"
+     ]
+    },
+    {
+     "say": "`Handler.Abstract` gives the word `BLOCKING`. `Handler.Abstract.NonBlocking` gives the word `NON_BLOCKING`.",
+     "voice": "`handler abstract` gives the word `blocking`. `handler abstract non blocking` gives the word `non blocking`.",
+     "mark": [
+      "wall"
+     ],
+     "notes": [
+      [
+       "left",
+       "the word: the superclass",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A non-blocking task runs in the mode Produce Consume, on the selector thread itself.",
+     "voice": "A non blocking task runs in the mode produce consume, on the selector thread itself.",
+     "mark": [
+      "faye"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "A blocking task runs in the mode Execute Produce Consume when a reserved thread is free.",
+     "voice": "A blocking task runs in the mode execute produce consume when a reserved thread is free.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "right",
+       "standby: a reserved thread",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "With no reserved thread, the blocking task went to the pool. Its stack trace had no frame of the strategy.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "So Jetty is an event loop for a non-blocking handler, and a thread pool for a blocking handler.",
+     "voice": "So Jetty is an event loop for a quick handler, and a thread pool for a handler that blocks.",
+     "mark": [
+      "faye",
+      "crew"
+     ],
+     "notes": [
+      [
+       "low",
+       "event loop, or thread pool",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Jetty reads the word, and it never tests the word. So what if the word is wrong?",
+     "mark": [
+      "wall"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Four long jobs carry the word quick",
+   "chips": [
+    "`WrongLabelDemo`",
+    "4 lookups of 300 ms",
+    "/status waited 1,168 ms"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "set": {
+    "wall": {
+     "lit": [
+      1,
+      5,
+      7,
+      13
+     ]
+    }
+   },
+   "code": {
+    "title": "Output of WrongLabelDemo (cut down)",
+    "lines": [
+     "Handler.Abstract",
+     "  4 x 300 ms ->   372 ms,",
+     "  4 threads, /status waited 10 ms",
+     "Handler.Abstract.NonBlocking",
+     "  4 x 300 ms -> 1,223 ms,",
+     "  1 thread, /status waited 1,168"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Four heaters are cold tonight. To make it fast, somebody writes quick on all four jobs.",
+     "mark": [
+      "wall"
+     ]
+    },
+    {
+     "say": "So Faye goes herself, from one cabin to the next. The wall has nobody.",
+     "mark": [
+      "faye"
+     ],
+     "move": [
+      [
+       "wf",
+       "req",
+       300,
+       "back"
+      ],
+      [
+       "wf",
+       "req",
+       1300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Then a man wants to know only when breakfast starts. Make a guess: how long does his small question wait?",
+     "mark": [
+      "wall"
+     ],
+     "set": {
+      "wall": {
+       "lit": [
+        1,
+        4,
+        5,
+        7,
+        13
+       ]
+      }
+     }
+    },
+    {
+     "say": "With the true word, four threads did the four jobs in three hundred seventy-two milliseconds. The status request waited ten.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "true word: 372 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "With the word quick, the selector thread did the four jobs in turn: one thousand two hundred twenty-three milliseconds.",
+     "mark": [
+      "faye"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "The status request did no slow work, and it waited one thousand one hundred sixty-eight milliseconds for the selector.",
+     "mark": [
+      "wall"
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "/status waited 1,168 ms",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "One line is different, and nobody checks it",
+   "chips": [
+    "The superclass, one line",
+    "A lock-up, or requests that wait",
+    "Jetty does not look at the job"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "set": {
+    "wall": {
+     "lit": [
+      1,
+      4,
+      5,
+      7,
+      13
+     ]
+    }
+   },
+   "code": {
+    "title": "WrongLabelDemo.java",
+    "lines": [
+     "class Honest extends Handler.Abstract {",
+     "  // the label BLOCKING",
+     "",
+     "class Wrong extends",
+     "    Handler.Abstract.NonBlocking {",
+     "  // NON_BLOCKING, and the body",
+     "  // still sleeps"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The two handlers are different in one line: the superclass.",
+     "mark": [
+      "wall"
+     ],
+     "line": [
+      0,
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Four members of the crew sat next door with no job, while Faye did the slow work.",
+     "mark": [
+      "crew"
+     ],
+     "notes": [
+      [
+       "left",
+       "4 crew with no job",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The documentation says that the code of a non-blocking handler must truly not block. Else the server can lock up.",
+     "voice": "The documentation says that the code of a handler with that word must truly not block. Else the server can lock up.",
+     "mark": [
+      "faye"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "a lock-up of the server",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Here the picture breaks. A real watcher sees that a job is long and calls for help. Jetty does not look at the job.",
+     "voice": "Here the picture breaks. A real watcher sees that a job is long, but Jetty does not look at the job.",
+     "mark": [
+      "faye"
+     ]
+    },
+    {
+     "say": "Quarkus has the same trap with the return type. In Jetty, the label is the superclass.",
+     "mark": [
+      "wall"
+     ]
+    },
+    {
+     "say": "Write the true word, and the small question gets its answer at once. But is the crew large enough?",
+     "mark": [
+      "crew"
+     ],
+     "set": {
+      "wall": {
+       "lit": [
+        7
+       ]
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "write the true word",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Forty heaters stop, and ten crew are free",
+   "chips": [
+    "`QueuedThreadPool(12)`",
+    "40 handlers of 300 ms",
+    "At most 10 at once"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "set": {
+    "wall": {
+     "lit": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Then the power fails on one floor, and forty heaters stop. Each job takes three hundred milliseconds.",
+     "mark": [
+      "wall"
+     ]
+    },
+    {
+     "say": "The crew has twelve members, and two have a fixed place. Ten are free, so thirty guests wait.",
+     "mark": [
+      "crew"
+     ],
+     "notes": [
+      [
+       "left",
+       "12 threads, 2 leased",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess: how long do forty jobs take?",
+     "mark": [
+      "wall"
+     ]
+    },
+    {
+     "say": "They take one thousand six hundred eight milliseconds: four rounds, and at most ten in the handler at once.",
+     "mark": [
+      "crew"
+     ],
+     "notes": [
+      [
+       "right",
+       "1,608 ms, 10 at once",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A young helper comes for each long job",
+   "chips": [
+    "`setVirtualThreadsExecutor`",
+    "Selectors stay on platform threads",
+    "40 calls at the same moment"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "set": {
+    "wall": {
+     "lit": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+     ]
+    }
+   },
+   "code": {
+    "title": "JettyLoadDemo and its output",
+    "lines": [
+     "pool.setVirtualThreadsExecutor(",
+     "  VirtualThreads",
+     "  .getNamedVirtualThreadsExecutor(",
+     "    \"jetty-vt-\"));",
+     "",
+     "BLOCKING -> jetty-vt-0 virtual=true",
+     "40 x 300 ms -> 323 ms,",
+     "  at most 40 in the handler at once"
+    ]
+   },
+   "beats": [
+    {
+     "say": "But this ship is also a school. Now each long job gets a young helper, and Faye stays at the wall.",
+     "mark": [
+      "crew"
+     ],
+     "set": {
+      "crew": {
+       "people": 6
+      }
+     },
+     "move": [
+      [
+       "rw",
+       "req",
+       200
+      ],
+      [
+       "rw",
+       "req",
+       600
+      ],
+      [
+       "rw",
+       "req",
+       1000
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the helpers are virtual threads. You give the pool a virtual threads executor.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "a helper: a virtual thread",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Each blocking task now goes to a new virtual thread. The reserved threads are zero by default.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "The acceptor, the selectors and the quick jobs stay on platform threads, where they are.",
+     "mark": [
+      "clive",
+      "faye"
+     ],
+     "notes": [
+      [
+       "right",
+       "Clive and Faye stay",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "All forty jobs waited at the same moment: one round, three hundred twenty-three milliseconds.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "set": {
+      "wall": {
+       "lit": []
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "40 at once: 323 ms",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A pool of virtual threads has one limit",
+   "chips": [
+    "`VirtualThreadPool(8)`",
+    "One limit for all tasks",
+    "2,488 ms, the slowest"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "set": {
+    "wall": {
+     "lit": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+     ]
+    },
+    "crew": {
+     "people": 4
+    }
+   },
+   "code": {
+    "title": "Output of JettyLoadDemo (cut down)",
+    "lines": [
+     "QueuedThreadPool(12)",
+     "  -> 1,608 ms, at most 10",
+     "QueuedThreadPool(12) + virtual",
+     "  ->   323 ms, at most 40",
+     "VirtualThreadPool(8) selectors=6",
+     "  -> 2,488 ms, at most  7"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Jetty has a second way: a virtual thread pool. It replaces the pool, and it does not pool virtual threads.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "It starts a virtual thread for each task, and a semaphore limits the number of tasks at the same moment.",
+     "mark": [
+      "crew"
+     ]
+    },
+    {
+     "say": "With eight permits, it was the slowest: two thousand four hundred eighty-eight milliseconds, and at most seven in the handler.",
+     "mark": [
+      "crew"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "8 permits: 2,488 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Its limit is for all tasks of the server, and the selectors took six of the permits.",
+     "mark": [
+      "faye"
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "6 selectors share it",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Between three runs, its time changed from two thousand four hundred eighty-eight to three thousand six hundred ninety milliseconds.",
+     "mark": [
+      "crew"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Two warnings stay with the helpers",
+   "chips": [
+    "Pinning up to Java 23",
+    "A limit at the door",
+    "40 calls to one store"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew",
+    "fuses"
+   ],
+   "set": {
+    "wall": {
+     "lit": []
+    },
+    "crew": {
+     "people": 6
+    }
+   },
+   "beats": [
+    {
+     "say": "The documentation says that up to Java twenty-three, a selector on a virtual thread pins its carrier thread.",
+     "mark": [
+      "faye"
+     ],
+     "notes": [
+      [
+       "left",
+       "pinning: up to Java 23",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The first way keeps the selectors on platform threads, so Faye stays where she is.",
+     "mark": [
+      "faye"
+     ]
+    },
+    {
+     "say": "The second warning: forty helpers run to one store room for fuses at the same moment.",
+     "mark": [
+      "fuses"
+     ],
+     "move": [
+      [
+       "rw",
+       "kill",
+       400
+      ]
+     ]
+    },
+    {
+     "say": "In the code, forty handlers at the same moment are forty calls to the database at the same moment.",
+     "mark": [
+      "fuses"
+     ],
+     "notes": [
+      [
+       "right",
+       "40 calls to one database",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So put a limit at the door of the store room, before the database.",
+     "mark": [
+      "fuses"
+     ],
+     "notes": [
+      [
+       "low",
+       "a limit at the door",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Ursula is warm, and her light is off",
+   "chips": [
+    "Count the leased threads",
+    "Complete each callback",
+    "A word that is not true"
+   ],
+   "show": [
+    "clive",
+    "wall",
+    "faye",
+    "ursula",
+    "crew"
+   ],
+   "set": {
+    "wall": {
+     "lit": []
+    },
+    "crew": {
+     "people": 4
+    }
+   },
+   "beats": [
+    {
+     "say": "Ursula is warm, and her light is off. A crew member said mine, came back, and ended the call.",
+     "mark": [
+      "ursula"
+     ],
+     "move": [
+      [
+       "wu",
+       "back",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Clive and Faye kept their fixed places, and each long job got a helper.",
+     "mark": [
+      "clive",
+      "faye",
+      "crew"
+     ]
+    },
+    {
+     "say": "Count the leased threads, complete each callback one time, and write the true word on each handler.",
+     "mark": [
+      "wall"
+     ],
+     "notes": [
+      [
+       "left",
+       "a callback on each path",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for a non-blocking handler that waits, and for a path that does not complete the callback.",
+     "voice": "In your code, look for a non blocking handler that waits, and for a path with no complete callback.",
+     "mark": [
+      "crew"
+     ],
+     "notes": [
+      [
+       "low",
+       "NonBlocking, and it waits?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
