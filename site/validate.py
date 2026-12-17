@@ -281,7 +281,7 @@ def check_lesson(path):
             if b.get("id") not in ORDER or ORDER.index(b["id"]) >= ORDER.index(lid) or not b.get("idea"):
                 r.err(f"before[{i}]: needs the id of an earlier lesson and its idea in one sentence")
     need(L, ["minutes", "goal", "warmup", "sections", *callouts, "worked", "lab", "drill",
-             "recap", "quiz", "flashcards", "terms", "explain_back", "sources"], "lesson", r)
+             "recap", "quiz", "terms", "explain_back", "sources"], "lesson", r)
     if L.get("opening"):
         n_open = len(L["opening"].split())
         if not (60 <= n_open <= 260):
@@ -450,13 +450,7 @@ def check_lesson(path):
             r.err(f"quiz 'from': {f} must be an earlier lesson id")
     if not froms and idx > 0:
         r.err("one quiz question must revisit an earlier lesson (set 'from')")
-    fc = L.get("flashcards", [])
-    if not (5 <= len(fc) <= 7):
-        r.err(f"flashcards needs 5-7, has {len(fc)}")
-    for i, c in enumerate(fc):
-        need(c, ["front", "back"], f"flashcards[{i}]", r)
-        if len(c.get("back", "")) > 420:
-            r.warn(f"flashcards[{i}].back is long; keep cards atomic")
+    # no review cards on the site (the owner's choice): a lesson needs no flashcards
     if not (4 <= len(L.get("terms", [])) <= 8):
         r.err("terms needs 4-8 entries")
     need(L.get("explain_back", {}), ["prompt", "answer"], "explain_back", r)
