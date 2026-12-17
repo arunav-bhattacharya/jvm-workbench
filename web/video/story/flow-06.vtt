@@ -1,0 +1,349 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.460
+Your petrol station stands on a long road in the desert.
+
+00:00:03.760 --> 00:00:07.520
+Gavin's car is dead, and his sister marries this afternoon.
+
+00:00:07.820 --> 00:00:09.820
+Linda sits at the desk with the telephone.
+
+00:00:10.120 --> 00:00:12.840
+She calls a tow firm far away for help.
+
+00:00:13.140 --> 00:00:17.860
+In the code, the tow firm is the upstream: the code above an operator.
+
+00:00:18.160 --> 00:00:20.960
+Gavin is the collector, at the end of the chain.
+
+00:00:21.260 --> 00:00:25.020
+The line can fail, the firm can be slow, and nobody can answer.
+
+00:00:25.320 --> 00:00:27.000
+What does Linda do then?
+
+00:00:28.400 --> 00:00:31.280
+Linda phones the tow firm, and nobody answers.
+
+00:00:31.580 --> 00:00:34.220
+So she gives Gavin the keys of an old car.
+
+00:00:34.520 --> 00:00:36.840
+In the code, Linda is catch.
+
+00:00:37.140 --> 00:00:39.940
+The old car is the value that she sends with emit.
+
+00:00:40.240 --> 00:00:43.120
+A test program ended a flow in five ways.
+
+00:00:43.420 --> 00:00:46.380
+When the call threw an IOException, catch ran.
+
+00:00:46.680 --> 00:00:50.440
+A limit of fifty milliseconds ended a call of one hundred.
+
+00:00:50.740 --> 00:00:55.060
+catch ran for that timeout too, although a timeout is a cancel exception.
+
+00:00:55.360 --> 00:00:58.640
+So catch does not sort the exceptions by type.
+
+00:00:58.940 --> 00:01:01.260
+It asks a different question: who threw?
+
+00:01:02.660 --> 00:01:06.660
+If Gavin drives the old car into the sand, Linda does nothing.
+
+00:01:06.960 --> 00:01:08.400
+That failure is his.
+
+00:01:08.700 --> 00:01:12.940
+In the code, an exception from the collector goes past catch to the caller.
+
+00:01:13.240 --> 00:01:15.880
+The cancel of its own job also goes past.
+
+00:01:16.180 --> 00:01:18.500
+A hand-made catch shows how.
+
+00:01:18.800 --> 00:01:23.280
+It puts its own try around emit, and it keeps the exception that comes out of it.
+
+00:01:23.580 --> 00:01:26.620
+That exception is from the collector, so it goes on.
+
+00:01:26.920 --> 00:01:31.320
+Each other exception is from the upstream, and it goes to your action.
+
+00:01:31.620 --> 00:01:36.420
+A version with no check sent the old car to a Gavin who had already failed.
+
+00:01:36.720 --> 00:01:41.440
+The flow stopped it: flow exception transparency is violated.
+
+00:01:41.740 --> 00:01:44.300
+A caught exception also ends the upstream.
+
+00:01:44.600 --> 00:01:51.080
+For one, two and three, with a failure on two, the list was one and minus one, and the three never came.
+
+00:01:52.480 --> 00:01:54.480
+Can Linda not simply phone again?
+
+00:01:54.780 --> 00:01:59.100
+She needs three parts from the firm: a tyre, a belt and a battery.
+
+00:01:59.400 --> 00:02:01.480
+The line breaks after the second part.
+
+00:02:01.780 --> 00:02:04.580
+She phones again, and she reads her list from the top.
+
+00:02:04.880 --> 00:02:08.080
+The truck brings five parts, and she ordered three.
+
+00:02:08.380 --> 00:02:11.500
+The tyre and the belt came two times.
+
+00:02:11.800 --> 00:02:16.840
+In the code, this is retry: when the upstream fails, it collects the upstream again.
+
+00:02:17.140 --> 00:02:20.180
+A cold flow starts at the top for each collector.
+
+00:02:20.480 --> 00:02:23.360
+Count the collections, and not the retries.
+
+00:02:23.660 --> 00:02:28.380
+For a source that always fails, retry(2) made three collections.
+
+00:02:28.680 --> 00:02:32.680
+When the collector threw, retry did nothing, and the caller saw the exception.
+
+00:02:32.980 --> 00:02:35.620
+retry(0) failed at once.
+
+00:02:37.020 --> 00:02:38.780
+retry uses retryWhen.
+
+00:02:39.080 --> 00:02:44.120
+Its lambda gets the cause and an attempt number, which is zero for the first failure.
+
+00:02:44.420 --> 00:02:48.420
+A delay in the lambda is a backoff: a longer wait before each new call.
+
+00:02:48.720 --> 00:02:52.480
+Here the waits are one hundred, two hundred and four hundred milliseconds.
+
+00:02:52.780 --> 00:02:58.380
+For a firm that never answers, the calls came at zero, one hundred, three hundred and seven hundred milliseconds.
+
+00:02:58.680 --> 00:03:00.760
+Then the original exception came out.
+
+00:03:01.060 --> 00:03:06.100
+Reactor ends with a different type, and it adds jitter, a random part of each wait.
+
+00:03:06.400 --> 00:03:08.400
+In Flow, you write that policy.
+
+00:03:08.700 --> 00:03:10.700
+And the parts that came two times?
+
+00:03:11.000 --> 00:03:13.880
+A mark next to each part that came is enough.
+
+00:03:14.180 --> 00:03:19.140
+Code that gives the same result for one copy or two copies of a value is idempotent.
+
+00:03:19.440 --> 00:03:22.000
+Put such code after each retry.
+
+00:03:23.400 --> 00:03:26.440
+Linda has a board for good calls and failed calls.
+
+00:03:26.740 --> 00:03:30.580
+Gavin needs one truck, so she hangs up after the first truck.
+
+00:03:30.880 --> 00:03:32.960
+Five calls each get a truck.
+
+00:03:33.260 --> 00:03:35.660
+Make a guess: what does the board say?
+
+00:03:35.960 --> 00:03:39.080
+It says five failed calls, and no good call.
+
+00:03:39.380 --> 00:03:41.940
+In the code, the board is onCompletion.
+
+00:03:42.240 --> 00:03:46.880
+It runs one time, when the flow ends, and it gets the cause of the end.
+
+00:03:47.180 --> 00:03:51.180
+first() stops the upstream with an exception, as take does.
+
+00:03:51.480 --> 00:03:54.280
+So the board saw an exception in each good order.
+
+00:03:55.680 --> 00:04:00.320
+Above take(1) or first(), the cause is an abort flow exception.
+
+00:04:00.620 --> 00:04:03.420
+Below take(1), the cause is null.
+
+00:04:03.720 --> 00:04:06.600
+The abort flow exception is a cancel exception.
+
+00:04:06.900 --> 00:04:14.820
+So read the cause in this order: null is good, a cancel exception is a stop, and each other type is a failure.
+
+00:04:15.120 --> 00:04:19.120
+With that third branch, the board said five stops and no failure.
+
+00:04:19.420 --> 00:04:22.460
+onCompletion sees an exception, but it does not stop it.
+
+00:04:22.760 --> 00:04:25.320
+For a value in its place, use catch.
+
+00:04:25.620 --> 00:04:28.820
+On an empty flow, first() threw: no such element.
+
+00:04:29.120 --> 00:04:31.200
+On two values, single() threw too.
+
+00:04:31.500 --> 00:04:33.580
+But what about a firm that is only slow?
+
+00:04:34.980 --> 00:04:39.780
+The firm is very slow today: each call needs one thousand milliseconds.
+
+00:04:40.080 --> 00:04:44.560
+Linda gives each call a limit of three hundred, waits, and phones again.
+
+00:04:44.860 --> 00:04:48.220
+In the code, this limit stands above the retry.
+
+00:04:48.520 --> 00:04:53.480
+Each call ended at its three hundred milliseconds, and retryWhen got the timeout.
+
+00:04:53.780 --> 00:04:55.460
+The predicate must name it.
+
+00:04:55.760 --> 00:05:00.960
+A timeout is a timeout cancellation exception, and not an IOException.
+
+00:05:01.260 --> 00:05:04.620
+Four calls and three waits use too much of the afternoon.
+
+00:05:04.920 --> 00:05:09.000
+She calls the second firm only at one thousand nine hundred milliseconds.
+
+00:05:09.300 --> 00:05:12.100
+For a wrong order, she does not phone again.
+
+00:05:12.400 --> 00:05:17.120
+Such an order failed after twenty milliseconds, with one call and no backup.
+
+00:05:18.520 --> 00:05:21.800
+So she also sets one limit for all the calls: one second.
+
+00:05:22.100 --> 00:05:24.180
+That limit stands below the retry.
+
+00:05:24.480 --> 00:05:28.000
+When it ends, she phones a second firm, and its truck comes.
+
+00:05:28.300 --> 00:05:30.700
+In the code, this is the backup in catch.
+
+00:05:31.000 --> 00:05:37.000
+The call to the backup moved from one thousand nine hundred to one thousand milliseconds.
+
+00:05:37.300 --> 00:05:39.700
+The truck came at one thousand thirty.
+
+00:05:40.000 --> 00:05:42.960
+The timer of a timeout waits for each next value.
+
+00:05:43.260 --> 00:05:45.660
+It does not run while the collector works.
+
+00:05:45.960 --> 00:05:50.280
+When the backup also fails, the caller gets only the second failure.
+
+00:05:50.580 --> 00:05:54.980
+A Java twin with Reactor gave the same shape in real time.
+
+00:05:55.280 --> 00:05:57.600
+And at night, who makes the calls?
+
+00:05:59.000 --> 00:06:01.160
+At night, a machine makes the calls.
+
+00:06:01.460 --> 00:06:04.020
+It writes the next truck on a board at the road.
+
+00:06:04.320 --> 00:06:07.600
+In the code, this is a background job with launchIn.
+
+00:06:07.900 --> 00:06:11.820
+Its scope has an exception handler, which writes each failure to the log.
+
+00:06:12.120 --> 00:06:15.800
+The firm does not answer in time, and the machine stops.
+
+00:06:16.100 --> 00:06:18.740
+The board shows old news, and nobody knows.
+
+00:06:19.040 --> 00:06:24.400
+A timeout is a kind of cancel, and a coroutine that ends with a cancel is cancelled, not failed.
+
+00:06:24.700 --> 00:06:27.980
+So the handler gets nothing, and the scope stays active.
+
+00:06:28.280 --> 00:06:31.400
+An IOException at the same place reached the handler.
+
+00:06:32.800 --> 00:06:37.920
+So translate the timeout into an exception of your own, in a catch at the end of the chain.
+
+00:06:38.220 --> 00:06:40.700
+Then the bell rings, and you see the failure.
+
+00:06:41.000 --> 00:06:43.480
+The handler heard the new exception.
+
+00:06:43.780 --> 00:06:48.020
+The scope was not active after it, because a failed child cancels its parent.
+
+00:06:48.320 --> 00:06:52.320
+Use a SupervisorJob if the other jobs must continue.
+
+00:06:52.620 --> 00:06:54.540
+Reactor does not have this trap.
+
+00:06:54.840 --> 00:06:59.080
+Its timeout is an ordinary error, and the error consumer got it.
+
+00:06:59.380 --> 00:07:04.260
+In a test, compare the type of a timeout, and not its message.
+
+00:07:04.560 --> 00:07:07.920
+The message is different in a test clock and in real time.
+
+00:07:09.320 --> 00:07:11.080
+Gavin dances at the wedding.
+
+00:07:11.380 --> 00:07:13.540
+The second firm brought his car in time.
+
+00:07:13.840 --> 00:07:20.080
+Linda asks who threw, phones again from the top with a longer wait, and stops at one limit for all calls.
+
+00:07:20.380 --> 00:07:23.740
+In your code, which timeout can end with no word?
