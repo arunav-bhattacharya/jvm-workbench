@@ -1,0 +1,1834 @@
+{
+ "slug": "vt-06",
+ "lesson": "vt-06",
+ "section": 0,
+ "title": "Ten tokens at the kiln: moving a blocking service to virtual threads",
+ "chapter": "Step",
+ "plan": [
+  "The place: Edith's pottery studio on a Sunday. Guests make clay cups, and each cup must go into one kiln with ten places.",
+  "The people: Edith (she owns the studio), Joan (she makes a cup for a friend, for this evening) and Ted (Edith's son, who wants to change his own studio).",
+  "The stake: after a change that looks like one line, three hundred guests run to the kiln at once, and most cups break, also the cup of Joan.",
+  "The steps of the idea: the old pool had a second job, a limit on the database (part 1); a semaphore around the database call only (part 2); a small connection pool and a deadline for the wait (part 3); five changes in order (part 4); Little's law and the gauges (part 5); a queue that grows with a flat throughput (part 6).",
+  "The first fix that fails: a swap of the pool for one virtual thread for each request; then a larger kiln (a larger connection pool).",
+  "The turn: ten tokens at the kiln, one for each place (a Semaphore of 10 permits), and a time limit for the wait.",
+  "The real thing: QuoteService and MigrationDemo (3,414 ms, 146 ms with 250 failed, 312 ms with no failure), DeadlineDemo (1,730 ms, or 40 quotes and 260 busy answers), the five changes and their numbers, MeasureDemo (48 in flight; 106 to 420 that wait at 600 a second).",
+  "The cost or the limit: a wait at the semaphore is cheap, so the line has no end without a deadline; the real limit is lower than the calculated one; the thread count shows nothing.",
+  "The return: Joan's cup is ready in the evening. In your code, look for a pool, and ask what it protects."
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric pottery studio: a brick kiln in the middle, guests at the upper left, Joan at a table with a clay cup, and Edith at the left.",
+ "legend": [
+  [
+   "a cup goes to the kiln",
+   "req"
+  ],
+  [
+   "a cup breaks",
+   "kill"
+  ],
+  [
+   "a token",
+   "ping"
+  ],
+  [
+   "a cup is ready",
+   "write"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -212,
+   700,
+   436
+  ],
+  "phone": [
+   -170,
+   -230,
+   340,
+   452
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -192
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -192
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    200
+   ]
+  }
+ },
+ "things": {
+  "guests": {
+   "kind": "Crowd",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Guests",
+   "opts": {
+    "people": 8
+   }
+  },
+  "door": {
+   "kind": "CountGate",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Guests inside",
+   "tag": "over",
+   "opts": {
+    "open": true,
+    "count": "48"
+   }
+  },
+  "kiln": {
+   "kind": "Kiln",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Kiln",
+   "opts": {
+    "cups": 4
+   }
+  },
+  "teachers": {
+   "kind": "HelperRow",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Teachers",
+   "opts": {
+    "place": "bench",
+    "people": [
+     "idle",
+     "idle",
+     "idle"
+    ],
+    "limit": "10"
+   }
+  },
+  "tokens": {
+   "kind": "TokenBoard",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Tokens",
+   "tag": "over",
+   "opts": {
+    "tokens": 10
+   }
+  },
+  "shelf": {
+   "kind": "CupShelf",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Cups that wait",
+   "tag": "over",
+   "opts": {
+    "cups": 4
+   }
+  },
+  "list": {
+   "kind": "WallBoard",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Ted's list",
+   "tag": "over",
+   "opts": {
+    "rows": [
+     "floor",
+     "cards",
+     "tokens"
+    ]
+   }
+  },
+  "joan": {
+   "kind": "CupTable",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Joan",
+   "opts": {
+    "shirt": "orange",
+    "skin": "mid",
+    "hair": "#3b2a20",
+    "bun": true
+   }
+  },
+  "edith": {
+   "kind": "Person",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Edith",
+   "opts": {
+    "shirt": "purple",
+    "skin": "light",
+    "hair": "#c9c9cf",
+    "bun": true,
+    "glasses": true,
+    "face": "right"
+   }
+  },
+  "ted": {
+   "kind": "Person",
+   "at": [
+    -8,
+    8
+   ],
+   "name": "Ted",
+   "opts": {
+    "shirt": "green",
+    "skin": "light",
+    "hair": "#a5632f",
+    "face": "right"
+   }
+  },
+  "clock": {
+   "kind": "AlarmClock",
+   "at": [
+    -8,
+    8
+   ],
+   "name": "Time limit"
+  },
+  "mill": {
+   "kind": "HelperRow",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Clay mill",
+   "opts": {
+    "place": "boards",
+    "people": [
+     "chop",
+     "chop",
+     "chop"
+    ],
+    "limit": "12"
+   }
+  }
+ },
+ "links": {
+  "gk": [
+   "guests",
+   "kiln"
+  ],
+  "dk": [
+   "door",
+   "kiln"
+  ],
+  "jk": [
+   "joan",
+   "kiln"
+  ],
+  "tk": [
+   "teachers",
+   "kiln"
+  ],
+  "ok": [
+   "tokens",
+   "kiln"
+  ],
+  "sk": [
+   "shelf",
+   "kiln"
+  ],
+  "lk": [
+   "list",
+   "kiln",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "ek": [
+   "edith",
+   "kiln",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "ck": [
+   "clock",
+   "kiln",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Ten teachers keep the line at the kiln short",
+   "chips": [
+    "`newFixedThreadPool(10)`",
+    "Two calls for each request",
+    "A wait of 30 ms, then an error"
+   ],
+   "show": [
+    "guests",
+    "kiln",
+    "teachers",
+    "joan",
+    "edith"
+   ],
+   "code": {
+    "title": "QuoteService.java",
+    "lines": [
+     "// 10 platform threads: the database",
+     "// pool has 10 connections",
+     "workers = Executors.newFixedThreadPool(10);",
+     "",
+     "Quote quote(QuoteRequest request) {",
+     "  tier = db.tier(id);     // 5 ms",
+     "  rate = fx.rate(pair);   // 100 ms",
+     "  return new Quote(...); }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "It is Sunday in the pottery studio of Edith. Joan makes a clay cup, a gift for a friend this evening.",
+     "mark": [
+      "joan"
+     ]
+    },
+    {
+     "say": "Each cup must go into the kiln, and the kiln has ten places.",
+     "mark": [
+      "kiln"
+     ],
+     "move": [
+      [
+       "jk",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "10 places",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Ten teachers work here. Each teacher stays with one guest to the end, so only ten guests come to the kiln at a time.",
+     "mark": [
+      "teachers"
+     ],
+     "move": [
+      [
+       "tk",
+       "req",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "10 teachers",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Now the code. The studio is a service, QuoteService, and each guest is a request: a call for a quote, a price offer.",
+     "mark": [
+      "guests"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "Each request reads the level of the customer from the database. The query takes five milliseconds on a borrowed connection.",
+     "mark": [
+      "kiln"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "Then it asks an exchange-rate service for the rate of the day. That call takes one hundred milliseconds.",
+     "mark": [
+      "joan"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "The kiln is the connection pool of the database: ten open connections. A request that finds no free connection waits thirty milliseconds, and then fails.",
+     "mark": [
+      "kiln"
+     ],
+     "notes": [
+      [
+       "right",
+       "30 ms, then an error",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The teachers are a fixed pool of ten platform threads.",
+     "mark": [
+      "teachers"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A card for each guest, and the cups break",
+   "chips": [
+    "`newVirtualThreadPerTaskExecutor()`",
+    "300 requests at once",
+    "250 requests fail"
+   ],
+   "show": [
+    "guests",
+    "kiln",
+    "joan",
+    "edith"
+   ],
+   "code": {
+    "title": "Output of MigrationDemo",
+    "lines": [
+     "A: fixed pool of 10      3,414 ms",
+     "   ok 300   failed   0",
+     "   rate calls in flight at peak  10",
+     "B: virtual threads         146 ms",
+     "   ok  50   failed 250",
+     "   rate calls in flight at peak  50"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The teachers are slow. So Edith sends them home, and each guest gets a card with the steps.",
+     "mark": [
+      "edith"
+     ],
+     "notes": [
+      [
+       "left",
+       "a card for each guest",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is one line: the fixed pool becomes a virtual thread for each task.",
+     "mark": [
+      "guests"
+     ],
+     "notes": [
+      [
+       "left",
+       "one virtual thread each",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A demo sends three hundred requests at the same time. Make a guess: how many fail?",
+     "mark": [
+      "guests"
+     ],
+     "move": [
+      [
+       "gk",
+       "req",
+       0
+      ],
+      [
+       "gk",
+       "req",
+       400
+      ],
+      [
+       "gk",
+       "req",
+       800
+      ]
+     ]
+    },
+    {
+     "say": "Three hundred guests run to the kiln at once. A cup that waits too long breaks, also the cup of Joan.",
+     "mark": [
+      "kiln",
+      "joan"
+     ],
+     "set": {
+      "kiln": {
+       "cups": 10
+      },
+      "joan": {
+       "cup": "broken"
+      }
+     },
+     "move": [
+      [
+       "gk",
+       "req",
+       0
+      ],
+      [
+       "jk",
+       "kill",
+       1200,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "250 of 300 fail",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The old pool needed three thousand four hundred fourteen milliseconds, and nothing failed.",
+     "mark": [
+      "edith"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "With virtual threads, the run took one hundred forty-six milliseconds. Only fifty requests got a quote, and two hundred fifty failed.",
+     "mark": [
+      "joan"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "In nine runs, two hundred thirty-eight to two hundred fifty requests failed. Each error said: no connection after thirty milliseconds.",
+     "mark": [
+      "kiln"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The old pool had a second job",
+   "chips": [
+    "A pool of 10 threads",
+    "A limit that nobody wrote down",
+    "A quiet test passes"
+   ],
+   "show": [
+    "guests",
+    "kiln",
+    "joan",
+    "edith"
+   ],
+   "set": {
+    "kiln": {
+     "cups": 10
+    },
+    "joan": {
+     "cup": "broken"
+    }
+   },
+   "beats": [
+    {
+     "say": "Why? With ten teachers, only ten guests came to the kiln, and nobody wrote that limit down.",
+     "mark": [
+      "edith"
+     ],
+     "notes": [
+      [
+       "left",
+       "a limit in the pool",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "With one virtual thread for each request, all three hundred asked for a connection in the same millisecond.",
+     "mark": [
+      "guests"
+     ],
+     "move": [
+      [
+       "gk",
+       "req",
+       0
+      ],
+      [
+       "gk",
+       "req",
+       200
+      ],
+      [
+       "gk",
+       "req",
+       400
+      ]
+     ]
+    },
+    {
+     "say": "The connection pool served about fifty of them in thirty milliseconds, and it refused the others.",
+     "mark": [
+      "kiln"
+     ],
+     "notes": [
+      [
+       "right",
+       "about 50 served",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So the fixed pool did two jobs. It ran the requests, and it kept the database at ten callers.",
+     "mark": [
+      "edith"
+     ],
+     "notes": [
+      [
+       "low",
+       "the pool: two jobs",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A quiet day hides this. A burst of forty requests lost none, sixty lost ten, and one hundred lost forty-nine or fifty.",
+     "mark": [
+      "guests"
+     ],
+     "notes": [
+      [
+       "low",
+       "40 ok, 100: 49 lost",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Ten tokens hang at the kiln",
+   "chips": [
+    "`new Semaphore(10, true)`",
+    "Take a permit, give it back",
+    "Only the database call"
+   ],
+   "show": [
+    "guests",
+    "kiln",
+    "tokens",
+    "joan",
+    "edith"
+   ],
+   "code": {
+    "title": "QuoteService.java",
+    "lines": [
+     "dbPermits = new Semaphore(10, true);",
+     "",
+     "dbPermits.acquire();      // before the try",
+     "try {",
+     "  tier = db.tier(id);     // holds a permit",
+     "} finally {",
+     "  dbPermits.release();",
+     "}  rate = fx.rate(pair);  // no limit"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Edith writes the limit down. She hangs ten tokens next to the kiln, one for each place.",
+     "mark": [
+      "edith",
+      "tokens"
+     ],
+     "move": [
+      [
+       "ek",
+       "ping",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Joan makes a new cup. She takes a token, uses the kiln, and gives the token back.",
+     "mark": [
+      "joan",
+      "kiln"
+     ],
+     "set": {
+      "tokens": {
+       "tokens": 9
+      }
+     },
+     "move": [
+      [
+       "ok",
+       "ping",
+       0
+      ],
+      [
+       "jk",
+       "req",
+       1200
+      ]
+     ]
+    },
+    {
+     "say": "Then she paints the cup, and the paint dries. She needs no token for this, so all guests can paint at the same time.",
+     "mark": [
+      "joan"
+     ],
+     "set": {
+      "joan": {
+       "cup": "paint"
+      },
+      "tokens": {
+       "tokens": 10
+      }
+     }
+    },
+    {
+     "say": "In the code, the tokens are a semaphore. A semaphore is a counter of permits.",
+     "mark": [
+      "tokens"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "right",
+       "the tokens: a semaphore",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A thread takes a permit with `acquire` before the call, and gives it back with `release` after the call.",
+     "voice": "A thread takes a permit with acquire before the call, and gives it back with release after the call.",
+     "mark": [
+      "tokens"
+     ],
+     "line": [
+      2,
+      6
+     ]
+    },
+    {
+     "say": "Only the database call holds a permit. The rate call of one hundred milliseconds runs with no limit.",
+     "mark": [
+      "kiln"
+     ],
+     "line": [
+      4,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "All three hundred cups, and none breaks",
+   "chips": [
+    "One shared semaphore",
+    "`acquire()` before `try`",
+    "Too few or too many permits"
+   ],
+   "show": [
+    "guests",
+    "kiln",
+    "tokens",
+    "joan",
+    "edith"
+   ],
+   "set": {
+    "joan": {
+     "cup": "paint"
+    }
+   },
+   "code": {
+    "title": "Output of MigrationDemo",
+    "lines": [
+     "C: virtual threads + Semaphore(10)",
+     "   312 ms   ok 300   failed   0",
+     "   rate calls in flight at peak 160",
+     "",
+     "with 3 permits:    755 to 770 ms",
+     "with 300 permits:  249 or 250 failed"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Three details are important. The semaphore is one object in a field, and all requests share it.",
+     "mark": [
+      "tokens"
+     ]
+    },
+    {
+     "say": "`acquire` is before the try block. Then an interrupted wait gives back no permit that it never took.",
+     "voice": "Acquire is before the try block. Then an interrupted wait gives back no permit that it never took.",
+     "mark": [
+      "tokens"
+     ]
+    },
+    {
+     "say": "And the second argument, true, makes the semaphore fair: the thread that waited longest gets the next permit.",
+     "mark": [
+      "tokens"
+     ]
+    },
+    {
+     "say": "Now the run: three hundred requests in three hundred twelve milliseconds, and no failure.",
+     "mark": [
+      "kiln"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "set": {
+      "kiln": {
+       "cups": 10
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "312 ms, failed 0",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "That is eleven times as fast as the old pool. The rate calls needed no limit, so one hundred sixty ran at the same time.",
+     "mark": [
+      "joan"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "left",
+       "160 rate calls at once",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The number of permits is the limit, so take it from the resource. With three permits, the run took about seven hundred sixty milliseconds.",
+     "mark": [
+      "tokens"
+     ],
+     "line": [
+      4
+     ],
+     "set": {
+      "tokens": {
+       "tokens": 3
+      }
+     }
+    },
+    {
+     "say": "With three hundred permits, two hundred forty-nine or two hundred fifty requests failed again. JEP four hundred forty-four gives the same advice: limit with a semaphore.",
+     "mark": [
+      "kiln"
+     ],
+     "line": [
+      5
+     ],
+     "set": {
+      "tokens": {
+       "tokens": 10
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "JEP 444: use a semaphore",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A larger kiln takes heat from the street",
+   "chips": [
+    "A connection pool of 300",
+    "A database does few queries at once",
+    "80 connections on one database"
+   ],
+   "show": [
+    "guests",
+    "kiln",
+    "tokens",
+    "joan",
+    "edith",
+    "ted"
+   ],
+   "set": {
+    "joan": {
+     "cup": "paint"
+    }
+   },
+   "beats": [
+    {
+     "say": "Edith's son Ted visits. He wants a kiln with three hundred places, so nobody waits.",
+     "mark": [
+      "ted"
+     ],
+     "notes": [
+      [
+       "right",
+       "300 connections?",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "But the street shares one gas line. A large kiln takes heat from each other kiln of the street.",
+     "mark": [
+      "kiln"
+     ]
+    },
+    {
+     "say": "In the code, the gas line is the database. It processes only a small number of queries at the same time.",
+     "mark": [
+      "kiln"
+     ],
+     "notes": [
+      [
+       "left",
+       "few queries at once",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The wiki of the HikariCP pool says that this number is rarely much more than two for each core.",
+     "voice": "The wiki of the Hikari C P pool says that this number is rarely much more than two for each core.",
+     "mark": [
+      "kiln"
+     ],
+     "notes": [
+      [
+       "left",
+       "about 2 for each core",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "And each copy of a service has its own pool. Four copies with twenty connections each are eighty connections on one database.",
+     "mark": [
+      "kiln"
+     ],
+     "notes": [
+      [
+       "low",
+       "4 × 20 = 80 connections",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So the kiln stays small, and the guests wait in front of it.",
+     "mark": [
+      "kiln"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The shelf is cheap, and that is the danger",
+   "chips": [
+    "`tryAcquire(200, MILLISECONDS)`",
+    "40 quotes, 260 busy answers",
+    "A line with no end"
+   ],
+   "show": [
+    "guests",
+    "kiln",
+    "shelf",
+    "joan",
+    "edith"
+   ],
+   "set": {
+    "joan": {
+     "cup": "paint"
+    }
+   },
+   "code": {
+    "title": "QuoteService.java, and DeadlineDemo",
+    "lines": [
+     "if (!dbPermits.tryAcquire(",
+     "      200, TimeUnit.MILLISECONDS)) {",
+     "  throw new ShopBusyException(",
+     "      \"database busy, try again\"); }",
+     "",
+     "acquire():   ok 300, slowest 1,730 ms",
+     "tryAcquire:  ok  40, slowest   333 ms",
+     "             busy 260, slowest 230 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The cups wait on a shelf. A shelf is cheap, and that is the danger: it has no end.",
+     "mark": [
+      "shelf"
+     ],
+     "set": {
+      "shelf": {
+       "cups": 12
+      }
+     },
+     "move": [
+      [
+       "sk",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "A virtual thread that waits uses little memory, so nothing stops the line. Each request in it is a caller who waits.",
+     "mark": [
+      "guests"
+     ]
+    },
+    {
+     "say": "A demo shows a slow day: a query takes fifty milliseconds, and three hundred requests come at once.",
+     "mark": [
+      "kiln"
+     ]
+    },
+    {
+     "say": "With `acquire`, each request got a quote. The last quote came after one thousand seven hundred thirty milliseconds.",
+     "voice": "With acquire, each request got a quote. The last quote came after one thousand seven hundred thirty milliseconds.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "acquire(): 1,730 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So Edith sets a time limit for the wait. After it, a guest hears the truth: busy, come back later.",
+     "add": [
+      "clock"
+     ],
+     "mark": [
+      "clock"
+     ],
+     "set": {
+      "shelf": {
+       "cups": 5
+      }
+     },
+     "move": [
+      [
+       "ck",
+       "ping",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In the code, `tryAcquire` waits two hundred milliseconds at most, and then throws a busy exception.",
+     "voice": "In the code, try acquire waits two hundred milliseconds at most, and then throws a busy exception.",
+     "mark": [
+      "clock"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Forty requests got a quote after three hundred thirty-three milliseconds at most. Two hundred sixty heard busy after two hundred thirty at most.",
+     "mark": [
+      "shelf"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "40 quotes, 260 busy",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "To refuse work early is load shedding. Take the deadline from the time that your callers accept.",
+     "mark": [
+      "edith"
+     ],
+     "notes": [
+      [
+       "low",
+       "load shedding",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Ted gets a list, and the order is important",
+   "chips": [
+    "Five changes",
+    "JDK 24 first",
+    "The change that people skip"
+   ],
+   "show": [
+    "guests",
+    "kiln",
+    "list",
+    "joan",
+    "edith",
+    "ted"
+   ],
+   "set": {
+    "joan": {
+     "cup": "paint"
+    },
+    "list": {
+     "rows": [
+      "floor",
+      "cards",
+      "tokens",
+      "tools"
+     ]
+    }
+   },
+   "code": {
+    "title": "The five changes",
+    "lines": [
+     "1. JDK 24 or later",
+     "2. newVirtualThreadPerTaskExecutor()",
+     "   for each pool of blocking work",
+     "3. a shared Semaphore with a deadline",
+     "   for each resource that it protected",
+     "4. no ThreadLocal cache; pass the data",
+     "5. a fixed pool of platform threads",
+     "   for work that only calculates"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Ted wants to change his studio in one day. Edith gives him a list of five changes, in order.",
+     "mark": [
+      "ted",
+      "list"
+     ],
+     "move": [
+      [
+       "lk",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "First, a new floor. On the old floor, a guest who stops blocks the others.",
+     "mark": [
+      "list"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "In the code, run JDK twenty-four or later. There, a wait in a synchronized block does not hold the carrier thread.",
+     "mark": [
+      "list"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Then the cards: a virtual thread for each task, in place of each pool that runs work that waits.",
+     "mark": [
+      "list"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Then the tokens: one shared semaphore, with a deadline, for each resource that the old pool protected.",
+     "mark": [
+      "list"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "Then one shared set of tools, in place of a ThreadLocal cache. Pass the data of a request as arguments.",
+     "mark": [
+      "list"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "Last, the heavy clay mill keeps its own workers: a fixed pool of platform threads for work that only calculates.",
+     "mark": [
+      "list"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Each change has a measured reason",
+   "chips": [
+    "`synchronized` on JDK 21",
+    "A burst of 40 passes",
+    "970 ms for a small request"
+   ],
+   "show": [
+    "guests",
+    "kiln",
+    "mill",
+    "joan",
+    "edith",
+    "ted"
+   ],
+   "set": {
+    "joan": {
+     "cup": "paint"
+    }
+   },
+   "code": {
+    "title": "Measured on the test Mac",
+    "lines": [
+     "3 sleeps in synchronized:",
+     "  JDK 21: others stopped 327 to 338 ms",
+     "  JDK 25: others stopped  57 to  60 ms",
+     "ThreadLocal cache, 100,000 tasks:",
+     "  100,000 formatters",
+     "64 calculations: 68 ms on 12 platform",
+     "  threads, 70 ms on virtual threads",
+     "12 long ones: a small request waited 970 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The floor comes first, because the other changes put more code on virtual threads.",
+     "mark": [
+      "ted"
+     ]
+    },
+    {
+     "say": "On JDK twenty-one, three sleeps in synchronized code stopped the others for three hundred twenty-seven to three hundred thirty-eight milliseconds.",
+     "mark": [
+      "guests"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "JDK 21: 327 to 338 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "On JDK twenty-five, the same test gave fifty-seven to sixty milliseconds. JEP four hundred ninety-one made this change in JDK twenty-four.",
+     "mark": [
+      "guests"
+     ],
+     "line": [
+      2
+     ],
+     "notes": [
+      [
+       "right",
+       "JDK 25: 57 to 60 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "People skip the tokens, because a quiet test passes. Forty requests lost nothing, and three hundred lost two hundred fifty.",
+     "mark": [
+      "kiln"
+     ]
+    },
+    {
+     "say": "A ThreadLocal cache with a virtual thread for each task made one hundred thousand formatters for one hundred thousand tasks.",
+     "mark": [
+      "joan"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "The mill: sixty-four calculations took sixty-eight milliseconds on twelve platform threads, and seventy on virtual threads.",
+     "mark": [
+      "mill"
+     ],
+     "line": [
+      5,
+      6
+     ]
+    },
+    {
+     "say": "But twelve long calculations on virtual threads made a small request wait nine hundred seventy milliseconds.",
+     "mark": [
+      "joan"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "low",
+       "a small request: 970 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Three searches find the first candidates. In the lab code, they found one pool, one ThreadLocal and two synchronized methods.",
+     "mark": [
+      "ted"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Ted counts the guests in the room",
+   "chips": [
+    "Two gauges",
+    "In flight = throughput × time",
+    "The thread count tells little"
+   ],
+   "show": [
+    "door",
+    "kiln",
+    "shelf",
+    "joan",
+    "edith",
+    "ted"
+   ],
+   "set": {
+    "joan": {
+     "cup": "paint"
+    },
+    "shelf": {
+     "cups": 0
+    },
+    "kiln": {
+     "cups": 8
+    }
+   },
+   "code": {
+    "title": "Output of MeasureDemo, 400 a second",
+    "lines": [
+     "t=  509 ms   in flight   48",
+     "             waiting for a db permit 0",
+     "t=1,006 ms   in flight   48",
+     "             waiting for a db permit 0",
+     "throughput 377/s",
+     "mean time in system 121 ms",
+     "Little's law: throughput x time = 45.5",
+     "  measured average in flight = 45.5"
+    ]
+   },
+   "beats": [
+    {
+     "say": "After the change, Ted counts the cards first. But cards cost nothing, so their number tells him little.",
+     "mark": [
+      "ted"
+     ]
+    },
+    {
+     "say": "So he counts the guests in the room, with a number over the door.",
+     "mark": [
+      "door"
+     ],
+     "move": [
+      [
+       "dk",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is a gauge. A gauge is a number that goes up and down with the present state, like the fuel gauge of a car.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "left",
+       "a gauge",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Read two gauges: the requests in flight, and the queue length of each semaphore.",
+     "mark": [
+      "door",
+      "shelf"
+     ],
+     "notes": [
+      [
+       "left",
+       "in flight, queue length",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Little's law connects the first gauge with two numbers that you know. Requests in flight are the throughput times the time of one request.",
+     "mark": [
+      "door"
+     ],
+     "notes": [
+      [
+       "right",
+       "in flight = rate × time",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess: four hundred requests come each second, and each takes about twelve hundredths of a second. How many are in flight?",
+     "mark": [
+      "door"
+     ]
+    },
+    {
+     "say": "The law gives forty-eight, and the gauge showed forty-eight. No request waited for a permit.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "400 × 0.12 s = 48",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The summary agrees too. The measured throughput times the measured time gave forty-five point five, and the average of the gauge was the same.",
+     "mark": [
+      "door"
+     ],
+     "line": [
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "Use the law in the other direction too. Ninety-six in flight at four hundred a second means that each request takes two hundred forty milliseconds.",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "count": "96"
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "96 ÷ 400 = 240 ms",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "The shelf grows, and the kiln output stays flat",
+   "chips": [
+    "`getQueueLength()`",
+    "600 requests a second",
+    "A full database"
+   ],
+   "show": [
+    "door",
+    "kiln",
+    "shelf",
+    "joan",
+    "edith",
+    "ted"
+   ],
+   "set": {
+    "joan": {
+     "cup": "paint"
+    }
+   },
+   "code": {
+    "title": "Output of MeasureDemo, 600 a second",
+    "lines": [
+     "t=  510 ms  in flight 156  waiting 106",
+     "t=1,000 ms  in flight 259  waiting 209",
+     "t=1,501 ms  in flight 361  waiting 311",
+     "t=2,012 ms  in flight 470  waiting 420",
+     "throughput 375/s",
+     "mean time in system 671 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "What is the limit of the kiln? Ten permits, each held for twenty milliseconds, serve five hundred requests a second at most.",
+     "mark": [
+      "kiln"
+     ],
+     "notes": [
+      [
+       "left",
+       "10 ÷ 0.02 s = 500/s",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Now the demo sends six hundred requests a second. Make a guess: what does the queue gauge do?",
+     "mark": [
+      "door"
+     ],
+     "set": {
+      "door": {
+       "count": "156"
+      }
+     }
+    },
+    {
+     "say": "The shelf gets more cups on each sample, about one hundred more each half second.",
+     "mark": [
+      "shelf"
+     ],
+     "set": {
+      "shelf": {
+       "cups": 12
+      },
+      "door": {
+       "count": "470"
+      }
+     },
+     "move": [
+      [
+       "sk",
+       "req",
+       0
+      ],
+      [
+       "sk",
+       "req",
+       700
+      ]
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "waiting: 106, then 420",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "But the kiln gives out the same number. The throughput stayed near three hundred seventy-five a second.",
+     "mark": [
+      "kiln"
+     ],
+     "line": [
+      4
+     ],
+     "set": {
+      "kiln": {
+       "cups": 10
+      }
+     }
+    },
+    {
+     "say": "The mean time went from one hundred twenty-one milliseconds to six hundred seventy-one.",
+     "mark": [
+      "joan"
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "low",
+       "121 ms to 671 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "That is the sign of a full resource: its queue grows, and the throughput stays flat. The queue gauge names the database.",
+     "mark": [
+      "shelf",
+      "kiln"
+     ],
+     "notes": [
+      [
+       "low",
+       "queue up, throughput flat",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The thread count does not show it.",
+     "mark": [
+      "ted"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Calculate the limit, then measure it",
+   "chips": [
+    "`Thread.sleep(20)` took 20 to 30 ms",
+    "A queue at 450 a second",
+    "A real limit below 500"
+   ],
+   "show": [
+    "door",
+    "kiln",
+    "shelf",
+    "joan",
+    "edith",
+    "ted"
+   ],
+   "set": {
+    "joan": {
+     "cup": "paint"
+    },
+    "shelf": {
+     "cups": 6
+    }
+   },
+   "beats": [
+    {
+     "say": "The real limit was below five hundred. On the test Mac, a sleep of twenty milliseconds took twenty to thirty.",
+     "mark": [
+      "kiln"
+     ],
+     "notes": [
+      [
+       "left",
+       "about 400 a second",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So the ten permits served about four hundred requests a second. At four hundred fifty a second, the queue was there in each of three runs.",
+     "mark": [
+      "shelf"
+     ],
+     "notes": [
+      [
+       "right",
+       "450/s: a queue each run",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So calculate the limit, and then measure it.",
+     "mark": [
+      "kiln"
+     ]
+    },
+    {
+     "say": "Use the gauges for the move too. First, run a load test on the old service, and write its throughput, its times and its errors.",
+     "mark": [
+      "ted"
+     ],
+     "notes": [
+      [
+       "low",
+       "1: measure the old one",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Then move one copy, and send it real traffic. Compare its numbers and its queue gauges with the old copies.",
+     "mark": [
+      "ted",
+      "door"
+     ],
+     "notes": [
+      [
+       "low",
+       "2: move one copy, compare",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Joan's cup is ready in the evening",
+   "chips": [
+    "Virtual threads",
+    "A semaphore with a deadline",
+    "A wait with no limit"
+   ],
+   "show": [
+    "guests",
+    "kiln",
+    "tokens",
+    "joan",
+    "edith"
+   ],
+   "set": {
+    "joan": {
+     "cup": "paint"
+    }
+   },
+   "beats": [
+    {
+     "say": "In the evening, the kiln opens. The cup of Joan is ready, and she takes it to her friend.",
+     "mark": [
+      "joan"
+     ],
+     "set": {
+      "joan": {
+       "cup": "done"
+      }
+     },
+     "move": [
+      [
+       "jk",
+       "write",
+       300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Each guest has a card, ten tokens guard the kiln, and no guest waits longer than the time limit.",
+     "mark": [
+      "tokens",
+      "kiln"
+     ]
+    },
+    {
+     "say": "In the code: a virtual thread for each request, a semaphore for each limited resource, and a deadline for each wait. Watch a gauge on each queue.",
+     "mark": [
+      "edith"
+     ]
+    },
+    {
+     "say": "In your code, find each pool of threads. What does it protect, and who wrote that down?",
+     "mark": [
+      "edith"
+     ],
+     "notes": [
+      [
+       "low",
+       "what does the pool protect?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

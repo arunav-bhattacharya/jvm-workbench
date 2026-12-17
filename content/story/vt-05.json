@@ -1,0 +1,2183 @@
+{
+ "slug": "vt-05",
+ "lesson": "vt-05",
+ "section": 0,
+ "title": "The first bad news calls everyone home: structured concurrency and scoped values",
+ "chapter": "Step",
+ "plan": [
+  "The place: a mountain rescue base on a winter night. A hiker sits in the snow, and the helicopter can fly only when two checks are good.",
+  "The people: Elsa (she leads the base: the checkout code), Anton (he climbs to the landing place: the slow bank call) and Nell (at the desk, she asks for the weather: the fast stock check). The hiker has no name.",
+  "The stake: Nell has bad news fast, and nobody calls Anton back. Elsa waits for him and the hiker stays cold, or she forgets him on the mountain.",
+  "The steps of the idea: an executor fan-out cancels nothing (part 1); a scope with fork, join, close and the interrupt (part 2); a scope that you build: the first failure and a close that waits (part 3); the StructuredTaskScope of JDK 25, a preview (part 4); joiners and a timeout (part 5); scoped values in place of a ThreadLocal (part 6).",
+  "The first fix that fails: a cancel by hand on each error path, and future.cancel(true), which crosses out a name before the person is back (JDK 21).",
+  "The turn: a board with the names (a scope). The first bad news calls everyone home, and the base stays open until each name is back.",
+  "The real thing: LeakDemo (2,029 ms and 103 ms), the scope of the lab (123 ms), CloseWaitsDemo, ScopeDemo (119 ms), the joiners and their times, ScopedValueDemo.",
+  "The cost or the limit: an interrupt is a request, so a loop that never looks keeps close() waiting (3,011 ms); the API is a preview and changes until JDK 28; other threads do not see a scoped value.",
+  "The return: the helicopter flies, and the hiker gets hot tea. In your code, look for each task that you start, and ask who waits for it and who stops it."
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric mountain rescue base: Elsa in the middle, Anton on a snowy mountain, Nell at a desk, and a hiker who sits in the snow.",
+ "legend": [
+  [
+   "a job starts",
+   "req"
+  ],
+  [
+   "bad news",
+   "kill"
+  ],
+  [
+   "a radio call: come back",
+   "ping"
+  ],
+  [
+   "a good answer",
+   "write"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -212,
+   700,
+   444
+  ],
+  "phone": [
+   -170,
+   -230,
+   340,
+   452
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -196,
+    -192
+   ]
+  },
+  "right": {
+   "wide": [
+    196,
+    -192
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    196
+   ]
+  }
+ },
+ "things": {
+  "anton": {
+   "kind": "Mountain",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Anton",
+   "tag": "over",
+   "opts": {
+    "climber": "low",
+    "storm": false,
+    "flag": true
+   }
+  },
+  "elsa": {
+   "kind": "Person",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Elsa",
+   "opts": {
+    "shirt": "green",
+    "skin": "light",
+    "hair": "#e0b04a",
+    "bun": true,
+    "face": "left"
+   }
+  },
+  "nell": {
+   "kind": "ServiceDesk",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Nell",
+   "opts": {
+    "sign": "weather",
+    "shirt": "purple",
+    "skin": "deep",
+    "hair": "#2a211b",
+    "bun": true
+   }
+  },
+  "gus": {
+   "kind": "SnowSeat",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Hiker"
+  },
+  "copter": {
+   "kind": "Helicopter",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Helicopter"
+  },
+  "board": {
+   "kind": "WallBoard",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Board",
+   "opts": {
+    "rows": [
+     "Anton",
+     "Nell"
+    ]
+   }
+  },
+  "card": {
+   "kind": "RideCard",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Mission card",
+   "tag": "over",
+   "opts": {
+    "name": "Hiker"
+   }
+  },
+  "clock": {
+   "kind": "AlarmClock",
+   "at": [
+    -10,
+    10
+   ],
+   "name": "Time limit"
+  },
+  "note": {
+   "kind": "NoteCard",
+   "at": [
+    -12,
+    12
+   ],
+   "name": "Old wall note",
+   "opts": {
+    "title": "Search",
+    "rows": [
+     "ann",
+     "last week",
+     ""
+    ]
+   }
+  }
+ },
+ "links": {
+  "ea": [
+   "elsa",
+   "anton"
+  ],
+  "en": [
+   "elsa",
+   "nell"
+  ],
+  "eg": [
+   "elsa",
+   "gus",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "eh": [
+   "elsa",
+   "copter",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "eb": [
+   "elsa",
+   "board"
+  ],
+  "ec": [
+   "card",
+   "elsa",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "et": [
+   "elsa",
+   "clock",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "nt": [
+   "note",
+   "elsa",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "A hiker waits, and two checks must pass",
+   "chips": [
+    "Two checks at the same time",
+    "One check fails fast",
+    "Nobody stops the other"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "copter"
+   ],
+   "beats": [
+    {
+     "say": "It is a winter night at a mountain rescue base. A hiker sits in the snow, and he is cold.",
+     "mark": [
+      "gus"
+     ]
+    },
+    {
+     "say": "Elsa leads the base. She wants to send the helicopter to the hiker.",
+     "mark": [
+      "elsa",
+      "copter"
+     ],
+     "move": [
+      [
+       "eh",
+       "req",
+       400
+      ]
+     ]
+    },
+    {
+     "say": "First, two checks must pass. Anton climbs to the place where the helicopter must land, and Nell asks for the weather.",
+     "mark": [
+      "anton",
+      "nell"
+     ],
+     "move": [
+      [
+       "ea",
+       "req",
+       300
+      ],
+      [
+       "en",
+       "req",
+       900
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "two checks, at once",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Nell is fast, and she has bad news: a storm, so no flight.",
+     "mark": [
+      "nell"
+     ],
+     "set": {
+      "nell": {
+       "sign": "storm!",
+       "bad": true
+      }
+     },
+     "move": [
+      [
+       "en",
+       "kill",
+       200,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "bad news, fast",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "But nobody tells Anton. He climbs on through the storm, for a check that nobody needs.",
+     "mark": [
+      "anton"
+     ],
+     "set": {
+      "anton": {
+       "storm": true,
+       "climber": "top"
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "nobody stops him",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Now Elsa has two bad choices. She waits for Anton, and the hiker stays cold.",
+     "mark": [
+      "elsa",
+      "gus"
+     ]
+    },
+    {
+     "say": "Or she forgets Anton and makes a new plan. Then Anton is alone on the mountain.",
+     "mark": [
+      "anton"
+     ],
+     "dim": [
+      "elsa"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "In the code, the checks are executor tasks",
+   "chips": [
+    "`perTask.submit(...)` two times",
+    "A subtask on its own thread",
+    "The bank: 2 s today"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "copter"
+   ],
+   "set": {
+    "nell": {
+     "sign": "storm!",
+     "bad": true
+    },
+    "anton": {
+     "storm": true,
+     "climber": "top"
+    }
+   },
+   "code": {
+    "title": "LeakDemo.java, version A",
+    "lines": [
+     "try (ExecutorService perTask = Executors",
+     "      .newVirtualThreadPerTaskExecutor()) {",
+     "  var bank = perTask.submit(",
+     "      () -> theBank.approve(order));",
+     "  var stock = perTask.submit(",
+     "      () -> stockService.check(order));",
+     "  return new Receipt(stock.get(),",
+     "                     bank.get());   }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now the real thing. The base is the checkout of a shop, and Elsa is the checkout code.",
+     "mark": [
+      "elsa"
+     ],
+     "notes": [
+      [
+       "low",
+       "Elsa: the checkout",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The checkout asks two services at the same time. Each call is a subtask: a part of a larger job, on its own thread.",
+     "mark": [
+      "anton",
+      "nell"
+     ],
+     "line": [
+      2,
+      4
+     ],
+     "move": [
+      [
+       "ea",
+       "req",
+       0
+      ],
+      [
+       "en",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "Anton is the bank. It approves the payment, and today it needs two seconds.",
+     "mark": [
+      "anton"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "the bank: 2 s",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Nell is the stock service. After one hundred milliseconds, it fails with the message: sold out.",
+     "mark": [
+      "nell"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "stock: fails at 100 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In version A, each checkout has its own executor, in a try block. Version B keeps one executor for all checkouts.",
+     "voice": "In version A, each checkout has its own executor, in a try block. Version B keeps one executor for all checkouts.",
+     "mark": [
+      "elsa"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Version A waits, and version B forgets",
+   "chips": [
+    "`stock.get()` throws",
+    "`close()` waits for the bank",
+    "A call that nobody needs"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus"
+   ],
+   "set": {
+    "nell": {
+     "sign": "storm!",
+     "bad": true
+    },
+    "anton": {
+     "storm": true,
+     "climber": "top"
+    }
+   },
+   "code": {
+    "title": "Output of LeakDemo",
+    "lines": [
+     "A: an executor per checkout",
+     "  2,018 ms  bank: answered, but nobody",
+     "            needs the answer",
+     "  2,029 ms  checkout failed: sold out",
+     "B: one shared executor",
+     "    103 ms  checkout failed: sold out",
+     "  2,004 ms  bank: answered, but nobody",
+     "            needs the answer"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Make a guess: the stock check fails after one hundred milliseconds. When does version A fail?",
+     "mark": [
+      "nell"
+     ]
+    },
+    {
+     "say": "Version A failed after two thousand twenty-nine milliseconds. The checkout waited for the bank.",
+     "mark": [
+      "elsa",
+      "anton"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "A: 2,029 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "`stock.get()` throws, and the try block ends. Then `close()` waits for the bank task, and nothing told it to stop.",
+     "voice": "Stock dot get throws, and the try block ends. Then close waits for the bank task, and nothing told it to stop.",
+     "mark": [
+      "anton"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Version B failed after one hundred three milliseconds. That is fast, and it is still wrong.",
+     "mark": [
+      "elsa"
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "B: 103 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Its bank call ran for one point nine more seconds, for a checkout that is gone. All that time, the call held a connection.",
+     "mark": [
+      "anton"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "left",
+       "1.9 s for nobody",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The executor lacks three things",
+   "chips": [
+    "No cancel on a failure",
+    "A thread outlives its method",
+    "The data stays behind"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus"
+   ],
+   "set": {
+    "nell": {
+     "sign": "storm!",
+     "bad": true
+    },
+    "anton": {
+     "storm": true,
+     "climber": "top"
+    }
+   },
+   "beats": [
+    {
+     "say": "So the executor lacks three things. First, a failure cancels nothing.",
+     "mark": [
+      "nell"
+     ],
+     "notes": [
+      [
+       "low",
+       "1: a failure cancels nothing",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "You must call `cancel(true)` on each other future, on each error path.",
+     "voice": "You must call cancel true on each other future, on each error path.",
+     "mark": [
+      "elsa"
+     ],
+     "notes": [
+      [
+       "low",
+       "1: a failure cancels nothing",
+       "danger"
+      ],
+      [
+       "low",
+       "cancel(true) by hand",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Second, the life of a subtask is not tied to the code. In version B, the method returns, and its thread still runs.",
+     "mark": [
+      "anton"
+     ],
+     "dim": [
+      "elsa"
+     ],
+     "notes": [
+      [
+       "low",
+       "2: the thread lives on",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Third, the data of the order does not follow the work. In a test, a ThreadLocal of the checkout was null in a subtask.",
+     "mark": [
+      "anton"
+     ],
+     "notes": [
+      [
+       "low",
+       "3: the data stays behind",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The first bad news calls everyone home",
+   "chips": [
+    "A board with each name",
+    "A radio call: come back",
+    "A person who never comes back"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "board"
+   ],
+   "beats": [
+    {
+     "say": "Elsa makes a new rule. She hangs up a board with two names: Anton and Nell.",
+     "mark": [
+      "board"
+     ],
+     "move": [
+      [
+       "eb",
+       "write",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "The first bad news calls everyone home by radio.",
+     "mark": [
+      "nell",
+      "anton"
+     ],
+     "set": {
+      "nell": {
+       "sign": "storm!",
+       "bad": true
+      }
+     },
+     "move": [
+      [
+       "en",
+       "kill",
+       0,
+       "back"
+      ],
+      [
+       "ea",
+       "ping",
+       1300
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "first bad news",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "And the base stays open until each name on the board is back.",
+     "mark": [
+      "board"
+     ],
+     "set": {
+      "anton": {
+       "climber": "low"
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "open until all are back",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the board is a scope. A scope is an object that starts subtasks and owns them.",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "low",
+       "the board is a scope",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Fork, join and close: the jobs of a scope",
+   "chips": [
+    "`scope.fork(...)`, `scope.join()`",
+    "Fail fast",
+    "A task that ignores the stop"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "board"
+   ],
+   "set": {
+    "nell": {
+     "sign": "storm!",
+     "bad": true
+    }
+   },
+   "code": {
+    "title": "Checkout.java, with the lab scope",
+    "lines": [
+     "try (var scope = new FailFastScope()) {",
+     "  var bank = scope.fork(",
+     "      () -> theBank.approve(order));",
+     "  var stock = scope.fork(",
+     "      () -> stockService.check(order));",
+     "  scope.join();  // or the first failure",
+     "  return new Receipt(stock.get(), ...);",
+     "}  // close(): no subtask still runs"
+    ]
+   },
+   "beats": [
+    {
+     "say": "`fork` sends a person out. In the code, it starts a subtask on a new virtual thread, and returns a handle for its result.",
+     "voice": "Fork sends a person out. In the code, it starts a subtask on a new virtual thread, and returns a handle for its result.",
+     "mark": [
+      "anton",
+      "nell"
+     ],
+     "line": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "move": [
+      [
+       "ea",
+       "req",
+       0
+      ],
+      [
+       "en",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "`join` waits for all subtasks, or for the first failure.",
+     "voice": "Join waits for all subtasks, or for the first failure.",
+     "mark": [
+      "elsa"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "The first failure cancels the other subtasks, and `join` throws that failure. This is fail fast.",
+     "voice": "The first failure cancels the other subtasks, and join throws that failure. This is fail fast.",
+     "mark": [
+      "nell"
+     ],
+     "line": [
+      5
+     ],
+     "move": [
+      [
+       "en",
+       "kill",
+       0,
+       "back"
+      ],
+      [
+       "ea",
+       "ping",
+       900
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "fail fast",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "`close` waits until each thread of the scope ended.",
+     "voice": "Close waits until each thread of the scope ended.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "This rule has a name: structured concurrency. A subtask cannot live longer than the block of code that started it.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      0,
+      7
+     ],
+     "notes": [
+      [
+       "low",
+       "structured concurrency",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A local variable has the same rule. It cannot live longer than its method.",
+     "mark": [
+      "board"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The radio is an interrupt, a request",
+   "chips": [
+    "`InterruptedException`",
+    "Stops a thread that waits",
+    "A loop that never looks"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "board"
+   ],
+   "set": {
+    "nell": {
+     "sign": "storm!",
+     "bad": true
+    }
+   },
+   "beats": [
+    {
+     "say": "What does the radio do in the code? The scope interrupts the thread of each other subtask.",
+     "mark": [
+      "anton"
+     ],
+     "move": [
+      [
+       "ea",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "An interrupt wakes a thread that waits, with an InterruptedException. The bank call waited, so it stopped at once.",
+     "mark": [
+      "anton"
+     ],
+     "set": {
+      "anton": {
+       "climber": "low",
+       "storm": false
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "bank: stopped at 111 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The checkout failed after one hundred twenty-three milliseconds, and `close()` returned in the same millisecond.",
+     "voice": "The checkout failed after one hundred twenty-three milliseconds, and close returned in the same millisecond.",
+     "mark": [
+      "elsa",
+      "board"
+     ],
+     "notes": [
+      [
+       "right",
+       "123 ms, not 2,029 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "But an interrupt is only a request. A thread hears it when it waits in sleep, a network read, a lock or a queue.",
+     "mark": [
+      "anton"
+     ]
+    },
+    {
+     "say": "A loop that only calculates, and never reads the interrupt flag, does not stop.",
+     "mark": [
+      "anton"
+     ],
+     "notes": [
+      [
+       "low",
+       "a busy loop: no stop",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "One climber who never listens keeps the base open",
+   "chips": [
+    "A loop of 3 s",
+    "`join()` throws early",
+    "`close()` waits for the loop"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "board"
+   ],
+   "set": {
+    "nell": {
+     "sign": "storm!",
+     "bad": true
+    },
+    "board": {
+     "rows": [
+      "Anton",
+      "Nell",
+      "loop"
+     ]
+    }
+   },
+   "code": {
+    "title": "Measured on the test Mac",
+    "lines": [
+     "stock check:  fails after 100 ms",
+     "bank call:    a network read of 2 s",
+     "third task:   a loop of 3 s, no check",
+     "",
+     "bank interrupted after   118 ms",
+     "join() threw after       130 ms",
+     "close() returned after 3,011 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Make a guess. A scope has a third subtask, a loop that calculates for three seconds and never looks.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "When does `join()` throw, and when does `close()` return?",
+     "voice": "When does join throw, and when does close return?",
+     "mark": [
+      "elsa"
+     ]
+    },
+    {
+     "say": "`join()` threw after one hundred thirty milliseconds, with the stock failure. The bank stopped after one hundred eighteen.",
+     "voice": "Join threw after one hundred thirty milliseconds, with the stock failure. The bank stopped after one hundred eighteen.",
+     "mark": [
+      "nell"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "join(): 130 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "`close()` returned after three thousand eleven milliseconds. It waited for the loop, because the base stays open until each name is back.",
+     "voice": "Close returned after three thousand eleven milliseconds. It waited for the loop, because the base stays open until each name is back.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "close(): 3,011 ms",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Keep only the first bad news",
+   "chips": [
+    "`AtomicReference<Throwable>`",
+    "`compareAndSet(null, failure)`",
+    "A later failure hides the cause"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "board"
+   ],
+   "code": {
+    "title": "FailFastScope.java, fork",
+    "lines": [
+     "future = executor.submit(() -> {",
+     "  try {",
+     "    return task.call();",
+     "  } catch (Throwable failure) {",
+     "    if (firstFailure.compareAndSet(",
+     "          null, failure))",
+     "      executor.shutdownNow();",
+     "    throw failure; } });"
+    ]
+   },
+   "beats": [
+    {
+     "say": "To build the board yourself, wrap each task. When a task fails, the wrapper keeps the failure and cancels the rest.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      0,
+      3
+     ]
+    },
+    {
+     "say": "But each person who comes home by radio has bad news too: my climb stopped. Only the first bad news is the cause.",
+     "mark": [
+      "anton",
+      "nell"
+     ],
+     "set": {
+      "nell": {
+       "sign": "storm!",
+       "bad": true
+      }
+     },
+     "move": [
+      [
+       "en",
+       "kill",
+       0,
+       "back"
+      ],
+      [
+       "ea",
+       "kill",
+       900,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the interrupted subtasks fail too, with an InterruptedException. They fail later.",
+     "mark": [
+      "anton"
+     ],
+     "notes": [
+      [
+       "left",
+       "a later failure",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "`firstFailure` is an AtomicReference. `compareAndSet(null, failure)` stores a failure only if no failure is there.",
+     "voice": "First failure is an atomic reference. Compare and set, with null and the failure, stores a failure only if no failure is there.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "right",
+       "only the first one",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "`shutdownNow()` interrupts each task that still runs. It also refuses new tasks, so a fork after the cancel never runs.",
+     "voice": "Shutdown now interrupts each task that still runs. It also refuses new tasks, so a fork after the cancel never runs.",
+     "mark": [
+      "anton"
+     ],
+     "line": [
+      6
+     ],
+     "move": [
+      [
+       "ea",
+       "ping",
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A name crossed out, and Anton still out",
+   "chips": [
+    "`future.cancel(true)`",
+    "JDK 21 or JDK 25",
+    "Cleanup after the block"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "board"
+   ],
+   "set": {
+    "nell": {
+     "sign": "storm!",
+     "bad": true
+    }
+   },
+   "code": {
+    "title": "CloseWaitsDemo on the test Mac",
+    "lines": [
+     "JDK 21.0.13",
+     "cancel(true)   close() 0 ms, cleanup: no",
+     "shutdownNow()  close() 160 ms, cleanup: yes",
+     "",
+     "JDK 25.0.5",
+     "cancel(true)   close() 156 ms, cleanup: yes",
+     "shutdownNow()  close() 158 ms, cleanup: yes"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One other cancel looks correct and is wrong. Elsa calls Anton, and she crosses out his name at once.",
+     "mark": [
+      "board"
+     ],
+     "set": {
+      "board": {
+       "rows": [
+        "",
+        "Nell"
+       ]
+      }
+     },
+     "move": [
+      [
+       "ea",
+       "ping",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "The board is clear, so she locks the door. But Anton is still on the path with his ropes.",
+     "mark": [
+      "anton"
+     ],
+     "set": {
+      "board": {
+       "rows": [
+        "",
+        ""
+       ]
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "still on the path",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, this is `future.cancel(true)`. It interrupts the thread, and it marks the future as done at once.",
+     "voice": "In the code, this is future dot cancel true. It interrupts the thread, and it marks the future as done at once.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "On JDK twenty-one, `close()` returned after zero milliseconds, before the cleanup. The subtask lived longer than its block.",
+     "voice": "On JDK twenty-one, close returned after zero milliseconds, before the cleanup. The subtask lived longer than its block.",
+     "mark": [
+      "anton"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "JDK 21: 0 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With `shutdownNow()`, `close()` waited one hundred sixty milliseconds. On JDK twenty-five, the two ways waited.",
+     "voice": "With shutdown now, close waited one hundred sixty milliseconds. On JDK twenty-five, the two ways waited.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      2,
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "right",
+       "shutdownNow(): 160 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "So the lab uses `shutdownNow()`, which is correct on the two versions. Elsa crosses out a name only when the person is at the door.",
+     "voice": "So the lab uses shutdown now, which is correct on the two versions. Elsa crosses out a name only when the person is at the door.",
+     "mark": [
+      "elsa",
+      "board"
+     ],
+     "set": {
+      "board": {
+       "rows": [
+        "Anton",
+        ""
+       ]
+      },
+      "anton": {
+       "climber": "low"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The JDK prints the board: StructuredTaskScope",
+   "chips": [
+    "`StructuredTaskScope.open()`",
+    "A preview API in JDK 25",
+    "No flag: a compile error"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "board"
+   ],
+   "set": {
+    "board": {
+     "rows": [
+      "JDK 25",
+      "!preview"
+     ]
+    }
+   },
+   "code": {
+    "title": "Checkout.java, JDK 25",
+    "lines": [
+     "try (var scope =",
+     "      StructuredTaskScope.open()) {",
+     "  var bank = scope.fork(",
+     "      () -> theBank.approve(order));",
+     "  var stock = scope.fork(",
+     "      () -> stockService.check(order));",
+     "  scope.join();   // FailedException",
+     "}  // close(): cancel, then wait"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Must each base make its own board? The rescue service prints one, with the same rules.",
+     "mark": [
+      "board"
+     ],
+     "move": [
+      [
+       "eb",
+       "write",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In JDK twenty-five, the board is `StructuredTaskScope`. `open()` makes it, and the first failure fails it.",
+     "voice": "In JDK twenty-five, the board is the structured task scope. Open makes it, and the first failure fails it.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "`join()` throws a FailedException, and `close()` cancels what still runs and waits for it.",
+     "voice": "Join throws a failed exception, and close cancels what still runs and waits for it.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "It is a preview API. A preview API is complete, and it can still change in the next release.",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "right",
+       "a preview can change",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "So the compiler and the Java Virtual Machine accept it only with the flag enable preview.",
+     "mark": [
+      "elsa"
+     ],
+     "notes": [
+      [
+       "left",
+       "--enable-preview",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The printed board is strict, and it still changes",
+   "chips": [
+    "`ScopeDemo`: 119 ms",
+    "`get()` before `join()` fails",
+    "The API still changes"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "board"
+   ],
+   "set": {
+    "board": {
+     "rows": [
+      "JDK 25",
+      "!preview"
+     ]
+    },
+    "nell": {
+     "sign": "storm!",
+     "bad": true
+    }
+   },
+   "beats": [
+    {
+     "say": "The same checkout with the scope of the JDK failed after one hundred nineteen milliseconds. The bank stopped after one hundred twelve.",
+     "mark": [
+      "elsa",
+      "anton"
+     ],
+     "notes": [
+      [
+       "right",
+       "119 ms, not 2,029 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Without the flag, the compiler stopped with an error: StructuredTaskScope is a preview API.",
+     "voice": "Without the flag, the compiler stopped with an error: the structured task scope is a preview API.",
+     "mark": [
+      "board"
+     ]
+    },
+    {
+     "say": "The scope of the JDK is strict. In a test, `get()` before `join()` threw an IllegalStateException: join not called.",
+     "voice": "The scope of the JDK is strict. In a test, get before join threw an illegal state exception: join not called.",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "left",
+       "join not called",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "But it is a test edition. JDK twenty-six and twenty-seven change it again, and JDK twenty-eight makes it final.",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "low",
+       "JEP 505, 525, 533, 543",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So keep preview code small and in one place, and fix the JDK version of the build.",
+     "mark": [
+      "elsa"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Two people search, and one answer is enough",
+   "chips": [
+    "A joiner sets the policy",
+    "The first success wins",
+    "A slow answer: the timeout"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "board"
+   ],
+   "set": {
+    "board": {
+     "rows": [
+      "Anton",
+      "Nell"
+     ]
+    },
+    "nell": {
+     "sign": "phones"
+    },
+    "anton": {
+     "climber": "low"
+    }
+   },
+   "code": {
+    "title": "PriceCheck.java, JDK 25",
+    "lines": [
+     "try (var scope = StructuredTaskScope.open(",
+     "    Joiner.<Price>",
+     "        anySuccessfulResultOrThrow(),",
+     "    cf -> cf.withTimeout(",
+     "        Duration.ofMillis(300)))) {",
+     "  scope.fork(() -> fastPost.price(parcel));",
+     "  scope.fork(() -> cheapPost.price(parcel));",
+     "  return scope.join();  // the first price"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A new night, and a new hiker is lost. Anton follows the footprints, and Nell asks the telephone company.",
+     "mark": [
+      "anton",
+      "nell"
+     ],
+     "move": [
+      [
+       "ea",
+       "req",
+       0
+      ],
+      [
+       "en",
+       "req",
+       400
+      ]
+     ]
+    },
+    {
+     "say": "This time, Elsa needs only one answer. The first good answer is enough.",
+     "mark": [
+      "elsa"
+     ]
+    },
+    {
+     "say": "Nell has it first: the hiker is at the old bridge. The radio calls Anton back.",
+     "mark": [
+      "nell"
+     ],
+     "set": {
+      "nell": {
+       "sign": "found"
+      }
+     },
+     "move": [
+      [
+       "en",
+       "write",
+       0,
+       "back"
+      ],
+      [
+       "ea",
+       "ping",
+       1200
+      ]
+     ]
+    },
+    {
+     "say": "In the code, a joiner sets this rule. A joiner is an object that decides when `join` returns, and what it returns or throws.",
+     "voice": "In the code, a joiner sets this rule. A joiner is an object that decides when join returns, and what it returns or throws.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "notes": [
+      [
+       "low",
+       "a joiner: the rule",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Here a shop asks two delivery companies for a price. It takes the first answer, and the scope cancels the other call.",
+     "mark": [
+      "nell"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "A second argument of `open` sets a time limit. Here the shop waits three hundred milliseconds at most.",
+     "voice": "A second argument of open sets a time limit. Here the shop waits three hundred milliseconds at most.",
+     "add": [
+      "clock"
+     ],
+     "mark": [
+      "clock"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "a timeout: 300 ms",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "The joiner decides how long the scope waits",
+   "chips": [
+    "Five ready joiners",
+    "2,000 ms and 100 ms",
+    "The names still change"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "board",
+    "clock"
+   ],
+   "set": {
+    "board": {
+     "rows": [
+      "Anton",
+      "Nell"
+     ]
+    },
+    "anton": {
+     "climber": "low"
+    }
+   },
+   "code": {
+    "title": "Joiner, JDK 25",
+    "lines": [
+     "awaitAllSuccessfulOrThrow()  // default",
+     "allSuccessfulOrThrow()       // a stream",
+     "anySuccessfulResultOrThrow() // the first",
+     "awaitAll()                   // no throw",
+     "allUntil(predicate)",
+     "",
+     "default:          2,007 to 2,012 ms",
+     "timeout 500 ms:     502 to 507 ms"
+    ]
+   },
+   "beats": [
+    {
+     "say": "JDK twenty-five has five ready joiners. The default fails fast, and `join` returns null.",
+     "voice": "JDK twenty-five has five ready joiners. The default fails fast, and join returns null.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "`allSuccessfulOrThrow` also fails fast, and returns the subtasks as a stream. `anySuccessfulResultOrThrow` takes the first success.",
+     "voice": "All successful or throw also fails fast, and returns the subtasks as a stream. Any successful result or throw takes the first success.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "Make a guess: one subtask needs two seconds, and one needs one hundred milliseconds. When does `join` return?",
+     "voice": "Make a guess: one subtask needs two seconds, and one needs one hundred milliseconds. When does join return?",
+     "mark": [
+      "anton",
+      "nell"
+     ]
+    },
+    {
+     "say": "With the default joiner, `join` returned after two thousand seven to two thousand twelve milliseconds.",
+     "voice": "With the default joiner, join returned after two thousand seven to two thousand twelve milliseconds.",
+     "mark": [
+      "anton"
+     ],
+     "line": [
+      6
+     ],
+     "notes": [
+      [
+       "left",
+       "default: 2,007 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "With a timeout of five hundred milliseconds, `join` threw a TimeoutException after five hundred two to five hundred seven.",
+     "voice": "With a timeout of five hundred milliseconds, join threw a timeout exception after five hundred two to five hundred seven.",
+     "mark": [
+      "clock"
+     ],
+     "line": [
+      7
+     ],
+     "set": {
+      "clock": {
+       "ringing": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "timeout: 502 ms",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "With the first success joiner, `join` returned the fast result after one hundred three to one hundred six milliseconds.",
+     "voice": "With the first success joiner, join returned the fast result after one hundred three to one hundred six milliseconds.",
+     "mark": [
+      "nell"
+     ],
+     "set": {
+      "clock": {
+       "ringing": false
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "first success: 103 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "In each case, no subtask ran after the block. But the names are not final: JDK twenty-six renames the first success joiner.",
+     "mark": [
+      "board"
+     ],
+     "notes": [
+      [
+       "low",
+       "JDK 26: anySuccessfulOrThrow",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "An old note sends a team the wrong way",
+   "chips": [
+    "`ThreadLocal`",
+    "A value that nobody removed",
+    "The next task reads it"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "note"
+   ],
+   "beats": [
+    {
+     "say": "Each team must know whom it looks for. Before, Elsa wrote the name on a note on the wall.",
+     "mark": [
+      "note"
+     ],
+     "move": [
+      [
+       "nt",
+       "write",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "One night the note was old, from the mission of last week. Nobody took it down, and a team searched the wrong valley.",
+     "mark": [
+      "note",
+      "anton"
+     ],
+     "notes": [
+      [
+       "left",
+       "an old name",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the note on the wall is a ThreadLocal. JEP five hundred six names three problems.",
+     "mark": [
+      "note"
+     ],
+     "notes": [
+      [
+       "low",
+       "the note is a ThreadLocal",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Any code can call `set`, and the value stays until some code calls `remove`. A child thread gets a copy of each value.",
+     "voice": "Any code can call set, and the value stays until some code calls remove. A child thread gets a copy of each value.",
+     "mark": [
+      "note"
+     ],
+     "notes": [
+      [
+       "right",
+       "set, stays, copies",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In a demo, a task on a pool of one thread set the customer ann, and did not remove it. The next task read ann.",
+     "mark": [
+      "note"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Each mission has its own card",
+   "chips": [
+    "`ScopedValue.where(...).run(...)`",
+    "No `set()`",
+    "`get()` with no binding throws"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "card",
+    "gus"
+   ],
+   "code": {
+    "title": "Checkout.java",
+    "lines": [
+     "static final ScopedValue<String> CUSTOMER",
+     "    = ScopedValue.newInstance();",
+     "",
+     "ScopedValue.where(CUSTOMER,",
+     "        order.customer())",
+     "    .run(() -> checkout(order));",
+     "// deep in the call:",
+     "item + \" for \" + CUSTOMER.get()"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Now each mission has a card with the name of the hiker. Its team reads it, nobody can change it, and it ends with the mission.",
+     "mark": [
+      "card"
+     ],
+     "move": [
+      [
+       "ec",
+       "write",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the card is a scoped value. A scoped value has no set method.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "low",
+       "the card is a ScopedValue",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "`where` binds a value, and `run` calls the code. The value is bound only inside `run`.",
+     "voice": "Where binds a value, and run calls the code. The value is bound only inside run.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "Each method in the call can read it with `get`. With no binding, `get` throws a NoSuchElementException.",
+     "voice": "Each method in the call can read it with get. With no binding, get throws a no such element exception.",
+     "mark": [
+      "anton"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "ScopedValue is final in JDK twenty-five, so it needs no flag.",
+     "voice": "The scoped value is final in JDK twenty-five, so it needs no flag.",
+     "mark": [
+      "card"
+     ],
+     "notes": [
+      [
+       "right",
+       "final: no flag",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Only the team of the mission reads the card",
+   "chips": [
+    "A nested binding",
+    "A fork reads it",
+    "Other threads do not"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "card",
+    "gus"
+   ],
+   "code": {
+    "title": "ScopedValueDemo, cut down",
+    "lines": [
+     "2. inside run():  ScopedValue=ann",
+     "   after run():   ScopedValue=unbound",
+     "3. nested:        ScopedValue=ben",
+     "   outer again:   ScopedValue=ann",
+     "4. plain thread:  ScopedValue=unbound"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Inside `run`, the demo read ann. After `run`, the binding was gone, and it printed unbound.",
+     "voice": "Inside run, the demo read ann. After run, the binding was gone, and it printed unbound.",
+     "mark": [
+      "card"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "A nested `where` gives a new value for the nested call only. The demo read ben inside, and ann again after it.",
+     "voice": "A nested where gives a new value for the nested call only. The demo read ben inside, and ann again after it.",
+     "mark": [
+      "card"
+     ],
+     "set": {
+      "card": {
+       "n": 2
+      }
+     },
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "Which threads read the card? In a test, a fork in a structured task scope read order forty-two.",
+     "mark": [
+      "anton"
+     ],
+     "set": {
+      "card": {
+       "n": 1
+      }
+     },
+     "move": [
+      [
+       "ea",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "a fork: order-42",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "A task of an executor read no binding, and a plain thread read none too.",
+     "mark": [
+      "elsa"
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "other threads: unbound",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The scope ends before the binding ends, so its forks share the binding with no copy. Give other threads the value as an argument.",
+     "mark": [
+      "card"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Every name is back, and the hiker gets tea",
+   "chips": [
+    "Fork, join, close",
+    "A scoped value for the data",
+    "An interrupt is a request"
+   ],
+   "show": [
+    "anton",
+    "elsa",
+    "nell",
+    "gus",
+    "copter"
+   ],
+   "set": {
+    "anton": {
+     "storm": false,
+     "climber": false,
+     "flag": true
+    }
+   },
+   "beats": [
+    {
+     "say": "In the morning, the storm is over. The helicopter flies, and the hiker gets a blanket and hot tea.",
+     "mark": [
+      "copter",
+      "gus"
+     ],
+     "set": {
+      "copter": {
+       "fly": true
+      },
+      "gus": {
+       "warm": true
+      }
+     },
+     "move": [
+      [
+       "eh",
+       "req",
+       300
+      ]
+     ]
+    },
+    {
+     "say": "In the code: fork the subtasks in a scope, join, and let close wait for each thread. Bind the data of the call with a scoped value.",
+     "mark": [
+      "elsa"
+     ]
+    },
+    {
+     "say": "Two limits stay. An interrupt is only a request, and StructuredTaskScope is still a preview in JDK twenty-five.",
+     "voice": "Two limits stay. An interrupt is only a request, and the structured task scope is still a preview in JDK twenty-five.",
+     "mark": [
+      "anton"
+     ],
+     "notes": [
+      [
+       "low",
+       "a request, and a preview",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for each task that you start, and ask: who waits for it, and who stops it?",
+     "mark": [
+      "elsa"
+     ],
+     "notes": [
+      [
+       "low",
+       "who waits? who stops it?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

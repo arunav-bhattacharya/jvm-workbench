@@ -1,0 +1,1860 @@
+{
+ "slug": "conc-07",
+ "lesson": "conc-07",
+ "section": 0,
+ "title": "One key for the reading room: explicit locks, conditions and read-write locks",
+ "chapter": "Step",
+ "plan": [
+  "The place: the reading room of your library, a week before the exam. The room has one door and one key.",
+  "The people: Grace, the librarian, and Peter, a student with a bus to catch. Two more readers have no names.",
+  "The stake: readers wait at the door without end: behind a slow job, behind a key that nobody brought back, behind a",
+  "The steps of the idea: a lock that gives up (tryLock with a limit, lockInterruptibly, synchronized, WAITING and",
+  "The first fix that fails: a door that knows no limit (synchronized); then a key with no finally; then one bench for",
+  "The turn: ReentrantLock with tryLock and lockInterruptibly, unlock() first in finally, one Condition for each reason,",
+  "The real thing: TryLockDemo, LeakedLock, the put() method with notFull and notEmpty, WakeupCount, ReadersShare,",
+  "The cost or the limit: a ReentrantLock can forget the release; a read lock was 25 to 30 times slower for reads of one",
+  "The return: on the morning of the exam, the key is on its hook. In your code, look for each lock() whose unlock() is"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric reading room of a library with bookshelves, a door and a long table. Readers stand at its sides, and one key hangs on a board behind it.",
+ "legend": [
+  [
+   "a reader asks for the key",
+   "req"
+  ],
+  [
+   "the key",
+   "mine"
+  ],
+  [
+   "the answer no",
+   "kill"
+  ],
+  [
+   "a bell",
+   "ping"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -190,
+   700,
+   366
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -200,
+    -166
+   ]
+  },
+  "right": {
+   "wide": [
+    200,
+    -166
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    152
+   ]
+  },
+  "midl": {
+   "wide": [
+    -262,
+    40
+   ]
+  },
+  "midr": {
+   "wide": [
+    262,
+    40
+   ]
+  }
+ },
+ "things": {
+  "room": {
+   "kind": "ReadingRoom",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Reading room"
+  },
+  "cart": {
+   "kind": "BookCart",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Cart for one book",
+   "tag": "over",
+   "opts": {
+    "slots": 1
+   }
+  },
+  "peter": {
+   "kind": "Person",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Peter",
+   "opts": {
+    "face": "right",
+    "shirt": "blue",
+    "skin": "mid",
+    "hair": "#3b2a20"
+   }
+  },
+  "second": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Reader 2",
+   "opts": {
+    "face": "left",
+    "shirt": "orange",
+    "skin": "deep",
+    "hair": "#1f1a17"
+   }
+  },
+  "third": {
+   "kind": "Person",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Reader 3",
+   "opts": {
+    "face": "right",
+    "shirt": "purple",
+    "skin": "mid",
+    "hair": "#3b2a20",
+    "bun": true
+   }
+  },
+  "key": {
+   "kind": "KeyRack",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Key",
+   "tag": "over",
+   "opts": {
+    "keys": [
+     "*"
+    ]
+   }
+  },
+  "clock": {
+   "kind": "AlarmClock",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Exam"
+  },
+  "grace": {
+   "kind": "Person",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Grace",
+   "opts": {
+    "role": "librarian",
+    "skin": "light",
+    "face": "left"
+   }
+  },
+  "ba": {
+   "kind": "HelperRow",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Bench",
+   "opts": {
+    "place": "bench"
+   }
+  },
+  "bb": {
+   "kind": "HelperRow",
+   "at": [
+    13,
+    0
+   ],
+   "name": "Bench for a book",
+   "opts": {
+    "place": "bench"
+   }
+  }
+ },
+ "links": {
+  "l1": [
+   "peter",
+   "room"
+  ],
+  "l2": [
+   "second",
+   "room"
+  ],
+  "l3": [
+   "third",
+   "room"
+  ],
+  "lk": [
+   "key",
+   "room",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "b1": [
+   "cart",
+   "ba",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "b2": [
+   "cart",
+   "bb",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Grace has the only key, and three readers wait",
+   "chips": [
+    "One room, one key",
+    "A slow job holds the lock",
+    "Readers wait at the door"
+   ],
+   "show": [
+    "room",
+    "key",
+    "peter",
+    "second",
+    "third"
+   ],
+   "set": {
+    "room": {
+     "keeper": true,
+     "closed": true
+    },
+    "key": {
+     "keys": [
+      ""
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Your library has one reading room, and the exam is near. The room has one door and one key.",
+     "mark": [
+      "room"
+     ],
+     "notes": [
+      [
+       "left",
+       "the key is a lock",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Each evening, Grace, the librarian, counts the books with the only key. The count takes one and a half seconds.",
+     "mark": [
+      "room",
+      "key"
+     ],
+     "notes": [
+      [
+       "right",
+       "Grace: 1.5 s with the key",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, Grace is a job that adds interest to each account of a bank. She holds the lock of the ledger.",
+     "mark": [
+      "room"
+     ]
+    },
+    {
+     "say": "Three readers come to the door in that time. Each one is a thread, and each one waits in a different way.",
+     "mark": [
+      "peter",
+      "second",
+      "third"
+     ],
+     "move": [
+      [
+       "l1",
+       "req",
+       0
+      ],
+      [
+       "l2",
+       "req",
+       300
+      ],
+      [
+       "l3",
+       "req",
+       600
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Peter gives up, reader two hears the bell, reader three waits",
+   "chips": [
+    "`tryLock(200, MILLISECONDS)`",
+    "`lockInterruptibly()`, then the bell",
+    "`synchronized`: no way out"
+   ],
+   "show": [
+    "room",
+    "key",
+    "peter",
+    "second",
+    "third"
+   ],
+   "set": {
+    "room": {
+     "keeper": true,
+     "closed": true
+    },
+    "key": {
+     "keys": [
+      ""
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Peter has a bus to catch. He waits two hundred milliseconds at most, and then he goes. In the code, that is `tryLock` with a time limit.",
+     "voice": "Peter has a bus to catch. He waits two hundred milliseconds at most, and then he goes. In the code, that is try lock with a time limit.",
+     "mark": [
+      "peter"
+     ],
+     "move": [
+      [
+       "l1",
+       "req",
+       0
+      ],
+      [
+       "l1",
+       "kill",
+       2400,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "midl",
+       "tryLock: 200 ms at most",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Reader two waits with no limit, but the closing bell stops him. In the code, the bell is an interrupt, and his wait is `lockInterruptibly()`.",
+     "voice": "Reader two waits with no limit, but the closing bell stops him. In the code, the bell is an interrupt, and his wait is lock interruptibly.",
+     "mark": [
+      "second"
+     ],
+     "move": [
+      [
+       "l2",
+       "req",
+       0
+      ],
+      [
+       "l2",
+       "ping",
+       2000,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "midr",
+       "the bell: an interrupt",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Reader three stands at the old door: a `synchronized` block. She hears no bell, and she has no time limit.",
+     "voice": "Reader three stands at the old door: a synchronized block. She hears no bell, and she has no time limit.",
+     "mark": [
+      "third"
+     ],
+     "move": [
+      [
+       "l3",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midl",
+       "synchronized: no way out",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "`ReentrantLock` is a lock object of the JDK. It has the rules of `synchronized`: one owner at a time, and the next owner sees each write.",
+     "voice": "The reentrant lock is a lock object of the JDK. It has the rules of synchronized: one owner at a time, and the next owner sees each write.",
+     "mark": [
+      "key"
+     ]
+    },
+    {
+     "say": "It also gives a waiting thread a way out. Make a guess: in which order do the three readers leave the door?",
+     "mark": [
+      "peter",
+      "second",
+      "third"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Peter left at 201 ms, reader three 992 ms late",
+   "chips": [
+    "`TryLockDemo`",
+    "Interrupt at 410 ms",
+    "The teller saw the stop 992 ms late"
+   ],
+   "show": [
+    "room",
+    "key",
+    "peter",
+    "second",
+    "third"
+   ],
+   "set": {
+    "room": {
+     "keeper": true,
+     "closed": true
+    },
+    "key": {
+     "keys": [
+      ""
+     ]
+    }
+   },
+   "code": {
+    "title": "Output of TryLockDemo",
+    "lines": [
+     " 201 ms  cash-machine: no lock",
+     " 410 ms  main: statement is WAITING,",
+     "         teller is BLOCKED;",
+     "         main interrupts the two",
+     " 410 ms  statement: interrupted, stops",
+     "1402 ms  teller: got the monitor,",
+     "         interrupted=true"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the demo, Peter is the cash machine. He had no key after two hundred one milliseconds, and he asked the customer to try again.",
+     "mark": [
+      "peter"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "midl",
+       "201 ms: Peter goes",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "At four hundred ten milliseconds, the main thread rang the bell for reader two and reader three, as a shutdown does.",
+     "mark": [
+      "second",
+      "third"
+     ],
+     "line": [
+      1,
+      2,
+      3
+     ],
+     "move": [
+      [
+       "l2",
+       "ping",
+       0,
+       "back"
+      ],
+      [
+       "l3",
+       "ping",
+       0,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "Reader two stopped in the same millisecond.",
+     "mark": [
+      "second"
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "midr",
+       "410 ms: reader 2 stops",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Reader three got the key only when Grace was done. She saw the bell about one second late.",
+     "mark": [
+      "third"
+     ],
+     "line": [
+      5,
+      6
+     ],
+     "notes": [
+      [
+       "midl",
+       "992 ms after the bell",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The two states differ. A thread that waits for a `ReentrantLock` is parked, and its state is `WAITING`.",
+     "voice": "The two states differ. A thread that waits for a reentrant lock is parked, and its state is waiting.",
+     "mark": [
+      "second"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "Parked means that the JVM puts the thread to sleep until a second thread wakes it. A thread at a monitor is `BLOCKED`.",
+     "voice": "Parked means that the JVM puts the thread to sleep until a second thread wakes it. A thread at a monitor is blocked.",
+     "mark": [
+      "third"
+     ],
+     "line": [
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Grace runs home with the key in her pocket",
+   "chips": [
+    "`LeakedLock`",
+    "An exception, no `finally`",
+    "`lock held: true`, forever"
+   ],
+   "show": [
+    "room",
+    "key",
+    "peter"
+   ],
+   "set": {
+    "room": {
+     "keeper": true,
+     "closed": true
+    },
+    "key": {
+     "keys": [
+      ""
+     ]
+    }
+   },
+   "code": {
+    "title": "Output of LeakedLock",
+    "lines": [
+     "teller-1 ended with",
+     "  java.lang.NullPointerException",
+     "teller-1 is TERMINATED,",
+     "  lock held: true",
+     "teller-2 got no lock in 1 second"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One evening, a lamp breaks while Grace works in the room. In the code, that is an exception.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "an exception in the lock",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Grace runs home, and the key is still in her pocket. The room is empty, and the door is closed.",
+     "mark": [
+      "key"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "set": {
+      "room": {
+       "keeper": false,
+       "closed": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "lock held: true",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A `synchronized` block gives its key back when the block ends. A `ReentrantLock` gives it back only when the code calls `unlock()`.",
+     "voice": "A synchronized block gives its key back when the block ends. A reentrant lock gives it back only when the code calls unlock.",
+     "mark": [
+      "key"
+     ]
+    },
+    {
+     "say": "The thread that held the lock ended. Nobody can release it now, so each later reader waits without end.",
+     "mark": [
+      "peter"
+     ],
+     "line": [
+      4
+     ],
+     "move": [
+      [
+       "l1",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "nobody can release it",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The key goes back on its hook in finally",
+   "chips": [
+    "`lock()` before `try`, `unlock()` in `finally`",
+    "`withLock` in Kotlin",
+    "A lock call inside the `try`"
+   ],
+   "show": [
+    "room",
+    "key",
+    "peter"
+   ],
+   "set": {
+    "room": {
+     "closed": false
+    },
+    "key": {
+     "keys": [
+      "*"
+     ]
+    }
+   },
+   "code": {
+    "title": "Ledger.java",
+    "lines": [
+     "void post(String entry) {",
+     "  lock.lock();    // before the try",
+     "  try {",
+     "    entries.add(entry.trim());",
+     "  } finally {",
+     "    lock.unlock(); // also when add throws",
+     "  }",
+     "}"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Grace makes a rule: the key always goes back on its hook. In the code, `unlock()` is the first line of `finally`.",
+     "voice": "So Grace makes a rule: the key always goes back on its hook. In the code, unlock is the first line of finally.",
+     "mark": [
+      "key"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "move": [
+      [
+       "lk",
+       "mine",
+       0,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "lock held: false",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "With this pattern, the demo printed lock held false, and the second teller got the lock.",
+     "mark": [
+      "peter"
+     ],
+     "move": [
+      [
+       "l1",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Call `lock()` directly before the `try`, not in it. If the lock call fails in the `try`, `finally` unlocks a lock that the thread does not hold.",
+     "voice": "Call lock directly before the try, not in it. If the lock call fails in the try, finally unlocks a lock that the thread does not hold.",
+     "mark": [
+      "key"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "In a test, that gave an `IllegalMonitorStateException`, and the first exception was gone. In Kotlin, `withLock` writes the pattern for you.",
+     "voice": "In a test, that gave an illegal monitor state exception, and the first exception was gone. In Kotlin, with lock writes the pattern for you.",
+     "mark": [
+      "key"
+     ],
+     "notes": [
+      [
+       "low",
+       "Kotlin: lock.withLock { }",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The lock counts its holds. The owner called `lock()` two times, and after one `unlock()` the lock was still held.",
+     "voice": "The lock counts its holds. The owner called lock two times, and after one unlock the lock was still held.",
+     "mark": [
+      "key"
+     ]
+    },
+    {
+     "say": "So use `synchronized` for short, simple code, because it cannot forget the release. Use `ReentrantLock` for a time limit, an interrupt, a fair lock or a `Condition`.",
+     "voice": "So use synchronized for short, simple code, because it cannot forget the release. Use a reentrant lock for a time limit, an interrupt, a fair lock or a condition.",
+     "mark": [
+      "room"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "One bench for all, and each bell wakes everybody",
+   "chips": [
+    "One condition, `signalAll()`",
+    "Readers who bring, readers who take",
+    "Wasted wake-ups"
+   ],
+   "show": [
+    "cart",
+    "ba",
+    "key"
+   ],
+   "set": {
+    "cart": {
+     "books": 1
+    },
+    "ba": {
+     "people": [
+      "idle",
+      "idle",
+      "idle"
+     ],
+     "name": "One bench for all"
+    }
+   },
+   "beats": [
+    {
+     "say": "Now readers wait in front of the door for a cart that has room for one book. Some readers bring a book, and some want one.",
+     "mark": [
+      "cart"
+     ]
+    },
+    {
+     "say": "A full cart makes the readers who bring wait. An empty cart makes the readers who take wait.",
+     "mark": [
+      "cart"
+     ],
+     "notes": [
+      [
+       "right",
+       "two reasons to wait",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "All of them sit on one bench. Each bell wakes all of them, and most sit down again.",
+     "mark": [
+      "ba"
+     ],
+     "move": [
+      [
+       "b1",
+       "ping",
+       600
+      ],
+      [
+       "b1",
+       "ping",
+       1000
+      ],
+      [
+       "b1",
+       "ping",
+       1400
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "one bench, signalAll()",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A wake-up is wasted when a thread wakes, tests its loop, and must wait again.",
+     "mark": [
+      "ba"
+     ],
+     "notes": [
+      [
+       "low",
+       "a wasted wake-up",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A bench for each reason, and one bell wakes the correct reader",
+   "chips": [
+    "`notFull` and `notEmpty`",
+    "`await()` and `signal()`",
+    "Keep the `while` loop"
+   ],
+   "show": [
+    "cart",
+    "ba",
+    "bb",
+    "key"
+   ],
+   "set": {
+    "cart": {
+     "books": 1
+    },
+    "ba": {
+     "people": [
+      "idle",
+      "idle"
+     ],
+     "name": "Bench for room"
+    },
+    "bb": {
+     "people": [
+      "idle",
+      "idle"
+     ],
+     "name": "Bench for a book"
+    }
+   },
+   "code": {
+    "title": "Rail.java",
+    "lines": [
+     "Condition notFull = lock.newCondition();",
+     "Condition notEmpty = lock.newCondition();",
+     "",
+     "lock.lock();",
+     "try {",
+     "  while (full()) notFull.await();",
+     "  items.addLast(ticket);",
+     "  notEmpty.signal(); } finally { ... }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So Grace puts a second bench there: one for readers who wait for room, and one for readers who wait for a book.",
+     "mark": [
+      "ba",
+      "bb"
+     ],
+     "notes": [
+      [
+       "left",
+       "notFull",
+       "mint"
+      ],
+      [
+       "right",
+       "notEmpty",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Each bench is a `Condition`: a queue of threads that wait for one change. `lock.newCondition()` makes one, and a lock can have many.",
+     "voice": "Each bench is a condition: a queue of threads that wait for one change. Lock dot new condition makes one, and a lock can have many.",
+     "mark": [
+      "ba",
+      "bb"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "`await()` does the work of `wait()`. It releases the lock, parks the thread, and takes the lock again before it returns.",
+     "voice": "Await does the work of wait. It releases the lock, parks the thread, and takes the lock again before it returns.",
+     "mark": [
+      "ba"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "Only readers who take a book wait on `notEmpty`. One new book lets one of them go on, so one `signal()` is enough.",
+     "voice": "Only readers who take a book wait on not empty. One new book lets one of them go on, so one signal is enough.",
+     "mark": [
+      "bb"
+     ],
+     "line": [
+      7
+     ],
+     "move": [
+      [
+       "b2",
+       "ping",
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Two benches wasted 35 wake-ups, one bench 82,026",
+   "chips": [
+    "`WakeupCount`",
+    "20,000 tickets, room for one",
+    "A wake-up with no signal"
+   ],
+   "show": [
+    "cart",
+    "ba",
+    "bb",
+    "key"
+   ],
+   "set": {
+    "cart": {
+     "books": 1
+    },
+    "ba": {
+     "people": [
+      "idle",
+      "idle"
+     ],
+     "name": "Bench for room"
+    },
+    "bb": {
+     "people": [
+      "idle",
+      "idle"
+     ],
+     "name": "Bench for a book"
+    }
+   },
+   "code": {
+    "title": "Output of WakeupCount",
+    "lines": [
+     "one condition, signalAll():",
+     "  wasted wake-ups:  82,026  (375 ms)",
+     "notFull + notEmpty, signal():",
+     "  wasted wake-ups:      35  (121 ms)"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A test moved twenty thousand tickets with four producers and four consumers, through a rail with room for one ticket.",
+     "mark": [
+      "cart"
+     ]
+    },
+    {
+     "say": "One condition wasted forty-two thousand to eighty-two thousand wake-ups, in two hundred fifty-nine to three hundred seventy-five milliseconds.",
+     "mark": [
+      "ba"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "one: up to 82,026",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Two conditions wasted twenty-seven to thirty-five wake-ups, in about one hundred twenty milliseconds.",
+     "mark": [
+      "bb"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "notes": [
+      [
+       "right",
+       "two: 27 to 35",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The count is not zero, so the rules of `wait()` stay. Wait in a `while` loop, because a wake-up can come with no signal.",
+     "voice": "The count is not zero, so the rules of wait stay. Wait in a while loop, because a wake-up can come with no signal.",
+     "mark": [
+      "ba",
+      "bb"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "Call `await()` and `signal()` only with the lock held. Without it, a test threw `IllegalMonitorStateException`.",
+     "voice": "Call await and signal only with the lock held. Without it, a test threw an illegal monitor state exception.",
+     "mark": [
+      "key"
+     ],
+     "notes": [
+      [
+       "low",
+       "await, signal: with the lock",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Eight students read together, and Grace works alone",
+   "chips": [
+    "`ReentrantReadWriteLock`",
+    "A shared read lock, a lone write lock",
+    "Writes are rare"
+   ],
+   "show": [
+    "room",
+    "peter",
+    "grace",
+    "key"
+   ],
+   "set": {
+    "room": {
+     "readers": 1
+    },
+    "key": {
+     "keys": [
+      ""
+     ]
+    }
+   },
+   "code": {
+    "title": "Rates.java",
+    "lines": [
+     "BigDecimal rate(String pair) {",
+     "  rw.readLock().lock();",
+     "  try { return rates.get(pair); }",
+     "  finally { rw.readLock().unlock(); } }",
+     "void replaceAll(Map<...> fresh) {",
+     "  rw.writeLock().lock();",
+     "  try { rates.clear(); rates.putAll(fresh);",
+     "  } finally { rw.writeLock().unlock(); } }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Eight students want the room, and each one takes the key alone. But a reader changes nothing.",
+     "mark": [
+      "room"
+     ],
+     "move": [
+      [
+       "l1",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "A `ReentrantReadWriteLock` has two locks. Many threads can hold its read lock at the same time.",
+     "voice": "A reentrant read write lock has two locks. Many threads can hold its read lock at the same time.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      1
+     ],
+     "set": {
+      "room": {
+       "readers": 8
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "the read lock: shared",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Its write lock is exclusive. It waits until no reader and no writer holds the lock. Grace needs it to move the books.",
+     "mark": [
+      "grace"
+     ],
+     "line": [
+      5
+     ],
+     "notes": [
+      [
+       "left",
+       "the read lock: shared",
+       "mint"
+      ],
+      [
+       "right",
+       "the write lock: alone",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the room is a table of exchange rates. A cash machine reads a rate, and a refresh job replaces the rates.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      0,
+      2,
+      4,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Long reads gain, and short reads lose",
+   "chips": [
+    "`ReadersShare`",
+    "2,642 ms against 339 ms",
+    "25 to 30 times fewer short reads"
+   ],
+   "show": [
+    "room",
+    "peter",
+    "grace",
+    "key"
+   ],
+   "set": {
+    "room": {
+     "readers": 8
+    },
+    "key": {
+     "keys": [
+      ""
+     ]
+    }
+   },
+   "code": {
+    "title": "Output of ReadersShare",
+    "lines": [
+     "8 readers, 25 reads each,",
+     "each read takes 10 ms in the lock",
+     "  ReentrantLock     2,642 ms",
+     "  read lock           339 ms",
+     "",
+     "-Pargs=fast, 1 s, reads of one field:",
+     "  ReentrantLock   69 to 73 million",
+     "  read lock       2.3 to 2.9 million"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A test starts eight readers. Each one reads twenty-five times, and each read stays in the lock for ten milliseconds.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "With the plain lock, the two hundred reads ran one after the other: about two point six seconds.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      2
+     ],
+     "set": {
+      "room": {
+       "readers": 1
+      }
+     },
+     "notes": [
+      [
+       "midl",
+       "one key: 2,642 ms",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "With the read lock, the eight threads read at the same time: about three hundred forty milliseconds.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      3
+     ],
+     "set": {
+      "room": {
+       "readers": 8
+      }
+     },
+     "notes": [
+      [
+       "midl",
+       "one key: 2,642 ms",
+       "danger"
+      ],
+      [
+       "midr",
+       "read lock: 339 ms",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Is a read lock always faster? Make a guess. Now each read is one field.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "The plain lock did about seventy million reads in one second. The read lock did two point three to two point nine million.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "low",
+       "25 to 30 times fewer",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A probable cause: each reader writes to the count of readers in the lock, and the cores compete for it. Measure before you change a lock.",
+     "mark": [
+      "key"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Peter waits for an empty room, and he sits in it",
+   "chips": [
+    "Read lock, then write lock",
+    "The write lock needs zero readers",
+    "No deadlock in the report"
+   ],
+   "show": [
+    "room",
+    "grace",
+    "key"
+   ],
+   "set": {
+    "room": {
+     "readers": 8
+    },
+    "key": {
+     "keys": [
+      ""
+     ]
+    }
+   },
+   "code": {
+    "title": "Rates.java (the bug)",
+    "lines": [
+     "rw.readLock().lock();",
+     "try {",
+     "  BigDecimal r = rates.get(pair);",
+     "  if (r != null) return r;",
+     "  rw.writeLock().lock(); // waits for",
+     "                         // each reader",
+     "  ...",
+     "} finally { rw.readLock().unlock(); }"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Peter reads in the room, and he finds that a page is missing. In the code, a rate is not in the table.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      2,
+      3
+     ]
+    },
+    {
+     "say": "To put the page in, he needs the room alone. So he asks for the write lock, and he stays at the table.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "Peter has the read lock",
+       "plain"
+      ],
+      [
+       "right",
+       "and wants the write lock",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "This is an upgrade: the thread asks for the write lock while it holds the read lock.",
+     "mark": [
+      "room"
+     ],
+     "notes": [
+      [
+       "low",
+       "an upgrade",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Seven others leave. One reader is still in the room: Peter. So Peter waits for Peter, without end.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "set": {
+      "room": {
+       "readers": 1,
+       "closed": true
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "an upgrade",
+       "sand"
+      ],
+      [
+       "low",
+       "he waits for himself",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Leave the room first, then read again",
+   "chips": [
+    "`UpgradeDeadlock`",
+    "`false` after one second",
+    "Release, take, read again"
+   ],
+   "show": [
+    "room",
+    "peter",
+    "grace",
+    "key"
+   ],
+   "set": {
+    "room": {
+     "readers": 1,
+     "closed": true
+    },
+    "key": {
+     "keys": [
+      ""
+     ]
+    }
+   },
+   "code": {
+    "title": "Output of UpgradeDeadlock",
+    "lines": [
+     "holding the read lock, read holds = 1",
+     "write lock while holding a read lock,",
+     "  after 1 s: false",
+     "downgraded: write locked = false,",
+     "  read holds = 1"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A demo tries the upgrade with a time limit of one second. Three runs printed false.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The JVM does not report this wait. With no time limit, the dump showed `WAITING (parking)`, and no word deadlock.",
+     "voice": "The JVM does not report this wait. With no time limit, the dump showed waiting, parking, and no word deadlock.",
+     "mark": [
+      "room"
+     ],
+     "notes": [
+      [
+       "low",
+       "no deadlock reported",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "`findDeadlockedThreads()` returned `null` too, for one thread and for two threads on one lock.",
+     "voice": "Find deadlocked threads returned null too, for one thread and for two threads on one lock.",
+     "mark": [
+      "room"
+     ]
+    },
+    {
+     "say": "The fix has three steps. Peter leaves the room first: release the read lock. Then he comes in alone: take the write lock.",
+     "mark": [
+      "peter"
+     ],
+     "set": {
+      "room": {
+       "readers": 0,
+       "closed": false
+      }
+     },
+     "move": [
+      [
+       "l1",
+       "req",
+       1200
+      ]
+     ],
+     "notes": [
+      [
+       "midl",
+       "1. release the read lock",
+       "mint"
+      ],
+      [
+       "midl",
+       "2. take the write lock",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Third, he looks for the page again. A second student can bring the page between the two steps.",
+     "mark": [
+      "peter"
+     ],
+     "notes": [
+      [
+       "midl",
+       "1. release the read lock",
+       "mint"
+      ],
+      [
+       "midl",
+       "2. take the write lock",
+       "mint"
+      ],
+      [
+       "midl",
+       "3. read again",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The opposite direction, a downgrade, is permitted: with the write lock, take the read lock, then release the write lock.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      3,
+      4
+     ]
+    },
+    {
+     "say": "In Kotlin, a `write` block inside a `read` block first releases the read locks. That is not atomic, so read the table again there too.",
+     "voice": "In Kotlin, a write block inside a read block first releases the read locks. That is not atomic, so read the table again there too.",
+     "mark": [
+      "room"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Peter looks with no key, and checks the number",
+   "chips": [
+    "`tryOptimisticRead()` and `validate()`",
+    "Copy, check, then use",
+    "A torn pair of prices"
+   ],
+   "show": [
+    "room",
+    "peter",
+    "grace",
+    "key"
+   ],
+   "set": {
+    "room": {
+     "sign": "7",
+     "readers": 0
+    }
+   },
+   "code": {
+    "title": "Prices.java",
+    "lines": [
+     "long stamp = lock.tryOptimisticRead();",
+     "long b = buy, s = sell;  // copies",
+     "if (!lock.validate(stamp)) {",
+     "  stamp = lock.readLock(); // again",
+     "  try { b = buy; s = sell; }",
+     "  finally { lock.unlockRead(stamp); }",
+     "}",
+     "return new EuroPrices(b, s);"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Grace puts a number on the door, and she changes it each time that she works. In the code, the number is a stamp.",
+     "mark": [
+      "grace"
+     ],
+     "set": {
+      "room": {
+       "sign": "8"
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "the number: a stamp",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Peter reads the number, two lines of a page, and then the number again. He takes no key.",
+     "mark": [
+      "peter"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "move": [
+      [
+       "l1",
+       "back",
+       0,
+       "back"
+      ],
+      [
+       "l1",
+       "back",
+       1600,
+       "back"
+      ],
+      [
+       "l1",
+       "back",
+       3200,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "an optimistic read",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the bank has two prices for the euro: it buys at one price and sells two cents higher.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "`tryOptimisticRead()` returns a stamp, and the code copies the two prices with no lock.",
+     "voice": "Try optimistic read returns a stamp, and the code copies the two prices with no lock.",
+     "mark": [
+      "peter"
+     ],
+     "line": [
+      0,
+      1
+     ]
+    },
+    {
+     "say": "Then `validate(stamp)` asks one question: did a writer take the lock after this stamp? If yes, the code reads again with a read lock.",
+     "voice": "Then validate asks one question: did a writer take the lock after this stamp? If yes, the code reads again with a read lock.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      2,
+      3,
+      4,
+      5
+     ],
+     "set": {
+      "room": {
+       "sign": "9"
+      }
+     },
+     "notes": [
+      [
+       "left",
+       "validate(stamp): false",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Between the stamp and the check, the copies can be torn: one price is new, and one is old. So use them only after validate returns true.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "No torn pair passed the check",
+   "chips": [
+    "`OptimisticRead`",
+    "38,667 torn pairs caught",
+    "Not reentrant, no `Condition`"
+   ],
+   "show": [
+    "room",
+    "peter",
+    "grace",
+    "key"
+   ],
+   "set": {
+    "room": {
+     "sign": "9",
+     "readers": 0
+    }
+   },
+   "code": {
+    "title": "Output of OptimisticRead",
+    "lines": [
+     "reads:                 8,375,694",
+     "failed validate():     2,163,327",
+     "torn pairs caught:        38,667",
+     "torn pairs that passed",
+     "  validate():                  0"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A test let a writer change the two prices in a loop, and a reader read for one second.",
+     "mark": [
+      "grace",
+      "peter"
+     ]
+    },
+    {
+     "say": "About one read in four failed the check. The check caught 38,667 torn pairs, and no torn pair passed.",
+     "voice": "About one read in four failed the check. The check caught almost thirty-nine thousand torn pairs, and no torn pair passed.",
+     "mark": [
+      "room"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "low",
+       "0 torn pairs passed",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "With no writer, the optimistic read did about two billion reads of one field in one second. That is not the speed of a real program.",
+     "mark": [
+      "peter"
+     ]
+    },
+    {
+     "say": "The limits: `StampedLock` is not reentrant, it has no `Condition`, and each unlock call needs the stamp of its lock call.",
+     "voice": "The limits: the stamped lock is not reentrant, it has no condition, and each unlock call needs the stamp of its lock call.",
+     "mark": [
+      "key"
+     ],
+     "notes": [
+      [
+       "right",
+       "not reentrant",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "On the morning of the exam, the key is on its hook, and the readers share the room.",
+     "mark": [
+      "room"
+     ],
+     "set": {
+      "room": {
+       "readers": 8
+      },
+      "key": {
+       "keys": [
+        "*"
+       ]
+      }
+     }
+    },
+    {
+     "say": "In your code, look for each `lock()` whose `unlock()` is not the first line of a `finally` block.",
+     "voice": "In your code, look for each lock call whose unlock is not the first line of a finally block.",
+     "mark": [
+      "key"
+     ],
+     "notes": [
+      [
+       "low",
+       "unlock() first in finally?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

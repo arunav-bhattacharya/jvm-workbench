@@ -1,0 +1,2155 @@
+{
+ "slug": "conc-03",
+ "lesson": "conc-03",
+ "section": 0,
+ "title": "Two cashiers, one tally: why count++ loses sales",
+ "chapter": "Step",
+ "plan": [
+  "The place: your shop, on its busiest day. In the evening, you read one number from the paper tally.",
+  "The people: you, and the two cashiers Anna and Ben. They share one paper tally.",
+  "The stake: the tally shows too few sales, and later a customer pays two times. Nobody sees an error.",
+  "The steps of the idea: a wrong total with no error, volatile and small tests; the three steps of count++ in the",
+  "The first fix that fails: the pen for one visit (a thread-safe map, two calls: get, then put).",
+  "The turn: one visit for the full update (merge, putIfAbsent), or the pen for the full sale (a lock).",
+  "The real thing: RaceDemo, the javap output, LostDepositDemo, DoublePostingDemo, the lock and AtomicInteger, with their",
+  "The cost or the limit: one atomic call covers one key, so a transfer needs a lock; putIfAbsent works in one program",
+  "The return: the next evening, the tally shows 2,000,000. In your code, look for count++ on a shared field, and for"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric shop floor: two cashiers at their tills, one paper tally between them, and one pen in a holder.",
+ "legend": [
+  [
+   "a write",
+   "req"
+  ],
+  [
+   "a read",
+   "back"
+  ],
+  [
+   "the pen",
+   "mine"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -350,
+   -176,
+   700,
+   354
+  ],
+  "phone": [
+   -170,
+   -218,
+   340,
+   368
+  ]
+ },
+ "slots": {
+  "top": {
+   "wide": [
+    0,
+    -154
+   ]
+  },
+  "left": {
+   "wide": [
+    -218,
+    -72
+   ]
+  },
+  "right": {
+   "wide": [
+    218,
+    -72
+   ]
+  },
+  "low": {
+   "wide": [
+    -210,
+    120
+   ]
+  },
+  "low2": {
+   "wide": [
+    210,
+    120
+   ]
+  }
+ },
+ "things": {
+  "tally": {
+   "kind": "Tally",
+   "at": [
+    -4,
+    4
+   ],
+   "name": "Paper tally",
+   "tag": "over"
+  },
+  "tillA": {
+   "kind": "Till",
+   "at": [
+    -7,
+    -7
+   ]
+  },
+  "tillB": {
+   "kind": "Till",
+   "at": [
+    7,
+    7
+   ]
+  },
+  "a": {
+   "kind": "Person",
+   "at": [
+    -4,
+    -7
+   ],
+   "name": "Anna",
+   "opts": {
+    "role": "person",
+    "shirt": "green",
+    "face": "right",
+    "hold": "none",
+    "skin": "light",
+    "hair": "#5a3a24"
+   }
+  },
+  "b": {
+   "kind": "Person",
+   "at": [
+    7,
+    4
+   ],
+   "name": "Ben",
+   "opts": {
+    "role": "person",
+    "shirt": "green",
+    "face": "left",
+    "hold": "none",
+    "skin": "deep",
+    "hair": "#1f1a17",
+    "glasses": true
+   }
+  },
+  "pen": {
+   "kind": "Pen",
+   "at": [
+    7,
+    -7
+   ],
+   "name": "One pen"
+  },
+  "watch": {
+   "kind": "Stopwatch",
+   "at": [
+    2,
+    -2
+   ],
+   "opts": {
+    "value": 0.27
+   }
+  },
+  "phone": {
+   "kind": "Telephone",
+   "at": [
+    -13,
+    3
+   ],
+   "name": "Phone app"
+  },
+  "acc2": {
+   "kind": "Tally",
+   "at": [
+    -1,
+    13
+   ],
+   "name": "Account 2",
+   "tag": "over",
+   "opts": {
+    "marks": 3,
+    "total": ""
+   }
+  },
+  "board": {
+   "kind": "BidBoard",
+   "at": [
+    -6,
+    13
+   ],
+   "name": "AtomicInteger",
+   "opts": {
+    "value": "41"
+   }
+  }
+ },
+ "links": {
+  "at": [
+   "a",
+   "tally",
+   {
+    "heads": "both"
+   }
+  ],
+  "bt": [
+   "b",
+   "tally",
+   {
+    "heads": "both"
+   }
+  ],
+  "pa": [
+   "pen",
+   "a",
+   {
+    "heads": "none",
+    "variant": "dashed"
+   }
+  ],
+  "pb": [
+   "pen",
+   "b",
+   {
+    "heads": "none",
+    "variant": "dashed"
+   }
+  ],
+  "fa": [
+   "phone",
+   "a",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "fb": [
+   "phone",
+   "b",
+   {
+    "variant": "dashed",
+    "prefer": "U"
+   }
+  ],
+  "x2": [
+   "tally",
+   "acc2",
+   {}
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "Your shop closes, and the tally is too low",
+   "chips": [
+    "Two cashiers, one tally",
+    "Each adds 1,000,000 sales",
+    "A wrong total, with no error"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b"
+   ],
+   "beats": [
+    {
+     "say": "It is the busiest day of your shop. Anna and Ben sell, and they share one paper tally.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "one tally for two",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Each cashier adds one sale at a time to the tally. Each one sells 1,000,000 times today.",
+     "voice": "Each cashier adds one sale at a time to the tally. Each one sells one million times today.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "move": [
+      [
+       "at",
+       "req",
+       0
+      ],
+      [
+       "bt",
+       "req",
+       700
+      ],
+      [
+       "at",
+       "req",
+       1700
+      ],
+      [
+       "bt",
+       "req",
+       2400
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "Anna: 1,000,000 sales",
+       "plain"
+      ],
+      [
+       "right",
+       "Ben: 1,000,000 sales",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So in the evening, you expect 2,000,000 on the tally.",
+     "voice": "So in the evening, you expect two million on the tally.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "you expect 2,000,000",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The tally shows 1,604,271. Nobody made an error that you can see.",
+     "voice": "The tally shows about one point six million. Nobody made an error that you can see.",
+     "mark": [
+      "tally"
+     ],
+     "set": {
+      "tally": {
+       "total": "1.6M"
+      }
+     },
+     "notes": [
+      [
+       "top",
+       "got 1,604,271",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So where did almost 400,000 sales go?",
+     "voice": "So where did almost four hundred thousand sales go?",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "got 1,604,271",
+       "danger"
+      ],
+      [
+       "top",
+       "395,729 sales lost",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Anna and Ben are threads, and the tally is shared",
+   "chips": [
+    "`RaceDemo`",
+    "Two threads, one `count`",
+    "`count++` on a shared field"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b"
+   ],
+   "set": {
+    "tally": {
+     "total": "1.6M"
+    }
+   },
+   "beats": [
+    {
+     "say": "In the code, Anna and Ben are two threads. A thread is one path of work in a program.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "notes": [
+      [
+       "left",
+       "Anna is thread a",
+       "sand"
+      ],
+      [
+       "right",
+       "Ben is thread b",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The tally is one shared counter, the field `count`. Both threads write to it.",
+     "voice": "The tally is one shared counter, the field count. Both threads write to it.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "the tally is count",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Each thread runs `count++` one million times in a loop.",
+     "voice": "Each thread runs count plus plus one million times in a loop.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "move": [
+      [
+       "at",
+       "req",
+       0
+      ],
+      [
+       "bt",
+       "req",
+       700
+      ],
+      [
+       "at",
+       "req",
+       1700
+      ],
+      [
+       "bt",
+       "req",
+       2400
+      ]
+     ]
+    },
+    {
+     "say": "Then `join()` waits for each thread to end, and `main` prints the counter.",
+     "voice": "Then join waits for each thread to end, and main prints the counter.",
+     "mark": [
+      "tally"
+     ]
+    },
+    {
+     "say": "Now make a guess: what total does the next run print?",
+     "mark": [
+      "tally"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Five runs gave five wrong totals",
+   "chips": [
+    "Five runs of `RaceDemo`",
+    "Each total is too low",
+    "No exception, no warning"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b"
+   ],
+   "beats": [
+    {
+     "say": "Five runs gave five different totals, and each total was too low.",
+     "mark": [
+      "tally"
+     ],
+     "set": {
+      "tally": {
+       "total": "1.6M"
+      }
+     }
+    },
+    {
+     "say": "Run two lost almost six thousand sales. Run four lost more than eight hundred thousand.",
+     "mark": [
+      "tally"
+     ],
+     "set": {
+      "tally": {
+       "total": "1.2M"
+      }
+     },
+     "notes": [
+      [
+       "top",
+       "run 4: 817,083 lost",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Three launches gave fifteen totals, and no total was two million.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "15 runs: no 2,000,000",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The program printed no exception and no warning. It only gave the wrong number.",
+     "mark": [
+      "tally"
+     ]
+    },
+    {
+     "say": "This bug is a race condition. The result depends on the order in which the threads take their turns.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "notes": [
+      [
+       "low",
+       "a race condition",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "A small test passes, and the race stays",
+   "chips": [
+    "`volatile`, and 1,000 sales",
+    "The threads do not collide",
+    "A green test that proves nothing"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b"
+   ],
+   "set": {
+    "tally": {
+     "total": "2000"
+    }
+   },
+   "beats": [
+    {
+     "say": "The field is `volatile`. With `volatile`, each thread reads the newest value of the field.",
+     "voice": "The field is volatile. With volatile, each thread reads the newest value of the field.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "volatile: the newest value",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "But `volatile` does not make `count++` safe. The field was `volatile` in all fifteen runs.",
+     "voice": "But volatile does not make count plus plus safe. The field was volatile in all fifteen runs.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "volatile: not safe",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Without `volatile`, some runs printed two million, and the bug was still there.",
+     "voice": "Without volatile, some runs printed two million, and the bug was still there.",
+     "mark": [
+      "tally"
+     ]
+    },
+    {
+     "say": "A probable cause: the JIT compiler kept `count` in a register of the processor, so the race did not show.",
+     "voice": "A probable cause: the JIT compiler kept count in a register of the processor, so the race did not show.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "low",
+       "count in a register",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Now a small test: one thousand sales for each cashier. All five runs printed two thousand.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "notes": [
+      [
+       "top",
+       "1,000 each: 2,000 in 5 runs",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The two threads did not collide. A test with threads that do not collide proves nothing about thread safety.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "notes": [
+      [
+       "low2",
+       "a small test hides it",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Anna and Ben each read 41, so a sale goes",
+   "chips": [
+    "One sale is three moves",
+    "Read 41, add 1, write 42",
+    "A lost update"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b"
+   ],
+   "set": {
+    "tally": {
+     "total": "41"
+    }
+   },
+   "beats": [
+    {
+     "say": "You stay, and you watch one sale. The tally shows 41.",
+     "voice": "You stay, and you watch one sale. The tally shows forty-one.",
+     "mark": [
+      "tally"
+     ]
+    },
+    {
+     "say": "A sale looks like one move, but it is three: read the total, add 1, and write the new total.",
+     "voice": "A sale looks like one move, but it is three: read the total, add one, and write the new total.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "read, add 1, write",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Anna reads 41. Before Anna writes, Ben also reads 41.",
+     "voice": "Anna reads forty-one. Before Anna writes, Ben also reads forty-one.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "move": [
+      [
+       "at",
+       "back",
+       0,
+       "back"
+      ],
+      [
+       "bt",
+       "back",
+       2600,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "Anna reads 41",
+       "plain"
+      ],
+      [
+       "right",
+       "Ben reads 41",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Anna adds 1 and writes 42. Ben adds 1, and he writes the same 42.",
+     "voice": "Anna adds one and writes forty-two. Ben adds one, and he writes the same forty-two.",
+     "mark": [
+      "tally"
+     ],
+     "set": {
+      "tally": {
+       "total": "42"
+      }
+     },
+     "move": [
+      [
+       "at",
+       "req",
+       0
+      ],
+      [
+       "bt",
+       "req",
+       2900
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "Anna writes 42",
+       "plain"
+      ],
+      [
+       "right",
+       "Ben writes 42",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Two sales occurred, and the tally moved by one. This is a lost update.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "two sales, one stroke",
+       "danger"
+      ],
+      [
+       "top",
+       "a lost update",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A later reader sees 42, and nothing in the shop records the loss.",
+     "voice": "A later reader sees forty-two, and nothing in the shop records the loss.",
+     "mark": [
+      "tally"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The bytecode shows three steps in count++",
+   "chips": [
+    "`javap -c RaceDemo`",
+    "Four instructions for one `count++`",
+    "A thread stops between two of them"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b"
+   ],
+   "set": {
+    "tally": {
+     "total": "42"
+    }
+   },
+   "code": {
+    "title": "javap -c RaceDemo (the loop body)",
+    "lines": [
+     "getstatic  count   // read count",
+     "iconst_1           // load the number 1",
+     "iadd               // add",
+     "putstatic  count   // write count"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The computer does the same three moves. Bytecode is the list of instructions that the Java compiler makes from your code.",
+     "mark": [
+      "tally"
+     ]
+    },
+    {
+     "say": "The JDK tool `javap` prints the bytecode. For `count++`, it printed four instructions.",
+     "voice": "The JDK tool, java P, prints the bytecode. For count plus plus, it printed four instructions.",
+     "mark": [
+      "tally"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "`getstatic` reads the counter. `iadd` adds one, and `putstatic` writes the result.",
+     "voice": "Get static reads the counter. I add adds one, and put static writes the result.",
+     "mark": [
+      "tally"
+     ],
+     "line": [
+      0,
+      2,
+      3
+     ]
+    },
+    {
+     "say": "A thread can stop between two of these instructions. On a second core, a second thread runs the same instructions at the same time.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "line": [
+      0,
+      3
+     ],
+     "notes": [
+      [
+       "low",
+       "a gap between read and write",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The pattern has a name: read-modify-write. The code reads a value, makes a new value from it, and writes it back.",
+     "voice": "The pattern has a name: read, modify, write. The code reads a value, makes a new value from it, and writes it back.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "read-modify-write",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A Kotlin `var` gives the same three steps for `count++`.",
+     "voice": "A Kotlin var gives the same three steps for count plus plus.",
+     "mark": [
+      "tally"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "The fix is one step that nobody divides",
+   "chips": [
+    "Three steps as one",
+    "An atomic step",
+    "A thread between read and write"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b",
+    "pen"
+   ],
+   "set": {
+    "tally": {
+     "total": "42"
+    }
+   },
+   "beats": [
+    {
+     "say": "The fix makes the three steps one step that no second thread can divide.",
+     "mark": [
+      "tally"
+     ]
+    },
+    {
+     "say": "Such a step is atomic. A second thread sees it before it starts or after it ends, and never between.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "atomic: no between",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The scheduler is the part of the operating system that decides which thread runs next. It does not know about your three steps.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "notes": [
+      [
+       "low",
+       "the scheduler decides",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So the next morning, you buy one pen. Only the cashier with the pen can go to the tally.",
+     "mark": [
+      "pen"
+     ],
+     "move": [
+      [
+       "pa",
+       "mine",
+       600
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "one pen",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "But for how long does a cashier keep the pen?",
+     "mark": [
+      "pen"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "The pen for one visit still loses a deposit",
+   "chips": [
+    "`put(get() + 1)` on a safe map",
+    "Two safe calls, with a gap",
+    "A deposit is gone"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b",
+    "pen"
+   ],
+   "set": {
+    "tally": {
+     "total": "41",
+     "name": "Balance"
+    }
+   },
+   "beats": [
+    {
+     "say": "The tally now keeps the balance of one account. Each deposit adds one cent to the balance.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "a balance in cents",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Your first rule: no pen, no visit to the tally. One visit is one read, or one write.",
+     "mark": [
+      "pen"
+     ],
+     "move": [
+      [
+       "pa",
+       "mine",
+       600
+      ],
+      [
+       "pa",
+       "mine",
+       2400,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the pen: one visit",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Anna takes the pen, reads the balance and puts the pen back. Then Ben reads the same balance.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "move": [
+      [
+       "pa",
+       "mine",
+       0
+      ],
+      [
+       "at",
+       "back",
+       1100,
+       "back"
+      ],
+      [
+       "pa",
+       "mine",
+       2500,
+       "back"
+      ],
+      [
+       "pb",
+       "mine",
+       3700
+      ],
+      [
+       "bt",
+       "back",
+       4500,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "get: Anna reads 41",
+       "plain"
+      ],
+      [
+       "right",
+       "get: Ben reads 41",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Each cashier writes the old balance plus one cent, and one deposit is gone.",
+     "mark": [
+      "tally"
+     ],
+     "set": {
+      "tally": {
+       "total": "42"
+      }
+     },
+     "move": [
+      [
+       "at",
+       "req",
+       0
+      ],
+      [
+       "bt",
+       "req",
+       1000
+      ]
+     ],
+     "notes": [
+      [
+       "top",
+       "one deposit is gone",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Each visit was safe. The gap between the two visits was not.",
+     "mark": [
+      "pen"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Two calls on a safe map lose more",
+   "chips": [
+    "`LostDepositDemo`",
+    "Eight threads, 1,600,000 cents",
+    "`get`, then `put`"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b",
+    "pen"
+   ],
+   "set": {
+    "tally": {
+     "total": "",
+     "name": "Balance"
+    }
+   },
+   "code": {
+    "title": "LostDepositDemo: one run",
+    "lines": [
+     "balanceCents += 1;            // 1",
+     "m.put(ACC, m.get(ACC) + 1);   // 2",
+     "m.merge(ACC, 1L, Long::sum);  // 3",
+     "",
+     "1: got   392,607 of 1,600,000",
+     "2: got   201,537 of 1,600,000",
+     "3: got 1,600,000 of 1,600,000"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the rule of the pen for one visit is a `ConcurrentHashMap`.",
+     "voice": "In the code, the rule of the pen for one visit is a concurrent hash map.",
+     "mark": [
+      "pen"
+     ]
+    },
+    {
+     "say": "This JDK map is thread-safe: many threads can call it at the same time, and each call is atomic.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "each call is atomic",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A test has eight threads. Each thread puts two hundred thousand deposits of one cent into one account, in three ways.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ],
+     "move": [
+      [
+       "at",
+       "req",
+       0
+      ],
+      [
+       "bt",
+       "req",
+       700
+      ],
+      [
+       "at",
+       "req",
+       1700
+      ],
+      [
+       "bt",
+       "req",
+       2400
+      ]
+     ],
+     "notes": [
+      [
+       "top",
+       "expected: 1,600,000 cents",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The plain field kept only about a quarter of the money. Now make a guess: does the safe map do better?",
+     "mark": [
+      "tally"
+     ],
+     "line": [
+      0,
+      4
+     ]
+    },
+    {
+     "say": "The map with two calls kept only 201,537 cents. It lost more than the plain field.",
+     "voice": "The map with two calls kept only about two hundred thousand cents. It lost more than the plain field.",
+     "mark": [
+      "tally"
+     ],
+     "line": [
+      1,
+      5
+     ],
+     "set": {
+      "tally": {
+       "total": "0.2M"
+      }
+     },
+     "notes": [
+      [
+       "top",
+       "get, then put: 201,537",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The map makes each call atomic, but it makes no promise about two calls.",
+     "mark": [
+      "pen"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
+     "say": "`merge` does the read, the add and the write as one atomic step on the key. It lost nothing in three runs.",
+     "voice": "Merge does the read, the add and the write as one atomic step on the key. It lost nothing in three runs.",
+     "mark": [
+      "tally"
+     ],
+     "line": [
+      2,
+      6
+     ],
+     "set": {
+      "tally": {
+       "total": "1.6M"
+      }
+     },
+     "notes": [
+      [
+       "top",
+       "merge: 1,600,000",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "This result does not show that `merge` is fast. It shows only that `merge` loses nothing.",
+     "voice": "This result does not show that merge is fast. It shows only that merge loses nothing.",
+     "mark": [
+      "tally"
+     ],
+     "line": [
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Payment p7 comes two times, and both record it",
+   "chips": [
+    "`containsKey`, then `put`",
+    "A check, a gap, an action",
+    "The customer pays two times"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b",
+    "pen",
+    "phone"
+   ],
+   "set": {
+    "tally": {
+     "total": "",
+     "name": "Payments"
+    }
+   },
+   "beats": [
+    {
+     "say": "In the afternoon, the gap costs real money. A phone app sends payment p7, and it gets no reply on a slow network.",
+     "voice": "In the afternoon, the gap costs real money. A phone app sends payment P seven, and it gets no reply on a slow network.",
+     "mark": [
+      "phone"
+     ],
+     "set": {
+      "phone": {
+       "state": "up"
+      }
+     },
+     "move": [
+      [
+       "fa",
+       "msg",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "So the app sends p7 again. One copy goes to Anna, and one copy goes to Ben.",
+     "voice": "So the app sends P seven again. One copy goes to Anna, and one copy goes to Ben.",
+     "mark": [
+      "phone"
+     ],
+     "move": [
+      [
+       "fa",
+       "msg",
+       0
+      ],
+      [
+       "fb",
+       "msg",
+       300
+      ]
+     ],
+     "notes": [
+      [
+       "top",
+       "p7 arrives two times",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Anna checks the tally, and p7 is not there. Before Anna writes, Ben checks, and he gets the same answer.",
+     "voice": "Anna checks the tally, and P seven is not there. Before Anna writes, Ben checks, and he gets the same answer.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "move": [
+      [
+       "at",
+       "back",
+       0,
+       "back"
+      ],
+      [
+       "bt",
+       "back",
+       2600,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "Anna: p7 is not there",
+       "plain"
+      ],
+      [
+       "low2",
+       "Ben: p7 is not there",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Anna and Ben each record p7, and your customer pays two times.",
+     "voice": "Anna and Ben each record P seven, and your customer pays two times.",
+     "mark": [
+      "tally"
+     ],
+     "set": {
+      "tally": {
+       "total": "p7 p7"
+      }
+     },
+     "move": [
+      [
+       "at",
+       "req",
+       0
+      ],
+      [
+       "bt",
+       "req",
+       900
+      ]
+     ],
+     "notes": [
+      [
+       "top",
+       "p7 recorded two times",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "This form is check-then-act. The code tests a condition, then acts, and it assumes that the condition is still true.",
+     "voice": "This form is check, then act. The code tests a condition, then acts, and it assumes that the condition is still true.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "check-then-act",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "putIfAbsent checks and acts in one call",
+   "chips": [
+    "`DoublePostingDemo`",
+    "`putIfAbsent` returns `null` one time",
+    "One program only"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b",
+    "pen",
+    "phone"
+   ],
+   "set": {
+    "tally": {
+     "total": "p7 p7",
+     "name": "Payments"
+    }
+   },
+   "code": {
+    "title": "DoublePostingDemo.java",
+    "lines": [
+     "if (!recordedBy.containsKey(id)) {",
+     "  checkPayment(p);        // slow",
+     "  recordedBy.put(id, me);",
+     "  record(p); }",
+     "",
+     "checkPayment(p);          // no gap",
+     "if (recordedBy.putIfAbsent(id, me)==null)",
+     "  record(p);              // one thread"
+    ]
+   },
+   "beats": [
+    {
+     "say": "In the code, the bank checks the map with `containsKey`, does a slow check of the payment, and then calls `put`.",
+     "voice": "In the code, the bank checks the map with contains key, does a slow check of the payment, and then calls put.",
+     "mark": [
+      "tally"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "A test gives the same one thousand payments to eight threads. Make a guess: how many times does the money move?",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "One run recorded 2,394 payments, with 1,394 duplicates.",
+     "voice": "One run recorded two thousand three hundred ninety-four payments, with one thousand three hundred ninety-four duplicates.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "1,000 payments: 2,394 records",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The fix is one call that does the check and the action: `putIfAbsent`.",
+     "voice": "The fix is one call that does the check and the action: put if absent.",
+     "mark": [
+      "tally"
+     ],
+     "line": [
+      6
+     ],
+     "set": {
+      "tally": {
+       "total": "p7"
+      }
+     }
+    },
+    {
+     "say": "`putIfAbsent` returns the previous value, or `null` if the key was not there. For one key, only one caller gets `null`.",
+     "voice": "Put if absent returns the previous value, or null if the key was not there. For one key, only one caller gets null.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "line": [
+      6,
+      7
+     ]
+    },
+    {
+     "say": "With this change, three runs each recorded exactly one thousand payments.",
+     "mark": [
+      "tally"
+     ],
+     "line": [
+      5,
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "top",
+       "putIfAbsent: 1,000 records",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The limit: this fix works in one program. It does not cover two copies of the program on two computers.",
+     "mark": [
+      "phone"
+     ],
+     "notes": [
+      [
+       "low",
+       "one program only",
+       "plain"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "Anna keeps the pen for the full sale",
+   "chips": [
+    "No sharing, one call, or a lock",
+    "One thread at a time",
+    "A lock that skips the reads"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b",
+    "pen"
+   ],
+   "set": {
+    "tally": {
+     "total": "41",
+     "name": "Paper tally"
+    },
+    "pen": {
+     "state": "out"
+    }
+   },
+   "beats": [
+    {
+     "say": "You change the rule: keep the pen for the full sale. Anna takes the pen, and Ben waits.",
+     "mark": [
+      "a"
+     ],
+     "dim": [
+      "b"
+     ],
+     "links": {
+      "bt": "off"
+     },
+     "move": [
+      [
+       "pa",
+       "mine",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "Anna holds the pen",
+       "mint"
+      ],
+      [
+       "right",
+       "Ben waits",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Anna reads 41, adds 1 and writes 42. Then Ben takes the pen and reads 42.",
+     "voice": "Anna reads forty-one, adds one and writes forty-two. Then Ben takes the pen and reads forty-two.",
+     "mark": [
+      "b"
+     ],
+     "set": {
+      "tally": {
+       "total": "42"
+      }
+     },
+     "links": {
+      "bt": "solid"
+     },
+     "move": [
+      [
+       "at",
+       "back",
+       0,
+       "back"
+      ],
+      [
+       "at",
+       "req",
+       1200
+      ],
+      [
+       "pb",
+       "mine",
+       2400
+      ],
+      [
+       "bt",
+       "back",
+       3300,
+       "back"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the pen is a lock. A lock lets one thread at a time into a piece of code, and the other threads wait.",
+     "mark": [
+      "pen"
+     ],
+     "notes": [
+      [
+       "top",
+       "the pen is a lock",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Choose the first fix that fits. First, do not share: each thread keeps its own count, and `main` adds them after the joins.",
+     "voice": "Choose the first fix that fits. First, do not share: each thread keeps its own count, and main adds them after the joins.",
+     "mark": [
+      "tillA",
+      "tillB"
+     ],
+     "notes": [
+      [
+       "low",
+       "1. do not share",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Second: one atomic call, such as `merge`, `putIfAbsent`, or an `AtomicInteger`. Third: a lock around the full group of steps.",
+     "voice": "Second: one atomic call, such as merge, put if absent, or an atomic integer. Third: a lock around the full group of steps.",
+     "mark": [
+      "pen"
+     ],
+     "notes": [
+      [
+       "low",
+       "1. do not share",
+       "mint"
+      ],
+      [
+       "low",
+       "2. one atomic call",
+       "mint"
+      ],
+      [
+       "low",
+       "3. a lock",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Each fix does two jobs. It makes the steps atomic, and it makes the result visible to the next thread.",
+     "mark": [
+      "tally"
+     ],
+     "notes": [
+      [
+       "top",
+       "atomic, and visible",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So the lock must also cover the reads. A `synchronized` setter with a plain getter is still wrong.",
+     "voice": "So the lock must also cover the reads. A synchronized setter with a plain getter is still wrong.",
+     "mark": [
+      "b"
+     ],
+     "notes": [
+      [
+       "right",
+       "the reads need the lock",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 4,
+   "title": "A transfer changes two accounts, so it needs the lock",
+   "chips": [
+    "Two atomic calls in sequence",
+    "A gap between two keys",
+    "Money that is in no account"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b",
+    "pen",
+    "acc2"
+   ],
+   "set": {
+    "tally": {
+     "total": "",
+     "name": "Account 1"
+    }
+   },
+   "beats": [
+    {
+     "say": "One atomic call covers one variable, or one key of a map. A transfer changes two accounts.",
+     "mark": [
+      "tally",
+      "acc2"
+     ],
+     "notes": [
+      [
+       "top",
+       "one call: one key",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Anna takes money from the first account with one atomic call. Then she adds it to the second account with a second call.",
+     "mark": [
+      "a"
+     ],
+     "set": {
+      "tally": {
+       "total": ""
+      }
+     },
+     "move": [
+      [
+       "at",
+       "req",
+       0
+      ],
+      [
+       "x2",
+       "req",
+       2600
+      ]
+     ]
+    },
+    {
+     "say": "Between the two calls, Ben reads the two accounts. The money is in no account.",
+     "mark": [
+      "b"
+     ],
+     "move": [
+      [
+       "bt",
+       "back",
+       0,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "low2",
+       "money in no account",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Also, the lock must cover the full action. One lock on the check and a second lock on the write leave the same gap.",
+     "mark": [
+      "pen"
+     ]
+    },
+    {
+     "say": "So the transfer needs one lock around both changes, and each reader takes the same lock.",
+     "mark": [
+      "pen"
+     ],
+     "set": {
+      "pen": {
+       "state": "out"
+      }
+     },
+     "move": [
+      [
+       "pa",
+       "mine",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "top",
+       "a transfer: one lock",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Two fixes, and two million in each run",
+   "chips": [
+    "A lock, or `AtomicInteger`",
+    "2,000,000 in ten runs of ten",
+    "One small test as proof of speed"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b",
+    "pen",
+    "board"
+   ],
+   "set": {
+    "tally": {
+     "total": "2.0M"
+    },
+    "board": {
+     "value": "2.0M"
+    }
+   },
+   "code": {
+    "title": "RaceDemo, fixed two ways",
+    "lines": [
+     "static synchronized void inc() {",
+     "    count++;",
+     "}",
+     "",
+     "static final AtomicInteger count =",
+     "    new AtomicInteger();",
+     "count.incrementAndGet();"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Back to the first counter. The first fix is a lock: a `synchronized` method around `count++`.",
+     "voice": "Back to the first counter. The first fix is a lock: a synchronized method around count plus plus.",
+     "mark": [
+      "pen"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The second fix is an `AtomicInteger`. It is a counter on a board, and its clerk does the read, add and write as one step.",
+     "voice": "The second fix is an atomic integer. It is a counter on a board, and its clerk does the read, add and write as one step.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      4,
+      5
+     ]
+    },
+    {
+     "say": "In the code, `incrementAndGet()` is that one atomic step.",
+     "voice": "In the code, increment and get is that one atomic step.",
+     "mark": [
+      "board"
+     ],
+     "line": [
+      6
+     ]
+    },
+    {
+     "say": "Each fix printed two million in ten runs of ten.",
+     "mark": [
+      "tally",
+      "board"
+     ],
+     "move": [
+      [
+       "at",
+       "req",
+       0
+      ],
+      [
+       "bt",
+       "req",
+       700
+      ],
+      [
+       "at",
+       "req",
+       1700
+      ],
+      [
+       "bt",
+       "req",
+       2400
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "2,000,000 in 10 of 10",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "But Ben waits for the pen. Make a guess: is the shop slow now?",
+     "mark": [
+      "b"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 5,
+   "title": "Make it correct first, then measure more than once",
+   "chips": [
+    "`System.nanoTime()`",
+    "Ten runs of each version",
+    "One small test as proof of speed"
+   ],
+   "show": [
+    "tally",
+    "tillA",
+    "tillB",
+    "a",
+    "b",
+    "pen",
+    "watch"
+   ],
+   "set": {
+    "tally": {
+     "total": "2.0M"
+    }
+   },
+   "code": {
+    "title": "Measured on the test Mac, 10 runs",
+    "lines": [
+     "broken counter:  13 to 41 ms",
+     "synchronized:     7 to 56 ms",
+     "  first 2 runs:  42 to 56 ms",
+     "AtomicInteger:    8 to 16 ms",
+     "System.nanoTime();  // before the starts",
+     "a.start(); b.start();",
+     "a.join(); b.join();",
+     "System.nanoTime();  // after the joins"
+    ]
+   },
+   "beats": [
+    {
+     "say": "To measure a run, call `System.nanoTime()` before the two starts and after the two joins.",
+     "voice": "To measure a run, call system nano time before the two starts and after the two joins.",
+     "mark": [
+      "watch"
+     ],
+     "line": [
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "say": "The broken counter took thirteen to forty-one milliseconds. The lock took seven to fifty-six.",
+     "mark": [
+      "watch"
+     ],
+     "line": [
+      0,
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "broken: 13 to 41 ms",
+       "plain"
+      ],
+      [
+       "right",
+       "lock: 7 to 56 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The atomic integer took eight to sixteen milliseconds.",
+     "mark": [
+      "watch"
+     ],
+     "line": [
+      3
+     ],
+     "notes": [
+      [
+       "left",
+       "broken: 13 to 41 ms",
+       "plain"
+      ],
+      [
+       "right",
+       "lock: 7 to 56 ms",
+       "plain"
+      ],
+      [
+       "right",
+       "atomic: 8 to 16 ms",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The first two runs of the lock were slow. A probable cause: the JIT compiler makes the code faster while the program runs.",
+     "mark": [
+      "pen"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "One small test with two threads does not show the faster fix. Make the code correct first, then measure more than one time.",
+     "mark": [
+      "watch"
+     ],
+     "notes": [
+      [
+       "top",
+       "correct first, then measure",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The next evening, the tally shows two million again. Anna and Ben share it, and nobody loses a sale.",
+     "mark": [
+      "tally"
+     ],
+     "move": [
+      [
+       "at",
+       "req",
+       0
+      ],
+      [
+       "bt",
+       "req",
+       700
+      ],
+      [
+       "at",
+       "req",
+       1700
+      ],
+      [
+       "bt",
+       "req",
+       2400
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for `count++` on a shared field, and for `get` then `put`, or `containsKey` then `put`.",
+     "voice": "In your code, look for count plus plus on a shared field, and for get then put, or contains key then put.",
+     "mark": [
+      "a",
+      "b"
+     ],
+     "notes": [
+      [
+       "low",
+       "count++ on shared data?",
+       "sand"
+      ],
+      [
+       "low2",
+       "two calls, one update?",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

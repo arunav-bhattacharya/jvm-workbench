@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+"""The story video of vt-03, "Using virtual threads: one per task, limits with semaphores": writes
+content/story/vt-03.json (rules: brief/STORY.md).
+
+The plan:
+- The place: your park with a lake and rowing boats, on the first day of the holidays.
+- The people: you (the owner), Daisy (she works at the lake) and Fred (a new helper).
+- The stake: thousands of visitors row at the same time on a lake with room for twenty boats, two boats hit each other,
+  and a child falls into the cold water.
+- The steps of the idea: five ways to start a virtual thread, and the executor for most code; a fan-out in one try
+  block, with no limit; a pool of twenty virtual threads limits the whole task; one shared Semaphore in front of the
+  database; two mistakes that remove the limit; the permits set the throughput, and tryAcquire refuses work early
+  (the six parts of the lesson, in order).
+- The first fix that fails: the gate counts to twenty (a pool of virtual threads): the lake is safe, but the boats lie
+  at the pier and a thousand people wait outside.
+- The turn: twenty life vests on a board at the lake (a Semaphore around the save only), with the gate open for all.
+- The real thing: the five builder calls and the output of BuildersDemo, saveAll in a try block, NoLimitDemo,
+  PoolVsSemaphoreDemo, OrderStore, LimitMistakesDemo and ShedLoadDemo, in code panels.
+- The cost or the limit: the permits divided by the time of one call give the most calls in one second; a line at the
+  semaphore grows when more arrive, so a request must have a limit for its wait.
+- The return: the park is full, the lake is calm, and the child from the first day rows past you. In your code, look
+  where the count is: at the gate, or at the lake.
+"""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def B(say, voice=None, **kw):
+    b = {"say": say}
+    if voice:
+        b["voice"] = voice
+    b.update(kw)
+    return b
+
+
+PARK = ["gate", "lake", "crowd", "daisy", "rest"]
+VESTS = ["gate", "lake", "vests", "crowd", "daisy"]
+
+STORY = {
+    "slug": "vt-03", "lesson": "vt-03", "section": 0,
+    "title": "Twenty life vests at the lake: one virtual thread per task, and a Semaphore for the limit",
+    "chapter": "Step",
+    "plan": [l.strip("- ") for l in __doc__.split("The plan:")[1].strip().splitlines() if l.startswith("- ")],
+    "labels": ["Which code?", "What occurs?", "What can go wrong?"],
+    "alt": "An isometric park with a lake and rowing boats in the middle. A gate and a group of visitors stand on the left. A board with life vests and a person who works at the lake stand on the right.",
+    "legend": [["a visitor", "req"], ["a life vest", "mine"], ["something that must not occur", "kill"]],
+    "view": {"wide": [-350, -206, 700, 420], "phone": [-170, -220, 340, 442]},
+    "slots": {"left": {"wide": [-196, -186], "phone": [0, -202]}, "right": {"wide": [196, -186], "phone": [0, -171]},
+              "low": {"wide": [0, 192], "phone": [0, 206]}},
+    "things": {
+        "gate": {"kind": "CountGate", "at": [-13, 0], "phone": [-9, 1], "name": "Gate", "tag": "over", "opts": {"open": True, "count": "all"}},
+        "lake": {"kind": "Lake", "at": [0, 0], "phone": [1, -1], "name": "Lake", "opts": {"boats": 2}},
+        "daisy": {"kind": "Person", "at": [13, 0], "phone": [9, -1], "name": "Daisy", "opts": {"shirt": "pink", "skin": "light", "hair": "#d9a441", "bun": True, "face": "left"}},
+        "fred": {"kind": "Person", "at": [13, 0], "phone": [9, -1], "name": "Fred", "opts": {"shirt": "green", "skin": "mid", "hair": "#2a211b", "face": "left"}},
+        "vests": {"kind": "VestRack", "at": [0, 13], "phone": [0, 8], "name": "Vests", "tag": "over", "opts": {"vests": 5}},
+        "rest": {"kind": "Stall", "at": [0, 13], "phone": [0, 8], "name": "Ice cream", "tag": "over"},
+        "crowd": {"kind": "Crowd", "at": [0, -13], "phone": [1, -9], "name": "Visitors", "opts": {"people": 4, "face": "right"}},
+    },
+    "links": {
+        "gl": ["gate", "lake"], "cl": ["crowd", "lake"], "vl": ["vests", "lake", {"variant": "dashed"}],
+        "rl": ["rest", "lake"], "dl": ["daisy", "lake", {"variant": "dashed"}], "fl": ["fred", "lake", {"variant": "dashed"}],
+    },
+    "steps": [
+        # ---- part 0: five ways
+        {"part": 0, "title": "Your park opens for the holidays",
+         "chips": ["A virtual thread for each visitor", "Five gates", "A lake with room for 20"],
+         "show": PARK,
+         "beats": [
+             B("You run a park with a lake and rowing boats. Tomorrow the holidays start, and thousands of people come.",
+               mark=["lake"], notes=[["right", "the holidays start", "plain"]]),
+             B("Daisy works at the lake. The lake has room for twenty boats, and not more.",
+               mark=["daisy"], notes=[["low", "room for 20 boats", "plain"]]),
+             B("In the code, a visitor is a virtual thread, and the lake is a database that accepts twenty connections.",
+               mark=["crowd", "lake"], notes=[["left", "a visitor: a virtual thread", "sand"]]),
+             B("A connection is one open line to the database. How do you let thousands in, and keep the lake safe?",
+               mark=["lake"]),
+         ]},
+        {"part": 0, "title": "Five gates, and one of them for most visitors",
+         "chips": ["`Thread.ofVirtual()` and executors", "A name, a factory, a `Future`", "A builder that two threads share"],
+         "show": PARK,
+         "code": {"title": "BuildersDemo.java", "lines": [
+             "Thread.startVirtualThread(task);",
+             "Thread.ofVirtual().name(\"checkout-\", 0)",
+             "    .start(task);",
+             "Thread.ofVirtual().unstarted(task);",
+             "ThreadFactory receipts = Thread.ofVirtual()",
+             "    .name(\"receipt-\", 0).factory();",
+             "Executors",
+             "    .newVirtualThreadPerTaskExecutor();"]},
+         "beats": [
+             B("The park has five gates, and the JDK has five ways to start a virtual thread.",
+               mark=["gate"], line=[0, 1, 3, 4, 7]),
+             B("At a small gate, one visitor walks in alone: `startVirtualThread`, or a builder from `Thread.ofVirtual()`.",
+               "At a small gate, one visitor walks in alone: start virtual thread, or a builder from thread dot of virtual.",
+               mark=["crowd"], line=[0, 1, 2, 3], move=[["gl", "req", 0]]),
+             B("At one small gate, the visitor gets a badge with his name. The builder call `name` gives checkout zero, checkout one, and more.",
+               "At one small gate, the visitor gets a badge with his name. The builder call name gives checkout zero, checkout one, and more.",
+               mark=["gate"], line=[1], notes=[["left", "name='checkout-7'", "plain"]]),
+             B("Without a name, a virtual thread has no name in a thread dump.",
+               mark=["gate"]),
+             B("A library can ask for a thread factory: an object that makes threads on request. A builder is not thread safe, but its factory is.",
+               mark=["gate"], line=[4, 5], notes=[["right", "share the factory", "plain"]]),
+             B("The main gate is for most code: the executor that starts one new virtual thread for each task.",
+               mark=["gate"], line=[6, 7], notes=[["low", "for most code", "mint"]]),
+             B("Each line of the demo said daemon true. The JVM does not wait for a virtual thread when main ends.",
+               mark=["crowd"]),
+         ]},
+        # ---- part 1: a fan-out
+        {"part": 1, "title": "The main gate gives each visitor a ticket",
+         "chips": ["`try (perTask) { submit; get }`", "Fork, join, close", "One save fails"],
+         "show": PARK,
+         "code": {"title": "saveAll, a fan-out", "lines": [
+             "try (ExecutorService perTask = Executors",
+             "      .newVirtualThreadPerTaskExecutor()) {",
+             "  for (Order order : orders)   // 1. fork",
+             "    futures.add(perTask.submit(",
+             "        () -> database.save(order)));",
+             "  for (Future<Receipt> f : futures)",
+             "    receipts.add(f.get());     // 2. join",
+             "}  // 3. close() waits for each task"]},
+         "beats": [
+             B("At the main gate, each visitor gets a ticket. After the boat trip, Daisy puts a photo on it.",
+               mark=["gate", "daisy"], move=[["gl", "req", 0], ["dl", "req", 1800, "back"]]),
+             B("In the code, the ticket is a `Future`: a handle for the result of a task.",
+               "In the code, the ticket is a future: a handle for the result of a task.",
+               mark=["gate"], line=[3, 4], notes=[["right", "the ticket: a Future", "sand"]]),
+             B("A fan-out saves each order on its own virtual thread. First, fork: submit each order, so all saves start.",
+               "A fan out saves each order on its own virtual thread. First, fork: submit each order, so all saves start.",
+               mark=["crowd"], line=[2, 3, 4], move=[["cl", "req", 0], ["cl", "req", 500]]),
+             B("Second, join: call `get()` on each `Future`, in the order of the submits.",
+               "Second, join: call get on each future, in the order of the submits.",
+               mark=["daisy"], line=[5, 6], move=[["dl", "req", 0, "back"]]),
+             B("Third, close. At the end of the try block, `close()` waits until all tasks end.",
+               "Third, close. At the end of the try block, close waits until all tasks end.",
+               mark=["gate"], line=[7]),
+             B("If one save fails, `get()` throws an `ExecutionException`. The other tasks go on, and `close()` waits for them.",
+               "If one save fails, get throws an execution exception. The other tasks go on, and close waits for them.",
+               mark=["lake"], line=[6], notes=[["low", "get() threw after 3 ms", "plain"]]),
+         ]},
+        {"part": 1, "title": "All visitors are on the water at once",
+         "chips": ["`NoLimitDemo`", "4,676 saves at one time", "The database accepts 20"],
+         "show": PARK,
+         "code": {"title": "Output of NoLimitDemo", "lines": [
+             "5,000 orders saved in 59 ms,",
+             "first saved:order-0,",
+             "last saved:order-4999",
+             "most saves inside the database",
+             "at one time: 4,676",
+             "(the database accepts 20)"]},
+         "beats": [
+             B("The sun comes. Thousands of people walk in, and each one wants to row.",
+               mark=["crowd"], set={"crowd": {"people": 8}}, move=[["cl", "req", 0], ["cl", "req", 600], ["cl", "req", 1200]]),
+             B("The gate does its work: one visitor, one ticket, and no line. Make a guess: how many boats are on the lake?",
+               mark=["gate"], set={"lake": {"boats": 8}}),
+             B("Two boats hit each other, and a child falls into the cold water. Daisy pulls him out.",
+               mark=["lake"], set={"lake": {"boats": 8, "crash": True}}, move=[["dl", "kill", 0]], notes=[["right", "a child in the water", "danger"]]),
+             B("`NoLimitDemo` sends five thousand orders through the block. At one time, four thousand six hundred seventy-six saves were inside the database.",
+               "No limit demo sends five thousand orders through the block. At one time, four thousand six hundred seventy-six saves were inside the database.",
+               mark=["lake"], line=[0, 3, 4], notes=[["low", "4,676 inside, room for 20", "danger"]]),
+             B("The database accepts twenty. The executor starts a thread for each task, and the documentation says that the number is unbounded.",
+               mark=["lake"], line=[5]),
+             B("The executor did its work, so the limit must be in a different place. That evening, you decide to count.",
+               mark=["gate"]),
+         ]},
+        # ---- part 2: a pool of 20 virtual threads
+        {"part": 2, "title": "The gate counts to twenty, and the boats lie still",
+         "chips": ["`newFixedThreadPool(20, virtual)`", "Each line of the task waits", "4,038 ms for 1,000 orders"],
+         "show": PARK, "set": {"gate": {"open": False, "count": "20"}, "lake": {"boats": 1}, "crowd": {"people": 8}},
+         "code": {"title": "PoolVsSemaphoreDemo", "lines": [
+             "ExecutorService pool =",
+             "    Executors.newFixedThreadPool(20,",
+             "        Thread.ofVirtual().factory());",
+             "pool.execute(() -> {",
+             "  warehouse.check(order);  // 60 ms",
+             "  database.save(order);    // 10 ms",
+             "});",
+             "pool of 20 virtual threads:  4,038 ms"]},
+         "beats": [
+             B("The gate now lets in twenty people. When one goes home, the next one comes in.",
+               mark=["gate"], line=[0, 1, 2], move=[["gl", "req", 0]]),
+             B("The lake is safe. But most of the twenty eat ice cream, and the boats lie at the pier.",
+               mark=["rest", "lake"], move=[["rl", "req", 0]]),
+             B("In the code, this is a pool of twenty virtual threads. Each order asks the stock service for sixty milliseconds, then saves for ten.",
+               mark=["gate"], line=[3, 4, 5]),
+             B("Only the save needs the limit. But each task holds a pool thread for seventy milliseconds.",
+               mark=["lake"], line=[4, 5], notes=[["right", "only the save needs it", "plain"]]),
+             B("Make a guess: how long do one thousand orders take? The arithmetic gives three and a half seconds.",
+               mark=["crowd"]),
+             B("The demo took four thousand thirty-eight milliseconds, because on the test Mac each sleep took a little longer.",
+               mark=["crowd"], line=[7], notes=[["low", "pool of 20: 4,038 ms", "danger"]]),
+             B("The database never got more than twenty saves. But the stock checks waited in the queue of the pool for no reason.",
+               mark=["crowd"]),
+         ]},
+        {"part": 2, "title": "Never pool virtual threads",
+         "chips": ["JEP 444", "A pool limits the whole task", "A pool as a limit"],
+         "show": PARK, "set": {"gate": {"open": False, "count": "20"}, "lake": {"boats": 1}, "crowd": {"people": 8}},
+         "beats": [
+             B("A pool of platform threads has two purposes. It uses each thread again, and its size limits the work.",
+               mark=["gate"]),
+             B("A virtual thread is cheap to start, so the first purpose is gone. The second purpose is the trap.",
+               mark=["gate"], notes=[["right", "the size is the trap", "danger"]]),
+             B("With no pool, one thousand virtual threads did the two sleeps in eighty-two to ninety-one milliseconds.",
+               mark=["crowd"], notes=[["low", "no pool: 82 to 91 ms", "mint"]]),
+             B("JEP four hundred forty-four gives the rule: never pool virtual threads, and start a new one for each task.",
+               mark=["gate"], notes=[["left", "never pool virtual threads", "sand"]]),
+             B("A pool is still the correct tool for platform threads that calculate: one thread for each core.",
+               mark=["gate"]),
+             B("So you counted in the wrong place. Where is the correct one?",
+               mark=["lake"]),
+         ]},
+        # ---- part 3: one shared Semaphore
+        {"part": 3, "title": "No vest, no boat: the limit hangs at the lake",
+         "chips": ["`Semaphore`, `acquire()`, `release()`", "A wait that holds no carrier", "No free vest: a wait"],
+         "show": VESTS, "set": {"crowd": {"people": 8}},
+         "beats": [
+             B("It is at the lake. Daisy hangs twenty life vests on a board, and the gate is open again for all.",
+               mark=["vests"], set={"vests": {"vests": 8}}, notes=[["right", "20 vests", "plain"]]),
+             B("Who wants to row takes a vest first. After the trip, the vest goes back on its hook, also after a bad trip.",
+               mark=["vests", "lake"], set={"vests": {"vests": 5}, "lake": {"boats": 3}}, move=[["vl", "mine", 0], ["vl", "mine", 1800, "back"]]),
+             B("No vest there? Then the visitor waits in the grass, and he is in nobody's way.",
+               mark=["crowd"]),
+             B("In the code, the board is a `Semaphore`: a count of permits. Each vest is one permit.",
+               "In the code, the board is a semaphore: a count of permits. Each vest is one permit.",
+               mark=["vests"], notes=[["left", "the board: a Semaphore", "sand"]]),
+             B("`acquire()` takes one permit, and it waits if none is free. `release()` gives one back, and one waiting thread goes on.",
+               "Acquire takes one permit, and it waits if none is free. Release gives one back, and one waiting thread goes on.",
+               mark=["vests"], move=[["vl", "mine", 0]]),
+             B("Is the wait expensive? A virtual thread that waits in `acquire()` holds no carrier.",
+               "Is the wait expensive? A virtual thread that waits in acquire holds no carrier.",
+               mark=["crowd"]),
+             B("In a test, four thousand nine hundred forty virtual threads waited at the semaphore. The JVM still had twenty platform threads.",
+               mark=["crowd"], notes=[["low", "4,940 waited, 20 platform threads", "mint"]]),
+         ]},
+        {"part": 3, "title": "Three rules for one vest board",
+         "chips": ["`OrderStore.save`", "One field, acquire, finally", "A vest that never comes back"],
+         "show": VESTS, "set": {"crowd": {"people": 8}, "lake": {"boats": 3}},
+         "code": {"title": "OrderStore.java", "lines": [
+             "private final Semaphore connections =",
+             "    new Semaphore(20);          // 1.",
+             "",
+             "connections.acquire();          // 2.",
+             "try {",
+             "  return database.save(order);",
+             "} finally {",
+             "  connections.release();        // 3."]},
+         "beats": [
+             B("The pattern has three rules. Rule one: one semaphore for each resource, in a field that all callers share.",
+               mark=["vests"], line=[0, 1], notes=[["left", "1. one shared field", "plain"]]),
+             B("Rule two: `acquire()` is on the line before the try block.",
+               "Rule two: acquire is on the line before the try block.",
+               mark=["vests"], line=[3], notes=[["low", "2. acquire before try", "plain"]]),
+             B("Rule three: `release()` is in the finally block, so a save that throws gives its permit back.",
+               "Rule three: release is in the finally block, so a save that throws gives its permit back.",
+               mark=["vests"], line=[6, 7], move=[["vl", "mine", 0, "back"]], notes=[["right", "3. release in finally", "plain"]]),
+             B("Only the call that needs the limit is inside. The stock check runs outside, with no wait.",
+               mark=["lake"], line=[5]),
+         ]},
+        {"part": 3, "title": "The same limit in one fifth of the time",
+         "chips": ["A virtual thread per task + `Semaphore(20)`", "731 ms against 4,038 ms", "A limit at the wrong place"],
+         "show": VESTS, "set": {"crowd": {"people": 8}, "lake": {"boats": 3}},
+         "code": {"title": "Output of PoolVsSemaphoreDemo", "lines": [
+             "pool of 20 virtual threads:",
+             "                             4,038 ms",
+             "virtual thread per task",
+             "  + Semaphore(20):             731 ms",
+             "",
+             "stock checks overlap:  about  68 ms",
+             "50 rounds of saves:    about 650 ms"]},
+         "beats": [
+             B("Now each order has its own virtual thread, and the semaphore is around the save only. Make a guess: how long now?",
+               mark=["vests"], move=[["cl", "req", 0], ["vl", "mine", 600]]),
+             B("Seven hundred thirty-one milliseconds. The database limit is the same, and the time is about one fifth.",
+               mark=["lake"], line=[0, 1, 2, 3], notes=[["left", "pool of 20: 4,038 ms", "danger"], ["right", "Semaphore(20): 731 ms", "mint"]]),
+             B("The arithmetic agrees. All one thousand stock checks overlap, so they take the time of one: about sixty-eight milliseconds.",
+               mark=["crowd"], line=[5]),
+             B("Then the saves go through the database in fifty rounds of about thirteen milliseconds. That gives seven hundred eighteen.",
+               mark=["lake"], line=[6]),
+             B("The lake is calm for a week. Then Fred comes to help.",
+               mark=["daisy"]),
+         ]},
+        # ---- part 4: two mistakes
+        {"part": 4, "title": "Fred lets people bring vests from home",
+         "chips": ["`new Semaphore(20)` in each call", "Each order has 20 permits", "1,000 saves at one time"],
+         "show": ["gate", "lake", "vests", "crowd", "fred"], "set": {"crowd": {"people": 8}, "lake": {"boats": 3}},
+         "code": {"title": "LimitMistakesDemo, mistake 1", "lines": [
+             "Receipt save(Order order) {",
+             "  Semaphore limit = new Semaphore(20);",
+             "  limit.acquire();",
+             "  try { return database.save(order); }",
+             "  finally { limit.release(); }",
+             "}",
+             "",
+             "most saves at one time: 1,000"]},
+         "beats": [
+             B("On Monday, Fred lets people bring a vest from home. Each one has a vest, so each one rows.",
+               mark=["crowd"], set={"lake": {"boats": 8}}, move=[["cl", "req", 0], ["cl", "req", 700]]),
+             B("In the code, each call makes its own semaphore with twenty permits, and it takes one of them.",
+               mark=["fred"], line=[1, 2]),
+             B("No order waits. All one thousand saves were in the database at the same time, and no error said so.",
+               mark=["lake"], line=[7], notes=[["low", "1,000 saves at one time", "danger"]]),
+             B("This mistake breaks rule one: one semaphore for each resource, which all callers share.",
+               mark=["vests"]),
+         ]},
+        {"part": 4, "title": "Fred hangs up a vest for each person who leaves",
+         "chips": ["`acquire()` inside the try", "An interrupt gives no permit", "25 permits, not 20"],
+         "show": ["gate", "lake", "vests", "crowd", "fred"], "set": {"crowd": {"people": 8}, "lake": {"boats": 3}},
+         "code": {"title": "LimitMistakesDemo, mistake 2", "lines": [
+             "try {",
+             "  limit.acquire();   // interrupted here",
+             "  return database.save(order);",
+             "} finally {",
+             "  limit.release();   // adds a permit",
+             "}",
+             "",
+             "permits after 5 interrupts: 25"]},
+         "beats": [
+             B("On Tuesday, some people get tired of the line, and they go home. For each one, Fred hangs up a vest.",
+               mark=["fred"], set={"vests": {"vests": 8, "extra": 3}}, move=[["fl", "kill", 0]]),
+             B("But they never had a vest. So the board has more vests each day, and the lake has more boats.",
+               mark=["vests"], set={"lake": {"boats": 6}}, notes=[["right", "more vests than hooks", "danger"]]),
+             B("In the code, all permits are out, so a thread waits in `acquire()`. A timeout interrupts it, and it gets no permit.",
+               "In the code, all permits are out, so a thread waits in acquire. A timeout interrupts it, and it gets no permit.",
+               mark=["crowd"], line=[1]),
+             B("Then the finally block runs, and `release()` adds one permit to the count.",
+               "Then the finally block runs, and release adds one permit to the count.",
+               mark=["vests"], line=[3, 4]),
+             B("A semaphore is only a count. It does not record which thread took a permit.",
+               mark=["vests"]),
+             B("After five interrupts, the semaphore had twenty-five permits. The limit grows with each timeout.",
+               mark=["vests"], line=[7], notes=[["low", "5 interrupts: 25 permits", "danger"]]),
+             B("With `acquire()` before the try block, the exception leaves the method before the try starts. Fred learns it.",
+               "With acquire before the try block, the exception leaves the method before the try starts. Fred learns it.",
+               mark=["fred"]),
+         ]},
+        # ---- part 5: throughput and tryAcquire
+        {"part": 5, "title": "Vests divided by one trip give the most trips",
+         "chips": ["permits / time of one call", "400 calls in one second", "A line that grows"],
+         "show": VESTS, "set": {"crowd": {"people": 8}, "lake": {"boats": 3}},
+         "code": {"title": "Little's law, turned around", "lines": [
+             "most calls in one second =",
+             "    permits / time of one call",
+             "",
+             "20 / 0.05 s = 400 calls in one second",
+             "1,000 orders: 2.5 s or more"]},
+         "beats": [
+             B("Daisy calculates the most trips: the vests, divided by the time of one trip. More trips are not possible.",
+               mark=["daisy"], line=[0, 1]),
+             B("With twenty permits and a call of fifty milliseconds, the limit is four hundred calls in one second.",
+               mark=["vests"], line=[3], notes=[["left", "400 calls a second", "sand"]]),
+             B("So one thousand orders need two and a half seconds or more, with any number of threads.",
+               mark=["lake"], line=[4]),
+             B("If orders arrive faster than four hundred in one second, the line at the semaphore grows. Each new order waits longer.",
+               mark=["crowd"], notes=[["low", "the line grows", "danger"]]),
+         ]},
+        {"part": 5, "title": "Some visitors get a no, and they get it at once",
+         "chips": ["`tryAcquire(200, MILLISECONDS)`", "Load shedding", "An endless line"],
+         "show": VESTS, "set": {"crowd": {"people": 8}, "lake": {"boats": 3}},
+         "code": {"title": "Output of ShedLoadDemo", "lines": [
+             "permits=20 call=50 ms",
+             "max wait=200 ms:",
+             "  served 81, shed 919, in 348 ms"]},
+         "beats": [
+             B("So on the next holiday, a visitor who cannot get a vest soon hears it at once: not today.",
+               mark=["daisy", "crowd"], move=[["cl", "kill", 0, "back"]]),
+             B("In the code, that is `tryAcquire` with a limit for the wait. It returns false if no permit came in time.",
+               "In the code, that is try acquire, with a limit for the wait. It returns false if no permit came in time.",
+               mark=["vests"], line=[1], notes=[["right", "tryAcquire: a fast no", "mint"]]),
+             B("This is load shedding: the program refuses work early when the work is more than its capacity.",
+               mark=["vests"], notes=[["left", "load shedding", "sand"]]),
+             B("The demo sent one thousand requests at one time, and each one waited two hundred milliseconds at most.",
+               mark=["crowd"], line=[0, 1]),
+             B("It served eighty-one and refused nine hundred nineteen, in three hundred forty-eight milliseconds.",
+               mark=["lake"], line=[2], notes=[["low", "served 81, shed 919", "mint"]]),
+             B("The first twenty got a permit at once, and in two hundred milliseconds each permit served three more. That is eighty.",
+               mark=["vests"], line=[2]),
+         ]},
+        {"part": 5, "title": "The park is full, and the lake is calm",
+         "chips": ["`newVirtualThreadPerTaskExecutor()`", "One shared `Semaphore`", "A count at the wrong place"],
+         "show": VESTS, "set": {"crowd": {"people": 8}, "lake": {"boats": 3}},
+         "beats": [
+             B("The park is full, and the lake is calm. The child from the first day rows past you, and he waves.",
+               mark=["lake"], move=[["vl", "mine", 0]], notes=[["right", "20 boats at most", "mint"]]),
+             B("Each visitor walks in through the main gate: one virtual thread for each task, and no pool.",
+               mark=["gate"], move=[["gl", "req", 0]]),
+             B("The limit hangs at the lake: one shared semaphore, around the one call that needs it.",
+               mark=["vests"]),
+             B("In your code, look where you count: at the gate, or at the lake?",
+               mark=["gate"], notes=[["low", "at the gate or the lake?", "sand"]]),
+         ]},
+    ],
+}
+
+out = ROOT / "content/story/vt-03.json"
+out.parent.mkdir(parents=True, exist_ok=True)
+out.write_text(json.dumps(STORY, ensure_ascii=False, indent=1) + "\n")
+print("wrote", out.relative_to(ROOT))
