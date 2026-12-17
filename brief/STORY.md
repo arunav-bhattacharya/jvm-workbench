@@ -70,8 +70,18 @@ only the picture of that step changes. Make them with `brief/gen/flat.py`:
   Message `i` shows from the beat with `"n": i + 1`, so the picture grows sentence by sentence.
 - `step["flat"] = {"code": {"title": ..., "lines": [...]}}`: a large code block (at most 14 lines of 60 characters), for
   an example that the side panel cannot hold. The beats mark lines with `"line"`. No side code panel on that step.
-- A beat marks parts with `"hi": [ids]`: class ids, link ids, `"m0"`, `"m1"` ... for messages, `"p:<name>"` for a party.
-  The other parts fade, so the eye goes where the voice is.
+- A beat marks parts with `"hi": [ids]`: class ids, link ids, members `"<class id>.<name>"` (the row `+ execute(): T`
+  of the class `base` is `"base.execute"`), `"m0"`, `"m1"` ... for messages, `"p:<name>"` for a party. The other parts
+  fade, so the eye goes where the voice is.
+- The owner asked for "animations to highlight specific areas in the diagram that syncs with narration". So mark the
+  smallest part that the sentence names: the member when the voice names a method, the link when it says "implements",
+  "extends" or "calls", the class when it names the role. A marked class pops and its header band turns accent; a marked
+  member gets an accent bar that sweeps in; a marked link turns heavy and an accent dot runs along it from "from" to "to";
+  a new message of a sequence grows from its sender. The classes of a new UML step come in one by one.
+- The look (UML v2): a class has a header band in the tint of its role (lilac: interface or abstract, sky: a class, mint:
+  a context or a client) and a white body. The same pictures go on the lesson page (`"uml"` of a part, 700 wide, with a
+  phone drawing 340 wide, one `mark`) and in the lesson diagram (`"uml"` of a step, and `"uml": [ids]` on its "In the
+  code" beat, which then shows the UML picture in place of the scene). pat-07 is the model: `brief/gen/pat07_uml.py`.
 
 Which picture, by topic (the owner's words):
 - **Design patterns:** "use UML class diagrams for the patterns along with the concepts." Each pattern gets a UML step
