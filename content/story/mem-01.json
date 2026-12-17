@@ -1,0 +1,1855 @@
+{
+ "slug": "mem-01",
+ "lesson": "mem-01",
+ "section": 0,
+ "title": "A warehouse in a flood: where objects live, and how large they are",
+ "chapter": "Step",
+ "plan": [
+  "The place: your warehouse, on the night of a flood. The families of the town bring their things, and each thing",
+  "The people: Norma (at the desk: a thread, with a list of shelf numbers) and Liam (he packs the boxes: the code that",
+  "The stake: the hall fills before the last family is in, and the families wait in the rain.",
+  "The steps of the idea: the areas of a JVM process (heap, stacks, metaspace, direct memory) and their sizes; the size",
+  "The first fix that fails: a larger hall. From 32 GB the shelf numbers double in size, and the boxes grow with them.",
+  "The turn: a smaller label on each box: compact object headers, and many small objects get smaller.",
+  "The cost or the limit: a box always fills full places of 8 bytes, so some boxes save nothing; a large array saves 8",
+  "The return: the last family is in. In your code, look for many small objects, a heap near 32 GB, and a container"
+ ],
+ "labels": [
+  "Which code?",
+  "What occurs?",
+  "What can go wrong?"
+ ],
+ "alt": "An isometric warehouse: Norma at a desk between a cabinet with plans and one large open box, a hall with rows of boxes at the back, and families who wait at the front.",
+ "legend": [
+  [
+   "a box",
+   "req"
+  ],
+  [
+   "a shelf number",
+   "msg"
+  ],
+  [
+   "a box with no place",
+   "kill"
+  ]
+ ],
+ "view": {
+  "wide": [
+   -360,
+   -206,
+   720,
+   432
+  ],
+  "phone": [
+   -170,
+   -220,
+   340,
+   448
+  ]
+ },
+ "slots": {
+  "left": {
+   "wide": [
+    -268,
+    -186
+   ]
+  },
+  "right": {
+   "wide": [
+    268,
+    -186
+   ]
+  },
+  "midl": {
+   "wide": [
+    -262,
+    10
+   ]
+  },
+  "midr": {
+   "wide": [
+    262,
+    10
+   ]
+  },
+  "low": {
+   "wide": [
+    0,
+    206
+   ]
+  }
+ },
+ "things": {
+  "plans": {
+   "kind": "PlanRoom",
+   "at": [
+    -13,
+    0
+   ],
+   "name": "Plans",
+   "tag": "over"
+  },
+  "norma": {
+   "kind": "ServiceDesk",
+   "at": [
+    0,
+    0
+   ],
+   "name": "Norma",
+   "opts": {
+    "shirt": "yellow",
+    "skin": "mid",
+    "hair": "#8d8790",
+    "glasses": true
+   }
+  },
+  "box": {
+   "kind": "BigBox",
+   "at": [
+    13,
+    0
+   ],
+   "name": "One box",
+   "opts": {
+    "gap": true
+   }
+  },
+  "hall": {
+   "kind": "BoxHall",
+   "at": [
+    0,
+    13
+   ],
+   "name": "Hall",
+   "tag": "over",
+   "opts": {
+    "boxes": 8
+   }
+  },
+  "families": {
+   "kind": "Crowd",
+   "at": [
+    0,
+    -13
+   ],
+   "name": "Families"
+  },
+  "liam": {
+   "kind": "Person",
+   "at": [
+    7,
+    -6
+   ],
+   "name": "Liam",
+   "opts": {
+    "role": "person",
+    "shirt": "blue",
+    "skin": "light",
+    "hair": "#5a3a24",
+    "hold": "none",
+    "face": "right"
+   }
+  },
+  "yard": {
+   "kind": "Container",
+   "at": [
+    -7,
+    -13
+   ],
+   "name": "Yard",
+   "opts": {
+    "label": "direct"
+   }
+  },
+  "sweep": {
+   "kind": "SweepMan",
+   "at": [
+    -10,
+    10
+   ],
+   "name": "Sweeper",
+   "opts": {
+    "face": "right"
+   }
+  },
+  "desks": {
+   "kind": "DeskRow",
+   "at": [
+    2,
+    -6
+   ],
+   "name": "Desks"
+  }
+ },
+ "links": {
+  "pn": [
+   "plans",
+   "norma"
+  ],
+  "nh": [
+   "norma",
+   "hall"
+  ],
+  "nb": [
+   "norma",
+   "box"
+  ],
+  "fn": [
+   "families",
+   "norma"
+  ],
+  "lb": [
+   "liam",
+   "box"
+  ],
+  "sh": [
+   "sweep",
+   "hall",
+   {
+    "variant": "dashed"
+   }
+  ],
+  "ny": [
+   "norma",
+   "yard",
+   {
+    "variant": "dashed"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "part": 0,
+   "title": "A flood comes, and the hall must hold everything",
+   "chips": [
+    "Your warehouse in a flood",
+    "Each thing needs a place",
+    "A hall that fills"
+   ],
+   "show": [
+    "plans",
+    "norma",
+    "box",
+    "hall",
+    "families"
+   ],
+   "beats": [
+    {
+     "say": "A flood comes tonight. The families of the town bring their things to your warehouse.",
+     "mark": [
+      "families"
+     ],
+     "move": [
+      [
+       "fn",
+       "req",
+       0
+      ],
+      [
+       "fn",
+       "req",
+       900
+      ]
+     ]
+    },
+    {
+     "say": "Norma sits at the desk, and she finds a place for each box in the hall.",
+     "mark": [
+      "norma"
+     ],
+     "move": [
+      [
+       "nh",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "The hall has a fixed size. When it is full, the next family waits in the rain.",
+     "mark": [
+      "hall"
+     ],
+     "set": {
+      "hall": {
+       "boxes": 12
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "the hall has a fixed size",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "How much room does each box really take? And is the hall the only room in the warehouse?",
+     "mark": [
+      "hall"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The hall is the heap, and the desk is a stack",
+   "chips": [
+    "Heap, stack, metaspace",
+    "A local variable holds a reference",
+    "The garbage collector"
+   ],
+   "show": [
+    "plans",
+    "norma",
+    "box",
+    "hall",
+    "families"
+   ],
+   "set": {
+    "hall": {
+     "boxes": 12
+    }
+   },
+   "beats": [
+    {
+     "say": "In the code, the warehouse is a JVM process. The hall is the heap, and each `new` puts one object there.",
+     "voice": "In the code, the warehouse is a JVM process. The hall is the heap, and each new puts one object there.",
+     "mark": [
+      "hall"
+     ],
+     "notes": [
+      [
+       "right",
+       "the hall is the heap",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "On her desk, Norma has only a list of shelf numbers. The desk is the stack of a thread.",
+     "mark": [
+      "norma"
+     ],
+     "notes": [
+      [
+       "left",
+       "the desk is a thread stack",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "A local variable does not hold an object. It holds a reference: the place of the object on the heap.",
+     "mark": [
+      "norma"
+     ],
+     "move": [
+      [
+       "nh",
+       "msg",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "the desk is a thread stack",
+       "sand"
+      ],
+      [
+       "left",
+       "a shelf number is a reference",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The plans are metaspace. Metaspace has the description of each class that your program loaded.",
+     "mark": [
+      "plans"
+     ],
+     "notes": [
+      [
+       "midl",
+       "the plans are metaspace",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "At night, a sweeper takes back the places of boxes that nobody needs. In the code, he is the garbage collector.",
+     "add": [
+      "sweep"
+     ],
+     "mark": [
+      "sweep"
+     ],
+     "move": [
+      [
+       "sh",
+       "ping",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "midr",
+       "the sweeper is the GC",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "The warehouse is larger than its hall",
+   "chips": [
+    "`-Xmx256m`",
+    "417 MB from the system",
+    "Memory outside the heap"
+   ],
+   "show": [
+    "plans",
+    "norma",
+    "box",
+    "hall",
+    "yard"
+   ],
+   "set": {
+    "hall": {
+     "boxes": 12
+    }
+   },
+   "code": {
+    "title": "ProcessMemoryDemo",
+    "lines": [
+     "java -Xmx256m  (G1)",
+     "  100 MB of arrays",
+     "  50 more threads",
+     "  ByteBuffer.allocateDirect(64 MB)",
+     "",
+     "Native Memory Tracking:",
+     "  the process: 417 MB",
+     "  the heap:    256 MB"
+    ]
+   },
+   "beats": [
+    {
+     "say": "A test program started a JVM with `-Xmx256m`. That flag limits the heap to two hundred fifty-six megabytes.",
+     "voice": "A test program started a JVM with X M X two hundred fifty-six M. That flag limits the heap to two hundred fifty-six megabytes.",
+     "mark": [
+      "hall"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "right",
+       "-Xmx256m: the heap",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "It made one hundred megabytes of arrays and fifty more threads.",
+     "mark": [
+      "hall",
+      "norma"
+     ],
+     "line": [
+      1,
+      2
+     ]
+    },
+    {
+     "say": "It also made a direct buffer of sixty-four megabytes. Direct memory is outside the heap, like boxes in the yard.",
+     "mark": [
+      "yard"
+     ],
+     "line": [
+      3
+     ],
+     "move": [
+      [
+       "ny",
+       "req",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "left",
+       "direct memory: outside",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Then the JVM printed its own account of memory: Native Memory Tracking.",
+     "mark": [
+      "norma"
+     ],
+     "line": [
+      5
+     ]
+    },
+    {
+     "say": "The process took four hundred seventeen megabytes from the operating system. The heap was only two hundred fifty-six of them.",
+     "mark": [
+      "hall",
+      "yard"
+     ],
+     "line": [
+      6,
+      7
+     ],
+     "notes": [
+      [
+       "right",
+       "-Xmx256m: the heap",
+       "plain"
+      ],
+      [
+       "right",
+       "the process: 417 MB",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "The rest is stacks, metaspace, compiled code, the records of the garbage collector, and direct memory.",
+     "mark": [
+      "plans",
+      "norma",
+      "yard"
+     ]
+    },
+    {
+     "say": "So give the process more memory than the value of `-Xmx`.",
+     "voice": "So give the process more memory than the value of X M X.",
+     "mark": [
+      "norma"
+     ],
+     "notes": [
+      [
+       "low",
+       "the process needs more than -Xmx",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 0,
+   "title": "Stacks are small, and metaspace has no limit",
+   "chips": [
+    "2 MB reserved for each stack",
+    "Metaspace: no limit by default",
+    "A virtual thread"
+   ],
+   "show": [
+    "plans",
+    "hall",
+    "desks"
+   ],
+   "set": {
+    "hall": {
+     "boxes": 12
+    }
+   },
+   "beats": [
+    {
+     "say": "Two areas can surprise you. The first area is the stacks: one desk for each thread.",
+     "mark": [
+      "desks"
+     ]
+    },
+    {
+     "say": "On this Mac, a platform thread reserves a stack of two megabytes. On Linux x sixty-four, it reserves one megabyte.",
+     "mark": [
+      "desks"
+     ],
+     "notes": [
+      [
+       "midl",
+       "reserved: 2 MB on the Mac",
+       "plain"
+      ],
+      [
+       "midl",
+       "1 MB on Linux x64",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A stack takes only the pages that it uses. All stacks of the test took four point five megabytes together.",
+     "mark": [
+      "desks"
+     ],
+     "notes": [
+      [
+       "midl",
+       "used: 4.5 MB for all",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The second area is metaspace. It has no limit by default.",
+     "mark": [
+      "plans"
+     ],
+     "notes": [
+      [
+       "left",
+       "metaspace: no limit",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "A program that loads more and more classes makes metaspace larger and larger.",
+     "mark": [
+      "plans"
+     ],
+     "set": {
+      "plans": {
+       "plans": 8
+      }
+     }
+    },
+    {
+     "say": "A virtual thread is different. While it waits, its stack is in objects on the heap.",
+     "mark": [
+      "hall"
+     ],
+     "notes": [
+      [
+       "right",
+       "virtual thread: stack on heap",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Open one box: the label comes first",
+   "chips": [
+    "The object header",
+    "Mark word and class pointer",
+    "`new Object()`: 16 bytes"
+   ],
+   "show": [
+    "plans",
+    "norma",
+    "box",
+    "hall",
+    "families",
+    "liam"
+   ],
+   "set": {
+    "hall": {
+     "boxes": 12
+    },
+    "box": {
+     "label": 12,
+     "goods": false,
+     "gap": false
+    }
+   },
+   "beats": [
+    {
+     "say": "Liam packs the boxes. Norma opens one box, and first she sees the label.",
+     "mark": [
+      "liam",
+      "box"
+     ],
+     "move": [
+      [
+       "lb",
+       "req",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "In the code, the label is the header of the object. It has twelve bytes.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "right",
+       "the header: 12 bytes",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The header has two parts. The first part is the mark word, eight bytes.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "right",
+       "the header: 12 bytes",
+       "sand"
+      ],
+      [
+       "right",
+       "mark word: 8 bytes",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The mark word holds the identity hash code, the age of the object, and the lock bits of `synchronized`.",
+     "voice": "The mark word holds the identity hash code, the age of the object, and the lock bits of synchronized.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "midr",
+       "hash, age, lock bits",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The age is the number of collections that the object survived.",
+     "mark": [
+      "box"
+     ]
+    },
+    {
+     "say": "The second part is the class pointer, four bytes. It points to the plan of the class in metaspace.",
+     "mark": [
+      "box",
+      "plans"
+     ],
+     "move": [
+      [
+       "pn",
+       "msg",
+       0,
+       "back"
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "the header: 12 bytes",
+       "sand"
+      ],
+      [
+       "right",
+       "mark word: 8 bytes",
+       "plain"
+      ],
+      [
+       "right",
+       "class pointer: 4 bytes",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Each box must fill full places of eight bytes. So an empty box, `new Object()`, takes sixteen bytes.",
+     "voice": "Each box must fill full places of eight bytes. So an empty box, new object, takes sixteen bytes.",
+     "mark": [
+      "box"
+     ],
+     "set": {
+      "box": {
+       "gap": true
+      }
+     },
+     "notes": [
+      [
+       "low",
+       "new Object(): 16 bytes",
+       "danger"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Twenty-two bytes of fields take forty bytes",
+   "chips": [
+    "Header + fields, round up to 8",
+    "JOL: `Instance size: 40`",
+    "The JVM picks the order"
+   ],
+   "show": [
+    "plans",
+    "norma",
+    "box",
+    "hall",
+    "families",
+    "liam"
+   ],
+   "set": {
+    "hall": {
+     "boxes": 12
+    },
+    "box": {
+     "label": 12,
+     "gap": true
+    }
+   },
+   "code": {
+    "title": "Thumbnail.java",
+    "lines": [
+     "boolean cached;         // 1 byte",
+     "long createdAtMillis;   // 8 bytes",
+     "byte format;            // 1 byte",
+     "String name;            // 4 bytes",
+     "int width;              // 4 bytes",
+     "byte[] pixels;          // 4 bytes",
+     "",
+     "JOL: Instance size: 40 bytes"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So the rule is: twelve bytes for the header, plus the fields, and then round up to a multiple of eight.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "right",
+       "12 + fields, round up to 8",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "An `Integer` holds one `int` of four bytes. Twelve and four are sixteen.",
+     "voice": "An Integer holds one int of four bytes. Twelve and four are sixteen.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "midr",
+       "Integer: 16 bytes",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A `Long` holds eight bytes. Twelve and eight are twenty, and that becomes twenty-four.",
+     "voice": "A Long holds eight bytes. Twelve and eight are twenty, and that becomes twenty-four.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "midr",
+       "Integer: 16 bytes",
+       "plain"
+      ],
+      [
+       "midr",
+       "Long: 20, so 24",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The site keeps a small photo, a thumbnail, as an object with six fields. Make a guess: how large is it?",
+     "mark": [
+      "box"
+     ],
+     "line": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "A reference takes four bytes here. The fields come to twenty-two bytes, and with the header, to thirty-four.",
+     "mark": [
+      "box"
+     ],
+     "line": [
+      3,
+      5
+     ]
+    },
+    {
+     "say": "The next multiple of eight is forty. The tool JOL printed: instance size, forty bytes.",
+     "mark": [
+      "box"
+     ],
+     "line": [
+      7
+     ],
+     "notes": [
+      [
+       "low",
+       "Thumbnail: 22 + 12 = 34, so 40",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "JOL is Java Object Layout, a small tool of OpenJDK that shows the real places of the fields.",
+     "mark": [
+      "box"
+     ],
+     "line": [
+      7
+     ]
+    },
+    {
+     "say": "The `int` width is the fifth field in the code, but the first in memory, at byte twelve.",
+     "voice": "The int width is the fifth field in the code, but the first in memory, at byte twelve.",
+     "mark": [
+      "box"
+     ],
+     "line": [
+      4
+     ],
+     "notes": [
+      [
+       "left",
+       "width: at byte 12",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "A `long` must start at a multiple of eight, so the JVM puts the `int` in that place, and wastes nothing.",
+     "voice": "A long must start at a multiple of eight, so the JVM puts the int in that place, and wastes nothing.",
+     "mark": [
+      "box"
+     ],
+     "line": [
+      1
+     ],
+     "notes": [
+      [
+       "left",
+       "width: at byte 12",
+       "plain"
+      ],
+      [
+       "left",
+       "the long: at byte 16",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "The white gaps are room for later. A subclass added a `String` and a `short`, and it stayed at forty bytes.",
+     "voice": "The white gaps are room for later. A subclass added a String and a short, and it stayed at forty bytes.",
+     "mark": [
+      "box"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 1,
+   "title": "Count the boxes, not the things in them",
+   "chips": [
+    "`\"jpg\"`: two objects",
+    "`ArrayList<Integer>` or `int[]`",
+    "Small objects fill the hall"
+   ],
+   "show": [
+    "plans",
+    "norma",
+    "box",
+    "hall",
+    "families",
+    "liam"
+   ],
+   "set": {
+    "hall": {
+     "boxes": 12
+    },
+    "box": {
+     "label": 12,
+     "gap": true
+    }
+   },
+   "code": {
+    "title": "Sizes on the test Mac",
+    "lines": [
+     "\"jpg\":  String 24 + byte[] 24",
+     "",
+     "ArrayList<Integer>, 0 to 999:",
+     "      20,976 bytes",
+     "int[1000]:",
+     "       4,016 bytes"
+    ]
+   },
+   "beats": [
+    {
+     "say": "So count the boxes, and not the things in them.",
+     "mark": [
+      "hall"
+     ]
+    },
+    {
+     "say": "The short text jpg is two boxes: a `String` of twenty-four bytes, and an array of twenty-four bytes.",
+     "voice": "The short text J P G is two boxes: a String of twenty-four bytes, and an array of twenty-four bytes.",
+     "mark": [
+      "box"
+     ],
+     "line": [
+      0
+     ],
+     "notes": [
+      [
+       "right",
+       "\"jpg\": 2 objects, 48 bytes",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Now one thousand numbers. In an `ArrayList` of `Integer`, they took almost twenty-one thousand bytes.",
+     "voice": "Now one thousand numbers. In an array list of Integer, they took almost twenty-one thousand bytes.",
+     "mark": [
+      "hall"
+     ],
+     "line": [
+      2,
+      3
+     ],
+     "set": {
+      "hall": {
+       "boxes": 16,
+       "gaps": true
+      }
+     },
+     "notes": [
+      [
+       "midr",
+       "List<Integer>: 20,976 B",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In an array of `int`, the same numbers took about four thousand bytes.",
+     "voice": "In an array of int, the same numbers took about four thousand bytes.",
+     "mark": [
+      "box"
+     ],
+     "line": [
+      4,
+      5
+     ],
+     "notes": [
+      [
+       "midr",
+       "List<Integer>: 20,976 B",
+       "danger"
+      ],
+      [
+       "midr",
+       "int[1000]: 4,016 B",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "Each `Integer` is a box with its own label and its own gap, and the list keeps a shelf number for each box.",
+     "voice": "Each Integer is a box with its own label and its own gap, and the list keeps a shelf number for each box.",
+     "mark": [
+      "hall"
+     ]
+    },
+    {
+     "say": "The hall is full, and two families still wait in the rain.",
+     "mark": [
+      "families"
+     ],
+     "set": {
+      "hall": {
+       "boxes": 16,
+       "gaps": true,
+       "full": true
+      }
+     },
+     "move": [
+      [
+       "fn",
+       "kill",
+       0
+      ]
+     ]
+    },
+    {
+     "say": "Norma has an easy answer: a larger hall.",
+     "mark": [
+      "norma"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A short shelf number reaches thirty-two gigabytes",
+   "chips": [
+    "Compressed oops",
+    "32 bits, times 8",
+    "4 billion places of 8 bytes"
+   ],
+   "show": [
+    "plans",
+    "norma",
+    "box",
+    "hall",
+    "families"
+   ],
+   "set": {
+    "hall": {
+     "boxes": 16,
+     "gaps": true,
+     "full": true
+    }
+   },
+   "beats": [
+    {
+     "say": "First, look at the shelf numbers. In a program of sixty-four bits, an address has eight bytes.",
+     "mark": [
+      "norma"
+     ],
+     "notes": [
+      [
+       "left",
+       "an address: 8 bytes",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So why does a reference take only four bytes? Each box starts at a multiple of eight.",
+     "mark": [
+      "hall"
+     ]
+    },
+    {
+     "say": "So the last three bits of each address are always zero. The JVM does not store them.",
+     "mark": [
+      "norma"
+     ],
+     "notes": [
+      [
+       "left",
+       "an address: 8 bytes",
+       "plain"
+      ],
+      [
+       "left",
+       "the last 3 bits: always 0",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "It stores a number of thirty-two bits, and it multiplies the number by eight when it uses the reference.",
+     "mark": [
+      "norma"
+     ],
+     "move": [
+      [
+       "nh",
+       "msg",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "right",
+       "32 bits, times 8",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Thirty-two bits count about four billion places. Each place has eight bytes, and that gives thirty-two gigabytes.",
+     "mark": [
+      "hall"
+     ],
+     "notes": [
+      [
+       "right",
+       "32 bits, times 8",
+       "sand"
+      ],
+      [
+       "right",
+       "4 billion x 8 B = 32 GB",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "The name of this is compressed oops. An oop is an ordinary object pointer: the word of the JVM for a reference.",
+     "mark": [
+      "norma"
+     ],
+     "notes": [
+      [
+       "low",
+       "compressed oops",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "A larger hall, and every box grows",
+   "chips": [
+    "`-Xmx31g` or `-Xmx32g`",
+    "References of 8 bytes",
+    "29% more heap, 24% more use"
+   ],
+   "show": [
+    "plans",
+    "norma",
+    "box",
+    "hall",
+    "families"
+   ],
+   "set": {
+    "hall": {
+     "boxes": 16,
+     "gaps": true,
+     "full": true
+    }
+   },
+   "code": {
+    "title": "LayoutDemo, sizes in bytes",
+    "lines": [
+     "                -Xmx31g   -Xmx32g, 40g",
+     "Thumbnail          40        48",
+     "String             24        32",
+     "\"jpg\" + array      48        56",
+     "int[1000]       4,016     4,016"
+    ]
+   },
+   "beats": [
+    {
+     "say": "Norma opens a wall, and the hall is larger. But the short shelf numbers cannot reach the new shelves.",
+     "mark": [
+      "hall"
+     ],
+     "set": {
+      "hall": {
+       "boxes": 12,
+       "full": false
+      }
+     }
+    },
+    {
+     "say": "So each number must be two times as long, also the numbers inside the boxes.",
+     "mark": [
+      "norma"
+     ],
+     "notes": [
+      [
+       "left",
+       "a reference: 8 bytes",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "In the code, from `-Xmx32g`, each reference takes eight bytes, not four. The JVM makes this decision for you.",
+     "voice": "In the code, from a heap of thirty-two gigabytes, each reference takes eight bytes, not four. The JVM makes this decision for you.",
+     "mark": [
+      "norma"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "The thumbnail grew from forty to forty-eight bytes. A `String` grew from twenty-four to thirty-two.",
+     "voice": "The thumbnail grew from forty to forty-eight bytes. A String grew from twenty-four to thirty-two.",
+     "mark": [
+      "box"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "set": {
+      "box": {
+       "label": 12,
+       "gap": true
+      }
+     }
+    },
+    {
+     "say": "The list of one thousand numbers became twenty-four percent larger. The array of `int` has no references, so it did not change.",
+     "voice": "The list of one thousand numbers became twenty-four percent larger. The array of int has no references, so it did not change.",
+     "mark": [
+      "hall"
+     ],
+     "line": [
+      4
+     ],
+     "set": {
+      "hall": {
+       "boxes": 16,
+       "full": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "the list: 24% larger",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "From thirty-one to forty gigabytes, you get twenty-nine percent more heap. A list like this one takes twenty-four percent more of it.",
+     "mark": [
+      "hall"
+     ],
+     "notes": [
+      [
+       "right",
+       "the list: 24% larger",
+       "danger"
+      ],
+      [
+       "right",
+       "40 GB: 29% more heap",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "So the families still wait, and the money for the wall is gone.",
+     "mark": [
+      "families"
+     ],
+     "move": [
+      [
+       "fn",
+       "kill",
+       0
+      ]
+     ],
+     "notes": [
+      [
+       "low",
+       "keep -Xmx under 32 GB",
+       "mint"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": 2,
+   "title": "Larger places move the limit, at a cost",
+   "chips": [
+    "`-XX:ObjectAlignmentInBytes=16`",
+    "64 GB with 32 bits",
+    "Each object: a multiple of 16"
+   ],
+   "show": [
+    "plans",
+    "norma",
+    "box",
+    "hall",
+    "families"
+   ],
+   "set": {
+    "hall": {
+     "boxes": 16,
+     "gaps": true,
+     "full": true
+    },
+    "box": {
+     "label": 12,
+     "gap": true
+    }
+   },
+   "code": {
+    "title": "One flag moves the limit",
+    "lines": [
+     "-XX:ObjectAlignmentInBytes=16",
+     "",
+     "places of 16 bytes: 32 bits reach 64 GB",
+     "Thumbnail: 48 bytes",
+     "Long:      32 bytes"
+    ]
+   },
+   "beats": [
+    {
+     "say": "One flag moves the limit: object alignment in bytes, sixteen.",
+     "mark": [
+      "norma"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
+     "say": "Then each place has sixteen bytes, so the same thirty-two bits reach sixty-four gigabytes.",
+     "mark": [
+      "hall"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "But each box is now a multiple of sixteen. The thumbnail was forty-eight bytes again, and a `Long` was thirty-two.",
+     "voice": "But each box is now a multiple of sixteen. The thumbnail was forty-eight bytes again, and a Long was thirty-two.",
+     "mark": [
+      "box"
+     ],
+     "line": [
+      3,
+      4
+     ],
+     "notes": [
+      [
+       "right",
+       "more white gap in each box",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "Two JVMs with thirty-one gigabytes each are usually the better plan.",
+     "mark": [
+      "hall"
+     ],
+     "notes": [
+      [
+       "low",
+       "two JVMs of 31 GB",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "The class pointer stays at four bytes in all these runs. It points into a different space, with its own short numbers.",
+     "mark": [
+      "plans"
+     ]
+    },
+    {
+     "say": "So Norma closes the wall, and she looks at the label again.",
+     "mark": [
+      "box"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "One small card in place of the label",
+   "chips": [
+    "`-XX:+UseCompactObjectHeaders`",
+    "A header of 8 bytes",
+    "The status in each JDK"
+   ],
+   "show": [
+    "plans",
+    "norma",
+    "box",
+    "hall",
+    "families",
+    "liam"
+   ],
+   "set": {
+    "hall": {
+     "boxes": 16,
+     "gaps": true,
+     "full": true
+    },
+    "box": {
+     "label": 12,
+     "gap": true
+    }
+   },
+   "code": {
+    "title": "-XX:+UseCompactObjectHeaders",
+    "lines": [
+     "JDK 21:     Unrecognized VM option",
+     "JDK 24:     experimental, needs",
+     "            -XX:+UnlockExperimentalVMOptions",
+     "JDK 25, 26: a product flag, off",
+     "JDK 27:     on by default"
+    ]
+   },
+   "beats": [
+    {
+     "say": "The label has two parts: the notes, and the number of the plan. Norma writes the two parts on one small card.",
+     "mark": [
+      "box",
+      "plans"
+     ]
+    },
+    {
+     "say": "In the code, these are compact object headers. The class pointer moves into the mark word, and takes twenty-two bits there.",
+     "mark": [
+      "box"
+     ],
+     "set": {
+      "box": {
+       "label": 8,
+       "gap": true
+      }
+     },
+     "notes": [
+      [
+       "right",
+       "class pointer: 22 bits",
+       "plain"
+      ]
+     ]
+    },
+    {
+     "say": "Now the header has eight bytes, not twelve.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "right",
+       "class pointer: 22 bits",
+       "plain"
+      ],
+      [
+       "right",
+       "the header: 8 bytes",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "On JDK twenty-five, you turn it on with the flag use compact object headers. It is a product flag, and it is off by default.",
+     "mark": [
+      "norma"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
+     "say": "JDK twenty-one does not know the flag, and the JVM stops. On JDK twenty-four, it is experimental.",
+     "mark": [
+      "norma"
+     ],
+     "line": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "say": "The source code of JDK twenty-seven has the flag on by default. The test Mac did not measure that version.",
+     "mark": [
+      "norma"
+     ],
+     "line": [
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "Some boxes shrink, and some stay the same",
+   "chips": [
+    "8 bytes, or nothing",
+    "A million entries: 17% less",
+    "Code that uses `Unsafe`"
+   ],
+   "show": [
+    "plans",
+    "norma",
+    "box",
+    "hall",
+    "families",
+    "liam"
+   ],
+   "set": {
+    "hall": {
+     "boxes": 16,
+     "gaps": true,
+     "full": true
+    },
+    "box": {
+     "label": 8,
+     "gap": true
+    }
+   },
+   "code": {
+    "title": "LayoutDemo, sizes in bytes",
+    "lines": [
+     "               default   compact",
+     "Object            16        8",
+     "Thumbnail         40       32",
+     "Long              24       16",
+     "Integer           16       16",
+     "String            24       24"
+    ]
+   },
+   "beats": [
+    {
+     "say": "How much do you save? The manual of JDK twenty-five says four bytes for each object, on average.",
+     "mark": [
+      "box"
+     ]
+    },
+    {
+     "say": "But one box never saves four. A box fills full places of eight bytes, so it saves eight or nothing.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "right",
+       "8 bytes, or nothing",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Make a guess for the thumbnail and for an `Integer`.",
+     "voice": "Make a guess for the thumbnail and for an Integer.",
+     "mark": [
+      "box"
+     ]
+    },
+    {
+     "say": "An empty object went from sixteen to eight bytes. The thumbnail went from forty to thirty-two.",
+     "mark": [
+      "box"
+     ],
+     "line": [
+      1,
+      2
+     ],
+     "set": {
+      "box": {
+       "label": 8,
+       "gap": false
+      }
+     }
+    },
+    {
+     "say": "A `Long` went from twenty-four to sixteen. An `Integer` and a `String` stayed the same.",
+     "voice": "A Long went from twenty-four to sixteen. An Integer and a String stayed the same.",
+     "mark": [
+      "box"
+     ],
+     "line": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "say": "So the list of one thousand `Integer` objects stayed at almost twenty-one thousand bytes.",
+     "voice": "So the list of one thousand Integer objects stayed at almost twenty-one thousand bytes.",
+     "mark": [
+      "hall"
+     ],
+     "line": [
+      4
+     ]
+    },
+    {
+     "say": "A map with one million entries became seventeen percent smaller.",
+     "mark": [
+      "hall"
+     ],
+     "set": {
+      "hall": {
+       "boxes": 16,
+       "gaps": false,
+       "small": true,
+       "full": false
+      }
+     },
+     "notes": [
+      [
+       "midr",
+       "a map of 1,000,000: 17% less",
+       "mint"
+      ]
+     ]
+    },
+    {
+     "say": "So the gain comes from the number of small objects. A large array saves eight bytes at most.",
+     "mark": [
+      "hall"
+     ],
+     "notes": [
+      [
+       "low",
+       "many small objects: the gain",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Your Java and Kotlin code does not see the header. But a library that reads fields at fixed places with `Unsafe` can break.",
+     "voice": "Your Java and Kotlin code does not see the header. But a library that reads fields at fixed places with unsafe can break.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "left",
+       "first field: byte 12, now 8",
+       "danger"
+      ]
+     ]
+    },
+    {
+     "say": "So run the tests of such libraries with the flag.",
+     "mark": [
+      "norma"
+     ]
+    }
+   ]
+  },
+  {
+   "part": 3,
+   "title": "The last family is in before the rain",
+   "chips": [
+    "Count the small objects",
+    "Stay under 32 GB",
+    "More memory than `-Xmx`"
+   ],
+   "show": [
+    "plans",
+    "norma",
+    "box",
+    "hall",
+    "families",
+    "liam"
+   ],
+   "set": {
+    "hall": {
+     "boxes": 16,
+     "small": true
+    },
+    "box": {
+     "label": 8,
+     "gap": false
+    }
+   },
+   "beats": [
+    {
+     "say": "Back in your warehouse. Each box has a small card, and the hall has room again.",
+     "mark": [
+      "hall"
+     ]
+    },
+    {
+     "say": "Liam carries in the last box, and the last family is dry.",
+     "mark": [
+      "liam",
+      "families"
+     ],
+     "move": [
+      [
+       "lb",
+       "req",
+       0
+      ],
+      [
+       "fn",
+       "req",
+       600
+      ]
+     ]
+    },
+    {
+     "say": "In your code, look for many small objects, such as numbers in a list of `Integer`.",
+     "voice": "In your code, look for many small objects, such as numbers in a list of Integer.",
+     "mark": [
+      "box"
+     ],
+     "notes": [
+      [
+       "left",
+       "many small objects?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "Look for a heap of thirty-two gigabytes or more.",
+     "mark": [
+      "hall"
+     ],
+     "notes": [
+      [
+       "left",
+       "many small objects?",
+       "sand"
+      ],
+      [
+       "left",
+       "-Xmx at 32 GB or more?",
+       "sand"
+      ]
+     ]
+    },
+    {
+     "say": "And give the process more memory than the value of `-Xmx`.",
+     "voice": "And give the process more memory than the value of X M X.",
+     "mark": [
+      "norma"
+     ],
+     "notes": [
+      [
+       "left",
+       "many small objects?",
+       "sand"
+      ],
+      [
+       "left",
+       "-Xmx at 32 GB or more?",
+       "sand"
+      ],
+      [
+       "left",
+       "memory for more than the heap",
+       "sand"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
