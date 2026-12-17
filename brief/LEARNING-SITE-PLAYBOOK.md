@@ -99,6 +99,8 @@ reason. When an older playbook (`~/.claude/playbooks/`) does not agree with this
 - [O] The story video continues the lesson diagram, with the same place, people and objects, and it plays alone.
 - [O] It explains the whole concept of the page, with no time cap: 4 minutes is not a limit.
 - [O] Real-life objects in isometric scenes explain the concept, in very easy plain English.
+- [O] Along with the story and the concept, the video talks about the actual thing: the real API, the real mechanism,
+  and the real code and output of the lesson, in a code panel.
 - [O] The narration obeys `asd-ste100`. The story is simple, and each name is common and easy to say.
 - [O] Keep the existing videos as their own version with their own name ("Manim" and "Spotlight" here). The story video
   is the new version. The reader can choose the version.
@@ -222,7 +224,7 @@ head of a group is a name in small capitals, with what is in it at the right ("6
 
 There is one way to make a lesson video: the **story video**. Do not make a video in any other form: no short
 claim-per-scene video, no Manim video, no flat explainer. The owner approved this form with the pilot of JVM Workbench
-(conc-01, "Threads from zero", 7 min 47 s) and asked that the skill name no other way.
+(conc-01, "Threads from zero") and asked that the skill name no other way.
 
 The words of the owner: "The video can be a continuation of the lesson diagram but they can be played independently.
 It should wholly explain a concept, and don't limit yourself to 4 minutes. The diagrams should clearly explain the
@@ -246,6 +248,9 @@ ASD-STE100 for the narration. The stories should be simple, and names common and
 - [O] **Plain English in ASD-STE100.** Sentences of 20 words or fewer (25 at most), active voice, simple present or simple
   past, no would, could, might or should, no -ing forms, no idioms, one word for one thing. Each technical word is
   explained one time, in one short sentence, the first time the video says it.
+- [O] **The real thing, too.** Along with the story and the concept, the video talks about the actual thing: the real
+  API, what the JVM, the compiler or the operating system really does, and the real code and output of the lesson. About
+  half of the steps show a code panel (at most 8 lines of 44 characters), and the beat marks the lines that it names.
 - [O] **A simple story with common names.** At most three named people, with short names that a voice says well: Anna,
   Ben, Sam, Tom, Lily, Max, Nina, Omar, Mia, Leo, Emma, Jack. Keep the names of the lesson diagram when they are easy.
 
@@ -258,7 +263,8 @@ for ..."). Then:
 - Show the problem before its name. Name the concept after the picture made it clear.
 - Ask the viewer to guess before a result ("Now make a guess: how long do thirty-two helpers need?"), then show it.
 - Each number comes from the lesson text, from a measured run. The story is made up; the facts are not.
-- Code shows only as short names on the chips and the notes (`start()`, `join()`), never as a listing in the frame.
+- After the story beats of a step, one or two beats name the real thing. Code shows in the code panel of the step
+  (`"code": {"title", "lines"}`, beats mark lines with `"line": [0]`), never as a long listing.
 - Step titles are claims of 9 words or fewer. Notes have 5 words or fewer.
 
 #### The voice
@@ -510,6 +516,8 @@ For each lesson:
    things. The video must play alone: the first step sets the place, the people and the stake again.
 3. Write the beats in ASD-STE100: one or two sentences, 20 words or fewer, numbers as words, common easy names. Each
    number is in the lesson text. No time cap: the whole concept, without padding.
+   Also talk about the real thing: after the story beats of each part, name the real API, the real mechanism and the
+   real output. About half of the steps get a code panel ("code" on the step, "line" on the beat; see brief/STORY.md).
 4. python3 site/storydeck.py <id> prints OK. Make the stills, and look at each one: no label cut or covered, the marked
    thing is the thing that the beat names.
 5. Read only the spoken text, from the first line to the last. A person who did not read the page can explain the concept.

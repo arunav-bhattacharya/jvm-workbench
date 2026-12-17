@@ -439,7 +439,7 @@
     var uid = 'jwv' + (++n), stops = [], last = {};
     el.classList.add('jw-stage', 'ido-stage', 'jw-video');
     el.innerHTML = '<div class="jwv-top"><span class="jwv-no"></span><span class="jwv-name"></span></div>' +
-      '<div class="ido-stage__hud"></div><div class="ido-stage__canvas"></div>';
+      '<div class="jwv-side"><div class="ido-stage__hud"></div><div class="jwv-code" hidden></div></div><div class="ido-stage__canvas"></div>';
     var $ = function (q) { return el.querySelector(q); }, canvas = $('.ido-stage__canvas');
     var vb = data.view.wide; canvas.style.aspectRatio = vb[2] + ' / ' + vb[3];
     setMeasure();
@@ -452,6 +452,13 @@
         var changed = last[i] != null && last[i] !== v; last[i] = v;
         return '<div class="ido-chip' + (changed && moving ? ' is-changed' : '') + '" data-level="' + level + '"><span class="ido-chip__label">' + esc(data.labels[i]) + '</span><span class="ido-chip__value">' + breaks(fmt(v)) + '</span></div>';
       }).join('');
+      // the real thing: a short piece of the lesson's code or output, with the lines that this beat talks about marked
+      var code = step.code, box = $('.jwv-code'), on = {};
+      ((step.beats[b] || {}).line || []).forEach(function (i) { on[i] = true; });
+      box.hidden = !code;
+      box.innerHTML = code ? '<div class="jwv-code__t">' + esc(code.title || 'Code') + '</div><pre>' + code.lines.map(function (l, i) {
+        return '<span class="' + (on[i] ? 'is-on' : Object.keys(on).length ? 'is-off' : '') + '">' + esc(l || ' ') + '</span>';
+      }).join('') + '</pre>' : '';
       var sc = sceneOf(data, s, b, false, !!moving, uid);
       stops.forEach(function (f) { f(); }); stops = [];
       D.Stage(canvas, sc);

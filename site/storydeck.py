@@ -41,6 +41,17 @@ def check(d, slug):
             for w in re.findall(r"[^.!?]+[.!?]?", t):
                 if len(w.split()) > 25:
                     errs.append(f"step {s + 1} beat {b + 1}: a sentence of {len(w.split())} words (25 at most): {w.strip()[:60]}")
+        code = st.get("code")
+        if code:
+            if len(code.get("lines", [])) > 8:
+                errs.append(f"step {s + 1}: the code panel has more than 8 lines")
+            for l in code.get("lines", []):
+                if len(l) > 44:
+                    errs.append(f"step {s + 1}: a code line over 44 characters: {l[:50]}")
+        for b, bt in enumerate(st.get("beats", [])):
+            for i in bt.get("line", []):
+                if not code or i >= len(code.get("lines", [])):
+                    errs.append(f"step {s + 1} beat {b + 1}: line {i} is not in the code panel of the step")
     return errs
 
 
@@ -55,7 +66,7 @@ def deck(d):
             owner += [b] * len(ss)
         scenes.append(" ".join(lines))
         beat_of.append(owner)
-    fonts = "".join(f"@font-face{{font-family:'Inter';font-weight:{w};src:url(../../site/fonts/inter-{w}.woff2) format('woff2')}}" for w in (400, 500, 600, 700))
+    fonts = "".join(f"@font-face{{font-family:'Inter';font-weight:{w};src:url(../../site/fonts/inter-{w}.woff2) format('woff2')}}" for w in (400, 500, 600, 700)) + "".join(f"@font-face{{font-family:'JetBrains Mono';font-weight:{w};src:url(../../site/fonts/jetbrains-mono-{w}.woff2) format('woff2')}}" for w in (400, 600))
     scripts = "".join(f'<script src="../../site/stage/{f}"></script>\n' for f in STAGE_JS)
     sections = "\n".join(f'<section data-say="{html.escape(t)}"></section>' for t in scenes)
     data = json.dumps(d, ensure_ascii=False).replace("</", "<\\/")
@@ -64,10 +75,10 @@ def deck(d):
 <html lang="en"><head><meta charset="utf-8"><title>{html.escape(d['title'])}</title>
 <link rel="stylesheet" href="../../site/style.css"><link rel="stylesheet" href="../../site/stage/stage.css">
 <style>{fonts}
-:root {{ --font-text: 'Inter', system-ui, sans-serif; --font-display: 'Inter', system-ui, sans-serif; --font-diagram: 'Inter', system-ui, sans-serif; }}
+:root {{ --font-mono: 'JetBrains Mono', ui-monospace, monospace; --font-text: 'Inter', system-ui, sans-serif; --font-display: 'Inter', system-ui, sans-serif; --font-diagram: 'Inter', system-ui, sans-serif; }}
 html, body {{ margin: 0; width: 1280px; height: 720px; overflow: hidden; background: var(--paper); }}
 section[data-say] {{ display: none; }}
-#v.jw-video {{ position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) 286px; grid-template-rows: auto minmax(0, 1fr);
+#v.jw-video {{ position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto minmax(0, 1fr);
   gap: 14px 26px; padding: 30px 44px 118px; box-sizing: border-box; background: var(--paper); border: 0; border-radius: 0; box-shadow: none; }}
 #v .jwv-top {{ grid-column: 1 / -1; display: grid; gap: 4px; }}
 #v .jwv-no {{ font: 600 14px/1.2 var(--font-text); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }}
@@ -75,7 +86,15 @@ section[data-say] {{ display: none; }}
 #v .jwv-name code {{ font: 600 .9em var(--font-mono); }}
 #v .ido-stage__canvas {{ grid-column: 1; grid-row: 2; width: 100%; height: 100%; aspect-ratio: auto !important; display: grid; place-items: center; }}
 #v .ido-stage__canvas svg {{ width: 100%; height: 100%; }}
-#v .ido-stage__hud {{ grid-column: 2; grid-row: 2; display: grid; align-content: center; gap: 12px; grid-template-columns: 1fr; }}
+#v .jwv-side {{ grid-column: 2; grid-row: 2; display: grid; align-content: center; gap: 22px; min-width: 0; }}
+#v .ido-stage__hud {{ display: grid; gap: 12px; grid-template-columns: 1fr; }}
+#v .jwv-code {{ background: var(--surface-1, #f3f1ec); border-radius: 10px; padding: 12px 0 14px; }}
+#v .jwv-code[hidden] {{ display: none; }}
+#v .jwv-code__t {{ font: 600 13px/1.2 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 12px 8px; }}
+#v .jwv-code pre {{ margin: 0; font: 400 14px/1.55 var(--font-mono); color: var(--ink); white-space: pre; overflow: hidden; }}
+#v .jwv-code pre span {{ display: block; padding: 0 12px; transition: background .25s, opacity .25s; }}
+#v .jwv-code pre span.is-on {{ background: color-mix(in srgb, var(--accent) 50%, var(--paper)); }}
+#v .jwv-code pre span.is-off {{ opacity: .55; }}
 #v .ido-chip {{ font-size: 17px; }}
 </style></head>
 <body><div id="v"></div>

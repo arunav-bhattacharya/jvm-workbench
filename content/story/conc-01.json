@@ -11,6 +11,7 @@
   "The steps of the idea: process and thread; stack and heap; run() and start(); join(); cores; work that waits;",
   "The first fix that fails: run() in place of start(), then a pause in place of join().",
   "The turn: start all, then join all; about one thread for each core for busy work.",
+  "The real thing: the code, the output and the mechanism of the lesson in a code panel, after the story makes each idea clear.",
   "The cost or the limit: a thread costs time and memory; a plain thread cannot be stopped with join().",
   "The return: the same cinema with the correct total. In your code, look for values on the heap and for a start"
  ],
@@ -433,6 +434,17 @@
     "c4",
     "you"
    ],
+   "code": {
+    "title": "Output of HelloThreads",
+    "lines": [
+     "Common-Cleaner (daemon)",
+     "main",
+     "Signal Dispatcher (daemon)",
+     "Notification Thread (daemon)",
+     "Finalizer (daemon)",
+     "Reference Handler (daemon)"
+    ]
+   },
    "beats": [
     {
      "say": "Now the words of the computer. A program that runs is a process, and your cinema is the process.",
@@ -479,6 +491,9 @@
      "mark": [
       "you"
      ],
+     "line": [
+      1
+     ],
      "notes": [
       [
        "low2",
@@ -492,6 +507,13 @@
      "mark": [
       "you"
      ],
+     "line": [
+      0,
+      2,
+      3,
+      4,
+      5
+     ],
      "notes": [
       [
        "low2",
@@ -503,6 +525,17 @@
        "five do background work",
        "plain"
       ]
+     ]
+    },
+    {
+     "say": "On the test Mac, the list shows `main` and five daemon threads, such as the `Finalizer` and the `Reference Handler`.",
+     "mark": [
+      "you"
+     ],
+     "line": [
+      1,
+      4,
+      5
      ]
     }
    ]
@@ -524,6 +557,16 @@
     "c4",
     "you"
    ],
+   "code": {
+    "title": "SalesTotal.java",
+    "lines": [
+     "long[] partial = new long[4];",
+     "for (int w = 0; w < 4; w++) {",
+     "  int slot = w;",
+     "  // ... start a worker",
+     "}"
+    ]
+   },
    "beats": [
     {
      "say": "Each helper has a notepad for the numbers of that helper. In the code, the notepad is the stack.",
@@ -617,6 +660,24 @@
      ]
     },
     {
+     "say": "In the code, `slot` is a local variable, so it is on the stack of one thread.",
+     "mark": [
+      "c1"
+     ],
+     "line": [
+      2
+     ]
+    },
+    {
+     "say": "The array `partial` comes from `new`, so it is on the heap, and all four workers can write to it.",
+     "mark": [
+      "cab"
+     ],
+     "line": [
+      0
+     ]
+    },
+    {
      "say": "The shared cabinet helps. Omar can read a paper of Nina, and he needs no copy.",
      "mark": [
       "c1",
@@ -694,6 +755,18 @@
     "c4",
     "you"
    ],
+   "code": {
+    "title": "SalesTotal.java",
+    "lines": [
+     "for (int w = 0; w < 4; w++) {",
+     "  int slot = w;",
+     "  Thread t = new Thread(",
+     "    () -> partial[slot] = sumSlice(slot),",
+     "    \"sales-worker-\" + w);",
+     "  t.run();   // looks like 4 threads",
+     "}"
+    ]
+   },
    "beats": [
     {
      "say": "Now the plan. You cut the receipts into four slices, one slice for each helper.",
@@ -713,6 +786,11 @@
      "mark": [
       "c1"
      ],
+     "line": [
+      2,
+      3,
+      4
+     ],
      "notes": [
       [
        "low",
@@ -722,9 +800,21 @@
      ]
     },
     {
+     "say": "The work is a lambda. It is a `Runnable`: an interface with one method, `run()`.",
+     "mark": [
+      "c1"
+     ],
+     "line": [
+      3
+     ]
+    },
+    {
      "say": "Then you call `run()` on each helper. You expect four helpers at work.",
      "mark": [
       "you"
+     ],
+     "line": [
+      5
      ],
      "notes": [
       [
@@ -803,6 +893,19 @@
     "c4",
     "you"
    ],
+   "code": {
+    "title": "Java and Kotlin",
+    "lines": [
+     "t.start();   // a new OS thread",
+     "             // that calls run()",
+     "t.start();   // again: it throws",
+     "  // IllegalThreadStateException",
+     "",
+     "thread(name = \"sales-worker-0\") {",
+     "  partial[0] = sumSlice(0)",
+     "}            // Kotlin: starts it"
+    ]
+   },
    "beats": [
     {
      "say": "`run()` is a plain method call. The work stays with the caller, and the caller is you.",
@@ -822,6 +925,10 @@
      "mark": [
       "c1",
       "c4"
+     ],
+     "line": [
+      0,
+      1
      ],
      "move": [
       [
@@ -909,12 +1016,27 @@
      "mark": [
       "c4"
      ],
+     "line": [
+      2,
+      3
+     ],
      "notes": [
       [
        "low",
        "IllegalThreadStateException",
        "danger"
       ]
+     ]
+    },
+    {
+     "say": "Kotlin has a helper. `thread { }` makes a Java thread and calls `start()` for you, so the `run()` mistake is rare in Kotlin.",
+     "mark": [
+      "c1"
+     ],
+     "line": [
+      5,
+      6,
+      7
      ]
     },
     {
@@ -949,6 +1071,16 @@
     "c4",
     "you"
    ],
+   "code": {
+    "title": "Output of SalesTotal",
+    "lines": [
+     "run 1: total 0 of 50,500,000",
+     "run 2: total 0 of 50,500,000",
+     "run 3: total 0 of 50,500,000",
+     "run 4: total 0 of 50,500,000",
+     "run 5: total 12,625,000 of 50,500,000"
+    ]
+   },
    "beats": [
     {
      "say": "You call `start()` four times. Then you read the board at once.",
@@ -1028,6 +1160,12 @@
      "mark": [
       "tally"
      ],
+     "line": [
+      0,
+      1,
+      2,
+      3
+     ],
      "notes": [
       [
        "right",
@@ -1040,6 +1178,9 @@
      "say": "One time, the board shows the total of one slice only.",
      "mark": [
       "tally"
+     ],
+     "line": [
+      4
      ],
      "set": {
       "tally": {
@@ -1088,6 +1229,15 @@
     "you",
     "wait"
    ],
+   "code": {
+    "title": "SalesTotal.java",
+    "lines": [
+     "for (Thread t : workers) t.start();",
+     "for (Thread t : workers) t.join();",
+     "long total = 0;",
+     "for (long p : partial) total += p;"
+    ]
+   },
    "set": {
     "tally": {
      "total": "0",
@@ -1155,6 +1305,9 @@
      "mark": [
       "you"
      ],
+     "line": [
+      1
+     ],
      "notes": [
       [
        "low2",
@@ -1164,12 +1317,25 @@
      ]
     },
     {
+     "say": "In the code, `t.join()` blocks the caller until thread `t` ends. The caller waits and does no other work.",
+     "mark": [
+      "you"
+     ],
+     "line": [
+      1
+     ]
+    },
+    {
      "say": "First, start all four helpers. Then, join all four helpers.",
      "mark": [
       "c1",
       "c2",
       "c3",
       "c4"
+     ],
+     "line": [
+      0,
+      1
      ],
      "move": [
       [
@@ -1249,6 +1415,10 @@
      "mark": [
       "tally"
      ],
+     "line": [
+      2,
+      3
+     ],
      "set": {
       "tally": {
        "total": "50.5M",
@@ -1282,6 +1452,19 @@
     "c4",
     "core"
    ],
+   "code": {
+    "title": "ParallelSum",
+    "lines": [
+     "Runtime.getRuntime()",
+     "  .availableProcessors();  // 12",
+     "",
+     " 1 thread(s):  324 ms",
+     " 2 thread(s):  164 ms",
+     " 8 thread(s):   46 ms",
+     "16 thread(s):   46 ms",
+     "32 thread(s):   42 ms"
+    ]
+   },
    "beats": [
     {
      "say": "Next year, the job is bigger: four hundred million small additions.",
@@ -1314,12 +1497,26 @@
      "mark": [
       "core"
      ],
+     "line": [
+      0,
+      1
+     ],
      "notes": [
       [
        "low",
        "12 cores on the test Mac",
        "plain"
       ]
+     ]
+    },
+    {
+     "say": "In Java, `availableProcessors()` gives the number of cores that the Java Virtual Machine can use.",
+     "mark": [
+      "core"
+     ],
+     "line": [
+      0,
+      1
      ]
     },
     {
@@ -1344,6 +1541,9 @@
        1400
       ]
      ],
+     "line": [
+      3
+     ],
      "notes": [
       [
        "low2",
@@ -1359,6 +1559,10 @@
       "c2",
       "c3",
       "c4"
+     ],
+     "line": [
+      4,
+      5
      ],
      "move": [
       [
@@ -1426,11 +1630,26 @@
      "name": "32 helpers"
     }
    },
+   "code": {
+    "title": "ParallelSum",
+    "lines": [
+     " 1 thread(s):  324 ms",
+     " 2 thread(s):  164 ms",
+     " 8 thread(s):   46 ms",
+     "16 thread(s):   46 ms",
+     "32 thread(s):   42 ms"
+    ]
+   },
    "beats": [
     {
      "say": "Thirty-two helpers need forty-two milliseconds. That is almost no gain.",
      "mark": [
       "crowd"
+     ],
+     "line": [
+      2,
+      3,
+      4
      ],
      "notes": [
       [
@@ -1548,11 +1767,25 @@
     "c4",
     "phone"
    ],
+   "code": {
+    "title": "WaitingThreads",
+    "lines": [
+     "Thread.sleep(120);  // the slow bank",
+     "",
+     "measured on the test Mac:",
+     "   12 threads: 125 to 131 ms",
+     "  100 threads: 129 to 134 ms",
+     "1,000 threads: 159 to 161 ms"
+    ]
+   },
    "beats": [
     {
      "say": "Some receipts are not in the cabinet. A helper must phone the bank, and the bank replies after one hundred twenty milliseconds.",
      "mark": [
       "phone"
+     ],
+     "line": [
+      0
      ],
      "set": {
       "phone": {
@@ -1608,6 +1841,9 @@
      "mark": [
       "crowd"
      ],
+     "line": [
+      4
+     ],
      "notes": [
       [
        "low2",
@@ -1621,6 +1857,9 @@
      "mark": [
       "crowd"
      ],
+     "line": [
+      5
+     ],
      "set": {
       "crowd": {
        "name": "1,000 helpers"
@@ -1632,6 +1871,16 @@
        "1,000 threads: 161 ms",
        "mint"
       ]
+     ]
+    },
+    {
+     "say": "In the code, `Thread.sleep(120)` stands for the slow bank. A thread in `sleep` waits, and the scheduler gives its core to a different thread.",
+     "voice": "In the code, sleep of one hundred twenty milliseconds stands for the slow bank. A thread in sleep waits, and the scheduler gives its core to a different thread.",
+     "mark": [
+      "phone"
+     ],
+     "line": [
+      0
      ]
     },
     {
@@ -1789,6 +2038,15 @@
     "c4",
     "you"
    ],
+   "code": {
+    "title": "Output of ThreadCost",
+    "lines": [
+     "round 2:",
+     "  one loop 99 microseconds;",
+     "  one thread for each sale 401 ms,",
+     "  about 40 microseconds for each thread"
+    ]
+   },
    "beats": [
     {
      "say": "You try one new helper for each receipt. A helper comes, adds one receipt, and leaves.",
@@ -1843,6 +2101,9 @@
      "mark": [
       "you"
      ],
+     "line": [
+      1
+     ],
      "notes": [
       [
        "low2",
@@ -1858,6 +2119,9 @@
       "c2",
       "c3",
       "c4"
+     ],
+     "line": [
+      2
      ],
      "notes": [
       [
@@ -1877,12 +2141,21 @@
      "mark": [
       "c1"
      ],
+     "line": [
+      3
+     ],
      "notes": [
       [
        "low",
        "start + join: about 40 µs",
        "plain"
       ]
+     ]
+    },
+    {
+     "say": "Each thread of this video is a platform thread: one Java thread on one thread of the operating system.",
+     "mark": [
+      "c1"
      ]
     },
     {
@@ -1930,6 +2203,13 @@
     "c4",
     "you"
    ],
+   "code": {
+    "title": "java -XX:+PrintFlagsFinal",
+    "lines": [
+     "intx ThreadStackSize = 2048",
+     "     {pd product} {default}"
+    ]
+   },
    "beats": [
     {
      "say": "Each thread also gets space for its stack. On the test Mac, the Java Virtual Machine reserves two megabytes for each stack.",
@@ -1939,12 +2219,27 @@
       "c3",
       "c4"
      ],
+     "line": [
+      0
+     ],
      "notes": [
       [
        "low",
        "one stack: 2,048 KB reserved",
        "plain"
       ]
+     ]
+    },
+    {
+     "say": "The flag `ThreadStackSize` shows this size. On the test Mac, the value is two thousand forty-eight kilobytes.",
+     "mark": [
+      "c1",
+      "c2",
+      "c3",
+      "c4"
+     ],
+     "line": [
+      0
      ]
     },
     {
@@ -2067,6 +2362,18 @@
     "you",
     "lamp"
    ],
+   "code": {
+    "title": "Output of MainEndsFirst",
+    "lines": [
+     "main: returning from main()",
+     "worker: printing page 1 of the sales report",
+     "worker: printing page 2 of the sales report",
+     "worker: printing page 3 of the sales report",
+     "worker: printing page 4 of the sales report",
+     "worker: printing page 5 of the sales report",
+     "worker: report printed"
+    ]
+   },
    "beats": [
     {
      "say": "The total is on the board, and you go to the party. In the code, `main` returns.",
@@ -2075,6 +2382,9 @@
      ],
      "mark": [
       "tally"
+     ],
+     "line": [
+      0
      ],
      "notes": [
       [
@@ -2113,6 +2423,13 @@
        2400,
        "back"
       ]
+     ],
+     "line": [
+      1,
+      2,
+      3,
+      4,
+      5
      ],
      "notes": [
       [
@@ -2166,6 +2483,9 @@
      "mark": [
       "lamp"
      ],
+     "line": [
+      0
+     ],
      "set": {
       "lamp": {
        "on": false
@@ -2180,6 +2500,15 @@
        "a daemon: no page printed",
        "danger"
       ]
+     ]
+    },
+    {
+     "say": "In the code, one call does this: `worker.setDaemon(true)`, before `start()`. Then the output has only the line of `main`.",
+     "mark": [
+      "c1"
+     ],
+     "line": [
+      0
      ]
     }
    ]
@@ -2207,6 +2536,14 @@
      "total": "50.5M",
      "marks": 4
     }
+   },
+   "code": {
+    "title": "The pattern",
+    "lines": [
+     "for (Thread t : workers) t.start();",
+     "for (Thread t : workers) t.join();",
+     "// now read the total"
+    ]
    },
    "beats": [
     {
@@ -2286,6 +2623,11 @@
       "c2",
       "c3",
       "c4"
+     ],
+     "line": [
+      0,
+      1,
+      2
      ],
      "move": [
       [
