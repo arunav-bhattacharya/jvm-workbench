@@ -1,0 +1,370 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.460
+Your library has one reading room, and the exam is near.
+
+00:00:03.760 --> 00:00:05.920
+The room has one door and one key.
+
+00:00:06.220 --> 00:00:09.820
+Each evening, Grace, the librarian, counts the books with the only key.
+
+00:00:10.120 --> 00:00:12.280
+The count takes one and a half seconds.
+
+00:00:12.580 --> 00:00:16.740
+In the code, Grace is a job that adds interest to each account of a bank.
+
+00:00:17.040 --> 00:00:18.720
+She holds the lock of the ledger.
+
+00:00:19.020 --> 00:00:20.940
+Three readers come to the door in that time.
+
+00:00:21.240 --> 00:00:24.600
+Each one is a thread, and each one waits in a different way.
+
+00:00:26.000 --> 00:00:30.080
+Peter has a bus to catch, so he waits two hundred milliseconds at most.
+
+00:00:30.380 --> 00:00:33.500
+In the code, that is tryLock with a time limit.
+
+00:00:33.800 --> 00:00:37.320
+Reader two waits with no limit, but the closing bell stops him.
+
+00:00:37.620 --> 00:00:42.740
+In the code, the bell is an interrupt, and his wait is lockInterruptibly().
+
+00:00:43.040 --> 00:00:46.320
+Reader three stands at the old door: a synchronized block.
+
+00:00:46.620 --> 00:00:49.420
+She hears no bell, and she has no time limit.
+
+00:00:49.720 --> 00:00:53.080
+ReentrantLock is a lock object of the JDK.
+
+00:00:53.380 --> 00:00:58.900
+It has the rules of synchronized: one owner at a time, and the next owner sees each write.
+
+00:00:59.200 --> 00:01:01.600
+It also gives a waiting thread a way out.
+
+00:01:01.900 --> 00:01:05.020
+Make a guess: in which order do the three readers leave the door?
+
+00:01:06.420 --> 00:01:09.220
+In the demo, Peter is the cash machine.
+
+00:01:09.520 --> 00:01:14.480
+He had no key after two hundred one milliseconds, and he asked the customer to try again.
+
+00:01:14.780 --> 00:01:21.260
+At four hundred ten milliseconds, the main thread rang the bell for reader two and reader three, as a shutdown does.
+
+00:01:21.560 --> 00:01:24.440
+Reader two stopped in the same millisecond.
+
+00:01:24.740 --> 00:01:27.780
+Reader three got the key only when Grace was done.
+
+00:01:28.080 --> 00:01:30.160
+She saw the bell about one second late.
+
+00:01:30.460 --> 00:01:31.740
+The two states differ.
+
+00:01:32.040 --> 00:01:36.840
+A thread that waits for a ReentrantLock is parked, and its state is WAITING.
+
+00:01:37.140 --> 00:01:42.020
+Parked means that the JVM puts the thread to sleep until a second thread wakes it.
+
+00:01:42.320 --> 00:01:43.920
+A thread at a monitor is BLOCKED.
+
+00:01:45.320 --> 00:01:48.040
+One evening, a lamp breaks while Grace works in the room.
+
+00:01:48.340 --> 00:01:51.060
+In the code, that is an exception.
+
+00:01:51.360 --> 00:01:54.960
+Grace runs home, and the key is still in her pocket.
+
+00:01:55.260 --> 00:01:57.900
+The room is empty, and the door is closed.
+
+00:01:58.200 --> 00:02:01.400
+A synchronized block gives its key back when the block ends.
+
+00:02:01.700 --> 00:02:05.860
+A ReentrantLock gives it back only when the code calls unlock().
+
+00:02:06.160 --> 00:02:08.000
+The thread that held the lock ended.
+
+00:02:08.300 --> 00:02:12.380
+Nobody can release it now, so each later reader waits without end.
+
+00:02:13.780 --> 00:02:17.300
+So Grace makes a rule: the key always goes back on its hook.
+
+00:02:17.600 --> 00:02:20.480
+In the code, unlock() is the first line of finally.
+
+00:02:20.780 --> 00:02:25.500
+With this pattern, the demo printed lock held false, and the second teller got the lock.
+
+00:02:25.800 --> 00:02:28.600
+Call lock() directly before the try, not in it.
+
+00:02:28.900 --> 00:02:34.420
+If the lock call fails in the try, finally unlocks a lock that the thread does not hold.
+
+00:02:34.720 --> 00:02:39.760
+In a test, that gave an IllegalMonitorStateException, and the first exception was gone.
+
+00:02:40.060 --> 00:02:43.260
+In Kotlin, withLock writes the pattern for you.
+
+00:02:43.560 --> 00:02:45.000
+The lock counts its holds.
+
+00:02:45.300 --> 00:02:49.780
+The owner called lock() two times, and after one unlock() the lock was still held.
+
+00:02:50.080 --> 00:02:54.640
+So use synchronized for short, simple code, because it cannot forget the release.
+
+00:02:54.940 --> 00:03:00.060
+Use ReentrantLock for a time limit, an interrupt, a fair lock or a Condition.
+
+00:03:01.460 --> 00:03:05.220
+Now readers wait in front of the door for a cart that has room for one book.
+
+00:03:05.520 --> 00:03:08.000
+Some readers bring a book, and some want one.
+
+00:03:08.300 --> 00:03:10.940
+A full cart makes the readers who bring wait.
+
+00:03:11.240 --> 00:03:13.960
+An empty cart makes the readers who take wait.
+
+00:03:14.260 --> 00:03:16.180
+All of them sit on one bench.
+
+00:03:16.480 --> 00:03:19.760
+Each bell wakes all of them, and most sit down again.
+
+00:03:20.060 --> 00:03:25.260
+A wake-up is wasted when a thread wakes, tests its loop, and must wait again.
+
+00:03:26.660 --> 00:03:33.700
+So Grace puts a second bench there: one for readers who wait for room, and one for readers who wait for a book.
+
+00:03:34.000 --> 00:03:38.000
+Each bench is a Condition: a queue of threads that wait for one change.
+
+00:03:38.300 --> 00:03:42.860
+lock.newCondition() makes one, and a lock can have many.
+
+00:03:43.160 --> 00:03:45.160
+await() does the work of wait().
+
+00:03:45.460 --> 00:03:50.420
+It releases the lock, parks the thread, and takes the lock again before it returns.
+
+00:03:50.720 --> 00:03:53.520
+Only readers who take a book wait on notEmpty.
+
+00:03:53.820 --> 00:03:57.900
+One new book lets one of them go on, so one signal() is enough.
+
+00:03:59.300 --> 00:04:06.660
+A test moved twenty thousand tickets with four producers and four consumers, through a rail with room for one ticket.
+
+00:04:06.960 --> 00:04:14.640
+One condition wasted forty-two thousand to eighty-two thousand wake-ups, in two hundred fifty-nine to three hundred seventy-five milliseconds.
+
+00:04:14.940 --> 00:04:20.620
+Two conditions wasted twenty-seven to thirty-five wake-ups, in about one hundred twenty milliseconds.
+
+00:04:20.920 --> 00:04:24.520
+The count is not zero, so the rules of wait() stay.
+
+00:04:24.820 --> 00:04:28.260
+Wait in a while loop, because a wake-up can come with no signal.
+
+00:04:28.560 --> 00:04:31.200
+Call await() and signal() only with the lock held.
+
+00:04:31.500 --> 00:04:34.700
+Without it, a test threw IllegalMonitorStateException.
+
+00:04:36.100 --> 00:04:39.620
+Eight students want the room, and each one takes the key alone.
+
+00:04:39.920 --> 00:04:41.600
+But a reader changes nothing.
+
+00:04:41.900 --> 00:04:44.940
+A ReentrantReadWriteLock has two locks.
+
+00:04:45.240 --> 00:04:48.040
+Many threads can hold its read lock at the same time.
+
+00:04:48.340 --> 00:04:53.460
+Its write lock is exclusive: it waits until no reader and no writer holds the lock.
+
+00:04:53.760 --> 00:04:55.840
+Grace needs it to move the books.
+
+00:04:56.140 --> 00:04:58.940
+In the code, the room is a table of exchange rates.
+
+00:04:59.240 --> 00:05:03.640
+A cash machine reads a rate, and a refresh job replaces the rates.
+
+00:05:05.040 --> 00:05:06.880
+A test starts eight readers.
+
+00:05:07.180 --> 00:05:12.060
+Each one reads twenty-five times, and each read stays in the lock for ten milliseconds.
+
+00:05:12.360 --> 00:05:17.880
+With the plain lock, the two hundred reads ran one after the other: about two point six seconds.
+
+00:05:18.180 --> 00:05:23.140
+With the read lock, the eight threads read at the same time: about three hundred forty milliseconds.
+
+00:05:23.440 --> 00:05:25.280
+Now each read is one field.
+
+00:05:25.580 --> 00:05:28.700
+Make a guess: is a read lock always faster?
+
+00:05:29.000 --> 00:05:32.280
+The plain lock did about seventy million reads in one second.
+
+00:05:32.580 --> 00:05:36.900
+The read lock did two point three to two point nine million.
+
+00:05:37.200 --> 00:05:42.480
+A probable cause: each reader writes to the count of readers in the lock, and the cores compete for it.
+
+00:05:42.780 --> 00:05:44.700
+Measure before you change a lock.
+
+00:05:46.100 --> 00:05:49.460
+Peter reads in the room, and he finds that a page is missing.
+
+00:05:49.760 --> 00:05:51.840
+In the code, a rate is not in the table.
+
+00:05:52.140 --> 00:05:54.780
+To put the page in, he needs the room alone.
+
+00:05:55.080 --> 00:05:58.520
+So he asks for the write lock, and he stays at the table.
+
+00:05:58.820 --> 00:06:03.300
+This is an upgrade: the thread asks for the write lock while it holds the read lock.
+
+00:06:03.600 --> 00:06:07.520
+Seven others leave, and one reader is still in the room: Peter.
+
+00:06:07.820 --> 00:06:10.700
+So Peter waits for Peter, without end.
+
+00:06:12.100 --> 00:06:15.700
+A demo tries the upgrade with a time limit of one second.
+
+00:06:16.000 --> 00:06:17.680
+Three runs printed false.
+
+00:06:17.980 --> 00:06:20.140
+The JVM does not report this wait.
+
+00:06:20.440 --> 00:06:24.840
+With no time limit, the dump showed WAITING (parking), and no word deadlock.
+
+00:06:25.140 --> 00:06:30.820
+findDeadlockedThreads() returned null too, for one thread and for two threads on one lock.
+
+00:06:31.120 --> 00:06:34.960
+First, Peter leaves the room: release the read lock.
+
+00:06:35.260 --> 00:06:37.420
+Then he comes in alone: take the write lock.
+
+00:06:37.720 --> 00:06:39.400
+Last, he looks for the page again.
+
+00:06:39.700 --> 00:06:42.980
+A second student can bring the page between the two steps.
+
+00:06:43.280 --> 00:06:49.600
+The opposite direction, a downgrade, is permitted: with the write lock, take the read lock, then release the write lock.
+
+00:06:49.900 --> 00:06:55.660
+In Kotlin, a write block inside a read block first releases the read locks.
+
+00:06:55.960 --> 00:06:58.920
+That is not atomic, so read the table again there too.
+
+00:07:00.320 --> 00:07:04.320
+Grace puts a number on the door, and she changes it each time that she works.
+
+00:07:04.620 --> 00:07:07.580
+In the code, the number is a stamp.
+
+00:07:07.880 --> 00:07:12.120
+Peter reads the number, two lines of a page, and then the number again.
+
+00:07:12.420 --> 00:07:13.540
+He takes no key.
+
+00:07:13.840 --> 00:07:19.440
+In the code, the bank has two prices for the euro: it buys at one price and sells two cents higher.
+
+00:07:19.740 --> 00:07:24.940
+tryOptimisticRead() returns a stamp, and the code copies the two prices with no lock.
+
+00:07:25.240 --> 00:07:30.120
+Then validate(stamp) asks one question: did a writer take the lock after this stamp?
+
+00:07:30.420 --> 00:07:33.460
+If yes, the code reads again with a read lock.
+
+00:07:33.760 --> 00:07:38.960
+Between the stamp and the check, the copies can be torn: one price is new, and one is old.
+
+00:07:39.260 --> 00:07:42.300
+So use them only after validate returns true.
+
+00:07:43.700 --> 00:07:48.820
+A test let a writer change the two prices in a loop, and a reader read for one second.
+
+00:07:49.120 --> 00:07:52.000
+About one read in four failed the check.
+
+00:07:52.300 --> 00:07:57.900
+The check caught 38,667 torn pairs, and no torn pair passed.
+
+00:07:58.200 --> 00:08:03.480
+With no writer, the optimistic read did about two billion reads of one field in one second.
+
+00:08:03.780 --> 00:08:05.940
+That is not the speed of a real program.
+
+00:08:06.240 --> 00:08:13.840
+The limits: StampedLock is not reentrant, it has no Condition, and each unlock call needs the stamp of its lock call.
+
+00:08:14.140 --> 00:08:18.460
+On the morning of the exam, the key is on its hook, and the readers share the room.
+
+00:08:18.760 --> 00:08:23.320
+In your code, look for each lock() whose unlock() is not the first line of a finally block.

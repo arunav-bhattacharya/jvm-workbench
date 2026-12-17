@@ -1,0 +1,469 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.620
+It is election night in your town, and you lead the count.
+
+00:00:03.920 --> 00:00:06.240
+Two million votes lie in the sports hall.
+
+00:00:06.540 --> 00:00:11.100
+One person alone needs eight hundred twenty-four milliseconds for the count.
+
+00:00:11.400 --> 00:00:13.160
+That is too long.
+
+00:00:13.460 --> 00:00:15.140
+So four people help you.
+
+00:00:15.440 --> 00:00:19.040
+Sofia, Bruno and two more stand at four count tables.
+
+00:00:19.340 --> 00:00:24.700
+In the code, the votes are two million card payments, and the count is the total of their fees.
+
+00:00:25.000 --> 00:00:28.280
+Each person is a worker thread of a ForkJoinPool.
+
+00:00:28.580 --> 00:00:32.740
+How do four workers share one pile, when nobody gives out the work?
+
+00:00:34.140 --> 00:00:36.220
+Sofia takes the full pile.
+
+00:00:36.520 --> 00:00:39.880
+She cuts it in two halves, and she puts one half on her stack.
+
+00:00:40.180 --> 00:00:43.220
+Then she halves the other half, again and again.
+
+00:00:43.520 --> 00:00:46.400
+When a bundle is small, she stops and counts it in a loop.
+
+00:00:46.700 --> 00:00:49.900
+In the code, each bundle is a task: a RecursiveTask.
+
+00:00:50.200 --> 00:00:52.440
+Its one method, compute(), does the work.
+
+00:00:52.740 --> 00:00:56.260
+The threshold is the size at which a task stops the split.
+
+00:00:56.560 --> 00:00:59.680
+In the demo, it is fifty thousand payments.
+
+00:00:59.980 --> 00:01:02.700
+A leaf is a piece that a task adds up in a loop.
+
+00:01:03.000 --> 00:01:05.240
+fork() gives one task to the pool.
+
+00:01:05.540 --> 00:01:07.780
+join() returns the result of that task.
+
+00:01:08.080 --> 00:01:13.920
+After six splits, the pile is sixty-four leaves of thirty-one thousand two hundred fifty payments.
+
+00:01:15.320 --> 00:01:17.800
+Make a guess: four people, one pile.
+
+00:01:18.100 --> 00:01:19.540
+How long does the count take now?
+
+00:01:19.840 --> 00:01:23.600
+The pool of four workers needed two hundred ten milliseconds.
+
+00:01:23.900 --> 00:01:26.700
+One thread needed eight hundred twenty-four.
+
+00:01:27.000 --> 00:01:31.880
+The total was the same, and each worker counted sixteen of the sixty-four leaves.
+
+00:01:32.180 --> 00:01:33.860
+Nobody gave out the leaves.
+
+00:01:34.160 --> 00:01:37.760
+A ThreadPoolExecutor has one queue for all of its threads.
+
+00:01:38.060 --> 00:01:41.740
+A ForkJoinPool has no such queue for the pieces.
+
+00:01:42.040 --> 00:01:44.920
+So how did the leaves get to Bruno and the two others?
+
+00:01:46.320 --> 00:01:48.400
+Each person has a stack of bundles.
+
+00:01:48.700 --> 00:01:53.340
+In the code, the stack is a deque: a queue with two ends.
+
+00:01:53.640 --> 00:01:57.320
+fork() puts a task on the top of the deque of the worker that calls it.
+
+00:01:57.620 --> 00:02:00.980
+Sofia takes her next bundle from the same top.
+
+00:02:01.280 --> 00:02:04.160
+So she gets the newest and smallest bundle.
+
+00:02:04.460 --> 00:02:06.300
+Bruno has an empty table.
+
+00:02:06.600 --> 00:02:09.720
+He takes the bundle at the bottom of the stack of Sofia.
+
+00:02:10.020 --> 00:02:15.540
+This is work stealing: a worker with no work takes a task from the deque of another worker.
+
+00:02:15.840 --> 00:02:22.720
+The bottom bundle is the oldest, so it is the largest: one million payments, half of all the votes.
+
+00:02:23.020 --> 00:02:24.940
+Bruno halves it on his own table.
+
+00:02:25.240 --> 00:02:27.960
+The two others steal from him and from Sofia.
+
+00:02:29.360 --> 00:02:32.400
+Sofia works at the top, and a thief takes from the bottom.
+
+00:02:32.700 --> 00:02:34.380
+So the two almost never meet.
+
+00:02:34.680 --> 00:02:39.400
+Sixty-four leaves need sixty-three splits, so the tasks forked sixty-three times.
+
+00:02:39.700 --> 00:02:43.380
+In three runs, thieves took only five to eight of them.
+
+00:02:43.680 --> 00:02:48.960
+The worker that forked ran the other fifty-five to fifty-eight tasks itself, in its call of join().
+
+00:02:49.260 --> 00:02:51.100
+So join() does not only wait.
+
+00:02:51.400 --> 00:02:55.160
+When the task is still on the deque, the worker takes it back and runs it.
+
+00:02:55.460 --> 00:02:57.700
+Then Sofia has a careful idea.
+
+00:02:59.100 --> 00:03:00.860
+Sofia wants no mistake.
+
+00:03:01.160 --> 00:03:05.880
+She gives one half away, waits for its result, and only then counts her own half.
+
+00:03:06.180 --> 00:03:09.380
+Bruno takes the left half, and Sofia waits for Bruno.
+
+00:03:09.680 --> 00:03:12.800
+Bruno does the same thing at each split of his half.
+
+00:03:13.100 --> 00:03:15.260
+Make a guess: how long does the count take?
+
+00:03:15.560 --> 00:03:18.120
+Eight hundred twenty-five milliseconds.
+
+00:03:18.420 --> 00:03:22.180
+That is as long as one thread, because one leaf runs at a time.
+
+00:03:22.480 --> 00:03:27.920
+So measure the time, or count the leaves that run at the same time, as the demo does.
+
+00:03:29.320 --> 00:03:33.320
+Now Sofia gives one half away and counts her own half at once.
+
+00:03:33.620 --> 00:03:35.700
+She asks for the other result after that.
+
+00:03:36.000 --> 00:03:38.720
+While Sofia counts, a thief can take the left half.
+
+00:03:39.020 --> 00:03:41.660
+The order is fork, compute, join.
+
+00:03:41.960 --> 00:03:46.760
+The pool needed two hundred ten milliseconds, and four leaves ran at the same time.
+
+00:03:47.060 --> 00:03:52.020
+invokeAll(left, right) runs the two tasks and returns when the two are done.
+
+00:03:52.320 --> 00:03:56.160
+It is as fast as the right order, and you cannot write the wrong order.
+
+00:03:56.460 --> 00:03:58.460
+And how small is a small bundle?
+
+00:03:59.860 --> 00:04:01.380
+You try four thresholds.
+
+00:04:01.680 --> 00:04:05.200
+With a threshold of one million, there are only two leaves.
+
+00:04:05.500 --> 00:04:08.780
+Sofia and Bruno count, and the two others look at them.
+
+00:04:09.080 --> 00:04:11.560
+Two leaves are work for only two workers.
+
+00:04:11.860 --> 00:04:15.140
+With a threshold of one, each bundle has one vote.
+
+00:04:15.440 --> 00:04:19.120
+Everybody has work, but most of the work is paper around the votes.
+
+00:04:19.420 --> 00:04:22.620
+The code made about four million task objects.
+
+00:04:22.920 --> 00:04:26.440
+The time was almost twice the time of sixty-four leaves.
+
+00:04:26.740 --> 00:04:32.020
+Between five hundred and fifty thousand, the time was the same within the load of the computer.
+
+00:04:32.320 --> 00:04:38.480
+So two limits are important: many more leaves than workers, and leaves much larger than one task object.
+
+00:04:38.780 --> 00:04:43.260
+The Javadoc rule: a task has between one hundred and ten thousand basic steps.
+
+00:04:43.560 --> 00:04:45.800
+Start from it, and measure with your data.
+
+00:04:47.200 --> 00:04:51.600
+Your town also keeps a team of eleven helpers, and each office can call them.
+
+00:04:51.900 --> 00:04:59.420
+In the code, the team is the common pool: one ForkJoinPool that the Java Virtual Machine makes for the full program.
+
+00:04:59.720 --> 00:05:03.480
+Its default size is the number of processors minus one.
+
+00:05:03.780 --> 00:05:07.940
+The test Mac has twelve cores, so the team has eleven workers.
+
+00:05:08.240 --> 00:05:11.440
+You say one word, parallel(), and the team comes.
+
+00:05:11.740 --> 00:05:15.500
+A parallel stream splits its data in the same way as Sofia.
+
+00:05:15.800 --> 00:05:17.560
+And you do not only look.
+
+00:05:17.860 --> 00:05:21.460
+The thread that starts the stream works too, so twelve threads work.
+
+00:05:21.760 --> 00:05:27.120
+In the run, main did one hundred twenty-five of the two thousand items, and the eleven workers did the rest.
+
+00:05:27.420 --> 00:05:29.180
+That is the reason for the minus one.
+
+00:05:29.480 --> 00:05:33.480
+A supplyAsync with no pool also ran on a worker of this team.
+
+00:05:33.780 --> 00:05:38.980
+So each parallel stream and each async step with no pool share eleven workers.
+
+00:05:40.380 --> 00:05:42.940
+A stream has no parameter for its pool.
+
+00:05:43.240 --> 00:05:44.760
+You cannot send your own team.
+
+00:05:45.060 --> 00:05:48.100
+You can only change the size of the common pool.
+
+00:05:48.400 --> 00:05:52.800
+The size is a system property, and the pool reads it one time.
+
+00:05:53.100 --> 00:05:59.500
+With a parallelism of three, the stream ran on four threads, and main did five hundred items.
+
+00:05:59.800 --> 00:06:02.760
+Set the property before the first use of the pool.
+
+00:06:03.060 --> 00:06:05.940
+For a real program, give it to the java command.
+
+00:06:06.240 --> 00:06:09.600
+The stream is so easy that you want it for each small count.
+
+00:06:09.900 --> 00:06:10.860
+Is that a good idea?
+
+00:06:12.260 --> 00:06:14.660
+A school sends its one thousand votes.
+
+00:06:14.960 --> 00:06:18.480
+You alone count them in zero point three microseconds.
+
+00:06:18.780 --> 00:06:21.180
+The team needs about twenty-five microseconds.
+
+00:06:21.480 --> 00:06:24.920
+They split the votes, give them out, and collect the results.
+
+00:06:25.220 --> 00:06:28.900
+The split and the join cost about twenty-five microseconds.
+
+00:06:29.200 --> 00:06:32.560
+The sum of one thousand numbers is not worth that cost.
+
+00:06:32.860 --> 00:06:37.740
+For ten million numbers, it was about four and a half times faster, on twelve threads.
+
+00:06:38.040 --> 00:06:41.400
+In the code, the only change is parallel() before sum().
+
+00:06:42.800 --> 00:06:46.640
+Make a guess: for one million numbers, which list is faster in parallel?
+
+00:06:46.940 --> 00:06:50.700
+Over an ArrayList, the parallel stream took about half the time.
+
+00:06:51.000 --> 00:06:53.400
+An array splits at its middle in one step.
+
+00:06:53.700 --> 00:06:56.980
+A LinkedList is like votes on one long string.
+
+00:06:57.280 --> 00:07:01.360
+It has no middle, so the stream walks the list to cut each piece.
+
+00:07:01.660 --> 00:07:06.540
+Over the LinkedList, the parallel stream was slower than the sequential one.
+
+00:07:06.840 --> 00:07:10.600
+So measure with data of the real size before you keep parallel().
+
+00:07:12.000 --> 00:07:15.520
+Then the mayor wants a list of all one hundred thousand voters.
+
+00:07:15.820 --> 00:07:18.540
+In the code, each voter is an id.
+
+00:07:18.840 --> 00:07:21.320
+Twelve people write in one list at the same time.
+
+00:07:21.620 --> 00:07:24.260
+In the code, the list is one shared ArrayList.
+
+00:07:24.560 --> 00:07:27.760
+Make a guess: how many ids are on the list at the end?
+
+00:07:28.060 --> 00:07:30.060
+Fourteen thousand nine hundred seventy.
+
+00:07:30.360 --> 00:07:32.840
+Nobody reported an error or a warning.
+
+00:07:33.140 --> 00:07:33.780
+Why?
+
+00:07:34.080 --> 00:07:37.840
+add reads the size, writes the id, and writes the new size.
+
+00:07:38.140 --> 00:07:42.220
+Twelve threads do these steps at the same time, and one write replaces another.
+
+00:07:42.520 --> 00:07:48.760
+In a loop of three hundred rounds, thirty-eight to fifty-four rounds threw an ArrayIndexOutOfBoundsException.
+
+00:07:49.060 --> 00:07:51.140
+Two to four rounds kept all ids.
+
+00:07:51.440 --> 00:07:53.840
+So a test of this code can pass.
+
+00:07:55.240 --> 00:07:59.240
+A lock on the list saves each id, but the order is gone.
+
+00:07:59.540 --> 00:08:02.900
+forEachOrdered keeps the order, but it takes one id at a time.
+
+00:08:03.200 --> 00:08:08.800
+The fix: each person writes a private list, and the team joins the lists in the order of the source.
+
+00:08:09.100 --> 00:08:10.940
+In the code, that is toList().
+
+00:08:11.240 --> 00:08:14.360
+It kept all one hundred thousand ids, in order.
+
+00:08:14.660 --> 00:08:20.740
+Let toList(), collect, sum or reduce build the result, and write to no shared object.
+
+00:08:22.140 --> 00:08:24.860
+Some villages did not send their votes.
+
+00:08:25.160 --> 00:08:29.080
+The town team phones them: forty-eight calls of three hundred milliseconds.
+
+00:08:29.380 --> 00:08:34.100
+In the code, the calls are forty-eight lookups in one parallel stream.
+
+00:08:34.400 --> 00:08:37.040
+Each lookup waits in Thread.sleep.
+
+00:08:37.340 --> 00:08:40.620
+Then a different office has one small job for the team.
+
+00:08:40.920 --> 00:08:44.280
+Make a guess: how long does the small job wait?
+
+00:08:44.580 --> 00:08:46.420
+Nine hundred twenty milliseconds.
+
+00:08:46.720 --> 00:08:51.200
+All eleven workers were in a call, and the pool started no new thread.
+
+00:08:51.500 --> 00:08:54.780
+A ForkJoinPool does not know that a worker waits.
+
+00:08:55.080 --> 00:08:57.000
+For the pool, that worker is busy.
+
+00:08:58.400 --> 00:09:03.360
+So you make a phone team: a pool of forty-eight threads, only for the calls that wait.
+
+00:09:03.660 --> 00:09:06.460
+Each lookup starts with runAsync on that pool.
+
+00:09:06.760 --> 00:09:09.240
+The small job of the office starts at once.
+
+00:09:09.540 --> 00:09:12.420
+The small job waited zero to one millisecond.
+
+00:09:12.720 --> 00:09:16.080
+All forty-eight calls were done after three hundred forty-six milliseconds.
+
+00:09:16.380 --> 00:09:19.020
+The JDK also has managedBlock.
+
+00:09:19.320 --> 00:09:23.880
+It tells the pool that a worker starts to wait, and the pool can start a spare thread.
+
+00:09:24.180 --> 00:09:29.220
+With it, the small job waited one millisecond, and the common pool grew to forty-eight threads.
+
+00:09:29.520 --> 00:09:33.760
+For your own calls, a pool with a size that you chose is easier to control.
+
+00:09:35.160 --> 00:09:40.120
+Back in the sports hall: four people fork, count and join, and the result is there before midnight.
+
+00:09:40.420 --> 00:09:42.100
+Only computation goes to the pool.
+
+00:09:42.400 --> 00:09:44.960
+Each call that waits goes to a pool of its own.
+
+00:09:45.260 --> 00:09:49.660
+In your code, look for each parallelStream() and each parallel().
+
+00:09:49.960 --> 00:09:55.880
+Ask two questions: does the code inside write to shared state, and does it call something that waits?

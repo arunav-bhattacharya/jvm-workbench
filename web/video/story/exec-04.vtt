@@ -1,0 +1,424 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.620
+Sam orders a burger at your counter at the station.
+
+00:00:03.920 --> 00:00:06.800
+He gets ticket forty-two at once, and his train leaves soon.
+
+00:00:07.100 --> 00:00:08.780
+A cook makes the burger.
+
+00:00:09.080 --> 00:00:13.080
+The screen shows the number of the ticket and one word: running.
+
+00:00:13.380 --> 00:00:16.740
+In the code, the order is a task that returns a value.
+
+00:00:17.040 --> 00:00:18.960
+Java calls it a Callable.
+
+00:00:19.260 --> 00:00:23.740
+The ticket is a Future: a handle to a result that does not exist yet.
+
+00:00:24.040 --> 00:00:28.680
+Sam can wait at the counter, wait only five minutes, or look at the screen.
+
+00:00:28.980 --> 00:00:30.020
+What can go wrong?
+
+00:00:31.420 --> 00:00:35.420
+submit hands the task to the pool, and it returns a Future at once.
+
+00:00:35.720 --> 00:00:39.240
+get() blocks: the thread that calls it waits until the task ends.
+
+00:00:39.540 --> 00:00:41.220
+Here the answer is forty-two.
+
+00:00:41.520 --> 00:00:45.120
+If the task threw an exception, get() throws an ExecutionException.
+
+00:00:45.420 --> 00:00:47.980
+The exception of the task is its cause.
+
+00:00:48.280 --> 00:00:51.880
+Sam has a train, so he waits five minutes at most.
+
+00:00:52.180 --> 00:00:54.660
+In the code, that is get with a time limit.
+
+00:00:54.960 --> 00:00:58.000
+After two hundred milliseconds, it throws a TimeoutException.
+
+00:00:59.400 --> 00:01:02.040
+After five minutes, Sam runs to his train.
+
+00:01:02.340 --> 00:01:06.820
+Nobody tells the cook, so the cook makes a burger that nobody eats.
+
+00:01:07.120 --> 00:01:10.080
+A demo is a shop that asks a bank to charge a card.
+
+00:01:10.380 --> 00:01:13.980
+The bank takes six hundred milliseconds, and main waits two hundred.
+
+00:01:14.280 --> 00:01:17.000
+main gave up at two hundred eighteen milliseconds.
+
+00:01:17.300 --> 00:01:20.500
+A real shop then tells the customer that the payment failed.
+
+00:01:20.800 --> 00:01:22.080
+Nothing told the task.
+
+00:01:22.380 --> 00:01:26.060
+The bank charged the card at six hundred thirty-three milliseconds.
+
+00:01:26.360 --> 00:01:29.800
+So the time limit ends your wait, and not the work.
+
+00:01:30.100 --> 00:01:34.420
+In six runs, the times changed a little, and the result did not.
+
+00:01:35.820 --> 00:01:38.860
+Why does the time limit not cancel the task?
+
+00:01:39.160 --> 00:01:41.720
+More than one thread can wait on one Future.
+
+00:01:42.020 --> 00:01:45.380
+In a test, a first thread gave up and cancelled the task.
+
+00:01:45.680 --> 00:01:49.360
+A second thread that waited got a CancellationException in place of the result.
+
+00:01:49.660 --> 00:01:52.300
+So the Future leaves the decision to you.
+
+00:01:52.600 --> 00:01:54.360
+But who tells the cook to stop?
+
+00:01:55.760 --> 00:01:56.320
+You do.
+
+00:01:56.620 --> 00:02:01.740
+The next time, three cooks work on order forty-two, and you put a stop note on each station.
+
+00:02:02.040 --> 00:02:03.960
+In the code, the note is an interrupt.
+
+00:02:04.260 --> 00:02:08.660
+cancel(true) interrupts the thread that runs the task, and it does nothing more.
+
+00:02:08.960 --> 00:02:11.680
+An interrupt sets the interrupt flag of a thread.
+
+00:02:11.980 --> 00:02:13.900
+Two kinds of task see the flag.
+
+00:02:14.200 --> 00:02:17.800
+Ida waits for the oven, sees the note, and stops.
+
+00:02:18.100 --> 00:02:22.260
+A task that waits in sleep, take or get ends with an InterruptedException.
+
+00:02:22.560 --> 00:02:26.640
+The second cook looks up after each onion, and he stops too.
+
+00:02:26.940 --> 00:02:29.420
+In the code, he reads the flag with isInterrupted().
+
+00:02:29.720 --> 00:02:32.520
+But Otto chops, and he never looks up.
+
+00:02:32.820 --> 00:02:34.260
+So he sees nothing.
+
+00:02:35.660 --> 00:02:38.460
+A demo has the three cooks as tasks.
+
+00:02:38.760 --> 00:02:44.200
+A sleeper sleeps, a checker reads the flag, and an ignorer never reads it.
+
+00:02:44.500 --> 00:02:49.140
+After one hundred milliseconds, main calls cancel(true) on the three tasks.
+
+00:02:49.440 --> 00:02:52.640
+The sleeper and the checker stopped within one millisecond.
+
+00:02:52.940 --> 00:02:56.300
+The ignorer computed for six hundred twenty-one milliseconds more.
+
+00:02:56.600 --> 00:03:00.200
+If its work was a card charge, the bank charged the card.
+
+00:03:00.500 --> 00:03:03.460
+Java has no call that stops a thread by force.
+
+00:03:03.760 --> 00:03:08.080
+So cancellation is cooperative: it works only if the task helps.
+
+00:03:08.380 --> 00:03:12.620
+A loop that computes must read the flag at a point where its data is complete.
+
+00:03:12.920 --> 00:03:16.360
+With this check, the ignorer stopped in one millisecond.
+
+00:03:16.660 --> 00:03:21.140
+The same call ends the bank task of the shop, because that task waits in sleep.
+
+00:03:21.440 --> 00:03:24.080
+With the cancel, the bank charged no card.
+
+00:03:25.480 --> 00:03:27.320
+You do not see Otto from the counter.
+
+00:03:27.620 --> 00:03:30.420
+You see only the screen, and it says cancelled.
+
+00:03:30.720 --> 00:03:32.560
+So you think that the kitchen is quiet.
+
+00:03:32.860 --> 00:03:35.180
+But the knife of Otto still moves.
+
+00:03:35.480 --> 00:03:39.640
+In the demo, the three futures said cancelled and done at once.
+
+00:03:39.940 --> 00:03:43.300
+The ignorer computed for six hundred twenty-one milliseconds more.
+
+00:03:43.600 --> 00:03:48.080
+cancel changes the Future at once, and the task ends in its own time.
+
+00:03:48.380 --> 00:03:51.660
+So do not read isCancelled() as: the work did not run.
+
+00:03:53.060 --> 00:03:55.860
+The argument of cancel is mayInterruptIfRunning.
+
+00:03:56.160 --> 00:04:01.360
+A demo cancels three tasks: one that ended, one in the queue, and one that runs.
+
+00:04:01.660 --> 00:04:05.820
+For the task that ended, cancel returns false, and the result stays.
+
+00:04:06.120 --> 00:04:07.640
+The request came too late.
+
+00:04:07.940 --> 00:04:12.260
+A task in the queue never starts, with false and with true.
+
+00:04:12.560 --> 00:04:18.000
+With cancel(false), the task that runs goes on to its end, and no caller gets its result.
+
+00:04:18.300 --> 00:04:21.340
+With cancel(true), the interrupt stopped the work.
+
+00:04:21.640 --> 00:04:24.280
+Both times, the screen said cancelled.
+
+00:04:24.580 --> 00:04:28.820
+So a cancelled Future says one thing: no caller gets a result.
+
+00:04:29.120 --> 00:04:32.640
+If you must know what occurred, the task records its own result.
+
+00:04:32.940 --> 00:04:38.060
+Use cancel(false) for a task that must not stop in the middle, such as a write to a file.
+
+00:04:39.460 --> 00:04:43.700
+Otto keeps his promise: he reads the flag before each dish.
+
+00:04:44.000 --> 00:04:46.320
+But between two dishes, he sleeps.
+
+00:04:46.620 --> 00:04:48.540
+In the code, this is a poller.
+
+00:04:48.840 --> 00:04:52.760
+It asks a bank for new lines of a statement, and it sleeps in each pass.
+
+00:04:53.060 --> 00:04:54.740
+Your note comes during his sleep.
+
+00:04:55.040 --> 00:04:59.120
+He wakes, throws the note into the bin, and starts the next dish.
+
+00:04:59.420 --> 00:05:02.060
+In the code, the bin is an empty catch.
+
+00:05:02.360 --> 00:05:06.040
+Before sleep throws, it clears the interrupt flag.
+
+00:05:06.340 --> 00:05:09.060
+So the loop reads false, and it polls again.
+
+00:05:09.360 --> 00:05:11.440
+Nothing interrupts the thread a second time.
+
+00:05:12.840 --> 00:05:18.040
+A demo runs this loop and calls shutdownNow(), which interrupts each thread of the pool.
+
+00:05:18.340 --> 00:05:20.740
+Then main waits one second.
+
+00:05:21.040 --> 00:05:24.960
+The poller polled eighteen more times, and awaitTermination returned false.
+
+00:05:25.260 --> 00:05:28.140
+The fix is one statement in the catch: set the flag again.
+
+00:05:28.440 --> 00:05:32.520
+Now Otto puts the note back, reads it, and stops.
+
+00:05:32.820 --> 00:05:38.660
+With the fix, the poller made zero polls after the stop, and awaitTermination returned true at once.
+
+00:05:38.960 --> 00:05:42.240
+The second correct way is to let the exception go up.
+
+00:05:42.540 --> 00:05:45.820
+A Callable can throw it, but Runnable.run() cannot.
+
+00:05:46.120 --> 00:05:49.400
+The limit: an interrupt does not end each wait.
+
+00:05:49.700 --> 00:05:53.380
+Two seconds after an interrupt, a read from a socket still waited.
+
+00:05:53.680 --> 00:05:56.160
+So give each network call its own time limit.
+
+00:05:56.460 --> 00:06:00.860
+With a socket timeout of three hundred milliseconds, the read ended on time.
+
+00:06:02.260 --> 00:06:05.620
+Sam is back, and he does not want to stand at the counter.
+
+00:06:05.920 --> 00:06:07.840
+One look at the screen is enough.
+
+00:06:08.140 --> 00:06:11.020
+In the code, that look is state().
+
+00:06:11.320 --> 00:06:14.200
+It returns at once, with one of four values.
+
+00:06:14.500 --> 00:06:19.700
+Before Java nineteen, the only way was a get() in a try, with one catch for each case.
+
+00:06:20.000 --> 00:06:21.680
+Now a switch reads the Future.
+
+00:06:21.980 --> 00:06:24.140
+Running: the task did not end.
+
+00:06:24.440 --> 00:06:28.600
+Success: the burger is ready, and resultNow() gives it to Sam.
+
+00:06:28.900 --> 00:06:33.700
+Failed: Sam gets no burger, and exceptionNow() tells him why.
+
+00:06:34.000 --> 00:06:37.040
+Cancelled: Sam gets no burger and no reason.
+
+00:06:38.440 --> 00:06:41.960
+A demo calls the two methods on one Future in each state.
+
+00:06:42.260 --> 00:06:44.740
+resultNow() returns only for success.
+
+00:06:45.040 --> 00:06:47.040
+exceptionNow() returns only for failed.
+
+00:06:47.340 --> 00:06:51.500
+It gives the exception of the task, with no ExecutionException around it.
+
+00:06:51.800 --> 00:06:56.200
+In each other state, the two methods throw an IllegalStateException.
+
+00:06:56.500 --> 00:07:00.740
+A cancelled task did not fail, so both methods throw.
+
+00:07:01.040 --> 00:07:04.480
+So read state() first, and then call the method of that state.
+
+00:07:04.780 --> 00:07:05.660
+Two limits.
+
+00:07:05.960 --> 00:07:12.360
+Running also means not started, and the value is a snapshot: the task can end before your next line.
+
+00:07:12.660 --> 00:07:15.940
+Then Sam has a train again, and he needs a burger fast.
+
+00:07:17.340 --> 00:07:18.940
+So three cooks get his order.
+
+00:07:19.240 --> 00:07:22.520
+Ida, Otto and the second cook all make the same burger.
+
+00:07:22.820 --> 00:07:24.820
+In the code, that is invokeAny.
+
+00:07:25.120 --> 00:07:30.160
+A demo asks three services for one exchange rate, the dollars that one euro buys.
+
+00:07:30.460 --> 00:07:33.260
+The second cook ends first, with a burnt burger.
+
+00:07:33.560 --> 00:07:37.240
+In the demo, beta failed after one hundred three milliseconds.
+
+00:07:37.540 --> 00:07:40.100
+A failure is no answer, so the call waits.
+
+00:07:40.400 --> 00:07:43.760
+Then Ida brings a good burger, and Sam takes it.
+
+00:07:44.060 --> 00:07:47.820
+Otto is late, gets a stop note, and this time he reads it.
+
+00:07:48.120 --> 00:07:50.920
+The call cancels the other tasks with cancel(true).
+
+00:07:51.220 --> 00:07:56.340
+In three runs, invokeAny returned after two hundred five to two hundred eleven milliseconds.
+
+00:07:57.740 --> 00:08:02.860
+Its partner, invokeAll, returns one Future for each task, after each task ended.
+
+00:08:03.160 --> 00:08:07.720
+With a time limit of two hundred fifty milliseconds, it cancels the tasks that still run.
+
+00:08:08.020 --> 00:08:10.340
+So each Future that it returns is done.
+
+00:08:10.640 --> 00:08:15.760
+The demo got one Future of each kind: cancelled, failed and success.
+
+00:08:16.060 --> 00:08:18.700
+Do not call the two methods from a task of the same pool.
+
+00:08:19.000 --> 00:08:24.040
+In a test, three threads waited for nine subtasks that never left the queue.
+
+00:08:25.440 --> 00:08:29.040
+Sam eats on the train, and nobody cooks a burger that nobody eats.
+
+00:08:29.340 --> 00:08:34.380
+A time limit on get ends your wait, and cancel(true) sends the stop note.
+
+00:08:34.680 --> 00:08:37.880
+The task stops only if it waits or reads the flag.
+
+00:08:38.180 --> 00:08:40.180
+And a catch must keep the note.
+
+00:08:40.480 --> 00:08:43.440
+In your code, look for each catch of InterruptedException.
+
+00:08:43.740 --> 00:08:47.180
+It must throw the exception again, or set the flag again.

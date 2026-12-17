@@ -1,0 +1,400 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.500
+It is breakfast time in your hotel.
+
+00:00:02.800 --> 00:00:05.920
+The guests leave at nine, with or without an egg.
+
+00:00:06.220 --> 00:00:09.420
+Lena and a second waiter clip each order to the rail.
+
+00:00:09.720 --> 00:00:13.240
+Hugo and Iris, the cooks, take the oldest order from it.
+
+00:00:13.540 --> 00:00:15.700
+In the code, each person is a thread.
+
+00:00:16.000 --> 00:00:19.120
+The rail is a queue that they share, and one lock guards it.
+
+00:00:19.420 --> 00:00:21.260
+Now the rail is empty.
+
+00:00:21.560 --> 00:00:23.480
+How does a cook wait for the next order?
+
+00:00:24.880 --> 00:00:27.440
+Hugo looks at the rail again and again.
+
+00:00:27.740 --> 00:00:28.860
+This is a busy wait.
+
+00:00:29.160 --> 00:00:32.200
+His thread stays RUNNABLE, and it keeps one core busy.
+
+00:00:32.500 --> 00:00:35.620
+A core is the part of the processor that runs a thread.
+
+00:00:35.920 --> 00:00:39.040
+Iris sits on the bench until somebody rings the bell.
+
+00:00:39.340 --> 00:00:41.500
+In the code, the bench is wait().
+
+00:00:41.800 --> 00:00:45.480
+A demo lets two cooks wait one second for the first order.
+
+00:00:45.780 --> 00:00:49.140
+Make a guess: how much processor time does each cook use?
+
+00:00:49.440 --> 00:00:53.520
+The cook who spins used about one thousand sixteen milliseconds of processor time.
+
+00:00:53.820 --> 00:00:55.500
+The cook in wait() used zero.
+
+00:00:55.800 --> 00:01:01.080
+In three runs, the spin used one thousand three to one thousand eighteen milliseconds.
+
+00:01:01.380 --> 00:01:03.780
+The wait used zero each time.
+
+00:01:05.180 --> 00:01:07.660
+The code of Iris is a guarded block.
+
+00:01:07.960 --> 00:01:12.520
+It holds the lock, tests a condition, and waits until the condition is true.
+
+00:01:12.820 --> 00:01:16.820
+First, wait() gives the lock back, so that a waiter can reach the rail.
+
+00:01:17.120 --> 00:01:20.880
+Second, it puts the thread to sleep, in the state WAITING.
+
+00:01:21.180 --> 00:01:24.140
+Lena clips an order to the rail, and she rings the bell.
+
+00:01:24.440 --> 00:01:26.920
+In the code, the bell is notifyAll().
+
+00:01:27.220 --> 00:01:30.500
+Third, after the bell, wait() takes the lock again.
+
+00:01:30.800 --> 00:01:34.080
+Only then does it return, and Iris takes the order.
+
+00:01:35.480 --> 00:01:37.960
+Now Hugo and Iris both sit on the bench.
+
+00:01:38.260 --> 00:01:42.740
+Each one looked at the rail one time, with an if, and then sat down.
+
+00:01:43.040 --> 00:01:45.600
+One order comes, and Lena rings the bell.
+
+00:01:45.900 --> 00:01:47.820
+The bell wakes the two cooks.
+
+00:01:48.120 --> 00:01:49.400
+Hugo takes the order.
+
+00:01:49.700 --> 00:01:53.140
+Iris comes next, and she puts her hand on an empty rail.
+
+00:01:53.440 --> 00:01:56.560
+The program throws a NoSuchElementException.
+
+00:01:56.860 --> 00:02:00.700
+The if of Iris ran before her wait, and not after it.
+
+00:02:01.000 --> 00:02:04.040
+In three runs, the second cook failed each time.
+
+00:02:05.440 --> 00:02:09.040
+So Iris looks at the rail again each time that she gets up.
+
+00:02:09.340 --> 00:02:11.900
+In the code, while takes the place of if.
+
+00:02:12.200 --> 00:02:16.600
+With while, the second cook finds the rail empty, and she sits down again.
+
+00:02:16.900 --> 00:02:19.620
+In three runs, she then took a second order.
+
+00:02:19.920 --> 00:02:21.760
+One cook needs the loop too.
+
+00:02:22.060 --> 00:02:26.140
+A thread can wake with no bell, no interrupt and no timeout.
+
+00:02:26.440 --> 00:02:28.360
+That is a spurious wakeup.
+
+00:02:28.660 --> 00:02:34.180
+The Javadoc of Object.wait tells you to test the condition again, and to wait again.
+
+00:02:34.480 --> 00:02:37.200
+So a wake-up is a hint that the data changed.
+
+00:02:37.500 --> 00:02:39.340
+It is not a promise about the data.
+
+00:02:40.740 --> 00:02:43.300
+Only the person with the key can touch the rail.
+
+00:02:43.600 --> 00:02:46.240
+In the code, that key is the lock of the rail.
+
+00:02:46.540 --> 00:02:48.540
+A lock has two groups of threads.
+
+00:02:48.840 --> 00:02:53.800
+The bench is the wait set: the threads in wait(), which do not ask for the key.
+
+00:02:54.100 --> 00:02:56.660
+The line for the key is the entry set.
+
+00:02:56.960 --> 00:02:59.760
+Its threads ask for the key, and they are BLOCKED.
+
+00:03:00.060 --> 00:03:03.420
+notifyAll() moves each thread from the bench to the line.
+
+00:03:03.720 --> 00:03:05.480
+notify() moves one thread.
+
+00:03:05.780 --> 00:03:07.860
+The bell does not give the key.
+
+00:03:08.160 --> 00:03:13.120
+The person who rings still holds it, so no woken thread runs before that person leaves.
+
+00:03:14.520 --> 00:03:15.880
+A demo shows the move.
+
+00:03:16.180 --> 00:03:19.140
+Iris waits on the bench, and her state is WAITING.
+
+00:03:19.440 --> 00:03:25.520
+The second waiter adds an order, rings the bell, and keeps the key for five hundred milliseconds more.
+
+00:03:25.820 --> 00:03:29.660
+So the waiter entered a block on the lock while Iris was in her own block.
+
+00:03:29.960 --> 00:03:31.560
+wait() gave the lock back.
+
+00:03:31.860 --> 00:03:33.860
+Iris gets up, but she cannot start.
+
+00:03:34.160 --> 00:03:37.120
+Her state is BLOCKED, until the waiter leaves.
+
+00:03:37.420 --> 00:03:40.620
+She took the order one millisecond after the waiter left.
+
+00:03:40.920 --> 00:03:44.760
+The code after wait() runs with the lock, as the code before it.
+
+00:03:45.060 --> 00:03:49.460
+But in that line, a different thread can come first and change the data.
+
+00:03:49.760 --> 00:03:51.760
+That is the reason for the while loop.
+
+00:03:52.060 --> 00:03:56.940
+One more rule: call wait() and notifyAll() only with the key in hand.
+
+00:03:57.240 --> 00:04:01.080
+Without it, Java throws IllegalMonitorStateException.
+
+00:04:02.480 --> 00:04:04.720
+Now the second waiter needs a dish for a guest.
+
+00:04:05.020 --> 00:04:07.100
+Hugo rings the bell when the dish is ready.
+
+00:04:07.400 --> 00:04:09.560
+The waiter waits for the bell alone.
+
+00:04:09.860 --> 00:04:12.820
+In the code, he calls wait(), and nothing more.
+
+00:04:13.120 --> 00:04:14.320
+But Hugo is early.
+
+00:04:14.620 --> 00:04:17.420
+The bell rings, and nobody sits on the bench.
+
+00:04:17.720 --> 00:04:19.560
+Then the waiter sits down.
+
+00:04:19.860 --> 00:04:23.380
+After two seconds, he still sits there, and the egg is cold.
+
+00:04:23.680 --> 00:04:25.680
+This bug is a lost wake-up.
+
+00:04:25.980 --> 00:04:29.660
+A notification wakes only the threads that are in wait() at that moment.
+
+00:04:29.960 --> 00:04:34.200
+The demo interrupts the waiter after two seconds, so that the program ends.
+
+00:04:35.600 --> 00:04:37.120
+A bell has no memory.
+
+00:04:37.420 --> 00:04:41.980
+So Hugo first writes a note, the field dishReady, and then he rings.
+
+00:04:42.280 --> 00:04:44.120
+The waiter reads the note in a loop.
+
+00:04:44.420 --> 00:04:47.140
+If the dish is ready, he does not sit down at all.
+
+00:04:47.440 --> 00:04:52.720
+With the note, the waiter ended after eight to nine milliseconds, in three runs.
+
+00:04:53.020 --> 00:04:54.780
+The lock makes this safe.
+
+00:04:55.080 --> 00:04:59.320
+The field changes only in the lock, and the waiter tests it in the lock.
+
+00:04:59.620 --> 00:05:02.820
+So the kitchen cannot write between the test and the wait().
+
+00:05:03.120 --> 00:05:06.080
+Wait for the data, not for the signal.
+
+00:05:07.480 --> 00:05:10.440
+A rail with no limit grows until the memory is full.
+
+00:05:10.740 --> 00:05:13.460
+So the rail gets a capacity: here, one order.
+
+00:05:13.760 --> 00:05:17.920
+Now a waiter waits while the rail is full, and a cook waits while the rail is empty.
+
+00:05:18.220 --> 00:05:20.220
+A monitor has one wait set.
+
+00:05:20.520 --> 00:05:22.840
+So the two kinds of threads share one bench.
+
+00:05:23.140 --> 00:05:25.540
+Hugo tries a small bell, notify().
+
+00:05:25.840 --> 00:05:30.400
+It wakes one thread, and the Javadoc says that the choice is arbitrary.
+
+00:05:31.800 --> 00:05:32.840
+The two cooks wait.
+
+00:05:33.140 --> 00:05:36.500
+Lena adds an order, and her small bell wakes Hugo.
+
+00:05:36.800 --> 00:05:42.080
+Before Hugo gets the key, the two waiters find the rail full, and they sit down too.
+
+00:05:42.380 --> 00:05:46.860
+Hugo takes the order, and his small bell wakes Iris: the wrong kind.
+
+00:05:47.160 --> 00:05:49.880
+Iris finds the rail empty, and she sits down.
+
+00:05:50.180 --> 00:05:53.620
+Hugo comes back, finds it empty, and sits down too.
+
+00:05:53.920 --> 00:05:57.040
+All four sit on the bench, and nobody is left to ring.
+
+00:05:57.340 --> 00:05:59.340
+One run stopped after five orders.
+
+00:05:59.640 --> 00:06:04.520
+In ten runs of ten, the kitchen stopped, after two to one hundred fifteen orders.
+
+00:06:05.920 --> 00:06:09.280
+With notifyAll(), the loud bell, each person gets up.
+
+00:06:09.580 --> 00:06:12.620
+Each one of the wrong kind tests the guard, and sits down again.
+
+00:06:12.920 --> 00:06:15.080
+The kitchen did not stop in three runs.
+
+00:06:15.380 --> 00:06:20.500
+It cooked between 206,651 and 561,438 orders in five seconds.
+
+00:06:20.800 --> 00:06:27.520
+The limit: notify() is correct only if all threads wait for the same condition, and one change lets one thread go on.
+
+00:06:28.920 --> 00:06:34.040
+In the code, your rail is a bounded buffer: a queue with a fixed capacity that threads share.
+
+00:06:34.340 --> 00:06:36.820
+A thread that puts items in is a producer.
+
+00:06:37.120 --> 00:06:39.680
+A thread that takes items out is a consumer.
+
+00:06:39.980 --> 00:06:41.740
+The waiter follows three steps.
+
+00:06:42.040 --> 00:06:45.400
+The guard: while the rail is full, he waits on the bench.
+
+00:06:45.700 --> 00:06:47.540
+The act: he adds his order.
+
+00:06:47.840 --> 00:06:50.480
+The signal: he rings the loud bell for all.
+
+00:06:50.780 --> 00:06:52.940
+Iris follows the same steps in take.
+
+00:06:53.240 --> 00:06:56.840
+Only her guard is different: while the rail is empty, she waits.
+
+00:06:58.240 --> 00:07:00.400
+Three choices come from the steps before.
+
+00:07:00.700 --> 00:07:05.180
+The lock is a private object, so only the buffer can wait or ring on it.
+
+00:07:05.480 --> 00:07:10.680
+The signal is notifyAll(), because producers and consumers share one bench.
+
+00:07:10.980 --> 00:07:14.020
+The method declares throws InterruptedException.
+
+00:07:14.320 --> 00:07:18.000
+The buffer does not know what its caller wants after an interrupt.
+
+00:07:18.300 --> 00:07:22.460
+The limit: in real code, use ArrayBlockingQueue of the JDK.
+
+00:07:22.760 --> 00:07:24.440
+Its source has the same while loop.
+
+00:07:24.740 --> 00:07:29.620
+It has a ReentrantLock with two conditions, notEmpty and notFull.
+
+00:07:29.920 --> 00:07:33.440
+So a signal wakes only a thread of the correct kind.
+
+00:07:33.740 --> 00:07:36.780
+And a test that passes does not prove a guarded block.
+
+00:07:37.080 --> 00:07:41.720
+A buffer with if passed the large test of the lab in one run of three.
+
+00:07:42.020 --> 00:07:44.100
+At nine, each guest has an egg.
+
+00:07:44.400 --> 00:07:49.280
+In your code, use ArrayBlockingQueue, and look for each wait() behind an if.

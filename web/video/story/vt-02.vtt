@@ -1,0 +1,379 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.900
+It is a full Saturday in your hair salon.
+
+00:00:03.200 --> 00:00:07.440
+The sister of Stella marries this evening, and Stella wants red hair.
+
+00:00:07.740 --> 00:00:10.540
+Tess puts the colour on, and now it must soak.
+
+00:00:10.840 --> 00:00:12.840
+So Tess helps the next customer.
+
+00:00:13.140 --> 00:00:16.180
+When she comes back, she does not know where she stopped.
+
+00:00:16.480 --> 00:00:19.280
+She washes the hair again, and the colour runs out.
+
+00:00:19.580 --> 00:00:24.620
+How can a hairdresser leave a customer in the middle, and later go on from the same step?
+
+00:00:26.020 --> 00:00:28.100
+So you give each customer a card.
+
+00:00:28.400 --> 00:00:31.840
+It has one line for each step, and a mark where the work stopped.
+
+00:00:32.140 --> 00:00:37.660
+A method that stops in the middle must keep two things: the line where it is, and its local variables.
+
+00:00:37.960 --> 00:00:42.440
+Each method call that did not return yet has a frame with these two things.
+
+00:00:42.740 --> 00:00:44.740
+The frames of a thread make its stack.
+
+00:00:45.040 --> 00:00:50.960
+In the code, the card is a continuation: a task with its frames, which can stop and go on later.
+
+00:00:51.260 --> 00:00:53.900
+The JDK has an internal class for it.
+
+00:00:54.200 --> 00:00:57.160
+run() starts the task, or goes on at the line where it stopped.
+
+00:00:57.460 --> 00:01:02.580
+yield(), inside the task, stops the task and returns to the caller of run().
+
+00:01:02.880 --> 00:01:04.320
+The frames stay.
+
+00:01:05.720 --> 00:01:10.760
+Make a guess: after the yield, the second run() starts the task again, or goes on?
+
+00:01:11.060 --> 00:01:14.900
+It goes on after the yield, and the variable items is still three.
+
+00:01:15.200 --> 00:01:17.920
+JDK twenty-one and twenty-five printed the same lines.
+
+00:01:18.220 --> 00:01:22.620
+A virtual thread is a normal Thread object that holds such a continuation.
+
+00:01:22.920 --> 00:01:28.200
+When your task comes to a blocking call, the JDK calls yield() for you.
+
+00:01:28.500 --> 00:01:31.540
+Your own code cannot use the class in a normal build.
+
+00:01:31.840 --> 00:01:36.160
+Java does not export its package, and it can change in each release.
+
+00:01:36.460 --> 00:01:39.020
+For your code, a virtual thread is a thread.
+
+00:01:39.320 --> 00:01:43.320
+On the test Mac, isVirtual() and isDaemon() returned true.
+
+00:01:44.720 --> 00:01:47.200
+You have two hairdressers and many customers.
+
+00:01:47.500 --> 00:01:51.980
+The rule is short: when a colour soaks, put the card down and take another.
+
+00:01:52.280 --> 00:01:55.400
+So nobody stands next to Stella now.
+
+00:01:55.700 --> 00:01:58.980
+Her hair gets red, and that needs no hands.
+
+00:01:59.280 --> 00:02:05.120
+In the code, a hairdresser is a carrier: a platform thread that runs virtual threads, one at a time.
+
+00:02:05.420 --> 00:02:09.180
+To mount a virtual thread is to run its continuation on the carrier.
+
+00:02:09.480 --> 00:02:11.800
+Its frames are then on the stack of the carrier.
+
+00:02:12.100 --> 00:02:13.860
+To unmount is the opposite.
+
+00:02:14.160 --> 00:02:20.640
+At a blocking call, the continuation yields, the JDK copies the frames to the heap, and the carrier is free.
+
+00:02:20.940 --> 00:02:25.580
+The scheduler of the JDK is a ForkJoinPool only for virtual threads.
+
+00:02:25.880 --> 00:02:28.440
+By default, it has one carrier for each core.
+
+00:02:28.740 --> 00:02:32.340
+It runs the ready virtual threads first in, first out.
+
+00:02:33.740 --> 00:02:36.780
+Follow two carriers and three virtual threads.
+
+00:02:37.080 --> 00:02:40.520
+Tess takes Stella, and Nadia takes the next customer.
+
+00:02:40.820 --> 00:02:42.820
+The colour of Stella soaks.
+
+00:02:43.120 --> 00:02:47.600
+In the code, she calls sleep for fifty milliseconds, and she unmounts.
+
+00:02:47.900 --> 00:02:51.900
+A third customer arrives, and Tess takes her while Stella waits.
+
+00:02:52.200 --> 00:02:55.480
+Nadia ends with her customer, so Nadia is free.
+
+00:02:55.780 --> 00:03:00.020
+The fifty milliseconds of Stella end, and Stella is ready again.
+
+00:03:00.320 --> 00:03:03.440
+Nadia takes Stella, and goes on after the sleep.
+
+00:03:03.740 --> 00:03:06.780
+No thread of the operating system waited for Stella.
+
+00:03:07.080 --> 00:03:11.560
+Two thousand sleeps of one hundred milliseconds took about one hundred twenty milliseconds.
+
+00:03:12.960 --> 00:03:15.760
+CarrierDemo starts eight virtual threads.
+
+00:03:16.060 --> 00:03:20.780
+Each one prints the current thread, sleeps fifty milliseconds, and prints it again.
+
+00:03:21.080 --> 00:03:25.160
+The text of a virtual thread names its carrier after the at sign.
+
+00:03:25.460 --> 00:03:28.500
+Make a guess: eight sleeps of fifty milliseconds.
+
+00:03:28.800 --> 00:03:30.240
+How long does the run take?
+
+00:03:30.540 --> 00:03:31.980
+Seventy-four milliseconds.
+
+00:03:32.280 --> 00:03:36.760
+The sleeps overlapped, because a virtual thread that sleeps holds no carrier.
+
+00:03:37.060 --> 00:03:42.180
+With twenty-four virtual threads, three runs used twelve carriers: one for each core.
+
+00:03:43.580 --> 00:03:44.860
+The clock of Stella rings.
+
+00:03:45.160 --> 00:03:47.640
+Tess is busy, so Nadia comes.
+
+00:03:47.940 --> 00:03:51.940
+Nadia reads the card, finds the mark, and goes on from that line.
+
+00:03:52.240 --> 00:03:55.520
+Stella has her eyes shut, and she feels no change.
+
+00:03:55.820 --> 00:03:58.620
+It is the same chair and the same card.
+
+00:03:58.920 --> 00:04:03.560
+In the demo, checkout zero slept on worker one and woke on worker six.
+
+00:04:03.860 --> 00:04:06.740
+Only one thread of eight came back to its carrier.
+
+00:04:07.040 --> 00:04:10.800
+In the next two runs, five and then eight of the eight threads moved.
+
+00:04:11.100 --> 00:04:12.140
+Nothing told them.
+
+00:04:12.440 --> 00:04:16.120
+When the sleep ends, the virtual thread goes back to the queue.
+
+00:04:16.420 --> 00:04:18.900
+The carrier that is free at that time mounts it.
+
+00:04:20.300 --> 00:04:24.380
+But Stella told Tess, and only Tess, that she wants it short.
+
+00:04:24.680 --> 00:04:26.360
+Nadia does not know that.
+
+00:04:26.660 --> 00:04:29.460
+In the code, the JDK hides the carrier.
+
+00:04:29.760 --> 00:04:35.040
+Thread.currentThread() returns the virtual thread, before and after the sleep.
+
+00:04:35.340 --> 00:04:39.420
+A ThreadLocal is a variable with one value for each thread.
+
+00:04:39.720 --> 00:04:43.560
+The values of the carrier are not available to the virtual thread.
+
+00:04:43.860 --> 00:04:45.860
+So write on the card what must stay.
+
+00:04:46.160 --> 00:04:49.520
+And use the carrier in the text of a thread only when you debug.
+
+00:04:49.820 --> 00:04:51.900
+Does a move cost time?
+
+00:04:52.200 --> 00:04:56.600
+With one carrier, no thread can move, and the times were the same as with twelve.
+
+00:04:56.900 --> 00:04:58.820
+A thread dump hides virtual threads too.
+
+00:04:59.120 --> 00:05:02.960
+The plain Thread.print listed none of one hundred virtual threads.
+
+00:05:03.260 --> 00:05:06.940
+The JSON dump to a file listed all one hundred.
+
+00:05:08.340 --> 00:05:12.100
+At four o'clock, Tess eats her lunch, so Nadia is alone.
+
+00:05:12.400 --> 00:05:15.040
+A customer asks for a very long braid.
+
+00:05:15.340 --> 00:05:19.660
+A braid has no pause, so the hands of Nadia are always busy.
+
+00:05:19.960 --> 00:05:23.160
+The clock of Stella rings, and nobody comes.
+
+00:05:23.460 --> 00:05:26.820
+The salon has no rule that takes Nadia from a braid.
+
+00:05:27.120 --> 00:05:30.000
+LetGoDemo gives the scheduler one carrier.
+
+00:05:30.300 --> 00:05:35.180
+Thread A waits two hundred milliseconds, and thread B starts twenty milliseconds later.
+
+00:05:35.480 --> 00:05:42.680
+When A waits in a loop that calculates, B gets the carrier after one hundred seventy to one hundred seventy-six milliseconds.
+
+00:05:42.980 --> 00:05:45.460
+Virtual threads have no time slicing.
+
+00:05:45.760 --> 00:05:49.200
+The scheduler never takes a carrier from a thread that calculates.
+
+00:05:50.600 --> 00:05:53.960
+A sleep, a queue or a socket read is different.
+
+00:05:54.260 --> 00:05:57.860
+There, B got the carrier after zero to two milliseconds.
+
+00:05:58.160 --> 00:06:01.840
+The JDK team changed the blocking methods of the class library.
+
+00:06:02.140 --> 00:06:04.780
+Each one tests if the current thread is virtual.
+
+00:06:05.080 --> 00:06:10.440
+If it is, the method yields the continuation, and no thread of the operating system blocks.
+
+00:06:10.740 --> 00:06:13.460
+Below sleep, parkNanos does this.
+
+00:06:13.760 --> 00:06:16.720
+A ReentrantLock and a Semaphore also let go.
+
+00:06:17.020 --> 00:06:20.700
+A sleep in a synchronized block lets go on JDK twenty-five.
+
+00:06:21.000 --> 00:06:25.400
+On JDK twenty-one, B waited one hundred eighty-one milliseconds there.
+
+00:06:25.700 --> 00:06:29.220
+The virtual thread was pinned: it kept its carrier during the wait.
+
+00:06:29.520 --> 00:06:32.240
+A file read also keeps the carrier.
+
+00:06:32.540 --> 00:06:36.460
+So Nadia stops after each part of the braid.
+
+00:06:36.760 --> 00:06:38.520
+And where are all the cards that wait?
+
+00:06:39.920 --> 00:06:41.840
+They are in a cabinet at the wall.
+
+00:06:42.140 --> 00:06:45.660
+A card is small, so the cabinet holds thousands of them.
+
+00:06:45.960 --> 00:06:50.440
+In the code, the cabinet is the heap, and the lines of a card are the frames of the stack.
+
+00:06:50.740 --> 00:06:55.300
+When a virtual thread unmounts, the JDK copies its frames into a stack chunk.
+
+00:06:55.600 --> 00:06:58.400
+That is an object of the class StackChunk.
+
+00:06:58.700 --> 00:07:02.780
+The garbage collector manages it as it manages each object.
+
+00:07:03.080 --> 00:07:06.680
+When the thread mounts again, the JDK copies frames back.
+
+00:07:06.980 --> 00:07:09.540
+A hairdresser needs a room of her own for the full day.
+
+00:07:09.840 --> 00:07:14.080
+A platform thread reserves its full stack at the start: two megabytes.
+
+00:07:15.480 --> 00:07:22.840
+StackOnHeapDemo parks ten thousand virtual threads, each at a chosen depth of method calls, and reads the used heap.
+
+00:07:23.140 --> 00:07:27.060
+Make a guess: two hundred times the depth costs how many times the memory?
+
+00:07:27.360 --> 00:07:29.040
+About three to six times.
+
+00:07:29.340 --> 00:07:33.340
+At depth one, a thread used about two thousand two hundred bytes.
+
+00:07:33.640 --> 00:07:39.400
+Each thread that waits has a fixed part: the thread object, and the frames of the JDK methods that wait.
+
+00:07:39.700 --> 00:07:44.900
+At depth one thousand, one virtual thread that waits used about nineteen kilobytes.
+
+00:07:45.200 --> 00:07:48.080
+That is about one percent of two megabytes.
+
+00:07:48.380 --> 00:07:51.820
+The demo reads the heap after System.gc().
+
+00:07:52.120 --> 00:07:54.680
+That measure is rough, and your numbers can be different.
+
+00:07:56.080 --> 00:08:00.080
+Then Tess takes the card of Stella, and cuts the hair short, as the card says.
+
+00:08:00.380 --> 00:08:03.340
+Stella leaves for the wedding in time, with red hair.
+
+00:08:03.640 --> 00:08:06.520
+A virtual thread is a thread with a continuation.
+
+00:08:06.820 --> 00:08:10.900
+It leaves its carrier at a blocking call, and any free carrier takes it back.
+
+00:08:11.200 --> 00:08:16.240
+In your code, look for each loop that never stops to wait, and for code that depends on its carrier.

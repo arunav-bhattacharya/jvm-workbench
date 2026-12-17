@@ -1,0 +1,472 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.340
+Your food truck stands at a concert.
+
+00:00:02.640 --> 00:00:05.200
+In the break, seven orders arrive together.
+
+00:00:05.500 --> 00:00:07.580
+Olga takes the orders.
+
+00:00:07.880 --> 00:00:10.520
+Dan and Clara are the cooks who always work here.
+
+00:00:10.820 --> 00:00:13.140
+Olga puts each ticket on the order rail.
+
+00:00:13.440 --> 00:00:15.520
+The rail has room for two tickets.
+
+00:00:15.820 --> 00:00:19.420
+When the rail is full, Olga phones two temporary cooks.
+
+00:00:19.720 --> 00:00:21.720
+They come only for a rush.
+
+00:00:22.020 --> 00:00:26.580
+Tonight one guest leaves with no food, and one more guest is angry.
+
+00:00:26.880 --> 00:00:27.520
+Why?
+
+00:00:28.920 --> 00:00:31.320
+In the code, the truck is a thread pool.
+
+00:00:31.620 --> 00:00:35.140
+Each cook is a thread, and each order is a task.
+
+00:00:35.440 --> 00:00:38.640
+The class behind the pool is ThreadPoolExecutor.
+
+00:00:38.940 --> 00:00:41.100
+Its constructor takes five settings.
+
+00:00:41.400 --> 00:00:45.160
+The core pool size is two: Dan and Clara.
+
+00:00:45.460 --> 00:00:48.660
+The pool keeps these threads, also when they are idle.
+
+00:00:48.960 --> 00:00:53.440
+The maximum pool size is four: the two core cooks and the two temporary cooks.
+
+00:00:53.740 --> 00:00:57.900
+The keep-alive time is the time that an idle temporary cook stays.
+
+00:00:58.200 --> 00:01:00.520
+The rail is the work queue.
+
+00:01:00.820 --> 00:01:05.060
+It holds the tasks that wait, and here it has room for two.
+
+00:01:05.360 --> 00:01:09.040
+The rejection handler gets each task that the pool cannot take.
+
+00:01:09.340 --> 00:01:11.740
+The abort policy is the default.
+
+00:01:13.140 --> 00:01:16.660
+Each call of execute takes one task through four rules, in order.
+
+00:01:16.960 --> 00:01:19.360
+Make a guess first: where does each order go?
+
+00:01:19.660 --> 00:01:23.340
+Rule one: below the core size, the pool starts a new thread.
+
+00:01:23.640 --> 00:01:25.880
+Orders one and two go to Dan and Clara.
+
+00:01:26.180 --> 00:01:29.780
+Rule two: if not, the pool offers the task to the queue.
+
+00:01:30.080 --> 00:01:32.480
+Orders three and four go on the rail.
+
+00:01:32.780 --> 00:01:37.740
+Rule three: if the queue is full, the pool starts a new thread, up to the maximum.
+
+00:01:38.040 --> 00:01:40.680
+So orders five and six get the temporary cooks.
+
+00:01:40.980 --> 00:01:45.140
+Rule four: at the maximum, the rejection handler gets the task.
+
+00:01:45.440 --> 00:01:48.480
+Order seven finds no cook and no room.
+
+00:01:48.780 --> 00:01:53.260
+In the code, execute threw a RejectedExecutionException for task seven.
+
+00:01:54.660 --> 00:01:58.660
+Most people expect the opposite order: more cooks first, and the rail second.
+
+00:01:58.960 --> 00:02:03.200
+But a ticket on the rail costs nothing, and a cook costs wages.
+
+00:02:03.500 --> 00:02:05.100
+It is the same in the computer.
+
+00:02:05.400 --> 00:02:08.280
+A task in a queue is cheap, and a thread is not.
+
+00:02:08.580 --> 00:02:13.220
+So the threads above the core size are only for a burst that the queue cannot hold.
+
+00:02:14.620 --> 00:02:16.620
+The guest of order three is angry.
+
+00:02:16.920 --> 00:02:19.800
+Two guests came later, and they eat first.
+
+00:02:20.100 --> 00:02:23.540
+Make a guess: which order ends first, order three or order five?
+
+00:02:23.840 --> 00:02:25.520
+Order five ends first.
+
+00:02:25.820 --> 00:02:29.980
+Olga gave it directly to a temporary cook, so it never touched the rail.
+
+00:02:30.280 --> 00:02:37.160
+In three runs, orders one, two, five and six ended between five hundred ten and five hundred twenty-seven milliseconds.
+
+00:02:37.460 --> 00:02:41.540
+Only then was Dan free, and he took order three from the rail.
+
+00:02:41.840 --> 00:02:43.440
+Clara took order four.
+
+00:02:43.740 --> 00:02:47.180
+Orders three and four ended after about one second.
+
+00:02:47.480 --> 00:02:51.000
+In each run, order three came third and ended fifth.
+
+00:02:52.400 --> 00:02:55.360
+Rule three gives the new thread its task directly.
+
+00:02:55.660 --> 00:02:57.500
+That task never goes through the queue.
+
+00:02:57.800 --> 00:02:59.960
+The queue is first in, first out.
+
+00:03:00.260 --> 00:03:02.820
+But that rule is only for the tasks in the queue.
+
+00:03:03.120 --> 00:03:07.120
+So the pool makes no promise that tasks run in the order of their arrival.
+
+00:03:07.420 --> 00:03:10.060
+When the sequence matters, use a pool of one thread.
+
+00:03:10.360 --> 00:03:13.160
+Its tasks run in sequence, one at a time.
+
+00:03:13.460 --> 00:03:17.940
+In the code, that is Executors.newSingleThreadExecutor().
+
+00:03:18.240 --> 00:03:23.120
+With two threads or more, two tasks run at the same time, and no order holds.
+
+00:03:23.420 --> 00:03:26.380
+And the last line says six completed tasks.
+
+00:03:26.680 --> 00:03:30.760
+That count is correct, because the pool never ran task seven.
+
+00:03:31.060 --> 00:03:35.220
+Dan has an idea: a longer rail, and then nobody leaves hungry.
+
+00:03:35.520 --> 00:03:36.480
+Is he right?
+
+00:03:37.880 --> 00:03:40.360
+So you build a rail with no end.
+
+00:03:40.660 --> 00:03:42.980
+The same seven orders come in the next break.
+
+00:03:43.280 --> 00:03:47.440
+Dan and Clara cook two orders, and five orders hang on the rail.
+
+00:03:47.740 --> 00:03:50.220
+Olga phones only when the rail is full.
+
+00:03:50.520 --> 00:03:54.120
+This rail is never full, so the temporary cooks stay at home.
+
+00:03:54.420 --> 00:04:00.420
+The last guest waited about two seconds: four rounds of half a second, with two cooks.
+
+00:04:00.720 --> 00:04:03.920
+In the code, this rail is newFixedThreadPool.
+
+00:04:04.220 --> 00:04:09.340
+Its queue is a LinkedBlockingQueue with no capacity, so it has no limit.
+
+00:04:09.640 --> 00:04:12.200
+Rule two always puts the task in the queue.
+
+00:04:12.500 --> 00:04:14.980
+So rules three and four never run.
+
+00:04:16.380 --> 00:04:18.460
+Does a larger maximum help?
+
+00:04:18.760 --> 00:04:24.200
+A test gave fifty tasks to a pool with core ten and maximum one hundred.
+
+00:04:24.500 --> 00:04:28.420
+The pool had ten threads, and forty tasks waited in the queue.
+
+00:04:28.720 --> 00:04:30.480
+The maximum did nothing again.
+
+00:04:30.780 --> 00:04:33.100
+Now a busy evening, with round numbers.
+
+00:04:33.400 --> 00:04:37.720
+Four hundred orders arrive each second, and the cooks make three hundred.
+
+00:04:38.020 --> 00:04:40.580
+The rail grows by one hundred tickets each second.
+
+00:04:40.880 --> 00:04:44.320
+After ten minutes, sixty thousand tickets wait.
+
+00:04:44.620 --> 00:04:47.100
+A new guest then waits two hundred seconds for a cook.
+
+00:04:47.400 --> 00:04:49.000
+And no error tells you.
+
+00:04:49.300 --> 00:04:55.940
+The documentation of ThreadPoolExecutor names the risk: a queue with no limit can grow with no limit.
+
+00:04:56.240 --> 00:04:58.480
+So give the queue a limit.
+
+00:04:58.780 --> 00:05:00.460
+But what if you take the rail away?
+
+00:05:01.860 --> 00:05:03.620
+Now Olga has no rail.
+
+00:05:03.920 --> 00:05:07.200
+She gives each order directly to a cook, or to nobody.
+
+00:05:07.500 --> 00:05:10.460
+In the code, this is a SynchronousQueue.
+
+00:05:10.760 --> 00:05:14.360
+It takes a task only if an idle thread waits for one.
+
+00:05:14.660 --> 00:05:16.660
+The name of this is a direct handoff.
+
+00:05:16.960 --> 00:05:21.040
+In a burst, no thread is idle, so rule two fails for each task.
+
+00:05:21.340 --> 00:05:23.180
+So the pool goes to rule three.
+
+00:05:23.480 --> 00:05:26.520
+Four orders get four cooks, and nothing waits.
+
+00:05:26.820 --> 00:05:30.420
+Orders five, six and seven find no free cook.
+
+00:05:30.720 --> 00:05:34.640
+The pool rejects all three, and three guests leave.
+
+00:05:34.940 --> 00:05:39.340
+The four tasks ended between five hundred twelve and five hundred thirty-six milliseconds.
+
+00:05:40.740 --> 00:05:44.260
+Executors.newCachedThreadPool() uses this queue too.
+
+00:05:44.560 --> 00:05:48.160
+Its maximum is Integer.MAX_VALUE, so it never rejects a task.
+
+00:05:48.460 --> 00:05:53.020
+In a burst, it starts one new thread for each task, with no upper limit.
+
+00:05:53.320 --> 00:05:55.720
+Each order gets a new cook in one small truck.
+
+00:05:56.020 --> 00:05:58.900
+A new thread for each task has its own limit.
+
+00:05:59.200 --> 00:06:04.560
+In one test, the test Mac stopped at eight thousand one hundred sixty-two threads.
+
+00:06:04.860 --> 00:06:11.820
+Only one form tells you about an overload: a queue with a limit, and a maximum that you chose.
+
+00:06:12.120 --> 00:06:15.480
+Then rule four can run, and you decide what it does.
+
+00:06:15.780 --> 00:06:18.020
+But who tells the guest of order seven?
+
+00:06:19.420 --> 00:06:24.060
+The pool calls its rejection handler when rule four runs, and for each task after shutdown().
+
+00:06:24.360 --> 00:06:26.120
+Java has four handlers.
+
+00:06:26.420 --> 00:06:28.340
+The first handler is loud.
+
+00:06:28.640 --> 00:06:33.520
+With the abort policy, execute throws an exception, and Olga tells the guest at once.
+
+00:06:33.820 --> 00:06:38.620
+With the caller runs policy, the thread that called execute runs the task.
+
+00:06:38.920 --> 00:06:41.480
+So Olga cooks order seven herself.
+
+00:06:41.780 --> 00:06:47.780
+In the run, main ran task seven for half a second, and it sent no new task in that time.
+
+00:06:48.080 --> 00:06:52.240
+At the stove, Olga takes no new order, so the line slows down.
+
+00:06:52.540 --> 00:06:54.540
+The name of this is back-pressure.
+
+00:06:54.840 --> 00:06:57.880
+Back-pressure fits a job that reads a file and hands out the work.
+
+00:06:58.180 --> 00:07:02.020
+It does not fit a thread that must stay free for all users.
+
+00:07:03.420 --> 00:07:06.620
+The two discard policies drop an order into the bin.
+
+00:07:06.920 --> 00:07:09.240
+The guest waits for food that never comes.
+
+00:07:09.540 --> 00:07:12.100
+The discard policy drops the new task.
+
+00:07:12.400 --> 00:07:17.600
+The discard oldest policy drops the oldest task of the queue, and it tries the new task again.
+
+00:07:17.900 --> 00:07:20.860
+With the oldest policy, order seven ran.
+
+00:07:21.160 --> 00:07:24.600
+Order three, the oldest ticket on the rail, never ran.
+
+00:07:24.900 --> 00:07:26.980
+Neither policy gives an error.
+
+00:07:27.280 --> 00:07:31.200
+With submit, a get with a timeout of two seconds threw a TimeoutException.
+
+00:07:31.500 --> 00:07:33.340
+isDone() was false.
+
+00:07:33.640 --> 00:07:38.200
+The pool never runs the task, so a get() with no timeout waits with no end.
+
+00:07:38.500 --> 00:07:44.260
+One more trap: after shutdown(), the caller runs policy drops the task and throws nothing.
+
+00:07:44.560 --> 00:07:46.400
+In a service, write your own handler.
+
+00:07:46.700 --> 00:07:49.260
+It counts each rejection, and then it throws.
+
+00:07:50.660 --> 00:07:53.380
+The break is over, and four cooks have no order.
+
+00:07:53.680 --> 00:07:55.760
+Do you pay all four for the rest of the night?
+
+00:07:56.060 --> 00:08:00.700
+A test pool has the same sizes and a keep-alive time of three hundred milliseconds.
+
+00:08:01.000 --> 00:08:03.720
+It gets six tasks of two hundred milliseconds.
+
+00:08:04.020 --> 00:08:06.020
+The pool starts with no thread.
+
+00:08:06.320 --> 00:08:10.400
+It makes each thread, also a core thread, only when a task arrives.
+
+00:08:10.700 --> 00:08:13.340
+The burst takes the pool to four threads.
+
+00:08:13.640 --> 00:08:17.480
+All tasks ended before four hundred seventy-nine milliseconds.
+
+00:08:17.780 --> 00:08:22.740
+Then the temporary cooks have no order for three hundred milliseconds, so they go home.
+
+00:08:23.040 --> 00:08:27.520
+At six hundred thirty-nine milliseconds, the pool had two threads again.
+
+00:08:27.820 --> 00:08:29.740
+Dan and Clara stay.
+
+00:08:31.140 --> 00:08:32.580
+Two methods change this.
+
+00:08:32.880 --> 00:08:36.880
+With allowCoreThreadTimeOut(true), the core cooks go home too.
+
+00:08:37.180 --> 00:08:42.060
+In the test, the pool then had zero threads at about eight hundred milliseconds.
+
+00:08:42.360 --> 00:08:46.200
+prestartAllCoreThreads() starts the core threads before the first task.
+
+00:08:46.500 --> 00:08:50.180
+One pool of the lab had four threads before any task.
+
+00:08:50.480 --> 00:08:56.480
+Four getters show the state: the pool size, the active count, the largest pool size and the queue size.
+
+00:08:56.780 --> 00:08:58.460
+Which sizes do you choose?
+
+00:08:58.760 --> 00:09:03.000
+For a pool that answers requests, make the core size equal to the maximum.
+
+00:09:03.300 --> 00:09:05.940
+Then add a queue with a limit and a rejection handler.
+
+00:09:06.240 --> 00:09:09.280
+Such a pool has one size, and you can predict it.
+
+00:09:09.580 --> 00:09:13.900
+Keep the core size below the maximum only for bursts that are short and rare.
+
+00:09:15.300 --> 00:09:18.660
+Back at the concert, the next break comes with seven orders.
+
+00:09:18.960 --> 00:09:22.400
+The rail has a limit, so the pool knows when it is full.
+
+00:09:22.700 --> 00:09:26.140
+Order seven gets a clear no, and the handler counts it.
+
+00:09:26.440 --> 00:09:29.080
+Order three gets its food after a short wait.
+
+00:09:29.380 --> 00:09:35.220
+Remember the four rules: a core thread, the queue, a new thread up to the maximum, and then the handler.
+
+00:09:35.520 --> 00:09:39.680
+In your code, look for new LinkedBlockingQueue<>() in the constructor of a pool.
+
+00:09:39.980 --> 00:09:42.380
+Give it a capacity, and choose the handler.

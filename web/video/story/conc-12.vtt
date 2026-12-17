@@ -1,0 +1,433 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.860
+It is the last evening before the holiday in your toy workshop.
+
+00:00:04.160 --> 00:00:07.760
+Two clerks put orders on a belt, and three workers take them.
+
+00:00:08.060 --> 00:00:11.580
+Diana leads the workshop, and Frank is one of the three workers.
+
+00:00:11.880 --> 00:00:14.840
+In the code, each clerk and each worker is a thread.
+
+00:00:15.140 --> 00:00:17.700
+A thread that puts work into a queue is a producer.
+
+00:00:18.000 --> 00:00:20.480
+A thread that takes work out is a consumer.
+
+00:00:20.780 --> 00:00:24.140
+And the belt is a BlockingQueue with room for four orders.
+
+00:00:24.440 --> 00:00:29.400
+At the end of the evening, each worker must go home, and no order may stay on the belt.
+
+00:00:29.700 --> 00:00:30.260
+How?
+
+00:00:31.660 --> 00:00:33.100
+The belt is full.
+
+00:00:33.400 --> 00:00:37.640
+So a clerk with a new order waits in put until a worker takes an order.
+
+00:00:37.940 --> 00:00:40.900
+A fast clerk slows down to the speed of the workers.
+
+00:00:41.200 --> 00:00:42.320
+That is backpressure.
+
+00:00:42.620 --> 00:00:45.420
+A queue with no limit grows until the memory is full.
+
+00:00:45.720 --> 00:00:50.920
+On the other side, a worker at an empty belt waits in take until a put wakes him.
+
+00:00:51.220 --> 00:00:53.860
+After the last clerk left, no put comes.
+
+00:00:54.160 --> 00:00:57.520
+An empty belt does not tell a worker that the work is over.
+
+00:00:58.920 --> 00:01:02.120
+So Diana puts a card with the word closed on the belt.
+
+00:01:02.420 --> 00:01:05.940
+A card is a special item that means: no more work.
+
+00:01:06.240 --> 00:01:08.960
+In the code, that card is a poison pill.
+
+00:01:09.260 --> 00:01:11.100
+Frank takes it, and he goes home.
+
+00:01:11.400 --> 00:01:12.920
+But he took the only card.
+
+00:01:13.220 --> 00:01:15.700
+Make a guess: what do the two other workers do?
+
+00:01:16.000 --> 00:01:18.320
+They wait at an empty belt all night.
+
+00:01:18.620 --> 00:01:23.500
+A test with two thousand orders cooked each order, and two cooks still waited in take.
+
+00:01:23.800 --> 00:01:27.720
+A pill is an item, and the cook that takes it removes it.
+
+00:01:28.020 --> 00:01:30.100
+Code that joins these cooks waits with them.
+
+00:01:31.500 --> 00:01:33.580
+So each worker needs a card.
+
+00:01:33.880 --> 00:01:37.480
+Diana puts three cards on the belt, one for each worker.
+
+00:01:37.780 --> 00:01:40.260
+In the loop of a cook, take gets the next ticket.
+
+00:01:40.560 --> 00:01:43.040
+When the ticket is the pill, the cook stops.
+
+00:01:43.340 --> 00:01:47.340
+Each cook stopped at its own pill, and no order was lost.
+
+00:01:47.640 --> 00:01:52.840
+The number of orders for each cook changes from run to run, because a free cook takes the next ticket.
+
+00:01:54.240 --> 00:01:56.320
+The next year, Diana wants to be fast.
+
+00:01:56.620 --> 00:01:59.260
+She puts her three cards on the belt before the first order.
+
+00:01:59.560 --> 00:02:02.680
+Each worker takes a card, and all three go home.
+
+00:02:02.980 --> 00:02:04.180
+No toy is made.
+
+00:02:04.480 --> 00:02:07.600
+The clerks put four orders on the belt, and it is full.
+
+00:02:07.900 --> 00:02:11.100
+Now the two clerks wait in put with no end.
+
+00:02:11.400 --> 00:02:14.760
+Backpressure with no consumer is a wait that does not stop.
+
+00:02:15.060 --> 00:02:17.300
+Three runs printed these lines.
+
+00:02:18.700 --> 00:02:22.060
+Rule one: put the cards after the last producer ended.
+
+00:02:22.360 --> 00:02:25.400
+Then each card lies behind each real order.
+
+00:02:25.700 --> 00:02:28.420
+In the code, main joins each waiter first.
+
+00:02:28.720 --> 00:02:32.560
+Then it puts the pills, and then it joins each cook.
+
+00:02:32.860 --> 00:02:37.820
+Rule two: one card for each consumer, because each card is taken one time.
+
+00:02:38.120 --> 00:02:39.720
+Rule three is about the data.
+
+00:02:40.020 --> 00:02:43.300
+A person can type the text of your pill on a real order.
+
+00:02:43.600 --> 00:02:47.440
+So the pill is a new object, and the cook compares by identity.
+
+00:02:47.740 --> 00:02:51.420
+That is two equal signs in Java, and three in Kotlin.
+
+00:02:51.720 --> 00:02:56.920
+A real order with the text PILL is equal to the pill, but it is a different object.
+
+00:02:57.220 --> 00:02:59.300
+So the cook makes that toy.
+
+00:03:00.700 --> 00:03:04.620
+Frank asks a question: is a bell not faster than all these cards?
+
+00:03:04.920 --> 00:03:08.360
+Diana rings a bell, and all the workers go home at once.
+
+00:03:08.660 --> 00:03:10.660
+In the code, the bell is an interrupt.
+
+00:03:10.960 --> 00:03:14.640
+interrupt ends the wait in take with an InterruptedException.
+
+00:03:14.940 --> 00:03:18.940
+The cook throws before it looks at the belt, also when orders are there.
+
+00:03:19.240 --> 00:03:21.800
+The test had two hundred orders.
+
+00:03:22.100 --> 00:03:26.980
+The cooks ended after zero milliseconds, and fifty tickets stayed on the belt.
+
+00:03:27.280 --> 00:03:30.640
+With the three orders in work, fifty-three orders were lost.
+
+00:03:30.940 --> 00:03:32.860
+No exception told the customers.
+
+00:03:34.260 --> 00:03:39.860
+Her second idea: each worker waits one second for an order, and then he looks at a sign.
+
+00:03:40.160 --> 00:03:44.320
+In the code, poll with a time limit returns null when no ticket came.
+
+00:03:44.620 --> 00:03:46.860
+Then the cook reads a volatile flag.
+
+00:03:47.160 --> 00:03:50.760
+Each toy is made, but the end comes about one second late.
+
+00:03:51.060 --> 00:03:54.820
+Each cook waits one full second for a ticket that does not come.
+
+00:03:55.120 --> 00:04:00.560
+With one card for each worker, each toy is made, and the end came after fifty milliseconds.
+
+00:04:00.860 --> 00:04:04.300
+An interrupt is still the correct tool for a stop that cannot wait.
+
+00:04:04.600 --> 00:04:07.640
+shutdownNow of a thread pool interrupts its threads.
+
+00:04:07.940 --> 00:04:11.300
+So the cards stay, and the bell is for a fire.
+
+00:04:11.600 --> 00:04:16.240
+Make the interrupt the last step, after the cards and a time limit.
+
+00:04:17.640 --> 00:04:20.920
+At noon, five people eat noodles at a round table.
+
+00:04:21.220 --> 00:04:24.100
+One chopstick lies between each two neighbours.
+
+00:04:24.400 --> 00:04:28.560
+To eat, a person needs two: the left one and the right one.
+
+00:04:28.860 --> 00:04:31.020
+Each person takes the left one first.
+
+00:04:31.320 --> 00:04:36.120
+In the code, each person is a thread, and each chopstick is a ReentrantLock.
+
+00:04:36.420 --> 00:04:38.740
+This is the problem of the dining philosophers.
+
+00:04:39.040 --> 00:04:40.960
+On most days, this works.
+
+00:04:41.260 --> 00:04:44.300
+Today, all five take the left one at the same time.
+
+00:04:44.600 --> 00:04:47.080
+Now no chopstick is on the table.
+
+00:04:47.380 --> 00:04:50.260
+Each person waits for a neighbour, and the circle has no end.
+
+00:04:50.560 --> 00:04:53.920
+The test had a pause of one millisecond between the two chopsticks.
+
+00:04:54.220 --> 00:04:57.900
+It ate zero of one thousand meals in three seconds.
+
+00:04:59.300 --> 00:05:04.260
+This is a deadlock: threads that each hold one lock, and wait for the next lock in a circle.
+
+00:05:04.560 --> 00:05:06.160
+Four conditions all hold.
+
+00:05:06.460 --> 00:05:08.940
+Each chopstick has one owner at a time.
+
+00:05:09.240 --> 00:05:12.920
+Each person holds one chopstick while she waits for a second one.
+
+00:05:13.220 --> 00:05:15.780
+Nobody takes a chopstick from the hand of a neighbour.
+
+00:05:16.080 --> 00:05:18.240
+And the waits go round the table in a circle.
+
+00:05:18.540 --> 00:05:23.180
+A ReentrantLock has an owner, so the JVM can follow the circle.
+
+00:05:23.480 --> 00:05:28.200
+findDeadlockedThreads named all five threads, in four runs of four.
+
+00:05:28.500 --> 00:05:29.940
+The noodles get cold.
+
+00:05:30.240 --> 00:05:31.520
+So who must change what?
+
+00:05:32.920 --> 00:05:36.280
+Frank gives each chopstick a number, from zero to four.
+
+00:05:36.580 --> 00:05:39.220
+The new rule: take the lower number first.
+
+00:05:39.520 --> 00:05:42.080
+Four people still take the left one first.
+
+00:05:42.380 --> 00:05:46.860
+But the last person sits between four and zero, so she starts with zero.
+
+00:05:47.160 --> 00:05:50.920
+A neighbour has zero, so she waits with an empty hand.
+
+00:05:51.220 --> 00:05:54.180
+Number four stays free, and one person eats.
+
+00:05:54.480 --> 00:05:57.920
+Now a person with a chopstick always waits for a higher number.
+
+00:05:58.220 --> 00:06:02.460
+A circle needs one wait for a lower number, so no circle can close.
+
+00:06:02.760 --> 00:06:04.280
+This is resource ordering.
+
+00:06:04.580 --> 00:06:08.020
+All one thousand meals were eaten, in seven runs of seven.
+
+00:06:09.420 --> 00:06:13.980
+The second fix: Diana lets only four of the five people sit down.
+
+00:06:14.280 --> 00:06:17.000
+Four people at five chopsticks cannot all wait.
+
+00:06:17.300 --> 00:06:18.820
+One of them can always get two.
+
+00:06:19.120 --> 00:06:22.880
+In the code, the chairs are a Semaphore with one permit less than the seats.
+
+00:06:23.180 --> 00:06:25.100
+All one thousand meals were eaten again.
+
+00:06:25.400 --> 00:06:27.560
+Each fix removes a different condition.
+
+00:06:27.860 --> 00:06:30.100
+The number order removes the circle.
+
+00:06:30.400 --> 00:06:33.440
+Use it when your locks have a number, such as an account number.
+
+00:06:33.740 --> 00:06:37.260
+The chairs remove the moment in which each person holds one chopstick.
+
+00:06:37.560 --> 00:06:39.720
+Use them when your locks have no number.
+
+00:06:40.020 --> 00:06:45.220
+A third fix, tryLock, puts the first chopstick down after a failure.
+
+00:06:45.520 --> 00:06:50.000
+With no random pause, the people repeat the same moves and eat nothing.
+
+00:06:51.400 --> 00:06:55.080
+The plan of the day is on a board, and the workers read it together.
+
+00:06:55.380 --> 00:06:58.980
+A read changes nothing, so readers can share.
+
+00:06:59.280 --> 00:07:02.240
+To write a change, Diana needs the board alone.
+
+00:07:02.540 --> 00:07:05.340
+Then no reader sees half of a change.
+
+00:07:05.640 --> 00:07:08.440
+Who waits when readers and a writer want the board?
+
+00:07:08.740 --> 00:07:11.060
+The old rule: readers first.
+
+00:07:11.360 --> 00:07:14.160
+One reader leaves, and the next one comes.
+
+00:07:14.460 --> 00:07:18.460
+The count of readers never gets to zero, so Diana stays out.
+
+00:07:18.760 --> 00:07:22.520
+In the test, four readers overlapped for one and a half seconds.
+
+00:07:22.820 --> 00:07:26.500
+The writer waited one thousand three hundred seventy-six milliseconds.
+
+00:07:26.800 --> 00:07:30.080
+A thread that stays out while the program works is in starvation.
+
+00:07:30.380 --> 00:07:33.100
+Writers first only moves the starvation to the readers.
+
+00:07:34.500 --> 00:07:37.460
+The new rule: a new reader stands behind Diana.
+
+00:07:37.760 --> 00:07:40.640
+Now she waits three milliseconds at most.
+
+00:07:40.940 --> 00:07:45.180
+In the code, that rule is in the ReentrantReadWriteLock.
+
+00:07:45.480 --> 00:07:49.160
+A new reader waits if the first thread in the queue is a writer.
+
+00:07:49.460 --> 00:07:52.500
+The fair mode gives an order near the order of arrival.
+
+00:07:52.800 --> 00:07:57.680
+The documentation says that the default mode normally does more work in a second.
+
+00:07:57.980 --> 00:08:01.260
+Before you choose a rule, ask if the readers need a lock at all.
+
+00:08:01.560 --> 00:08:06.840
+If Diana replaces the full board, use an immutable snapshot in a volatile field.
+
+00:08:07.140 --> 00:08:09.940
+Then readers take no lock, and nobody starves.
+
+00:08:11.340 --> 00:08:12.940
+The last evening again.
+
+00:08:13.240 --> 00:08:15.720
+The toys are ready, and the clerks are done.
+
+00:08:16.020 --> 00:08:19.220
+Diana puts one card on the belt for each worker.
+
+00:08:19.520 --> 00:08:21.680
+Each worker takes a card and goes home.
+
+00:08:21.980 --> 00:08:24.700
+Each tool fixes one shape of problem.
+
+00:08:25.000 --> 00:08:30.440
+No tool shows that your code is correct under load: that needs a test that makes threads collide.
+
+00:08:30.740 --> 00:08:34.020
+In your code, look at each loop round a take call.
+
+00:08:34.320 --> 00:08:35.200
+How does it end?

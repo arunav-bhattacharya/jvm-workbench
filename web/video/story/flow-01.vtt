@@ -1,0 +1,472 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.420
+Harry has a job interview this afternoon, and he has no good shoes.
+
+00:00:04.720 --> 00:00:07.120
+So he sits down in your small shoe shop.
+
+00:00:07.420 --> 00:00:10.300
+The pairs for him are in the store room, on a shelf.
+
+00:00:10.600 --> 00:00:13.080
+Your list says which pairs to bring.
+
+00:00:13.380 --> 00:00:15.140
+Fiona is your shop assistant.
+
+00:00:15.440 --> 00:00:18.160
+She brings each pair from the store to his stool.
+
+00:00:18.460 --> 00:00:21.900
+Harry has little time, and each pair comes late.
+
+00:00:22.200 --> 00:00:24.440
+Why is Fiona never in the store?
+
+00:00:25.840 --> 00:00:30.160
+Make a guess: Fiona puts a box down at the stool, and goes back for the next pair.
+
+00:00:30.460 --> 00:00:31.340
+Is that correct?
+
+00:00:31.640 --> 00:00:32.840
+It is not correct.
+
+00:00:33.140 --> 00:00:37.380
+Your shop has no place for a box, so she stands at the stool until Harry is done.
+
+00:00:37.680 --> 00:00:39.520
+Now the words of the code.
+
+00:00:39.820 --> 00:00:43.740
+A flow is a stream of values that code gives out one at a time.
+
+00:00:44.040 --> 00:00:48.200
+Fiona is the producer: the code in the flow { } block.
+
+00:00:48.500 --> 00:00:51.380
+Harry is the collector: the code in collect { }.
+
+00:00:51.680 --> 00:00:54.880
+Inside the block, emit(value) gives one value to the collector.
+
+00:00:55.180 --> 00:00:57.020
+The way to the stool is emit.
+
+00:00:57.320 --> 00:00:59.960
+A test program with three dishes printed this.
+
+00:01:00.260 --> 00:01:05.140
+The line flow built came first, so the build ran no line of the block.
+
+00:01:05.440 --> 00:01:07.920
+Then eat soup came before emit(soup) returned.
+
+00:01:08.220 --> 00:01:11.820
+The code of the collector ran while the call of emit was open.
+
+00:01:13.220 --> 00:01:16.260
+You can write a flow yourself, in twelve lines.
+
+00:01:16.560 --> 00:01:20.320
+It needs two interfaces, each with one suspend function.
+
+00:01:20.620 --> 00:01:21.900
+ToyCollector is Harry.
+
+00:01:22.200 --> 00:01:25.160
+Its one function, emit, takes one value.
+
+00:01:25.460 --> 00:01:26.980
+ToyFlow is your list.
+
+00:01:27.280 --> 00:01:32.000
+Its one function, collect, takes a collector and gives each value to it.
+
+00:01:32.300 --> 00:01:37.820
+The builder toyFlow { } keeps your block in an object, and it runs no line of it.
+
+00:01:38.120 --> 00:01:40.840
+A call of collect runs the block with that collector.
+
+00:01:41.140 --> 00:01:44.500
+So emit(x) in the block is a call into the code of Harry.
+
+00:01:45.900 --> 00:01:49.100
+You wrote your list this morning, and no shoe came out of the store.
+
+00:01:49.400 --> 00:01:51.880
+Then Harry sat down, and Fiona walked.
+
+00:01:52.180 --> 00:01:53.540
+To sit down is collect.
+
+00:01:53.840 --> 00:01:57.440
+The next customer sits down, and Fiona starts at the top of the list again.
+
+00:01:57.740 --> 00:02:00.460
+The test program collected one flow three times.
+
+00:02:00.760 --> 00:02:04.520
+The output had three start lines, so the block ran three times.
+
+00:02:04.820 --> 00:02:06.340
+We call that a cold flow.
+
+00:02:06.640 --> 00:02:11.200
+A cold flow is a function that waits for a call, and collect is the call.
+
+00:02:11.500 --> 00:02:15.900
+A Java twin with the same two interfaces printed the same lines.
+
+00:02:16.200 --> 00:02:19.800
+But the Java emit holds its thread while the collector works.
+
+00:02:20.100 --> 00:02:22.500
+The Kotlin emit is a suspend call.
+
+00:02:22.800 --> 00:02:27.040
+When the collector waits in delay, the coroutine pauses, and the thread is free.
+
+00:02:28.440 --> 00:02:29.800
+Harry looks at his watch.
+
+00:02:30.100 --> 00:02:31.460
+Where is his second pair?
+
+00:02:31.760 --> 00:02:33.280
+You find her at the stool.
+
+00:02:33.580 --> 00:02:37.820
+Harry ties a shoe, Fiona waits for Harry, and you wait for Fiona.
+
+00:02:38.120 --> 00:02:40.440
+In the code, this is one call stack.
+
+00:02:40.740 --> 00:02:45.380
+A call stack is the list of the calls that a thread is in, with the newest call first.
+
+00:02:45.680 --> 00:02:48.000
+You called Fiona, and she called Harry.
+
+00:02:48.300 --> 00:02:52.300
+So Harry is on top, Fiona is under him, and you are at the bottom.
+
+00:02:52.600 --> 00:02:56.120
+The test program printed the stack inside the collector.
+
+00:02:56.420 --> 00:03:00.980
+Read it from the bottom: main called collect, and collect ran the block.
+
+00:03:01.280 --> 00:03:06.160
+The block called emit, and emit is the lambda of the collector, on top.
+
+00:03:06.460 --> 00:03:09.660
+The thread is main, and no second thread is in the output.
+
+00:03:09.960 --> 00:03:12.840
+Nobody goes ahead, because nobody else is there.
+
+00:03:14.240 --> 00:03:18.640
+So one fact explains your shop: emit is a call into the collector.
+
+00:03:18.940 --> 00:03:20.380
+Three rules come from it.
+
+00:03:20.680 --> 00:03:22.680
+Rule one: a flow is cold.
+
+00:03:22.980 --> 00:03:27.060
+With no collect, nothing runs, and two calls of collect are two runs.
+
+00:03:27.360 --> 00:03:31.520
+Rule two: a flow is sequential, one value at a time.
+
+00:03:31.820 --> 00:03:34.780
+emit cannot return before the collector returns.
+
+00:03:35.080 --> 00:03:38.520
+So Fiona cannot get the second pair while Harry tries the first pair.
+
+00:03:38.820 --> 00:03:42.020
+Rule three: a slow collector makes the producer slow.
+
+00:03:42.320 --> 00:03:46.480
+The documentation of emit gives a limit: it is not thread-safe.
+
+00:03:46.780 --> 00:03:49.100
+Do not call it from two coroutines at the same time.
+
+00:03:50.500 --> 00:03:51.700
+You take a test clock.
+
+00:03:52.000 --> 00:03:57.200
+Fiona needs one hundred milliseconds for a pair, and Harry needs three hundred.
+
+00:03:57.500 --> 00:04:02.860
+In the code, runTest gives a virtual clock: delay moves the test clock and does not wait.
+
+00:04:03.160 --> 00:04:04.680
+So the times are exact.
+
+00:04:04.980 --> 00:04:07.380
+The first pair comes at one hundred milliseconds.
+
+00:04:07.680 --> 00:04:10.320
+Now make a guess: when does the second pair come?
+
+00:04:10.620 --> 00:04:12.700
+It comes at five hundred milliseconds.
+
+00:04:13.000 --> 00:04:17.000
+From one hundred to four hundred, Fiona stood inside the first emit.
+
+00:04:17.300 --> 00:04:20.260
+Three pairs take twelve hundred milliseconds.
+
+00:04:20.560 --> 00:04:23.040
+Harry alone needs only nine hundred.
+
+00:04:23.340 --> 00:04:24.940
+The name of this is backpressure.
+
+00:04:25.240 --> 00:04:29.400
+The producer waits inside emit, so no value waits in memory.
+
+00:04:29.700 --> 00:04:32.420
+The Java twin uses Thread.sleep in real time.
+
+00:04:32.720 --> 00:04:37.920
+There, the second emit came at five hundred seventeen to five hundred thirty-two milliseconds.
+
+00:04:38.220 --> 00:04:42.220
+A place for boxes between the two lets Fiona work while Harry tries.
+
+00:04:42.520 --> 00:04:45.240
+That place is a buffer, and the shop has none.
+
+00:04:46.640 --> 00:04:48.240
+Harry wants shoes that shine.
+
+00:04:48.540 --> 00:04:52.140
+So you call Toby, and he stands between Fiona and Harry.
+
+00:04:52.440 --> 00:04:56.600
+Toby takes each pair from Fiona, polishes it, and carries it to Harry.
+
+00:04:56.900 --> 00:04:58.900
+You think that Fiona is free now.
+
+00:04:59.200 --> 00:05:03.120
+But Toby waits at the stool, and Fiona waits for Toby.
+
+00:05:03.420 --> 00:05:05.340
+In the code, Toby is map.
+
+00:05:05.640 --> 00:05:09.480
+An operator is a function that takes a flow and returns a new flow.
+
+00:05:09.780 --> 00:05:13.540
+The new flow collects the flow above it with a collector of its own.
+
+00:05:13.840 --> 00:05:16.720
+That collector calls the next emit with the changed value.
+
+00:05:17.020 --> 00:05:20.540
+So Toby is the collector for Fiona, and the producer for Harry.
+
+00:05:20.840 --> 00:05:22.440
+The two sides have names.
+
+00:05:22.740 --> 00:05:28.180
+The upstream is all code above an operator, and the downstream is all code below it.
+
+00:05:29.580 --> 00:05:32.140
+Toby also checks the size.
+
+00:05:32.440 --> 00:05:37.640
+A pair in a wrong size goes back, and Harry never sees it: that is filter.
+
+00:05:37.940 --> 00:05:42.660
+The test program runs a producer, a map, a filter and a collector.
+
+00:05:42.960 --> 00:05:46.720
+Value one went to the collector before emit of one returned.
+
+00:05:47.020 --> 00:05:49.340
+Value two did not pass the filter.
+
+00:05:49.640 --> 00:05:53.400
+The collector got nothing, and emit of two returned.
+
+00:05:53.700 --> 00:05:56.100
+No queue is between two operators.
+
+00:05:56.400 --> 00:06:00.960
+A value goes down as a chain of calls, and it comes back as a chain of returns.
+
+00:06:01.260 --> 00:06:07.180
+Each operator adds calls to the same stack: with the toy flow, seven frames, and five more for each map.
+
+00:06:07.480 --> 00:06:12.360
+With the flow of the library, the stack had twelve frames, and two more for each map.
+
+00:06:13.760 --> 00:06:15.520
+Your list has four pairs.
+
+00:06:15.820 --> 00:06:19.100
+The second pair fits, and Harry wants no more shoes.
+
+00:06:19.400 --> 00:06:20.600
+How can he stop Fiona?
+
+00:06:20.900 --> 00:06:25.300
+He cannot leave her loop with return or break, because that loop is in a different function.
+
+00:06:25.600 --> 00:06:27.120
+So he says stop.
+
+00:06:27.420 --> 00:06:31.900
+The word goes back the same way: from Harry to Toby, and from Toby to Fiona.
+
+00:06:32.200 --> 00:06:35.960
+Fiona turns off the lamp of the store, and she brings nothing more.
+
+00:06:36.260 --> 00:06:38.020
+Two pairs never leave the shelf.
+
+00:06:38.320 --> 00:06:40.800
+In the code, the word is an exception.
+
+00:06:41.100 --> 00:06:45.740
+The collector throws it after the second value, and it goes back through emit of the salad.
+
+00:06:46.040 --> 00:06:50.040
+The line emit(salad) returned is not in the output.
+
+00:06:50.340 --> 00:06:52.740
+The exception ended the loop of the producer.
+
+00:06:53.040 --> 00:06:56.480
+The lamp is the finally block of the producer, and it ran.
+
+00:06:56.780 --> 00:06:59.980
+Then collect threw the exception to its caller.
+
+00:07:01.380 --> 00:07:05.540
+The library has a tool for this stop: take(2).
+
+00:07:05.840 --> 00:07:08.720
+It takes two values, and then it stops the producer.
+
+00:07:09.020 --> 00:07:11.020
+take uses the same path.
+
+00:07:11.320 --> 00:07:15.240
+After the second value, it throws an AbortFlowException back through emit.
+
+00:07:15.540 --> 00:07:18.420
+The finally block of the producer ran, as before.
+
+00:07:18.720 --> 00:07:21.760
+But take also catches that exception around its own collect.
+
+00:07:22.060 --> 00:07:24.940
+So the caller of collect gets a normal return.
+
+00:07:25.240 --> 00:07:27.320
+So the rule for a producer is simple.
+
+00:07:27.620 --> 00:07:30.740
+Put the cleanup in finally, and let the exception go on.
+
+00:07:31.040 --> 00:07:36.720
+A Java Stream with limit(2) also took two dishes of four, and it cooked no third dish.
+
+00:07:38.120 --> 00:07:40.600
+Harry runs to his interview in good shoes.
+
+00:07:40.900 --> 00:07:43.460
+Then you visit the largest shoe shop of the town.
+
+00:07:43.760 --> 00:07:47.120
+A customer sits down, and one pair comes at a time.
+
+00:07:47.420 --> 00:07:51.100
+The library has the same two functions: collect and emit.
+
+00:07:51.400 --> 00:07:54.680
+Flow has collect, and FlowCollector has emit.
+
+00:07:54.980 --> 00:07:56.900
+The form is the form of your toy.
+
+00:07:57.200 --> 00:08:03.440
+Only FlowCollector is a fun interface: an interface with one abstract method, which a lambda can become.
+
+00:08:03.740 --> 00:08:05.580
+Flow is a usual interface.
+
+00:08:05.880 --> 00:08:12.280
+Its documentation says that it is not stable for inheritance, because a later version can add methods.
+
+00:08:13.680 --> 00:08:16.720
+With the Kotlin compiler, a Flow from a lambda fails.
+
+00:08:17.020 --> 00:08:19.980
+The error says that the interface has no constructors.
+
+00:08:20.280 --> 00:08:22.760
+So build a flow with flow { }.
+
+00:08:23.060 --> 00:08:28.020
+One thing in the large shop is new: a checker looks at each pair before it goes to the stool.
+
+00:08:28.320 --> 00:08:31.440
+In the code, the checker is the SafeCollector.
+
+00:08:31.740 --> 00:08:34.460
+The flow { } builder puts it before your collector.
+
+00:08:34.760 --> 00:08:37.080
+The checker adds frames to the stack.
+
+00:08:37.380 --> 00:08:42.340
+Below the collector, the library flow had twelve frames, and the toy flow had seven.
+
+00:08:42.640 --> 00:08:45.360
+A Flow that you write as an object has no checks.
+
+00:08:45.660 --> 00:08:51.820
+A test put the toy flow in such an object, and map and toList of the library still ran.
+
+00:08:52.120 --> 00:08:57.240
+Java has java.util.concurrent.Flow, and it works in the opposite direction.
+
+00:08:57.540 --> 00:09:02.260
+The subscriber calls request(n), and the publisher sends at most n items.
+
+00:09:02.560 --> 00:09:04.400
+A Kotlin flow needs no request.
+
+00:09:04.700 --> 00:09:07.420
+The producer cannot go on while emit is open.
+
+00:09:08.820 --> 00:09:13.140
+Back in your small shop: Fiona brings a pair, Toby polishes it, and Harry tries it.
+
+00:09:13.440 --> 00:09:19.120
+Nothing moves before Harry sits down, one pair comes at a time, and Harry sets the speed of the whole shop.
+
+00:09:19.420 --> 00:09:22.380
+In your code, look for the collector that each emit waits for.
+
+00:09:22.680 --> 00:09:25.000
+Its speed is the speed of your flow.
+
+00:09:25.300 --> 00:09:27.700
+And look for the cleanup of each producer.
+
+00:09:28.000 --> 00:09:30.960
+It belongs in finally, and the stop goes on.

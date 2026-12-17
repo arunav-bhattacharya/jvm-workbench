@@ -1,0 +1,364 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:01.940
+Your restaurant opens tonight.
+
+00:00:02.240 --> 00:00:06.160
+You want to go home at midnight, with each order cooked and the light off.
+
+00:00:06.460 --> 00:00:08.940
+Marta, the waiter, brings the orders.
+
+00:00:09.240 --> 00:00:13.400
+In the code, an order is a task: a piece of work that you hand over to run.
+
+00:00:13.700 --> 00:00:16.180
+In Java, a task is usually a Runnable.
+
+00:00:16.480 --> 00:00:17.760
+And who cooks the orders?
+
+00:00:19.160 --> 00:00:22.440
+For each order, you hire a new cook with a new contract.
+
+00:00:22.740 --> 00:00:25.540
+The cook makes one dish, and then goes home.
+
+00:00:25.840 --> 00:00:28.960
+In the code, that cook is a new thread for each task.
+
+00:00:29.260 --> 00:00:31.740
+The program waits on a countdown latch for the last one.
+
+00:00:32.040 --> 00:00:37.720
+An ordinary Java thread is a platform thread: it wraps one thread of the operating system.
+
+00:00:38.020 --> 00:00:43.460
+For each new thread, the system makes a thread, and the JVM reserves memory for its stack.
+
+00:00:43.760 --> 00:00:46.560
+On the test Mac, that is two megabytes.
+
+00:00:47.960 --> 00:00:51.480
+So you hire Rosa, Paul and two more cooks one time.
+
+00:00:51.780 --> 00:00:53.540
+A rail holds the orders.
+
+00:00:53.840 --> 00:00:58.080
+Make a guess: how much faster are four cooks than five thousand new cooks?
+
+00:00:58.380 --> 00:01:03.260
+Five thousand new threads took one hundred seventy to two hundred sixty-one milliseconds.
+
+00:01:03.560 --> 00:01:06.040
+The pool of four took four to twelve.
+
+00:01:06.340 --> 00:01:09.380
+The pool was nineteen to sixty-three times as fast.
+
+00:01:09.680 --> 00:01:13.600
+The tasks alone, in a plain loop, took less than three milliseconds.
+
+00:01:13.900 --> 00:01:18.460
+So each new thread cost thirty-four to fifty-two microseconds.
+
+00:01:18.760 --> 00:01:23.640
+For a task of one second, that does not matter, but a second cost does.
+
+00:01:25.040 --> 00:01:31.440
+At eight in the evening, three thousand orders come together, and each order waits for one slow supplier.
+
+00:01:31.740 --> 00:01:36.780
+With a cook for each order, three thousand cooks stand in your kitchen at the same time.
+
+00:01:37.080 --> 00:01:37.880
+Who says stop?
+
+00:01:38.180 --> 00:01:44.580
+Only the operating system: with twenty thousand orders, the test stopped after eight thousand one hundred sixty-two threads.
+
+00:01:44.880 --> 00:01:51.360
+The test Mac allows eight thousand one hundred ninety-two threads for one process, and the JVM has threads of its own.
+
+00:01:52.760 --> 00:01:58.040
+With the rail, four cooks work, and two thousand nine hundred ninety-six orders hang on the rail.
+
+00:01:58.340 --> 00:02:02.100
+In the code, this is a thread pool: a small set of threads and one queue.
+
+00:02:02.400 --> 00:02:05.600
+The rail is the queue, and a ticket is a task.
+
+00:02:05.900 --> 00:02:10.140
+Each thread runs a loop: take a task, run it, take the next task.
+
+00:02:10.440 --> 00:02:14.280
+A task that waits costs one entry in the queue, and no thread.
+
+00:02:14.580 --> 00:02:16.020
+One line makes the pool.
+
+00:02:16.320 --> 00:02:20.720
+Executors is a class of the JDK, and its methods make pools.
+
+00:02:21.020 --> 00:02:23.420
+The limit: this queue has no limit.
+
+00:02:23.720 --> 00:02:28.760
+With twenty thousand orders, it held nineteen thousand nine hundred ninety-six tasks.
+
+00:02:30.160 --> 00:02:33.840
+The next day, you test a pool with one cook, and Marta sends an order.
+
+00:02:34.140 --> 00:02:36.860
+The cook finds no eggs: does Marta know?
+
+00:02:37.160 --> 00:02:40.600
+The interface Executor has one method, execute.
+
+00:02:40.900 --> 00:02:45.220
+It promises only that the task runs later, on some thread.
+
+00:02:45.520 --> 00:02:50.160
+With execute, the exception leaves the task and ends the worker thread.
+
+00:02:50.460 --> 00:02:53.660
+The default handler of the thread prints the stack trace.
+
+00:02:53.960 --> 00:02:56.440
+That cook goes home, and the pool hires a new cook.
+
+00:02:56.740 --> 00:03:01.380
+So the next order runs on pool one, thread two, in a pool of one.
+
+00:03:01.680 --> 00:03:05.200
+The limit: the default handler only prints.
+
+00:03:05.500 --> 00:03:08.780
+It does not run the task again, and it does not tell the caller.
+
+00:03:10.180 --> 00:03:13.220
+The interface ExecutorService extends Executor.
+
+00:03:13.520 --> 00:03:17.200
+It adds submit, which returns a Future, and the methods that close a pool.
+
+00:03:17.500 --> 00:03:21.740
+A Future is an object that holds the result of a task when the task ends.
+
+00:03:22.040 --> 00:03:23.080
+Think of an envelope.
+
+00:03:23.380 --> 00:03:26.180
+With submit, the same failed order makes no sound.
+
+00:03:26.480 --> 00:03:29.680
+The pool catches the exception, and it puts it in the envelope.
+
+00:03:29.980 --> 00:03:34.060
+Marta learns the truth only when she opens the envelope with get.
+
+00:03:34.360 --> 00:03:38.920
+Get throws an execution exception, with the real exception as its cause.
+
+00:03:39.220 --> 00:03:42.500
+So use execute for a task that no code waits for.
+
+00:03:42.800 --> 00:03:46.480
+Use submit only when some code calls get on the result.
+
+00:03:47.880 --> 00:03:48.920
+It is almost midnight.
+
+00:03:49.220 --> 00:03:53.940
+Rosa and Paul still have six orders, and each order takes three hundred milliseconds.
+
+00:03:54.240 --> 00:03:55.760
+You call shut down.
+
+00:03:56.060 --> 00:04:00.940
+The rail takes no new order, and the orders on the rail and in the pans go on to their end.
+
+00:04:01.240 --> 00:04:06.520
+Marta comes with order seven, and the pool rejects it with a rejected execution exception.
+
+00:04:06.820 --> 00:04:09.060
+Make a guess: can you turn the light off now?
+
+00:04:09.360 --> 00:04:13.680
+No: shut down returned after fourteen milliseconds, before the first dish.
+
+00:04:13.980 --> 00:04:17.820
+The last dish came after nine hundred thirty-four milliseconds.
+
+00:04:19.220 --> 00:04:21.620
+So first you wait at the door, with a limit.
+
+00:04:21.920 --> 00:04:26.480
+In the code, the wait is a second call: await termination.
+
+00:04:26.780 --> 00:04:31.020
+It blocks until all tasks ended, or until five seconds passed.
+
+00:04:31.320 --> 00:04:34.920
+It returns true in the first case, and false in the second.
+
+00:04:35.220 --> 00:04:38.660
+isShutdown() is true directly after shutdown().
+
+00:04:38.960 --> 00:04:44.160
+isTerminated() is true only after all tasks and all threads of the pool ended.
+
+00:04:44.460 --> 00:04:48.140
+With no wait, the next line runs while the tasks still run.
+
+00:04:48.440 --> 00:04:53.560
+In a test, the log file closed first, and all six orders failed: stream closed.
+
+00:04:54.960 --> 00:04:58.160
+On the second evening, the fire alarm rings.
+
+00:04:58.460 --> 00:05:01.420
+After one hundred milliseconds, you call shut down now.
+
+00:05:01.720 --> 00:05:06.440
+It closes the pool, and the four tickets on the rail come back to your hand as a list.
+
+00:05:06.740 --> 00:05:08.820
+You can log them or run them later.
+
+00:05:09.120 --> 00:05:12.000
+It also interrupts each thread that runs a task.
+
+00:05:12.300 --> 00:05:15.820
+Rosa and Paul wait for a pan, so they hear the shout and stop.
+
+00:05:16.120 --> 00:05:22.040
+The pool cooked no order, and it terminated at one hundred thirty-three to one hundred forty-four milliseconds.
+
+00:05:22.340 --> 00:05:27.060
+The first three lines come from three threads, so their order changed between the runs.
+
+00:05:28.460 --> 00:05:30.780
+Does an interrupt stop each task?
+
+00:05:31.080 --> 00:05:35.320
+No, an interrupt is a request: it sets a flag on the thread.
+
+00:05:35.620 --> 00:05:41.540
+A method that waits, such as sleep or take, throws an interrupted exception when the flag is set.
+
+00:05:41.840 --> 00:05:45.600
+But a cook who never waits and never looks up does not stop.
+
+00:05:45.900 --> 00:05:50.460
+In a test, a task with only arithmetic in a loop kept the pool alive.
+
+00:05:50.760 --> 00:05:53.560
+So write each long task to stop on an interrupt.
+
+00:05:54.960 --> 00:05:56.960
+So you close the kitchen with three calls.
+
+00:05:57.260 --> 00:06:00.380
+First, shut down: the rail takes no new order.
+
+00:06:00.680 --> 00:06:03.240
+Second, a wait with a limit of twenty seconds.
+
+00:06:03.540 --> 00:06:09.140
+If the orders do not end, shut down now interrupts the rest, and a second wait gives five seconds more.
+
+00:06:09.440 --> 00:06:10.960
+You choose the two times.
+
+00:06:11.260 --> 00:06:14.460
+The catch is for a different thread that interrupts your wait.
+
+00:06:14.760 --> 00:06:19.480
+Then the code stops the pool, and it sets the interrupt flag again for its caller.
+
+00:06:20.880 --> 00:06:23.120
+With no time limit, use close.
+
+00:06:23.420 --> 00:06:27.500
+It calls shut down, and then it waits until all tasks ended.
+
+00:06:27.800 --> 00:06:37.000
+Executor service has close since JDK nineteen, so a pool works in try with resources, and in the Kotlin function use.
+
+00:06:37.300 --> 00:06:39.460
+But close has no timeout.
+
+00:06:39.760 --> 00:06:42.320
+If one dish never ends, you never go home.
+
+00:06:42.620 --> 00:06:44.300
+And what if you close nothing?
+
+00:06:44.600 --> 00:06:48.360
+You go home, and Rosa and Paul wait at an empty rail for the next order.
+
+00:06:48.660 --> 00:06:54.260
+The threads of a fixed pool are not daemon threads, and the JVM waits for each such thread.
+
+00:06:54.560 --> 00:06:58.000
+In a test, the JVM was still alive after twelve seconds.
+
+00:06:59.400 --> 00:07:06.600
+Inside, a fixed pool is one queue and worker threads that run the same loop: take a ticket, cook, take the next ticket.
+
+00:07:06.900 --> 00:07:09.460
+Execute puts a task into a blocking queue.
+
+00:07:09.760 --> 00:07:12.720
+An idle cook waits in take while the rail is empty.
+
+00:07:13.020 --> 00:07:17.660
+To close, you hang one red ticket for each cook, behind all real orders.
+
+00:07:17.960 --> 00:07:21.320
+A cook who takes it goes home: a poison pill.
+
+00:07:21.620 --> 00:07:24.420
+Is one ticket for each cook necessary?
+
+00:07:24.720 --> 00:07:29.920
+Yes: in a test, four workers got one pill, and three workers still waited in take.
+
+00:07:31.320 --> 00:07:32.520
+One race is left.
+
+00:07:32.820 --> 00:07:35.540
+Marta looks at the rail, and she sees an open rail.
+
+00:07:35.840 --> 00:07:38.400
+Then you close it and hang the red tickets.
+
+00:07:38.700 --> 00:07:41.500
+Then Marta hangs order seven behind them.
+
+00:07:41.800 --> 00:07:44.680
+No cook takes it, and no error comes.
+
+00:07:44.980 --> 00:07:50.820
+In a test, three tasks ran, all four workers ended, and the late task stayed in the queue.
+
+00:07:51.120 --> 00:07:54.160
+The fix is one lock for execute and shut down.
+
+00:07:54.460 --> 00:08:00.540
+Then the check and the add are one step: a task goes in before the pills, or the pool rejects it.
+
+00:08:01.940 --> 00:08:07.940
+The next night, Rosa and Paul cook from the rail, and you close the kitchen with three calls.
+
+00:08:08.240 --> 00:08:10.080
+At midnight, the light is off.
+
+00:08:10.380 --> 00:08:13.020
+Each order was cooked, or the pool rejected it.
+
+00:08:13.320 --> 00:08:18.600
+In your code, look for each pool that nobody closes, and for each submit with no get.

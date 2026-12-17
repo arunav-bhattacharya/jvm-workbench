@@ -1,0 +1,364 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.500
+It is a full evening in your sushi bar.
+
+00:00:02.800 --> 00:00:07.680
+Warren paid for two hundred plates, and Naomi makes them one at a time.
+
+00:00:07.980 --> 00:00:11.580
+Naomi carries each plate to Warren, and she waits until he takes it.
+
+00:00:11.880 --> 00:00:15.080
+Then his telephone rings, and he holds plate one.
+
+00:00:15.380 --> 00:00:17.700
+Naomi cannot make the next plate.
+
+00:00:18.000 --> 00:00:22.000
+In the code, Naomi is the producer and Warren is the collector.
+
+00:00:22.300 --> 00:00:25.660
+With no buffer, emit is a call into the collector.
+
+00:00:25.960 --> 00:00:26.840
+So you buy a belt.
+
+00:00:27.140 --> 00:00:29.220
+How far can Naomi go ahead now?
+
+00:00:30.620 --> 00:00:33.820
+She puts each plate on the belt, and she goes back to her board.
+
+00:00:34.120 --> 00:00:35.960
+The belt has ten places.
+
+00:00:36.260 --> 00:00:40.980
+Make a guess: how many plates does she make while Warren holds plate one?
+
+00:00:41.280 --> 00:00:44.080
+A test program counted the emit calls that returned.
+
+00:00:44.380 --> 00:00:48.460
+With no buffer, the count was zero, and with buffer(10), eleven.
+
+00:00:48.760 --> 00:00:51.400
+Ten plates are on the belt, and one is in his hand.
+
+00:00:51.700 --> 00:00:52.980
+Then Naomi waits again.
+
+00:00:53.280 --> 00:01:00.160
+buffer() with no size gave sixty-five, and buffer(Channel.UNLIMITED) gave all two hundred.
+
+00:01:00.460 --> 00:01:05.100
+The unlimited belt never stops Naomi, and its memory has no limit.
+
+00:01:06.500 --> 00:01:11.540
+In the code, buffer(n) runs all code above it in a second coroutine.
+
+00:01:11.840 --> 00:01:14.880
+There, the emit of Naomi is a send into a channel.
+
+00:01:15.180 --> 00:01:18.540
+A channel is a queue between coroutines with n places.
+
+00:01:18.840 --> 00:01:21.080
+A send returns when a place is free.
+
+00:01:21.380 --> 00:01:26.180
+The coroutine of the collector takes each value from the channel, and it calls the real emit.
+
+00:01:26.480 --> 00:01:29.120
+So the count is n plus one.
+
+00:01:29.420 --> 00:01:32.940
+A hand-made version of ten places also gave eleven.
+
+00:01:33.240 --> 00:01:38.280
+buffer(0) has no place, so a send waits for a receive.
+
+00:01:38.580 --> 00:01:42.580
+The second coroutine is still there, so one emit returned.
+
+00:01:42.880 --> 00:01:48.480
+buffer() uses sixty-four places, and a system property can change that size for the whole program.
+
+00:01:48.780 --> 00:01:52.780
+The documentation discourages it, so write the number in the call.
+
+00:01:54.180 --> 00:01:57.380
+Then the belt is full, and Naomi stands still again.
+
+00:01:57.680 --> 00:02:01.200
+In the code, a full buffer has an overflow policy.
+
+00:02:01.500 --> 00:02:05.660
+The default is SUSPEND: the producer waits for a free place, and nothing is lost.
+
+00:02:05.960 --> 00:02:07.800
+You do not want Naomi to wait.
+
+00:02:08.100 --> 00:02:12.500
+So you write a new rule: when the belt is full, the oldest plate goes into the bin.
+
+00:02:12.800 --> 00:02:15.840
+That is DROP_OLDEST, and now she never waits.
+
+00:02:16.140 --> 00:02:20.860
+Then Warren puts the telephone away, and he counts: eleven plates of two hundred.
+
+00:02:21.160 --> 00:02:23.480
+He got plate one and the newest ten.
+
+00:02:23.780 --> 00:02:28.340
+With DROP_LATEST, the belt keeps its first ten plates, and each new plate is lost.
+
+00:02:29.740 --> 00:02:33.500
+So select the rule by the cost of one lost value.
+
+00:02:33.800 --> 00:02:36.280
+A paid plate is a guest with no dinner.
+
+00:02:36.580 --> 00:02:41.540
+So paid plates get SUSPEND: the cook waits, and all two hundred come.
+
+00:02:41.840 --> 00:02:43.920
+A temperature on a screen is different.
+
+00:02:44.220 --> 00:02:49.740
+An old temperature has no use when a newer one is there, so a screen can lose old values.
+
+00:02:50.040 --> 00:02:55.880
+Reactor, a Java library, has the same two drop policies with the same names, and it gave the same plates.
+
+00:02:56.180 --> 00:03:02.100
+But its buffer of ten with no policy failed after eleven values: the receiver is overrun.
+
+00:03:02.400 --> 00:03:05.360
+A full Kotlin buffer with SUSPEND does not fail.
+
+00:03:06.760 --> 00:03:11.160
+Naomi also makes free plates to taste, and nobody wants an old one.
+
+00:03:11.460 --> 00:03:14.020
+For these, you buy a belt with one place.
+
+00:03:14.320 --> 00:03:19.360
+A new plate replaces the plate that waits there, and Naomi never waits.
+
+00:03:19.660 --> 00:03:21.580
+In the code, this is conflate().
+
+00:03:21.880 --> 00:03:28.680
+Warren is on the telephone, so he tastes only the first plate and the last one: plate one and plate two hundred.
+
+00:03:28.980 --> 00:03:30.900
+Your order form has a trap.
+
+00:03:31.200 --> 00:03:37.520
+A drop rule with no number, buffer(onBufferOverflow = DROP_OLDEST), also gives one place.
+
+00:03:37.820 --> 00:03:42.700
+Its size is the default, and with a drop policy the default channel has one place.
+
+00:03:43.000 --> 00:03:45.960
+So the guest got plate one and plate two hundred again.
+
+00:03:46.260 --> 00:03:48.980
+If you want sixty-four places, write the number.
+
+00:03:49.280 --> 00:03:55.440
+buffer(64, DROP_OLDEST) gave sixty-five plates: plate one and the newest sixty-four.
+
+00:03:56.840 --> 00:04:00.280
+conflate() loses a plate only while the collector is busy.
+
+00:04:00.580 --> 00:04:05.300
+A test clock shows it: three plates come, one each one hundred milliseconds.
+
+00:04:05.600 --> 00:04:08.560
+Warren needs three hundred milliseconds for each plate.
+
+00:04:08.860 --> 00:04:15.020
+He was busy with plate one when plates two and three came, so plate three replaced plate two.
+
+00:04:15.320 --> 00:04:17.480
+A plate that he started is not taken away.
+
+00:04:17.780 --> 00:04:20.180
+The run ended at seven hundred milliseconds.
+
+00:04:20.480 --> 00:04:25.680
+A faster Warren, with fifty milliseconds for each plate, got all three plates.
+
+00:04:25.980 --> 00:04:29.740
+A Java twin with a queue of one place got plates one and three.
+
+00:04:30.040 --> 00:04:33.880
+It needed seven hundred thirteen to seven hundred twenty-six milliseconds.
+
+00:04:35.280 --> 00:04:41.120
+For the next party, you order a belt with ten places, and directly after it a belt with twenty.
+
+00:04:41.420 --> 00:04:43.820
+The builder brings one belt with thirty places.
+
+00:04:44.120 --> 00:04:46.360
+Naomi went thirty-one plates ahead.
+
+00:04:46.660 --> 00:04:48.820
+In the code, this is fusion.
+
+00:04:49.120 --> 00:04:54.480
+An operator with a channel looks at the flow before it, and puts its settings into that channel.
+
+00:04:54.780 --> 00:04:55.820
+Two sizes add.
+
+00:04:56.120 --> 00:05:00.760
+A buffer with no size gives way to a size, and flowOn uses the same channel.
+
+00:05:01.060 --> 00:05:04.180
+An operator between two buffers stops the fusion.
+
+00:05:04.480 --> 00:05:11.360
+With a map between them, Naomi went thirty-two plates ahead: ten plus one plus twenty plus one.
+
+00:05:12.760 --> 00:05:16.280
+Then a helper writes the rule for the free plates at the end of the order.
+
+00:05:16.580 --> 00:05:18.580
+Now it counts for the full belt.
+
+00:05:18.880 --> 00:05:23.280
+Warren gets two of his paid plates, and the bin gets all the others.
+
+00:05:23.580 --> 00:05:28.140
+In the code, a policy that is not SUSPEND replaces all settings before it.
+
+00:05:28.440 --> 00:05:32.520
+So buffer(10).conflate() is only conflate().
+
+00:05:32.820 --> 00:05:37.300
+One sentence of the documentation says that the size stays.
+
+00:05:37.600 --> 00:05:40.800
+The run showed a capacity of zero and two values.
+
+00:05:41.100 --> 00:05:46.460
+So write the size and the rule in one call: buffer(10, DROP_OLDEST).
+
+00:05:47.860 --> 00:05:50.500
+Now Warren sits next to Naomi, with no belt.
+
+00:05:50.800 --> 00:05:54.000
+When a new plate comes, he leaves the old one half eaten.
+
+00:05:54.300 --> 00:05:56.460
+But first he must wipe his place.
+
+00:05:56.760 --> 00:06:02.200
+The wipe takes fifty milliseconds, and Naomi holds the new plate until his place is clean.
+
+00:06:02.500 --> 00:06:04.980
+In the code, this is collectLatest.
+
+00:06:05.280 --> 00:06:10.640
+A new value cancels the old block, and the wipe runs in a block that a cancel does not stop.
+
+00:06:10.940 --> 00:06:15.020
+Plates come each one hundred milliseconds, and each plate needs three hundred.
+
+00:06:15.320 --> 00:06:18.840
+Make a guess: when does Naomi give out plate three?
+
+00:06:19.140 --> 00:06:21.540
+Most people say three hundred milliseconds.
+
+00:06:21.840 --> 00:06:24.080
+The test clock said three hundred fifty.
+
+00:06:25.480 --> 00:06:30.360
+The cause is in the source of transformLatest, the operator below collectLatest.
+
+00:06:30.660 --> 00:06:37.060
+For each new value, it cancels the old block, and then join() waits until the old block is done, with its cleanup.
+
+00:06:37.360 --> 00:06:43.120
+This code runs in the collect of the upstream, so the join() is inside the emit of Naomi.
+
+00:06:43.420 --> 00:06:46.060
+She cannot go on before the wipe is complete.
+
+00:06:46.360 --> 00:06:49.800
+With a wipe of zero milliseconds, plate three came at three hundred.
+
+00:06:50.100 --> 00:06:52.580
+With one hundred fifty, it came at four hundred fifty.
+
+00:06:52.880 --> 00:06:55.760
+Reactor's switchMap does not wait for a cleanup.
+
+00:06:56.060 --> 00:07:02.140
+In real time, its plate three came at three hundred seventeen to three hundred thirty-three milliseconds.
+
+00:07:02.440 --> 00:07:07.880
+So keep the cleanup short, and use collectLatest only for work that you can throw away.
+
+00:07:08.180 --> 00:07:10.820
+A log that must get each line needs a buffer.
+
+00:07:12.220 --> 00:07:15.580
+At the belt, Warren says stop at plate three.
+
+00:07:15.880 --> 00:07:20.280
+Naomi stops, but the belt still brings him nine more plates.
+
+00:07:20.580 --> 00:07:26.500
+In the code, the collector cancels its own coroutine at value three, and it does not suspend.
+
+00:07:26.800 --> 00:07:31.360
+Behind buffer(), sixty-three values came after the cancel.
+
+00:07:31.660 --> 00:07:33.660
+A cancel is a mark on the job.
+
+00:07:33.960 --> 00:07:37.320
+Code sees the mark at a suspension point, or at a check.
+
+00:07:37.620 --> 00:07:41.860
+A plain flow { } checks in each emit, so the first row has zero.
+
+00:07:42.160 --> 00:07:45.760
+The loop that empties the channel checks only one time, before it starts.
+
+00:07:46.060 --> 00:07:50.220
+With cancellable() after the buffer, somebody looks before each plate.
+
+00:07:50.520 --> 00:07:52.920
+Then no plate comes after the stop.
+
+00:07:53.220 --> 00:07:55.780
+A collector that suspends also sees the mark.
+
+00:07:56.080 --> 00:08:00.560
+With a yield() after each value, no value came after the cancel.
+
+00:08:01.960 --> 00:08:04.440
+The next evening, his telephone rings again.
+
+00:08:04.740 --> 00:08:08.980
+Naomi works, the belt holds, and each paid plate comes.
+
+00:08:09.280 --> 00:08:13.680
+The belt is a buffer: Naomi goes ahead by its size plus one.
+
+00:08:13.980 --> 00:08:17.500
+The rule on the board says what happens when it is full.
+
+00:08:17.800 --> 00:08:20.120
+In your code, which value can you lose?
+
+00:08:20.420 --> 00:08:22.020
+The answer selects the rule.

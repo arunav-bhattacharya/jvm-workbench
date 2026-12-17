@@ -1,0 +1,439 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.260
+Your museum opens today, and a school class waits at the door.
+
+00:00:04.560 --> 00:00:06.880
+David, the door keeper, must open it.
+
+00:00:07.180 --> 00:00:09.260
+Three helpers fill the last three rooms.
+
+00:00:09.560 --> 00:00:13.480
+The rooms need two hundred, four hundred and three hundred milliseconds.
+
+00:00:13.780 --> 00:00:17.700
+In the code, each helper is a thread, and David is a fourth thread.
+
+00:00:18.000 --> 00:00:20.560
+He must not open before all three rooms are ready.
+
+00:00:20.860 --> 00:00:22.300
+When can David open the door?
+
+00:00:23.700 --> 00:00:26.660
+David sets a clock for two hundred fifty milliseconds.
+
+00:00:26.960 --> 00:00:28.800
+When it rings, he opens the door.
+
+00:00:29.100 --> 00:00:32.380
+The door opened at two hundred seventy milliseconds.
+
+00:00:32.680 --> 00:00:35.400
+Two rooms were still empty, in three runs of three.
+
+00:00:35.700 --> 00:00:37.780
+A longer sleep is still a guess.
+
+00:00:38.080 --> 00:00:41.360
+The time of a load changes with the computer and the network.
+
+00:00:41.660 --> 00:00:44.860
+David must wait for three events, and not for a time.
+
+00:00:46.260 --> 00:00:49.540
+So the door gets a number, and the number is three.
+
+00:00:49.840 --> 00:00:53.040
+Each helper lowers the number by one when a room is ready.
+
+00:00:53.340 --> 00:00:55.260
+David waits until the number is zero.
+
+00:00:55.560 --> 00:00:58.920
+In the code, this door is a CountDownLatch of three.
+
+00:00:59.220 --> 00:01:01.620
+countDown lowers the counter by one.
+
+00:01:01.920 --> 00:01:04.640
+await waits until the counter is zero.
+
+00:01:04.940 --> 00:01:10.540
+The door opened at four hundred twenty-one milliseconds, one millisecond after the last room.
+
+00:01:11.940 --> 00:01:12.660
+Why not join?
+
+00:01:12.960 --> 00:01:14.960
+join waits for the end of a thread.
+
+00:01:15.260 --> 00:01:16.940
+A latch counts events.
+
+00:01:17.240 --> 00:01:21.640
+Three threads can count down one time each, or one thread can count down three times.
+
+00:01:21.940 --> 00:01:25.060
+A thread of a thread pool does not end after its task.
+
+00:01:25.360 --> 00:01:28.320
+So join does not fit there, and a latch does.
+
+00:01:28.620 --> 00:01:30.780
+The latch also makes the data visible.
+
+00:01:31.080 --> 00:01:35.080
+Each action of a helper before countDown happens-before the return of await.
+
+00:01:35.380 --> 00:01:38.980
+So David sees each full room, and he needs no lock to look.
+
+00:01:40.380 --> 00:01:42.380
+A latch opens one time.
+
+00:01:42.680 --> 00:01:47.960
+After zero, a later await returns at once, and a later countDown changes nothing.
+
+00:01:48.260 --> 00:01:50.020
+The class has no reset.
+
+00:01:50.320 --> 00:01:53.520
+And the number goes down only when a thread calls countDown.
+
+00:01:53.820 --> 00:01:56.220
+So what if a helper never gets to that call?
+
+00:01:57.620 --> 00:02:01.220
+The next morning, a lamp falls in the room of Helper 2.
+
+00:02:01.520 --> 00:02:04.160
+She runs out, and she does not lower the number.
+
+00:02:04.460 --> 00:02:09.340
+In the code, the load throws an exception, so the line with countDown never runs.
+
+00:02:09.640 --> 00:02:12.440
+David waits with a limit of two seconds.
+
+00:02:12.740 --> 00:02:15.860
+Then await returns false, and the count is still one.
+
+00:02:16.160 --> 00:02:21.200
+With a plain await, David waits with no limit, and no error tells anybody about the wait.
+
+00:02:22.600 --> 00:02:27.800
+So a new rule: each helper lowers the number on the way out, also when a lamp falls.
+
+00:02:28.100 --> 00:02:31.060
+In the code, countDown goes in a finally block.
+
+00:02:31.360 --> 00:02:34.320
+A finally block runs also after an exception.
+
+00:02:34.620 --> 00:02:40.300
+Now the latch opened after four hundred nineteen to four hundred twenty-six milliseconds, in three runs.
+
+00:02:40.600 --> 00:02:45.160
+But read the line again: await returned true, and one load failed.
+
+00:02:45.460 --> 00:02:48.340
+An open door does not say that each room is good.
+
+00:02:48.640 --> 00:02:52.640
+So each failure goes on a list, and David reads the list after await.
+
+00:02:54.040 --> 00:02:58.440
+Each evening, three ticket desks add up their money, day by day.
+
+00:02:58.740 --> 00:03:00.740
+Emily has the slowest desk.
+
+00:03:01.040 --> 00:03:04.800
+At the end of each day, one desk adds the three numbers into the total.
+
+00:03:05.100 --> 00:03:07.740
+No desk can start the next day before that.
+
+00:03:08.040 --> 00:03:10.840
+First, they meet at a latch of three.
+
+00:03:11.140 --> 00:03:13.780
+On day one, the total is correct: six thousand.
+
+00:03:14.080 --> 00:03:16.400
+Then the latch stays open.
+
+00:03:16.700 --> 00:03:22.620
+On day two, desk zero does not wait, and it adds its new number to old numbers.
+
+00:03:22.920 --> 00:03:25.080
+Make a guess: what total does day three show?
+
+00:03:25.380 --> 00:03:28.260
+Eight thousand, and not eighteen thousand.
+
+00:03:28.560 --> 00:03:31.040
+Three runs gave the same wrong totals.
+
+00:03:32.440 --> 00:03:35.880
+The desks need a door that closes again after each day.
+
+00:03:36.180 --> 00:03:39.220
+In the code, that door is a CyclicBarrier.
+
+00:03:39.520 --> 00:03:42.640
+You give it the number of parties: the threads that must meet.
+
+00:03:42.940 --> 00:03:45.100
+Here, the parties are three desks.
+
+00:03:45.400 --> 00:03:49.240
+Each desk calls await, and it waits until the last party arrives.
+
+00:03:49.540 --> 00:03:54.020
+Then the barrier runs its action one time, on the thread that arrived last.
+
+00:03:54.320 --> 00:03:58.240
+Emily is the slowest, so she adds the total each day.
+
+00:03:58.540 --> 00:04:00.140
+The action needs no lock.
+
+00:04:00.440 --> 00:04:05.480
+Each desk writes only its own slot, before its await, and that write happens-before the action.
+
+00:04:05.780 --> 00:04:08.260
+Now each day waits for all three desks.
+
+00:04:08.560 --> 00:04:10.720
+And what if one desk does not come?
+
+00:04:12.120 --> 00:04:16.280
+On day four, Emily does not feel well, and she goes home before the count.
+
+00:04:16.580 --> 00:04:20.180
+The two other desks arrive, and the number shows one.
+
+00:04:20.480 --> 00:04:23.040
+The number does not say who is not there.
+
+00:04:23.340 --> 00:04:26.140
+Each desk waits three hundred milliseconds at most.
+
+00:04:26.440 --> 00:04:28.920
+Desk zero gets a TimeoutException.
+
+00:04:29.220 --> 00:04:30.820
+That timeout breaks the barrier.
+
+00:04:31.120 --> 00:04:35.200
+In the same millisecond, desk one gets a BrokenBarrierException.
+
+00:04:35.500 --> 00:04:37.500
+Why does the second desk fail too?
+
+00:04:37.800 --> 00:04:40.120
+A round cannot end when a party does not come.
+
+00:04:41.520 --> 00:04:43.920
+The documentation calls this all or none.
+
+00:04:44.220 --> 00:04:48.780
+If one thread leaves early, each thread that waits leaves with an exception.
+
+00:04:49.080 --> 00:04:55.400
+Three events break a barrier: an interrupt, the end of a time limit, and an exception in the barrier action.
+
+00:04:55.700 --> 00:04:57.700
+A broken barrier stays broken.
+
+00:04:58.000 --> 00:05:02.320
+Each later await throws at once, until reset makes the barrier good again.
+
+00:05:02.620 --> 00:05:05.820
+But a thread that ends before its await breaks nothing.
+
+00:05:06.120 --> 00:05:09.640
+The barrier has only a count, and it does not know its threads.
+
+00:05:09.940 --> 00:05:13.380
+So give each wait on a latch or a barrier a time limit.
+
+00:05:13.680 --> 00:05:17.040
+With a plain await, the desks wait with no end.
+
+00:05:18.440 --> 00:05:22.200
+The old balcony has the best view, and it carries five people.
+
+00:05:22.500 --> 00:05:25.060
+Now twenty visitors come at the same time.
+
+00:05:25.360 --> 00:05:30.880
+In the code, the balcony is a service that accepts five calls at one time, such as a bank.
+
+00:05:31.180 --> 00:05:35.500
+So David hangs five tokens on a board, and nobody goes up with no token.
+
+00:05:35.800 --> 00:05:37.800
+In the code, a token is a permit.
+
+00:05:38.100 --> 00:05:39.860
+The board is a Semaphore.
+
+00:05:40.160 --> 00:05:44.080
+acquire takes one permit, and it waits while no permit is free.
+
+00:05:44.380 --> 00:05:46.300
+release gives one permit back.
+
+00:05:46.600 --> 00:05:50.520
+It goes in the finally block, and acquire stands on the line before the try.
+
+00:05:51.920 --> 00:05:55.840
+A test sends twenty calls of one hundred twenty milliseconds.
+
+00:05:56.140 --> 00:05:58.460
+With twenty permits, no call waits.
+
+00:05:58.760 --> 00:06:03.560
+But the service gets twenty calls at one time, and it accepts only five.
+
+00:06:03.860 --> 00:06:06.500
+With five permits, the most was five at one time.
+
+00:06:06.800 --> 00:06:10.320
+The twenty calls took about half a second: four groups of five.
+
+00:06:10.620 --> 00:06:11.900
+A visitor can wait long.
+
+00:06:12.200 --> 00:06:16.440
+tryAcquire with a limit of two seconds returns false if no permit came free.
+
+00:06:16.740 --> 00:06:20.020
+A fair semaphore gives the permits in the order of the calls.
+
+00:06:20.320 --> 00:06:23.200
+And a semaphore counts in one program only.
+
+00:06:23.500 --> 00:06:28.060
+Three copies of the program with five permits each send fifteen calls.
+
+00:06:29.460 --> 00:06:32.260
+A lock knows its owner, and a semaphore does not.
+
+00:06:32.560 --> 00:06:35.840
+It is only a counter, and it accepts each release.
+
+00:06:36.140 --> 00:06:41.100
+A test made a semaphore of five, and called release one time with no acquire.
+
+00:06:41.400 --> 00:06:43.560
+Now it had six permits.
+
+00:06:43.860 --> 00:06:47.220
+Five visitors are on the balcony, and the board is empty.
+
+00:06:47.520 --> 00:06:49.760
+Three more visitors wait for a token.
+
+00:06:50.060 --> 00:06:52.140
+Their bus leaves, so they must go.
+
+00:06:52.440 --> 00:06:55.400
+In the code, each of them gets an interrupt in acquire.
+
+00:06:55.700 --> 00:06:58.420
+The usual bug puts acquire in the try block.
+
+00:06:58.720 --> 00:07:03.200
+So the finally block releases a permit that the caller never took.
+
+00:07:04.600 --> 00:07:08.280
+The five others come down, and now the board has eight tokens.
+
+00:07:08.580 --> 00:07:10.500
+Make a guess: how many people go up?
+
+00:07:10.800 --> 00:07:13.040
+Eight people go up, and the balcony cracks.
+
+00:07:13.340 --> 00:07:15.340
+Each of three runs printed eight.
+
+00:07:15.640 --> 00:07:20.440
+In the code, the service gets eight calls at one time, and it refuses three.
+
+00:07:20.740 --> 00:07:23.620
+No exception and no log line shows the cause.
+
+00:07:23.920 --> 00:07:26.640
+The fix: acquire on the line before the try.
+
+00:07:26.940 --> 00:07:29.740
+Then the two numbers were five, in three runs.
+
+00:07:30.040 --> 00:07:32.600
+So release only a permit that your thread took.
+
+00:07:32.900 --> 00:07:36.900
+A result of tryAcquire that the code ignores is the same bug.
+
+00:07:38.300 --> 00:07:44.220
+One time each year, three helpers count all the objects, check the counts, and write a report.
+
+00:07:44.520 --> 00:07:46.440
+They meet after each phase.
+
+00:07:46.740 --> 00:07:49.620
+Helper 2 only counts, and then she goes home.
+
+00:07:49.920 --> 00:07:53.760
+A barrier of three waits for her at the end of the next phase.
+
+00:07:54.060 --> 00:07:56.700
+So at this door, a helper can sign out.
+
+00:07:57.000 --> 00:08:01.480
+In the code, the door is a Phaser: a barrier with a group that can change.
+
+00:08:01.780 --> 00:08:07.300
+register adds one party, and arriveAndAwaitAdvance ends the phase of this party and waits for the others.
+
+00:08:07.600 --> 00:08:12.400
+arriveAndDeregister ends the phase of this party, and it removes the party.
+
+00:08:12.700 --> 00:08:16.620
+The output shows three parties in the first phase, and two parties after that.
+
+00:08:16.920 --> 00:08:18.040
+The two others go on.
+
+00:08:19.440 --> 00:08:23.200
+In the demo, the phaser starts with one party: the thread main.
+
+00:08:23.500 --> 00:08:26.620
+No phase ends while main still starts helpers.
+
+00:08:26.920 --> 00:08:29.960
+If the group is fixed, use a CyclicBarrier.
+
+00:08:30.260 --> 00:08:33.540
+Its code is shorter, and its name says what it does.
+
+00:08:33.840 --> 00:08:36.160
+Back at your museum, the next morning.
+
+00:08:36.460 --> 00:08:40.140
+The number counts three rooms, and the door opens on time.
+
+00:08:40.440 --> 00:08:42.840
+The class walks in, and each room is full.
+
+00:08:43.140 --> 00:08:48.580
+In your code, look for each await with no time limit, and for each countDown outside a finally block.
+
+00:08:48.880 --> 00:08:51.600
+And look for each acquire inside a try block.

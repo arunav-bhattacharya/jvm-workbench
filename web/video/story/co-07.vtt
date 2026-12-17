@@ -1,0 +1,421 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.500
+Under the roof of the house of your grandmother, you find her lost diary.
+
+00:00:04.800 --> 00:00:06.560
+Her birthday is on Sunday.
+
+00:00:06.860 --> 00:00:09.100
+She must get it as a clean typed book.
+
+00:00:09.400 --> 00:00:12.680
+So Sally reads it aloud, and Luke types it.
+
+00:00:12.980 --> 00:00:15.860
+But Sally says nothing until somebody listens.
+
+00:00:16.160 --> 00:00:18.880
+Then Luke sits down, and Sally starts on page one.
+
+00:00:19.180 --> 00:00:21.740
+In the code, Sally is a flow.
+
+00:00:22.040 --> 00:00:25.560
+A flow is a stream of values that come one at a time.
+
+00:00:25.860 --> 00:00:28.820
+Luke is the collector: the code that reads the flow.
+
+00:00:29.120 --> 00:00:32.400
+Does the flow do any work before a collector comes?
+
+00:00:33.800 --> 00:00:36.120
+The real demo reads an online shop.
+
+00:00:36.420 --> 00:00:39.380
+The shop lists a fruit aisle one page at a time.
+
+00:00:39.680 --> 00:00:43.200
+Inside flow { }, the code calls emit for each value.
+
+00:00:43.500 --> 00:00:45.900
+emit gives one value to the collector.
+
+00:00:46.200 --> 00:00:49.480
+A call of aisleItems returns only a description of the work.
+
+00:00:49.780 --> 00:00:51.380
+No request goes to the shop.
+
+00:00:51.680 --> 00:00:55.680
+The work starts with a terminal operator, such as collect or toList.
+
+00:00:55.980 --> 00:00:58.780
+It is a suspend function that reads the flow to its end.
+
+00:00:59.080 --> 00:01:02.360
+A flow that starts its work only for a collector is cold.
+
+00:01:02.660 --> 00:01:06.900
+flowOf and asFlow also make a cold flow from values that you have.
+
+00:01:08.300 --> 00:01:11.660
+Betty wants a copy too, so she sits down at a second typewriter.
+
+00:01:11.960 --> 00:01:14.200
+Make a guess: what does Sally do?
+
+00:01:14.500 --> 00:01:17.460
+Sally goes back to the top, and reads it all again.
+
+00:01:17.760 --> 00:01:20.240
+Each collector gets its own run of the flow.
+
+00:01:20.540 --> 00:01:24.620
+In the demo, each of the two collectors fetched all three pages from the shop.
+
+00:01:24.920 --> 00:01:27.400
+Then take(3) asked for three items.
+
+00:01:27.700 --> 00:01:31.540
+It fetched only two pages, because the third item was on page one.
+
+00:01:31.840 --> 00:01:33.280
+A cold flow shares nothing.
+
+00:01:33.580 --> 00:01:37.180
+Three collectors fetch each page three times, and nothing tells you.
+
+00:01:37.480 --> 00:01:40.600
+A Reactor Flux in Java is cold in the same way.
+
+00:01:40.900 --> 00:01:42.180
+So you keep one typist.
+
+00:01:43.580 --> 00:01:44.940
+Sally reads one line.
+
+00:01:45.240 --> 00:01:48.520
+Then she is silent until Luke types the last word of it.
+
+00:01:48.820 --> 00:01:50.100
+Nobody gave her that rule.
+
+00:01:50.400 --> 00:01:54.080
+A flow has no queue between the producer and the collector.
+
+00:01:54.380 --> 00:01:56.060
+emit is a suspend call.
+
+00:01:56.360 --> 00:01:59.160
+It returns only when the collector is done with the value.
+
+00:01:59.460 --> 00:02:03.140
+So Luke never gets too many lines, and you write no code for it.
+
+00:02:03.440 --> 00:02:05.440
+This effect is backpressure.
+
+00:02:05.740 --> 00:02:10.140
+In the demo, the collector weighs each item of fruit for one hundred milliseconds.
+
+00:02:11.540 --> 00:02:16.100
+Each emit took one hundred four to one hundred twenty-six milliseconds in one run.
+
+00:02:16.400 --> 00:02:18.800
+The producer did no work in that time.
+
+00:02:19.100 --> 00:02:20.460
+It waited for the collector.
+
+00:02:20.760 --> 00:02:22.600
+And if Luke needs only two lines?
+
+00:02:22.900 --> 00:02:26.660
+Then Sally closes the diary, and she does not read the third line.
+
+00:02:26.960 --> 00:02:31.760
+In the code, take(2) had its two items, so it ended the flow at the second emit.
+
+00:02:32.060 --> 00:02:34.220
+The producer made two of three items.
+
+00:02:34.520 --> 00:02:36.360
+The limit is the time.
+
+00:02:36.660 --> 00:02:40.580
+The producer and the collector take turns, so their times add up.
+
+00:02:41.980 --> 00:02:44.860
+Some lines of the diary are not good for the book.
+
+00:02:45.160 --> 00:02:47.640
+So Betty sits down between Sally and Luke.
+
+00:02:47.940 --> 00:02:51.700
+Betty stops a bad line, and she writes a good line in clean words.
+
+00:02:52.000 --> 00:02:54.880
+In the code, these are two operators: filter and map.
+
+00:02:55.180 --> 00:02:57.740
+filter and map are intermediate operators.
+
+00:02:58.040 --> 00:03:02.280
+Each takes a flow and returns a new flow at once, and it runs no code of the flow.
+
+00:03:02.580 --> 00:03:04.500
+toList is the terminal operator.
+
+00:03:04.800 --> 00:03:08.160
+It starts the flow, reads it, and returns when the flow ends.
+
+00:03:09.560 --> 00:03:14.040
+Make a guess: does Betty check all the lines first, and then give them to Luke?
+
+00:03:14.340 --> 00:03:18.100
+No, the first line goes through the two steps, and Luke types it.
+
+00:03:18.400 --> 00:03:21.360
+Only then does Sally read the second line.
+
+00:03:21.660 --> 00:03:23.900
+The demo sends three weights from a kitchen scale.
+
+00:03:24.200 --> 00:03:27.560
+The collector had the first weight before the source emitted the second.
+
+00:03:27.860 --> 00:03:32.100
+The weight of minus forty stopped at the filter, as a bad line stops at Betty.
+
+00:03:32.400 --> 00:03:34.960
+Each step calls emit of the step below it.
+
+00:03:35.260 --> 00:03:39.820
+All the steps run in one coroutine, with no queue and no new thread.
+
+00:03:40.120 --> 00:03:42.680
+Your own step is an extension function on Flow.
+
+00:03:42.980 --> 00:03:47.460
+transform is the general form: it can emit zero, one or many values.
+
+00:03:48.860 --> 00:03:52.620
+Sunday comes near, and Sally finds pages with pale ink.
+
+00:03:52.920 --> 00:03:56.920
+She looks at each page for a long time, and everybody stops with her.
+
+00:03:57.220 --> 00:04:01.620
+In the demo, an old reader reads a delivery note, and its readLine blocks the thread.
+
+00:04:01.920 --> 00:04:05.360
+A call that blocks belongs on Dispatchers.IO.
+
+00:04:05.660 --> 00:04:09.100
+The usual first try is withContext around emit.
+
+00:04:09.400 --> 00:04:13.560
+Sally reads in the room with the strong lamp, and calls each line through the wall.
+
+00:04:13.860 --> 00:15:09.220
+It throws an IllegalStateException.
+
+00:15:09.520 --> 00:15:13.680
+An emit runs the steps below it, so the block of Luke ran in the other room.
+
+00:15:13.980 --> 00:15:18.940
+The builder checks the context of each emit, and that check stops this.
+
+00:15:20.340 --> 00:15:22.900
+So you draw a line on the floor: flowOn.
+
+00:15:23.200 --> 00:15:25.600
+The work above the line goes to the other room.
+
+00:15:25.900 --> 00:15:27.660
+The work below the line stays here.
+
+00:15:27.960 --> 00:15:29.400
+Luke never moves.
+
+00:15:29.700 --> 00:15:32.580
+In the demo, read and parse ran on a worker thread.
+
+00:15:32.880 --> 00:15:35.200
+Format and save stayed on main.
+
+00:15:35.500 --> 00:15:38.860
+A flow runs in the context of the coroutine that collects it.
+
+00:15:39.160 --> 00:15:41.400
+This rule is context preservation.
+
+00:15:41.700 --> 00:15:44.740
+No position of flowOn moves the collector.
+
+00:15:45.040 --> 00:15:49.760
+In Reactor, a subscriber runs on the thread that the operators above it choose.
+
+00:15:51.160 --> 00:15:55.160
+Two rooms, two people at work: now it must be faster.
+
+00:15:55.460 --> 00:15:58.180
+At the door between the rooms, you put a shelf.
+
+00:15:58.480 --> 00:15:59.920
+flowOn does this too.
+
+00:16:00.220 --> 00:16:05.260
+It starts a second coroutine for the steps above it, and puts a buffer between the two coroutines.
+
+00:16:05.560 --> 00:16:09.240
+The buffer is a channel: a queue between two coroutines.
+
+00:16:09.540 --> 00:16:12.340
+Its default size is sixty-four values.
+
+00:16:12.640 --> 00:16:15.520
+Now an emit of Sally returns when the line is on the shelf.
+
+00:16:15.820 --> 00:16:18.620
+Sally runs ahead of Luke until the shelf is full.
+
+00:16:18.920 --> 00:16:23.160
+Make a guess: when Luke types his first line, at which line is Sally?
+
+00:16:24.560 --> 00:16:26.960
+Sally is at line sixty-six.
+
+00:16:27.260 --> 00:16:32.780
+One line is with Luke, sixty-four lines are on the shelf, and Sally has one more in her hand.
+
+00:16:33.080 --> 00:16:35.320
+Then the shelf is full, and she waits again.
+
+00:16:35.620 --> 00:16:40.500
+In the demo, the collector saves each of two hundred lines in ten milliseconds.
+
+00:16:40.800 --> 00:16:44.720
+Without flowOn, the job took about two thousand six hundred fifty milliseconds.
+
+00:16:45.020 --> 00:16:48.940
+With flowOn, it took about two thousand seven hundred fifty milliseconds.
+
+00:16:49.240 --> 00:16:50.760
+The book takes the same time.
+
+00:16:51.060 --> 00:16:55.140
+Luke is the slow side, and a buffer does not make the collector faster.
+
+00:16:55.440 --> 00:17:00.400
+The buffer has a cost: Sally read sixty-five lines that Luke did not have.
+
+00:17:00.700 --> 00:17:03.500
+If Luke stops early, that work is lost.
+
+00:17:04.900 --> 00:17:08.900
+Then Sally shouts from the other room: a page is torn after two lines.
+
+00:17:09.200 --> 00:17:12.560
+You stand by the shelf, and you catch the bad news before Luke gets it.
+
+00:17:12.860 --> 00:17:15.260
+In the code, you are the catch operator.
+
+00:17:15.560 --> 00:17:18.360
+catch gets each exception from the steps above it.
+
+00:17:18.660 --> 00:17:22.820
+Its block can write a log, emit a last value, or throw again.
+
+00:17:23.120 --> 00:17:26.080
+You give Luke one last line: the end is lost.
+
+00:17:26.380 --> 00:17:29.980
+In the demo, catch emitted aborted, and collect returned normally.
+
+00:17:31.380 --> 00:17:33.620
+Then the paper of Luke tears.
+
+00:17:33.920 --> 00:17:36.800
+You do not catch that, because Luke works below you.
+
+00:17:37.100 --> 00:17:40.860
+In the demo, the save fails inside collect.
+
+00:17:41.160 --> 00:17:45.720
+catch printed no line, and the exception went to the code that called collect.
+
+00:17:46.020 --> 00:17:48.180
+This is exception transparency.
+
+00:17:48.480 --> 00:17:53.520
+An exception from the code below a step goes to the caller, and no step hides it.
+
+00:17:53.820 --> 00:17:58.380
+A try around emit in the builder also gets the exception of the collector.
+
+00:17:58.680 --> 00:18:01.800
+Then the next emit throws: the flow found the trick.
+
+00:18:02.100 --> 00:18:05.060
+If you must catch that too, Luke must work above you.
+
+00:18:05.360 --> 00:18:09.520
+Move the save into onEach above catch, and call collect with no block.
+
+00:18:10.920 --> 00:18:13.800
+One small thing is left: who turns off the lamp?
+
+00:18:14.100 --> 00:18:20.260
+The work can end in many ways: the last page, a torn page, or an early stop.
+
+00:18:20.560 --> 00:18:22.720
+The lamp goes off after each of them.
+
+00:18:23.020 --> 00:18:26.460
+In the code, that is onCompletion: the finally of a flow.
+
+00:18:26.760 --> 00:18:29.560
+It gets the cause, and handles no exception.
+
+00:18:29.860 --> 00:18:32.500
+After a normal end, the cause is null.
+
+00:18:32.800 --> 00:18:37.840
+After a torn page, the cause is the exception, and the caller gets the same exception.
+
+00:18:38.140 --> 00:18:44.620
+After an early stop, as with take, the cause is a cancellation exception, and the caller gets no exception.
+
+00:18:44.920 --> 00:18:48.840
+Below a catch that handled the exception, the cause is null.
+
+00:18:49.140 --> 00:18:53.460
+So put onCompletion above catch when it must get the exception.
+
+00:18:54.860 --> 00:18:57.820
+A cold flow has one more answer to an exception.
+
+00:18:58.120 --> 00:19:00.360
+retry collects the steps above it again.
+
+00:19:00.660 --> 00:19:04.900
+If you try again, Sally starts at the top, and Luke gets the first line two times.
+
+00:19:05.200 --> 00:19:09.360
+So use retry only when the collector can take a value a second time.
+
+00:19:09.660 --> 00:19:12.380
+On Sunday, your grandmother holds the clean book.
+
+00:19:12.680 --> 00:19:14.920
+She asks Sally to read it to her too.
+
+00:19:15.220 --> 00:19:17.140
+So Sally starts again on page one.
+
+00:19:17.440 --> 00:19:23.040
+In your code, look for a flow that more than one collector reads, and ask which work runs two times.

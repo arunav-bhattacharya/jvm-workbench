@@ -1,0 +1,406 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.180
+Your town has an auction, because the school needs a new roof.
+
+00:00:04.480 --> 00:00:07.520
+Helen, the clerk, keeps one number on a board.
+
+00:00:07.820 --> 00:00:09.820
+First, eight helpers collect coins.
+
+00:00:10.120 --> 00:00:14.360
+Each helper reads the board, adds one coin, and writes the new number.
+
+00:00:14.660 --> 00:00:19.700
+In the code, the board is the balance of one account, and each coin is a deposit.
+
+00:00:20.000 --> 00:00:22.560
+Eight threads each add one million deposits.
+
+00:00:22.860 --> 00:00:28.780
+With a long field, balance += 1 is three steps: read, add, write.
+
+00:00:29.080 --> 00:00:31.000
+Two helpers can read the same number.
+
+00:00:31.300 --> 00:00:35.780
+Then both write the same new number, and one coin is gone.
+
+00:00:36.080 --> 00:00:37.200
+Nobody sees an error.
+
+00:00:38.600 --> 00:00:41.880
+Now Helen does the full update for each helper, as one step.
+
+00:00:42.180 --> 00:00:45.060
+In the code, the board is an AtomicLong.
+
+00:00:45.360 --> 00:00:47.440
+An atomic variable holds one value.
+
+00:00:47.740 --> 00:00:51.660
+Each update method reads it, changes it and writes it as one step.
+
+00:00:51.960 --> 00:00:54.680
+No second thread can run between the read and the write.
+
+00:00:54.980 --> 00:00:58.900
+get() and set() behave like a read and a write of a volatile field.
+
+00:00:59.200 --> 00:01:01.520
+The name of a method gives its return value.
+
+00:01:01.820 --> 00:01:07.500
+incrementAndGet() returns the new value, and getAndIncrement() returns the old one.
+
+00:01:08.900 --> 00:01:13.060
+Make a guess: how many of eight million coins does the plain field keep?
+
+00:01:13.360 --> 00:01:16.240
+The volatile field kept about one million.
+
+00:01:16.540 --> 00:01:21.900
+In three runs, it kept between almost nine hundred seventy thousand and one point four million.
+
+00:01:22.200 --> 00:01:26.360
+The lock and the AtomicLong kept all eight million, each time.
+
+00:01:26.660 --> 00:01:29.860
+The main thread looked at the helpers each millisecond.
+
+00:01:30.160 --> 00:01:33.520
+With the lock, a helper was BLOCKED in almost each look.
+
+00:01:33.820 --> 00:01:36.940
+With the AtomicLong, no helper was BLOCKED in any look.
+
+00:01:37.240 --> 00:01:41.320
+The documentation calls this lock-free programming on single variables.
+
+00:01:41.620 --> 00:01:43.780
+Lock-free does not mean faster.
+
+00:01:44.080 --> 00:01:52.560
+The atomic long took two hundred ninety-three to three hundred sixty-nine milliseconds, and the lock one hundred twenty-six to seven hundred twenty-five.
+
+00:01:53.960 --> 00:01:58.040
+Now the first painting comes, and the board shows the highest bid: 500.
+
+00:01:58.340 --> 00:02:02.660
+Julia wants to write 900, and Oscar wants to write 700.
+
+00:02:02.960 --> 00:02:06.480
+Both look at the board, and both see 500.
+
+00:02:06.780 --> 00:02:08.860
+Julia writes 900.
+
+00:02:09.160 --> 00:02:13.560
+Then Oscar writes 700 over it, because his write has no check.
+
+00:02:13.860 --> 00:02:20.100
+In the code, many threads report payments, and a thread writes a new maximum if its payment is larger.
+
+00:02:20.400 --> 00:02:23.520
+A test played this round two hundred thousand times.
+
+00:02:23.820 --> 00:02:29.820
+In three runs, fifty-two thousand to one hundred fourteen thousand rounds ended with 700.
+
+00:02:31.220 --> 00:02:35.940
+So now only Helen writes, and each guest must say the number that he or she saw.
+
+00:02:36.240 --> 00:02:40.400
+Julia says: it shows 500, make it 900.
+
+00:02:40.700 --> 00:02:45.900
+The board shows 500, so Helen writes 900 and says yes.
+
+00:02:46.200 --> 00:02:48.200
+Oscar also says 500.
+
+00:02:48.500 --> 00:02:53.460
+The board shows 900, so Helen changes nothing and says no.
+
+00:02:53.760 --> 00:03:00.480
+This is compare-and-set: if the value equals the expected value, it stores the new value and returns true.
+
+00:03:00.780 --> 00:03:02.620
+If not, it returns false.
+
+00:03:02.920 --> 00:03:08.760
+The loop has three steps: read, decide, and write only if the value is the same.
+
+00:03:09.060 --> 00:03:14.180
+Oscar reads again and sees 900, and his 700 is not larger, so he stops.
+
+00:03:14.480 --> 00:03:17.840
+With this loop, no round ended with 700.
+
+00:03:19.240 --> 00:03:21.800
+Oscar does not stand in a line after a no.
+
+00:03:22.100 --> 00:03:25.780
+He looks again, decides again, and asks again.
+
+00:03:26.080 --> 00:03:31.200
+In a test, each thread called an increment with a CAS loop one million times.
+
+00:03:31.500 --> 00:03:34.780
+Make a guess: how many tries fail with eight threads?
+
+00:03:35.080 --> 00:03:40.040
+One thread had no failure, because no second thread changes the value.
+
+00:03:40.340 --> 00:03:44.580
+With eight threads, each increment failed about two times before its write.
+
+00:03:44.880 --> 00:03:46.640
+The counter was still exact.
+
+00:03:46.940 --> 00:03:50.300
+Helen says no only when a second guest got a yes.
+
+00:03:50.600 --> 00:03:55.560
+So at each moment, one thread gets its work done: the code is lock-free.
+
+00:03:55.860 --> 00:03:57.460
+A lock is different.
+
+00:03:57.760 --> 00:04:02.640
+While one thread holds it, each other thread waits, also when the owner does no work.
+
+00:04:02.940 --> 00:04:08.620
+But eight million increments needed seventeen million failed tries, so most work was repeated.
+
+00:04:08.920 --> 00:04:12.440
+With many threads on one variable, a lock can be faster.
+
+00:04:13.840 --> 00:04:16.400
+Oscar does not like to ask again and again.
+
+00:04:16.700 --> 00:04:18.700
+So he sends an assistant, with a note.
+
+00:04:19.000 --> 00:04:22.760
+The note says: read the board, add to it, and ask Helen.
+
+00:04:23.060 --> 00:04:26.660
+In the code, that is updateAndGet, with your function.
+
+00:04:26.960 --> 00:04:30.560
+The library reads the value, calls your function, and tries the CAS.
+
+00:04:30.860 --> 00:04:34.540
+After a failure, it calls your function again with the new value.
+
+00:04:34.840 --> 00:04:38.040
+accumulateAndGet joins the old value with an argument.
+
+00:04:38.340 --> 00:04:41.140
+The first line is the full loop of the highest bid.
+
+00:04:42.540 --> 00:04:45.820
+Oscar also wrote on the note: send a message to my wife.
+
+00:04:46.120 --> 00:04:48.760
+And Helen says no two times.
+
+00:04:49.060 --> 00:04:51.540
+The assistant follows the full note each time.
+
+00:04:51.840 --> 00:04:55.280
+So his wife gets three messages, for one bid.
+
+00:04:55.580 --> 00:04:58.700
+A test made one million deposits with updateAndGet.
+
+00:04:59.000 --> 00:05:01.560
+The function also counted its own calls.
+
+00:05:01.860 --> 00:05:09.780
+The balance was exact, and the function ran about one point seven seven million times: seven hundred seventy-two thousand times too many.
+
+00:05:10.080 --> 00:05:15.280
+So the function must be pure: it uses only its argument, and it only returns a result.
+
+00:05:15.580 --> 00:05:17.900
+Send, log and count after the call.
+
+00:05:19.300 --> 00:05:22.020
+Oscar and Julia pay from one purse.
+
+00:05:22.320 --> 00:05:26.960
+The board shows one hundred in it, and the purse must not go below zero.
+
+00:05:27.260 --> 00:05:28.780
+Each of them needs eighty.
+
+00:05:29.080 --> 00:05:32.840
+Both look, and both see one hundred: that is sufficient.
+
+00:05:33.140 --> 00:05:36.020
+Then each one takes eighty, in a second call.
+
+00:05:36.320 --> 00:05:39.600
+Now the purse shows sixty less than nothing.
+
+00:05:39.900 --> 00:05:42.460
+Each call was atomic, but the pair was not.
+
+00:05:42.760 --> 00:05:46.120
+This is check-then-act, made from atomic parts.
+
+00:05:46.420 --> 00:05:49.540
+A test played this round two hundred thousand times.
+
+00:05:49.840 --> 00:05:55.760
+In three runs, almost eighty-nine thousand to one hundred forty-two thousand rounds ended below zero.
+
+00:05:57.160 --> 00:05:59.400
+So put the check in the compare-and-set.
+
+00:05:59.700 --> 00:06:02.580
+The check uses the same value that the CAS compares.
+
+00:06:02.880 --> 00:06:05.760
+Oscar says: it shows one hundred, make it twenty.
+
+00:06:06.060 --> 00:06:07.180
+Helen says yes.
+
+00:06:07.480 --> 00:06:11.240
+Julia also says one hundred, and she hears no.
+
+00:06:11.540 --> 00:06:15.700
+She reads twenty, and twenty is less than eighty, so she returns false.
+
+00:06:16.000 --> 00:06:19.440
+An atomic variable guards one variable for one call.
+
+00:06:19.740 --> 00:06:24.060
+For a decision and a write, use one CAS loop or one updateAndGet.
+
+00:06:25.460 --> 00:06:27.460
+You also want the number of guests.
+
+00:06:27.760 --> 00:06:30.720
+Eight helpers count at the doors, and all of them ask Helen.
+
+00:06:31.020 --> 00:06:33.260
+All threads compete for one variable.
+
+00:06:33.560 --> 00:06:37.160
+This is contention, and most helpers hear no again and again.
+
+00:06:37.460 --> 00:06:41.860
+So each helper gets a paper tally, and later Helen adds the papers.
+
+00:06:42.160 --> 00:06:44.720
+In the code, that is a LongAdder.
+
+00:06:45.020 --> 00:06:50.620
+A LongAdder keeps the count in one or more variables, and the set can grow when threads contend.
+
+00:06:50.920 --> 00:06:52.760
+sum() adds the variables.
+
+00:06:53.060 --> 00:06:55.380
+Eight threads counted two million each.
+
+00:06:55.680 --> 00:07:03.600
+The atomic long took three hundred forty-four to five hundred eleven milliseconds, and the long adder eleven to thirty-nine.
+
+00:07:05.000 --> 00:07:07.960
+With one thread, the order was the opposite.
+
+00:07:08.260 --> 00:07:13.380
+The atomic long took four to six milliseconds, and the long adder ten to thirteen.
+
+00:07:13.680 --> 00:07:15.200
+The price is the read.
+
+00:07:15.500 --> 00:07:19.180
+The documentation says that sum() is not an atomic snapshot.
+
+00:07:19.480 --> 00:07:22.200
+A guest who comes during the sum can be missing from it.
+
+00:07:22.500 --> 00:07:25.300
+And a LongAdder has no compareAndSet.
+
+00:07:25.600 --> 00:07:31.600
+So for statistics with many writers, such as deposits, requests and errors, use a LongAdder.
+
+00:07:31.900 --> 00:07:38.060
+For a value that controls a decision, such as a balance, a limit or a sequence number, use an AtomicLong.
+
+00:07:39.460 --> 00:07:42.660
+Two atomic longs cannot make a transfer one step.
+
+00:07:42.960 --> 00:07:46.240
+Four threads moved fifty from account A to account B.
+
+00:07:46.540 --> 00:07:48.940
+A checker read the two balances in a loop.
+
+00:07:49.240 --> 00:07:53.480
+Most of its totals were wrong: eight and a half to ten and a half million of them.
+
+00:07:53.780 --> 00:07:56.980
+So put the two balances in one object that cannot change.
+
+00:07:57.280 --> 00:08:01.040
+A transfer makes a new object, and swaps the reference.
+
+00:08:01.340 --> 00:08:04.860
+AtomicReference does a compare-and-set on a reference.
+
+00:08:05.160 --> 00:08:08.520
+With it, the checker saw no wrong total in three runs.
+
+00:08:08.820 --> 00:08:13.620
+The CAS compares references with the double equals sign, not with equals.
+
+00:08:13.920 --> 00:08:17.280
+A second string with the same text returned false.
+
+00:08:18.680 --> 00:08:23.320
+Now the trap: Oscar sees painting A on the top of the pile, and B under it.
+
+00:08:23.620 --> 00:08:24.340
+Then he goes out.
+
+00:08:24.640 --> 00:08:28.320
+Julia buys A and B, and then she brings A back.
+
+00:08:28.620 --> 00:08:31.900
+Oscar says: the top is A, so make it B.
+
+00:08:32.200 --> 00:08:35.800
+Helen sees A and says yes, but B is sold.
+
+00:08:36.100 --> 00:08:39.060
+A CAS checks that the value is the same as before.
+
+00:08:39.360 --> 00:08:42.560
+It does not check that the value stayed the same between the read and the write.
+
+00:08:42.860 --> 00:08:45.260
+This is ABA.
+
+00:08:45.560 --> 00:08:50.360
+It needs a value that can come back, such as a node from a pool, an index or a number.
+
+00:08:50.660 --> 00:08:55.380
+An AtomicStampedReference adds a stamp: a number that grows with each change.
+
+00:08:55.680 --> 00:09:00.240
+In the demo, the CAS with stamp zero returned false, because the stamp was three.
+
+00:09:00.540 --> 00:09:03.900
+The highest bid wins, and the school gets its roof.
+
+00:09:04.200 --> 00:09:11.240
+In your code, look for each get() that a second call follows, and for side effects in the function of updateAndGet.

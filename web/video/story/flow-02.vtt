@@ -1,0 +1,397 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.260
+It is the fashion show of your town.
+
+00:00:02.560 --> 00:00:06.480
+Sheila buys dresses for a large store, and she sits in front of the curtain.
+
+00:00:06.780 --> 00:00:10.540
+Rita sends out the dresses from her rack, one dress at a time.
+
+00:00:10.840 --> 00:00:14.600
+Sheila sees each dress, and she says yes or no.
+
+00:00:14.900 --> 00:00:16.740
+Three dresses are on the rack tonight.
+
+00:00:17.040 --> 00:00:18.880
+The last one is the best one.
+
+00:00:19.180 --> 00:00:22.620
+If a dress does not come out, the store of Sheila loses it.
+
+00:00:22.920 --> 00:00:25.240
+What can stop a dress?
+
+00:00:26.640 --> 00:00:28.320
+Sheila loves the first dress.
+
+00:00:28.620 --> 00:00:30.300
+She sends the second dress back.
+
+00:00:30.600 --> 00:00:32.600
+Rita wants the show to go on.
+
+00:00:32.900 --> 00:00:36.740
+So she puts each no in her bin, and she sends the next dress.
+
+00:00:37.040 --> 00:00:40.480
+In the code, the bin is a catch around emit.
+
+00:00:40.780 --> 00:00:43.260
+A test program with three dishes does the same.
+
+00:00:43.560 --> 00:00:45.640
+Make a guess: what does the collector get?
+
+00:00:45.940 --> 00:00:47.460
+It gets only the first value.
+
+00:00:47.760 --> 00:00:51.680
+The best dress never comes out, and collect returns normally.
+
+00:00:51.980 --> 00:00:55.020
+The second line of the output is for the last dish.
+
+00:00:55.320 --> 00:00:59.000
+Something refused it, and the same catch took that refusal.
+
+00:00:59.300 --> 00:01:02.340
+A toy flow with no checks served the last dish.
+
+00:01:02.640 --> 00:01:06.240
+So flow { } puts code between your block and the collector.
+
+00:01:07.640 --> 00:01:09.320
+Gordon held the last dress.
+
+00:01:09.620 --> 00:01:12.980
+He is the guard at the curtain, and each dress goes past him.
+
+00:01:13.280 --> 00:01:15.840
+In the code, Gordon is the SafeCollector.
+
+00:01:16.140 --> 00:01:19.580
+The flow { } builder puts him in front of your collector.
+
+00:01:19.880 --> 00:01:26.440
+collect makes a SafeCollector from your collector and from the context of the coroutine that collects.
+
+00:01:26.740 --> 00:01:32.580
+The context is the set of elements that a coroutine carries: its dispatcher, its name and its Job.
+
+00:01:32.880 --> 00:01:36.480
+Then collect runs your block with the SafeCollector as the receiver.
+
+00:01:36.780 --> 00:01:41.260
+collect is final, so no subclass can remove that step.
+
+00:01:42.660 --> 00:01:44.900
+Question one: is the show still on?
+
+00:01:45.200 --> 00:01:49.680
+In the code, ensureActive() throws a cancel exception when the collector is cancelled.
+
+00:01:49.980 --> 00:01:53.500
+Question two: did Sheila send an earlier dress back?
+
+00:01:53.800 --> 00:01:58.280
+Then emit throws: flow exception transparency is violated.
+
+00:01:58.580 --> 00:02:02.020
+Question three: is this the team that started the show?
+
+00:02:02.320 --> 00:02:06.720
+If not, emit throws: flow invariant is violated.
+
+00:02:07.020 --> 00:02:09.900
+After the three checks, Gordon calls your collector.
+
+00:02:10.200 --> 00:02:13.000
+If your collector throws, he keeps the exception for question two.
+
+00:02:13.300 --> 00:02:15.140
+He never looks at the dress itself.
+
+00:02:15.440 --> 00:02:16.800
+No check reads the value.
+
+00:02:17.100 --> 00:02:21.180
+So the last dress failed at question two, because Rita hid a no.
+
+00:02:21.480 --> 00:02:22.600
+And question three?
+
+00:02:24.000 --> 00:02:27.200
+In the next show, Rita puts on a new name tag.
+
+00:02:27.500 --> 00:02:30.700
+She is the same woman, and she stands in the same place.
+
+00:02:31.000 --> 00:02:32.280
+Gordon stops her.
+
+00:02:32.580 --> 00:02:35.700
+The show started with a different tag, so for him this is a different team.
+
+00:02:36.000 --> 00:02:38.800
+In the code, check three is not a check of the thread.
+
+00:02:39.100 --> 00:02:42.540
+It compares each element of the context, except the Job.
+
+00:02:42.840 --> 00:02:45.240
+A test program collected five flows.
+
+00:02:45.540 --> 00:02:49.780
+A different dispatcher failed, and a different coroutine name failed too.
+
+00:02:50.080 --> 00:02:53.920
+In the message, the dispatcher was the same object on both sides.
+
+00:02:54.220 --> 00:02:56.940
+Only the name was different, and that was sufficient.
+
+00:02:57.240 --> 00:03:00.840
+An empty context passed, and coroutineScope passed.
+
+00:03:01.140 --> 00:03:04.260
+Its new Job is a scope in the coroutine of the collector.
+
+00:03:04.560 --> 00:03:09.360
+launch failed with a different message: emission from another coroutine is detected.
+
+00:03:10.760 --> 00:03:12.280
+Why is Gordon this strict?
+
+00:03:12.580 --> 00:03:16.980
+Sheila chose her hall, and nobody must carry her chair to a different hall.
+
+00:03:17.280 --> 00:03:20.880
+A test program built a flow as a plain object, with no guard.
+
+00:03:21.180 --> 00:03:24.860
+It called emit inside withContext(Dispatchers.IO).
+
+00:03:25.160 --> 00:03:27.480
+The caller of collect was on main.
+
+00:03:27.780 --> 00:03:32.340
+But its lambda ran on a thread of a pool, and the caller did not ask for that.
+
+00:03:32.640 --> 00:03:37.600
+With flow { }, the code of a collector always runs in the context of the collector.
+
+00:03:37.900 --> 00:03:40.460
+The name of this rule is context preservation.
+
+00:03:40.760 --> 00:03:44.760
+Reactor, a Java library, has no such rule.
+
+00:03:45.060 --> 00:03:49.060
+In the Java twin, the subscriber printed a thread of the producer.
+
+00:03:49.360 --> 00:03:51.920
+Rita does not like all these questions.
+
+00:03:52.220 --> 00:03:54.220
+And then she finds the side door.
+
+00:03:55.620 --> 00:03:58.260
+Nobody asks a question at the side door.
+
+00:03:58.560 --> 00:04:02.000
+The helpers of the house use it, because they never talk to Sheila directly.
+
+00:04:02.300 --> 00:04:05.020
+In the code, the side door is unsafeFlow.
+
+00:04:05.320 --> 00:04:09.000
+It is a flow with no checker: the block gets the collector directly.
+
+00:04:09.300 --> 00:04:12.820
+map, filter, take, flowOf and asFlow() use it.
+
+00:04:13.120 --> 00:04:16.080
+A test program printed the class of each flow.
+
+00:04:16.380 --> 00:04:17.900
+The library can trust map.
+
+00:04:18.200 --> 00:04:22.840
+Your lambda gets a value and not the collector, so it cannot call emit.
+
+00:04:23.140 --> 00:04:24.980
+transform { } gives your code the collector.
+
+00:04:25.280 --> 00:04:28.080
+So it uses the safe flow, with Gordon.
+
+00:04:29.480 --> 00:04:31.880
+The show stops after dress three.
+
+00:04:32.180 --> 00:04:36.180
+But two more dresses come out, because nobody asks if the show is still on.
+
+00:04:36.480 --> 00:04:39.760
+In the code, a flow with no checker has no check one.
+
+00:04:40.060 --> 00:04:43.340
+The collector cancelled its own coroutine at the value three.
+
+00:04:43.640 --> 00:04:46.120
+asFlow() and flowOf gave all five values.
+
+00:04:46.420 --> 00:04:48.660
+The flow from flow { } stopped at three.
+
+00:04:48.960 --> 00:04:51.520
+So you put one question back at the side door.
+
+00:04:51.820 --> 00:04:55.900
+That is cancellable(): it calls ensureActive() before each emit.
+
+00:04:56.200 --> 00:04:59.480
+You need it only for a collector that does not suspend.
+
+00:04:59.780 --> 00:05:03.780
+With a yield() after each value, all six flows stopped at three.
+
+00:05:04.080 --> 00:05:07.680
+A Java loop that reads the interrupt flag also stopped at three.
+
+00:05:07.980 --> 00:05:10.060
+The loop with no check gave all five.
+
+00:05:11.460 --> 00:05:14.820
+Now Sheila wants two dresses, and she has two.
+
+00:05:15.120 --> 00:05:17.120
+So she writes a note: no more.
+
+00:05:17.420 --> 00:05:19.020
+The note goes back the same way.
+
+00:05:19.320 --> 00:05:23.400
+Gordon lets it through, and Rita turns off the lamp at the rack.
+
+00:05:23.700 --> 00:05:27.380
+In the code, take(2) has no call that stops the producer.
+
+00:05:27.680 --> 00:05:31.280
+Its collector throws an AbortFlowException after the second value.
+
+00:05:31.580 --> 00:05:34.860
+The exception went back through the second emit of the producer.
+
+00:05:35.160 --> 00:05:39.160
+So the finally block ran, and the line for value three never came.
+
+00:05:39.460 --> 00:05:43.300
+An onCompletion above take got the exception as the cause.
+
+00:05:43.600 --> 00:05:46.480
+AbortFlowException is a kind of cancel exception.
+
+00:05:47.880 --> 00:05:49.320
+Her name is on the note.
+
+00:05:49.620 --> 00:05:53.380
+So Sheila takes it back at the end, and the evening has no error.
+
+00:05:53.680 --> 00:05:58.160
+In the code, take catches its exception around its own collect.
+
+00:05:58.460 --> 00:06:01.420
+The marker object is the owner of the exception.
+
+00:06:01.720 --> 00:06:06.120
+checkOwnership throws the exception again if its owner is a different object.
+
+00:06:06.420 --> 00:06:09.620
+A test put a take(3) inside a take(1).
+
+00:06:09.920 --> 00:06:14.640
+It printed one value, and the inner take did not keep the note of the outer one.
+
+00:06:14.940 --> 00:06:18.460
+first() and single() stop the producer on the same path.
+
+00:06:18.760 --> 00:06:22.600
+For more than one value, single() threw an illegal argument exception.
+
+00:06:22.900 --> 00:06:28.980
+Reactor has a path back to the source: take(2) calls cancel(), and no exception goes through the source.
+
+00:06:29.280 --> 00:06:31.840
+The note of Sheila works only when nobody hides it.
+
+00:06:33.240 --> 00:06:35.240
+And Rita still has her bin.
+
+00:06:35.540 --> 00:06:40.420
+Sheila wants one dress, her note goes into the bin, and Sheila goes home.
+
+00:06:40.720 --> 00:06:42.720
+Rita has one thousand dresses.
+
+00:06:43.020 --> 00:06:45.740
+Make a guess: how many dresses does she carry to the curtain?
+
+00:06:46.040 --> 00:06:50.520
+She carries all one thousand, and Gordon sends nine hundred ninety-nine of them back.
+
+00:06:50.820 --> 00:06:53.300
+In the code, warning one is the stop of take.
+
+00:06:53.600 --> 00:06:55.760
+The catch took it, and the loop went on.
+
+00:06:56.060 --> 00:07:01.180
+Then the SafeCollector refused each value that followed, and the catch took each refusal too.
+
+00:07:01.480 --> 00:07:06.280
+So you take the bin away, and you put try and finally around the loop.
+
+00:07:06.580 --> 00:07:08.420
+One dress is one walk.
+
+00:07:09.820 --> 00:07:11.740
+Do not put a catch around emit.
+
+00:07:12.040 --> 00:07:14.760
+Put the catch at the place of the failure.
+
+00:07:15.060 --> 00:07:18.980
+A finally block is correct, because it lets the exception go on.
+
+00:07:19.280 --> 00:07:24.240
+If the work of the producer can fail, catch around that work, before emit.
+
+00:07:24.540 --> 00:07:29.100
+If the collector can fail and the flow must go on, catch inside the collector.
+
+00:07:29.400 --> 00:07:33.880
+For a failure of the steps above it, the library has the operator catch.
+
+00:07:34.180 --> 00:07:36.260
+The message of check two names it.
+
+00:07:36.560 --> 00:07:39.280
+The Java twin with Reactor had no warnings.
+
+00:07:39.580 --> 00:07:45.020
+But its loop also made nine hundred ninety-nine calls after the cancel, and the sink dropped them.
+
+00:07:46.420 --> 00:07:49.860
+In the next show, Sheila keeps each no on her own chair.
+
+00:07:50.160 --> 00:07:53.360
+Rita has no bin, and the best dress comes out.
+
+00:07:53.660 --> 00:08:01.420
+Gordon asks his three questions about each dress: is the show on, was there an earlier no, and is it the same team?
+
+00:08:01.720 --> 00:08:05.800
+In your code, look for each emit inside a try block with a catch.

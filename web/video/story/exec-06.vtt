@@ -1,0 +1,385 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.660
+It is a busy day in your piano shop.
+
+00:00:02.960 --> 00:00:06.640
+A customer asks for the price of a piano, in dollars.
+
+00:00:06.940 --> 00:00:09.820
+You send Ryan, your courier, to the maker for the price.
+
+00:00:10.120 --> 00:00:14.120
+In the code, you are main, and Ryan is a thread of your pool.
+
+00:00:14.420 --> 00:00:16.820
+Then you wait at the door until he comes back.
+
+00:00:17.120 --> 00:00:20.320
+In the code, that wait is get() on a Future.
+
+00:00:20.620 --> 00:00:25.020
+The call took three hundred milliseconds, and main waited about three hundred fourteen.
+
+00:00:25.320 --> 00:00:27.720
+The line grows, and nobody serves it.
+
+00:00:28.020 --> 00:00:29.700
+Little's law gives the cost.
+
+00:00:30.000 --> 00:00:36.320
+Four hundred checkouts in a second, times three tenths of a second, is one hundred twenty threads that only wait.
+
+00:00:37.720 --> 00:00:41.320
+So Ryan gets a slip with the next step: write the price on the label.
+
+00:00:41.620 --> 00:00:43.380
+You go back to the line at once.
+
+00:00:43.680 --> 00:00:48.880
+In the code, the label is a CompletableFuture: a Future that also takes a next step.
+
+00:00:49.180 --> 00:00:53.580
+supplyAsync gives the task to the pool io and returns at once.
+
+00:00:53.880 --> 00:00:57.720
+thenAccept adds a step for the result, and it also returns at once.
+
+00:00:58.020 --> 00:01:00.580
+Now main was free after one millisecond.
+
+00:01:00.880 --> 00:01:06.080
+The step ran after about three hundred milliseconds, on the thread io-1.
+
+00:01:06.380 --> 00:01:09.740
+The thread io-1 made the call, and then it ran the step.
+
+00:01:10.040 --> 00:01:12.360
+No second thread waited for the price.
+
+00:01:12.660 --> 00:01:15.300
+runAsync runs a task with no result.
+
+00:01:15.600 --> 00:01:20.720
+A library can also make an empty CompletableFuture, and complete it when its answer arrives.
+
+00:01:22.120 --> 00:01:24.440
+But the maker gave the price in euros.
+
+00:01:24.740 --> 00:01:27.620
+For dollars, Ryan also needs the rate from the bank.
+
+00:01:27.920 --> 00:01:30.560
+The form of the next slip decides the method.
+
+00:01:30.860 --> 00:01:34.140
+A stage is one future together with the step that completes it.
+
+00:01:34.440 --> 00:01:38.840
+A calculation is thenApply: one number comes in, and one number goes out.
+
+00:01:39.140 --> 00:01:41.540
+In the demo, six becomes forty-two.
+
+00:01:41.840 --> 00:01:45.600
+Each method returns a new CompletableFuture for the result of its step.
+
+00:01:47.000 --> 00:01:50.360
+If the step is a new trip, the label shows no number.
+
+00:01:50.660 --> 00:01:53.700
+It shows only: Ryan is on his way.
+
+00:01:54.000 --> 00:01:59.040
+In the code, thenApply with a call that returns a future gives a future in a future.
+
+00:01:59.340 --> 00:02:02.940
+join() on the outer one gave the inner one, and it was not complete.
+
+00:02:03.240 --> 00:02:05.320
+A trip after a trip is thenCompose.
+
+00:02:05.620 --> 00:02:09.220
+It gives one future, and the label waits for the second answer.
+
+00:02:09.520 --> 00:02:14.240
+If you know streams: thenApply is map, and thenCompose is flatMap.
+
+00:02:14.540 --> 00:02:18.620
+And thenCombine joins two futures, and runs its step with the two results.
+
+00:02:18.920 --> 00:02:21.400
+A price and a tax gave one hundred eight.
+
+00:02:21.700 --> 00:02:26.580
+One more rule: when a step throws, the steps after it do not run.
+
+00:02:27.980 --> 00:02:30.940
+You have one courier, so you write a slip with two trips.
+
+00:02:31.240 --> 00:02:33.960
+Ryan goes to the maker, and then to the bank.
+
+00:02:34.260 --> 00:02:36.820
+Each trip takes three hundred milliseconds.
+
+00:02:37.120 --> 00:02:39.920
+Make a guess: when is the price in dollars on the label?
+
+00:02:40.220 --> 00:02:45.180
+At six hundred forty milliseconds, the label shows one hundred eight dollars and forty-two cents.
+
+00:02:45.480 --> 00:02:46.360
+That is correct.
+
+00:02:46.660 --> 00:02:48.260
+But the customer is gone.
+
+00:02:48.560 --> 00:02:53.440
+The rate call started only at three hundred twenty-four milliseconds, when the price arrived.
+
+00:02:53.740 --> 00:02:57.260
+A step runs only when the stage before it is complete.
+
+00:02:57.560 --> 00:03:00.760
+Here the supplyAsync for the rate is inside a step.
+
+00:03:02.160 --> 00:03:04.000
+But the bank does not need the price.
+
+00:03:04.300 --> 00:03:07.580
+So you hire Amy, and the two couriers go at the same time.
+
+00:03:07.880 --> 00:03:10.760
+The courier who comes back last does the calculation.
+
+00:03:11.060 --> 00:03:13.220
+In the code, that is thenCombine.
+
+00:03:13.520 --> 00:03:17.120
+Now the price was there at three hundred thirty-four milliseconds.
+
+00:03:17.420 --> 00:03:20.620
+The amount is the same, and the time is almost half.
+
+00:03:20.920 --> 00:03:23.320
+In three runs, the chain took about twice as long.
+
+00:03:23.620 --> 00:03:26.420
+No error and no alert shows the difference.
+
+00:03:26.720 --> 00:03:30.960
+The work starts at the call of supplyAsync, and not at thenCombine.
+
+00:03:31.260 --> 00:03:35.020
+So start each independent call first, and then combine.
+
+00:03:35.320 --> 00:03:38.840
+Use thenCompose only when the second call needs the first result.
+
+00:03:39.140 --> 00:03:43.300
+The charge of a card needs the amount, but the rate does not need the price.
+
+00:03:44.700 --> 00:03:47.980
+Now you want more couriers, and there are eleven on the street.
+
+00:03:48.280 --> 00:03:50.040
+Each shop of the street can use them.
+
+00:03:50.340 --> 00:03:53.140
+In the code, they are the common pool.
+
+00:03:53.440 --> 00:03:58.240
+A supplyAsync with no pool runs its task on ForkJoinPool.commonPool().
+
+00:03:58.540 --> 00:04:01.100
+The whole Java Virtual Machine shares this pool.
+
+00:04:01.400 --> 00:04:06.200
+It has one thread fewer than the computer has cores: eleven on the test Mac.
+
+00:04:06.500 --> 00:04:11.380
+Each parallel stream uses it, and each library that calls supplyAsync with no pool.
+
+00:04:11.680 --> 00:04:13.360
+It is made for short computation.
+
+00:04:13.660 --> 00:04:17.180
+You have eleven slow trips, so you take all eleven couriers.
+
+00:04:17.480 --> 00:04:20.200
+Then the baker next door has one small letter.
+
+00:04:20.500 --> 00:04:25.700
+His letter waited three hundred three milliseconds for a courier, and he does not know why.
+
+00:04:27.100 --> 00:04:30.220
+So Ryan and Amy make your trips: a pool of your own.
+
+00:04:30.520 --> 00:04:33.960
+With the pool io, the small task waited one millisecond.
+
+00:04:34.260 --> 00:04:36.020
+A parallel stream pays too.
+
+00:04:36.320 --> 00:04:41.600
+Next to eleven slow calls, a stream of two hundred forty items took six times as long.
+
+00:04:41.900 --> 00:04:43.660
+A small container makes it worse.
+
+00:04:43.960 --> 00:04:47.000
+With two processors, the common pool has one thread.
+
+00:04:47.300 --> 00:04:51.620
+On Java twenty-five, three calls with no pool then ran one after the other.
+
+00:04:51.920 --> 00:04:55.120
+On Java twenty-one, each got a new thread, with no limit.
+
+00:04:55.420 --> 00:04:57.420
+Neither is correct for a call that waits.
+
+00:04:57.720 --> 00:05:01.800
+Give it a fixed pool of a measured size, or a virtual thread for each task.
+
+00:05:03.200 --> 00:05:05.120
+Each trip has a courier now.
+
+00:05:05.420 --> 00:05:09.420
+But who does the step on the slip, which has no name on it?
+
+00:05:09.720 --> 00:05:15.560
+thenApply, thenCompose, thenCombine and thenAccept take no pool.
+
+00:05:15.860 --> 00:05:18.740
+So the step runs on a thread that you do not choose.
+
+00:05:19.040 --> 00:05:22.960
+If the stage still runs, the thread that completes it runs the step.
+
+00:05:23.260 --> 00:05:26.220
+Ryan comes back, and Ryan writes the label.
+
+00:05:26.520 --> 00:05:31.560
+If the stage is already complete, the thread that adds the step runs it at once.
+
+00:05:31.860 --> 00:05:33.460
+Then you write the label yourself.
+
+00:05:33.760 --> 00:05:37.280
+For a short step, that is correct: no queue and no change of thread.
+
+00:05:37.580 --> 00:05:39.900
+A price times a rate is such a step.
+
+00:05:41.300 --> 00:05:44.020
+One day, the bank sends its own clerk with the rate.
+
+00:05:44.320 --> 00:05:48.480
+In the code, a client library completes its futures on its own thread.
+
+00:05:48.780 --> 00:05:53.740
+The thread bank-callback-1 called complete(), so the plain step ran on that thread.
+
+00:05:54.040 --> 00:05:58.120
+Your slip says: clean the piano, a step of two hundred fifty milliseconds.
+
+00:05:58.420 --> 00:06:01.380
+The clerk cleans, and the people at his bank wait.
+
+00:06:01.680 --> 00:06:04.720
+The Async variants move the step.
+
+00:06:05.020 --> 00:06:08.940
+thenApplyAsync with no pool gives it to the common pool.
+
+00:06:09.240 --> 00:06:12.600
+thenApplyAsync with a pool gives it to the pool that you name.
+
+00:06:12.900 --> 00:06:15.780
+With your pool, complete() returned after zero milliseconds.
+
+00:06:17.180 --> 00:06:19.740
+Somebody must wait for the result one time.
+
+00:06:20.040 --> 00:06:24.040
+Do it at the edge: the place where your code gives the result to the outside.
+
+00:06:24.340 --> 00:06:27.860
+A request handler, main or a test is an edge.
+
+00:06:28.160 --> 00:06:30.960
+There, a thread can wait with get and a time limit.
+
+00:06:31.260 --> 00:06:36.460
+get throws the checked ExecutionException, and join throws the unchecked CompletionException.
+
+00:06:36.760 --> 00:06:38.520
+Both carry the failure as the cause.
+
+00:06:38.820 --> 00:06:42.340
+get has a time limit, and join has none.
+
+00:06:42.640 --> 00:06:46.480
+A thread in join() still waited two hundred milliseconds after an interrupt.
+
+00:06:46.780 --> 00:06:49.820
+So get with a time limit is the method for the edge.
+
+00:06:50.120 --> 00:06:51.800
+But never wait inside a step.
+
+00:06:53.200 --> 00:06:55.440
+One evening, only Ryan works.
+
+00:06:55.740 --> 00:06:59.980
+His slip says: wait here for the rate, and then multiply.
+
+00:07:00.280 --> 00:07:02.920
+But the trip to the bank is the next job for Ryan.
+
+00:07:03.220 --> 00:07:05.060
+He waits, and nobody goes.
+
+00:07:05.360 --> 00:07:08.640
+In the code, the pool io has one thread.
+
+00:07:08.940 --> 00:07:12.540
+It runs the step, and the step waits in join() for the rate call.
+
+00:07:12.840 --> 00:07:16.040
+The rate call waits in the queue for that same thread.
+
+00:07:16.340 --> 00:07:20.500
+Neither can end, and even the interrupt of shutdownNow() changes nothing.
+
+00:07:20.800 --> 00:07:23.360
+More threads only hide the problem.
+
+00:07:23.660 --> 00:07:30.300
+A pool of four ended three checkouts, but with four checkouts at the same time, none ended in one second.
+
+00:07:30.600 --> 00:07:33.000
+With thenCompose, Ryan does not wait.
+
+00:07:33.300 --> 00:07:37.540
+He makes the trip, and the price was there after about two hundred thirty milliseconds.
+
+00:07:38.940 --> 00:07:42.220
+On the next busy day, Ryan and Amy go at the same time.
+
+00:07:42.520 --> 00:07:44.840
+The last one back does the calculation.
+
+00:07:45.140 --> 00:07:48.180
+They are your own couriers, so the street stays free.
+
+00:07:48.480 --> 00:07:52.400
+And only you wait, one time, at the counter, with a limit.
+
+00:07:52.700 --> 00:07:59.740
+Remember: thenApply for plain code, thenCompose for a step that returns a future, and thenCombine for two futures.
+
+00:08:00.040 --> 00:08:05.080
+In your code, look for each step that calls join(), and each supplyAsync with no pool.

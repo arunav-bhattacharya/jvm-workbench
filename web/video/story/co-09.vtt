@@ -1,0 +1,427 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.980
+It is the night before the day of mothers.
+
+00:00:03.280 --> 00:00:07.360
+At sunrise, a van must leave your flower shop for the mothers in the hospital.
+
+00:00:07.660 --> 00:00:10.300
+Dora cuts the flowers, and Walter ties them.
+
+00:00:10.600 --> 00:00:12.600
+Between them is a shelf with one place.
+
+00:00:12.900 --> 00:00:15.460
+In the code, the shelf is a channel.
+
+00:00:15.760 --> 00:00:20.160
+One coroutine calls send, and a different coroutine calls receive.
+
+00:00:20.460 --> 00:00:22.860
+Each bunch goes to exactly one person.
+
+00:00:23.160 --> 00:00:26.920
+The two calls pause the coroutine, and they hold no thread.
+
+00:00:27.220 --> 00:00:30.980
+Walter is slow, so Dora waits with flowers in her hand.
+
+00:00:31.280 --> 00:00:34.320
+The capacity of the channel sets her pace.
+
+00:00:35.720 --> 00:00:38.840
+In the demo, a cook sends five plates with no wait.
+
+00:00:39.140 --> 00:00:42.260
+A helper needs one hundred milliseconds for each plate.
+
+00:00:42.560 --> 00:00:46.160
+The default channel is a rendezvous: it has no place.
+
+00:00:46.460 --> 00:00:50.460
+Each send waited for the helper, one plate each one hundred milliseconds.
+
+00:00:50.760 --> 00:00:53.000
+So you give the shelf two places.
+
+00:00:53.300 --> 00:00:56.420
+Make a guess: when does each of the five sends return?
+
+00:00:56.720 --> 00:01:02.320
+Three sends returned at once: one plate went to the helper, and two waited on the shelf.
+
+00:01:02.620 --> 00:01:04.060
+Then the cook waited again.
+
+00:01:04.360 --> 00:01:06.520
+This wait is backpressure.
+
+00:01:06.820 --> 00:01:11.380
+A slow receiver slows the sender, so the work does not pile up between the two.
+
+00:01:12.780 --> 00:01:15.340
+UNLIMITED never made the cook wait.
+
+00:01:15.640 --> 00:01:19.960
+But the plates wait in memory, and the channel sets no limit for them.
+
+00:01:20.260 --> 00:01:24.260
+CONFLATED has one place, and a new plate replaces the plate that waits.
+
+00:01:24.560 --> 00:01:26.800
+The helper got plates one and five only.
+
+00:01:27.100 --> 00:01:30.860
+BUFFERED uses the default size of the library, which is sixty-four.
+
+00:01:31.160 --> 00:01:35.880
+A channel is hot: a bunch waits on the shelf also when no receiver comes.
+
+00:01:36.180 --> 00:01:39.300
+For a stream with one consumer, a cold flow is simpler.
+
+00:01:39.600 --> 00:01:42.080
+The Java twin uses a BlockingQueue.
+
+00:01:42.380 --> 00:01:45.740
+A queue blocks a thread, where a channel pauses a coroutine.
+
+00:01:47.140 --> 00:01:49.700
+Dora cuts the last bunch, and goes home.
+
+00:01:50.000 --> 00:01:53.920
+Walter ties it, and then the shelf is empty, so he waits.
+
+00:01:54.220 --> 00:01:57.820
+An empty shelf can mean two things: later, or never.
+
+00:01:58.120 --> 00:02:00.520
+A receiver cannot see that the sender is done.
+
+00:02:00.820 --> 00:02:05.700
+In the demo, the helper got all three plates, and then still waited after one second.
+
+00:02:06.000 --> 00:02:08.160
+No exception showed the problem.
+
+00:02:08.460 --> 00:02:12.620
+So Dora puts a card with the word end on the shelf after her last bunch.
+
+00:02:12.920 --> 00:02:15.000
+In the code, that is close().
+
+00:02:15.300 --> 00:02:19.540
+A for loop over a channel ends only when the channel is closed and empty.
+
+00:02:19.840 --> 00:02:24.000
+With close(), the loop ended after three hundred twenty-five milliseconds.
+
+00:02:25.400 --> 00:02:28.040
+produce is a builder that closes the channel for you.
+
+00:02:28.340 --> 00:02:31.140
+It starts a coroutine that sends into a new channel.
+
+00:02:31.440 --> 00:02:35.840
+When its block ends, it closes the channel, and it returns the receive side.
+
+00:02:36.140 --> 00:02:38.780
+The bunches on the shelf at the card are not lost.
+
+00:02:39.080 --> 00:02:41.240
+Walter gets them, and then his loop ends.
+
+00:02:41.540 --> 00:02:45.460
+After close(), send throws a ClosedSendChannelException.
+
+00:02:45.760 --> 00:02:50.960
+A receive on an empty closed channel also throws, but a for loop just ends.
+
+00:02:51.260 --> 00:02:53.740
+A Java BlockingQueue has no close().
+
+00:02:54.040 --> 00:02:57.720
+Its twin puts a marker value into the queue after the last plate.
+
+00:02:59.120 --> 00:03:02.480
+Sunrise is near, and two hands are too few.
+
+00:03:02.780 --> 00:03:05.740
+You phone your friends, and now four people stand at one shelf.
+
+00:03:06.040 --> 00:03:08.760
+Each one takes the next bunch when the hands are free.
+
+00:03:09.060 --> 00:03:12.420
+Nobody gives out the work, and no bunch goes to two people.
+
+00:03:12.720 --> 00:03:13.760
+This is fan-out.
+
+00:03:14.060 --> 00:03:19.100
+With four coroutines on one channel, at most four elements are in work at the same time.
+
+00:03:19.400 --> 00:03:23.240
+The channel is fair: the helpers get dishes in the order in which they asked.
+
+00:03:23.540 --> 00:03:28.100
+In the demo, four helpers cooked twenty dishes in five hundred seventy-six milliseconds.
+
+00:03:28.400 --> 00:03:30.640
+At most four were in work at once.
+
+00:03:32.040 --> 00:03:34.520
+One helper needed more than two seconds.
+
+00:03:34.820 --> 00:03:37.460
+Ten helpers needed about three hundred milliseconds.
+
+00:03:37.760 --> 00:03:40.080
+Why not one friend for each bunch?
+
+00:03:40.380 --> 00:03:44.780
+An async for each dish was the fastest run, because all twenty started at once.
+
+00:03:45.080 --> 00:03:49.480
+But send five thousand orders that way to a bakery with eight phone lines.
+
+00:03:49.780 --> 00:03:51.540
+It gets five thousand calls at once.
+
+00:03:51.840 --> 00:03:54.000
+So the size of the team is the limit.
+
+00:03:54.300 --> 00:03:58.700
+It needs no thread pool, because a helper that waits at the channel holds no thread.
+
+00:03:59.000 --> 00:04:00.440
+The team has a cost.
+
+00:04:00.740 --> 00:04:06.100
+One slow dish holds one helper, and the dishes behind it wait for the other helpers.
+
+00:04:07.500 --> 00:04:09.740
+All that the friends tie goes to one table.
+
+00:04:10.040 --> 00:04:13.640
+This is fan-in: many senders, one channel, one receiver.
+
+00:04:13.940 --> 00:04:17.140
+The van stands at the table, and takes each bunch.
+
+00:04:17.440 --> 00:04:20.000
+All the flowers are in it, but it does not leave.
+
+00:04:20.300 --> 00:04:22.060
+You know why: no card.
+
+00:04:22.360 --> 00:04:27.640
+In the demo with no closer, all six plates came, and the loop still waited after one second.
+
+00:04:27.940 --> 00:04:30.900
+So the first friend who is done hangs up the card.
+
+00:04:31.200 --> 00:04:35.760
+That is too early: the others come with flowers, and the flowers fall on the floor.
+
+00:04:36.060 --> 00:04:40.060
+No helper can close the table, because the other helpers still send.
+
+00:04:40.360 --> 00:04:43.800
+The van cannot close it, because it waits for the card.
+
+00:04:45.200 --> 00:04:47.680
+So Walter ties nothing now.
+
+00:04:47.980 --> 00:04:52.140
+He waits until the last friend is done, and only then he hangs up the card.
+
+00:04:52.440 --> 00:04:55.960
+In the code, the closer is a coroutine of its own.
+
+00:04:56.260 --> 00:05:01.220
+It calls joinAll on the team, and then close on the channel of results.
+
+00:05:01.520 --> 00:05:06.720
+With this closer, all six plates came, and the loop ended after two hundred forty milliseconds.
+
+00:05:07.020 --> 00:05:12.380
+The code is in one coroutineScope, so when a dish failed, the scope cancelled the other helpers.
+
+00:05:12.680 --> 00:05:16.280
+The caller got the exception after one hundred ten milliseconds.
+
+00:05:16.580 --> 00:05:19.540
+The Java pool did not stop the other tasks.
+
+00:05:19.840 --> 00:05:24.880
+It closed after about two hundred fifteen milliseconds, with five dishes cooked.
+
+00:05:26.280 --> 00:05:28.280
+For the last bunches, there are no roses.
+
+00:05:28.580 --> 00:05:31.300
+So Walter phones two farms at the same time.
+
+00:05:31.600 --> 00:05:34.400
+He does not need the best answer, only the first one.
+
+00:05:34.700 --> 00:05:38.300
+The river farm answers first: yes, we have roses.
+
+00:05:38.600 --> 00:05:40.360
+In the code, that is select.
+
+00:05:40.660 --> 00:05:44.900
+It waits for more than one thing, and runs the clause of the thing that is ready first.
+
+00:05:45.200 --> 00:05:50.880
+A clause is one thing that select waits for, such as onAwait of a Deferred, or onReceive of a channel.
+
+00:05:51.180 --> 00:05:56.060
+And if no farm answers before the clock rings, he takes the flowers from the garden.
+
+00:05:56.360 --> 00:05:57.960
+That clause is onTimeout.
+
+00:05:59.360 --> 00:06:04.560
+In the demo, the market bakery answered after about one hundred twenty-five milliseconds, and its clause ran.
+
+00:06:04.860 --> 00:06:08.540
+But at the hill farm, a man still looks for roses in the dark.
+
+00:06:08.840 --> 00:06:11.640
+The cancel of the calls that lost is your work.
+
+00:06:11.940 --> 00:06:18.500
+The cancel ended the call to the corner bakery at its delay, after one hundred twenty-three milliseconds.
+
+00:06:18.800 --> 00:06:24.720
+With two clauses ready at once, select took the first clause in one thousand of one thousand rounds.
+
+00:06:25.020 --> 00:06:27.500
+selectUnbiased picks at random.
+
+00:06:27.800 --> 00:06:31.160
+In Java, cancel(true) on a future only marked it.
+
+00:06:31.460 --> 00:06:35.060
+The call ran to its end, after about three hundred milliseconds.
+
+00:06:35.360 --> 00:06:37.520
+To join streams, use merge and combine.
+
+00:06:37.820 --> 00:06:41.340
+Keep select for one question: which of these is first?
+
+00:06:42.740 --> 00:06:46.020
+The roses come, and they must stay cold until sunrise.
+
+00:06:46.320 --> 00:06:48.320
+The cold room has an old meter.
+
+00:06:48.620 --> 00:06:53.020
+You give the meter your number, and it calls you with each new value.
+
+00:06:53.320 --> 00:06:56.680
+In the code, this is a listener API with a callback.
+
+00:06:56.980 --> 00:07:00.420
+But Walter wants the values one after the other, when he is ready.
+
+00:07:00.720 --> 00:07:04.560
+So the meter speaks on a tape, and Walter listens to the tape.
+
+00:07:04.860 --> 00:07:06.380
+That is callbackFlow.
+
+00:07:06.680 --> 00:07:11.960
+It has a channel inside, and the callback puts each value into it with trySend.
+
+00:07:12.260 --> 00:07:14.980
+trySend never blocks the thread of the meter.
+
+00:07:15.280 --> 00:07:19.680
+It fails when the buffer is full, and the default buffer has sixty-four places.
+
+00:07:21.080 --> 00:07:25.240
+In the demo, the probe called its listener from a thread with the name probe.
+
+00:07:25.540 --> 00:07:28.980
+The collector ran on main, and the channel moved the values.
+
+00:07:29.280 --> 00:07:32.480
+Then Walter has all that he needs, and he goes away.
+
+00:07:32.780 --> 00:07:35.180
+But his number is still on the list of the meter.
+
+00:07:35.480 --> 00:18:30.840
+With no awaitClose, the block ended after register, and callbackFlow threw an IllegalStateException.
+
+00:18:31.140 --> 00:18:32.820
+One listener stayed in the probe.
+
+00:18:33.120 --> 00:18:36.800
+awaitClose pauses the block until the collector stops.
+
+00:18:37.100 --> 00:18:39.420
+Its block takes the number off the list.
+
+00:18:39.720 --> 00:18:41.960
+Reactor does not check this.
+
+00:18:42.260 --> 00:18:46.340
+With no onDispose, one listener stayed, and no exception showed it.
+
+00:18:47.740 --> 00:18:49.420
+One slow job is left.
+
+00:18:49.720 --> 00:18:55.560
+Walter paints each value on a card for the van, and the next value comes before his paint is dry.
+
+00:18:55.860 --> 00:19:02.100
+In the demo, a probe gives a value each one hundred milliseconds, and a screen needs three hundred for each.
+
+00:19:02.400 --> 00:19:05.600
+Plain, the run took about one and a quarter seconds.
+
+00:19:05.900 --> 00:19:08.300
+buffer keeps all the values in a tray.
+
+00:19:08.600 --> 00:19:11.640
+No value is lost, and the run took about one second.
+
+00:19:11.940 --> 00:19:14.420
+conflate keeps only the newest value.
+
+00:19:14.720 --> 00:19:18.960
+The screen drew readings one and three, in seven hundred twenty-five milliseconds.
+
+00:19:19.260 --> 00:19:23.980
+collectLatest throws a half-painted card away when a new value comes, and starts again.
+
+00:19:24.280 --> 00:19:26.360
+Only the block for value three ended.
+
+00:19:27.760 --> 00:19:30.320
+Choose the operator by the values that you can lose.
+
+00:19:30.620 --> 00:19:36.620
+buffer loses none, conflate drops old values, and collectLatest cancels old work.
+
+00:19:36.920 --> 00:19:40.200
+conflate fits a thermometer, and it never fits a list of orders.
+
+00:19:40.500 --> 00:19:47.380
+Never use collectLatest for work with an effect that you cannot undo, because a cancelled block can be half done.
+
+00:19:47.680 --> 00:19:48.880
+Then the sun comes up.
+
+00:19:49.180 --> 00:19:53.740
+The last friend is done, Walter hangs up the card, and the van leaves full.
+
+00:19:54.040 --> 00:19:59.800
+In your code, look for a channel that nobody closes, and for a team with no limit.

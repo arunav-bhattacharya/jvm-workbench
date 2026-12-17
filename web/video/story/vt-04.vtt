@@ -1,0 +1,385 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.260
+It is Sunday, and Hazel is alone in your animal clinic.
+
+00:00:04.560 --> 00:00:08.480
+Her rule: when a pet only waits, she takes the next one.
+
+00:00:08.780 --> 00:00:13.420
+In the code, Hazel is a carrier: the platform thread that runs virtual threads.
+
+00:00:13.720 --> 00:00:15.560
+Each pet is a virtual thread.
+
+00:00:15.860 --> 00:00:18.580
+A virtual thread that waits usually unmounts.
+
+00:00:18.880 --> 00:00:22.800
+Its frames move to the heap, and the carrier runs a different virtual thread.
+
+00:00:23.100 --> 00:00:25.020
+The cat waits for a blood result.
+
+00:00:25.320 --> 00:00:30.120
+But the tag of the room hangs on the coat of Hazel, and with the tag, nobody can leave.
+
+00:00:30.420 --> 00:00:31.540
+So she stands there.
+
+00:00:31.840 --> 00:00:34.560
+The dog with the hurt paw cries in front of the door.
+
+00:00:34.860 --> 00:00:35.820
+This is pinning.
+
+00:00:36.120 --> 00:00:41.960
+A pinned virtual thread cannot unmount, so its carrier waits with it and runs nothing.
+
+00:00:43.360 --> 00:00:45.760
+A shop keeps exchange rates in a cache.
+
+00:00:46.060 --> 00:00:50.540
+A miss calls a rates service on the network, for about one hundred milliseconds.
+
+00:00:50.840 --> 00:00:52.520
+The method is synchronized.
+
+00:00:52.820 --> 00:00:57.380
+It takes the monitor of the object: the lock that each Java object has.
+
+00:00:57.680 --> 00:01:00.960
+The code is correct, and each rate loads one time.
+
+00:01:01.260 --> 00:01:03.820
+But the slow call runs while the thread holds the monitor.
+
+00:01:04.120 --> 00:01:10.760
+Up to JDK twenty-three, the JVM recorded the carrier as the holder of a monitor, and not the virtual thread.
+
+00:01:11.060 --> 00:01:16.500
+If the virtual thread left, the next virtual thread on that carrier held the monitor too.
+
+00:01:16.800 --> 00:01:19.280
+So the JVM kept it on its carrier.
+
+00:01:20.680 --> 00:01:23.160
+PinningDemo runs with one carrier.
+
+00:01:23.460 --> 00:01:28.660
+A ticker records the time each fifty milliseconds, and three threads sleep inside a lock.
+
+00:01:28.960 --> 00:01:33.600
+Make a guess: on JDK twenty-one, what is the longest gap between two ticks?
+
+00:01:33.900 --> 00:01:36.060
+Three hundred thirty-seven milliseconds.
+
+00:01:36.360 --> 00:01:39.160
+Each of the three sleeps held the only carrier.
+
+00:01:39.460 --> 00:01:42.180
+Milo hangs the tag on the collar of the cat.
+
+00:01:42.480 --> 00:01:44.400
+Now Hazel can go to the dog.
+
+00:01:44.700 --> 00:01:49.820
+In the code, that is a ReentrantLock: the gap was fifty-nine milliseconds.
+
+00:01:50.120 --> 00:01:53.800
+On JDK twenty-five, the two locks gave about sixty.
+
+00:01:54.100 --> 00:01:57.140
+JDK twenty-four changed the record to the virtual thread.
+
+00:01:57.440 --> 00:02:02.320
+So on JDK twenty-four and later, leave correct synchronized code as it is.
+
+00:02:02.620 --> 00:02:05.740
+A lock of each type still lets one thread in at a time.
+
+00:02:06.040 --> 00:02:09.160
+The pin is gone, and the queue at the lock is not.
+
+00:02:10.560 --> 00:02:11.680
+Now she can go.
+
+00:02:11.980 --> 00:02:14.780
+Then the telephone rings: a call from outside.
+
+00:02:15.080 --> 00:02:17.160
+The other person says: one moment, please.
+
+00:02:17.460 --> 00:02:20.900
+Hazel cannot put the call down, and she cannot give it to the cat.
+
+00:02:21.200 --> 00:02:27.200
+In the code, one such call is a static initializer: the code that sets up a class at its first use.
+
+00:02:27.500 --> 00:02:31.580
+A network call there pins the first virtual thread that uses the class.
+
+00:02:31.880 --> 00:02:34.760
+A Kotlin object gets its values in the same way.
+
+00:02:35.060 --> 00:02:42.580
+In the demo, an initializer that sleeps two hundred milliseconds made a gap of two hundred seventeen, also on JDK twenty-five.
+
+00:02:42.880 --> 00:02:47.920
+The JVM calls the initializer, so a frame of the JVM is on the stack.
+
+00:02:48.220 --> 00:02:51.420
+The JVM can move Java frames, but not its own.
+
+00:02:52.820 --> 00:02:59.060
+The second case is a native frame: a frame of code in C, or in a different language that is not Java.
+
+00:02:59.360 --> 00:03:05.920
+NativePinDemo calls the C function qsort, and qsort calls a Java method that sleeps one hundred milliseconds.
+
+00:03:06.220 --> 00:03:11.820
+The gap was one hundred nineteen to one hundred twenty-eight milliseconds, and the reason names the native frame.
+
+00:03:12.120 --> 00:03:14.680
+What does not pin on JDK twenty-five?
+
+00:03:14.980 --> 00:03:20.500
+Object.wait inside synchronized gave a gap of about sixty milliseconds.
+
+00:03:20.800 --> 00:03:24.400
+The fix for the two cases is the same: move the slow call.
+
+00:03:24.700 --> 00:03:28.620
+Load a price list in a start step, or on first use in a cache.
+
+00:03:28.920 --> 00:03:30.280
+But how do you find all of them?
+
+00:03:31.680 --> 00:03:34.720
+In the evening, all say that nothing held Hazel today.
+
+00:03:35.020 --> 00:03:36.220
+The dog does not agree.
+
+00:03:36.520 --> 00:03:38.680
+So Milo hangs up a log.
+
+00:03:38.980 --> 00:03:41.780
+He writes a line when Hazel stands still for too long.
+
+00:03:42.080 --> 00:03:45.840
+In the code, the log is JFR, the Java Flight Recorder.
+
+00:03:46.140 --> 00:03:49.500
+It is a recorder in the JVM that writes events to a file.
+
+00:03:49.800 --> 00:03:55.640
+Its default settings record the event jdk.VirtualThreadPinned for each pinned wait over twenty milliseconds.
+
+00:03:55.940 --> 00:03:58.180
+The first command records a program.
+
+00:03:58.480 --> 00:04:02.400
+The second command prints its pins, with ten frames of each stack.
+
+00:04:03.800 --> 00:04:08.840
+Each line of the log has three things: how long, why, and in which room.
+
+00:04:09.140 --> 00:04:15.140
+In the event, the duration says how long the carrier waited: here, two hundred six milliseconds.
+
+00:04:15.440 --> 00:04:18.720
+The pinned reason says why the thread did not unmount.
+
+00:04:19.020 --> 00:04:22.780
+In the stack trace, the first frame of your code is the line to change.
+
+00:04:23.080 --> 00:04:26.920
+The reason and the carrier are new fields of JDK twenty-four.
+
+00:04:27.220 --> 00:04:31.460
+On JDK twenty-one, the event had only the duration and the stack.
+
+00:04:31.760 --> 00:04:35.760
+Older articles name a system property, jdk.tracePinnedThreads.
+
+00:04:36.060 --> 00:04:39.820
+On JDK twenty-five, it printed nothing for the class initializer.
+
+00:04:40.120 --> 00:04:45.320
+So on JDK twenty-five, a run with that property and no output proves nothing.
+
+00:04:45.620 --> 00:04:47.060
+What else costs time?
+
+00:04:48.460 --> 00:04:50.460
+The log has no line for this.
+
+00:04:50.760 --> 00:04:53.960
+Milo sees it in the bin: it is full of scales.
+
+00:04:54.260 --> 00:04:58.740
+In the old clinic, each doctor had her own scales, for years.
+
+00:04:59.040 --> 00:05:00.080
+That was clever.
+
+00:05:00.380 --> 00:05:05.740
+In the code, the scales are a cache in a ThreadLocal: a variable with one value for each thread.
+
+00:05:06.040 --> 00:05:10.600
+A SimpleDateFormat is not thread safe, so each thread keeps its own.
+
+00:05:10.900 --> 00:05:13.940
+On a pool of eight threads, the demo built eight.
+
+00:05:14.240 --> 00:05:16.480
+Here, each pet gets its own scales.
+
+00:05:16.780 --> 00:05:19.260
+They weigh one cat, and they go into the bin.
+
+00:05:19.560 --> 00:05:24.040
+A virtual thread is new for each task, so it starts with no value.
+
+00:05:24.340 --> 00:05:28.340
+One hundred thousand tasks built one hundred thousand formatters.
+
+00:05:28.640 --> 00:05:30.720
+No line of the output is an error.
+
+00:05:31.020 --> 00:05:36.140
+The cache did its work one hundred thousand times: build, use one time, discard.
+
+00:05:37.540 --> 00:05:42.660
+A buffer in a thread local costs more, because it holds memory while its thread lives.
+
+00:05:42.960 --> 00:05:49.520
+With a buffer of sixty-four kilobytes, a pool of two hundred threads grew the heap by seventeen megabytes.
+
+00:05:49.820 --> 00:05:54.860
+Ten thousand virtual threads that waited grew it by about six hundred sixty megabytes.
+
+00:05:55.160 --> 00:05:58.280
+One hundred thousand ended with an out of memory error.
+
+00:05:58.580 --> 00:06:00.980
+So use one pair of scales for all.
+
+00:06:01.280 --> 00:06:04.960
+DateTimeFormatter is immutable, so all threads can share one.
+
+00:06:05.260 --> 00:06:10.380
+For an expensive object that is not thread safe, keep a small shared pool.
+
+00:06:10.680 --> 00:06:13.320
+A cheap object, make at the place of use.
+
+00:06:13.620 --> 00:06:15.780
+Then comes the first operation of the day.
+
+00:06:17.180 --> 00:06:18.780
+The cat needs an operation.
+
+00:06:19.080 --> 00:06:23.400
+You hope that the good rule makes it faster, because it made all other visits so easy.
+
+00:06:23.700 --> 00:06:24.420
+It does not.
+
+00:06:24.720 --> 00:06:29.840
+An operation has no moment to wait, so the hands of Hazel are busy from the first minute to the last.
+
+00:06:30.140 --> 00:06:33.020
+In the code, this is work that only calculates.
+
+00:06:33.320 --> 00:06:38.120
+The scheduler has one carrier for each processor, so twelve calculate at one time.
+
+00:06:38.420 --> 00:06:46.180
+Sixty-four checksum tasks took sixty-eight milliseconds on a pool of twelve platform threads, and seventy on virtual threads.
+
+00:06:46.480 --> 00:06:48.240
+Compare tasks that wait.
+
+00:06:48.540 --> 00:06:54.140
+Two thousand sleeps took about two seconds on a pool, and about one hundred twenty milliseconds on virtual threads.
+
+00:06:54.440 --> 00:06:58.120
+A task that sleeps needs no core while it waits.
+
+00:06:58.420 --> 00:07:01.460
+A task that calculates holds a core until it ends.
+
+00:07:01.760 --> 00:07:03.840
+And who looks at the dog during the operation?
+
+00:07:05.240 --> 00:07:06.120
+Nobody does.
+
+00:07:06.420 --> 00:07:10.900
+No rule takes Hazel away from an operation, so the dog waits until the end.
+
+00:07:11.200 --> 00:07:14.000
+The scheduler has no time sharing for virtual threads.
+
+00:07:14.300 --> 00:07:17.580
+It does not take a carrier from a thread that calculates.
+
+00:07:17.880 --> 00:07:24.760
+The operating system does this for platform threads: it stops a thread after some milliseconds, and a different thread gets the core.
+
+00:07:25.060 --> 00:07:29.300
+BusyCarriersDemo starts one calculation of one second for each core.
+
+00:07:29.600 --> 00:07:32.560
+Then a small request starts on a new virtual thread.
+
+00:07:32.860 --> 00:07:38.060
+The small request waited nine hundred seventy milliseconds: the rest of a calculation.
+
+00:07:39.460 --> 00:07:42.020
+So the cat goes to the pet hospital.
+
+00:07:42.320 --> 00:07:44.800
+It has doctors who do only operations.
+
+00:07:45.100 --> 00:07:49.980
+In the code, the hospital is a pool of platform threads, with one thread for each core.
+
+00:07:50.280 --> 00:07:54.120
+The virtual thread gives its calculation to the pool, and waits in get().
+
+00:07:54.420 --> 00:07:57.620
+A thread that waits in get() unmounts, so the carrier is free.
+
+00:07:57.920 --> 00:08:01.280
+Now the small request waited three milliseconds.
+
+00:08:01.580 --> 00:08:05.500
+In six runs, it waited zero to thirty milliseconds.
+
+00:08:05.800 --> 00:08:12.120
+The limit: the pool uses all cores too, so the carrier gets a core only when the operating system gives it one.
+
+00:08:12.420 --> 00:08:15.060
+The blocking save stays on the virtual thread.
+
+00:08:15.360 --> 00:08:18.160
+Decide by the delay that a request can accept.
+
+00:08:19.560 --> 00:08:20.840
+Hazel helps the dog.
+
+00:08:21.140 --> 00:08:24.500
+It takes one minute, and he runs home on four good legs.
+
+00:08:24.800 --> 00:08:29.200
+A lock, a call from outside or a long calculation can hold a carrier.
+
+00:08:29.500 --> 00:08:32.860
+JFR tells you how long, why and where.
+
+00:08:33.160 --> 00:08:39.800
+In your code, what holds the carrier: a lock, a call from outside, or a long calculation?

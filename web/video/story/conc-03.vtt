@@ -1,0 +1,436 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.420
+It is the busiest day of your shop.
+
+00:00:02.720 --> 00:00:05.840
+Anna and Ben sell, and they share one paper tally.
+
+00:00:06.140 --> 00:00:09.260
+Each cashier adds one sale at a time to the tally.
+
+00:00:09.560 --> 00:00:12.040
+Each one sells 1,000,000 times today.
+
+00:00:12.340 --> 00:00:15.060
+So in the evening, you expect 2,000,000 on the tally.
+
+00:00:15.360 --> 00:00:18.160
+The tally shows 1,604,271.
+
+00:00:18.460 --> 00:00:20.300
+Nobody made an error that you can see.
+
+00:00:20.600 --> 00:00:23.400
+So where did almost 400,000 sales go?
+
+00:00:24.800 --> 00:00:27.840
+In the code, Anna and Ben are two threads.
+
+00:00:28.140 --> 00:00:30.780
+A thread is one path of work in a program.
+
+00:00:31.080 --> 00:00:34.200
+The tally is one shared counter, the field count.
+
+00:00:34.500 --> 00:00:36.100
+Both threads write to it.
+
+00:00:36.400 --> 00:00:39.920
+Each thread runs count++ one million times in a loop.
+
+00:00:40.220 --> 00:00:43.980
+Then join() waits for each thread to end, and main prints the counter.
+
+00:00:44.280 --> 00:00:47.800
+Now make a guess: what total does the next run print?
+
+00:00:49.200 --> 00:00:53.840
+Five runs gave five different totals, and each total was too low.
+
+00:00:54.140 --> 00:00:57.180
+Run two lost almost six thousand sales.
+
+00:00:57.480 --> 00:01:00.040
+Run four lost more than eight hundred thousand.
+
+00:01:00.340 --> 00:01:04.500
+Three launches gave fifteen totals, and no total was two million.
+
+00:01:04.800 --> 00:01:07.600
+The program printed no exception and no warning.
+
+00:01:07.900 --> 00:01:09.580
+It only gave the wrong number.
+
+00:01:09.880 --> 00:01:12.360
+This bug is a race condition.
+
+00:01:12.660 --> 00:01:16.020
+The result depends on the order in which the threads take their turns.
+
+00:01:17.420 --> 00:01:19.020
+The field is volatile.
+
+00:01:19.320 --> 00:01:22.600
+With volatile, each thread reads the newest value of the field.
+
+00:01:22.900 --> 00:01:25.780
+But volatile does not make count++ safe.
+
+00:01:26.080 --> 00:01:28.960
+The field was volatile in all fifteen runs.
+
+00:01:29.260 --> 00:01:33.980
+Without volatile, some runs printed two million, and the bug was still there.
+
+00:01:34.280 --> 00:01:40.600
+A probable cause: the JIT compiler kept count in a register of the processor, so the race did not show.
+
+00:01:40.900 --> 00:01:44.820
+Now a small test: one thousand sales for each cashier.
+
+00:01:45.120 --> 00:01:47.280
+All five runs printed two thousand.
+
+00:01:47.580 --> 00:01:49.420
+The two threads did not collide.
+
+00:01:49.720 --> 00:01:54.200
+A test with threads that do not collide proves nothing about thread safety.
+
+00:01:55.600 --> 00:01:57.600
+You stay, and you watch one sale.
+
+00:01:57.900 --> 00:02:00.380
+The tally shows 41.
+
+00:02:00.680 --> 00:02:06.280
+A sale looks like one move, but it is three: read the total, add 1, and write the new total.
+
+00:02:06.580 --> 00:02:07.700
+Anna reads 41.
+
+00:02:08.000 --> 00:02:11.440
+Before Anna writes, Ben also reads 41.
+
+00:02:11.740 --> 00:02:14.140
+Anna adds 1 and writes 42.
+
+00:02:14.440 --> 00:02:17.240
+Ben adds 1, and he writes the same 42.
+
+00:02:17.540 --> 00:02:20.260
+Two sales occurred, and the tally moved by one.
+
+00:02:20.560 --> 00:02:22.240
+This is a lost update.
+
+00:02:22.540 --> 00:02:26.620
+A later reader sees 42, and nothing in the shop records the loss.
+
+00:02:28.020 --> 00:02:30.340
+The computer does the same three moves.
+
+00:02:30.640 --> 00:02:34.560
+Bytecode is the list of instructions that the Java compiler makes from your code.
+
+00:02:34.860 --> 00:02:37.820
+The JDK tool javap prints the bytecode.
+
+00:02:38.120 --> 00:02:41.160
+For count++, it printed four instructions.
+
+00:02:41.460 --> 00:02:43.140
+getstatic reads the counter.
+
+00:02:43.440 --> 00:02:46.800
+iadd adds one, and putstatic writes the result.
+
+00:02:47.100 --> 00:02:49.980
+A thread can stop between two of these instructions.
+
+00:02:50.280 --> 00:02:54.920
+On a second core, a second thread runs the same instructions at the same time.
+
+00:02:55.220 --> 00:02:58.420
+The pattern has a name: read-modify-write.
+
+00:02:58.720 --> 00:03:02.640
+The code reads a value, makes a new value from it, and writes it back.
+
+00:03:02.940 --> 00:03:06.380
+A Kotlin var gives the same three steps for count++.
+
+00:03:07.780 --> 00:03:12.180
+The fix makes the three steps one step that no second thread can divide.
+
+00:03:12.480 --> 00:03:14.240
+Such a step is atomic.
+
+00:03:14.540 --> 00:03:19.500
+A second thread sees it before it starts or after it ends, and never between.
+
+00:03:19.800 --> 00:03:24.840
+The scheduler is the part of the operating system that decides which thread runs next.
+
+00:03:25.140 --> 00:03:27.300
+It does not know about your three steps.
+
+00:03:27.600 --> 00:03:29.760
+So the next morning, you buy one pen.
+
+00:03:30.060 --> 00:03:32.860
+Only the cashier with the pen can go to the tally.
+
+00:03:33.160 --> 00:03:35.560
+But for how long does a cashier keep the pen?
+
+00:03:36.960 --> 00:03:39.440
+The tally now keeps the balance of one account.
+
+00:03:39.740 --> 00:03:42.380
+Each deposit adds one cent to the balance.
+
+00:03:42.680 --> 00:03:46.040
+Your first rule: no pen, no visit to the tally.
+
+00:03:46.340 --> 00:03:49.300
+One visit is one read, or one write.
+
+00:03:49.600 --> 00:03:53.040
+Anna takes the pen, reads the balance and puts the pen back.
+
+00:03:53.340 --> 00:03:55.580
+Then Ben reads the same balance.
+
+00:03:55.880 --> 00:04:00.280
+Each cashier writes the old balance plus one cent, and one deposit is gone.
+
+00:04:00.580 --> 00:04:01.700
+Each visit was safe.
+
+00:04:02.000 --> 00:04:04.560
+The gap between the two visits was not.
+
+00:04:05.960 --> 00:04:09.800
+In the code, the rule of the pen for one visit is a ConcurrentHashMap.
+
+00:04:10.100 --> 00:04:16.340
+This JDK map is thread-safe: many threads can call it at the same time, and each call is atomic.
+
+00:04:16.640 --> 00:04:18.320
+A test has eight threads.
+
+00:04:18.620 --> 00:04:23.740
+Each thread puts two hundred thousand deposits of one cent into one account, in three ways.
+
+00:04:24.040 --> 00:04:27.080
+The plain field kept only about a quarter of the money.
+
+00:04:27.380 --> 00:04:30.420
+Now make a guess: does the safe map do better?
+
+00:04:30.720 --> 00:04:34.640
+The map with two calls kept only 201,537 cents.
+
+00:04:34.940 --> 00:04:36.700
+It lost more than the plain field.
+
+00:04:37.000 --> 00:04:41.560
+The map makes each call atomic, but it makes no promise about two calls.
+
+00:04:41.860 --> 00:04:46.900
+merge does the read, the add and the write as one atomic step on the key.
+
+00:04:47.200 --> 00:04:49.200
+It lost nothing in three runs.
+
+00:04:49.500 --> 00:04:52.060
+This result does not show that merge is fast.
+
+00:04:52.360 --> 00:04:55.000
+It shows only that merge loses nothing.
+
+00:04:56.400 --> 00:04:59.360
+In the afternoon, the gap costs real money.
+
+00:04:59.660 --> 00:05:03.900
+A phone app sends payment p7, and it gets no reply on a slow network.
+
+00:05:04.200 --> 00:05:06.360
+So the app sends p7 again.
+
+00:05:06.660 --> 00:05:10.180
+One copy goes to Anna, and one copy goes to Ben.
+
+00:05:10.480 --> 00:05:13.200
+Anna checks the tally, and p7 is not there.
+
+00:05:13.500 --> 00:05:16.620
+Before Anna writes, Ben checks, and he gets the same answer.
+
+00:05:16.920 --> 00:05:21.320
+Anna and Ben each record p7, and your customer pays two times.
+
+00:05:21.620 --> 00:05:23.940
+This form is check-then-act.
+
+00:05:24.240 --> 00:05:29.440
+The code tests a condition, then acts, and it assumes that the condition is still true.
+
+00:05:30.840 --> 00:05:36.600
+In the code, the bank checks the map with containsKey, does a slow check of the payment, and then calls put.
+
+00:05:36.900 --> 00:05:40.340
+A test gives the same one thousand payments to eight threads.
+
+00:05:40.640 --> 00:05:43.680
+Make a guess: how many times does the money move?
+
+00:05:43.980 --> 00:05:50.460
+One run recorded 2,394 payments, with 1,394 duplicates.
+
+00:05:50.760 --> 00:05:55.160
+The fix is one call that does the check and the action: putIfAbsent.
+
+00:05:55.460 --> 00:06:00.180
+putIfAbsent returns the previous value, or null if the key was not there.
+
+00:06:00.480 --> 00:06:03.440
+For one key, only one caller gets null.
+
+00:06:03.740 --> 00:06:07.980
+With this change, three runs each recorded exactly one thousand payments.
+
+00:06:08.280 --> 00:06:11.000
+The limit: this fix works in one program.
+
+00:06:11.300 --> 00:06:14.660
+It does not cover two copies of the program on two computers.
+
+00:06:16.060 --> 00:06:19.580
+You change the rule: keep the pen for the full sale.
+
+00:06:19.880 --> 00:06:22.360
+Anna takes the pen, and Ben waits.
+
+00:06:22.660 --> 00:06:25.700
+Anna reads 41, adds 1 and writes 42.
+
+00:06:26.000 --> 00:06:28.720
+Then Ben takes the pen and reads 42.
+
+00:06:29.020 --> 00:06:31.420
+In the code, the pen is a lock.
+
+00:06:31.720 --> 00:06:36.520
+A lock lets one thread at a time into a piece of code, and the other threads wait.
+
+00:06:36.820 --> 00:06:39.060
+Choose the first fix that fits.
+
+00:06:39.360 --> 00:06:45.040
+First, do not share: each thread keeps its own count, and main adds them after the joins.
+
+00:06:45.340 --> 00:06:49.820
+Second: one atomic call, such as merge, putIfAbsent, or an AtomicInteger.
+
+00:06:50.120 --> 00:06:53.000
+Third: a lock around the full group of steps.
+
+00:06:53.300 --> 00:06:54.900
+Each fix does two jobs.
+
+00:06:55.200 --> 00:06:59.440
+It makes the steps atomic, and it makes the result visible to the next thread.
+
+00:06:59.740 --> 00:07:02.220
+So the lock must also cover the reads.
+
+00:07:02.520 --> 00:07:05.640
+A synchronized setter with a plain getter is still wrong.
+
+00:07:07.040 --> 00:07:11.200
+One atomic call covers one variable, or one key of a map.
+
+00:07:11.500 --> 00:07:13.260
+A transfer changes two accounts.
+
+00:07:13.560 --> 00:07:16.840
+Anna takes money from the first account with one atomic call.
+
+00:07:17.140 --> 00:07:20.180
+Then she adds it to the second account with a second call.
+
+00:07:20.480 --> 00:07:22.800
+Between the two calls, Ben reads the two accounts.
+
+00:07:23.100 --> 00:07:24.700
+The money is in no account.
+
+00:07:25.000 --> 00:07:28.120
+Also, the lock must cover the full action.
+
+00:07:28.420 --> 00:07:32.660
+One lock on the check and a second lock on the write leave the same gap.
+
+00:07:32.960 --> 00:07:37.760
+So the transfer needs one lock around both changes, and each reader takes the same lock.
+
+00:07:39.160 --> 00:07:40.360
+Back to the first counter.
+
+00:07:40.660 --> 00:07:45.140
+The first fix is a lock: a synchronized method around count++.
+
+00:07:45.440 --> 00:07:48.080
+The second fix is an AtomicInteger.
+
+00:07:48.380 --> 00:07:53.660
+It is a counter on a board, and its clerk does the read, add and write as one step.
+
+00:07:53.960 --> 00:07:57.480
+In the code, incrementAndGet() is that one atomic step.
+
+00:07:57.780 --> 00:08:01.060
+Each fix printed two million in ten runs of ten.
+
+00:08:01.360 --> 00:08:03.040
+But Ben waits for the pen.
+
+00:08:03.340 --> 00:08:06.380
+Make a guess: is the shop slow now?
+
+00:08:07.780 --> 00:08:12.820
+To measure a run, call System.nanoTime() before the two starts and after the two joins.
+
+00:08:13.120 --> 00:08:16.480
+The broken counter took thirteen to forty-one milliseconds.
+
+00:08:16.780 --> 00:08:19.100
+The lock took seven to fifty-six.
+
+00:08:19.400 --> 00:08:22.280
+The atomic integer took eight to sixteen milliseconds.
+
+00:08:22.580 --> 00:08:24.820
+The first two runs of the lock were slow.
+
+00:08:25.120 --> 00:08:29.680
+A probable cause: the JIT compiler makes the code faster while the program runs.
+
+00:08:29.980 --> 00:08:33.740
+One small test with two threads does not show the faster fix.
+
+00:08:34.040 --> 00:08:37.080
+Make the code correct first, then measure more than one time.
+
+00:08:37.380 --> 00:08:40.260
+The next evening, the tally shows two million again.
+
+00:08:40.560 --> 00:08:44.240
+Anna and Ben share it, and nobody loses a sale.
+
+00:08:44.540 --> 00:08:51.100
+In your code, look for count++ on a shared field, and for get then put, or containsKey then put.
