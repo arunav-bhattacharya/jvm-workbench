@@ -1,0 +1,430 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.100
+Isaac lost his violin in a train, and he plays tonight.
+
+00:00:04.400 --> 00:00:08.320
+He stands in your lost property office, and he looks at the clock.
+
+00:00:08.620 --> 00:00:11.260
+The shelf holds one million lost things.
+
+00:00:11.560 --> 00:00:13.160
+The violin is somewhere in it.
+
+00:00:13.460 --> 00:00:14.900
+Melvin wants to do it well.
+
+00:00:15.200 --> 00:00:18.960
+He takes all the things from the shelf, and he writes a note for each one.
+
+00:00:19.260 --> 00:00:21.820
+Then he puts all the brown things on a second shelf.
+
+00:00:22.120 --> 00:00:24.520
+Only then does he look at the first brown thing.
+
+00:00:24.820 --> 00:00:27.940
+It is the violin, and the evening is almost over.
+
+00:00:29.340 --> 00:00:32.620
+In the code, the shelf is a book of one million recipes.
+
+00:00:32.920 --> 00:00:36.120
+Each look at a thing is one call of a matching service.
+
+00:00:36.420 --> 00:00:38.980
+The service gives each recipe a score.
+
+00:00:39.280 --> 00:00:42.720
+The app takes the first recipe with a score of ninety or more.
+
+00:00:43.020 --> 00:00:46.540
+The answer is correct: recipe number five hundred eighteen.
+
+00:00:46.840 --> 00:00:49.480
+Make a guess: how many calls did the chain need?
+
+00:00:49.780 --> 00:00:52.100
+It needed one million calls.
+
+00:00:52.400 --> 00:00:57.600
+A call takes two milliseconds, so the search takes thirty-three minutes.
+
+00:00:57.900 --> 00:01:00.700
+Five hundred eighteen calls take one second.
+
+00:01:01.000 --> 00:01:05.880
+The chain reads well and gives the correct result, so a test does not find this error.
+
+00:01:06.180 --> 00:01:08.500
+The cause is the order of the work.
+
+00:01:08.800 --> 00:01:11.360
+Kotlin operations on a List are eager.
+
+00:01:11.660 --> 00:01:16.540
+The first map scores the full book, and makes a list of one million pairs.
+
+00:01:16.840 --> 00:01:19.480
+Then filter makes a second list.
+
+00:01:19.780 --> 00:01:22.900
+Only at the end, firstOrNull looks at one element.
+
+00:01:24.300 --> 00:01:27.340
+The smallest fix is one operation in place of four.
+
+00:01:27.640 --> 00:01:30.760
+firstOrNull with a test is one loop.
+
+00:01:31.060 --> 00:01:34.340
+It stops at the first match, after five hundred eighteen calls.
+
+00:01:34.640 --> 00:01:38.880
+But when you need more than one step, and an early stop, use a sequence.
+
+00:01:40.280 --> 00:01:42.280
+Now Joyce works at the table.
+
+00:01:42.580 --> 00:01:46.500
+She takes one thing from the shelf, and she asks all her questions about it.
+
+00:01:46.800 --> 00:01:50.640
+It is not brown, so she puts it back, and she takes the next one.
+
+00:01:50.940 --> 00:01:53.500
+The violin is brown, so she stops.
+
+00:01:53.800 --> 00:01:55.480
+The other things stay on the shelf.
+
+00:01:55.780 --> 00:01:59.700
+In the code, asSequence() before the first step makes the chain a sequence.
+
+00:02:00.000 --> 00:02:01.840
+A sequence is a lazy chain.
+
+00:02:02.140 --> 00:02:04.860
+It does no work before a result is necessary.
+
+00:02:05.160 --> 00:02:11.640
+On the book of recipes, the sequence chain made five hundred eighteen calls, and found the same recipe.
+
+00:02:13.040 --> 00:02:15.120
+A small demo shows the order.
+
+00:02:15.420 --> 00:02:19.740
+A tray has five cookies, and a lunchbox has a place for two golden cookies.
+
+00:02:20.040 --> 00:02:24.600
+The chain has a filter for golden cookies, a map to the grams, and take(2).
+
+00:02:24.900 --> 00:02:26.580
+Each step prints a line.
+
+00:02:26.880 --> 00:02:29.760
+Make a guess: in which order do the lines come?
+
+00:02:30.060 --> 00:02:35.500
+The first line comes before any step: the chain is built, and nothing has run yet.
+
+00:02:35.800 --> 00:02:38.920
+Then the first cookie goes through the filter and the map.
+
+00:02:39.220 --> 00:02:42.500
+The second cookie is raw, so the filter stops it.
+
+00:02:42.800 --> 00:02:46.640
+The third cookie goes through both steps, and the lunchbox is full.
+
+00:02:46.940 --> 00:02:48.460
+That is five calls.
+
+00:02:48.760 --> 00:02:52.680
+The list chain made eight, and no step looked at the last two cookies.
+
+00:02:54.080 --> 00:02:54.960
+What starts the work?
+
+00:02:55.260 --> 00:03:00.380
+map, filter and take are intermediate operations: on a sequence, they only add a step to the plan.
+
+00:03:00.680 --> 00:03:04.440
+toList, first, sum and count are terminal operations.
+
+00:03:04.740 --> 00:03:05.940
+They ask for elements.
+
+00:03:06.240 --> 00:03:07.200
+How does it stop?
+
+00:03:07.500 --> 00:03:12.860
+Each step is a small object around the step before it, such as the TakeSequence in the output.
+
+00:03:13.160 --> 00:03:19.880
+The terminal operation asks the last object for one element, and that object asks the one before it.
+
+00:03:20.180 --> 00:03:22.500
+TakeSequence stops after two elements.
+
+00:03:22.800 --> 00:03:25.040
+So no request goes to the tray again.
+
+00:03:26.440 --> 00:03:30.200
+One question spoils the plan: which thing is the smallest?
+
+00:03:30.500 --> 00:03:33.140
+For that, Joyce must hold each thing in her hand.
+
+00:03:33.440 --> 00:03:37.840
+In the code, a sort is one kind of step that needs all the elements.
+
+00:03:38.140 --> 00:03:43.740
+With sortedBy before firstOrNull, the service still got five hundred eighteen calls.
+
+00:03:44.040 --> 00:03:47.800
+But the sequence pulled all one million recipes out of the book first.
+
+00:03:48.100 --> 00:03:51.460
+A toList() in the middle of a sequence does the same.
+
+00:03:51.760 --> 00:03:55.280
+It asks for each element, and the count is one million again.
+
+00:03:56.680 --> 00:03:58.920
+What if the things are not on the shelf yet?
+
+00:03:59.220 --> 00:04:03.780
+Each train brings a box, and somebody must drive to the platform for it.
+
+00:04:04.080 --> 00:04:06.160
+So Joyce orders one box.
+
+00:04:06.460 --> 00:04:09.660
+Only when it is empty, she orders the next one.
+
+00:04:09.960 --> 00:04:13.560
+In the code, a recipe site shows its results in pages of three.
+
+00:04:13.860 --> 00:04:16.260
+You want the first recipe under thirty minutes.
+
+00:04:16.560 --> 00:04:19.840
+Use sequence { } when each element costs work to make.
+
+00:04:20.140 --> 00:04:24.060
+The block makes the next element only when the caller asks for it.
+
+00:04:24.360 --> 00:04:29.480
+In the block, yield gives one element to the caller, and yieldAll gives each element of a list.
+
+00:04:29.780 --> 00:04:33.700
+The demo fetched two pages and found a recipe of twenty-five minutes.
+
+00:04:34.000 --> 00:04:36.000
+Nobody fetched the third page.
+
+00:04:37.400 --> 00:04:39.480
+How can a for loop stop in the middle?
+
+00:04:39.780 --> 00:04:43.700
+The block is a suspend function: a function that can pause, and go on later.
+
+00:04:44.000 --> 00:04:47.840
+At each yield, it pauses, and the caller gets the element.
+
+00:04:48.140 --> 00:04:52.620
+When the caller asks again, the block goes on after the yield.
+
+00:04:52.920 --> 00:04:56.120
+The output said: on the thread main, two times.
+
+00:04:56.420 --> 00:05:00.660
+So this needs no second thread, and the block runs on the thread of the caller.
+
+00:05:00.960 --> 00:05:03.840
+The block can pause only with yield and yieldAll.
+
+00:05:04.140 --> 00:05:07.900
+With delay(10) in it, the compiler stopped.
+
+00:05:09.300 --> 00:05:14.340
+generateSequence makes each element from the one before it, and it stops at null.
+
+00:05:14.640 --> 00:05:19.520
+This line makes the serving buttons of the app: one, two, four, eight and sixteen.
+
+00:05:19.820 --> 00:05:24.460
+takeIf gives the value if the test passes, and null if not.
+
+00:05:24.760 --> 00:05:27.320
+Without it, the sequence has no end.
+
+00:05:27.620 --> 00:05:32.660
+A sequence with no end is correct only when a later step stops, such as take(5).
+
+00:05:32.960 --> 00:05:35.840
+A lazy source has one trap: a file.
+
+00:05:36.140 --> 00:05:40.140
+Here, the use block closes the file, and then the sequence reads it.
+
+00:05:40.440 --> 00:05:43.800
+Do the work inside the block, with useLines.
+
+00:05:45.200 --> 00:05:48.000
+Your boss wants the weight of all the things.
+
+00:05:48.300 --> 00:05:50.860
+Joyce weighs one after the other, and she tells him.
+
+00:05:51.160 --> 00:05:53.240
+Then he asks how many there are.
+
+00:05:53.540 --> 00:05:56.740
+She did not write it down, so she weighs all of them again.
+
+00:05:57.040 --> 00:06:01.360
+In the code, a basket has three items, and the map prints a line for each item.
+
+00:06:01.660 --> 00:06:06.540
+Kotlin printed six weigh lines: three for the sum, and three more for the count.
+
+00:06:06.840 --> 00:06:10.280
+A sequence is a plan, and not a tray with results.
+
+00:06:10.580 --> 00:06:15.060
+Each terminal operation follows the plan from the start, with its side effects.
+
+00:06:15.360 --> 00:06:21.840
+Java printed three lines, and then an exception: stream has already been operated upon or closed.
+
+00:06:22.140 --> 00:06:25.660
+Java tells you about the second read, and Kotlin does not.
+
+00:06:25.960 --> 00:06:28.680
+If the map calls a service, you pay two times.
+
+00:06:28.980 --> 00:06:33.300
+If you need the values two times, call toList() one time and use the list.
+
+00:06:34.700 --> 00:06:37.980
+Some Kotlin sequences also permit only one read.
+
+00:06:38.280 --> 00:06:41.880
+They come from a source that cannot start again, such as an iterator.
+
+00:06:42.180 --> 00:06:46.180
+The second read gave: this sequence can be consumed only once.
+
+00:06:46.480 --> 00:06:49.840
+What can a Java stream do that a sequence cannot?
+
+00:06:50.140 --> 00:06:52.940
+parallelStream() divides the work between threads.
+
+00:06:53.240 --> 00:06:56.360
+And mapToLong keeps numbers as primitives.
+
+00:06:56.660 --> 00:06:59.060
+A sequence of Long holds objects.
+
+00:06:59.360 --> 00:07:01.440
+But more threads are not always faster.
+
+00:07:01.740 --> 00:07:06.940
+A sum of six hundred thousand values took less than one millisecond with one thread.
+
+00:07:07.240 --> 00:07:10.120
+The parallel form took about one and a half milliseconds.
+
+00:07:10.420 --> 00:07:13.300
+Divide the work only when you measured that it helps.
+
+00:07:14.700 --> 00:07:18.060
+For the weight of all things, is Joyce the right person?
+
+00:07:18.360 --> 00:07:22.440
+No, nobody can stop early here, because each thing counts.
+
+00:07:22.740 --> 00:07:27.220
+So you roll the full shelf onto one large scale, and you read one number.
+
+00:07:27.520 --> 00:07:30.560
+In the code, a log has one million batches.
+
+00:07:30.860 --> 00:07:34.620
+The demo adds the grams of the golden batches in five forms.
+
+00:07:34.920 --> 00:07:36.600
+The large scale is sumOf.
+
+00:07:36.900 --> 00:07:42.420
+It is inline, so it is the same loop as a plain for loop, with no list and no object.
+
+00:07:42.720 --> 00:07:48.000
+The list chain makes two lists, and one Long object for each of the six hundred thousand golden batches.
+
+00:07:48.300 --> 00:07:52.460
+Make a guess: is the sequence form as fast as sumOf?
+
+00:07:53.860 --> 00:07:58.980
+The plain loop and sumOf took less than one millisecond, and they allocated twenty-four bytes.
+
+00:07:59.280 --> 00:08:04.000
+The list chain took about ten milliseconds, and allocated more than twenty-six million bytes.
+
+00:08:04.300 --> 00:08:07.500
+The sequence took about two and a half milliseconds.
+
+00:08:07.800 --> 00:08:10.600
+That is better than the list, and slower than sumOf.
+
+00:08:10.900 --> 00:08:14.340
+Then the demo ran three more chains with other lambdas.
+
+00:08:14.640 --> 00:08:18.160
+After that, the same sequence took about thirteen milliseconds.
+
+00:08:18.460 --> 00:08:23.500
+A sequence step calls your lambda through an interface, and the result of map is an object.
+
+00:08:23.800 --> 00:08:27.960
+With only one such chain, the JIT compiler removed the objects.
+
+00:08:28.260 --> 00:08:31.860
+After more lambdas, the six hundred thousand objects were back.
+
+00:08:32.160 --> 00:08:36.640
+A large program has many lambdas, so do not count on the fourth line.
+
+00:08:38.040 --> 00:08:39.400
+So this is the rule.
+
+00:08:39.700 --> 00:08:44.900
+First, use one operation when it fits, such as sumOf, count, any or firstOrNull with a test.
+
+00:08:45.200 --> 00:08:49.760
+Second, can the end stop early, or does each element cost work to make?
+
+00:08:50.060 --> 00:08:51.020
+Use a sequence.
+
+00:08:51.320 --> 00:08:55.400
+Third, for many threads or primitive numbers, measure a Java stream.
+
+00:08:55.700 --> 00:08:57.940
+For all other chains, use the List.
+
+00:08:58.240 --> 00:09:00.960
+Isaac has his violin, and his train is late.
+
+00:09:01.260 --> 00:09:04.220
+So he plays on the platform, and nobody looks at the clock.
+
+00:09:04.520 --> 00:09:08.840
+In your code, look for each chain on a list that needs only the first hit.
+
+00:09:09.140 --> 00:09:13.380
+And look for each asSequence() on a chain that cannot stop early.

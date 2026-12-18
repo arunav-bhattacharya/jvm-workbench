@@ -1,0 +1,370 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.620
+Tomorrow, your ice cream parlour opens for the season.
+
+00:00:03.920 --> 00:00:07.120
+You ask Randy how much flour to buy for the cones.
+
+00:00:07.420 --> 00:00:10.700
+The card says: one thousand five hundred grams of flour.
+
+00:00:11.000 --> 00:00:13.720
+Randy says: buy one thousand grams.
+
+00:00:14.020 --> 00:00:16.740
+The next morning, you ask again with the same card.
+
+00:00:17.040 --> 00:00:19.360
+Now he says: two thousand grams.
+
+00:00:19.660 --> 00:00:22.700
+Nobody changed the card, so what did he look at?
+
+00:00:23.000 --> 00:00:24.200
+He looked at the calendar.
+
+00:00:24.500 --> 00:00:27.140
+And each time, he writes a line on the shopping list.
+
+00:00:27.440 --> 00:00:28.880
+Nobody asked him for that.
+
+00:00:30.280 --> 00:00:32.920
+In the code, Randy is the function flourToBuy.
+
+00:00:33.220 --> 00:00:36.020
+The signature says: grams in, grams out.
+
+00:00:36.320 --> 00:00:37.360
+The body says more.
+
+00:00:37.660 --> 00:00:41.260
+It reads a global cupboard that each part of the program can change.
+
+00:00:41.560 --> 00:00:43.160
+It reads the date from the clock.
+
+00:00:43.460 --> 00:00:47.860
+A caller does not see these two inputs, and a test cannot pass them in.
+
+00:00:48.160 --> 00:00:49.920
+And it writes to a global list.
+
+00:00:50.220 --> 00:00:51.740
+That is a hidden output.
+
+00:00:52.040 --> 00:00:56.680
+The bag has seven hundred grams, and it is good until the thirty-first of March.
+
+00:00:56.980 --> 00:00:59.620
+After that day, the bag counts as empty.
+
+00:01:01.020 --> 00:01:05.260
+The demo set the clock to two dates, and called the function with the same argument.
+
+00:01:05.560 --> 00:01:10.040
+It gave one thousand grams on the thirty-first of March, and two thousand grams one day later.
+
+00:01:10.340 --> 00:01:11.700
+The code was the same.
+
+00:01:12.000 --> 00:01:15.920
+A test that expects one thousand passes in March and fails in April.
+
+00:01:16.220 --> 00:01:18.780
+And three calls left three lines on the list.
+
+00:01:19.080 --> 00:01:22.360
+The order of the tests is the second problem.
+
+00:01:22.660 --> 00:01:26.340
+One test put a new bag in the cupboard, and left it there.
+
+00:01:26.640 --> 00:01:32.000
+In the reverse order, the other test failed: expected eight hundred, got zero.
+
+00:01:32.300 --> 00:01:34.700
+The line that broke it is in a different test.
+
+00:01:35.000 --> 00:01:42.200
+The usual fixes add work around the function: a fixed clock, a reset of the cupboard, a clean list for each test.
+
+00:01:43.600 --> 00:01:45.200
+Then you ask Sylvia.
+
+00:01:45.500 --> 00:01:49.180
+She wants the bag and the date on the card, and she does not look up.
+
+00:01:49.480 --> 00:01:54.360
+Her answer is the same on each day of the year, and the shopping list stays as it is.
+
+00:01:54.660 --> 00:01:56.980
+In the code, Sylvia is a pure function.
+
+00:01:57.280 --> 00:01:59.520
+A pure function obeys two rules.
+
+00:01:59.820 --> 00:02:03.180
+First, its result depends only on its arguments.
+
+00:02:03.480 --> 00:02:06.520
+Second, the call changes nothing outside the function.
+
+00:02:06.820 --> 00:02:12.580
+The calendar of Randy is a hidden input: a thing that a function reads, that can change, and that is not a parameter.
+
+00:02:12.880 --> 00:02:17.760
+His line on the list is a side effect: a thing that a call does in addition to the return of its value.
+
+00:02:19.160 --> 00:02:22.840
+Here is the same rule, with each input as a parameter.
+
+00:02:23.140 --> 00:02:25.140
+The bag and the date are on the card now.
+
+00:02:25.440 --> 00:02:28.960
+After the best-before date, the bag counts as empty.
+
+00:02:29.260 --> 00:02:31.740
+Then the function finds the missing grams.
+
+00:02:32.040 --> 00:02:36.600
+The shop sells only whole bags, so the function rounds up to whole bags.
+
+00:02:36.900 --> 00:02:39.540
+A test now needs only plain values.
+
+00:02:39.840 --> 00:02:44.400
+With the date the first of April, the answer is two thousand on each day of the year.
+
+00:02:45.800 --> 00:02:48.840
+How do you find a hidden input or a side effect?
+
+00:02:49.140 --> 00:02:53.540
+Call the function two times with the same arguments, and look at the things outside it.
+
+00:02:53.840 --> 00:02:56.880
+Make a guess: which of these six functions are pure?
+
+00:02:57.180 --> 00:03:01.100
+Number two reads the date, and number four reads a random source.
+
+00:03:01.400 --> 00:03:03.080
+Their answers change.
+
+00:03:03.380 --> 00:03:05.700
+Only numbers one and five are pure.
+
+00:03:06.000 --> 00:03:07.760
+Now look at three and six.
+
+00:03:08.060 --> 00:03:11.900
+The number is correct two times, and the function is still impure.
+
+00:03:12.200 --> 00:03:14.440
+Number three sorts the list of the caller.
+
+00:03:14.740 --> 00:03:17.300
+Number six adds one to a shared counter.
+
+00:03:17.600 --> 00:03:20.800
+The compiler gave no error for these six functions.
+
+00:03:21.100 --> 00:03:23.020
+So you must read the body.
+
+00:03:24.420 --> 00:03:26.660
+A pure function gives you less work.
+
+00:03:26.960 --> 00:03:30.880
+You can keep the answer of Sylvia on paper, or ask her two times.
+
+00:03:31.180 --> 00:03:35.100
+The batter for eight cones is eight hundred eighty grams in the two forms.
+
+00:03:35.400 --> 00:03:36.280
+Nothing is different.
+
+00:03:36.580 --> 00:03:39.300
+Now ask somebody for an egg, and one egg is gone.
+
+00:03:39.600 --> 00:03:42.080
+Ask again, and two eggs are gone.
+
+00:03:42.380 --> 00:03:45.900
+takeEgg is impure: one saved value took one egg.
+
+00:03:46.200 --> 00:03:48.920
+Two calls took two eggs, with two different labels.
+
+00:03:49.220 --> 00:03:52.820
+This property has a name: referential transparency.
+
+00:03:53.120 --> 00:03:57.520
+You can replace a pure call with its value, and the program does the same thing.
+
+00:03:58.920 --> 00:04:05.080
+You make this change often: you extract a variable, you inline a variable, or you move a call out of a loop.
+
+00:04:05.380 --> 00:04:07.700
+Each of these is safe when the call is pure.
+
+00:04:08.000 --> 00:04:10.320
+Three more moves are safe for the same reason.
+
+00:04:10.620 --> 00:04:13.100
+You can keep the result and use it again.
+
+00:04:13.400 --> 00:04:17.240
+You can call again after a failure, because a call leaves nothing half done.
+
+00:04:17.540 --> 00:04:19.300
+And you can call from many threads.
+
+00:04:19.600 --> 00:04:24.800
+Eight threads made one hundred thousand calls each, with no lock, and got zero wrong answers.
+
+00:04:25.100 --> 00:04:27.180
+A printed line is a side effect too.
+
+00:04:27.480 --> 00:04:32.520
+With a println in batterGrams, the demo printed the line three times, and not two times.
+
+00:04:32.820 --> 00:04:36.820
+So before you inline or extract a call, read its body.
+
+00:04:37.120 --> 00:04:40.160
+If it is impure, count how many times it runs.
+
+00:04:41.560 --> 00:04:44.600
+Sylvia has a wall chart for the recipes.
+
+00:04:44.900 --> 00:04:49.300
+One star is easy, two stars is medium, and all others are hard.
+
+00:04:49.600 --> 00:04:53.120
+She goes down the chart, and she writes one word into one box.
+
+00:04:53.420 --> 00:04:55.660
+Randy writes, crosses out, and writes again.
+
+00:04:55.960 --> 00:04:59.000
+In Kotlin, if, when and try give a value.
+
+00:04:59.300 --> 00:05:01.860
+An expression is code that gives a value.
+
+00:05:02.160 --> 00:05:03.840
+So compute one val from a when.
+
+00:05:04.140 --> 00:05:07.180
+Do not declare a var and fill it in each branch.
+
+00:05:07.480 --> 00:05:11.800
+No later line can assign the result again, and each path has a value.
+
+00:05:12.100 --> 00:05:17.140
+Leave out the else, and the build stops: the when expression must be exhaustive.
+
+00:05:18.540 --> 00:05:21.820
+A when on an enum with each case needs no else.
+
+00:05:22.120 --> 00:05:26.520
+Leave out one case, and the message names that case: hard.
+
+00:05:26.820 --> 00:05:31.620
+So a new case in the enum gives an error at each when that does not know it.
+
+00:05:31.920 --> 00:05:36.000
+try gives the value of its try block, or of the catch block that ran.
+
+00:05:36.300 --> 00:05:39.420
+A finally block runs, and does not change the value.
+
+00:05:39.720 --> 00:05:45.960
+The text two, five, letter O, with a letter in place of a zero, gave minus one, and the finally block ran.
+
+00:05:46.260 --> 00:05:51.380
+In Java, if and try are statements: they do something, and give no value.
+
+00:05:51.680 --> 00:05:54.640
+In the place of a value, they stopped the Java build.
+
+00:05:54.940 --> 00:05:58.460
+But who looks at the calendar now, if Sylvia never looks up?
+
+00:05:59.860 --> 00:06:00.340
+You do.
+
+00:06:00.640 --> 00:06:05.120
+You open the cupboard, you read the calendar, and you write the date and the bag on her card.
+
+00:06:05.420 --> 00:06:08.140
+She gives you a number, and you write it on the list.
+
+00:06:08.440 --> 00:06:11.000
+One line, and the right one.
+
+00:06:11.300 --> 00:06:15.860
+In the code, Sylvia is the functional core: each decision is in a pure function.
+
+00:06:16.160 --> 00:06:20.720
+You are the imperative shell: a thin function around the core, with three steps.
+
+00:06:21.020 --> 00:06:23.340
+Read, call the core, write.
+
+00:06:23.640 --> 00:06:27.960
+The text of the line is a decision, so the pure function shoppingLine makes it.
+
+00:06:28.260 --> 00:06:30.900
+The add is an effect, so it stays in the shell.
+
+00:06:32.300 --> 00:06:36.780
+The core made eight hundred thousand and four calls, and it wrote zero lines.
+
+00:06:37.080 --> 00:06:41.240
+The shell made one call, and it wrote one line on the list.
+
+00:06:41.540 --> 00:06:45.060
+Most tests go to the core, because the branches are there.
+
+00:06:45.360 --> 00:06:48.960
+Of nine tests in the lab, six test the core with plain values.
+
+00:06:49.260 --> 00:06:53.580
+The three tests of the shell still need a fixed clock and a reset of two globals.
+
+00:06:53.880 --> 00:06:55.480
+This design has limits.
+
+00:06:55.780 --> 00:07:00.980
+The core alone does nothing, and no compiler tells you that a core function started to read a clock.
+
+00:07:01.280 --> 00:07:03.440
+And a pure rule can still be a wrong rule.
+
+00:07:03.740 --> 00:07:07.100
+Purity makes it easy to test, and does not make it correct.
+
+00:07:08.500 --> 00:07:09.780
+The season opens.
+
+00:07:10.080 --> 00:07:13.360
+The children stand in a line, and each of them gets a cone.
+
+00:07:13.660 --> 00:07:17.500
+A pure function reads only its arguments, and changes nothing outside.
+
+00:07:17.800 --> 00:07:20.920
+You can save it, repeat it, and test it with plain values.
+
+00:07:21.220 --> 00:07:26.420
+The calendar and the list stay at the edge, in a thin shell that reads, calls and writes.
+
+00:07:26.720 --> 00:07:29.200
+In your code, take one short function.
+
+00:07:29.500 --> 00:07:33.500
+Ask what it reads that is not on the card, and what it changes outside.

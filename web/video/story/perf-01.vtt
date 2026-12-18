@@ -1,0 +1,499 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.860
+It is the first morning of your new cook in your pizzeria.
+
+00:00:04.160 --> 00:00:08.160
+Connie reads the recipe card, one line at a time, for each pizza.
+
+00:00:08.460 --> 00:00:11.180
+Cliff sits on his scooter outside and waits.
+
+00:00:11.480 --> 00:00:14.040
+Each late pizza is a guest who waits too.
+
+00:00:14.340 --> 00:00:15.780
+You tell Connie: be quick.
+
+00:00:16.080 --> 00:00:19.440
+It does not help, because she must read each line.
+
+00:00:19.740 --> 00:00:22.860
+At night, the same pizza is ready before Cliff has his helmet on.
+
+00:00:23.160 --> 00:00:24.760
+Nobody changed the recipe.
+
+00:00:25.060 --> 00:00:28.020
+What did Connie do between the morning and the night?
+
+00:00:29.420 --> 00:00:31.740
+In the code, the pizza is a small method.
+
+00:00:32.040 --> 00:00:35.080
+It says how many seconds a person needs to read a document.
+
+00:00:35.380 --> 00:00:39.140
+A demo calls it for twenty thousand documents, and measures the batch.
+
+00:00:39.440 --> 00:00:43.280
+Then it does the same batch again, four hundred times.
+
+00:00:43.580 --> 00:00:46.380
+Batch one took five hundred three microseconds.
+
+00:00:46.680 --> 00:00:49.000
+Batch one hundred took seventeen.
+
+00:00:49.300 --> 00:00:54.420
+The time went down in two steps: one near batch five, and one near batch one hundred.
+
+00:00:54.720 --> 00:00:56.080
+Nobody changed a line.
+
+00:00:56.380 --> 00:00:58.940
+The program that runs your code changed.
+
+00:01:00.340 --> 00:01:03.140
+In the code, Connie is the JVM.
+
+00:01:03.440 --> 00:01:08.240
+The compiler javac writes bytecode: short instructions for the JVM.
+
+00:01:08.540 --> 00:01:12.460
+The card is the interpreter: it reads one instruction at a time, and does it.
+
+00:01:12.760 --> 00:01:15.000
+It is ready at once, and slow.
+
+00:01:15.300 --> 00:01:18.180
+The note is C1, a quick compiler.
+
+00:01:18.480 --> 00:01:21.680
+It makes machine code, and this code also takes notes.
+
+00:01:21.980 --> 00:01:23.580
+The notes are the profile.
+
+00:01:23.880 --> 00:01:27.560
+They say which branches ran, and which types came to each call.
+
+00:01:27.860 --> 00:01:29.780
+By heart is C2.
+
+00:01:30.080 --> 00:01:34.960
+It takes more time, it reads the profile, and it makes faster machine code.
+
+00:01:35.260 --> 00:01:38.060
+C1 and C2 work while your program runs.
+
+00:01:38.360 --> 00:01:41.160
+So people call them the JIT: just in time.
+
+00:01:41.460 --> 00:01:48.260
+With the interpreter only, each batch took six hundred twenty-five to one thousand one hundred ninety-six microseconds.
+
+00:01:48.560 --> 00:01:51.120
+Batch four hundred was no faster.
+
+00:01:51.420 --> 00:01:56.060
+With C1 and no profile, batch twelve took seventeen to thirty-three microseconds.
+
+00:01:56.360 --> 00:01:59.080
+For this short method, C2 did not win.
+
+00:02:00.480 --> 00:02:02.640
+Connie makes a mark for each order.
+
+00:02:02.940 --> 00:02:04.780
+One pizza in a week gets no note.
+
+00:02:05.080 --> 00:02:07.880
+After many marks, she writes a note and puts it on the wall.
+
+00:02:08.180 --> 00:02:10.820
+After many more, she knows the pizza by heart.
+
+00:02:11.120 --> 00:02:13.040
+The JVM does the same.
+
+00:02:13.340 --> 00:02:16.620
+It compiles a method when the method was called often enough.
+
+00:02:16.920 --> 00:02:18.840
+It has five levels, the tiers.
+
+00:02:19.140 --> 00:02:25.220
+Tier zero is the interpreter, tiers one to three are C1, and tier four is C2.
+
+00:02:25.520 --> 00:02:27.680
+The limit for tier three is two hundred calls.
+
+00:02:27.980 --> 00:02:32.380
+But the interpreter looks at its counter only each one hundred twenty-eight calls.
+
+00:02:32.680 --> 00:02:38.200
+The limit for tier four is five thousand more calls, and tier three looks each one thousand twenty-four calls.
+
+00:02:39.600 --> 00:02:42.400
+Now make a guess: a method has one if.
+
+00:02:42.700 --> 00:02:44.620
+At which call does C2 take it?
+
+00:02:44.920 --> 00:02:51.400
+The method checked got tier three at call two hundred fifty-six, and tier four at call five thousand three hundred seventy-six.
+
+00:02:51.700 --> 00:02:53.300
+That is the usual way.
+
+00:02:53.600 --> 00:02:57.520
+The demo waits for each compile, so the count is exact.
+
+00:02:57.820 --> 00:03:00.220
+The method words only reads a field.
+
+00:03:00.520 --> 00:03:04.360
+C2 cannot make it better, so it gets tier one and stays there.
+
+00:03:04.660 --> 00:03:07.300
+The method seconds has no branch and no call.
+
+00:03:07.600 --> 00:03:10.480
+There is nothing to note, so it goes to C2 early.
+
+00:03:10.780 --> 00:03:13.740
+In a real program, the compilers work in the background.
+
+00:03:14.040 --> 00:03:17.480
+When many methods wait, the JVM makes the limits higher.
+
+00:03:17.780 --> 00:03:20.340
+Old texts say ten thousand calls.
+
+00:03:20.640 --> 00:03:23.600
+That flag counts only when you turn the tiers off.
+
+00:03:25.000 --> 00:03:28.600
+You want to know where Connie is tonight, so you read her log.
+
+00:03:28.900 --> 00:03:33.140
+In the code, the log comes from one flag: print compilation.
+
+00:03:33.440 --> 00:03:38.240
+The demo method readingMillis adds up the reading time of the blocks of a document.
+
+00:03:38.540 --> 00:03:39.580
+Read the third line.
+
+00:03:39.880 --> 00:03:44.360
+Fifty-nine milliseconds after the start, compile number twenty-five started.
+
+00:03:44.660 --> 00:03:47.220
+The percent sign says that it is for a loop.
+
+00:03:47.520 --> 00:03:50.880
+The four is the tier, so C2 did the work.
+
+00:03:51.180 --> 00:03:54.220
+Forty-two bytes is the size of the bytecode.
+
+00:03:54.520 --> 00:03:56.600
+It is not the size of the machine code.
+
+00:03:56.900 --> 00:04:01.700
+A second kind of line says that the JVM stopped the use of some code.
+
+00:04:02.000 --> 00:04:04.480
+The compile number connects the two lines.
+
+00:04:05.880 --> 00:04:09.720
+Between the number and the tier, the line has five places for flags.
+
+00:04:10.020 --> 00:04:11.540
+The percent sign is a loop.
+
+00:04:11.840 --> 00:04:17.120
+The letter s is a synchronized method, and the exclamation mark is a method with a try.
+
+00:04:17.420 --> 00:04:20.540
+The letter b is a compile that the program waited for.
+
+00:04:20.840 --> 00:04:23.320
+The letter n is a method in C.
+
+00:04:23.620 --> 00:04:27.220
+Compile twenty-four started at fifty-nine milliseconds.
+
+00:04:27.520 --> 00:04:31.680
+At sixty-three milliseconds, the JVM stopped its use.
+
+00:04:31.980 --> 00:04:34.140
+Another night has other times.
+
+00:04:34.440 --> 00:04:37.000
+So do not compare two logs line by line.
+
+00:04:37.300 --> 00:04:40.100
+The JVM also compiles its own methods.
+
+00:04:40.400 --> 00:04:43.120
+Keep only the lines with the name of your package.
+
+00:04:44.520 --> 00:04:46.760
+A school orders fifty pizzas in one order.
+
+00:04:47.060 --> 00:04:49.620
+It is only one mark, so there is no note yet.
+
+00:04:49.920 --> 00:04:52.960
+In the code, the method longLoop is called one time.
+
+00:04:53.260 --> 00:04:55.340
+Its loop has fifty million laps.
+
+00:04:55.640 --> 00:04:57.720
+Must she read the card all night?
+
+00:04:58.020 --> 00:05:00.660
+Connie counts the pizzas too, and not only the orders.
+
+00:05:00.960 --> 00:05:03.040
+The JVM counts the laps of a loop.
+
+00:05:03.340 --> 00:05:07.820
+A method with one long loop got tier three at lap sixty thousand four hundred sixteen.
+
+00:05:08.120 --> 00:05:12.440
+It got tier four at lap one hundred one thousand three hundred seventy-six.
+
+00:05:12.740 --> 00:05:15.860
+The log shows a percent sign at both compiles.
+
+00:05:17.260 --> 00:05:22.060
+Between two pizzas, Connie puts the card down, and goes on from the note.
+
+00:05:22.360 --> 00:05:25.160
+Normal machine code starts at the first line of a method.
+
+00:05:25.460 --> 00:05:28.260
+That does not help a call at lap sixty thousand.
+
+00:05:28.560 --> 00:05:32.720
+So the JVM makes a second version, with its door at the top of the loop.
+
+00:05:33.020 --> 00:05:36.140
+It copies the local variables, and the call goes on there.
+
+00:05:36.440 --> 00:05:38.920
+The name is on-stack replacement, OSR.
+
+00:05:39.220 --> 00:05:43.060
+The number after the at sign is the door: instruction four.
+
+00:05:43.360 --> 00:05:44.960
+This matters when you measure.
+
+00:05:45.260 --> 00:05:48.860
+A long loop in main measures the loop version of your code.
+
+00:05:49.160 --> 00:05:53.000
+A service calls its methods many times, so it runs the normal version.
+
+00:05:54.400 --> 00:05:56.880
+For weeks, each guest wanted cheese.
+
+00:05:57.180 --> 00:06:00.940
+So Connie does not ask any more, she only throws the cheese on.
+
+00:06:01.240 --> 00:06:04.360
+In the code, the first documents have only paragraphs.
+
+00:06:04.660 --> 00:06:07.540
+The profile says: one type came to millis().
+
+00:06:07.840 --> 00:06:12.240
+So C2 makes code for paragraphs, and a trap for all other types.
+
+00:06:12.540 --> 00:06:15.020
+Now a guest says: no cheese, please.
+
+00:06:15.320 --> 00:06:17.880
+Connie stops, and takes the card again.
+
+00:06:18.180 --> 00:06:22.980
+In the code, a document with headings and quotes came at seventy-four milliseconds.
+
+00:06:23.280 --> 00:06:26.480
+Both versions of C2 ended at the same time.
+
+00:06:26.780 --> 00:06:29.900
+Not entrant means that no new call goes in.
+
+00:06:30.200 --> 00:06:33.320
+The log gives a reason, and three reasons are common.
+
+00:06:33.620 --> 00:06:36.900
+Not used and OSR invalidation are normal.
+
+00:06:37.200 --> 00:06:39.680
+An uncommon trap is the one to look at.
+
+00:06:41.080 --> 00:06:42.840
+The guest gets the right pizza.
+
+00:06:43.140 --> 00:06:44.260
+It only took longer.
+
+00:06:44.560 --> 00:06:46.320
+This is deoptimization.
+
+00:06:46.620 --> 00:06:52.860
+The trap gives the call back to the interpreter at the exact instruction, so the sum stays correct.
+
+00:06:53.160 --> 00:06:56.600
+A new compile started at once, with a new profile.
+
+00:06:56.900 --> 00:06:59.780
+The log does not say which instruction had the trap.
+
+00:07:00.080 --> 00:07:01.680
+A second flag tells more.
+
+00:07:01.980 --> 00:07:05.340
+Instruction seven of longLoop is the exit of the loop.
+
+00:07:05.640 --> 00:07:08.760
+The profile of C1 said that the exit was never used.
+
+00:07:09.060 --> 00:07:12.580
+Instruction twenty-seven of readingMillis is the call of millis().
+
+00:07:12.880 --> 00:07:14.640
+A class check failed there.
+
+00:07:16.040 --> 00:07:19.800
+Soon the wall gets full of notes, and you plan to buy a larger wall.
+
+00:07:20.100 --> 00:07:21.620
+Wait, and count first.
+
+00:07:21.920 --> 00:07:24.720
+In the code, the wall is the code cache.
+
+00:07:25.020 --> 00:07:28.300
+Compiled code lives there, in memory outside the heap.
+
+00:07:28.600 --> 00:07:33.800
+With the tiers on, the JVM reserves two hundred forty megabytes, in three parts.
+
+00:07:34.100 --> 00:07:39.220
+One part is for tier one and tier four, and one part is for the code with counters.
+
+00:07:39.520 --> 00:07:41.840
+A small part is for the JVM itself.
+
+00:07:42.140 --> 00:07:47.580
+A compile of the lesson demos with javac used five megabytes of the two hundred forty.
+
+00:07:47.880 --> 00:07:50.440
+An nmethod is one compiled method.
+
+00:07:50.740 --> 00:07:53.860
+About two thousand one hundred of them were in the cache.
+
+00:07:55.260 --> 00:07:56.780
+Now make the wall small.
+
+00:07:57.080 --> 00:08:02.280
+With three megabytes, the same javac worked, and kept only about eight hundred fifty compiled methods.
+
+00:08:02.580 --> 00:08:05.860
+Connie takes down the notes for pizzas that nobody orders now.
+
+00:08:06.160 --> 00:08:10.480
+The JVM threw cold code away, with no error and no warning.
+
+00:08:10.780 --> 00:08:14.140
+The methods that it threw away ran in the interpreter again.
+
+00:08:14.440 --> 00:08:19.800
+With no room at all, the source of the JVM prints a warning: the code cache is full.
+
+00:08:20.100 --> 00:08:22.020
+Then the compiler stops.
+
+00:08:22.320 --> 00:08:24.480
+So ask a program that runs.
+
+00:08:24.780 --> 00:08:28.860
+The tool jcmd gives the process number, and then the state of the code cache.
+
+00:08:29.160 --> 00:08:30.360
+Look at used first.
+
+00:08:30.660 --> 00:08:34.260
+If it is far below size, a larger cache does not help.
+
+00:08:35.660 --> 00:08:38.380
+On Saturday, you open a second shop.
+
+00:08:38.680 --> 00:08:41.640
+The new cook takes the card and reads the first line.
+
+00:08:41.940 --> 00:08:45.540
+In the code, all machine code is gone when the process ends.
+
+00:08:45.840 --> 00:08:48.320
+Each new JVM starts cold.
+
+00:08:48.620 --> 00:08:54.460
+Five starts of the same demo gave four hundred fifty-eight to seven hundred forty-six microseconds for batch one.
+
+00:08:54.760 --> 00:09:00.600
+After a new version goes live, the first thousands of requests run in the interpreter and in C1.
+
+00:09:00.900 --> 00:09:05.060
+The compilers need processor time too, and they take it from the same machine.
+
+00:09:05.360 --> 00:09:08.960
+A load test in the first minute measures this state.
+
+00:09:09.260 --> 00:09:15.820
+The first answer: let the new cook make practice pizzas before the door opens, the same kinds that your guests order.
+
+00:09:17.220 --> 00:09:20.500
+The second answer: Connie sends a copy of her notes.
+
+00:09:20.800 --> 00:09:23.040
+The new cook does not have to count first.
+
+00:09:23.340 --> 00:09:26.380
+In the code, this is an AOT cache.
+
+00:09:26.680 --> 00:09:30.200
+The first command writes the file, and the second command uses it.
+
+00:09:30.500 --> 00:09:36.740
+Batch two took sixty-eight to eighty-three microseconds, in place of four hundred four to four hundred eleven.
+
+00:09:37.040 --> 00:09:40.080
+The cache keeps loaded classes and the profiles of methods.
+
+00:09:40.380 --> 00:09:42.140
+It does not keep the machine code.
+
+00:09:42.440 --> 00:09:48.600
+The limits: the program must be in a JAR, and the file fits only this JAR and this JDK.
+
+00:09:48.900 --> 00:09:51.540
+Cliff leaves on time with the first order.
+
+00:09:51.840 --> 00:09:56.160
+A new JVM is cold, so warm it up before your users come.
+
+00:09:56.460 --> 00:10:01.100
+In your code, look for a measure in the first minute and a long loop in main.
+
+00:10:01.400 --> 00:10:04.920
+In the log, read the words after made not entrant.

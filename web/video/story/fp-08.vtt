@@ -1,0 +1,463 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.220
+Roy must not eat nuts, so each morning he reads the menu board in your school canteen.
+
+00:00:05.520 --> 00:00:06.960
+Today it says soup.
+
+00:00:07.260 --> 00:00:10.060
+Then Hilda, the cook, finds some apples.
+
+00:00:10.360 --> 00:00:13.720
+She writes a pie on the board, and the pie has nuts.
+
+00:00:14.020 --> 00:00:16.820
+A sign on the board says: do not touch.
+
+00:00:17.120 --> 00:00:19.520
+It stops Roy, and not Hilda.
+
+00:00:19.820 --> 00:00:21.340
+Roy read the board at eight.
+
+00:00:21.640 --> 00:00:23.800
+Nobody tells him about the change at eleven.
+
+00:00:25.200 --> 00:00:29.280
+In the code, a screen builds the menu of the week from a list that the cook edits.
+
+00:00:29.580 --> 00:00:35.100
+The class looks safe: a data class, two val properties, and a List with no add.
+
+00:00:35.400 --> 00:00:38.440
+Then the code that made the list adds a pie.
+
+00:00:38.740 --> 00:00:40.980
+Make a guess: what does the menu show?
+
+00:00:41.280 --> 00:00:42.880
+It showed soup and pie.
+
+00:00:43.180 --> 00:00:47.100
+The object of the menu holds the same list, and the list changed.
+
+00:00:47.400 --> 00:00:51.080
+val says only that the property cannot point to a different list.
+
+00:00:51.380 --> 00:00:55.140
+List says only that you cannot change the list through this name.
+
+00:00:55.440 --> 00:00:58.480
+So List is read-only, and not immutable.
+
+00:00:58.780 --> 00:01:02.060
+An immutable object cannot change, through any name.
+
+00:01:02.360 --> 00:01:05.960
+In the story, the read-only list is the sign on the board.
+
+00:01:07.360 --> 00:01:10.480
+Is a read-only List at least safe from your own code?
+
+00:01:10.780 --> 00:01:14.700
+No, a cast to mutable list compiled, and cake went into the menu.
+
+00:01:15.000 --> 00:01:20.440
+On the JVM, the class of a small listOf was an array list from java.util.Arrays.
+
+00:01:20.740 --> 00:01:23.380
+There, set worked, and add threw an exception.
+
+00:01:23.680 --> 00:01:26.320
+copy() has the same problem, because it is shallow.
+
+00:01:26.620 --> 00:01:30.620
+A shallow copy has new properties that point to the same objects.
+
+00:01:30.920 --> 00:01:33.960
+Two recipe cards shared one list of notes.
+
+00:01:34.260 --> 00:01:37.380
+A note on the copy came onto the first card too.
+
+00:01:38.780 --> 00:01:41.180
+So you print the menu for Roy in the morning.
+
+00:01:41.480 --> 00:01:45.400
+His copy stays as it is, and Hilda can write on her board.
+
+00:01:45.700 --> 00:01:50.180
+In the code, make a copy at the boundary, where the list comes into your object.
+
+00:01:50.480 --> 00:01:52.960
+Then the menu showed only soup.
+
+00:01:53.260 --> 00:02:01.260
+Use this rule for an immutable value: each property is a val, each type in it is immutable, and each list is a copy.
+
+00:02:01.560 --> 00:02:04.840
+Collections.unmodifiableList is not a copy.
+
+00:02:05.140 --> 00:02:07.220
+It is also a board with a sign.
+
+00:02:08.620 --> 00:02:11.180
+Immutable values help you in three ways.
+
+00:02:11.480 --> 00:02:17.160
+Threads can share them with no lock, you can keep the old version, and a test can compare before and after.
+
+00:02:17.460 --> 00:02:19.700
+But each change makes a new value.
+
+00:02:20.000 --> 00:02:25.280
+The recipe book of Hilda grows by one step each week, so must she write the full book again?
+
+00:02:25.580 --> 00:02:29.900
+No, she makes one new page, and a note: for the rest, see the old book.
+
+00:02:30.200 --> 00:02:32.040
+The old book is still true.
+
+00:02:32.340 --> 00:02:34.740
+In the code, this is a persistent list.
+
+00:02:35.040 --> 00:02:37.600
+The new version shares most of its parts with the old one.
+
+00:02:37.900 --> 00:02:41.260
+The lab uses the library kotlinx collections immutable.
+
+00:02:41.560 --> 00:02:45.480
+adding gives you a new list, and the old list does not change.
+
+00:02:46.880 --> 00:02:51.040
+The demo measured the bytes for one more step, as a mean of one thousand calls.
+
+00:02:51.340 --> 00:02:54.860
+Make a guess: how much does a copy of a large list cost?
+
+00:02:55.160 --> 00:02:59.480
+For one hundred thousand steps, the copy needed about eight hundred thousand bytes.
+
+00:02:59.780 --> 00:03:02.260
+The persistent list needed six hundred eight.
+
+00:03:02.560 --> 00:03:06.800
+The copy makes two arrays, with a reference of four bytes for each step.
+
+00:03:07.100 --> 00:03:09.580
+In adding, only a small part of the list is new.
+
+00:03:09.880 --> 00:03:14.680
+For ten steps, the difference is small, and a plain List is sufficient.
+
+00:03:16.080 --> 00:03:19.040
+For many changes in one go, use mutate.
+
+00:03:19.340 --> 00:03:23.260
+It gives you a mutable builder in its block, and then a new version.
+
+00:03:23.560 --> 00:03:28.040
+Look at the names: add changes a list, and adding gives a new list back.
+
+00:03:28.340 --> 00:03:30.020
+So what does this line do?
+
+00:03:30.320 --> 00:03:35.440
+Before version zero point five, the method had the name add, and it also gave a new list.
+
+00:03:35.740 --> 00:03:38.780
+The line still compiles, with a warning.
+
+00:03:39.080 --> 00:03:42.360
+v1 did not change, and the new list was lost.
+
+00:03:42.660 --> 00:03:44.500
+So always keep the result.
+
+00:03:45.900 --> 00:03:48.700
+At noon, Hilda wants the sum of all meals.
+
+00:03:49.000 --> 00:03:55.080
+The first child asks the second, the second asks the third, and each one waits for the answer.
+
+00:03:55.380 --> 00:03:57.140
+A long line fills the room.
+
+00:03:57.440 --> 00:04:03.760
+With immutable data, no loop variable changes, so a function calls itself with a smaller problem.
+
+00:04:04.060 --> 00:04:05.420
+That is recursion.
+
+00:04:05.720 --> 00:04:06.520
+What stops it?
+
+00:04:06.820 --> 00:04:11.860
+The stack: each call needs a stack frame, a small piece of memory for its variables.
+
+00:04:12.160 --> 00:04:14.320
+The frame stays until the call ends.
+
+00:04:14.620 --> 00:04:16.700
+Here, the addition waits for the call.
+
+00:04:17.000 --> 00:04:20.840
+The sum of the numbers from one to one million needs a million frames.
+
+00:04:21.140 --> 00:04:23.940
+The demo ended with a stack overflow error.
+
+00:04:25.340 --> 00:04:27.180
+So you give the children a slip.
+
+00:04:27.480 --> 00:04:31.400
+Each child adds a number, gives the slip on, and goes to eat.
+
+00:04:31.700 --> 00:04:36.580
+In the code, the slip is an extra parameter, an accumulator: the result up to now.
+
+00:04:36.880 --> 00:04:39.440
+No addition waits for the call to end.
+
+00:04:39.740 --> 00:04:45.420
+Kotlin can remove the frames, if the call to itself is the last thing that the function does.
+
+00:04:45.720 --> 00:04:47.000
+That is a tail call.
+
+00:04:47.300 --> 00:04:49.380
+The word tailrec asks for it.
+
+00:04:49.680 --> 00:04:53.440
+The result was five hundred billion, five hundred thousand.
+
+00:04:53.740 --> 00:04:56.460
+In the bytecode, sumTo has no call to itself.
+
+00:04:56.760 --> 00:04:58.920
+It has a jump to its start: a loop.
+
+00:04:59.220 --> 00:05:01.460
+Does the JVM do this with no help?
+
+00:05:01.760 --> 00:05:06.720
+No, the same form in Java also ended with a stack overflow error.
+
+00:05:07.020 --> 00:05:09.420
+For a list, you need no recursion at all.
+
+00:05:09.720 --> 00:05:12.120
+fold gave the same sum in one line.
+
+00:05:13.520 --> 00:05:15.920
+What occurs with tailrec on the wrong function?
+
+00:05:16.220 --> 00:05:19.260
+It still compiles, and sumNaive got two warnings.
+
+00:05:19.560 --> 00:05:21.240
+The stack overflowed as before.
+
+00:05:21.540 --> 00:05:24.180
+The cause is the addition after the call.
+
+00:05:24.480 --> 00:05:26.800
+Some problems have no tail call.
+
+00:05:27.100 --> 00:05:30.140
+A recipe has parts, and each part has parts.
+
+00:05:30.440 --> 00:05:33.320
+For these, the library has DeepRecursiveFunction.
+
+00:05:33.620 --> 00:05:36.500
+It keeps the open calls as objects on the heap.
+
+00:05:36.800 --> 00:05:40.080
+It counted a recipe with one hundred thousand and one levels.
+
+00:05:40.380 --> 00:05:42.780
+A plain function failed on the same recipe.
+
+00:05:43.080 --> 00:05:45.080
+So use fold or sumOf first.
+
+00:05:45.380 --> 00:05:49.620
+Use tailrec for a problem that is recursive, and read its warnings.
+
+00:05:51.020 --> 00:05:54.860
+A program must read the clock, send orders and save files.
+
+00:05:55.160 --> 00:05:57.560
+So where is the place for pure functions?
+
+00:05:57.860 --> 00:05:59.380
+After lunch, the fridge.
+
+00:05:59.680 --> 00:06:02.560
+Food stays there for three days, and not longer.
+
+00:06:02.860 --> 00:06:04.380
+Hilda opens the door.
+
+00:06:04.680 --> 00:06:09.880
+She writes down what is in it, and how old: the soup is four days old, and the rice thirty hours.
+
+00:06:10.180 --> 00:06:12.500
+You sit in your office with the list only.
+
+00:06:12.800 --> 00:06:15.440
+You write: the soup goes, the rice stays.
+
+00:06:15.740 --> 00:06:16.460
+Then she does it.
+
+00:06:16.760 --> 00:06:20.040
+She has no rule, and you have no cold hands.
+
+00:06:20.340 --> 00:06:23.460
+You are the pure core: you decide from values.
+
+00:06:23.760 --> 00:06:28.160
+Hilda is the shell: she reads, calls the core, and acts.
+
+00:06:28.460 --> 00:06:32.300
+This shape has a name: functional core, imperative shell.
+
+00:06:33.700 --> 00:06:36.900
+In the code, the core is decideFridge.
+
+00:06:37.200 --> 00:06:41.680
+It gets the leftovers and the time, and it gives back a list of decisions.
+
+00:06:41.980 --> 00:06:43.580
+now is a parameter.
+
+00:06:43.880 --> 00:06:47.080
+The core does not read the clock, and it does not send a message.
+
+00:06:47.380 --> 00:06:52.500
+The decisions are values of a sealed type: throw out, or keep for some time.
+
+00:06:52.800 --> 00:06:58.320
+The shell reads the leftovers and the clock, calls the core, and sends a reminder for each throw out.
+
+00:06:58.620 --> 00:07:03.180
+The demo printed: throw out the soup, and keep the rice for forty-two hours.
+
+00:07:03.480 --> 00:07:06.200
+That is seventy-two hours minus thirty.
+
+00:07:06.500 --> 00:07:08.180
+What changes one day later?
+
+00:07:08.480 --> 00:07:14.160
+You change one argument, with no clock and no fridge, and the rice then had eighteen hours.
+
+00:07:15.560 --> 00:07:18.200
+All the parts of this track are in this shape.
+
+00:07:18.500 --> 00:07:22.340
+The core is a pure function, with map, groupBy and sumOf.
+
+00:07:22.640 --> 00:07:23.600
+Two limits stay.
+
+00:07:23.900 --> 00:07:28.620
+The compiler does not check that the core is pure, because Kotlin has no word for that.
+
+00:07:28.920 --> 00:07:32.440
+And a read-only list can change while the core reads it.
+
+00:07:32.740 --> 00:07:35.940
+So the shell makes a copy where the data enters.
+
+00:07:36.240 --> 00:07:38.400
+Do not let a rule go into the shell.
+
+00:07:38.700 --> 00:07:42.700
+If you find an if about leftovers there, move it into the core.
+
+00:07:44.100 --> 00:07:46.180
+How do you know that your decisions are right?
+
+00:07:46.480 --> 00:07:49.280
+A core with values gives you small tests.
+
+00:07:49.580 --> 00:07:54.620
+You build a list, call the function, and compare the result with the plan that you expect.
+
+00:07:54.920 --> 00:07:56.920
+There is no fake store and no clock.
+
+00:07:57.220 --> 00:07:58.820
+The comparison uses equals.
+
+00:07:59.120 --> 00:08:02.240
+A data class compares each property with its own equals.
+
+00:08:02.540 --> 00:08:03.500
+But the butter fails.
+
+00:08:03.800 --> 00:08:07.720
+On the old plan it is two fifty, and on the new one two point five.
+
+00:08:08.020 --> 00:08:10.340
+Make a guess: are the two prices equal?
+
+00:08:10.640 --> 00:08:13.680
+compareTo says yes, with zero.
+
+00:08:13.980 --> 00:08:19.500
+equals says no, because it also compares the scale: the number of digits after the point.
+
+00:08:19.800 --> 00:08:22.840
+So a set has two prices for the same butter.
+
+00:08:24.240 --> 00:08:26.880
+Repair it at the boundary, where the text comes in.
+
+00:08:27.180 --> 00:08:29.500
+Give each price two digits when you read it.
+
+00:08:29.800 --> 00:08:32.440
+With readPrice, the two prices were equal.
+
+00:08:32.740 --> 00:08:34.500
+UNNECESSARY is strict.
+
+00:08:34.800 --> 00:08:39.360
+For two point five zero five, it threw an exception: rounding necessary.
+
+00:08:39.660 --> 00:08:42.220
+A calculation also makes digits.
+
+00:08:42.520 --> 00:08:48.200
+A discount of two point nine percent on one hundred twenty-five fifty gave five digits after the point.
+
+00:08:48.500 --> 00:08:50.580
+The core must decide how to round it.
+
+00:08:50.880 --> 00:08:53.760
+With half even, the result was three sixty-four.
+
+00:08:55.160 --> 00:08:57.240
+It is noon again in your canteen.
+
+00:08:57.540 --> 00:09:02.660
+The board says nut pie, and Roy has soup on his plate and on his printed copy.
+
+00:09:02.960 --> 00:09:06.480
+Copy a list where it comes in, and keep each new version.
+
+00:09:06.780 --> 00:09:10.060
+Let the core decide from values, and let the shell act.
+
+00:09:10.360 --> 00:09:14.920
+In your code, look for each object that holds a list that somebody else can still change.
+
+00:09:15.220 --> 00:09:18.100
+Then look for each rule in the shell, and move it into the core.

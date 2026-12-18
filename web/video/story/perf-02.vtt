@@ -1,0 +1,385 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.060
+It is evening in your fish and chips shop at the harbour.
+
+00:00:03.360 --> 00:00:06.880
+Kenny orders fish, and his boat is the last one tonight.
+
+00:00:07.180 --> 00:00:10.300
+Hattie's card says: make the batter of page twelve.
+
+00:00:10.600 --> 00:00:13.000
+So she runs to the book for each fish.
+
+00:00:13.300 --> 00:00:16.340
+Each walk costs time, and the boat does not wait.
+
+00:00:16.640 --> 00:00:19.680
+She tries to copy page twelve onto her card.
+
+00:00:19.980 --> 00:00:23.660
+It does not fit, because half of the page says what to do in a fire.
+
+00:00:25.060 --> 00:00:30.580
+In the code, Hattie is compiled code in a hot loop, and page twelve is a method that it calls.
+
+00:00:30.880 --> 00:00:34.320
+To copy a method into its caller is called inlining.
+
+00:00:34.620 --> 00:00:37.820
+C2 then compiles the two as one piece.
+
+00:00:38.120 --> 00:00:39.560
+This check looks small.
+
+00:00:39.860 --> 00:00:44.500
+But it has forty-nine bytes of bytecode in Java, and sixty-six in Kotlin.
+
+00:00:44.800 --> 00:00:47.600
+Most of the bytes make the text of the error.
+
+00:00:47.900 --> 00:00:51.020
+The text for the fire is the text of your exception.
+
+00:00:51.320 --> 00:00:55.960
+C2 decides at each call site: the place in the caller where the call is.
+
+00:00:56.260 --> 00:01:00.580
+A hot call site can take a method of up to three hundred twenty-five bytes.
+
+00:01:00.880 --> 00:01:04.480
+A site is hot when twenty-five percent of the calls of the caller get there.
+
+00:01:04.780 --> 00:01:08.860
+A call site that is not hot can take thirty-five bytes.
+
+00:01:10.260 --> 00:01:14.900
+The demo puts the same check at three call sites, and asks C2.
+
+00:01:15.200 --> 00:01:18.800
+At the third site, only one call in eight gets to the check.
+
+00:01:19.100 --> 00:01:23.420
+So the limit is thirty-five bytes, and forty-nine is too much.
+
+00:01:23.720 --> 00:01:26.680
+Hattie puts the text for the fire on a page of its own.
+
+00:01:26.980 --> 00:01:28.900
+Now the batter fits on her card.
+
+00:01:29.200 --> 00:01:32.640
+In the code, a new method makes the exception and returns it.
+
+00:01:32.940 --> 00:01:36.140
+The check now has twenty-one bytes, and fits at each site.
+
+00:01:36.440 --> 00:01:39.080
+The word hot in the output means little.
+
+00:01:39.380 --> 00:01:43.220
+C2 prints it for each normal yes, also at a rare site.
+
+00:01:44.620 --> 00:01:47.100
+The page says: put the batter in a bowl.
+
+00:01:47.400 --> 00:01:49.800
+The card says: take it out of the bowl again.
+
+00:01:50.100 --> 00:01:52.580
+Now both lines are on one card.
+
+00:01:52.880 --> 00:01:56.320
+Hattie puts the batter directly on the fish, with no bowl.
+
+00:01:56.620 --> 00:01:59.100
+In the code, the bowl is a small object.
+
+00:01:59.400 --> 00:02:03.160
+The method range makes it, and its caller needs only two numbers of it.
+
+00:02:03.460 --> 00:02:06.820
+After the copy, C2 sees both methods as one piece.
+
+00:02:07.120 --> 00:02:10.160
+It sees that the object never leaves spread.
+
+00:02:10.460 --> 00:02:13.980
+So C2 made no object, and kept the two numbers in registers.
+
+00:02:15.380 --> 00:02:18.020
+The demo counts the bytes that each call puts on the heap.
+
+00:02:18.320 --> 00:02:22.480
+The second JVM has a flag that forbids the copy of range.
+
+00:02:22.780 --> 00:02:25.740
+With the copy, each call put zero bytes on the heap.
+
+00:02:26.040 --> 00:02:29.080
+With no copy, each call put thirty-two bytes.
+
+00:02:29.380 --> 00:02:31.860
+The name of this check is escape analysis.
+
+00:02:32.160 --> 00:02:35.280
+Does an object get out of the code that C2 sees?
+
+00:02:35.580 --> 00:02:38.300
+C2 can answer only when the methods are copied in.
+
+00:02:38.600 --> 00:02:41.320
+A method that it does not copy is a wall.
+
+00:02:41.620 --> 00:02:43.140
+The copy helps other work too.
+
+00:02:43.440 --> 00:02:48.560
+C2 can calculate with a constant from the caller, and take a fixed check out of a loop.
+
+00:02:48.860 --> 00:02:49.660
+There is a limit.
+
+00:02:49.960 --> 00:02:56.440
+C2 stops after fifteen methods inside each other, and it does not copy a method with large machine code.
+
+00:02:56.740 --> 00:02:58.900
+So tiny methods are not the goal.
+
+00:02:59.200 --> 00:03:02.640
+Write clear methods, and look at the few that a profile shows.
+
+00:03:04.040 --> 00:03:05.480
+The fish is in the oil.
+
+00:03:05.780 --> 00:03:07.700
+Which sauce does Kenny want?
+
+00:03:08.000 --> 00:03:10.240
+Nearly all guests take the red sauce.
+
+00:03:10.540 --> 00:03:14.540
+So the bottle stands next to her hand, and she only looks: red?
+
+00:03:14.840 --> 00:03:17.640
+In the code, the loop calls millis() on each block.
+
+00:03:17.940 --> 00:03:22.100
+Block is an interface, so the source code does not say which method runs.
+
+00:03:22.400 --> 00:03:27.120
+C2 reads the profile of C1: which types came to this call site?
+
+00:03:27.420 --> 00:03:32.380
+With one type, C2 copies its method in, with a quick check in front.
+
+00:03:32.680 --> 00:03:34.680
+Such a call is monomorphic.
+
+00:03:34.980 --> 00:03:37.300
+A second bottle finds its place too.
+
+00:03:37.600 --> 00:03:42.560
+With two types, C2 copies both in with two checks, and the call is bimorphic.
+
+00:03:43.960 --> 00:03:47.960
+With a third bottle, Hattie gives up, and she walks to the shelf each time.
+
+00:03:48.260 --> 00:03:51.060
+With three or more types, the call is megamorphic.
+
+00:03:51.360 --> 00:03:57.280
+C2 makes a virtual call: the program looks up the method in the class of the object each time.
+
+00:03:57.580 --> 00:04:02.460
+If one type has ninety percent or more, C2 still copies that one in.
+
+00:04:02.760 --> 00:04:06.040
+Now make a guess: what does the third type cost?
+
+00:04:06.340 --> 00:04:10.020
+A benchmark reads a document of one thousand twenty-four blocks.
+
+00:04:10.320 --> 00:04:15.520
+One type took seven hundred sixty-four to eight hundred seventy-seven nanoseconds.
+
+00:04:15.820 --> 00:04:20.620
+Three types took four thousand one hundred fifty to four thousand five hundred forty-two.
+
+00:04:20.920 --> 00:04:26.280
+The Mac had much other work, so use only the order: three types cost some times more.
+
+00:04:26.580 --> 00:04:31.220
+The word final does not help, because C2 must still know which class comes.
+
+00:04:31.520 --> 00:04:34.560
+This matters only in a loop with millions of laps.
+
+00:04:35.960 --> 00:04:39.240
+Kenny takes red sauce, but he does not want chips.
+
+00:04:39.540 --> 00:04:40.420
+He wants rice.
+
+00:04:40.720 --> 00:04:42.480
+Nobody ever asked for rice.
+
+00:04:42.780 --> 00:04:45.900
+So her card says only: put the chips next to the fish.
+
+00:04:46.200 --> 00:04:47.640
+C2 does the same.
+
+00:04:47.940 --> 00:04:53.860
+It makes code only for what the profile shows, and for all other cases it puts an uncommon trap.
+
+00:04:54.160 --> 00:04:58.880
+In the demo loop, no block is folded in phase one, and the document has only paragraphs.
+
+00:04:59.180 --> 00:05:01.900
+In phase two, one block is folded.
+
+00:05:02.200 --> 00:05:04.600
+In phase three, headings and quotes come.
+
+00:05:06.000 --> 00:05:07.200
+Hattie does not guess.
+
+00:05:07.500 --> 00:05:11.980
+She puts the card away, takes the book, and goes on from the exact line where she was.
+
+00:05:12.280 --> 00:05:15.240
+In phase two, the trap is an unstable if.
+
+00:05:15.540 --> 00:05:20.260
+C2 left out the branch at instruction twenty-seven: the if of folded.
+
+00:05:20.560 --> 00:05:25.600
+The JVM moves the call to the interpreter, at the exact instruction, with all its local variables.
+
+00:05:25.900 --> 00:05:28.540
+This step is called deoptimization.
+
+00:05:28.840 --> 00:05:32.680
+Then the method gets a new profile, and C2 compiles it again.
+
+00:05:32.980 --> 00:05:35.380
+The new code was there after four milliseconds.
+
+00:05:35.680 --> 00:05:41.360
+In phase three, the trap is a class check at instruction sixteen: the call of millis().
+
+00:05:41.660 --> 00:05:42.700
+A new type came.
+
+00:05:43.000 --> 00:05:46.600
+Here the new code was there after less than one millisecond.
+
+00:05:46.900 --> 00:05:50.020
+Kenny gets his rice, and the sum stays correct.
+
+00:05:51.420 --> 00:05:52.620
+Kenny got his rice.
+
+00:05:52.920 --> 00:05:55.480
+Hattie lost two steps, and not the order.
+
+00:05:55.780 --> 00:05:58.020
+Some traps after a start are normal.
+
+00:05:58.320 --> 00:06:01.440
+They are normal too when a new kind of input comes the first time.
+
+00:06:01.740 --> 00:06:05.660
+The same method again and again, hours after the start, is worth a look.
+
+00:06:05.960 --> 00:06:09.960
+Java Flight Recorder has a view for it: deoptimizations by reason.
+
+00:06:10.260 --> 00:06:12.660
+The JVM also has a limit.
+
+00:06:12.960 --> 00:06:17.520
+After four hundred compiles of one method, the method stays in the interpreter.
+
+00:06:17.820 --> 00:06:20.140
+The test Mac did not measure this limit.
+
+00:06:20.440 --> 00:06:23.080
+The source is a flag of the JVM.
+
+00:06:24.480 --> 00:06:27.680
+Kenny says: some chips too, please, for the trip.
+
+00:06:27.980 --> 00:06:30.060
+A new cook takes a knife now.
+
+00:06:30.360 --> 00:06:32.920
+Hattie pulls the lever of the press, one time.
+
+00:06:33.220 --> 00:06:36.020
+Somebody built this machine for one job only.
+
+00:06:36.320 --> 00:06:38.800
+In the code, that is an intrinsic.
+
+00:06:39.100 --> 00:06:43.340
+Its Java code is in the JDK, but C2 does not compile that code.
+
+00:06:43.640 --> 00:06:46.840
+C2 puts in machine code that people wrote by hand.
+
+00:06:47.140 --> 00:06:49.620
+The report service uses three.
+
+00:06:49.920 --> 00:06:56.640
+bitCount counts the text styles, addExact adds the words, and equals compares two texts.
+
+00:06:56.940 --> 00:06:59.580
+The size in bytes does not matter here.
+
+00:06:59.880 --> 00:07:04.520
+Sixty-one bytes are above the limit of thirty-five, but C2 does not copy them.
+
+00:07:05.920 --> 00:07:11.040
+Now make a guess: your own loop compares two equal texts of sixty-four kilobytes.
+
+00:07:11.340 --> 00:07:12.540
+How much slower is it?
+
+00:07:12.840 --> 00:07:15.640
+Your loop took nineteen to forty-one microseconds.
+
+00:07:15.940 --> 00:07:18.900
+Arrays.equals took two point three to four point one.
+
+00:07:19.200 --> 00:07:23.760
+In each run, the method of the JDK was eight to twelve times as fast.
+
+00:07:24.060 --> 00:07:28.940
+The loop looks at one byte in each lap, and the ready code looks at many bytes in one step.
+
+00:07:29.240 --> 00:07:31.000
+Kotlin gets the same code.
+
+00:07:31.300 --> 00:07:37.860
+contentEquals calls Arrays.equals, and countOneBits calls Long.bitCount.
+
+00:07:38.160 --> 00:07:42.480
+In the JDK source, such methods have the annotation intrinsic candidate.
+
+00:07:42.780 --> 00:07:47.420
+A JVM is free to use the Java code, so this is no promise for each processor.
+
+00:07:48.820 --> 00:07:51.220
+The boat leaves, and Kenny eats his fish in the wind.
+
+00:07:51.520 --> 00:07:55.920
+Hattie kept the fire text on its own page, kept two bottles at hand, and used the press.
+
+00:07:56.220 --> 00:08:01.420
+In your code, look for a long error text in a hot method, and for a hot call with three types.
+
+00:08:01.720 --> 00:08:06.680
+Also look for the same trap hours after the start, and for your own loop over bytes.

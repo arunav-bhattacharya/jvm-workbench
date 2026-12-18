@@ -1,0 +1,451 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.020
+A museum wants a glass vase from your workshop tomorrow.
+
+00:00:04.320 --> 00:00:08.960
+Boris mixes the sand, the oven melts it, and Lydia blows the glass.
+
+00:00:09.260 --> 00:00:10.700
+Sometimes the sand is bad.
+
+00:00:11.000 --> 00:00:13.720
+Then Boris shouts, and he goes home.
+
+00:00:14.020 --> 00:00:16.740
+Lydia waits for glass that does not come.
+
+00:00:17.040 --> 00:00:19.840
+Nobody told her that the sand can be bad, or why.
+
+00:00:20.140 --> 00:00:23.580
+How can Boris tell her what went wrong, before she waits?
+
+00:00:24.980 --> 00:00:28.020
+The code of this video bakes bread, not glass.
+
+00:00:28.320 --> 00:00:32.480
+The sand is the flour, Boris takes it from a jar, and the vase is the loaf.
+
+00:00:32.780 --> 00:00:35.180
+A function takes flour from a jar.
+
+00:00:35.480 --> 00:00:38.440
+The jar can be empty, and the bag can be too old.
+
+00:00:38.740 --> 00:00:41.620
+Does its signature tell you that the jar can be empty?
+
+00:00:41.920 --> 00:00:45.360
+No, it returns an Int, and that is all.
+
+00:00:45.660 --> 00:00:48.140
+Kotlin does not check exceptions.
+
+00:00:48.440 --> 00:00:51.960
+The exception goes up through the callers until some code catches it.
+
+00:00:52.260 --> 00:00:54.740
+In Java, an exception can be checked.
+
+00:00:55.040 --> 00:00:58.400
+The method must list it with throws, and the caller must react.
+
+00:00:58.700 --> 00:01:01.500
+So first, sort the failures into two groups.
+
+00:01:01.800 --> 00:01:05.560
+An expected failure occurs in normal use, such as an empty jar.
+
+00:01:05.860 --> 00:01:10.100
+A bug or a broken machine is not expected, and the caller cannot repair it.
+
+00:01:10.400 --> 00:01:11.840
+Keep exceptions for that group.
+
+00:01:13.240 --> 00:01:17.240
+So you give Boris a list of the bad cases that can occur.
+
+00:01:17.540 --> 00:01:21.540
+Now he writes one of them on a red note, and he gives it on.
+
+00:01:21.840 --> 00:01:24.480
+In the code, the list is a sealed type.
+
+00:01:24.780 --> 00:01:27.660
+sealed means that the compiler knows each subtype.
+
+00:01:27.960 --> 00:01:35.480
+JarFailure has three cases: the amount is not valid, the bag is past its best before date, or the jar does not have enough.
+
+00:01:35.780 --> 00:01:37.620
+Each case carries its data.
+
+00:01:37.920 --> 00:01:40.560
+NotEnough says how many grams are missing.
+
+00:01:40.860 --> 00:01:42.940
+The function returns a TakeResult.
+
+00:01:43.240 --> 00:01:47.800
+It is Taken, with the grams that are left, or Refused, with a reason.
+
+00:01:48.100 --> 00:01:50.100
+The reason is a JarFailure.
+
+00:01:50.400 --> 00:01:54.400
+So the signature now says that the call can fail, and how.
+
+00:01:55.800 --> 00:02:00.120
+Lydia reads the red note, and she gives the cook one piece of advice for each case.
+
+00:02:00.420 --> 00:02:03.140
+A when on a sealed type is exhaustive.
+
+00:02:03.440 --> 00:02:06.320
+It has a branch for each case, and it needs no else.
+
+00:02:06.620 --> 00:02:09.820
+Now a colleague adds a case: the jar is missing.
+
+00:02:10.120 --> 00:02:12.120
+Make a guess: what happens at the next build?
+
+00:02:12.420 --> 00:02:16.340
+Each when without the new case stops the compile.
+
+00:02:16.640 --> 00:02:19.840
+The message said: when expression must be exhaustive.
+
+00:02:20.140 --> 00:02:22.380
+That is the reason to use a sealed type.
+
+00:02:22.680 --> 00:02:24.360
+Do not write else in such a when.
+
+00:02:24.660 --> 00:02:29.220
+With an else, the new case compiles, and the cook gets the wrong advice.
+
+00:02:29.520 --> 00:02:32.720
+Java does the same with a sealed interface, records and a switch.
+
+00:02:33.020 --> 00:02:37.020
+It said: the switch expression does not cover all possible input values.
+
+00:02:38.420 --> 00:02:39.860
+Where does the red note go?
+
+00:02:40.160 --> 00:02:42.240
+It goes along the same line as the glass.
+
+00:02:42.540 --> 00:02:46.380
+But the oven does not touch a red note, and the note comes out at the end.
+
+00:02:46.680 --> 00:02:50.200
+Good sand takes the same way, and it comes out as a vase.
+
+00:02:50.500 --> 00:02:55.060
+In the code, a loaf has three steps: check the batter, mix it, and bake it.
+
+00:02:55.360 --> 00:02:56.640
+Each step can fail.
+
+00:02:56.940 --> 00:03:01.500
+With a different sealed type for each step, you need a when after each one.
+
+00:03:01.800 --> 00:03:04.520
+With one type, a small function does that work.
+
+00:03:04.820 --> 00:03:06.420
+Each step prints its name.
+
+00:03:06.720 --> 00:03:11.200
+Make a guess: what prints for five thousand grams of flour, too much for the bowl?
+
+00:03:11.500 --> 00:03:15.340
+Check and mix printed, and then the error: bowl too small.
+
+00:03:15.640 --> 00:03:17.080
+The bake step did not run.
+
+00:03:18.480 --> 00:03:21.200
+One generic type joins all the steps.
+
+00:03:21.500 --> 00:03:23.660
+Outcome has a value or an error.
+
+00:03:23.960 --> 00:03:26.680
+andThen runs the next step only for Ok.
+
+00:03:26.980 --> 00:03:29.940
+For Err, it gives the error on.
+
+00:03:30.240 --> 00:03:34.080
+Its sister map changes the value with a function that cannot fail.
+
+00:03:34.380 --> 00:03:38.460
+This style has a name: railway oriented programming.
+
+00:03:38.760 --> 00:03:42.520
+One track is for success, and one is for failure.
+
+00:03:42.820 --> 00:03:45.780
+Look at Err: it is an Outcome of E and Nothing.
+
+00:03:46.080 --> 00:03:51.040
+Nothing is a type with no values, and it is a subtype of each type.
+
+00:03:51.340 --> 00:03:54.700
+With out, an error outcome fits each value type.
+
+00:03:55.000 --> 00:03:58.280
+So Kotlin gives this back, with no new object.
+
+00:03:58.580 --> 00:04:01.380
+Java has no Nothing, and no out on a type.
+
+00:04:01.680 --> 00:04:04.640
+So its branch makes a new Err each time.
+
+00:04:06.040 --> 00:04:10.520
+Some machines still shout, so Lydia puts a net at the door of the oven room.
+
+00:04:10.820 --> 00:04:13.620
+Each shout falls into it, and becomes a note.
+
+00:04:13.920 --> 00:04:16.240
+In the code, the net is runCatching.
+
+00:04:16.540 --> 00:04:20.380
+It runs a block and makes a Result: a value, or the exception.
+
+00:04:20.680 --> 00:04:23.400
+Then the museum calls: we do not want the vase.
+
+00:04:23.700 --> 00:04:26.020
+You shout: stop the work.
+
+00:04:26.320 --> 00:04:28.000
+That shout falls into the net too.
+
+00:04:28.300 --> 00:04:31.820
+Lydia puts the note on the heap, and she blows the next vase.
+
+00:04:32.120 --> 00:04:36.360
+In the code, a coroutine is a light task that can pause.
+
+00:04:36.660 --> 00:04:41.140
+To stop it, you cancel it, and its pause ends with a CancellationException.
+
+00:04:41.440 --> 00:04:47.680
+In the demo, a coroutine waits for the shop inside runCatching, and the cancel comes after fifty milliseconds.
+
+00:04:47.980 --> 00:04:51.980
+The cancel became a normal value, and the next line placed the order.
+
+00:04:52.280 --> 00:04:53.080
+Nobody wanted it.
+
+00:04:54.480 --> 00:04:56.160
+So throw that exception again.
+
+00:04:56.460 --> 00:04:59.740
+Then the stop goes on, and the order list stays empty.
+
+00:05:00.040 --> 00:05:04.200
+In Java, the stop signal of a thread is the InterruptedException.
+
+00:05:04.500 --> 00:05:09.460
+A catch for each Exception takes it too, and the Java twin also placed the order.
+
+00:05:09.760 --> 00:05:12.160
+Is Result a good type for the empty jar?
+
+00:05:12.460 --> 00:05:19.340
+No, because its error side is always a Throwable, so the signature does not say which failures you expect.
+
+00:05:19.640 --> 00:05:22.920
+It is correct around a library that throws, when you want a value.
+
+00:05:23.220 --> 00:05:26.660
+Here, text that is not a number gives zero.
+
+00:05:26.960 --> 00:05:28.880
+One more trap is in a chain.
+
+00:05:29.180 --> 00:05:34.620
+map on a Result does not catch, and an error in it threw an IllegalStateException.
+
+00:05:36.020 --> 00:05:39.780
+The museum man sends a form with a size and a unit for the vase.
+
+00:05:40.080 --> 00:05:41.040
+The two are wrong.
+
+00:05:41.340 --> 00:05:43.500
+You write back: the size is wrong.
+
+00:05:43.800 --> 00:05:44.520
+He corrects it.
+
+00:05:44.820 --> 00:05:47.700
+The next day, you write: the unit is wrong too.
+
+00:05:48.000 --> 00:05:50.480
+The third time, he does not write at all.
+
+00:05:50.780 --> 00:05:53.340
+So check the full form, and send one letter.
+
+00:05:53.640 --> 00:05:57.240
+Ask one question first: does each check need the one before it?
+
+00:05:57.540 --> 00:06:01.620
+If yes, stop at the first error, and if no, collect all errors.
+
+00:06:03.020 --> 00:06:06.540
+Arrow is a library for functional programming in Kotlin.
+
+00:06:06.840 --> 00:06:12.520
+Its Either is the Outcome from before, with other names: Left for the error and Right for the value.
+
+00:06:12.820 --> 00:06:15.140
+A rule is a function that can stop the block.
+
+00:06:15.440 --> 00:06:17.840
+ensure stops it when the condition is false.
+
+00:06:18.140 --> 00:06:23.020
+Raise before the name says: you can call this rule only in a block that takes a FormError.
+
+00:06:23.320 --> 00:06:28.680
+The cook types minus five, with the unit ounces, and the app does not know ounces.
+
+00:06:28.980 --> 00:06:30.420
+What does each function give?
+
+00:06:30.720 --> 00:06:32.720
+failFast stopped at the amount.
+
+00:06:33.020 --> 00:06:34.540
+The unit was not tested.
+
+00:06:34.840 --> 00:06:39.640
+That is correct for steps in a line: you cannot book a basket that you did not reserve.
+
+00:06:39.940 --> 00:06:42.660
+There, bind takes the value out of a Right.
+
+00:06:42.960 --> 00:06:48.320
+zipOrAccumulate ran the two checks, and its last lambda runs only if all pass.
+
+00:06:48.620 --> 00:06:49.820
+That is correct for a form.
+
+00:06:50.120 --> 00:06:54.440
+The error side is a NonEmptyList, a list with one element or more.
+
+00:06:54.740 --> 00:06:57.940
+So a Left with no error is not possible.
+
+00:06:59.340 --> 00:07:03.980
+One helper still shouts, and it is not yours: the sand shop.
+
+00:07:04.280 --> 00:07:06.840
+When it is closed, its telephone shouts at you.
+
+00:07:07.140 --> 00:07:08.260
+That shout you expect.
+
+00:07:08.560 --> 00:07:13.360
+So at your door, this one shout becomes a note: shop closed, try later.
+
+00:07:13.660 --> 00:07:16.460
+A fire alarm stays a fire alarm.
+
+00:07:16.760 --> 00:07:18.520
+Do not write it on a note.
+
+00:07:18.820 --> 00:07:22.980
+In the code, the client of the shop is a Java library, so it throws.
+
+00:07:23.280 --> 00:07:26.080
+No answer is a SocketTimeoutException.
+
+00:07:26.380 --> 00:07:28.860
+Either.catch makes a Left from an exception.
+
+00:07:29.160 --> 00:07:32.040
+mapLeft changes only the error side.
+
+00:07:32.340 --> 00:07:36.980
+Here, it gives the timeout a name from your domain, and it throws the rest again.
+
+00:07:38.380 --> 00:07:41.180
+The demo threw four exceptions into each net.
+
+00:07:41.480 --> 00:07:44.040
+Make a guess: which ones come out again?
+
+00:07:44.340 --> 00:07:46.500
+runCatching took all four.
+
+00:07:46.800 --> 00:07:51.440
+Either.catch let the CancellationException and the OutOfMemoryError go on.
+
+00:07:51.740 --> 00:07:55.340
+So in a coroutine, Either.catch is safer.
+
+00:07:55.640 --> 00:07:58.440
+And reserve turned only the timeout into a value.
+
+00:07:59.840 --> 00:08:01.600
+Now you have all the tools.
+
+00:08:01.900 --> 00:08:06.460
+When there is no value, and no reason is necessary, use a nullable type.
+
+00:08:06.760 --> 00:08:10.200
+When one function has a few failures, use a sealed result.
+
+00:08:10.500 --> 00:08:14.340
+For many steps in a line, or errors to collect, use Either.
+
+00:08:14.640 --> 00:08:19.280
+When a library throws and you want a value, use Either.catch or Result.
+
+00:08:19.580 --> 00:08:22.860
+For a bug or a broken machine, use an exception.
+
+00:08:23.160 --> 00:08:24.280
+Two limits stay.
+
+00:08:24.580 --> 00:08:31.780
+An error as a value helps only if the caller reads it, and a call with no use of its result compiled with no warning.
+
+00:08:32.080 --> 00:08:35.440
+And Kotlin has no short form for such types.
+
+00:08:35.740 --> 00:08:40.060
+A proposal describes one, but Kotlin two point four did not compile it.
+
+00:08:41.460 --> 00:08:43.140
+Back in your glass workshop.
+
+00:08:43.440 --> 00:08:46.880
+Good sand goes through the oven, and the vase stands in the museum.
+
+00:08:47.180 --> 00:08:52.540
+Bad sand gives a red note with its reason, and the note goes past the oven with no change.
+
+00:08:52.840 --> 00:08:55.720
+Only the shout that you expect becomes a note.
+
+00:08:56.020 --> 00:08:58.180
+A bug and a stop order go on.
+
+00:08:58.480 --> 00:09:02.880
+In your code, look for each function that can fail, and does not say it in its type.
+
+00:09:03.180 --> 00:09:08.460
+Then look for each else in a when on a sealed type, and for each runCatching around a call that can pause.

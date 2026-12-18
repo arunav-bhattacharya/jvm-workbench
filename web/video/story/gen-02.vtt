@@ -1,0 +1,508 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:01.540
+This is a fruit shop.
+
+00:00:01.840 --> 00:00:04.640
+Today, the heaviest fruit wins a cake.
+
+00:00:04.940 --> 00:00:06.940
+Rupert brings two apples.
+
+00:00:07.240 --> 00:00:09.000
+He promised the cake to his daughter.
+
+00:00:09.300 --> 00:00:11.860
+Tanya stands behind the door, at the scales.
+
+00:00:12.160 --> 00:00:14.000
+She must weigh each thing that comes in.
+
+00:00:14.300 --> 00:00:15.980
+But the door has no sign.
+
+00:00:16.280 --> 00:00:19.560
+So people bring an apple, a hammer, a letter and a stone.
+
+00:00:19.860 --> 00:00:20.980
+How heavy is a letter?
+
+00:00:21.280 --> 00:00:23.840
+What is the weight of a hammer, as a fruit?
+
+00:00:24.140 --> 00:00:27.500
+Tanya knows only one thing about each item: it is a thing.
+
+00:00:27.800 --> 00:00:28.920
+So she cannot start.
+
+00:00:30.320 --> 00:00:35.440
+In the code, the door is the compiler, and Tanya is the body of a function.
+
+00:00:35.740 --> 00:00:39.100
+The function has a type parameter, T, with no bound.
+
+00:00:39.400 --> 00:00:41.160
+A bound is a sign on the door.
+
+00:00:41.460 --> 00:00:45.140
+With no sign, T stands for each type that a caller can pick.
+
+00:00:45.440 --> 00:00:49.040
+So the body can use only the members of Any?.
+
+00:00:49.340 --> 00:00:54.380
+Any, with a question mark, is the Kotlin type of each value, null included.
+
+00:00:54.680 --> 00:00:56.840
+In Java, Object has that role.
+
+00:00:57.140 --> 00:00:59.860
+Each value has a text form and a hash code.
+
+00:01:00.160 --> 00:01:04.720
+So describe worked for Gala, for one hundred eighty and for null.
+
+00:01:05.020 --> 00:01:08.220
+Now make a guess: each caller passes a String.
+
+00:01:08.520 --> 00:01:10.280
+Does x.length compile?
+
+00:01:11.680 --> 00:01:12.080
+No.
+
+00:01:12.380 --> 00:01:15.100
+The build stopped: unresolved reference length.
+
+00:01:15.400 --> 00:01:17.800
+The compiler does not look at your callers.
+
+00:01:18.100 --> 00:01:21.700
+It checks the body one time, for each type that fits the label.
+
+00:01:22.000 --> 00:01:25.760
+A caller can pass forty-two, and an Int has no length.
+
+00:01:26.060 --> 00:01:29.100
+Javac says the reason: T extends Object.
+
+00:01:29.400 --> 00:01:32.120
+For the body, a T with no bound is an Object.
+
+00:01:32.420 --> 00:01:36.180
+The second wrong line compares two values with a greater-than sign.
+
+00:01:36.480 --> 00:01:39.840
+Its message names a String, and you wrote no String.
+
+00:01:40.140 --> 00:01:42.860
+A greater-than sign is a call of compareTo.
+
+00:01:43.160 --> 00:01:45.640
+The message says: a T does not have this.
+
+00:01:47.040 --> 00:01:49.760
+Tanya hangs a sign on the door: fruit only.
+
+00:01:50.060 --> 00:01:52.140
+The man with the hammer goes home.
+
+00:01:52.440 --> 00:01:54.680
+That is the first thing that the sign does.
+
+00:01:54.980 --> 00:01:56.180
+The second thing is better.
+
+00:01:56.480 --> 00:02:01.680
+Behind the door, each item is a fruit, so Tanya can put it on the scales.
+
+00:02:01.980 --> 00:02:05.180
+Then a grey stone comes, with a name and a weight.
+
+00:02:05.480 --> 00:02:08.840
+It never says that it is a fruit, so it stays outside.
+
+00:02:09.140 --> 00:02:13.060
+In the code, the sign is an upper bound: a type after a colon.
+
+00:02:13.360 --> 00:02:17.040
+T must be Fruit, or a subtype of Fruit.
+
+00:02:17.340 --> 00:02:20.940
+A subtype is a class that implements or extends the type.
+
+00:02:21.240 --> 00:02:24.120
+Java writes T extends Fruit.
+
+00:02:25.520 --> 00:02:29.600
+Each fruit of the shop implements the interface Fruit.
+
+00:02:29.900 --> 00:02:32.220
+It has a name and a weight in grams.
+
+00:02:32.520 --> 00:02:34.040
+heavier has the bound.
+
+00:02:34.340 --> 00:02:38.260
+So a.grams compiles, because each T is a Fruit.
+
+00:02:38.560 --> 00:02:41.120
+Two apples went in, Gala and Fuji.
+
+00:02:41.420 --> 00:02:44.540
+The demo printed Gala, one hundred eighty grams.
+
+00:02:44.840 --> 00:02:50.680
+A call with two strings stopped the build: actual type is String, but Fruit was expected.
+
+00:02:50.980 --> 00:02:56.580
+Javac said the same in its words: the upper bound is Fruit, and the lower bound is String.
+
+00:02:56.880 --> 00:03:01.520
+The pebble has a name and grams, but its class does not say Fruit.
+
+00:03:01.820 --> 00:03:03.100
+The build stopped again.
+
+00:03:03.400 --> 00:03:06.120
+A person at a real door looks at the item.
+
+00:03:06.420 --> 00:03:08.820
+The compiler reads only the declared type.
+
+00:03:10.220 --> 00:03:11.180
+Why a T at all?
+
+00:03:11.480 --> 00:03:14.360
+A first idea: drop the T, and take two Fruit.
+
+00:03:14.660 --> 00:03:17.700
+heavierFruit does that, and it printed the same apple.
+
+00:03:18.000 --> 00:03:18.880
+But look at the types.
+
+00:03:19.180 --> 00:03:21.820
+Two apples go in, and only a Fruit comes out.
+
+00:03:22.120 --> 00:03:24.760
+Rupert wants his apple back, not a fruit.
+
+00:03:25.060 --> 00:03:30.100
+The line val lost: Apple stopped with: expected Apple, actual Fruit.
+
+00:03:30.400 --> 00:03:32.800
+The next step is a cast at each caller.
+
+00:03:33.100 --> 00:03:34.700
+That is the usual mistake.
+
+00:03:35.000 --> 00:03:40.200
+With heavier, two apples in give an Apple out, and the caller needs no cast.
+
+00:03:40.500 --> 00:03:44.580
+Keep the T when the type of the result depends on the type of an argument.
+
+00:03:45.980 --> 00:03:49.580
+Two apples are left, and somebody calls: take the better one!
+
+00:03:49.880 --> 00:03:52.200
+Better by weight, or by name?
+
+00:03:52.500 --> 00:03:54.260
+An apple does not say.
+
+00:03:54.560 --> 00:03:56.720
+A number says it, and a date says it.
+
+00:03:57.020 --> 00:03:58.860
+They bring their own order with them.
+
+00:03:59.160 --> 00:04:01.320
+In the code, this is a natural order.
+
+00:04:01.620 --> 00:04:05.380
+A type with a natural order implements the interface Comparable.
+
+00:04:05.680 --> 00:04:09.680
+So the new sign is the bound T : Comparable<T>.
+
+00:04:09.980 --> 00:04:13.340
+Read it as: a T can be compared with a second T.
+
+00:04:13.640 --> 00:04:17.800
+The bound names its own T, so it is a recursive bound.
+
+00:04:19.200 --> 00:04:22.480
+In maxOf2, a > b compiles now.
+
+00:04:22.780 --> 00:04:25.500
+The greater-than sign is a call of compareTo.
+
+00:04:25.800 --> 00:04:29.720
+Make a guess: what do a number, a name and a date give?
+
+00:04:30.020 --> 00:04:34.260
+The demo printed one hundred eighty, Gala, and the later date.
+
+00:04:34.560 --> 00:04:36.160
+Grams is a type of your own.
+
+00:04:36.460 --> 00:04:40.540
+It says Comparable<Grams>, and it compares by value.
+
+00:04:40.840 --> 00:04:42.680
+Two apples did not compile.
+
+00:04:42.980 --> 00:04:48.180
+The compiler cannot infer the type for T, because an Apple is not Comparable.
+
+00:04:49.580 --> 00:04:50.780
+There are two ways out.
+
+00:04:51.080 --> 00:04:54.280
+The first: give the type a natural order, as Grams does.
+
+00:04:54.580 --> 00:04:56.020
+The second is a judge.
+
+00:04:56.320 --> 00:05:00.800
+Before the contest, Tanya says: today, weight counts.
+
+00:05:01.100 --> 00:05:05.260
+In the code, the judge is a Comparator: an object that compares two values.
+
+00:05:05.560 --> 00:05:07.400
+maxWith has no bound.
+
+00:05:07.700 --> 00:05:12.900
+The caller gives the order, and the demo printed the Gala apple, one hundred eighty grams.
+
+00:05:13.200 --> 00:05:14.640
+One T is one type.
+
+00:05:14.940 --> 00:05:20.380
+A number and a text both have an order, but maxOf2(1, "a") stopped the build.
+
+00:05:20.680 --> 00:05:23.080
+Java needs one more tool for LocalDate.
+
+00:05:23.380 --> 00:05:28.660
+A LocalDate is a Comparable of ChronoLocalDate, not of LocalDate.
+
+00:05:28.960 --> 00:05:34.080
+So the Java demo has a second version, with the bound comparable of question mark super T.
+
+00:05:34.380 --> 00:05:35.900
+That version printed the date.
+
+00:05:37.300 --> 00:05:40.420
+After the weigh-in, Tanya makes the name list for the wall.
+
+00:05:40.720 --> 00:05:45.120
+She must sort the names, and she must know how long each name is.
+
+00:05:45.420 --> 00:05:47.260
+So the door gets two signs.
+
+00:05:47.560 --> 00:05:51.560
+One says that it has a length, and the other says that it has an order.
+
+00:05:51.860 --> 00:05:53.620
+A name passes the two signs.
+
+00:05:53.920 --> 00:05:56.320
+A number has an order, but it has no length.
+
+00:05:56.620 --> 00:05:59.820
+It passes one sign, and it stays outside.
+
+00:06:00.120 --> 00:06:02.760
+An item must pass each sign on the door.
+
+00:06:04.160 --> 00:06:07.200
+The angle brackets of Kotlin hold one bound at most.
+
+00:06:07.500 --> 00:06:10.060
+For two bounds, you write a where clause.
+
+00:06:10.360 --> 00:06:14.840
+The where clause goes after the return type, and it lists each bound.
+
+00:06:15.140 --> 00:06:20.100
+sortedLabel needs the length from CharSequence, and the less-than sign from Comparable.
+
+00:06:20.400 --> 00:06:25.520
+For kiwi and fig, the demo printed: fig, three, then kiwi, four.
+
+00:06:25.820 --> 00:17:21.180
+Make a guess: does a StringBuilder pass?
+
+00:17:21.480 --> 00:17:24.680
+It does: it is a CharSequence with a natural order.
+
+00:17:24.980 --> 00:17:29.940
+Java writes the two bounds in the angle brackets, with an and sign between them.
+
+00:17:31.340 --> 00:17:33.660
+Here are the two signs as types.
+
+00:17:33.960 --> 00:17:35.720
+Each one is an interface.
+
+00:17:36.020 --> 00:17:38.900
+A String implements the two, so a String passes.
+
+00:17:39.200 --> 00:17:42.800
+A StringBuilder also implements the two.
+
+00:17:43.100 --> 00:17:46.620
+An Int implements Comparable, but not CharSequence.
+
+00:17:46.920 --> 00:17:52.760
+So sortedLabel(42, 7) stopped: actual type is Int, but CharSequence was expected.
+
+00:17:53.060 --> 00:17:55.060
+Two rules limit the bounds.
+
+00:17:55.360 --> 00:17:59.760
+One bound at most can be a class, because a class has one superclass.
+
+00:18:00.060 --> 00:18:02.220
+And Java wants the class first.
+
+00:18:02.520 --> 00:18:04.440
+Kotlin accepts the two orders.
+
+00:18:04.740 --> 00:18:06.660
+Each bound shuts callers out.
+
+00:18:06.960 --> 00:18:09.360
+Ask only for the members that the body uses.
+
+00:18:10.760 --> 00:18:13.000
+Back at the scales, one plate is empty.
+
+00:18:13.300 --> 00:18:14.580
+Did this person not come?
+
+00:18:14.880 --> 00:18:18.560
+Or did the person come, and put an empty plate there on purpose?
+
+00:18:18.860 --> 00:18:21.820
+Tanya cannot see the difference, and the cake waits.
+
+00:18:22.120 --> 00:18:24.920
+In the code, the plates are a small cache.
+
+00:18:25.220 --> 00:18:28.260
+Its get returns null for: no entry.
+
+00:18:28.560 --> 00:18:33.600
+But the type argument String, with a question mark, lets a caller store null as a value.
+
+00:18:33.900 --> 00:18:38.140
+The demo stored null for the apples, with the meaning: we checked, no problem.
+
+00:18:38.440 --> 00:18:40.120
+The figs have no entry.
+
+00:18:40.420 --> 00:18:42.980
+It printed apples, null, and figs, null.
+
+00:18:43.280 --> 00:18:46.480
+The caller sees the same null two times.
+
+00:18:47.880 --> 00:18:52.520
+So Tanya writes a second sign on the door: full plates only.
+
+00:18:52.820 --> 00:18:55.940
+In the code, the sign is the bound Any.
+
+00:18:56.240 --> 00:18:59.120
+Any is the type of each value that is not null.
+
+00:18:59.420 --> 00:19:04.380
+With safe cache, the type argument String, with a question mark, did not pass.
+
+00:19:04.680 --> 00:19:07.560
+The type argument is not within its bounds.
+
+00:19:07.860 --> 00:19:13.460
+A put with null also stopped: null cannot be a value of a non-null type.
+
+00:19:13.760 --> 00:19:17.440
+So a null from get has one meaning: no entry.
+
+00:19:17.740 --> 00:19:21.180
+The demo printed apples, none, and figs, null.
+
+00:19:21.480 --> 00:19:23.560
+The bound helps a function too.
+
+00:19:23.860 --> 00:19:26.820
+Or else takes a nullable T, and returns a T.
+
+00:19:27.120 --> 00:19:30.560
+That difference has a meaning only because T is not nullable.
+
+00:19:30.860 --> 00:19:33.420
+The demo printed: or else, Gala.
+
+00:19:34.820 --> 00:19:37.140
+Java has no such sign.
+
+00:19:37.440 --> 00:19:40.560
+A Java type parameter accepts null each time.
+
+00:19:40.860 --> 00:19:43.580
+So nobody stops the empty plate at the door.
+
+00:19:43.880 --> 00:19:46.360
+Tanya must look at each plate when it arrives.
+
+00:19:46.660 --> 00:19:51.060
+The Java SafeCache calls Objects.requireNonNull in put.
+
+00:19:51.360 --> 00:19:53.120
+That is a check at run time.
+
+00:19:53.420 --> 00:19:55.180
+The put with null compiled.
+
+00:19:55.480 --> 00:20:00.920
+Then the run threw a NullPointerException: no null values, in put, line nineteen.
+
+00:20:01.220 --> 00:20:03.620
+The error came, but only when the program ran.
+
+00:20:03.920 --> 00:20:06.480
+In Kotlin, the same line stopped the build.
+
+00:20:07.880 --> 00:20:08.840
+Back at the fruit shop.
+
+00:20:09.140 --> 00:20:11.940
+The door has its sign, and only fruit comes in.
+
+00:20:12.240 --> 00:20:14.080
+Tanya weighs each fruit.
+
+00:20:14.380 --> 00:20:17.260
+Gala, one hundred eighty grams, is the heaviest.
+
+00:20:17.560 --> 00:20:21.320
+Rupert gets his own apple back, and he carries the cake home.
+
+00:20:21.620 --> 00:20:26.740
+In your code, look for a function with a door with no sign, and a cast inside its body.
+
+00:20:27.040 --> 00:20:31.200
+Look for a parameter of the bound type, where the result depends on the argument.
+
+00:20:31.500 --> 00:20:33.740
+And look for a null with two meanings.
+
+00:20:34.040 --> 00:20:36.920
+Put the bound Any on that type parameter.

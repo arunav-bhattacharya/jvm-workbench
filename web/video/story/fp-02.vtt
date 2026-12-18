@@ -1,0 +1,361 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.900
+A new roller coaster opens in your park today, and Jenny wants to be the first guest on it.
+
+00:00:05.200 --> 00:00:06.400
+Is she tall enough?
+
+00:00:06.700 --> 00:00:10.300
+Marvin, your guard, has one thick book with the rules of all rides.
+
+00:00:10.600 --> 00:00:12.920
+He turns the pages, and the line gets long.
+
+00:00:13.220 --> 00:00:17.460
+In code, the book is one long method with an if for each guest.
+
+00:00:17.760 --> 00:00:19.680
+Each new guest makes it longer.
+
+00:00:19.980 --> 00:00:22.940
+So you write each rule on a card, for example the height.
+
+00:00:23.240 --> 00:00:25.560
+Each ride gets its own ring of cards.
+
+00:00:25.860 --> 00:00:27.540
+The first card stops Jenny.
+
+00:00:27.840 --> 00:00:29.840
+She comes back when she is taller.
+
+00:00:30.140 --> 00:00:34.220
+In the code, a card is a function, and the ring is a list of functions.
+
+00:00:35.620 --> 00:00:38.100
+The code of the lesson does the same for a dinner.
+
+00:00:38.400 --> 00:00:40.400
+Each dish must pass some checks.
+
+00:00:40.700 --> 00:00:45.900
+Read the type from left to right: a dish goes in, and a problem or null comes out.
+
+00:00:46.200 --> 00:00:49.320
+It is a function type, and it is a type like Int.
+
+00:00:49.620 --> 00:00:52.580
+Check is a second name for it, from typealias.
+
+00:00:52.880 --> 00:00:56.240
+Each check is a value: a lambda in a val.
+
+00:00:56.540 --> 00:01:00.460
+A lambda is a function with no name, in braces.
+
+00:01:00.760 --> 00:01:02.840
+Each guest has a list of checks.
+
+00:01:03.140 --> 00:01:08.340
+A guest with no meat gets one more check, and a guest with no nuts gets the nut check first.
+
+00:01:08.640 --> 00:01:10.560
+A new guest is one new list.
+
+00:01:10.860 --> 00:01:12.300
+No line above changes.
+
+00:01:13.700 --> 00:01:16.660
+The function firstProblem gets a dish and a list.
+
+00:01:16.960 --> 00:01:20.240
+It runs the checks in order, and stops at the first problem.
+
+00:01:20.540 --> 00:01:22.140
+It does not know any check.
+
+00:01:22.440 --> 00:01:24.920
+The same function gave each guest a different answer.
+
+00:01:25.220 --> 00:01:27.220
+The order of the list is a rule too.
+
+00:01:27.520 --> 00:01:33.040
+The cake has two problems, and the guest with no nuts gets the nut problem, because that check is first.
+
+00:01:33.340 --> 00:01:36.060
+What is a function value on the Java Virtual Machine?
+
+00:01:36.360 --> 00:01:41.000
+It is an object of the interface Function1, with one method, invoke.
+
+00:01:41.300 --> 00:01:44.820
+Check of d is the short form of check dot invoke of d.
+
+00:01:45.120 --> 00:01:49.600
+Java has functional interfaces, such as Function, with the method apply.
+
+00:01:51.000 --> 00:01:55.080
+A ride has a rule for the wait: more than sixty minutes is too slow.
+
+00:01:55.380 --> 00:01:57.300
+You can write that card in four ways.
+
+00:01:57.600 --> 00:02:00.000
+You write a short rule directly on the card.
+
+00:02:00.300 --> 00:02:04.220
+That is a lambda, and its value is its last expression.
+
+00:02:04.520 --> 00:02:07.720
+An anonymous function looks like a function with no name.
+
+00:02:08.020 --> 00:02:09.620
+Its return leaves the function.
+
+00:02:09.920 --> 00:02:12.880
+Some rules already hang on the wall, with a name.
+
+00:02:13.180 --> 00:02:16.940
+Then the card gives only the name, and that is a reference.
+
+00:02:17.240 --> 00:02:21.640
+And an object of a class can implement the function type, with the method invoke.
+
+00:02:21.940 --> 00:02:26.100
+All four values have the same type, so they go into one list.
+
+00:02:26.400 --> 00:02:28.720
+Marvin reads each card in the same way.
+
+00:02:30.120 --> 00:02:35.560
+The program called each of the four with three times: forty-five, ninety, and minus five minutes.
+
+00:02:35.860 --> 00:02:38.900
+Make a guess: which form says true for minus five?
+
+00:02:39.200 --> 00:02:43.040
+Only the second one, the anonymous function, with its own return.
+
+00:02:43.340 --> 00:02:45.820
+A return in a lambda does not compile.
+
+00:02:46.120 --> 00:02:48.840
+The compiler said: return is prohibited here.
+
+00:02:49.140 --> 00:02:52.980
+For an early exit, put a label on the lambda, and write return at slow.
+
+00:02:53.280 --> 00:02:55.760
+Then minus five gave true.
+
+00:02:56.060 --> 00:02:59.740
+In Java, a return in a lambda leaves only the lambda.
+
+00:03:01.140 --> 00:03:04.900
+A lambda with one parameter can leave out its name, and use it.
+
+00:03:05.200 --> 00:03:11.920
+A reference to a method of Guest with no object is unbound: the guest is the first argument of the call.
+
+00:03:12.220 --> 00:03:15.980
+A reference with one guest is bound: it holds that one guest.
+
+00:03:16.280 --> 00:03:18.920
+Two colons and the class name give the constructor.
+
+00:03:19.220 --> 00:03:21.620
+A type can also have a receiver.
+
+00:03:21.920 --> 00:03:27.840
+In this lambda, this is the number, so you can write forty-five dot is quarter hour.
+
+00:03:28.140 --> 00:03:32.220
+A function that can be absent needs parentheses before the question mark.
+
+00:03:32.520 --> 00:03:34.680
+You call it with a safe call of invoke.
+
+00:03:34.980 --> 00:03:37.060
+Cards are cheap, you think.
+
+00:03:37.360 --> 00:03:38.720
+Then you look into the bin.
+
+00:03:40.120 --> 00:03:42.840
+The bin is full of cards with yellow notes.
+
+00:03:43.140 --> 00:03:46.900
+On a rainy day, a rule is different, so its card gets a note.
+
+00:03:47.200 --> 00:03:50.400
+A card with no note stays on the ring, all day.
+
+00:03:50.700 --> 00:03:52.780
+One card is enough for all guests.
+
+00:03:53.080 --> 00:03:58.200
+But each note needs its own card, and after the guest the card goes into the bin.
+
+00:03:58.500 --> 00:04:02.100
+To capture is to use a variable from the code around the lambda.
+
+00:04:02.400 --> 00:04:04.240
+The value extra is the note.
+
+00:04:04.540 --> 00:04:08.940
+A captured value needs a place, and that place is a field of a new object.
+
+00:04:09.240 --> 00:04:12.840
+The demo compared two results with three equals signs.
+
+00:04:13.140 --> 00:04:16.020
+This is the result of a run, and not a promise.
+
+00:04:16.320 --> 00:04:19.200
+So do not compare lambdas with equals.
+
+00:04:20.600 --> 00:04:22.520
+Where is the class of that object?
+
+00:04:22.820 --> 00:04:27.140
+The Kotlin compiler writes the body of the lambda as a private static method.
+
+00:04:27.440 --> 00:04:31.360
+At the place of the lambda, it writes an invokedynamic instruction.
+
+00:04:31.660 --> 00:04:36.460
+At the first run of that line, the Java Virtual Machine makes a hidden class.
+
+00:04:36.760 --> 00:04:38.520
+There is no file for it on the disk.
+
+00:04:38.820 --> 00:04:40.740
+A Kotlin function reference is different.
+
+00:04:41.040 --> 00:04:46.400
+The build folder has a class file for each one, and the class extends FunctionReferenceImpl.
+
+00:04:46.700 --> 00:04:48.140
+When is this important?
+
+00:04:48.440 --> 00:04:50.120
+Not for one click on a button.
+
+00:04:50.420 --> 00:04:56.660
+But a capturing lambda in a loop that runs millions of times makes millions of objects, unless the JIT compiler removes them.
+
+00:04:56.960 --> 00:04:59.440
+And what if the note is a number that changes?
+
+00:05:00.840 --> 00:05:03.880
+Now a card says: the number is on the board.
+
+00:05:04.180 --> 00:05:08.260
+The note is on the board on the wall, and the card says where.
+
+00:05:08.560 --> 00:05:12.160
+In the code, makeCounter returns a lambda that uses the variable count.
+
+00:05:12.460 --> 00:05:15.340
+The function is at its end, and the count goes on.
+
+00:05:15.640 --> 00:05:19.800
+A closure is a function value together with the variables that it captured.
+
+00:05:20.100 --> 00:05:23.060
+The closure a gave one, two, three.
+
+00:05:23.360 --> 00:05:27.360
+A second name for it, friend, gave four, and then a gave five.
+
+00:05:27.660 --> 00:05:31.820
+A second call of makeCounter gave a new board, and it started at one.
+
+00:05:32.120 --> 00:05:33.160
+Where is the board?
+
+00:05:33.460 --> 00:05:38.260
+The compiler moves the captured var into a small object on the heap: a Ref box.
+
+00:05:38.560 --> 00:05:44.080
+Java refuses this capture: a local variable in a lambda must be final.
+
+00:05:44.380 --> 00:05:48.460
+So Java programmers write the box themselves, as an array with one element.
+
+00:05:49.860 --> 00:05:53.380
+On the busy day, four guards count with such a card.
+
+00:05:53.680 --> 00:05:55.920
+Each guard adds one for each guest.
+
+00:05:56.220 --> 00:05:59.100
+Two guards read forty-one, and the two write forty-two.
+
+00:05:59.400 --> 00:06:01.320
+One guest is lost from the count.
+
+00:06:01.620 --> 00:06:07.860
+In the code, four threads share one closure, and each thread adds one, two hundred fifty thousand times.
+
+00:06:08.160 --> 00:06:10.000
+Make a guess: what total comes out?
+
+00:06:10.300 --> 00:06:15.740
+In the first run, it was three hundred forty-seven thousand and fifty-seven, of one million.
+
+00:06:16.040 --> 00:06:19.160
+The addition is a read, an addition and a write.
+
+00:06:19.460 --> 00:06:23.220
+The field in the box has no lock, and it is not volatile.
+
+00:06:23.520 --> 00:06:26.080
+Some rounds gave the exact million.
+
+00:06:26.380 --> 00:06:30.300
+With the same wrong code, the later rounds of each run were exact.
+
+00:06:30.600 --> 00:06:35.320
+After some rounds, the JIT compiler changes the loop, and the race is rare.
+
+00:06:35.620 --> 00:06:39.780
+With the interpreter only, each of thirty rounds lost updates.
+
+00:06:41.180 --> 00:06:45.500
+Two fixes gave exactly one million in each of ten rounds.
+
+00:06:45.800 --> 00:06:47.240
+First, share nothing.
+
+00:06:47.540 --> 00:06:52.340
+Each guard counts for himself, and in the evening one person adds the four numbers.
+
+00:06:52.640 --> 00:06:57.120
+In the code, each task counts in its own var, and returns it.
+
+00:06:57.420 --> 00:06:59.020
+Start with this fix.
+
+00:06:59.320 --> 00:07:03.720
+Second, share a safe object through a val, such as an AtomicLong.
+
+00:07:05.120 --> 00:07:07.120
+Months later, Jenny is tall enough.
+
+00:07:07.420 --> 00:07:11.100
+The first card says yes, and she rides the new roller coaster.
+
+00:07:11.400 --> 00:07:16.520
+A function is a value: you put it in a list, and you give each ride its own list.
+
+00:07:16.820 --> 00:07:23.060
+A lambda that captures makes a new object, and a captured var is one box that each holder shares.
+
+00:07:23.360 --> 00:07:27.760
+In your code, look for each lambda that changes a variable outside it.
+
+00:07:28.060 --> 00:07:29.580
+Can two threads run it?

@@ -1,0 +1,427 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.580
+It is sunrise on your balloon field.
+
+00:00:02.880 --> 00:00:05.200
+The guests want to fly before the wind comes.
+
+00:00:05.500 --> 00:00:08.380
+Wanda, the pilot, must not fly with an empty bottle.
+
+00:00:08.680 --> 00:00:09.800
+Is gas in this one?
+
+00:00:10.100 --> 00:00:12.980
+Lester looks at the gauge, and he closes the cap.
+
+00:00:13.280 --> 00:00:15.440
+Then he gives the bottle to Wanda.
+
+00:00:15.740 --> 00:00:17.820
+Wanda cannot see what Lester saw.
+
+00:00:18.120 --> 00:00:20.920
+So she opens the bottle again, and the sun climbs.
+
+00:00:22.320 --> 00:00:26.960
+In the code, some printers of a print shop report their paper size, and some do not.
+
+00:00:27.260 --> 00:00:30.940
+So the lookup gives a String?: a text, or null.
+
+00:00:31.240 --> 00:00:35.080
+You write a function that throws for null, and you call it before you use the paper.
+
+00:00:35.380 --> 00:00:40.980
+The next line does not compile: only safe or non-null asserted calls are allowed.
+
+00:00:41.280 --> 00:00:44.480
+With the same if in the caller, it works.
+
+00:00:44.780 --> 00:00:48.300
+After the check, paper has the type String for the compiler.
+
+00:00:48.600 --> 00:00:53.000
+This is a smart cast: a narrower type after a check, with no cast in your code.
+
+00:00:53.300 --> 00:00:56.660
+But the compiler does not read the body of a function that you call.
+
+00:00:56.960 --> 00:01:00.320
+Wanda is the compiler: she sees only the outside of the bottle.
+
+00:01:00.620 --> 00:01:01.420
+That is good.
+
+00:01:01.720 --> 00:01:06.040
+Otherwise, a change in one body can stop the build of a different module.
+
+00:01:07.440 --> 00:01:11.040
+So Lester gets a stamp, and he stamps the bottle after his look.
+
+00:01:11.340 --> 00:01:13.900
+Wanda reads the stamp on the outside, and goes on.
+
+00:01:14.200 --> 00:01:18.440
+In the code, the stamp is a contract: a promise on the outside of the function.
+
+00:01:18.740 --> 00:01:20.420
+You write it as the first statement.
+
+00:01:20.720 --> 00:01:25.840
+Returns implies paper not null says: if this function returns, paper is not null.
+
+00:01:26.140 --> 00:01:30.780
+Now the next line compiles, and the demo prints paper equals A four.
+
+00:01:31.080 --> 00:01:35.320
+The function require of the standard library has such a contract.
+
+00:01:35.620 --> 00:01:40.020
+There is also returns true implies, for a function that answers yes or no.
+
+00:01:40.320 --> 00:01:43.680
+Contracts are experimental in Kotlin two point four.
+
+00:01:43.980 --> 00:01:48.940
+Without the opt-in line, the build stops: this declaration needs opt-in.
+
+00:01:49.240 --> 00:01:53.960
+Can a stamp also promise what a function does with a block, and how many times?
+
+00:01:55.360 --> 00:01:55.840
+It can.
+
+00:01:56.140 --> 00:02:02.140
+Wanda must light the fire, and the order card says: one time, now, in this place.
+
+00:02:02.440 --> 00:02:05.400
+Zero times, and the balloon stays on the grass.
+
+00:02:05.700 --> 00:02:08.260
+Two times, and the guests smell it.
+
+00:02:08.560 --> 00:02:11.600
+In the code, the shop counts the sheets of a job in a step.
+
+00:02:11.900 --> 00:02:14.620
+The result goes into a val outside the block.
+
+00:02:14.920 --> 00:02:22.200
+Delete the contract, and the compiler says: val cannot be reassigned, and variable sheets must be initialized.
+
+00:02:22.500 --> 00:02:24.900
+It does not know how many times step runs the block.
+
+00:02:25.200 --> 00:02:27.520
+The word inline does not help here.
+
+00:02:27.820 --> 00:02:29.500
+Calls in place says two things.
+
+00:02:29.800 --> 00:02:33.800
+The block runs during this call, and the second argument says how many times.
+
+00:02:34.100 --> 00:02:38.660
+With exactly once, the code compiles, and it prints sheets equals five hundred.
+
+00:02:40.060 --> 00:02:41.180
+There are four kinds.
+
+00:02:41.480 --> 00:02:46.760
+With exactly once, the block can give a value to a val, and you can read it after the block.
+
+00:02:47.060 --> 00:02:52.900
+At most once permits the val, but you cannot read it after the block, because the block can be skipped.
+
+00:02:53.200 --> 00:02:56.320
+At least once and unknown permit only a var.
+
+00:02:56.620 --> 00:02:59.500
+Two runs are one run too many for a val.
+
+00:02:59.800 --> 00:03:01.240
+You use this each day.
+
+00:03:01.540 --> 00:03:05.300
+run, let, apply and synchronized have such a contract.
+
+00:03:05.600 --> 00:03:08.320
+Choose the kind that is true for each path of your function.
+
+00:03:08.620 --> 00:03:13.100
+For a message that you build only for an error, it is at most once.
+
+00:03:13.400 --> 00:03:15.320
+And if the kind is false?
+
+00:03:15.620 --> 00:03:22.100
+Delete the call of the block, and keep the contract: the compiler only warns, and the program runs.
+
+00:03:22.400 --> 00:03:24.960
+The demo printed sheets equals zero.
+
+00:03:25.260 --> 00:03:28.220
+In a test, a val of the type String was null.
+
+00:03:28.520 --> 00:03:31.240
+All of this is good, as long as Lester is awake.
+
+00:03:32.640 --> 00:03:35.040
+One morning, Lester had no coffee.
+
+00:03:35.340 --> 00:03:37.980
+He stamps all the bottles, and he looks at none.
+
+00:03:38.280 --> 00:03:41.160
+Wanda reads the stamp, and takes the bottle.
+
+00:03:41.460 --> 00:03:43.620
+Over the trees, the fire goes out.
+
+00:03:43.920 --> 00:03:47.200
+She comes down in a field of cabbages, and she is not hurt.
+
+00:03:47.500 --> 00:03:50.460
+But the mistake was on your field, and not there.
+
+00:03:51.860 --> 00:03:56.980
+In the code, an event of the shop is Printed, with pages, or Jammed, with a printer.
+
+00:03:57.280 --> 00:04:00.320
+This function promises: true means Printed.
+
+00:04:00.620 --> 00:04:02.620
+But it says true to all events.
+
+00:04:02.920 --> 00:04:05.160
+It compiles, with no warning.
+
+00:04:05.460 --> 00:04:09.300
+The caller reads the pages of a jammed event, with no cast in its code.
+
+00:04:09.600 --> 00:04:12.400
+Then the demo printed a class cast exception.
+
+00:04:12.700 --> 00:04:13.900
+Where is the cast?
+
+00:04:14.200 --> 00:04:19.960
+In the instructions of the caller, after the call, javap shows a checkcast to Printed.
+
+00:04:20.260 --> 00:04:23.060
+The compiler wrote that cast for the smart cast.
+
+00:04:23.360 --> 00:04:28.320
+The contract is only data for the Kotlin compiler, in the metadata of the class file.
+
+00:04:28.620 --> 00:04:33.100
+The design document says the same: the programmer is responsible for a correct contract.
+
+00:04:33.400 --> 00:04:38.920
+So write the condition one time in the contract, and one time in the body, in the same words.
+
+00:04:39.220 --> 00:04:40.660
+Read the warnings of the build.
+
+00:04:40.960 --> 00:04:43.360
+If a plain result is sufficient, use it.
+
+00:04:43.660 --> 00:04:46.540
+A function that returns the String needs no contract.
+
+00:04:47.940 --> 00:04:50.100
+From then on, you want each check in a book.
+
+00:04:50.400 --> 00:04:52.240
+Each line has the name of the shift.
+
+00:04:52.540 --> 00:04:57.180
+At first, Lester gives the book to Wanda, and Wanda gives it to the next one.
+
+00:04:57.480 --> 00:05:00.280
+Each one carries it, also with no line to write.
+
+00:05:00.580 --> 00:05:02.980
+So the book gets one place for the shift.
+
+00:05:03.280 --> 00:05:05.120
+Who needs it takes it from there.
+
+00:05:05.420 --> 00:05:08.380
+In the code, this is a context parameter.
+
+00:05:08.680 --> 00:05:12.200
+In context, you give each value a name and a type.
+
+00:05:12.500 --> 00:05:16.100
+In the function, you use the name: logbook.write.
+
+00:05:16.400 --> 00:05:19.840
+The function takeIn calls check, and passes nothing by hand.
+
+00:05:20.140 --> 00:05:24.300
+At a call, the compiler looks for a value of this type around the call.
+
+00:05:24.600 --> 00:05:27.480
+A context block of the standard library gives it one.
+
+00:05:27.780 --> 00:05:30.580
+The flyer of two hundred fifty copies was accepted.
+
+00:05:30.880 --> 00:05:32.880
+Five thousand posters were refused.
+
+00:05:34.280 --> 00:05:36.280
+What does the JVM see?
+
+00:05:36.580 --> 00:05:41.620
+The context parameters are the first parameters, then the receiver Job, and then the rest.
+
+00:05:41.920 --> 00:05:46.320
+So Java can call the function, and it passes all four values by hand.
+
+00:05:46.620 --> 00:05:55.500
+The compiler finds a value in three places: the context parameters of the function around the call, a context block, or a receiver of with.
+
+00:05:55.800 --> 00:05:58.360
+Without a book, the work does not start.
+
+00:05:58.660 --> 00:06:01.940
+The build stops: no context argument for logbook found.
+
+00:06:02.240 --> 00:06:04.000
+Do you only pass the value on?
+
+00:06:04.300 --> 00:06:09.020
+Then write an underscore for the name, and read the value with contextOf.
+
+00:06:09.320 --> 00:06:11.880
+And what if two books lie on the field?
+
+00:06:13.280 --> 00:06:18.000
+The shop has two logbooks: one at the front desk, and one in the back room.
+
+00:06:18.300 --> 00:06:19.500
+Which one gets the line?
+
+00:06:19.800 --> 00:06:22.200
+With two levels, Lester takes the nearest one.
+
+00:06:22.500 --> 00:06:24.420
+He writes in the book on his own table.
+
+00:06:24.720 --> 00:06:29.200
+You can use this in a test: put a logbook of the test around one call.
+
+00:06:29.500 --> 00:06:33.020
+But with two books on the same table, he stops and asks you.
+
+00:06:33.320 --> 00:06:34.040
+He is right.
+
+00:06:34.340 --> 00:06:40.500
+In the code, the compiler does not choose, and the build stops: multiple potential context arguments.
+
+00:06:40.800 --> 00:06:42.720
+That is better than a line in the wrong book.
+
+00:06:43.020 --> 00:06:46.380
+The compiler looks for a type, and never for a name.
+
+00:06:46.680 --> 00:06:52.760
+So a String as a context takes any text: in a test, it took the receiver any text.
+
+00:06:53.060 --> 00:06:55.700
+Do not use String or Int as a context.
+
+00:06:56.000 --> 00:07:01.120
+Make a small class, such as Shift, or an interface, such as Logbook.
+
+00:07:02.520 --> 00:07:05.480
+You open a second field behind the trees.
+
+00:07:05.780 --> 00:07:10.500
+The name of the shift is on a board at the first gate, and nobody sees it there.
+
+00:07:10.800 --> 00:07:16.000
+In the code, the board is a ThreadLocal: a variable with one value for each thread.
+
+00:07:16.300 --> 00:07:18.620
+The second field is a new thread.
+
+00:07:18.920 --> 00:07:23.480
+Nobody set the name on the new thread, so the line said null.
+
+00:07:23.780 --> 00:07:27.140
+So the shift goes with the logbook now, to each field.
+
+00:07:27.440 --> 00:07:31.840
+With a context parameter, the shift is a parameter, so it goes with the call.
+
+00:07:32.140 --> 00:07:34.540
+If you forget it, the program does not compile.
+
+00:07:34.840 --> 00:07:40.200
+Use a context for a value of one piece of work: the shift, the logbook, the number of the job.
+
+00:07:40.500 --> 00:07:43.860
+Give a helper that lives as long as the object to the constructor.
+
+00:07:45.260 --> 00:07:46.780
+Some things do not work.
+
+00:07:47.080 --> 00:07:50.680
+A constructor and a class cannot have a context parameter.
+
+00:07:50.980 --> 00:07:55.300
+A property can have one only with a getter, because there is no field for the value.
+
+00:07:55.600 --> 00:07:58.400
+A function reference with two colons gives an error.
+
+00:07:58.700 --> 00:08:03.580
+And the same limit as for each parameter: a new context parameter changes the signature.
+
+00:08:03.880 --> 00:08:08.360
+An old caller that nobody compiled again stopped with no such method error.
+
+00:08:08.660 --> 00:08:13.220
+So a new context parameter in a library breaks each compiled user.
+
+00:08:13.520 --> 00:08:15.280
+Where are you in old code?
+
+00:08:15.580 --> 00:08:20.380
+Context receivers came first, as a prototype in Kotlin one point six twenty.
+
+00:08:20.680 --> 00:08:24.760
+Context parameters came as a preview in Kotlin two point two.
+
+00:08:25.060 --> 00:08:27.940
+Context receivers were removed in two point three twenty.
+
+00:08:28.240 --> 00:08:31.360
+Context parameters are stable in Kotlin two point four.
+
+00:08:32.760 --> 00:08:34.520
+Then the sun comes up again.
+
+00:08:34.820 --> 00:08:38.100
+Lester looks at the gauge first, and then he stamps the bottle.
+
+00:08:38.400 --> 00:08:41.760
+Wanda reads the stamp, and the guests fly over the cabbages.
+
+00:08:42.060 --> 00:08:46.300
+In your code, look for a function that checks a value, and tells nobody.
+
+00:08:46.600 --> 00:08:49.240
+Give it a contract with the same words as the check.
+
+00:08:49.540 --> 00:08:52.500
+And look for a value that each function only passes on.
+
+00:08:52.800 --> 00:08:55.600
+It can be a context parameter, with a type of its own.

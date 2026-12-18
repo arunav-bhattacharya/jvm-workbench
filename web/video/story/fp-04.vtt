@@ -1,0 +1,436 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.500
+It is evening in your gold camp.
+
+00:00:02.800 --> 00:00:05.600
+All the stones of the day lie on one long tray.
+
+00:00:05.900 --> 00:00:07.500
+Pearl sorts the stones.
+
+00:00:07.800 --> 00:00:10.520
+Tonight, the largest gold stone gets a prize.
+
+00:00:10.820 --> 00:00:13.220
+Russ found a large gold stone today.
+
+00:00:13.520 --> 00:00:15.680
+He waits, with his hat in his hands.
+
+00:00:15.980 --> 00:00:22.540
+Pearl must also give three more answers: the gold weight, the weight of each kind, and the black stones.
+
+00:00:22.840 --> 00:00:27.080
+So she walks along the tray one time, and she does four jobs at once.
+
+00:00:27.380 --> 00:00:29.780
+Can one walk with four jobs go wrong?
+
+00:00:30.080 --> 00:00:31.120
+And who sees it?
+
+00:00:32.520 --> 00:00:36.360
+The code of this video counts cookies of a bakery, not stones.
+
+00:00:36.660 --> 00:00:41.140
+A gold stone is a golden cookie, a grey stone is raw, and a black one is burnt.
+
+00:00:41.440 --> 00:00:43.600
+The walk of Pearl is one for loop.
+
+00:00:43.900 --> 00:00:47.020
+Before the loop, there is one variable for each of the four results.
+
+00:00:47.320 --> 00:00:51.560
+Inside the loop, a when sends each cookie to the lines of its status.
+
+00:00:51.860 --> 00:00:54.260
+Each line in the loop can change each result.
+
+00:00:54.560 --> 00:00:57.040
+To check largest, you must read all of the loop.
+
+00:00:57.340 --> 00:00:59.900
+On a normal day, the loop and a test agree.
+
+00:01:00.200 --> 00:01:03.240
+The largest gold cookie is the cookie c three.
+
+00:01:04.640 --> 00:01:07.920
+The next day, a large grey stone lies in front.
+
+00:01:08.220 --> 00:01:10.300
+It weighs ninety-nine grams.
+
+00:01:10.600 --> 00:01:14.200
+Pearl takes the first stone as her start for the largest.
+
+00:01:14.500 --> 00:01:18.020
+No gold stone is heavier, so the grey one keeps the place.
+
+00:01:18.320 --> 00:01:21.600
+The prize goes to a grey stone, and nobody sees an error.
+
+00:01:21.900 --> 00:01:23.500
+Russ takes his hat off.
+
+00:01:23.800 --> 00:01:28.920
+In the code, the loop gave largest=c0, the raw cookie.
+
+00:01:29.220 --> 00:01:30.740
+The other results were correct.
+
+00:01:31.040 --> 00:01:33.200
+Then comes a day with no stones.
+
+00:01:33.500 --> 00:01:36.060
+Pearl has no first stone, so she cannot start.
+
+00:01:36.360 --> 00:01:41.480
+In the code, cookies.first() threw a NoSuchElementException: the list is empty.
+
+00:01:41.780 --> 00:01:44.260
+The test of a normal day showed neither error.
+
+00:01:44.560 --> 00:01:47.840
+Both come from one line: the start value of the loop.
+
+00:01:49.240 --> 00:01:51.240
+So Pearl changes her method.
+
+00:01:51.540 --> 00:01:54.020
+She walks the tray one time for each job.
+
+00:01:54.320 --> 00:01:58.960
+In the code, each result gets its own val, and one named operation makes it.
+
+00:01:59.260 --> 00:02:02.060
+First, filter keeps only the golden cookies.
+
+00:02:02.360 --> 00:02:04.680
+The next lines use that list.
+
+00:02:04.980 --> 00:02:07.300
+sumOf gives the golden grams.
+
+00:02:07.600 --> 00:02:10.640
+groupBy and mapValues give the grams for each flavor.
+
+00:02:10.940 --> 00:02:16.060
+maxByOrNull looks only at golden cookies, so a raw cookie cannot win.
+
+00:02:16.360 --> 00:02:19.480
+For an empty list, it gives null, and no exception.
+
+00:02:19.780 --> 00:02:23.780
+Each line says what it makes, and no line can change a different result.
+
+00:02:25.180 --> 00:02:29.020
+On her first walk, Pearl takes only the gold stones to a second tray.
+
+00:02:29.320 --> 00:02:30.520
+That is a filter.
+
+00:02:30.820 --> 00:02:34.340
+In the code, filter keeps each element that passes a test.
+
+00:02:34.640 --> 00:02:38.400
+The golden cookies are c one, c three and c five.
+
+00:02:38.700 --> 00:02:41.580
+On the next walk, she reads the weight of each stone.
+
+00:02:41.880 --> 00:02:44.520
+That is a map: each stone becomes a number.
+
+00:02:44.820 --> 00:02:46.420
+map changes each element.
+
+00:02:46.720 --> 00:02:50.400
+The grams of the day are forty-five, ninety, fifty, eighty and thirty.
+
+00:02:50.700 --> 00:02:55.180
+mapNotNull changes each element, and removes each null.
+
+00:02:55.480 --> 00:02:58.920
+Only one cookie has a bite, so the list is ten.
+
+00:02:59.220 --> 00:03:02.740
+flatMap makes a list from each element, and joins the lists.
+
+00:03:03.040 --> 00:03:04.800
+Two trays become one list.
+
+00:03:05.100 --> 00:03:07.100
+Each operation returns a new list.
+
+00:03:07.400 --> 00:03:10.520
+The first tray does not change, so Pearl can walk it again.
+
+00:03:11.920 --> 00:03:15.760
+Russ asks one question: is any stone heavier than seventy-five grams?
+
+00:03:16.060 --> 00:03:19.260
+Pearl looks at the first stone, then at the second.
+
+00:03:19.560 --> 00:03:22.680
+The second one is ninety grams, so she stops.
+
+00:03:22.980 --> 00:03:27.540
+Other operations give one answer, such as sumOf, count, any and all.
+
+00:03:27.840 --> 00:03:29.040
+Some of them stop early.
+
+00:03:29.340 --> 00:03:30.220
+Now a mistake.
+
+00:03:30.520 --> 00:03:34.600
+With a plain map, the bites are a list with four nulls and one ten.
+
+00:03:34.900 --> 00:03:37.060
+A sum() of that list does not compile.
+
+00:03:37.360 --> 00:03:41.200
+The compiler said: none of the following candidates is applicable.
+
+00:03:41.500 --> 00:03:45.340
+That is good news: the compiler found the null before a customer did.
+
+00:03:45.640 --> 00:03:47.160
+Use mapNotNull there.
+
+00:03:48.560 --> 00:03:51.520
+Java and Kotlin have almost the same names.
+
+00:03:51.820 --> 00:03:53.820
+But they do the work in a different order.
+
+00:03:54.120 --> 00:03:59.320
+In Kotlin, the demo printed five filter lines first, and then three map lines.
+
+00:03:59.620 --> 00:04:02.340
+Kotlin operations on a List are eager.
+
+00:04:02.640 --> 00:04:05.760
+Each one finishes the full list, and makes a new list.
+
+00:04:06.060 --> 00:04:07.580
+A Java stream is lazy.
+
+00:04:07.880 --> 00:04:13.080
+Nothing runs before the last operation, and then each element goes through all the steps.
+
+00:04:13.380 --> 00:04:18.180
+So Java printed filter c one, then map c one, then filter c two.
+
+00:04:18.480 --> 00:04:21.040
+For one tray of stones, the order does not matter.
+
+00:04:21.340 --> 00:04:25.660
+For five steps on a million rows, the lists in between cost memory.
+
+00:04:25.960 --> 00:04:29.480
+One more rule: keep side effects out of map and filter.
+
+00:04:29.780 --> 00:04:33.140
+Put the effect at the end, in the shell of your program.
+
+00:04:34.540 --> 00:04:37.340
+On her scale stands a jar from yesterday.
+
+00:04:37.640 --> 00:04:41.560
+The scale shows two hundred grams, so she does not start at zero.
+
+00:04:41.860 --> 00:04:45.300
+She puts each gold stone into the jar, without its bite.
+
+00:04:45.600 --> 00:04:47.760
+A grey or a black stone stays out.
+
+00:04:48.060 --> 00:04:50.940
+When a loop makes one result, write it as a fold.
+
+00:04:51.240 --> 00:04:55.000
+A fold has two parts: a start value, and one step.
+
+00:04:55.300 --> 00:04:58.820
+The step gets the result so far and one element.
+
+00:04:59.120 --> 00:05:00.960
+It gives back the next result.
+
+00:05:01.260 --> 00:05:03.740
+Here, the step is addCookie.
+
+00:05:04.040 --> 00:05:08.440
+A golden cookie adds its grams, and a raw or a burnt one adds nothing.
+
+00:05:09.840 --> 00:05:12.880
+Make a guess: what does the scale show at the end of the tray?
+
+00:05:13.180 --> 00:05:15.340
+It shows three hundred fifteen grams.
+
+00:05:15.640 --> 00:05:18.520
+The loop of the demo also gave three hundred fifteen.
+
+00:05:18.820 --> 00:05:22.980
+The value that goes from one step to the next is the accumulator.
+
+00:05:23.280 --> 00:05:25.360
+The demo printed each value of it.
+
+00:05:25.660 --> 00:05:28.860
+The second two hundred forty-five is the raw cookie.
+
+00:05:29.160 --> 00:05:31.720
+The second two hundred eighty-five is the burnt one.
+
+00:05:32.020 --> 00:05:34.100
+Is the loop with a var wrong?
+
+00:05:34.400 --> 00:05:38.640
+No, the source of fold in Kotlin is that loop, in three lines.
+
+00:05:38.940 --> 00:05:43.100
+fold is inline, so the compiler copies your lambda into it.
+
+00:05:43.400 --> 00:05:47.160
+The var is now in one place, and no other line can change it.
+
+00:05:47.460 --> 00:05:52.340
+On a day with no cookies, the fold gives the start value: two hundred.
+
+00:05:53.740 --> 00:05:56.780
+reduce is like fold, with no start value.
+
+00:05:57.080 --> 00:05:58.680
+It starts with the first element.
+
+00:05:58.980 --> 00:06:02.660
+Make a guess: what does reduce do on a day with no stones?
+
+00:06:02.960 --> 00:06:06.640
+It throws an exception: empty collection can't be reduced.
+
+00:06:06.940 --> 00:06:09.100
+The same day gave zero from fold.
+
+00:06:09.400 --> 00:06:12.440
+reduceOrNull gives null, and first() throws again.
+
+00:06:12.740 --> 00:06:16.260
+In Java, reduce with no start gave an empty Optional.
+
+00:06:16.560 --> 00:06:18.720
+A day with no cookies is a normal day.
+
+00:06:19.020 --> 00:06:23.340
+So use fold, sumOf, or a name that ends in OrNull.
+
+00:06:23.640 --> 00:06:27.000
+Keep reduce and first() for a list that must not be empty.
+
+00:06:27.300 --> 00:06:28.500
+But whose stones are they?
+
+00:06:29.900 --> 00:06:34.940
+Reports often need a map: the stones of each person, or the grams for each flavor.
+
+00:06:35.240 --> 00:06:37.480
+Pearl has a drawer for each person.
+
+00:06:37.780 --> 00:06:39.860
+Each drawer has a place for one stone.
+
+00:06:40.160 --> 00:06:41.600
+Russ had two stones.
+
+00:06:41.900 --> 00:06:47.020
+The second one goes in, the first one falls out, and nobody hears it on the grass.
+
+00:06:47.320 --> 00:06:51.080
+In the code, associateBy keeps one element for each key.
+
+00:06:51.380 --> 00:06:53.300
+The last element of a key wins.
+
+00:06:53.600 --> 00:06:56.080
+Two cookies are oat, and two are chocolate.
+
+00:06:56.380 --> 00:06:59.980
+So c one and c two are gone, and there is no message.
+
+00:07:00.280 --> 00:07:03.560
+groupBy puts the elements of each key into a list.
+
+00:07:03.860 --> 00:07:06.260
+Use it when a key can have many elements.
+
+00:07:07.660 --> 00:07:09.420
+Java does it in a different way.
+
+00:07:09.720 --> 00:07:13.960
+Collectors.toMap throws an exception for the second oat cookie.
+
+00:07:14.260 --> 00:07:18.980
+The message is: duplicate key oat, with the values c one and c three.
+
+00:07:19.280 --> 00:07:24.240
+For a key that must be unique, such as an id, an error is better than a lost cookie.
+
+00:07:24.540 --> 00:07:28.460
+So check for repeated keys before you call associateBy.
+
+00:07:28.760 --> 00:07:32.360
+Count the elements of each key, and keep the counts over one.
+
+00:07:32.660 --> 00:07:36.500
+With the flavor as the key, the check gave oat and chocolate.
+
+00:07:37.900 --> 00:07:39.900
+The order of the keys is different too.
+
+00:07:40.200 --> 00:07:43.480
+Kotlin gave the flavors in the order of their first cookie.
+
+00:07:43.780 --> 00:07:47.220
+Java used a HashMap, and gave ginger before chocolate.
+
+00:07:47.520 --> 00:07:50.000
+Its documentation promises no order.
+
+00:07:50.300 --> 00:07:55.420
+Give LinkedHashMap::new to groupingBy, and Java keeps the same order as Kotlin.
+
+00:07:55.720 --> 00:08:00.200
+groupingBy with a fold gives one number for each key, and makes no lists.
+
+00:08:00.500 --> 00:08:02.740
+Oat was ninety-five grams.
+
+00:08:03.040 --> 00:08:07.680
+And partition makes two lists with one test: the golden cookies, and the rest.
+
+00:08:09.080 --> 00:08:10.120
+Back in your gold camp.
+
+00:08:10.420 --> 00:08:13.140
+Pearl walks the tray one time for each job.
+
+00:08:13.440 --> 00:08:17.040
+The largest gold stone is the stone of Russ.
+
+00:08:17.340 --> 00:08:19.660
+He gets the prize, and his hat is on again.
+
+00:08:19.960 --> 00:08:26.280
+Use filter and map for the lists, fold or sumOf for one number, and groupBy when a key can repeat.
+
+00:08:26.580 --> 00:08:31.460
+In your code, look for each loop with more than one job, and look at its start values first.
+
+00:08:31.760 --> 00:08:35.520
+Then look for each associateBy on a key that can come two times.

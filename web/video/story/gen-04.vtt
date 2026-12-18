@@ -1,0 +1,391 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.900
+This is the sidewalk in front of a fruit shop.
+
+00:00:03.200 --> 00:00:06.160
+Homer owns the fruit machine, and he fills it each morning.
+
+00:00:06.460 --> 00:00:10.300
+Zelda has one coin, and she wants a fruit on her way to school.
+
+00:00:10.600 --> 00:00:13.080
+Homer's machine says apples.
+
+00:00:13.380 --> 00:00:14.740
+Can Homer write fruit on it?
+
+00:00:15.040 --> 00:00:16.480
+Think of all that she can do with it.
+
+00:00:16.780 --> 00:00:19.340
+She pulls the lever, and an apple drops out.
+
+00:00:19.640 --> 00:00:22.920
+It is always an apple, and each apple is a fruit.
+
+00:00:23.220 --> 00:00:26.020
+So the new sign is true, and nothing can go wrong.
+
+00:00:26.320 --> 00:00:30.000
+The machine has no slot, so a lemon has no way in.
+
+00:00:31.400 --> 00:00:33.720
+In the code, the machine is a Dispenser.
+
+00:00:34.020 --> 00:00:38.820
+Its one function, next, gives a T out, or null when it is empty.
+
+00:00:39.120 --> 00:00:42.720
+A type that only gives values of T out is a producer.
+
+00:00:43.020 --> 00:00:48.060
+The word out before T is a sticker on the machine: lever only, no slot.
+
+00:00:48.360 --> 00:00:54.200
+The demo filled a dispenser of apples with a Gala of one hundred eighty grams and a Fuji of one hundred fifty.
+
+00:00:54.500 --> 00:00:57.220
+A function that wants a dispenser of fruit took it.
+
+00:00:57.520 --> 00:01:01.520
+The demo printed: apple total, three hundred thirty grams.
+
+00:01:02.920 --> 00:01:06.120
+The compiler does not see that the machine has no slot.
+
+00:01:06.420 --> 00:01:09.460
+A generic type is invariant until you say more.
+
+00:01:09.760 --> 00:01:12.560
+PlainDispenser is the same interface with no out.
+
+00:01:12.860 --> 00:01:16.860
+Make a guess: does a plain dispenser of apples fit firstGrams?
+
+00:01:17.160 --> 00:01:17.800
+No.
+
+00:01:18.100 --> 00:01:21.380
+The build stopped: a plain dispenser of Fruit was expected.
+
+00:01:22.780 --> 00:01:23.820
+Here are the types.
+
+00:01:24.120 --> 00:01:26.120
+Apple implements Fruit.
+
+00:01:26.420 --> 00:01:31.300
+With out T, a dispenser of Apple is a subtype of a dispenser of Fruit.
+
+00:01:31.600 --> 00:01:36.480
+Its next gives an Apple, and the place that expects a fruit is happy with an apple.
+
+00:01:36.780 --> 00:01:41.740
+This is covariance: the subtype arrow of the element types carries over, in the same direction.
+
+00:01:42.040 --> 00:01:46.040
+The plain dispenser has no out, so its two types have no arrow.
+
+00:01:47.440 --> 00:01:50.320
+Java has no out on a declaration.
+
+00:01:50.620 --> 00:01:52.700
+Its Dispenser stays invariant.
+
+00:01:53.000 --> 00:01:58.360
+So each method that wants the wider use writes a wildcard: question mark extends Fruit.
+
+00:01:58.660 --> 00:02:02.180
+It means: a dispenser of Fruit, or of some subtype of Fruit.
+
+00:02:02.480 --> 00:02:07.040
+Without the wildcard, the assignment stopped: a dispenser of apples cannot be converted.
+
+00:02:07.340 --> 00:02:09.180
+The two forms have names.
+
+00:02:09.480 --> 00:02:13.400
+The word on the declaration is declaration-site variance.
+
+00:02:13.700 --> 00:02:17.140
+The wildcard at each use is use-site variance.
+
+00:02:18.540 --> 00:02:21.180
+Then a man asks: can I also give fruit back?
+
+00:02:21.480 --> 00:02:25.240
+Homer is a kind man, so he cuts a slot into the front.
+
+00:02:25.540 --> 00:02:28.900
+The sign says fruit, so the man puts a lemon in.
+
+00:02:29.200 --> 00:02:30.560
+He did nothing wrong.
+
+00:02:30.860 --> 00:02:33.740
+But inside, this is still the apple machine.
+
+00:02:34.040 --> 00:02:38.360
+The next child pulls the lever for an apple, and makes a very sour face.
+
+00:02:38.660 --> 00:02:43.460
+In the code, the slot is a function refill, with a parameter of type T.
+
+00:02:43.760 --> 00:02:47.840
+With out, the compiler keeps the wider use, and it refuses the parameter.
+
+00:02:48.140 --> 00:02:49.500
+Homer closes the slot.
+
+00:02:50.900 --> 00:02:53.620
+Each place where T appears has a position.
+
+00:02:53.920 --> 00:02:57.520
+A return type is an out-position: the value goes to the caller.
+
+00:02:57.820 --> 00:02:59.020
+That is the lever.
+
+00:02:59.320 --> 00:03:01.480
+A val is an out-position too.
+
+00:03:01.780 --> 00:03:06.340
+A parameter type is an in-position: the value comes from the caller.
+
+00:03:06.640 --> 00:03:07.840
+That is the slot.
+
+00:03:08.140 --> 00:03:14.620
+Line one stopped the build, and the message names the position: declared as out, but occurs in in position.
+
+00:03:14.920 --> 00:03:18.520
+A var has a getter and a setter, so it is the two at the same time.
+
+00:03:18.820 --> 00:03:21.780
+Line two gave: invariant position.
+
+00:03:23.180 --> 00:03:26.780
+The compiler checks each member that outside code can call.
+
+00:03:27.080 --> 00:03:28.840
+Three cases in Holder compile.
+
+00:03:29.140 --> 00:03:31.780
+First, a constructor parameter, plain or val.
+
+00:03:32.080 --> 00:03:35.680
+A var in the constructor is a var, and line four failed.
+
+00:03:35.980 --> 00:03:37.980
+Second, a private member.
+
+00:03:38.280 --> 00:03:44.440
+Only Homer can open the inside, so no outside code can call replace with a wrong type.
+
+00:03:44.740 --> 00:03:48.980
+A protected member has the check, and line three gave: in position.
+
+00:03:49.280 --> 00:03:52.240
+Third, a parameter of a function type, as in map.
+
+00:03:52.540 --> 00:03:56.380
+The class calls f, and gives it a T, so the value goes out.
+
+00:03:57.780 --> 00:04:00.340
+Java lets the declaration have a slot.
+
+00:04:00.640 --> 00:04:04.640
+Its Producer has a consume with a T, and it compiles.
+
+00:04:04.940 --> 00:04:06.540
+Java checks at the use.
+
+00:04:06.840 --> 00:04:12.040
+Through a producer of question mark extends Object, the call of produce compiles.
+
+00:04:12.340 --> 00:04:16.580
+The call of consume with Fuji stopped: String cannot be converted to cap one.
+
+00:04:16.880 --> 00:04:21.040
+Cap one is the name of javac for the type behind the question mark.
+
+00:04:22.440 --> 00:04:24.840
+Where else is there a lever and no slot?
+
+00:04:25.140 --> 00:04:27.540
+Look at the price list on the wall of the shop.
+
+00:04:27.840 --> 00:04:29.760
+People read it, and nobody writes on it.
+
+00:04:30.060 --> 00:04:34.220
+So a list of apples can hang at the place for fruit.
+
+00:04:34.520 --> 00:04:38.200
+In the code, the read-only List of Kotlin is a producer.
+
+00:04:38.500 --> 00:04:41.300
+The documentation gives it as List of out E.
+
+00:04:41.600 --> 00:04:45.760
+The MutableList has a slot, add, so it wants the exact type argument.
+
+00:04:47.160 --> 00:04:50.600
+totalWeight only reads, so its parameter is a list of Fruit.
+
+00:04:50.900 --> 00:04:54.900
+The demo gave it a mutable list of apples, Gala and Fuji.
+
+00:04:55.200 --> 00:04:58.000
+It printed: three hundred thirty.
+
+00:04:58.300 --> 00:05:02.540
+Make a guess: does the same list go into totalWeightMutable?
+
+00:05:02.840 --> 00:05:03.480
+No.
+
+00:05:03.780 --> 00:05:07.140
+The build stopped: a mutable list of Fruit was expected.
+
+00:05:07.440 --> 00:05:09.360
+Java has the same two contracts.
+
+00:05:09.660 --> 00:05:14.140
+A Kotlin list of Fruit is a Java list of question mark extends Fruit.
+
+00:05:15.540 --> 00:05:17.860
+A Java caller reads the sign too.
+
+00:05:18.160 --> 00:05:22.640
+javap is the JDK tool that prints the content of a class file.
+
+00:05:22.940 --> 00:05:26.140
+For totalWeight, the parameter has a question mark extends.
+
+00:05:26.440 --> 00:05:29.000
+Kotlin wrote the wildcard for Java.
+
+00:05:29.300 --> 00:05:35.300
+So the Java twin gave a list of apples to the Kotlin function, and it printed three hundred thirty.
+
+00:05:35.600 --> 00:05:39.440
+The mutable list has no wildcard, because it is invariant.
+
+00:05:39.740 --> 00:05:43.260
+A return type gets no wildcard, as in firstTwo.
+
+00:05:43.560 --> 00:05:46.120
+And a list of String gets none.
+
+00:05:46.420 --> 00:05:49.780
+String is a final class, so no class extends it.
+
+00:05:50.080 --> 00:05:55.040
+The tests of the lab read the Java signature of your function, and they look for question mark extends.
+
+00:05:56.440 --> 00:05:58.760
+On Friday, Zelda comes with her coin.
+
+00:05:59.060 --> 00:06:01.380
+She pulls the lever, and nothing drops.
+
+00:06:01.680 --> 00:06:03.840
+How can that be, with no slot?
+
+00:06:04.140 --> 00:06:06.140
+Homer has a key to the side door.
+
+00:06:06.440 --> 00:06:09.240
+This morning, he took all the apples out to clean the machine.
+
+00:06:09.540 --> 00:06:12.500
+The sticker says lever only, no slot.
+
+00:06:12.800 --> 00:06:15.040
+It says nothing about the side door.
+
+00:06:15.340 --> 00:06:17.660
+So out does not mean read-only.
+
+00:06:17.960 --> 00:06:21.800
+It limits the types that go in, and it does not stop a change of state.
+
+00:06:23.200 --> 00:06:27.440
+Shelf has out T, and a private mutable list inside.
+
+00:06:27.740 --> 00:06:30.860
+take removes an item, and still only gives a T out.
+
+00:06:31.160 --> 00:06:32.600
+clear uses no T.
+
+00:06:32.900 --> 00:06:34.020
+The two compiled.
+
+00:06:34.320 --> 00:06:38.720
+The demo printed: took Gala, one left, and then: after clear, zero left.
+
+00:06:39.020 --> 00:06:42.780
+A mutable list of out Fruit is the same promise, written at the use.
+
+00:06:43.080 --> 00:06:45.480
+removeAt worked, and zero were left.
+
+00:06:45.780 --> 00:06:49.940
+Only the add was refused: the out projection prohibits the use of add.
+
+00:06:50.240 --> 00:06:57.680
+In the Java twin, a view of question mark extends Fruit emptied the list of the caller: apples has zero.
+
+00:06:59.080 --> 00:07:02.040
+What if a class with out needs a method that takes a T?
+
+00:07:02.340 --> 00:07:03.380
+You have three ways.
+
+00:07:03.680 --> 00:07:05.920
+First, keep the state private.
+
+00:07:06.220 --> 00:07:11.660
+A private var has no check, and a public val only gives T out.
+
+00:07:11.960 --> 00:07:16.680
+Second, move the method out of the class, as an extension with a T of its own.
+
+00:07:16.980 --> 00:07:21.300
+The lemon is then a result of the call, and it does not go into the machine.
+
+00:07:21.600 --> 00:07:23.520
+The demo printed Eureka.
+
+00:07:23.820 --> 00:07:27.660
+Third, give the parameter a function type, as map does.
+
+00:07:27.960 --> 00:07:32.120
+Or split the type in two: one to read, and one to read and write.
+
+00:07:33.520 --> 00:07:34.560
+Back on the sidewalk.
+
+00:07:34.860 --> 00:07:37.580
+Homer fills the machine and locks the side door.
+
+00:07:37.880 --> 00:07:39.560
+Zelda pulls the lever.
+
+00:07:39.860 --> 00:07:43.220
+An apple drops out of the fruit machine, and she runs to school.
+
+00:07:43.520 --> 00:07:47.280
+In your code, look for each type with a lever and no slot.
+
+00:07:47.580 --> 00:07:48.460
+Declare it out.
+
+00:07:48.760 --> 00:07:53.240
+In Java, write question mark extends at each parameter that only reads.
+
+00:07:53.540 --> 00:07:59.540
+And when a caller must not change the data, give it a read-only type, such as List.

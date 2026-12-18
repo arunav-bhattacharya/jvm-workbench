@@ -1,0 +1,406 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.860
+It is the last day of the harvest, and the frost comes tonight.
+
+00:00:04.160 --> 00:00:06.720
+These grapes pay Andy's team for the full year.
+
+00:00:07.020 --> 00:00:09.340
+Each picker runs to the tub with each bunch.
+
+00:00:09.640 --> 00:00:11.800
+At the tub, they wait for each other.
+
+00:00:12.100 --> 00:00:17.220
+In the code, a picker is a thread, and a bunch of grapes is a new object.
+
+00:00:17.520 --> 00:00:20.800
+The tub is eden, the part of the heap for new objects.
+
+00:00:21.100 --> 00:00:22.460
+All threads share eden.
+
+00:00:22.760 --> 00:00:27.560
+If each new takes its memory directly from eden, the threads must take turns.
+
+00:00:28.960 --> 00:00:34.240
+So everyone gets a basket, and a picker walks to the tub only when the basket is full.
+
+00:00:34.540 --> 00:00:39.500
+In the code, the basket is a TLAB, a thread-local allocation buffer.
+
+00:00:39.800 --> 00:00:43.320
+A thread takes a large piece of eden for itself, one time.
+
+00:00:43.620 --> 00:00:45.620
+No other thread uses that piece.
+
+00:00:45.920 --> 00:00:47.200
+So new needs no lock.
+
+00:00:47.500 --> 00:00:50.140
+In a TLAB, new is three small steps.
+
+00:00:50.440 --> 00:00:53.960
+First: does the object fit between the pointer top and the end?
+
+00:00:54.260 --> 00:00:58.260
+Second: if it fits, move top forward by the size of the object.
+
+00:00:58.560 --> 00:01:02.160
+Third: write the header, and set the fields to zero.
+
+00:01:02.460 --> 00:01:06.700
+The source code of JDK twenty-five has this fast path in five lines.
+
+00:01:07.000 --> 00:01:10.920
+When the TLAB is full, the thread goes to the shared eden for a new one.
+
+00:01:12.320 --> 00:01:15.440
+How frequently does a thread go back to eden?
+
+00:01:15.740 --> 00:01:19.420
+A demo made five million arrays of forty bytes, with G1.
+
+00:01:19.720 --> 00:01:26.680
+Before the second collection, one thread filled two hundred thirty-six TLABs, with one hundred eighteen megabytes together.
+
+00:01:26.980 --> 00:01:33.060
+That is five hundred kilobytes for each TLAB, and thirteen thousand arrays for one visit to eden.
+
+00:01:33.360 --> 00:01:36.400
+Now make a guess: what does a shared eden cost?
+
+00:01:36.700 --> 00:01:39.100
+Eight threads made five million arrays each.
+
+00:01:39.400 --> 00:01:44.760
+With TLABs, the first round took ninety-three to one hundred three milliseconds in three runs.
+
+00:01:45.060 --> 00:01:49.460
+With the TLABs off, it took six point nine to nine point one seconds.
+
+00:01:49.760 --> 00:01:51.360
+The threads waited for each other.
+
+00:01:51.660 --> 00:01:54.540
+A very large object does not go into a TLAB.
+
+00:01:54.840 --> 00:01:59.080
+With G1, an object larger than half a region gets regions of its own.
+
+00:02:00.480 --> 00:02:02.080
+They pick very fast now.
+
+00:02:02.380 --> 00:02:04.300
+So the tub is full even sooner.
+
+00:02:04.600 --> 00:02:08.520
+When the tub is full, all the pickers stop until it is empty.
+
+00:02:08.820 --> 00:02:11.860
+In the code, a full eden starts a garbage collection.
+
+00:02:12.160 --> 00:02:14.240
+So one new is cheap, and you pay later.
+
+00:02:14.540 --> 00:02:19.980
+The number to look at is the allocation rate: the bytes that your program allocates in one second.
+
+00:02:20.280 --> 00:02:22.920
+But nobody knows who fills the tub so fast.
+
+00:02:24.320 --> 00:02:29.200
+So Teresa weighs the basket before one part of the work, and again after it.
+
+00:02:29.500 --> 00:02:32.940
+In the code, the JVM has such a scale for each thread.
+
+00:02:33.240 --> 00:02:35.640
+It counts the bytes that the thread allocates.
+
+00:02:35.940 --> 00:02:44.100
+You read it with getCurrentThreadAllocatedBytes, on the ThreadMXBean of the package com.sun.management.
+
+00:02:44.400 --> 00:02:46.800
+Read the counter before the code, and after it.
+
+00:02:47.100 --> 00:02:49.580
+The difference is what the code allocated.
+
+00:02:49.880 --> 00:02:52.680
+Here the code makes an array of one mebibyte.
+
+00:02:52.980 --> 00:02:55.940
+Make a guess: how many bytes does the counter show?
+
+00:02:56.240 --> 00:02:59.200
+One million forty-eight thousand five hundred ninety-two.
+
+00:02:59.500 --> 00:03:02.540
+That is the data, and sixteen bytes of header with the length.
+
+00:03:02.840 --> 00:03:08.600
+The demo also made one thousand Long objects, and the counter said twenty-four thousand bytes.
+
+00:03:08.900 --> 00:03:11.220
+A Long has twenty-four.
+
+00:03:12.620 --> 00:03:14.620
+The scale has two traps.
+
+00:03:14.920 --> 00:03:17.640
+The first weight also has the weight of the new basket.
+
+00:03:17.940 --> 00:03:20.900
+In the code, the first run also pays for the setup.
+
+00:03:21.200 --> 00:03:28.400
+The first Long.valueOf makes two hundred fifty-six objects, for the values minus one hundred twenty-eight to one hundred twenty-seven.
+
+00:03:28.700 --> 00:03:31.420
+It keeps them: seven thousand four hundred fifty-six bytes.
+
+00:03:31.720 --> 00:03:35.480
+The second run allocated zero bytes, because each value was there.
+
+00:03:35.780 --> 00:03:39.300
+So measure two times, and use the second number.
+
+00:03:39.600 --> 00:03:43.760
+The second trap: on a virtual thread, the counter gives minus one.
+
+00:03:44.060 --> 00:03:46.060
+Measure on a platform thread.
+
+00:03:47.460 --> 00:03:49.940
+This gives you a good test, in three steps.
+
+00:03:50.240 --> 00:03:54.160
+Call the method one time with a small input, so that its classes are there.
+
+00:03:54.460 --> 00:03:57.580
+Then measure one call with the real input.
+
+00:03:57.880 --> 00:04:00.440
+At the end, compare the bytes with the size of the result.
+
+00:04:00.740 --> 00:04:06.020
+A method that returns an array of five hundred long values needs four thousand sixteen bytes.
+
+00:04:06.320 --> 00:04:11.280
+If it allocates one point five megabytes, it makes objects that nobody asked for.
+
+00:04:11.580 --> 00:04:13.980
+The counter tells you which code allocates.
+
+00:04:14.280 --> 00:04:18.760
+For the rate of the full program, use the GC log or Java Flight Recorder.
+
+00:04:19.060 --> 00:04:21.300
+Teresa weighs row after row.
+
+00:04:21.600 --> 00:04:24.080
+On one row, the scale says zero.
+
+00:04:25.480 --> 00:04:28.760
+On one row, Andy eats each grape on the spot.
+
+00:04:29.060 --> 00:04:32.260
+It never comes into a basket, so the scale never sees it.
+
+00:04:32.560 --> 00:04:37.440
+In the code, this loop makes a point with two long fields, one million times.
+
+00:04:37.740 --> 00:04:42.620
+A Point is twelve, eight and eight, twenty-eight bytes, and that becomes thirty-two.
+
+00:04:42.920 --> 00:04:46.040
+So one call must allocate thirty-two million bytes.
+
+00:04:46.340 --> 00:04:49.860
+The demo calls it ten times, and counts each call.
+
+00:04:50.160 --> 00:04:51.760
+Make a guess for the later rounds.
+
+00:04:52.060 --> 00:04:57.180
+Round zero allocated about ten million bytes, and round two two hundred sixty-two thousand.
+
+00:04:57.480 --> 00:05:00.680
+From round four, each call allocated zero bytes.
+
+00:05:00.980 --> 00:05:04.100
+The code still says new, and no byte goes to the heap.
+
+00:05:05.500 --> 00:05:06.940
+C2 does this.
+
+00:05:07.240 --> 00:05:11.000
+C2 is the compiler of the JVM for the code that runs most.
+
+00:05:11.300 --> 00:05:14.020
+C2 asks if other code can see the object.
+
+00:05:14.320 --> 00:05:16.960
+The name of this check is escape analysis.
+
+00:05:17.260 --> 00:05:18.940
+Here p stays in the method.
+
+00:05:19.240 --> 00:05:24.360
+So C2 keeps x and y in registers of the processor, and makes no object.
+
+00:05:24.660 --> 00:05:26.820
+That step is scalar replacement.
+
+00:05:27.120 --> 00:05:30.000
+In the story, the grape never comes into the basket.
+
+00:05:30.300 --> 00:05:35.900
+With the flag do escape analysis turned off, each round allocated thirty-two million bytes.
+
+00:05:36.200 --> 00:05:40.200
+So do not change your code to remove a small object from a hot loop.
+
+00:05:40.500 --> 00:05:42.900
+The JIT compiler can remove it for you.
+
+00:05:44.300 --> 00:05:45.900
+But not in the first hour.
+
+00:05:46.200 --> 00:05:49.720
+Until Andy knows the row, each grape goes into the basket.
+
+00:05:50.020 --> 00:05:54.740
+In the code, the interpreter and the first compiler, C1, make each object.
+
+00:05:55.040 --> 00:05:58.800
+The zero comes only after C2 compiled the method.
+
+00:05:59.100 --> 00:06:03.740
+In three runs, the first zero came in round four, four and six.
+
+00:06:04.040 --> 00:06:10.840
+So a test that asks for zero bytes can pass on your computer, and fail on a server with more load.
+
+00:06:11.140 --> 00:06:16.900
+Use a limit that does not need C2: the size of the result, and some room more.
+
+00:06:17.200 --> 00:06:20.960
+The tests of the lab allow five hundred twelve bytes more than the result.
+
+00:06:22.360 --> 00:06:26.200
+When Andy puts a grape in his pocket for later, it must go into the basket.
+
+00:06:26.500 --> 00:06:31.620
+In the code, an object escapes when you store it in a field, an array or a collection.
+
+00:06:31.920 --> 00:06:37.200
+It also escapes when you return it, or when you give it to a method that C2 did not copy into the caller.
+
+00:06:37.500 --> 00:06:41.260
+The demo has a second form, with last = p in the loop.
+
+00:06:41.560 --> 00:06:44.280
+It allocated thirty-two million bytes in each round.
+
+00:06:44.580 --> 00:06:48.340
+C2 also does not remove an array with more than sixty-four elements.
+
+00:06:48.640 --> 00:06:53.680
+The test Mac did not measure this, and the source is a flag of JDK twenty-five.
+
+00:06:53.980 --> 00:06:55.260
+So who fills the tub?
+
+00:06:55.560 --> 00:06:57.400
+Teresa walks to the crate for the shop.
+
+00:06:58.800 --> 00:07:02.160
+Teresa weighs the crate for the shop, and she laughs.
+
+00:07:02.460 --> 00:07:04.940
+Each grape is in a gift box, with a ribbon.
+
+00:07:05.240 --> 00:07:11.400
+In the code, a box is an object around a primitive value, such as a Long around a long.
+
+00:07:11.700 --> 00:07:14.660
+The report of a photo site adds the bytes of each user.
+
+00:07:14.960 --> 00:07:17.840
+This one line makes three boxes for each upload.
+
+00:07:18.140 --> 00:07:22.780
+It boxes the key, the size and the sum, and no line says new.
+
+00:07:23.080 --> 00:07:30.840
+For twenty thousand uploads from five hundred users, the Java form allocated one million two hundred nine thousand nine hundred twelve bytes.
+
+00:07:31.140 --> 00:07:33.620
+The Kotlin form allocated more.
+
+00:07:33.920 --> 00:07:40.080
+It makes one more object of sixteen bytes for each call, to change the lambda into a Java BiFunction.
+
+00:07:40.380 --> 00:07:47.500
+The user ids are zero to four hundred ninety-nine, so they can be the index of an array of five hundred long values.
+
+00:07:47.800 --> 00:07:50.600
+The same totals then cost about four thousand bytes.
+
+00:07:52.000 --> 00:07:53.120
+Three more lines look free.
+
+00:07:53.420 --> 00:08:00.140
+A text like "img-" + id makes a string and its array: forty-eight bytes for each name.
+
+00:08:00.440 --> 00:08:05.480
+A map on a list of Long makes a new box for each value, and a new list.
+
+00:08:05.780 --> 00:08:11.460
+A lambda that uses a local variable is a new object each time: sixteen bytes.
+
+00:08:11.760 --> 00:08:15.840
+The array of plain numbers cost zero point two bytes for one upload.
+
+00:08:16.140 --> 00:08:21.420
+So in a hot loop, use a primitive array: long[] in Java, LongArray in Kotlin.
+
+00:08:21.720 --> 00:08:25.560
+For a key with three parts, use a record, and not a string.
+
+00:08:25.860 --> 00:08:27.700
+Do not go after each allocation.
+
+00:08:28.000 --> 00:08:31.440
+A request that allocates fifty kilobytes is fine.
+
+00:08:31.740 --> 00:08:36.140
+Start with the loops over large lists, and with the code that runs for each request.
+
+00:08:36.440 --> 00:08:39.480
+Measure, change one line, and measure again.
+
+00:08:40.880 --> 00:08:42.960
+The grapes go into the crate as they are.
+
+00:08:43.260 --> 00:08:45.980
+The tub has room, and the pickers do not stop.
+
+00:08:46.280 --> 00:08:48.920
+The last vine is empty before the frost.
+
+00:08:49.220 --> 00:08:55.460
+In your code, look for the lines that put each number in a box, in hot loops and in the code of each request.
+
+00:08:55.760 --> 00:09:00.560
+Measure them with the counter of the thread: the second run, on a platform thread.
+
+00:09:00.860 --> 00:09:03.580
+And look for a test that needs zero bytes.
+
+00:09:03.880 --> 00:09:05.800
+Give it a limit from the size of the result.

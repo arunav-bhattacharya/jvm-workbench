@@ -1,0 +1,406 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.340
+This is the office of a fruit shop.
+
+00:00:02.640 --> 00:00:05.840
+A customer wants her apples, and her train leaves soon.
+
+00:00:06.140 --> 00:00:08.140
+Norbert runs to the cabinet.
+
+00:00:08.440 --> 00:00:12.520
+Each drawer has one word on it: scale, stamp, shelf.
+
+00:00:12.820 --> 00:00:14.260
+Harriet writes the cards.
+
+00:00:14.560 --> 00:00:16.880
+She likes one short word: shelf.
+
+00:00:17.180 --> 00:00:21.660
+But a full label says more: a shelf of apples, and perhaps it is empty.
+
+00:00:21.960 --> 00:00:24.440
+Which questions does one word answer?
+
+00:00:24.740 --> 00:00:26.900
+And which questions need the full label?
+
+00:00:28.300 --> 00:00:31.180
+A running program has three objects for this.
+
+00:00:31.480 --> 00:00:36.600
+A KClass describes a class in Kotlin, and it is the one-word card.
+
+00:00:36.900 --> 00:00:39.540
+A Class is the Java object for the same class.
+
+00:00:39.840 --> 00:00:42.800
+It is the same card, on Java paper.
+
+00:00:43.100 --> 00:00:48.140
+A KType describes a full type: the class, its type arguments and the question mark.
+
+00:00:48.440 --> 00:00:50.280
+The function typeOf makes one.
+
+00:00:50.580 --> 00:00:53.220
+You cannot write a class literal for a full type.
+
+00:00:53.520 --> 00:00:56.800
+The compiler refused List<String>::class.
+
+00:00:58.200 --> 00:01:01.720
+A list of strings and a list of numbers share one class.
+
+00:01:02.020 --> 00:01:04.820
+The class of a nullable String is String.
+
+00:01:05.120 --> 00:01:06.000
+But the types differ.
+
+00:01:06.300 --> 00:01:10.540
+The KType of the list knows its class, one type argument, and that it can be null.
+
+00:01:10.840 --> 00:01:12.440
+Where does a KType come from?
+
+00:01:12.740 --> 00:01:17.220
+An object cannot give one, because the compiler erased its type arguments.
+
+00:01:17.520 --> 00:01:22.400
+So the compiler writes the KType at the place where your code says typeOf.
+
+00:01:22.700 --> 00:01:24.780
+Only Harriet can write the full label.
+
+00:01:25.080 --> 00:01:26.600
+Java has no KType.
+
+00:01:26.900 --> 00:01:32.820
+The nearest thing is a java.lang.reflect.Type, read from a declaration, and it does not know null.
+
+00:01:34.220 --> 00:01:37.660
+A thing in your hand has no label, but it can tell its short word.
+
+00:01:37.960 --> 00:01:41.400
+Norbert holds a fruit up and asks: what are you?
+
+00:01:41.700 --> 00:01:43.300
+It says: apple.
+
+00:01:43.600 --> 00:01:45.200
+The next one says: lemon.
+
+00:01:45.500 --> 00:01:48.060
+But before he asks, what can Harriet write down?
+
+00:01:48.360 --> 00:01:50.280
+Only this: some kind of fruit.
+
+00:01:50.580 --> 00:01:55.220
+In the code, fruit::class asks a value for its class.
+
+00:01:55.520 --> 00:02:00.320
+Its type is a KClass with out Fruit: the class of some subtype of Fruit.
+
+00:02:00.620 --> 00:02:04.540
+When Harriet copies a word from the list, she knows it exactly.
+
+00:02:04.840 --> 00:02:09.240
+Apple::class is a class literal, and its type is exact.
+
+00:02:10.640 --> 00:02:14.800
+You cannot give the answer to code that needs an exact KClass of Fruit.
+
+00:02:15.100 --> 00:02:17.740
+The compiler said: type mismatch.
+
+00:02:18.040 --> 00:02:20.840
+The rule has no exception for a final class.
+
+00:02:21.140 --> 00:02:24.660
+A string value also gives a KClass with out String.
+
+00:02:24.960 --> 00:02:27.120
+And if the hand of Norbert is empty?
+
+00:02:27.420 --> 00:02:30.300
+Nobody answers, because null has no class.
+
+00:02:30.600 --> 00:02:35.320
+So note colon colon class with a nullable String stopped the build.
+
+00:02:35.620 --> 00:02:40.420
+Write note, question mark, let, and the result is null when there is no value.
+
+00:02:40.720 --> 00:02:43.200
+Java finds the null only at run time.
+
+00:02:43.500 --> 00:02:47.900
+In the Java twin, note.getClass() threw a NullPointerException.
+
+00:02:49.300 --> 00:02:51.620
+What is a card with one word good for?
+
+00:02:51.920 --> 00:02:56.480
+Norbert holds it next to a thing, and an apple fits, but a lemon does not.
+
+00:02:56.780 --> 00:02:59.260
+A KClass and a Class describe one class.
+
+00:02:59.560 --> 00:03:04.600
+.java goes from Kotlin to Java, and .kotlin goes back.
+
+00:03:04.900 --> 00:03:07.060
+isInstance is a check, as with is.
+
+00:03:07.360 --> 00:03:10.480
+cast is a cast with a check, as with as.
+
+00:03:10.780 --> 00:03:12.940
+safeCast gives null for a wrong class.
+
+00:03:13.240 --> 00:03:17.480
+The apple Gala to Lemon gave null, and a cast to Lemon threw an exception.
+
+00:03:17.780 --> 00:03:21.140
+These checks are real, because the class object is in the program.
+
+00:03:21.440 --> 00:03:24.080
+A cast to a bare T checks nothing.
+
+00:03:25.480 --> 00:03:26.280
+Two traps.
+
+00:03:26.580 --> 00:03:30.100
+Only one word has two cards: the whole number, Int.
+
+00:03:30.400 --> 00:03:34.400
+Int::class.java is the primitive type int.
+
+00:03:34.700 --> 00:03:39.020
+javaObjectType is java.lang.Integer, the class of an object.
+
+00:03:39.320 --> 00:03:41.880
+Second, javaClass is for values.
+
+00:03:42.180 --> 00:03:45.060
+fruit.javaClass is the class of the fruit.
+
+00:03:45.360 --> 00:03:49.760
+k.javaClass asks for the class of the KClass object itself.
+
+00:03:50.060 --> 00:03:52.700
+The compiler stops it: use the property java.
+
+00:03:53.000 --> 00:03:55.160
+Names come with the standard library too.
+
+00:03:55.460 --> 00:03:56.660
+simpleName gave Apple.
+
+00:03:58.060 --> 00:04:03.340
+Norbert wants to know more: which parts does the scale have, and which kinds of fruit are there?
+
+00:04:03.640 --> 00:04:05.560
+The cabinet has no answer.
+
+00:04:05.860 --> 00:04:10.180
+Harriet points to a thick book, and the book is not in the house.
+
+00:04:10.480 --> 00:04:13.840
+In the code, the book is the library kotlin-reflect.
+
+00:04:14.140 --> 00:04:19.660
+It answers questions about a declaration: its members, its subclasses, its one instance.
+
+00:04:19.960 --> 00:04:24.200
+Your code compiles without it, because the standard library has the declarations.
+
+00:04:24.500 --> 00:04:27.300
+The code with the answers is in a separate jar.
+
+00:04:27.600 --> 00:04:29.760
+With no jar, names and typeOf worked.
+
+00:04:30.060 --> 00:04:33.580
+objectInstance and createInstance failed when the program ran.
+
+00:04:33.880 --> 00:04:39.640
+And toString printed the Java name of String, with the message: Kotlin reflection is not available.
+
+00:04:41.040 --> 00:04:42.880
+Now Harriet brings the book.
+
+00:04:43.180 --> 00:04:45.900
+The jar has about three point eight megabytes.
+
+00:04:46.200 --> 00:04:51.320
+With the jar, the same calls gave the one instance, Storeroom, and a new PaperBag.
+
+00:04:51.620 --> 00:04:55.060
+The error came at run time, not at compile time.
+
+00:04:55.360 --> 00:04:59.520
+So a call that works on your computer can fail with a different list of jars.
+
+00:04:59.820 --> 00:05:04.940
+The compiler kotlinc adds the library, and a Gradle project does not.
+
+00:05:05.240 --> 00:05:07.480
+For fields, you need no jar.
+
+00:05:07.780 --> 00:05:13.300
+Java reflection is a part of the JDK, and it read the fields of a Kotlin class.
+
+00:05:13.600 --> 00:05:19.920
+But Java reflection cannot say if a class is a data class, or which subclasses a sealed interface has.
+
+00:05:20.220 --> 00:05:22.140
+For that, add the jar.
+
+00:05:23.540 --> 00:05:28.020
+Since Monday, the shop has two shelves: one of apples and one of lemons.
+
+00:05:28.320 --> 00:05:30.800
+Harriet wrote one word for each: shelf.
+
+00:05:31.100 --> 00:05:33.900
+Make a guess: how many cards are in the drawer?
+
+00:05:34.200 --> 00:05:38.520
+In the code, the cabinet is a map, and the key is the class.
+
+00:05:38.820 --> 00:05:41.780
+The two shelves have one class: Shelf.
+
+00:05:42.080 --> 00:05:44.560
+So the second card replaced the first.
+
+00:05:44.860 --> 00:05:48.060
+The map had one card, and the shelf of the card was the lemons.
+
+00:05:48.360 --> 00:05:51.960
+Norbert pulls the drawer with the word shelf, and he runs.
+
+00:05:52.260 --> 00:05:54.180
+He brings lemons to the customer.
+
+00:05:54.480 --> 00:05:56.880
+No error came, and no warning.
+
+00:05:57.180 --> 00:06:00.780
+You see the problem only when a person asks for apples and gets lemons.
+
+00:06:02.180 --> 00:06:06.820
+Now Harriet writes the full label on each drawer: apples, lemons.
+
+00:06:07.120 --> 00:06:11.520
+In the code, the key is a KType, and it has the type argument in it.
+
+00:06:11.820 --> 00:06:13.900
+Now the map has two cards.
+
+00:06:14.200 --> 00:06:18.120
+typeOf also works in an inline function with a reified T.
+
+00:06:18.420 --> 00:06:22.980
+There, T::class gives only Shelf, and typeOf gives the full type.
+
+00:06:23.280 --> 00:06:27.920
+With an ordinary T, the compiler said: cannot use T as reified type parameter.
+
+00:06:28.220 --> 00:06:31.660
+The limit: the key must be exactly the same type.
+
+00:06:31.960 --> 00:06:35.160
+A nullable shelf of apples and a shelf of fruit gave null.
+
+00:06:35.460 --> 00:06:39.780
+A map compares keys for equality, and knows nothing about subtypes.
+
+00:06:40.080 --> 00:06:43.440
+So write the key with one function, in one form.
+
+00:06:44.840 --> 00:06:48.760
+The Java shop has a cabinet too, but Java has no typeOf.
+
+00:06:49.060 --> 00:06:51.060
+Nobody there can write a full label.
+
+00:06:51.360 --> 00:06:52.240
+They found a trick.
+
+00:06:52.540 --> 00:06:56.860
+A thing loses its label, but the printed lid of a box keeps its words.
+
+00:06:57.160 --> 00:06:59.960
+Erasure takes the type argument from an object.
+
+00:07:00.260 --> 00:07:02.340
+It does not take it from a declaration.
+
+00:07:02.640 --> 00:07:05.440
+The two braces make a subclass with no name.
+
+00:07:05.740 --> 00:07:10.300
+Its declaration says: extends a type reference of a list of strings.
+
+00:07:10.600 --> 00:07:15.720
+The constructor asks for the superclass of that new class, and reads its type argument.
+
+00:07:16.020 --> 00:07:19.540
+The token printed the full type: a list of strings.
+
+00:07:19.840 --> 00:07:22.320
+This trick has the name super type token.
+
+00:07:23.720 --> 00:07:29.240
+Make a guess: what does the token give in a generic method, when the caller asks for strings?
+
+00:07:29.540 --> 00:07:32.260
+It printed a list of T, with the letter T.
+
+00:07:32.560 --> 00:07:36.560
+The compiler makes that class one time, and the String of the caller does not come in.
+
+00:07:36.860 --> 00:07:42.620
+typeOf with a reified T has no such limit, because its body goes to each caller.
+
+00:07:42.920 --> 00:07:45.480
+Without the braces, there is no subclass.
+
+00:07:45.780 --> 00:07:50.180
+Java stopped: the class is abstract, and it cannot be instantiated.
+
+00:07:50.480 --> 00:07:53.920
+In Kotlin code, the trick works with one surprise.
+
+00:07:54.220 --> 00:07:58.060
+The token wrote each out of Kotlin as a Java wildcard.
+
+00:07:58.360 --> 00:08:02.680
+For the form with no wildcards, use the javaType of a typeOf.
+
+00:08:04.080 --> 00:08:05.600
+Norbert runs again.
+
+00:08:05.900 --> 00:08:08.700
+He pulls the drawer with the full label: apples.
+
+00:08:09.000 --> 00:08:11.880
+The customer gets her apples, and she sits in her train.
+
+00:08:12.180 --> 00:08:14.740
+A KClass and a Class describe a class.
+
+00:08:15.040 --> 00:08:20.160
+A KType describes the full type, and only typeOf or a token can write it.
+
+00:08:20.460 --> 00:08:25.420
+In your code, look for each map with a class as the key and a generic value.
+
+00:08:25.720 --> 00:08:27.400
+Give it the full type as the key.

@@ -1,0 +1,412 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.340
+This is the cold room of a fruit shop.
+
+00:00:02.640 --> 00:00:06.160
+Helpers take apples out of the crate, and put apples in.
+
+00:00:06.460 --> 00:00:10.860
+Delia packs a box of fruit for the hospital, and the hour for visitors starts soon.
+
+00:00:11.160 --> 00:00:12.120
+The box is empty.
+
+00:00:12.420 --> 00:00:16.180
+The crate says apples, and her job says: a crate of fruit.
+
+00:00:16.480 --> 00:00:18.400
+Jerome stops her at the door.
+
+00:00:18.700 --> 00:00:22.540
+With a crate of fruit, a helper can put a lemon into the apples.
+
+00:00:22.840 --> 00:00:25.080
+But I only take, she says.
+
+00:00:25.380 --> 00:00:29.700
+So Jerome writes it on a card, for this one job: take only.
+
+00:00:30.000 --> 00:00:33.600
+Delia takes apples, and the hospital box gets its first two.
+
+00:00:33.900 --> 00:00:35.900
+The crate itself does not change.
+
+00:00:36.200 --> 00:00:38.280
+Only this one job gets the card.
+
+00:00:39.680 --> 00:00:44.480
+In the code, the crate is an invariant type, such as MutableList or Array.
+
+00:00:44.780 --> 00:00:47.420
+It gives values of T, and it takes them.
+
+00:00:47.720 --> 00:00:50.360
+The first draft takes two plain arrays of Fruit.
+
+00:00:50.660 --> 00:00:53.540
+Make a guess: does an array of apples pass?
+
+00:00:53.840 --> 00:00:54.320
+No.
+
+00:00:54.620 --> 00:00:57.580
+The build stopped: an array of Fruit was expected.
+
+00:00:57.880 --> 00:01:02.440
+The compiler has a reason: a function with an array of Fruit can write a lemon into it.
+
+00:01:02.740 --> 00:01:06.660
+But copyRow only reads from, and the word out tells the compiler so.
+
+00:01:06.960 --> 00:01:11.680
+It compiled, and printed: window, Gala, Fuji.
+
+00:01:11.980 --> 00:01:15.980
+An out or an in on one use of a type is a type projection.
+
+00:01:16.280 --> 00:01:18.440
+This is use-site variance.
+
+00:01:19.840 --> 00:01:23.280
+Through this view, a read gives a Fruit, and set is closed.
+
+00:01:23.580 --> 00:01:26.060
+Wrong line two puts a lemon into from.
+
+00:01:26.360 --> 00:01:29.560
+The build stopped: the out projection prohibits the use of set.
+
+00:01:29.860 --> 00:01:32.020
+Java has no such word for an array.
+
+00:01:32.320 --> 00:01:37.120
+A Java array is covariant: an array of Apple passes as an array of Fruit.
+
+00:01:37.420 --> 00:01:41.420
+So a copy of apples into an array of lemons compiled in the Java twin.
+
+00:01:41.720 --> 00:01:46.920
+The JVM checked each store when the program ran, and the twin printed an ArrayStoreException.
+
+00:01:47.220 --> 00:01:50.420
+Kotlin stops the same copy before the program runs.
+
+00:01:50.720 --> 00:01:52.880
+Wrong line three stopped the build.
+
+00:01:54.280 --> 00:01:57.880
+It is dark in the cold room, and Delia cannot read the label.
+
+00:01:58.180 --> 00:02:00.820
+She knows only this: one kind of fruit.
+
+00:02:01.120 --> 00:02:04.000
+To take is easy: each thing in it is a fruit.
+
+00:02:04.300 --> 00:02:08.220
+But she cannot put one apple back, not even a good one.
+
+00:02:08.520 --> 00:02:10.680
+Perhaps she stands in front of the lemons.
+
+00:02:10.980 --> 00:02:14.580
+Jerome cannot see that, so he closes the way in for each crate.
+
+00:02:14.880 --> 00:02:21.760
+In the code, that is a mutable list of out Fruit: a list of one subtype of Fruit, and nobody knows which.
+
+00:02:23.160 --> 00:02:26.680
+One helper weighs a crate of apples, and a crate of lemons.
+
+00:02:26.980 --> 00:02:29.620
+A read gives a Fruit, and each Fruit has grams.
+
+00:02:29.920 --> 00:02:34.800
+The demo printed: apples, three hundred thirty grams, and lemons, one hundred twenty.
+
+00:02:35.100 --> 00:02:37.340
+Wrong line one adds a Gala.
+
+00:02:37.640 --> 00:02:41.640
+The build stopped: the out projection prohibits the use of add.
+
+00:02:41.940 --> 00:02:44.020
+Wrong line two reads an Apple.
+
+00:02:44.320 --> 00:02:48.240
+It gave: expected Apple, actual captured type of out Fruit.
+
+00:02:48.540 --> 00:02:53.900
+A captured type is the name that the compiler gives to the one unknown element type of this list.
+
+00:02:54.200 --> 00:02:59.000
+Java says it with a different name: Apple cannot be converted to cap one.
+
+00:03:00.400 --> 00:03:03.680
+A helper who hears take only does not empty the crate on the floor.
+
+00:03:03.980 --> 00:03:05.500
+But the view allows it.
+
+00:03:05.800 --> 00:03:09.240
+removeAt takes an Int, and clear takes nothing.
+
+00:03:09.540 --> 00:03:11.860
+No T goes in, so the two calls are open.
+
+00:03:12.160 --> 00:03:16.960
+The demo printed Fuji after the remove, and an empty list after the clear.
+
+00:03:17.260 --> 00:03:19.660
+A projection limits the types that go in.
+
+00:03:19.960 --> 00:03:22.040
+It does not stop a change of the list.
+
+00:03:22.340 --> 00:03:24.980
+Do you only read, and never remove?
+
+00:03:25.280 --> 00:03:27.440
+Then take the read-only List of Fruit.
+
+00:03:27.740 --> 00:03:29.900
+Its declaration already has out.
+
+00:03:30.200 --> 00:03:34.360
+With out on the use too, the compiler warned: projection is redundant.
+
+00:03:35.760 --> 00:03:37.600
+Then who fills the crate again?
+
+00:03:37.900 --> 00:03:42.060
+Delia does, with a new card: put only, and only apples.
+
+00:03:42.360 --> 00:03:43.960
+Which crate is correct now?
+
+00:03:44.260 --> 00:03:48.340
+The crate for apples, the crate for fruit, and also the crate for anything.
+
+00:03:48.640 --> 00:03:51.920
+Only the crate of lemons is wrong, because it takes no apple.
+
+00:03:52.220 --> 00:03:54.060
+She looks at the first thing in the crate.
+
+00:03:54.360 --> 00:03:57.080
+It can be a paper bag, so she learns almost nothing.
+
+00:03:57.380 --> 00:04:01.780
+In the code, this is an in-projection: a mutable list of in Apple.
+
+00:04:03.180 --> 00:04:08.380
+A mutable list of in Apple means: a mutable list of Apple, or of a supertype of Apple.
+
+00:04:08.680 --> 00:04:11.320
+Each such list takes an apple, so add is open.
+
+00:04:11.620 --> 00:04:15.620
+The demo gave it a list of Apple, a list of Fruit and a list of Any.
+
+00:04:15.920 --> 00:04:19.760
+The first elements were an apple, a lemon and a paper bag.
+
+00:04:20.060 --> 00:04:21.420
+A read is the weak side now.
+
+00:04:21.720 --> 00:04:26.520
+The only type that fits all of them is Any?, or Object in Java.
+
+00:04:26.820 --> 00:04:30.980
+A read as an Apple stopped: actual captured type of in Apple.
+
+00:04:31.280 --> 00:04:33.840
+And the crate of lemons did not pass.
+
+00:04:34.140 --> 00:04:38.140
+With the plain mutable list of Apple, only one of the three calls compiled.
+
+00:04:39.540 --> 00:04:43.700
+The next helper comes from the Java shop, and she has her own words for the cards.
+
+00:04:44.000 --> 00:04:46.320
+Jerome has a small list on the wall.
+
+00:04:46.620 --> 00:04:50.140
+Take only is extends, and put only is super.
+
+00:04:50.440 --> 00:04:54.520
+So he reads her card, she reads his, and nobody stops at the door.
+
+00:04:54.820 --> 00:04:59.220
+In the code, the two compilers do this translation for you, in each direction.
+
+00:05:00.620 --> 00:05:03.580
+From Kotlin to Java, look at the class files.
+
+00:05:03.880 --> 00:05:07.640
+javap printed a question mark extends for totalGrams.
+
+00:05:07.940 --> 00:05:10.820
+And for restock, it printed a question mark super.
+
+00:05:11.120 --> 00:05:13.760
+From Java to Kotlin, call the JDK.
+
+00:05:14.060 --> 00:05:18.140
+Collections.copy and Collections.fill have wildcards.
+
+00:05:18.440 --> 00:05:23.000
+The demo copied two apples over three lemons, and then filled the list with Fuji.
+
+00:05:23.300 --> 00:05:25.700
+How does Kotlin read a wildcard of Java?
+
+00:05:26.000 --> 00:05:28.080
+Make a mistake, and read the message.
+
+00:05:28.380 --> 00:05:31.180
+The message says: a list of out Apple.
+
+00:05:31.480 --> 00:05:34.600
+So question mark extends is an out here.
+
+00:05:34.900 --> 00:05:41.060
+The exclamation mark marks a platform type: a type from Java, where Kotlin does not know if null is possible.
+
+00:05:41.360 --> 00:05:43.040
+An array is the exception.
+
+00:05:43.340 --> 00:05:49.020
+Java has no wildcard for an array, so the out is only for the Kotlin compiler.
+
+00:05:50.420 --> 00:05:53.220
+Jerome's hand hurts from the cards.
+
+00:05:53.520 --> 00:05:56.880
+Why not paint take only on the crate, for all helpers?
+
+00:05:57.180 --> 00:05:59.820
+Because in the morning, somebody must fill it.
+
+00:06:00.120 --> 00:06:03.400
+A crate with that paint is never filled again.
+
+00:06:03.700 --> 00:06:05.220
+A glass case is different.
+
+00:06:05.520 --> 00:06:09.040
+Nobody puts anything in, so it has the word for good.
+
+00:06:09.340 --> 00:06:14.460
+In the code, a word on the class or the interface is declaration-site variance.
+
+00:06:14.760 --> 00:06:17.160
+You write it one time, and each caller gets it.
+
+00:06:17.460 --> 00:06:22.100
+That is why a list of Apple is a list of Fruit in Kotlin, with no extra word.
+
+00:06:23.500 --> 00:06:26.140
+Crate has a put and a top.
+
+00:06:26.440 --> 00:06:29.080
+It does the two, so it stays invariant.
+
+00:06:29.380 --> 00:06:33.860
+topName only takes out, so it asks for a crate of out Fruit.
+
+00:06:34.160 --> 00:06:38.400
+putApple only puts apples in, so it asks for a crate of in Apple.
+
+00:06:38.700 --> 00:06:42.620
+topName took a crate of Apple, and putApple took a crate of Fruit.
+
+00:06:42.920 --> 00:06:45.320
+The demo printed: Gala, Fuji.
+
+00:06:46.720 --> 00:06:47.920
+Here are the types.
+
+00:06:48.220 --> 00:06:51.660
+A crate of Apple and a crate of Fruit have no arrow between them.
+
+00:06:51.960 --> 00:06:55.000
+The two are subtypes of a crate of out Fruit.
+
+00:06:55.300 --> 00:06:58.580
+Through it, top gives a Fruit, and put is closed.
+
+00:06:58.880 --> 00:07:01.760
+The two are also subtypes of a crate of in Apple.
+
+00:07:02.060 --> 00:07:06.300
+Through it, put takes an Apple, and top gives only Any?.
+
+00:07:06.600 --> 00:07:09.240
+Each function picks the view that it needs.
+
+00:07:09.540 --> 00:07:11.700
+The class stays as it is.
+
+00:07:13.100 --> 00:07:16.060
+The compiler keeps you from a wrong choice.
+
+00:07:16.360 --> 00:07:18.520
+Line one writes out on a class with a put.
+
+00:07:18.820 --> 00:07:22.100
+It stopped: declared as out, but occurs in in position.
+
+00:07:22.400 --> 00:07:24.080
+Line two also stopped.
+
+00:07:24.380 --> 00:07:27.180
+The projections are on the two functions, not on the class.
+
+00:07:27.480 --> 00:07:31.320
+An out on a read-only List is only a warning: redundant.
+
+00:07:31.620 --> 00:07:36.820
+An in on a read-only List is an error: it conflicts with the variance of the declaration.
+
+00:07:37.120 --> 00:07:39.920
+And a function cannot have out on its own T.
+
+00:07:40.220 --> 00:07:45.340
+Variance says when one type passes as a different type, and a function is not such a type.
+
+00:07:45.640 --> 00:07:48.200
+Java has no declaration-site variance.
+
+00:07:48.500 --> 00:07:53.940
+Each Java class is as invariant as Crate, and each method writes its own wildcard.
+
+00:07:55.340 --> 00:07:56.620
+Back in the cold room.
+
+00:07:56.920 --> 00:08:01.000
+The crate of apples stays as it is, and helpers take and put each day.
+
+00:08:01.300 --> 00:08:04.180
+Delia has her card for one job, take only.
+
+00:08:04.480 --> 00:08:08.240
+The hospital box is full, and she is in time for the visitors.
+
+00:08:08.540 --> 00:08:13.100
+In your code, look for each parameter of a mutable type that your function only reads from.
+
+00:08:13.400 --> 00:08:13.960
+Give it out.
+
+00:08:14.260 --> 00:08:16.740
+A parameter that you only write to gets in.
+
+00:08:17.040 --> 00:08:20.960
+In Java, write question mark extends and question mark super.
+
+00:08:21.260 --> 00:08:25.340
+And when the function must not change the list, take the read-only List.

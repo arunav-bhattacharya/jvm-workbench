@@ -1,0 +1,346 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.020
+Daphne marries on Saturday, and your office plans her party.
+
+00:00:04.320 --> 00:00:07.120
+All of it is on one large form, on a clipboard.
+
+00:00:07.420 --> 00:00:10.540
+You give Barry, your new helper, the sheet for the flowers.
+
+00:00:10.840 --> 00:00:12.680
+He writes: roses, white.
+
+00:00:12.980 --> 00:00:14.660
+He does not write on which sheet.
+
+00:00:14.960 --> 00:00:16.560
+He has the sheet in his hand.
+
+00:00:16.860 --> 00:00:17.900
+That is comfortable.
+
+00:00:18.200 --> 00:00:20.760
+But who gives him the sheet, and who checks it?
+
+00:00:22.160 --> 00:00:22.880
+Now the code.
+
+00:00:23.180 --> 00:00:29.980
+A print shop makes a ticket for each job, for example flyer dot PDF, times two hundred fifty.
+
+00:00:30.280 --> 00:00:36.920
+In a call such as sb.append, the object sb is the receiver: the object that gets the call.
+
+00:00:37.220 --> 00:00:39.060
+In the Java lambda, you must name it.
+
+00:00:39.360 --> 00:00:43.120
+In the Kotlin lambda, it is this, and you can leave this out.
+
+00:00:43.420 --> 00:11:38.780
+So you write a type in front of the parentheses: StringBuilder.() -> Unit.
+
+00:11:39.080 --> 00:11:41.240
+This is a function type with a receiver.
+
+00:11:41.540 --> 00:11:44.180
+What does the JVM know about the receiver?
+
+00:11:44.480 --> 00:11:50.240
+Nothing, and the demo printed Function1: an interface for a function with one parameter.
+
+00:11:50.540 --> 00:11:52.460
+The receiver is that parameter.
+
+00:11:52.760 --> 00:11:58.680
+So you can call the lambda as sb.withReceiver(), or as withReceiver(sb), and Java sees one parameter.
+
+00:11:58.980 --> 00:12:01.700
+The receiver exists only in your source code.
+
+00:12:02.000 --> 00:12:07.760
+That is enough to build a small language for one job: a DSL, a domain-specific language.
+
+00:12:09.160 --> 00:12:10.600
+Who gives Barry the sheet?
+
+00:12:10.900 --> 00:12:14.340
+You take an empty sheet, Barry fills it, and you make the order from it.
+
+00:12:14.640 --> 00:12:16.800
+Today it is a parcel with the menus.
+
+00:12:17.100 --> 00:12:20.700
+If one thing has a wrong weight, you stop him at that line.
+
+00:12:21.000 --> 00:12:24.520
+But each thing can be right, and the parcel is too heavy all the same.
+
+00:12:24.820 --> 00:12:26.260
+You see that only at the end.
+
+00:12:26.560 --> 00:12:28.880
+In the code, the sheet is a builder class.
+
+00:12:29.180 --> 00:12:31.180
+You are the entry function.
+
+00:12:32.580 --> 00:12:38.660
+The words of this DSL are note and item: a property and a function of an ordinary class.
+
+00:12:38.960 --> 00:12:44.400
+The entry function makes the builder, runs your block on it, and gives the result of build back.
+
+00:12:44.700 --> 00:12:46.860
+So the call reads like a small form.
+
+00:12:47.160 --> 00:12:51.880
+Kotlin calls this a type-safe builder, and you need no library for it.
+
+00:12:52.180 --> 00:12:54.340
+Check one value in the function that gets it.
+
+00:12:54.640 --> 00:12:59.360
+Then the error comes from the wrong line: menus has minus nine hundred grams.
+
+00:12:59.660 --> 00:13:03.900
+Check a rule between values in build, because only build sees them all.
+
+00:13:04.200 --> 00:13:07.160
+A parcel of the shop can have two thousand grams.
+
+00:13:07.460 --> 00:13:11.620
+Parcel nineteen had two thousand three hundred, and it stopped in build.
+
+00:13:11.920 --> 00:13:13.920
+build also makes a copy of the list.
+
+00:13:14.220 --> 00:13:17.980
+Without the copy, a later call of the builder changes a finished parcel.
+
+00:13:18.280 --> 00:13:20.600
+Do you need a DSL for each class?
+
+00:13:20.900 --> 00:13:25.380
+No, for five flat fields, a constructor with named arguments is shorter.
+
+00:13:25.680 --> 00:13:28.880
+A DSL is good for data with parts in parts.
+
+00:13:30.280 --> 00:13:31.800
+Then you go to lunch.
+
+00:13:32.100 --> 00:13:36.100
+Barry wants five roses, but the sheet for the flowers has no line for a number.
+
+00:13:36.400 --> 00:13:37.920
+So he looks at the sheet below it.
+
+00:13:38.220 --> 00:13:41.740
+That sheet has such a line, and he writes his five there.
+
+00:13:42.040 --> 00:13:44.440
+It was the number of the guests.
+
+00:13:44.740 --> 00:13:46.820
+The kitchen lays five plates.
+
+00:13:47.120 --> 00:13:48.400
+Nobody saw an error.
+
+00:13:48.700 --> 00:13:50.700
+Why did the line go to the sheet below?
+
+00:13:52.100 --> 00:13:55.220
+In the code, an order form has a section for the customer.
+
+00:13:55.520 --> 00:13:58.800
+Around it is the form, with the number of copies.
+
+00:13:59.100 --> 00:14:02.700
+The section customer has no copies and no deliverTo.
+
+00:14:03.000 --> 00:14:05.160
+Make a guess: does this compile?
+
+00:14:05.460 --> 00:14:10.420
+It compiles, and it prints five copies for Corner Bakery, deliver to oops.
+
+00:14:10.720 --> 00:14:13.040
+There is no error and no warning.
+
+00:14:13.340 --> 00:14:19.420
+In the block of customer, two objects can be this: the builder of the section, and the builder of the form.
+
+00:14:19.720 --> 00:14:23.320
+A name with no object in front goes to the nearest one first.
+
+00:14:23.620 --> 00:14:27.060
+If that one does not have it, Kotlin asks the next one.
+
+00:14:27.360 --> 00:14:28.720
+The fix is a marker.
+
+00:14:29.020 --> 00:14:34.540
+Make an annotation with @DslMarker on it, and put your annotation on the two builders.
+
+00:14:34.840 --> 00:14:37.880
+Now only the nearest builder is this in a block.
+
+00:14:38.180 --> 00:14:42.660
+The wrong line gives: cannot be called in this context with an implicit receiver.
+
+00:14:42.960 --> 00:14:46.320
+Implicit means: with no object in front.
+
+00:14:46.620 --> 00:14:51.020
+If you want the form on purpose, name it: this@orderForm.copies.
+
+00:14:52.420 --> 00:14:55.860
+You put a cover on the sheet below, so Barry must say its name first.
+
+00:14:56.160 --> 00:14:59.040
+Then the form gets a new sheet for the music.
+
+00:14:59.340 --> 00:15:02.220
+You forget the mark on it, and Barry makes his mistake again.
+
+00:15:02.520 --> 00:15:07.080
+The rule needs two builders with the same marker: the near one hides the outer one.
+
+00:15:07.380 --> 00:15:10.980
+Take the marker away from one, and the wrong line compiles again.
+
+00:15:11.280 --> 00:15:16.480
+In the demo with one marker, the program then stopped: phone required for oops.
+
+00:15:16.780 --> 00:15:19.580
+Here you had luck, because the builder checks the phone.
+
+00:15:19.880 --> 00:15:22.040
+So you buy paper with the mark already on it.
+
+00:15:22.340 --> 00:15:27.060
+In the code, the paper is a superclass with the marker, and all builders extend it.
+
+00:15:27.360 --> 00:15:33.680
+For a builder from a library, put the marker on the type of the block, because you cannot change the class.
+
+00:15:33.980 --> 00:15:38.140
+On a function, the marker does nothing, and the compiler only warns.
+
+00:15:38.440 --> 00:15:42.280
+With @Target on your annotation, the compiler refuses it.
+
+00:15:42.580 --> 00:15:46.260
+The marker checks the place of a word, and nothing more.
+
+00:15:46.560 --> 00:15:49.440
+The limit of two thousand grams is still a check at run time.
+
+00:15:50.840 --> 00:15:53.640
+For a plain list of guests, do you need a form?
+
+00:15:53.940 --> 00:15:56.340
+No, the shop sells ready lists.
+
+00:15:56.640 --> 00:16:00.640
+Daphne writes the names of her guests on one list, and nobody disturbs her.
+
+00:16:00.940 --> 00:16:03.740
+When she puts her pen down, you put a seal on the list.
+
+00:16:04.040 --> 00:16:06.840
+It is the same sheet, and you copy nothing.
+
+00:16:07.140 --> 00:16:10.340
+In the code, buildList gives you an open list in the block.
+
+00:16:10.640 --> 00:16:14.640
+this is a mutable list, so add and size work.
+
+00:16:14.940 --> 00:16:16.140
+Is the result a copy?
+
+00:16:16.440 --> 00:16:21.000
+The demo keeps the list of the block, and compares it later: it is the same object.
+
+00:16:21.300 --> 00:16:24.020
+One hour later, Daphne remembers a cousin.
+
+00:16:24.320 --> 00:16:25.760
+The seal says no.
+
+00:16:26.060 --> 00:16:31.660
+After the block, add throws an exception, also when you cast the result to a mutable list.
+
+00:16:31.960 --> 00:16:37.080
+In Java, List.copyOf makes a second list, and the first one stays open.
+
+00:16:37.380 --> 00:16:40.980
+buildMap and buildString work like buildList.
+
+00:16:42.380 --> 00:16:44.460
+Then the hotel sends a lady for the rooms.
+
+00:16:44.760 --> 00:16:47.240
+On each line, she writes the name of the sheet.
+
+00:16:47.540 --> 00:16:51.380
+At the end of each sheet, she gives a receipt back, also an empty one.
+
+00:16:51.680 --> 00:16:53.120
+In the code, she is Java.
+
+00:16:53.420 --> 00:16:57.740
+Her lambda names its parameter, so each line shows which object changes.
+
+00:16:58.040 --> 00:17:02.440
+For Java, the block is a function one, and it must give an object back.
+
+00:17:02.740 --> 00:17:05.220
+A Kotlin function with no result gives Unit.
+
+00:17:05.520 --> 00:17:08.880
+So each Java block must end with return unit instance.
+
+00:17:09.180 --> 00:17:13.820
+Without the line, the Java compiler says: bad return type in lambda expression.
+
+00:17:14.120 --> 00:17:17.400
+If she comes often, give her a second function with a Consumer.
+
+00:17:17.700 --> 00:17:21.780
+This interface of the JDK takes one value, and gives nothing back.
+
+00:17:22.080 --> 00:17:23.440
+Give it a different name.
+
+00:17:23.740 --> 00:17:29.420
+With the same name, a Kotlin call with it stopped, because the compiler took the function with the receiver.
+
+00:17:29.720 --> 00:17:31.320
+Java needs no marker either.
+
+00:17:31.620 --> 00:17:33.860
+The price is a name on each line.
+
+00:17:35.260 --> 00:17:38.460
+Barry writes five roses on the sheet for the flowers.
+
+00:17:38.760 --> 00:17:41.240
+The cover keeps the number of the guests safe.
+
+00:17:41.540 --> 00:17:42.740
+Saturday comes.
+
+00:17:43.040 --> 00:17:46.000
+Daphne walks into the hall, and each guest has a plate.
+
+00:17:46.300 --> 00:17:49.580
+In your own DSL, look for a block in a different block.
+
+00:17:49.880 --> 00:17:53.400
+Write a name of the outer builder there, and look if it compiles.

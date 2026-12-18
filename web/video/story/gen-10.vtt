@@ -1,0 +1,424 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.340
+A grandmother has her birthday today, and she loves a red ribbon.
+
+00:00:04.640 --> 00:00:07.440
+Her gift box must be on her table at four.
+
+00:00:07.740 --> 00:00:10.380
+Sabrina fills in a gift-box form.
+
+00:00:10.680 --> 00:00:13.880
+It has a line for the weight, and one more line for the ribbon.
+
+00:00:14.180 --> 00:00:16.340
+A helper at the scales writes the weight.
+
+00:00:16.640 --> 00:00:19.440
+He hands the form back and says: your order form.
+
+00:00:19.740 --> 00:00:23.020
+The ribbon line is still on the paper, but nobody may use it now.
+
+00:00:23.320 --> 00:00:29.400
+In the code, the form is a builder: an object that takes one setting at a time, and then makes the result.
+
+00:00:30.800 --> 00:00:35.360
+In the first try, the setter grams of the base class returns a PlainBuilder.
+
+00:00:35.660 --> 00:00:37.820
+That is the only name that it knows.
+
+00:00:38.120 --> 00:00:44.360
+So after grams, the call of ribbon does not compile: unresolved reference, ribbon, on a PlainBuilder.
+
+00:00:44.660 --> 00:00:50.740
+The object is correct: at run time, the demo printed the class PlainGiftBoxBuilder.
+
+00:00:51.040 --> 00:00:53.280
+Only the static type lost the name.
+
+00:00:54.680 --> 00:00:59.640
+So you print a blank at the top of the base form: this is a, then a line, form.
+
+00:00:59.940 --> 00:01:02.100
+Each form writes its own name there.
+
+00:01:02.400 --> 00:01:05.440
+In the code, the blank is the type parameter B.
+
+00:01:05.740 --> 00:01:08.220
+Each setter of the base class returns B.
+
+00:01:08.520 --> 00:01:14.760
+B : Builder<B> is a recursive bound: a bound that uses the type parameter itself.
+
+00:01:15.060 --> 00:01:19.300
+Read it: B is a builder with its own name in the blank.
+
+00:01:19.600 --> 00:01:22.720
+The gift-box builder writes GiftBoxBuilder in the blank.
+
+00:01:23.020 --> 00:01:27.340
+So grams returns a GiftBoxBuilder, and ribbon follows.
+
+00:01:27.640 --> 00:01:32.120
+The demo printed: gift box, twelve hundred grams, red ribbon.
+
+00:01:32.420 --> 00:01:33.860
+You know the form already.
+
+00:01:34.160 --> 00:01:38.880
+T : Comparable<T> and the Enum of Java are recursive bounds too.
+
+00:01:39.180 --> 00:01:43.260
+In Kotlin, a data class with default arguments usually does the work.
+
+00:01:43.560 --> 00:01:45.480
+Write a builder for Java callers.
+
+00:01:46.880 --> 00:01:49.760
+Then somebody needs a form for boxes that people fetch.
+
+00:01:50.060 --> 00:01:52.940
+He copies the gift-box form, and he forgets to change the name.
+
+00:01:53.240 --> 00:01:56.200
+The desk looks only at the weight, and lets it through.
+
+00:01:56.500 --> 00:01:59.700
+At the table, Erwin looks for a ribbon on a paper bag.
+
+00:02:00.000 --> 00:02:04.480
+In the code, the short form is this as B in the base class.
+
+00:02:04.780 --> 00:02:07.180
+The compiler does not know that this is a B.
+
+00:02:07.480 --> 00:02:10.600
+The cast is unchecked, because B is erased.
+
+00:02:10.900 --> 00:02:15.540
+The copy CastPickup has the old name in its blank, and it compiles.
+
+00:02:15.840 --> 00:02:23.440
+The call of ribbon threw a ClassCastException when the program ran: CastPickup cannot be cast to CastGiftBox.
+
+00:02:24.840 --> 00:02:28.200
+What if each form must say for itself who it is?
+
+00:02:28.500 --> 00:02:32.340
+Then the wrong name and the real form stand next to each other.
+
+00:02:32.640 --> 00:02:36.960
+In the code, an abstract self() returns this in each subclass.
+
+00:02:37.260 --> 00:02:40.140
+The compiler compares this with the name in the blank.
+
+00:02:40.440 --> 00:02:47.240
+The same mistake with self() stopped the build: return type mismatch, expected GiftBoxBuilder, actual WrongName.
+
+00:02:47.540 --> 00:02:50.100
+Does the bound stop each wrong name?
+
+00:02:50.400 --> 00:02:55.440
+No, the class Liar writes GiftBoxBuilder, and its self() makes a new one.
+
+00:02:55.740 --> 00:02:59.660
+It compiles, and the demo printed: the same object, false.
+
+00:02:59.960 --> 00:03:03.400
+The weight is on the first form, and you get a different form.
+
+00:03:03.700 --> 00:03:07.860
+So the safe form of self() has one word in its body: this.
+
+00:03:08.160 --> 00:03:11.840
+In a review, the name after Builder must be the name of the class.
+
+00:03:13.240 --> 00:03:15.320
+Now the box has its ribbon.
+
+00:03:15.620 --> 00:03:21.140
+But the note of the family for the grandmother is empty, and Erwin cannot print an empty note.
+
+00:03:21.440 --> 00:03:27.360
+So Sabrina makes a rule: take the note of the family, or a second note that is never empty.
+
+00:03:27.660 --> 00:03:32.300
+With that rule, Erwin has something to print each time, and he does not ask.
+
+00:03:32.600 --> 00:03:37.720
+In the code, elvis gives the first value, or the second value if the first is null.
+
+00:03:38.020 --> 00:03:40.500
+Its result has the type T & Any.
+
+00:03:40.800 --> 00:03:43.520
+Read it: T, with null taken out.
+
+00:03:43.820 --> 00:03:46.620
+A plain T can be a nullable String.
+
+00:03:46.920 --> 00:03:51.640
+For that T, T & Any is String, so the result goes into a String with no check.
+
+00:03:53.040 --> 00:03:54.800
+The compiler holds you to the type.
+
+00:03:55.100 --> 00:03:59.580
+A function that returns a plain T as a T & Any stopped the build.
+
+00:03:59.880 --> 00:04:01.400
+A check repairs it.
+
+00:04:01.700 --> 00:04:06.740
+After if (item != null), the compiler knows that item is a T & Any.
+
+00:04:07.040 --> 00:04:12.640
+The main use is an override of a Java method with @NotNull on a generic parameter.
+
+00:04:12.940 --> 00:04:15.500
+Kotlin code alone needs it rarely.
+
+00:04:15.800 --> 00:04:16.680
+Two limits.
+
+00:04:16.980 --> 00:04:22.020
+With T : Any, there is no null to take out, and the compiler stops at T & Any.
+
+00:04:22.320 --> 00:04:23.920
+And Java does not check it.
+
+00:04:24.220 --> 00:04:28.620
+The Java call with two nulls compiled, and threw a NullPointerException.
+
+00:04:30.020 --> 00:04:33.060
+At the shop door stands a glass case of apples.
+
+00:04:33.360 --> 00:04:35.920
+You take fruit out, and you put nothing in.
+
+00:04:36.220 --> 00:04:39.580
+In the code, List has out E: a glass case.
+
+00:04:39.880 --> 00:04:42.280
+So an E cannot be the type of a parameter.
+
+00:04:42.580 --> 00:04:46.340
+But you call contains each day, and its parameter is an E.
+
+00:04:46.640 --> 00:04:47.680
+How is that possible?
+
+00:04:47.980 --> 00:04:51.500
+Sabrina points at the glass and asks: do you have this one?
+
+00:04:51.800 --> 00:04:55.800
+Somebody compares, says yes or no, and nothing goes in.
+
+00:04:56.100 --> 00:05:00.180
+@UnsafeVariance stops the variance check for this one use of E.
+
+00:05:00.480 --> 00:05:02.640
+It is a note on the glass: you may point here.
+
+00:05:02.940 --> 00:05:07.980
+A list of numbers gave true for one hundred fifty, and false for two point five.
+
+00:05:08.280 --> 00:05:10.040
+No damage is possible.
+
+00:05:10.340 --> 00:05:14.340
+With an E, the compiler finds a question that makes no sense.
+
+00:05:14.640 --> 00:05:18.240
+The string one hundred eighty in a list of numbers did not compile.
+
+00:05:18.540 --> 00:05:24.220
+Java takes an Object in contains, so the same line compiles in Java, and gives false.
+
+00:05:25.620 --> 00:05:28.020
+Then a man with a saw wants to help.
+
+00:05:28.320 --> 00:05:32.560
+He cuts a slot in the glass, and now a lemon lies between the apples.
+
+00:05:32.860 --> 00:05:38.540
+In the code, DisplayCase has out T, and add has the annotation on its parameter.
+
+00:05:38.840 --> 00:05:39.800
+That is the slot.
+
+00:05:40.100 --> 00:05:43.300
+A case of apples is a case of fruit, because of the out.
+
+00:05:43.600 --> 00:05:46.000
+So a lemon goes in through the case of fruit.
+
+00:05:46.300 --> 00:05:48.140
+It compiled with no warning.
+
+00:05:48.440 --> 00:05:52.840
+Then the last apple was a lemon, and the read threw a ClassCastException.
+
+00:05:53.140 --> 00:06:00.900
+With no annotation, the compiler finds the problem at the declaration of add: T is declared as out, but it occurs in an in position.
+
+00:06:01.200 --> 00:06:04.080
+So follow the parameter through the body.
+
+00:06:04.380 --> 00:06:07.500
+If it goes only to an equals check, the use is safe.
+
+00:06:07.800 --> 00:06:12.920
+If it goes into a field or a list, remove the annotation and make the type invariant.
+
+00:06:13.220 --> 00:06:14.340
+Nobody checks it for you.
+
+00:06:15.740 --> 00:06:19.340
+Two jobs are left: weigh the box, and print the weight.
+
+00:06:19.640 --> 00:06:21.880
+The scales give a whole number of grams.
+
+00:06:22.180 --> 00:06:23.140
+Who can print it?
+
+00:06:23.440 --> 00:06:27.760
+The printer of Erwin takes anything, so it also takes a whole number.
+
+00:06:28.060 --> 00:06:30.540
+In the code, andThen joins two functions.
+
+00:06:30.840 --> 00:06:34.200
+The second one must take the result of the first one, a Long.
+
+00:06:34.500 --> 00:06:37.460
+describe takes an Any, so it also takes a Long.
+
+00:06:37.760 --> 00:06:40.880
+And a String is a CharSequence, so the result fits too.
+
+00:06:41.180 --> 00:06:45.180
+A function type has in on its parameter and out on its result.
+
+00:06:45.480 --> 00:06:48.840
+The demo printed: angle bracket, twelve hundred fifty.
+
+00:06:49.140 --> 00:06:50.180
+The reverse stops.
+
+00:06:50.480 --> 00:06:55.200
+The pipeline takes only a String, so it cannot be a function that takes an Any.
+
+00:06:55.500 --> 00:06:58.460
+The Function of Java has no variance of its own.
+
+00:06:58.760 --> 00:07:03.080
+So each method writes question mark super and question mark extends.
+
+00:07:04.480 --> 00:07:07.520
+The type of a function can be long and hard to read.
+
+00:07:07.820 --> 00:07:10.620
+So you give it a second name, an alias.
+
+00:07:10.920 --> 00:07:15.080
+Listener is an alias for a function that takes an E and returns Unit.
+
+00:07:15.380 --> 00:07:17.940
+An alias makes no new type, so it keeps the in.
+
+00:07:18.240 --> 00:07:20.960
+A listener for each fruit is a listener for apples.
+
+00:07:21.260 --> 00:07:23.500
+The demo printed: count Gala.
+
+00:07:23.800 --> 00:07:28.200
+Java has no alias, so the caller writes question mark super Apple.
+
+00:07:28.500 --> 00:07:31.540
+An alias in a class cannot use the T of its class.
+
+00:07:32.940 --> 00:07:34.700
+Erwin clears his table.
+
+00:07:35.000 --> 00:07:38.360
+One crate is left, and its label says: nothing.
+
+00:07:38.660 --> 00:07:42.020
+In the code, Nothing is a type with no values.
+
+00:07:42.320 --> 00:07:44.560
+It is a subtype of each other type.
+
+00:07:44.860 --> 00:07:47.980
+A function that only throws never returns.
+
+00:07:48.280 --> 00:07:51.320
+So fail has the result type Nothing.
+
+00:07:51.620 --> 00:07:54.580
+The line with the elvis operator needs a Long.
+
+00:07:54.880 --> 00:07:59.920
+Fail gives a Nothing, and a Nothing is a Long, so the demo printed one hundred eighty.
+
+00:08:00.220 --> 00:08:03.340
+Make a guess: what if fail returns Unit?
+
+00:08:03.640 --> 00:08:07.640
+Unit has one value, it is no Long, and the line stopped the build.
+
+00:08:09.040 --> 00:08:11.040
+Is the empty crate right for apples?
+
+00:08:11.340 --> 00:08:15.660
+Yes, and for lemons too, because it holds no thing.
+
+00:08:15.960 --> 00:08:19.400
+List has an out, and Nothing is a subtype of Apple.
+
+00:08:19.700 --> 00:08:23.780
+So a list of Nothing is a list of apples, and a list of lemons.
+
+00:08:24.080 --> 00:08:26.480
+The demo printed: one object, true.
+
+00:08:26.780 --> 00:08:29.020
+One empty list is sufficient for all.
+
+00:08:29.320 --> 00:08:33.000
+The literal null has the type Nothing?.
+
+00:08:33.300 --> 00:08:36.980
+That is why null fits each nullable type.
+
+00:08:37.280 --> 00:08:38.800
+Java has no such type.
+
+00:08:39.100 --> 00:08:44.460
+Its fail is a generic method, and Collections.emptyList() gives each caller its own T.
+
+00:08:45.860 --> 00:08:50.100
+At four, a small box with a red ribbon stands on the birthday table.
+
+00:08:50.400 --> 00:08:52.960
+A blank for its own name keeps the chain of the builder.
+
+00:08:53.260 --> 00:08:56.380
+self() with this finds a copy with the wrong name.
+
+00:08:56.680 --> 00:09:03.320
+T & Any takes null out, @UnsafeVariance is safe only to compare, and Nothing fits in each place.
+
+00:09:03.620 --> 00:09:07.540
+In your code, look for the name after Builder in each subclass.
+
+00:09:07.840 --> 00:09:11.840
+Then look for each @UnsafeVariance on a parameter that the function keeps.

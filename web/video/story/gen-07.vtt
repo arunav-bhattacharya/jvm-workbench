@@ -1,0 +1,415 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.740
+This is the cellar of a fruit shop.
+
+00:00:03.040 --> 00:00:07.680
+At night, a pipe broke, and in the morning the labels lie on the floor.
+
+00:00:07.980 --> 00:00:11.340
+Upstairs, Celia waits for apples for a birthday pie.
+
+00:00:11.640 --> 00:00:13.640
+Oswald tidies the cellar.
+
+00:00:13.940 --> 00:00:18.340
+All the things in this crate are of one kind, but nobody can read which kind.
+
+00:00:18.640 --> 00:00:19.680
+What can he still do?
+
+00:00:19.980 --> 00:00:24.460
+He can take one thing out and look at it, count the things, or empty the crate.
+
+00:00:24.760 --> 00:00:27.560
+But he must not put anything in, because it can be the wrong kind.
+
+00:00:27.860 --> 00:00:30.580
+In the code, the lost label is a star.
+
+00:00:30.880 --> 00:00:33.600
+It says: one type, and I do not know which.
+
+00:00:35.000 --> 00:00:37.720
+The star in a type is a star projection.
+
+00:00:38.020 --> 00:00:42.740
+Java writes an unbounded wildcard: a list of question mark.
+
+00:00:43.040 --> 00:00:45.280
+printAll does not use the element type.
+
+00:00:45.580 --> 00:00:50.220
+A read gives an Any?, and that is all the compiler knows.
+
+00:00:50.520 --> 00:00:53.000
+empty counts the items and clears the crate.
+
+00:00:53.300 --> 00:00:56.180
+clear takes no element, so the star allows it.
+
+00:00:56.480 --> 00:01:00.720
+The demo printed: first is Gala, emptied two names and three weights.
+
+00:01:01.020 --> 00:01:04.220
+So one function took a list of names and a list of weights.
+
+00:01:05.620 --> 00:01:08.100
+unlabeled is a mutable list with a star.
+
+00:01:08.400 --> 00:01:10.880
+The list behind it can be a list of weights.
+
+00:01:11.180 --> 00:01:13.420
+Wrong line one adds Eureka.
+
+00:01:13.720 --> 00:01:17.240
+The build stopped: the star projection prohibits the use of add.
+
+00:01:17.540 --> 00:01:22.500
+Kotlin also refuses null, because the unknown type can be a type without null.
+
+00:01:22.800 --> 00:01:29.920
+The message says captured type of star: the name of the compiler for the one real element type of this list.
+
+00:01:30.220 --> 00:01:31.660
+Java is different here.
+
+00:01:31.960 --> 00:01:36.440
+With a list of question mark, an add of null compiled, and the twin printed it.
+
+00:01:36.740 --> 00:01:41.860
+A call with no element in its parameters stays open: size, removeAt and clear.
+
+00:01:42.160 --> 00:01:44.080
+The star does not stop a change of the list.
+
+00:01:45.480 --> 00:01:46.920
+Does Oswald know nothing at all?
+
+00:01:47.220 --> 00:01:49.380
+He can look at what kind of thing lost its label.
+
+00:01:49.680 --> 00:01:52.320
+A fruit machine with no label still gives fruit.
+
+00:01:52.620 --> 00:01:54.140
+It cannot give a shoe.
+
+00:01:54.440 --> 00:01:56.680
+A bin with no label is worse.
+
+00:01:56.980 --> 00:02:01.220
+It can be for apples or for glass, so you can drop nothing into it.
+
+00:02:01.520 --> 00:02:05.440
+And a crate does the two: you take out a thing, and nothing goes in.
+
+00:02:05.740 --> 00:02:10.380
+In the code, the declaration of the type decides what its star allows.
+
+00:02:11.780 --> 00:02:14.820
+Three types of the shop have three declarations.
+
+00:02:15.120 --> 00:02:19.120
+A dispenser gives fruit, a bin takes things, and a box does the two.
+
+00:02:19.420 --> 00:02:23.580
+A dispenser with a star can be a dispenser of apples or of lemons.
+
+00:02:23.880 --> 00:02:26.920
+Each one gives a Fruit, because the bound says so.
+
+00:02:27.220 --> 00:02:32.020
+So a read through the star gives the bound: peek of a dispenser returns a Fruit.
+
+00:02:32.320 --> 00:02:37.600
+A box has no bound, so a read through its star gives an Any?.
+
+00:02:37.900 --> 00:02:43.100
+The demo printed: peek of the dispenser is Gala, and peek of the box is one hundred eighty.
+
+00:02:44.500 --> 00:02:48.740
+A bin with a star can be a bin of Fruit, of Apple or of String.
+
+00:02:49.040 --> 00:02:50.720
+No value fits all of them.
+
+00:02:51.020 --> 00:02:55.260
+So a bin with a star is a bin of in Nothing.
+
+00:02:55.560 --> 00:02:59.400
+Nothing is the Kotlin type that has no values.
+
+00:02:59.700 --> 00:03:02.500
+Wrong line one drops a Fuji into the bin.
+
+00:03:02.800 --> 00:03:05.440
+The star projection prohibits the use of drop.
+
+00:03:05.740 --> 00:03:08.140
+A box with a star is the two at one time.
+
+00:03:08.440 --> 00:03:11.880
+A read gives Any?, and a write takes Nothing.
+
+00:03:12.180 --> 00:03:14.580
+The word Nothing appears in a message.
+
+00:03:14.880 --> 00:03:17.920
+Wrong line two stopped: but Nothing was expected.
+
+00:03:18.220 --> 00:03:19.820
+The bound has a limit too.
+
+00:03:20.120 --> 00:03:23.640
+Line three wants an Apple, and the star gives only a Fruit.
+
+00:03:23.940 --> 00:03:26.820
+In Java, the question mark also keeps the bound.
+
+00:03:27.120 --> 00:03:31.280
+A drop of null compiled, and printed: compost, null.
+
+00:03:32.680 --> 00:03:36.120
+Oswald says: no label, so it is for anything.
+
+00:03:36.420 --> 00:03:40.980
+He wants to write any on the crate, as on the drawer for odds and ends.
+
+00:03:41.280 --> 00:03:42.000
+Stop!
+
+00:03:42.300 --> 00:03:46.060
+The drawer is made for each thing: a hammer, a paper, a stone.
+
+00:03:46.360 --> 00:03:49.320
+The crate was made for one thing, and Celia still counts on it.
+
+00:03:49.620 --> 00:03:51.540
+You only do not know which thing.
+
+00:03:51.840 --> 00:03:55.760
+In the code, the drawer is a mutable list of Any?.
+
+00:03:56.060 --> 00:03:59.420
+The crate with no label is a mutable list of star.
+
+00:03:59.720 --> 00:04:02.840
+The two types look the same, and they are opposites.
+
+00:04:04.240 --> 00:04:06.400
+addPriceTag puts a String in.
+
+00:04:06.700 --> 00:04:09.500
+So it needs a list that takes each value.
+
+00:04:09.800 --> 00:04:13.960
+The demo gave it the drawer, and printed: pencil, three, null, price tag.
+
+00:04:14.260 --> 00:04:18.420
+countItems only counts, so it takes a mutable list of star.
+
+00:04:18.720 --> 00:04:20.880
+It counted the names and the drawer.
+
+00:04:21.180 --> 00:04:24.940
+Make a guess: does the list of names go into addPriceTag?
+
+00:04:25.240 --> 00:04:25.960
+No.
+
+00:04:26.260 --> 00:04:30.660
+The build stopped: a mutable list of Any, with a question mark, was expected.
+
+00:04:30.960 --> 00:04:36.560
+MutableList is invariant, and Any, with a question mark, is one exact type argument.
+
+00:04:36.860 --> 00:04:39.980
+So the type that sounds the most open is the most strict.
+
+00:04:41.380 --> 00:04:42.580
+Here are the types.
+
+00:04:42.880 --> 00:04:48.960
+A mutable list of String and a mutable list of Any, with a question mark, have no arrow between them.
+
+00:04:49.260 --> 00:04:52.460
+The two are subtypes of the mutable list of star.
+
+00:04:52.760 --> 00:04:55.080
+That is why countItems takes each of them.
+
+00:04:55.380 --> 00:04:57.860
+Can a star fix the call of addPriceTag?
+
+00:04:58.160 --> 00:05:02.240
+No: the call compiles, and then the add in the function stops the build.
+
+00:05:02.540 --> 00:05:06.060
+For the read-only List, the difference is gone.
+
+00:05:06.360 --> 00:05:10.040
+Its declaration has out, so the two accept the same lists.
+
+00:05:11.440 --> 00:05:13.520
+Behind the stairs is an old box.
+
+00:05:13.820 --> 00:05:16.780
+It never had a label, and the guard does not look at it.
+
+00:05:17.080 --> 00:05:21.080
+Somebody empties it into a good crate, with a hammer in it.
+
+00:05:21.380 --> 00:05:22.260
+Nobody hears it.
+
+00:05:22.560 --> 00:05:25.360
+Celia reaches into the crate for her second apple.
+
+00:05:25.660 --> 00:05:26.860
+It is very hard.
+
+00:05:27.160 --> 00:05:32.120
+In the code, the old box is a raw type: a generic type with no type argument.
+
+00:05:32.420 --> 00:05:35.540
+A list of question mark says: one type that I do not know.
+
+00:05:35.840 --> 00:05:38.160
+A raw List says: do not check.
+
+00:05:39.560 --> 00:05:43.880
+The Java method addRaw takes a raw List, and it puts forty-two in.
+
+00:05:44.180 --> 00:05:47.380
+The call with the list of names compiled in the two languages.
+
+00:05:47.680 --> 00:05:50.400
+The demo printed: Gala, forty-two.
+
+00:05:50.700 --> 00:05:56.540
+The error came at the read of the second item as a String, and not in addRaw, where the mistake is.
+
+00:05:56.840 --> 00:06:03.160
+With a list of question mark in Java, the same add stopped the build: int cannot be converted to cap one.
+
+00:06:04.560 --> 00:06:06.400
+Kotlin has no raw type.
+
+00:06:06.700 --> 00:06:10.780
+A List with no type argument stopped: one type argument expected.
+
+00:06:11.080 --> 00:06:13.880
+But a raw type can come from Java.
+
+00:06:14.180 --> 00:06:18.740
+rawBox returns a raw List, and an add of forty-two compiled in Kotlin.
+
+00:06:19.040 --> 00:06:19.600
+Why?
+
+00:06:19.900 --> 00:06:26.300
+A wrong call shows the type in its message: from a mutable list of nullable Any, to a list of star.
+
+00:06:26.600 --> 00:06:29.560
+Kotlin reads a raw List as a range of types.
+
+00:06:29.860 --> 00:06:32.020
+The first end takes each value.
+
+00:06:32.320 --> 00:06:36.800
+So give such a value a type of your own at the border: a mutable list of star.
+
+00:06:37.100 --> 00:06:40.140
+With that type, the add of forty-two stopped the build.
+
+00:06:40.440 --> 00:06:42.360
+The guard is awake again.
+
+00:06:43.760 --> 00:06:45.840
+Celia still needs apples.
+
+00:06:46.140 --> 00:06:49.260
+Can she trust the crate after one look at the top?
+
+00:06:49.560 --> 00:06:50.840
+Not in this cellar.
+
+00:06:51.140 --> 00:06:55.620
+One apple on top says nothing about the rest, and an empty crate shows nothing.
+
+00:06:55.920 --> 00:06:58.880
+So Oswald takes out each thing, one by one.
+
+00:06:59.180 --> 00:07:02.460
+Apple, good, hammer, away, apple, good.
+
+00:07:02.760 --> 00:07:05.560
+In the code, a delivery note comes from a text file.
+
+00:07:05.860 --> 00:07:09.860
+The reader gives lists and maps with the type Any?.
+
+00:07:10.160 --> 00:07:15.280
+A person wrote a word in the place of a weight: one hundred eighty, bruised, one hundred fifty.
+
+00:07:16.680 --> 00:07:22.200
+The direct check stopped the build: cannot check for an instance of the erased type, list of Int.
+
+00:07:22.500 --> 00:07:27.060
+When the program runs, the object is an ArrayList, with no Int in its type.
+
+00:07:27.360 --> 00:07:30.800
+The JVM can check the class, and nothing more.
+
+00:07:31.100 --> 00:07:33.020
+So weightsIn checks in two steps.
+
+00:07:33.320 --> 00:07:35.720
+First, is the note a list of star?
+
+00:07:36.020 --> 00:07:39.220
+After that line, the compiler treats note as a list of star.
+
+00:07:39.520 --> 00:07:41.040
+That is a smart cast.
+
+00:07:41.340 --> 00:07:46.940
+Second, as with a question mark checks each element, and gives null for a value that is not an Int.
+
+00:07:47.240 --> 00:07:50.280
+The demo printed one hundred eighty and one hundred fifty.
+
+00:07:50.580 --> 00:07:54.980
+A cast of the full list, as List<Int>, passed with only a warning.
+
+00:07:55.280 --> 00:07:58.800
+The error came later, when sum read bruised as a number.
+
+00:07:59.100 --> 00:08:05.340
+In Java, instanceof with a list of question mark gives you the variable, and each element gets its own check.
+
+00:08:06.740 --> 00:08:07.700
+Back in the cellar.
+
+00:08:08.000 --> 00:08:12.240
+Oswald checked each thing, and the crate holds only apples again.
+
+00:08:12.540 --> 00:08:14.700
+Celia takes the apples upstairs.
+
+00:08:15.000 --> 00:08:17.640
+The pie is warm, and there is no metal in it.
+
+00:08:17.940 --> 00:08:20.580
+In your code, look for each list that lost its label.
+
+00:08:20.880 --> 00:08:23.600
+When you do not know the type, write a star.
+
+00:08:23.900 --> 00:08:29.020
+Write Any, with a question mark, only when the function puts values of each type in.
+
+00:08:29.320 --> 00:08:34.520
+Give each raw list from Java a star at the border, and check each element before you trust it.
