@@ -1,0 +1,358 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.100
+Tonight is the harbour feast, and its money pays for a new lifeboat.
+
+00:00:04.400 --> 00:00:07.040
+Patsy cooks, and she needs fresh fish.
+
+00:00:07.340 --> 00:00:10.700
+In your fish hall, Wilma has one table with ice.
+
+00:00:11.000 --> 00:00:13.800
+The table has room for a few boxes only.
+
+00:00:14.100 --> 00:00:17.620
+She asks the cold store for two boxes, and two boxes come.
+
+00:00:17.920 --> 00:00:21.200
+The cold store waits for her call, but the boats do not wait.
+
+00:00:21.500 --> 00:00:23.660
+How does Wilma keep the fish off the floor?
+
+00:00:25.060 --> 00:00:28.020
+In the code, her call is request(n).
+
+00:00:28.320 --> 00:00:33.280
+A subscriber tells its publisher how many items it can take, and the publisher sends no more.
+
+00:00:33.580 --> 00:00:37.420
+The number goes up the chain, from the subscriber to the source.
+
+00:00:37.720 --> 00:00:39.400
+Each operator on the way can change it.
+
+00:00:39.700 --> 00:00:43.860
+The demo prints the requests that reach the source, in six chains.
+
+00:00:44.160 --> 00:00:48.320
+blockLast() alone asked for Long.MAX_VALUE: no limit.
+
+00:00:48.620 --> 00:00:52.140
+take(3) needs three items, so it asked for three.
+
+00:00:52.440 --> 00:00:55.400
+limitRate and publishOn hold a queue.
+
+00:00:55.700 --> 00:00:59.860
+They ask for one batch, and they ask again when three quarters of it is gone.
+
+00:01:00.160 --> 00:01:06.240
+flatMap with a limit of four asked for four, and then for one more each time a call ended.
+
+00:01:06.540 --> 00:01:08.780
+concatMap asked for one at a time.
+
+00:01:10.180 --> 00:01:12.980
+In most code, you do not write the requests.
+
+00:01:13.280 --> 00:01:17.600
+subscribe with a lambda, block() and blockLast() ask for all items.
+
+00:01:17.900 --> 00:01:20.460
+To write them yourself, extend BaseSubscriber.
+
+00:01:20.760 --> 00:01:25.320
+This one asks for two items first, and then for one more after each item.
+
+00:01:25.620 --> 00:01:30.980
+The demo printed a request for two, then an item, then a request for one, and so on.
+
+00:01:31.280 --> 00:01:35.360
+A source that obeys the requests makes fewer items when no one asks.
+
+00:01:35.660 --> 00:01:39.260
+Flux.range is such a source, and so is the cold store.
+
+00:01:39.560 --> 00:01:43.560
+Then backpressure works from the subscriber to the source.
+
+00:01:43.860 --> 00:01:47.220
+But Patsy is in a hurry, and she shouts: bring all of it!
+
+00:01:48.620 --> 00:01:51.740
+The cold store obeys, and it sends every box.
+
+00:01:52.040 --> 00:01:54.840
+The table is full, and the fish lie on the floor.
+
+00:01:55.140 --> 00:02:00.580
+The real case is a night report that reads the order rows of one day from a database.
+
+00:02:00.880 --> 00:02:03.920
+The reader fetches as many rows as the request says.
+
+00:02:04.220 --> 00:02:08.860
+A blockLast() or a count() at the end sends a request with no limit, like Patsy.
+
+00:02:09.160 --> 00:02:12.120
+So the database fetches the full table at one time.
+
+00:02:13.520 --> 00:02:16.880
+So Wilma stands between them, and limitRate is her rule.
+
+00:02:17.180 --> 00:02:20.300
+Patsy wants all, and Wilma asks for small parts.
+
+00:02:20.600 --> 00:02:23.640
+When most of a part is gone, she calls for the next one.
+
+00:02:23.940 --> 00:02:26.900
+All the boxes arrive, and the floor stays clean.
+
+00:02:27.200 --> 00:02:30.240
+limitRate(100) asked for one hundred rows.
+
+00:02:30.540 --> 00:02:33.740
+After seventy-five of them, it asked for seventy-five more.
+
+00:02:34.040 --> 00:02:37.240
+All one thousand rows arrived, in fourteen requests.
+
+00:02:37.540 --> 00:02:42.180
+With a second argument of zero, it asks again only when the full batch arrived.
+
+00:02:42.480 --> 00:02:45.120
+That fits a service that answers in pages.
+
+00:02:45.420 --> 00:02:50.460
+take(100) also asks for one hundred rows, but it ends the stream after them.
+
+00:02:51.860 --> 00:02:55.460
+In the report, limitRate goes on the line after the source.
+
+00:02:55.760 --> 00:02:59.520
+The database got the requests one hundred, then seventy-five, and so on.
+
+00:02:59.820 --> 00:03:01.660
+The operator has two limits.
+
+00:03:01.960 --> 00:03:06.600
+It counts items, and not time: it is not a limit of calls for each second.
+
+00:03:06.900 --> 00:03:10.660
+And it cannot help with a source that does not obey requests.
+
+00:03:10.960 --> 00:03:13.200
+The cold store can wait for a call.
+
+00:03:13.500 --> 00:03:14.620
+The boats cannot.
+
+00:03:16.020 --> 00:03:17.780
+The boats come in, and they unload.
+
+00:03:18.080 --> 00:03:20.480
+They do not ask Wilma if she has room.
+
+00:03:20.780 --> 00:03:23.420
+The real case is the thermometer of an oven.
+
+00:03:23.720 --> 00:03:28.920
+It sends a reading each millisecond, and a screen needs ten milliseconds to draw one.
+
+00:03:29.220 --> 00:03:32.020
+In the code, Flux.interval is the stand-in.
+
+00:03:32.320 --> 00:03:36.720
+It sends a number each millisecond, and it does not wait for a request.
+
+00:03:37.020 --> 00:03:41.580
+With no rule between the two, reading one arrived before a request, and the stream failed.
+
+00:03:42.980 --> 00:03:46.420
+So Wilma needs a rule for each box that she did not ask for.
+
+00:03:46.720 --> 00:03:50.320
+In the code, an onBackpressure operator is that rule.
+
+00:03:50.620 --> 00:03:54.780
+It asks the source for all items, so the source does not fail.
+
+00:03:55.080 --> 00:03:59.080
+Then it applies one policy to each item that nobody asked for.
+
+00:03:59.380 --> 00:04:02.740
+onBackpressureBuffer(10) keeps ten readings.
+
+00:04:03.040 --> 00:04:07.600
+When one more arrives, it cancels the source and sends an error after the ten.
+
+00:04:07.900 --> 00:04:10.460
+onBackpressureDrop throws the reading away.
+
+00:04:10.760 --> 00:04:13.800
+onBackpressureLatest keeps only the newest reading.
+
+00:04:14.100 --> 00:04:17.220
+onBackpressureError sends an error at the first such reading.
+
+00:04:17.520 --> 00:04:22.240
+The thermometer sent more than two hundred sixty readings while the screen drew twenty.
+
+00:04:22.540 --> 00:04:24.220
+No operator slowed it.
+
+00:04:25.620 --> 00:04:29.140
+So ask one question: what does one lost item cost?
+
+00:04:29.440 --> 00:04:32.000
+For the temperature of the sea, keep only the latest.
+
+00:04:32.300 --> 00:04:34.300
+A new reading replaces an old one.
+
+00:04:34.600 --> 00:04:36.760
+A count of the seagulls is a sample.
+
+00:04:37.060 --> 00:04:39.620
+It can go into the bin, and you count the drops.
+
+00:04:39.920 --> 00:04:42.400
+But a box for the feast is an order.
+
+00:04:42.700 --> 00:04:47.900
+It must not go away in silence, so use a buffer with a size, because its error is visible.
+
+00:04:48.200 --> 00:04:49.640
+So where can the boxes wait?
+
+00:04:51.040 --> 00:04:54.000
+Wilma puts the boxes in the yard behind the hall.
+
+00:04:54.300 --> 00:04:57.500
+It always has room, nothing is lost, and everybody is happy.
+
+00:04:57.800 --> 00:04:58.840
+Then the sun comes up.
+
+00:04:59.140 --> 00:05:03.140
+The pile grows and grows, and Patsy gets the oldest fish first.
+
+00:05:03.440 --> 00:05:07.040
+In the code, this is onBackpressureBuffer() with no size.
+
+00:05:07.340 --> 00:05:10.540
+It removes the error, and the source is as fast as before.
+
+00:05:10.840 --> 00:05:14.120
+The screen got each reading in order, and no error came.
+
+00:05:14.420 --> 00:05:17.140
+That looks correct, and it is the problem.
+
+00:05:17.440 --> 00:05:23.920
+After five hundred milliseconds, the screen showed reading forty-two, and the oven was at reading five hundred fifty-three.
+
+00:05:24.220 --> 00:05:28.860
+The queue grows as long as the program runs, and the memory of a program has a limit.
+
+00:05:30.260 --> 00:05:31.700
+So give the yard a size.
+
+00:05:32.000 --> 00:05:35.600
+When it is full, an error comes, and a person can act on it.
+
+00:05:35.900 --> 00:05:39.500
+Flux.create changes a callback API into a Flux.
+
+00:05:39.800 --> 00:05:44.520
+A callback API calls your code for each event, and it does not look at requests.
+
+00:05:44.820 --> 00:05:49.780
+With no strategy, Flux.create uses BUFFER, and that buffer has no size.
+
+00:05:50.080 --> 00:05:54.480
+A callback pushed one million orders to a subscriber that asked for ten.
+
+00:05:54.780 --> 00:05:59.740
+Nine hundred ninety-nine thousand nine hundred ninety orders waited in memory, with no error.
+
+00:06:00.040 --> 00:06:02.760
+So name the strategy on the line of the bridge.
+
+00:06:03.060 --> 00:06:05.220
+With LATEST, one order waited.
+
+00:06:05.520 --> 00:06:07.280
+No rule slows the boats.
+
+00:06:07.580 --> 00:06:12.780
+Only a source that obeys request(n) slows down, so choose one when you can.
+
+00:06:14.180 --> 00:06:17.700
+Now the fresh fish must go out to the kitchens of the town.
+
+00:06:18.000 --> 00:06:20.880
+Wilma orders all the vans at the same time.
+
+00:06:21.180 --> 00:06:24.220
+The firm takes twenty orders, and it refuses the others.
+
+00:06:24.520 --> 00:06:29.640
+The real case is a bakery that books a courier van for each of two hundred cake deliveries.
+
+00:06:29.940 --> 00:06:34.260
+The courier permits twenty open requests, and it answers after fifty milliseconds.
+
+00:06:34.560 --> 00:06:39.680
+In the code, flatMap with no limit opens as many as two hundred fifty-six calls.
+
+00:06:39.980 --> 00:06:45.180
+All two hundred requests opened at one time, and the courier refused one hundred eighty.
+
+00:06:46.580 --> 00:06:48.580
+So Wilma gives the number of the firm.
+
+00:06:48.880 --> 00:06:51.120
+Then each box gets a van.
+
+00:06:51.420 --> 00:06:57.020
+flatMap(call, 20) booked all two hundred vans in ten rounds of about fifty milliseconds.
+
+00:06:57.320 --> 00:07:00.760
+It stopped one hundred eighty requests that had no chance.
+
+00:07:01.060 --> 00:07:03.140
+That limit also goes up to the cold store.
+
+00:07:03.440 --> 00:07:06.160
+It sends only as fast as the vans drive.
+
+00:07:06.460 --> 00:07:08.140
+Take the smallest limit on the path.
+
+00:07:08.440 --> 00:07:15.720
+Little's law gives the rate: twenty open calls of fifty milliseconds are at most four hundred calls each second.
+
+00:07:16.020 --> 00:07:18.340
+A larger number is not a little faster.
+
+00:07:18.640 --> 00:07:23.200
+With a limit of twenty-five, the demo booked twenty vans and lost one hundred eighty.
+
+00:07:23.500 --> 00:07:29.500
+Each refused call ended at once, so flatMap started the next call, and the courier refused it too.
+
+00:07:30.900 --> 00:07:36.820
+Wilma asks the cold store for small parts, and the bin and the size of the yard handle the boats.
+
+00:07:37.120 --> 00:07:40.240
+Patsy cooks, the town eats, and the lifeboat is paid.
+
+00:07:40.540 --> 00:07:43.500
+In your code, look for each place where the items wait.
+
+00:07:43.800 --> 00:07:45.800
+Then ask: how many have room there?

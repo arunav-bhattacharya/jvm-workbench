@@ -1,0 +1,553 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.780
+Holly's dog is lost in the snow, and the night comes.
+
+00:00:04.080 --> 00:00:07.440
+She runs to the radio station of the town, to Dennis.
+
+00:00:07.740 --> 00:00:11.740
+Dennis must tell the whole town: a brown dog with a red collar.
+
+00:00:12.040 --> 00:00:16.600
+Some radios switch on late, such as the radio of Floyd, a farmer.
+
+00:00:16.900 --> 00:00:20.100
+In the code, the show is a Flux from Reactor.
+
+00:00:20.400 --> 00:00:24.000
+A Flux is a publisher: it sends items, one after the other.
+
+00:00:24.300 --> 00:00:27.420
+Each radio is a subscriber, and it gets the items.
+
+00:00:27.720 --> 00:00:30.520
+Which radio gets which items, and from which word?
+
+00:00:31.920 --> 00:00:34.160
+First, Dennis records the message.
+
+00:00:34.460 --> 00:00:37.500
+Each radio that presses play gets it from the first word.
+
+00:00:37.800 --> 00:00:41.080
+The machine plays the whole recording again for each radio.
+
+00:00:41.380 --> 00:00:44.020
+Two radios, two runs of the machine.
+
+00:00:44.320 --> 00:00:46.720
+In the code, that is a cold Flux.
+
+00:00:47.020 --> 00:00:50.620
+A cold Flux does its work again for each subscriber.
+
+00:00:50.920 --> 00:00:57.080
+The demo HotColdDemo has a thermometer with five readings, one each one hundred milliseconds.
+
+00:00:57.380 --> 00:01:02.180
+Subscriber B comes two hundred fifty milliseconds after subscriber A.
+
+00:01:02.480 --> 00:01:05.360
+The cold chain opened two connections to the thermometer.
+
+00:01:05.660 --> 00:01:08.380
+Each subscriber got all five readings from the start.
+
+00:01:08.680 --> 00:01:12.440
+But the dog runs on, and a message from the start of the night does not help.
+
+00:01:13.840 --> 00:01:16.400
+So Dennis goes live: one show for everybody.
+
+00:01:16.700 --> 00:01:18.220
+A live show is hot.
+
+00:01:18.520 --> 00:01:20.680
+A hot Flux has one connection.
+
+00:01:20.980 --> 00:01:24.580
+A subscriber gets only the items that come after it subscribed.
+
+00:01:24.880 --> 00:01:28.160
+In the code, the operator share() makes a cold Flux hot.
+
+00:01:28.460 --> 00:01:30.220
+It connects for the first subscriber.
+
+00:01:30.520 --> 00:01:34.760
+Now make a guess: what does subscriber B get from share()?
+
+00:01:35.060 --> 00:01:37.620
+The thermometer had one connection.
+
+00:01:37.920 --> 00:01:43.360
+B got two hundred two, two hundred three and two hundred four, only the readings after it came.
+
+00:01:43.660 --> 00:01:48.140
+Floyd hears only the end of the message, and not the color of the dog.
+
+00:01:49.540 --> 00:01:52.500
+Dennis wants Floyd to hear the important words.
+
+00:01:52.800 --> 00:01:55.760
+So he repeats the last message for each new radio.
+
+00:01:56.060 --> 00:01:59.900
+In the code, that is replay(1).refCount().
+
+00:02:00.200 --> 00:02:04.520
+It keeps the last item, so B got two hundred one, and then the new readings.
+
+00:02:04.820 --> 00:02:06.340
+cache() keeps each item.
+
+00:02:06.640 --> 00:02:09.040
+B got all five readings, from one connection.
+
+00:02:09.340 --> 00:02:14.700
+publish().autoConnect(2) waits for the second subscriber, and then it connects.
+
+00:02:15.000 --> 00:02:16.520
+So A and B got all five.
+
+00:02:16.820 --> 00:02:19.860
+Each of the three operators made one connection.
+
+00:02:20.160 --> 00:02:22.560
+They differ only in what a late subscriber gets.
+
+00:02:23.960 --> 00:02:25.800
+Late at night, all radios switch off.
+
+00:02:26.100 --> 00:02:28.340
+What does the live show do when nobody listens?
+
+00:02:28.640 --> 00:02:31.760
+refCount closes the connection when the last subscriber leaves.
+
+00:02:32.060 --> 00:02:34.860
+The next subscriber opens a new connection.
+
+00:02:35.160 --> 00:02:39.960
+With a time, such as five seconds, refCount keeps the connection for five more seconds.
+
+00:02:40.260 --> 00:02:43.140
+A radio that comes back soon uses the same connection.
+
+00:02:43.440 --> 00:02:46.000
+cache() and autoConnect never close it.
+
+00:02:46.300 --> 00:02:49.980
+And the Javadoc of cache() says that it keeps items with no limit.
+
+00:02:50.280 --> 00:02:52.840
+Dennis does not keep a tape of the whole night.
+
+00:02:53.140 --> 00:02:58.180
+For a source with no end, use replay(n): it keeps the last n items.
+
+00:02:59.580 --> 00:03:02.140
+The words of Dennis come from Dennis himself.
+
+00:03:02.440 --> 00:03:07.640
+In the code, his microphone is a sink: it takes each value from a method call of your code.
+
+00:03:07.940 --> 00:03:12.260
+These lines make a multicast sink: a sink for many subscribers.
+
+00:03:12.560 --> 00:03:14.640
+asFlux() gives the Flux of the sink.
+
+00:03:14.940 --> 00:03:16.700
+Each radio subscribes to it.
+
+00:03:17.000 --> 00:03:20.440
+Your code calls tryEmitNext(event).
+
+00:03:20.740 --> 00:03:23.300
+The call does not block, and it returns a result.
+
+00:03:23.600 --> 00:03:25.760
+The result tells you if the item went out.
+
+00:03:26.060 --> 00:03:27.660
+Your code must read it.
+
+00:03:29.060 --> 00:03:33.940
+The demo SinksDemo runs one script on four kinds of sink.
+
+00:03:34.240 --> 00:03:37.600
+First, it sends item one, and no radio is on.
+
+00:03:37.900 --> 00:03:41.420
+Radio A switches on, and item two goes out.
+
+00:03:41.720 --> 00:03:45.160
+Radio B switches on, and item three goes out.
+
+00:03:45.460 --> 00:03:48.260
+Then A and B switch off.
+
+00:03:48.560 --> 00:03:51.680
+Radio C switches on, and item four goes out.
+
+00:03:51.980 --> 00:03:54.700
+A direct best effort sink keeps no item.
+
+00:03:55.000 --> 00:04:00.840
+It refused item one with the result FAIL ZERO SUBSCRIBER, and C got item four.
+
+00:04:01.140 --> 00:04:05.380
+A sink with a buffer kept item one for its first subscriber.
+
+00:04:05.680 --> 00:04:07.920
+So A got one, two and three.
+
+00:04:08.220 --> 00:04:09.180
+But it has a trap.
+
+00:04:09.480 --> 00:04:13.960
+After A and B left, it completed, so C got only the end signal.
+
+00:04:14.260 --> 00:04:18.740
+The result of item four was OK, and still C got no item.
+
+00:04:19.040 --> 00:04:24.080
+In both kinds, B got only item three: a multicast sink is hot.
+
+00:04:25.480 --> 00:04:27.480
+So Dennis selects a sink with replay.
+
+00:04:27.780 --> 00:04:31.220
+It keeps the last messages, and it repeats them for each new radio.
+
+00:04:31.520 --> 00:04:35.920
+With replay().limit(2), a new subscriber gets the last two items.
+
+00:04:36.220 --> 00:04:38.380
+C got two, three and four.
+
+00:04:38.680 --> 00:04:41.160
+unicast() permits one subscriber only.
+
+00:04:41.460 --> 00:04:45.300
+B and C got the error: sinks only allow a single subscriber.
+
+00:04:45.600 --> 00:04:48.640
+For one value, use Sinks.one().
+
+00:04:48.940 --> 00:04:52.780
+It gives a Mono: a publisher of one item or no item.
+
+00:04:53.080 --> 00:04:54.120
+Back to the snow.
+
+00:04:54.420 --> 00:04:59.700
+Floyd switches on late, and he hears the message at once: a brown dog with a red collar.
+
+00:05:01.100 --> 00:05:02.380
+Then the telephones ring.
+
+00:05:02.680 --> 00:05:04.520
+Many people think that they saw the dog.
+
+00:05:04.820 --> 00:05:07.060
+Dennis puts all the lines on the air.
+
+00:05:07.360 --> 00:05:11.520
+Eight people speak at the same time, and the radios make only noise.
+
+00:05:11.820 --> 00:05:14.060
+In the code, each caller is a thread.
+
+00:05:14.360 --> 00:05:19.640
+Two threads call tryEmitNext at the same moment, and the sink refuses one call.
+
+00:05:19.940 --> 00:05:25.700
+The refused call returns FAIL NON SERIALIZED, and its item does not arrive.
+
+00:05:26.000 --> 00:05:28.640
+Reactive Streams is the rule book of Reactor.
+
+00:05:28.940 --> 00:05:33.740
+Its rule one point three says that a subscriber gets its signals one after the other.
+
+00:05:34.040 --> 00:05:39.800
+SinkRaceDemo starts eight threads, and each thread calls the sink ten thousand times.
+
+00:05:40.100 --> 00:05:42.260
+How many of the eighty thousand items arrive?
+
+00:05:42.560 --> 00:05:44.560
+Six thousand three hundred four arrived.
+
+00:05:44.860 --> 00:05:48.860
+The sink refused seventy-three thousand six hundred ninety-six calls.
+
+00:05:49.160 --> 00:05:50.600
+No error came.
+
+00:05:50.900 --> 00:05:56.660
+In six runs, six thousand one hundred ninety-three to thirteen thousand one hundred seventy items arrived.
+
+00:05:58.060 --> 00:06:01.980
+So Dennis takes one caller after the other, and the noise stops.
+
+00:06:02.280 --> 00:06:05.480
+Fix one is emitNext with the handler busyLooping.
+
+00:06:05.780 --> 00:06:10.740
+It tries the call again until the sink is free, for at most the given time.
+
+00:06:11.040 --> 00:06:14.480
+Its Javadoc says: make a new handler for each call.
+
+00:06:14.780 --> 00:06:17.740
+With it, eighty thousand of eighty thousand items arrived.
+
+00:06:18.040 --> 00:06:20.680
+Fix two is a lock around tryEmitNext.
+
+00:06:20.980 --> 00:06:25.700
+One thread goes in at a time, and again all eighty thousand items arrived.
+
+00:06:26.000 --> 00:06:28.640
+The handler FAIL_FAST is not a fix.
+
+00:06:28.940 --> 00:06:31.820
+Only ten thousand two hundred sixty-four items arrived.
+
+00:06:32.120 --> 00:06:37.480
+emitNext threw an EmissionException in seven of the eight threads, and those threads stopped.
+
+00:06:37.780 --> 00:06:41.140
+One good report comes through: a man saw the dog near the river.
+
+00:06:41.440 --> 00:06:43.760
+Now a new message must go out in the morning.
+
+00:06:45.160 --> 00:06:48.920
+The new message must play in the morning, when nobody is in the studio.
+
+00:06:49.220 --> 00:06:51.620
+Dennis must test it tonight.
+
+00:06:51.920 --> 00:06:57.120
+In the code, the tool for this test is StepVerifier, from the library reactor test.
+
+00:06:57.420 --> 00:07:01.180
+It subscribes to a publisher and checks each signal in sequence.
+
+00:07:01.480 --> 00:07:03.880
+It fails at the first signal that is different.
+
+00:07:04.180 --> 00:07:05.860
+But somebody must press start.
+
+00:07:06.160 --> 00:07:08.240
+No signal moves before verify().
+
+00:07:08.540 --> 00:07:12.140
+StepVerifierDemo expected burnt from a Mono that gives baked.
+
+00:07:12.440 --> 00:07:17.640
+With no verify(), it made zero subscriptions, and it did not fail.
+
+00:07:17.940 --> 00:07:20.500
+Give verify a Duration, such as one second.
+
+00:07:20.800 --> 00:07:25.040
+The Javadoc says that the default of verify() has no time limit.
+
+00:07:26.440 --> 00:07:29.400
+So Dennis turns the studio clock by hand.
+
+00:07:29.700 --> 00:07:32.420
+The morning comes at once, and the message plays.
+
+00:07:32.720 --> 00:07:37.120
+In the code, withVirtualTime gives Reactor a clock that the test moves.
+
+00:07:37.420 --> 00:07:40.220
+You give it a supplier: a function that makes the publisher.
+
+00:07:40.520 --> 00:07:44.600
+The demo checked a delay of one day in fourteen milliseconds of real time.
+
+00:07:44.900 --> 00:07:47.220
+Make the publisher inside the supplier.
+
+00:07:47.520 --> 00:07:52.960
+Test four made its delay before, so the delay used the real clock, and the test timed out.
+
+00:07:53.260 --> 00:07:55.100
+The subscription is also an event.
+
+00:07:55.400 --> 00:08:00.280
+Put expectSubscription() before expectNoEvent, or the test fails.
+
+00:08:01.680 --> 00:08:04.640
+Dennis also tests the radio with a voice that he controls.
+
+00:08:04.940 --> 00:08:09.340
+In the code, that is TestPublisher: a source that the test controls.
+
+00:08:09.640 --> 00:08:14.200
+The test sends two readings with next, and it ends the stream with complete().
+
+00:08:14.500 --> 00:08:15.380
+The demo passed.
+
+00:08:15.680 --> 00:08:17.200
+Why not block() in a test?
+
+00:08:17.500 --> 00:08:19.180
+block() gives you one value.
+
+00:08:19.480 --> 00:08:23.400
+It cannot check the sequence of the signals, and it cannot move a clock.
+
+00:08:24.800 --> 00:08:27.600
+The test is green, and the message is ready.
+
+00:08:27.900 --> 00:08:29.740
+Then the sound breaks.
+
+00:08:30.040 --> 00:08:31.640
+Dennis opens the wall.
+
+00:08:31.940 --> 00:08:34.900
+He sees many cables, and no cable has a name.
+
+00:08:35.200 --> 00:08:38.000
+In the code, each cable is one operator of the chain.
+
+00:08:38.300 --> 00:08:42.220
+In DebugDemo, the method priceRow returns a chain with single().
+
+00:08:42.520 --> 00:08:46.360
+The cake has two price rows, and single() expects one.
+
+00:08:46.660 --> 00:08:49.620
+The error says: source emitted more than one item.
+
+00:08:49.920 --> 00:08:52.960
+The top frame of the stack trace is a line of Reactor.
+
+00:08:53.260 --> 00:08:55.420
+No frame is in priceRow.
+
+00:08:55.720 --> 00:08:59.960
+The method only built the chain, and it returned before the data moved.
+
+00:09:01.360 --> 00:09:03.680
+So Dennis puts a name tag on each cable.
+
+00:09:03.980 --> 00:09:08.380
+In the code, that is checkpoint(name) at the end of a chain that a method builds.
+
+00:09:08.680 --> 00:09:12.360
+When an error passes it, Reactor adds the name to the error.
+
+00:09:12.660 --> 00:09:17.380
+The Javadoc calls it a light checkpoint, because it records no stack trace.
+
+00:09:17.680 --> 00:09:22.160
+With the name and true, checkpoint also records a stack trace when the chain is built.
+
+00:09:22.460 --> 00:09:27.500
+That trace gave line thirty-seven of DebugDemo, the line of the checkpoint.
+
+00:09:27.800 --> 00:09:29.880
+Now Dennis knows the broken cable.
+
+00:09:31.280 --> 00:09:34.160
+Dennis also puts a logbook next to one cable.
+
+00:09:34.460 --> 00:09:37.580
+The logbook writes each signal that passes that place.
+
+00:09:37.880 --> 00:09:41.240
+In the code, that is log("rows").
+
+00:09:41.540 --> 00:09:43.140
+Here it is between Flux.range(1, 5) and take(2).
+
+00:09:43.440 --> 00:09:45.600
+The log shows the thread, main.
+
+00:09:45.900 --> 00:09:49.660
+It shows the request of two items from take, and then the two items.
+
+00:09:49.960 --> 00:09:55.960
+Then it shows the cancel after the second item, because take(2) has all that it needs.
+
+00:09:56.260 --> 00:10:00.420
+Dennis changes the broken cable, and the voice is back on each radio.
+
+00:10:01.820 --> 00:10:03.820
+Then one telephone rings.
+
+00:10:04.120 --> 00:10:07.000
+It is Floyd: the dog sleeps in his barn.
+
+00:10:07.300 --> 00:10:11.300
+For one question and one answer, nobody needs a radio show.
+
+00:10:11.600 --> 00:10:16.080
+In the code, use plain code on virtual threads for one request and one reply.
+
+00:10:16.380 --> 00:10:20.220
+A virtual thread is a light Java thread, and its wait is cheap.
+
+00:10:20.520 --> 00:10:26.120
+WaitingCallsDemo started one thousand calls, and each call waits one hundred twenty milliseconds.
+
+00:10:26.420 --> 00:10:31.460
+Blocking code on virtual threads took one hundred thirty-four to one hundred forty milliseconds.
+
+00:10:31.760 --> 00:10:34.960
+Reactor took one hundred sixty-eight to one hundred seventy-four.
+
+00:10:35.260 --> 00:10:37.660
+Reactor does not make a call faster.
+
+00:10:37.960 --> 00:10:43.640
+Its gain is in the operators: demand, a loss policy, a cancel, a timeout, a retry.
+
+00:10:45.040 --> 00:10:47.680
+Before you choose, ask four questions.
+
+00:10:47.980 --> 00:10:51.740
+Is the job one request and one reply, with clients that block?
+
+00:10:52.040 --> 00:10:53.560
+Use virtual threads.
+
+00:10:53.860 --> 00:10:56.900
+Is the job a stream, with readers of different speeds?
+
+00:10:57.200 --> 00:10:58.320
+Use Reactor.
+
+00:10:58.620 --> 00:11:02.380
+Does the job join many calls with timeouts and retries?
+
+00:11:02.680 --> 00:11:06.600
+Reactor fits, and Kotlin coroutines are the alternative.
+
+00:11:06.900 --> 00:11:09.700
+Is the service reactive from end to end?
+
+00:11:10.000 --> 00:11:13.920
+Stay reactive, and keep each blocking call on boundedElastic.
+
+00:11:14.220 --> 00:11:16.780
+Holly holds her dog, and the snow falls.
+
+00:11:17.080 --> 00:11:21.080
+One live show found the dog, and one telephone call brought it home.
+
+00:11:21.380 --> 00:11:27.620
+In your code, look for .cache() on a Flux with no end, and for a tryEmitNext result that no code reads.

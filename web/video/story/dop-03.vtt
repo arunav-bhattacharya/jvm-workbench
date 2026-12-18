@@ -1,0 +1,451 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.420
+This is your tool hire shop.
+
+00:00:02.720 --> 00:00:06.880
+Tomorrow is the birthday of Ron's daughter, and her tree has no house yet.
+
+00:00:07.180 --> 00:00:09.740
+Ron needs a saw, now.
+
+00:00:10.040 --> 00:00:13.720
+Gilda at the desk must say how many days he can keep it.
+
+00:00:14.020 --> 00:00:16.020
+Gilda knows the rules by heart.
+
+00:00:16.320 --> 00:00:20.640
+She asks: is it a saw, is it a drill, is it a ladder?
+
+00:00:20.940 --> 00:00:23.500
+Today, one rule is not in her head.
+
+00:00:23.800 --> 00:00:27.080
+She asks three questions, and then she has no answer.
+
+00:00:27.380 --> 00:00:30.340
+Nobody knew about the gap before a customer stood at the desk.
+
+00:00:31.740 --> 00:00:37.980
+The code of this video is a library desk, with three kinds of items: a book, a disc and a magazine.
+
+00:00:38.280 --> 00:00:42.600
+A pattern is a test with a name: Book b asks if this is a book.
+
+00:00:42.900 --> 00:00:47.140
+If it is, b is that book, and you need no cast.
+
+00:00:47.440 --> 00:00:51.040
+The first version is a chain of instanceof tests.
+
+00:00:51.340 --> 00:00:53.420
+That is Gilda with the rules in her head.
+
+00:00:53.720 --> 00:00:57.160
+The second version is a switch over the sealed type Item.
+
+00:00:57.460 --> 00:01:00.420
+Then the line for the magazine was deleted in each version.
+
+00:01:00.720 --> 00:01:01.920
+The chain compiled.
+
+00:01:02.220 --> 00:01:05.820
+The program ran until the magazine, and it stopped with unreachable.
+
+00:01:06.120 --> 00:01:07.640
+The switch did not compile.
+
+00:01:07.940 --> 00:01:13.140
+The compiler said: the switch expression does not cover all possible input values.
+
+00:01:14.540 --> 00:01:18.300
+So you print a sheet, with one line for each kind of tool.
+
+00:01:18.600 --> 00:01:21.000
+The printer stops when a line is missing.
+
+00:01:21.300 --> 00:01:26.020
+In the code, the sheet is a switch over a sealed type, and the printer is the compiler.
+
+00:01:26.320 --> 00:01:27.280
+Why can it check?
+
+00:01:27.580 --> 00:01:33.020
+The list of a sealed type is complete, so the compiler can compare the cases with the list.
+
+00:01:33.320 --> 00:01:35.160
+An if has no such check.
+
+00:01:35.460 --> 00:01:38.180
+The compiler sees only one test after the other.
+
+00:01:38.480 --> 00:01:42.800
+Kotlin did the same for its when, and it named the missing branch: is magazine.
+
+00:01:43.100 --> 00:01:46.460
+A pattern in an if is still good for one question.
+
+00:01:46.760 --> 00:01:50.600
+After this test, the name b is good for all the lines below.
+
+00:01:50.900 --> 00:01:52.100
+Ron gets his saw.
+
+00:01:52.400 --> 00:01:53.840
+The next tool comes in a box.
+
+00:01:55.240 --> 00:01:57.000
+The drill comes in a red box.
+
+00:01:57.300 --> 00:02:00.260
+Gilda takes it out, and she looks for the size and the weight.
+
+00:02:00.560 --> 00:02:02.800
+Now a line of the sheet does it.
+
+00:02:03.100 --> 00:02:06.940
+Open the box, it says: first the size, then the weight.
+
+00:02:07.240 --> 00:02:09.560
+In the code, this is a record pattern.
+
+00:02:09.860 --> 00:02:13.060
+It is the name of a record with a pattern for each component.
+
+00:02:13.360 --> 00:02:17.120
+The parts of the record get names in the case, and you call no accessor.
+
+00:02:18.520 --> 00:02:22.840
+A component can be a record too, so one pattern can sit in a different one.
+
+00:02:23.140 --> 00:02:25.380
+This switch describes a line between two points.
+
+00:02:25.680 --> 00:02:28.240
+Read the first case from the outside to the inside.
+
+00:02:28.540 --> 00:02:32.620
+The value must be a line, and its first part must be a point.
+
+00:02:32.920 --> 00:02:36.520
+The two numbers of that point get the names x one and y one.
+
+00:02:36.820 --> 00:02:38.980
+The second point works in the same way.
+
+00:02:39.280 --> 00:02:44.000
+The word when adds a condition: the two x values must be equal.
+
+00:02:44.300 --> 00:02:48.700
+Make a guess: which case does a line from zero zero to two two fit?
+
+00:02:49.000 --> 00:02:51.400
+Only the last one, the diagonal.
+
+00:02:51.700 --> 00:02:55.060
+With var, the compiler takes the type from the record.
+
+00:02:55.360 --> 00:02:57.600
+You can also write the type, such as int.
+
+00:02:57.900 --> 00:03:01.980
+A wrong type does not compile: int cannot be converted to String.
+
+00:03:03.380 --> 00:03:07.780
+The order of the names is the order of the header, and the names are free.
+
+00:03:08.080 --> 00:03:11.200
+With var, you can mix up two parts of one type.
+
+00:03:11.500 --> 00:03:13.340
+Kotlin has no record patterns.
+
+00:03:13.640 --> 00:03:17.880
+It has smart casts, and destructuring that takes the components in their order.
+
+00:03:18.180 --> 00:03:21.140
+In the demo, the header has the title first.
+
+00:03:21.440 --> 00:03:25.120
+The code asked for pages first, and it compiled with no warning.
+
+00:03:25.420 --> 00:03:29.420
+The line said: pages is Dune, and title is four hundred twelve.
+
+00:03:29.720 --> 00:03:33.160
+An option of the Kotlin compiler gave a warning for each name.
+
+00:03:33.460 --> 00:03:35.460
+The option is experimental.
+
+00:03:35.760 --> 00:03:38.560
+So look at the header of the record when you write the names.
+
+00:03:38.860 --> 00:03:40.300
+A floor is in the tree now.
+
+00:03:41.700 --> 00:03:43.220
+Now Ron wants a long saw.
+
+00:03:43.520 --> 00:03:45.680
+A long saw stays out for many days.
+
+00:03:45.980 --> 00:03:49.660
+But a new tool does not, because all people want it.
+
+00:03:49.960 --> 00:03:51.640
+And this long saw is new.
+
+00:03:51.940 --> 00:03:54.420
+Two lines fit, and the sheet does not tell you.
+
+00:03:54.720 --> 00:03:57.120
+Gilda takes the first line that fits.
+
+00:03:57.420 --> 00:04:00.300
+A helper changes the places of the two lines.
+
+00:04:00.600 --> 00:04:02.760
+Now Ron must come back much earlier.
+
+00:04:03.060 --> 00:04:04.420
+Nothing stopped the helper.
+
+00:04:04.720 --> 00:04:07.760
+The printer printed the sheet, as before.
+
+00:04:09.160 --> 00:04:12.440
+In the code, the long saw is a book of the library.
+
+00:04:12.740 --> 00:04:15.300
+The condition after when is a guard.
+
+00:04:15.600 --> 00:04:19.760
+A new book in large print fits case one and case two.
+
+00:04:20.060 --> 00:04:23.740
+It got forty-two days, because large print is at the top.
+
+00:04:24.040 --> 00:04:26.760
+Then cases one and two changed places.
+
+00:04:27.060 --> 00:04:31.380
+The same book got seven days, and the other four items got the same number.
+
+00:04:31.680 --> 00:04:35.200
+The Java compiler accepted both orders with no warning.
+
+00:04:35.500 --> 00:04:39.820
+A guard can be any condition, so it cannot compare two guards.
+
+00:04:40.120 --> 00:04:43.240
+So write a test for a value that fits two cases.
+
+00:04:43.540 --> 00:04:47.140
+With the wrong order, seven tests passed, and that one failed.
+
+00:04:47.440 --> 00:04:49.600
+Do not put the type test in a guard.
+
+00:04:49.900 --> 00:04:53.900
+Then the compiler sees only a condition, and it cannot count the case.
+
+00:04:55.300 --> 00:04:58.980
+A helper moves one line to the top: each saw, three weeks.
+
+00:04:59.280 --> 00:05:00.240
+It looks tidy.
+
+00:05:00.540 --> 00:05:03.420
+Now no saw ever comes to the lines below it.
+
+00:05:03.720 --> 00:05:06.280
+The printer sees that, and it prints nothing.
+
+00:05:06.580 --> 00:05:08.740
+With no general line at all, it stops too.
+
+00:05:09.040 --> 00:05:12.080
+The conditions on a line can leave a saw with no line.
+
+00:05:12.380 --> 00:05:17.180
+So end each group with one line that has no condition, and put it last in its group.
+
+00:05:18.580 --> 00:05:22.900
+A case with no guard takes each book, so the lines below it can never run.
+
+00:05:23.200 --> 00:05:25.360
+Java calls such a case dominated.
+
+00:05:25.660 --> 00:05:28.140
+Here are the three places of the general case.
+
+00:05:28.440 --> 00:05:31.000
+Last compiles in the two languages.
+
+00:05:31.300 --> 00:05:34.100
+At the top, the Java compiler refuses it.
+
+00:05:34.400 --> 00:05:39.520
+The Kotlin compiler accepts it with no warning, and each book got twenty-one days.
+
+00:05:39.820 --> 00:05:43.260
+So in Kotlin, the test for the order is more important.
+
+00:05:43.560 --> 00:05:46.920
+With no general case, the two compilers give an error.
+
+00:05:47.220 --> 00:05:54.020
+Two more pairs gave the same error in Java: a string after a char sequence, and the number one after an integer.
+
+00:05:54.320 --> 00:05:56.880
+Can you say before the compiler what is missing?
+
+00:05:57.180 --> 00:06:02.220
+Write the list of the subtypes, and remove each one with a case with no guard.
+
+00:06:02.520 --> 00:06:05.000
+With nested patterns, think in pairs.
+
+00:06:05.300 --> 00:06:10.820
+A pair of two lights, red or green, did not compile: red first and green second has no case.
+
+00:06:12.220 --> 00:06:15.100
+Ron comes to the desk with nothing in his hands.
+
+00:06:15.400 --> 00:06:17.960
+He lost the ticket, and he cannot say what he wants.
+
+00:06:18.260 --> 00:06:20.660
+The last line says: all other things.
+
+00:06:20.960 --> 00:06:23.840
+Nothing is not a thing, so the sheet falls from the wall.
+
+00:06:24.140 --> 00:06:27.340
+In the code, the scanner gives null for the section of a book.
+
+00:06:27.640 --> 00:06:29.880
+A Java default does not take a null.
+
+00:06:30.180 --> 00:06:32.660
+Write a line for it, or refuse it at the door.
+
+00:06:32.960 --> 00:06:35.840
+Then you hear at once who came with nothing.
+
+00:06:37.240 --> 00:06:39.560
+With case null, the answer was missing.
+
+00:06:39.860 --> 00:06:44.260
+Without it, the switch threw a null pointer exception, although it had a default.
+
+00:06:44.560 --> 00:06:47.280
+In Kotlin, else takes the null too.
+
+00:06:47.580 --> 00:06:52.060
+The answer was other, and the type with a question mark tells you that null can come.
+
+00:06:52.360 --> 00:06:56.440
+The OpenJDK team prefers a check before the switch.
+
+00:06:56.740 --> 00:07:00.340
+Then the error is at the place where the wrong value comes in.
+
+00:07:00.640 --> 00:07:03.600
+Inside a record pattern, the rule is different.
+
+00:07:03.900 --> 00:07:07.180
+One line has no start: its first point is null.
+
+00:07:07.480 --> 00:07:11.240
+The type pattern Point from only gives a name, so it takes the null.
+
+00:07:11.540 --> 00:07:16.260
+A nested record pattern must open the point, so it does not take a null.
+
+00:07:16.560 --> 00:07:21.840
+With one, that line fit no case, and the program stopped with a match exception.
+
+00:07:23.240 --> 00:07:25.080
+Ron finds the ticket in his shoe.
+
+00:07:25.380 --> 00:07:29.060
+It says ladder, and that is a word of this morning.
+
+00:07:29.360 --> 00:07:31.440
+The company sent the ladder this morning.
+
+00:07:31.740 --> 00:07:34.460
+The sheet is from yesterday, and it was complete then.
+
+00:07:34.760 --> 00:07:36.280
+Gilda does not guess.
+
+00:07:36.580 --> 00:07:39.540
+She says loudly that this kind is new, and you are glad.
+
+00:07:39.840 --> 00:07:43.200
+In the code, a library gives you a sealed status with two kinds.
+
+00:07:43.500 --> 00:07:46.140
+Then the library gets a third kind, frozen.
+
+00:07:46.440 --> 00:07:50.280
+You take the new jar file, and you do not compile your own class again.
+
+00:07:51.680 --> 00:07:55.680
+The old client met frozen, and the two switches threw a match exception.
+
+00:07:55.980 --> 00:07:58.780
+The second switch is over an enum.
+
+00:07:59.080 --> 00:08:00.760
+You did not write that exception.
+
+00:08:01.060 --> 00:08:06.420
+The Java compiler adds a hidden case at the end of each switch, for values that it did not know.
+
+00:08:06.720 --> 00:08:08.880
+An old Kotlin when did the same.
+
+00:08:09.180 --> 00:08:12.060
+Its exception was no when branch matched exception.
+
+00:08:12.360 --> 00:08:14.200
+A default is not better.
+
+00:08:14.500 --> 00:08:19.060
+It gives an answer that nobody chose, and the exception says where the problem is.
+
+00:08:19.360 --> 00:08:24.480
+Compile the client again, and the compiler gives two errors, one for each switch.
+
+00:08:24.780 --> 00:08:26.700
+Then you write the cases.
+
+00:08:27.000 --> 00:08:31.400
+So exhaustive has a limit: it covers each value that the compiler saw.
+
+00:08:31.700 --> 00:08:34.580
+Build and test again after each new jar.
+
+00:08:35.980 --> 00:08:39.500
+The ladder goes out, and at night the house stands in the tree.
+
+00:08:39.800 --> 00:08:42.200
+Gilda reads a printed sheet now.
+
+00:08:42.500 --> 00:08:45.540
+The printer checks that each kind has a line.
+
+00:08:45.840 --> 00:08:52.400
+The narrow lines come first, the general line comes last, and a test checks a tool that fits two lines.
+
+00:08:52.700 --> 00:08:56.300
+In your code, which switch has its general case at the top?
+
+00:08:56.600 --> 00:08:59.560
+And which switch met a new jar with no new build?
