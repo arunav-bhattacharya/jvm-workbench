@@ -1,0 +1,382 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.140
+This is a customs house at a border in the mountains.
+
+00:00:03.440 --> 00:00:06.880
+Dean is the officer, and the bar stays down until he reads the papers.
+
+00:00:07.180 --> 00:00:10.380
+Larry has a truck full of crates, and the snow comes this evening.
+
+00:00:10.680 --> 00:00:12.520
+He must be over the mountain before it.
+
+00:00:12.820 --> 00:00:14.340
+Dean does not open a crate.
+
+00:00:14.640 --> 00:00:18.080
+He reads: the truck, then each crate, then each thing in it.
+
+00:00:18.380 --> 00:00:20.460
+The papers give names and types.
+
+00:00:20.760 --> 00:00:22.360
+They do not say what a thing does.
+
+00:00:23.760 --> 00:00:28.560
+In the code, the papers are the tree of declarations that KSP gives a processor.
+
+00:00:28.860 --> 00:00:31.500
+A declaration is a thing that you gave a name.
+
+00:00:31.800 --> 00:00:36.120
+A file holds classes, and a class holds properties and functions.
+
+00:00:36.420 --> 00:00:38.900
+TreeDemo prints this tree for a small file.
+
+00:00:39.200 --> 00:00:41.600
+This is the part for the class Mirror.
+
+00:00:41.900 --> 00:00:45.100
+The constructor is a function with the name init.
+
+00:00:45.400 --> 00:00:48.840
+The property primaryConstructor gives you the same function at once.
+
+00:00:49.140 --> 00:00:55.540
+The local value area in the body of areaCm2 is a declaration, so it is in the tree.
+
+00:00:55.840 --> 00:00:59.440
+The calculation of the area is an expression, with no name.
+
+00:00:59.740 --> 00:01:01.340
+So it is not in the tree.
+
+00:01:02.740 --> 00:01:05.620
+Each kind of node has its own type in KSP.
+
+00:01:05.920 --> 00:01:11.200
+A class is a KSClassDeclaration, and a property is a KSPropertyDeclaration.
+
+00:01:11.500 --> 00:01:15.180
+Functions and constructors are a KSFunctionDeclaration.
+
+00:01:15.480 --> 00:01:18.440
+The Java compiler has the same idea, with other names.
+
+00:01:18.740 --> 00:01:21.220
+The modifiers of Mirror are an empty list.
+
+00:01:21.520 --> 00:01:26.720
+Mirror is public, but nobody wrote that word, and the list has only the written words.
+
+00:01:27.020 --> 00:01:29.980
+A data class has more functions, such as copy.
+
+00:01:30.280 --> 00:01:33.800
+Their origin is SYNTHETIC, because the compiler adds them.
+
+00:01:34.100 --> 00:01:38.580
+The Java compiler also shows the functions that it adds to a Java record.
+
+00:01:38.880 --> 00:01:41.520
+But it does not show the local variable area.
+
+00:01:41.820 --> 00:01:45.100
+Then Dean finds a word on a crate that he does not know.
+
+00:01:46.500 --> 00:01:48.580
+One crate says: Litres.
+
+00:01:48.880 --> 00:01:52.560
+Dean does not guess, so he looks into his thick word book.
+
+00:01:52.860 --> 00:01:57.980
+That takes time, so he does it only when he must, and one time for each word.
+
+00:01:58.280 --> 00:02:01.960
+In the code, a parameter gives you a KSTypeReference.
+
+00:02:02.260 --> 00:02:05.300
+That is the type as you wrote it, and nobody looked it up.
+
+00:02:05.600 --> 00:02:08.720
+The call resolve() looks it up, and gives a KSType.
+
+00:02:09.020 --> 00:02:11.100
+The word book is resolve().
+
+00:02:11.400 --> 00:02:16.120
+Now KSP knows the class, the type arguments, and if the value can be null.
+
+00:02:16.420 --> 00:02:21.380
+The documentation calls this step one of the most expensive operations of KSP.
+
+00:02:21.680 --> 00:02:23.920
+So you ask for it one time for each type.
+
+00:02:24.220 --> 00:02:27.980
+Some words have a small mark behind them: this crate can be empty.
+
+00:02:28.280 --> 00:02:31.640
+A colleague copies the word, and forgets the mark.
+
+00:02:33.040 --> 00:02:36.720
+ShapeDemo prints the type of each parameter in three ways.
+
+00:02:37.020 --> 00:02:39.340
+Make a guess: which way loses the mark?
+
+00:02:39.640 --> 00:02:43.000
+The name only loses each question mark and each type argument.
+
+00:02:43.300 --> 00:02:46.340
+The shade can be null, and the label says that it cannot.
+
+00:02:46.640 --> 00:02:49.280
+Then the first lamp with no shade stops the program.
+
+00:02:49.580 --> 00:02:54.620
+The method toString() is correct for usual types, so a first test passes.
+
+00:02:54.920 --> 00:02:59.160
+For a type alias and for a Java type, its text is not Kotlin.
+
+00:02:59.460 --> 00:03:01.700
+So use it only in messages.
+
+00:03:02.000 --> 00:03:05.200
+The function typeText of the lab is correct in all lines.
+
+00:03:06.600 --> 00:03:11.640
+Dean copies three things: the word, the words inside it, and the small mark.
+
+00:03:11.940 --> 00:03:18.180
+In the code, the text of a type has three pieces: the name, the arguments, and the mark for null.
+
+00:03:18.480 --> 00:03:20.720
+A type argument is a type too.
+
+00:03:21.020 --> 00:03:23.980
+So typeText calls itself for each argument.
+
+00:03:24.280 --> 00:03:27.480
+The question mark comes when the nullability is NULLABLE.
+
+00:03:27.780 --> 00:03:29.540
+The lab adds two cases.
+
+00:03:29.840 --> 00:03:34.000
+A list of star has an argument with no type, so its type is null.
+
+00:03:34.300 --> 00:03:38.940
+And a type from Java gets an exclamation mark, because Kotlin does not know if it can be null.
+
+00:03:39.240 --> 00:03:42.760
+The Java version of this function never prints a question mark.
+
+00:03:43.060 --> 00:03:46.180
+The types of Java do not say if a value can be null.
+
+00:03:47.580 --> 00:03:50.620
+A red sticker on a crate tells people how to carry it.
+
+00:03:50.920 --> 00:03:53.480
+It has three lines, and Larry wrote two of them.
+
+00:03:53.780 --> 00:03:55.380
+The third line is printed.
+
+00:03:55.680 --> 00:03:59.360
+So Dean writes: nobody chose this, it is the standard.
+
+00:03:59.660 --> 00:04:03.820
+In the code, the sticker is an annotation, and each line is an argument.
+
+00:04:04.120 --> 00:04:06.920
+Handling has three arguments, each with a default.
+
+00:04:07.220 --> 00:04:12.340
+The bookshelf of the demo gives only two of them: the care and the pack with.
+
+00:04:12.640 --> 00:04:15.040
+KSP still gives a list of three.
+
+00:04:15.340 --> 00:04:19.820
+The written ones come first, in the order of the source, and then the defaults.
+
+00:04:20.120 --> 00:04:23.160
+The function isDefault() is true for a value that nobody wrote.
+
+00:04:24.560 --> 00:04:26.400
+Dean does not count the lines.
+
+00:04:26.700 --> 00:04:30.700
+On the next sticker they have a different order, so he looks for the word.
+
+00:04:31.000 --> 00:04:36.520
+In the code, find each value of an annotation by its name, and never by its position.
+
+00:04:36.820 --> 00:04:39.700
+The care comes as the declaration of the enum entry.
+
+00:04:40.000 --> 00:04:41.680
+A Boolean is a Boolean.
+
+00:04:41.980 --> 00:04:45.740
+The pack with comes as a type, and not as a Java class.
+
+00:04:46.040 --> 00:04:50.200
+Lamp is a class of this build, so it is not compiled yet.
+
+00:04:50.500 --> 00:04:53.380
+The full processor writes this line for the bookshelf.
+
+00:04:53.680 --> 00:04:56.080
+The default has its mark.
+
+00:04:56.380 --> 00:05:01.100
+To find the annotation, the lab compares the short name first, because that needs no resolve().
+
+00:05:01.400 --> 00:05:03.800
+Only then does it compare the full name.
+
+00:05:05.200 --> 00:05:07.280
+Then a truck comes from the next country.
+
+00:05:07.580 --> 00:05:10.060
+Its papers are correct, and different.
+
+00:05:10.360 --> 00:05:13.400
+In that country, nobody writes the mark for an empty crate.
+
+00:05:13.700 --> 00:05:17.700
+So Dean writes his own mark behind the word: we do not know.
+
+00:05:18.000 --> 00:05:21.760
+In the code, KSP reads the Java files of your module too.
+
+00:05:22.060 --> 00:05:23.260
+The calls are the same.
+
+00:05:23.560 --> 00:05:26.680
+The Java source does not say if label can be null.
+
+00:05:26.980 --> 00:05:31.860
+So the type of the label is a platform type, String with an exclamation mark.
+
+00:05:32.160 --> 00:05:34.880
+Its nullability is PLATFORM.
+
+00:05:35.180 --> 00:05:39.260
+The demo prints it as a range: from String to String with a question mark.
+
+00:05:39.560 --> 00:05:43.080
+An int in Java is a plain Int, because it can never be null.
+
+00:05:43.380 --> 00:05:46.420
+An Integer is an Int with an exclamation mark.
+
+00:05:47.820 --> 00:05:51.100
+Where his own papers have a first page, these have none.
+
+00:05:51.400 --> 00:05:53.240
+Dean takes the first page that he finds.
+
+00:05:53.540 --> 00:05:58.900
+In the code, Java has no primary constructor, so primaryConstructor is null.
+
+00:05:59.200 --> 00:06:01.120
+Take the first constructor in its place.
+
+00:06:01.420 --> 00:06:07.020
+So there are three differences: the origin, the missing primary constructor, and the exclamation mark.
+
+00:06:07.320 --> 00:06:09.400
+The real build has such a class.
+
+00:06:09.700 --> 00:06:13.780
+The KSP task writes a Kotlin file about the Java class.
+
+00:06:14.080 --> 00:06:17.680
+The weight is a Java int, so it is a plain Int.
+
+00:06:17.980 --> 00:06:21.580
+Then the Java program reads the shape from the new file.
+
+00:06:22.980 --> 00:06:26.420
+Now the line of trucks is long, and a young officer comes to help.
+
+00:06:26.720 --> 00:06:29.920
+His list says what to do for a truck and for a crate.
+
+00:06:30.220 --> 00:06:32.140
+He reads the truck, and stops.
+
+00:06:32.440 --> 00:06:34.680
+Nobody told him to go on to the crates.
+
+00:06:34.980 --> 00:06:40.100
+In the code, his list is a visitor: an object with one function for each type of node.
+
+00:06:40.400 --> 00:06:42.640
+You call accept on a node.
+
+00:06:42.940 --> 00:06:47.980
+The node then calls the function that fits its type, so you write no long when.
+
+00:06:48.280 --> 00:06:51.000
+Each function of KSVisitorVoid is empty.
+
+00:06:51.300 --> 00:06:54.500
+So a class with no override prints nothing.
+
+00:06:54.800 --> 00:06:58.480
+The line with declarations.forEach sends the visitor down to the children.
+
+00:06:58.780 --> 00:07:01.500
+Without it, the walk ends at the class.
+
+00:07:01.800 --> 00:07:04.840
+In Java, the simple element visitor is the same.
+
+00:07:05.140 --> 00:07:08.340
+The element scanner is different: it goes to all children.
+
+00:07:09.740 --> 00:07:12.460
+Many examples make the visitor with no arguments.
+
+00:07:12.760 --> 00:07:17.480
+With KSP two point three point fourteen, the compiler prints a warning for it.
+
+00:07:17.780 --> 00:07:21.220
+So give the features of the processor to the constructor of the visitor.
+
+00:07:21.520 --> 00:07:25.040
+TreeDemo uses a visitor, because it prints five types of nodes.
+
+00:07:25.340 --> 00:07:28.300
+The lab reads one class and its constructor.
+
+00:07:28.600 --> 00:07:30.360
+For that, plain functions are enough.
+
+00:07:31.760 --> 00:07:33.600
+Dean read the tree from the top down.
+
+00:07:33.900 --> 00:07:37.020
+He looked up each word one time, and copied the mark.
+
+00:07:37.320 --> 00:07:42.840
+He found each value of the sticker by its word, and he wrote his own mark for the trucks from the next country.
+
+00:07:43.140 --> 00:07:46.980
+The bar goes up, and Larry is over the mountain before the snow.
+
+00:07:47.280 --> 00:07:51.680
+In your code, look for each place that prints a type with its name only.
+
+00:07:51.980 --> 00:07:58.140
+Make the text from the name, the arguments and the mark, and find each value of an annotation by its name.
