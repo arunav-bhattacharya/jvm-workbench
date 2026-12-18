@@ -1,0 +1,454 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.180
+This is the yard behind a fruit shop.
+
+00:00:02.480 --> 00:00:06.400
+Dudley cooks apple sauce for a school, and it must be sweet at noon.
+
+00:00:06.700 --> 00:00:08.700
+Hope throws the old apples away.
+
+00:00:09.000 --> 00:00:11.240
+She asks for a box for bruised apples.
+
+00:00:11.540 --> 00:00:14.020
+The yard has only a box for all old fruit.
+
+00:00:14.320 --> 00:00:17.760
+Apples, lemons, each kind goes in, and nothing comes back.
+
+00:00:18.060 --> 00:00:19.980
+Is that box correct for her?
+
+00:00:20.280 --> 00:00:23.320
+Think of all that she does with it: she drops an apple in.
+
+00:00:23.620 --> 00:00:26.660
+The box takes each fruit, so it takes each apple.
+
+00:00:26.960 --> 00:00:28.960
+It does the work of an apple box.
+
+00:00:30.360 --> 00:00:32.600
+In the code, the box is a Bin.
+
+00:00:32.900 --> 00:00:36.740
+Its one function, drop, takes a T in, and it gives nothing back.
+
+00:00:37.040 --> 00:00:40.160
+A type that only takes values of T in is a consumer.
+
+00:00:40.460 --> 00:00:45.100
+The word in before T is a sticker on the box: top only, no door.
+
+00:00:45.400 --> 00:00:47.480
+throwOut is the job of Hope.
+
+00:00:47.780 --> 00:00:49.780
+It needs a bin for apples.
+
+00:00:50.080 --> 00:00:53.920
+The demo gave it the compost bin, a bin of Fruit.
+
+00:00:54.220 --> 00:00:57.900
+It printed Gala, one hundred eighty grams, and Fuji.
+
+00:00:58.200 --> 00:01:02.600
+Then a lemon, Eureka, went into the same bin, through the type bin of Apple.
+
+00:01:04.000 --> 00:01:05.120
+Here are the types.
+
+00:01:05.420 --> 00:01:09.580
+Apple implements Fruit, so the arrow goes up from Apple to Fruit.
+
+00:01:09.880 --> 00:01:10.920
+Now the bins.
+
+00:01:11.220 --> 00:01:13.780
+A bin of Fruit is a subtype of a bin of Apple.
+
+00:01:14.080 --> 00:01:15.040
+Look at the direction.
+
+00:01:15.340 --> 00:01:18.380
+The arrow of the bins runs against the arrow of the fruit.
+
+00:01:18.680 --> 00:01:20.760
+This property is contravariance.
+
+00:01:21.060 --> 00:01:23.460
+The wider type argument gives the subtype.
+
+00:01:24.860 --> 00:01:28.140
+So may each box take the place of each box?
+
+00:01:28.440 --> 00:01:29.400
+A boy tries it.
+
+00:01:29.700 --> 00:01:34.740
+The sauce pot is a box for apples, and the cook treats each item as an apple.
+
+00:01:35.040 --> 00:01:39.120
+The boy uses it as a box for fruit, and he drops a lemon in.
+
+00:01:39.420 --> 00:01:45.660
+In the code, that line did not compile: expected a bin of Fruit, actual a bin of Apple.
+
+00:01:45.960 --> 00:01:48.520
+PlainBin is the same interface with no in.
+
+00:01:48.820 --> 00:01:52.340
+The compost bin did not pass as a plain bin of Apple.
+
+00:01:52.640 --> 00:01:55.040
+Java has no in on a declaration.
+
+00:01:55.340 --> 00:01:59.500
+Its method writes a wildcard: a bin of question mark super Apple.
+
+00:01:59.800 --> 00:02:04.120
+Read it as: a bin of Apple, or of a supertype of Apple.
+
+00:02:05.520 --> 00:02:08.800
+Dudley empties the pot, and he starts again.
+
+00:02:09.100 --> 00:02:11.100
+Now he wants the light apples first.
+
+00:02:11.400 --> 00:02:13.640
+Must he buy scales for apples?
+
+00:02:13.940 --> 00:02:17.300
+The old scales say fruit, and they take two apples in.
+
+00:02:17.600 --> 00:02:21.040
+After lunch, they weigh lemons with the same scales.
+
+00:02:21.340 --> 00:02:24.700
+The scales do not change, because they only take two fruits in.
+
+00:02:25.000 --> 00:02:26.920
+They give back only an answer.
+
+00:02:27.220 --> 00:02:29.940
+In the code, the scales are a comparator.
+
+00:02:30.240 --> 00:02:32.800
+Its compare takes two values in, and returns an Int.
+
+00:02:34.200 --> 00:02:36.440
+byWeight is one comparator for all fruit.
+
+00:02:36.740 --> 00:02:38.260
+It compares by grams.
+
+00:02:38.560 --> 00:02:43.760
+The demo sorted the apples with it: Fuji, one hundred fifty, then Gala, one hundred eighty.
+
+00:02:44.060 --> 00:02:47.820
+It sorted the lemons too: ninety-five grams, then one hundred twenty.
+
+00:02:48.120 --> 00:02:51.640
+The bin of fruit was a bin of apples, with no extra word.
+
+00:02:51.940 --> 00:02:55.700
+Make a guess: is this comparator a comparator of apples?
+
+00:02:56.000 --> 00:02:56.400
+No.
+
+00:02:56.700 --> 00:03:02.140
+The build stopped: expected a comparator of Apple, actual a comparator of Fruit.
+
+00:03:03.540 --> 00:03:04.180
+Why?
+
+00:03:04.480 --> 00:03:10.640
+On the JVM, the Kotlin Comparator is the Java interface java.util.Comparator.
+
+00:03:10.940 --> 00:03:18.620
+A Java interface has no in on its declaration, so Kotlin treats it as invariant.
+
+00:03:18.920 --> 00:03:20.440
+So the in goes on the use.
+
+00:03:20.740 --> 00:03:25.380
+A comparator of in Apple means: of Apple, or of a supertype of Apple.
+
+00:03:25.680 --> 00:03:30.640
+The standard library does the same in sortedWith, and your own lightest does it too.
+
+00:03:30.940 --> 00:03:33.500
+A helper with no in still compiles.
+
+00:03:33.800 --> 00:03:37.080
+But the compiler takes Fruit for T, and the result is only a Fruit.
+
+00:03:37.380 --> 00:03:40.180
+Java writes question mark super at each use.
+
+00:03:40.480 --> 00:03:44.720
+List.sort takes a comparator of question mark super E.
+
+00:03:46.120 --> 00:03:48.360
+Hope also writes price cards.
+
+00:03:48.660 --> 00:03:52.340
+You give her an apple, and she gives you a card with the price.
+
+00:03:52.640 --> 00:03:54.880
+You looked for a person who does apples.
+
+00:03:55.180 --> 00:03:57.820
+She does each fruit, so she is correct.
+
+00:03:58.120 --> 00:03:59.560
+You wanted any paper back.
+
+00:03:59.860 --> 00:04:02.420
+She gives a price card, and that is correct too.
+
+00:04:02.720 --> 00:04:05.920
+A person who does only apples is wrong for fruit.
+
+00:04:06.220 --> 00:04:07.180
+You bring him a lemon.
+
+00:04:07.480 --> 00:04:12.840
+In the code, Hope is a function value: a lambda that you keep in a variable and call later.
+
+00:04:14.240 --> 00:04:17.600
+A scale for each fruit passes as a scale for apples.
+
+00:04:17.900 --> 00:04:21.580
+The demo printed: scale, Gala, one hundred eighty grams.
+
+00:04:21.880 --> 00:04:24.200
+appleLabel takes an Apple and gives Any.
+
+00:04:24.500 --> 00:04:28.820
+The parameter is narrower than Fruit, and the result is wider than String.
+
+00:04:29.120 --> 00:04:31.200
+The reverse stopped the build.
+
+00:04:31.500 --> 00:04:35.100
+A scale for apples as a scale for each fruit gets a lemon.
+
+00:04:35.400 --> 00:04:37.000
+Where does the rule come from?
+
+00:04:37.300 --> 00:04:41.060
+The type of a function of one parameter is the interface Function1.
+
+00:04:41.360 --> 00:04:44.880
+It has in on its parameter, and out on its result.
+
+00:04:45.180 --> 00:04:47.260
+Java has no function types.
+
+00:04:47.560 --> 00:04:52.440
+Consumer and Function are invariant, so each use writes question mark super.
+
+00:04:53.840 --> 00:04:56.000
+The pot needs one more apple.
+
+00:04:56.300 --> 00:04:58.540
+Dudley looks at the box for old fruit.
+
+00:04:58.840 --> 00:05:01.320
+He cuts a small door at the bottom of the box.
+
+00:05:01.620 --> 00:05:04.260
+Hope told him that this is her apple box.
+
+00:05:04.560 --> 00:05:07.840
+So he puts his hand in, and pulls out half a lemon.
+
+00:05:08.140 --> 00:05:09.100
+Nobody lied.
+
+00:05:09.400 --> 00:05:14.440
+It is an apple box for the hand that puts in, and not for the hand that takes out.
+
+00:05:14.740 --> 00:05:18.340
+In the code, the door is a function peek, which gives a T out.
+
+00:05:18.640 --> 00:05:21.680
+Through the type bin of Apple, peek promises an apple.
+
+00:05:21.980 --> 00:05:23.980
+But the compost bin can hold a lemon.
+
+00:05:24.280 --> 00:05:27.480
+So in is a promise: open top, no door.
+
+00:05:27.780 --> 00:05:29.220
+Dudley closes the door.
+
+00:05:30.620 --> 00:05:33.260
+The rule is the mirror of the rule for out.
+
+00:05:33.560 --> 00:05:38.040
+A parameter type is an in-position: the value comes from the caller.
+
+00:05:38.340 --> 00:05:39.860
+So drop compiles.
+
+00:05:40.160 --> 00:05:44.320
+A return type and a val are out-positions: the value goes to the caller.
+
+00:05:44.620 --> 00:05:46.620
+Line one stopped the build.
+
+00:05:46.920 --> 00:05:51.160
+The message names the position: declared as in, but occurs in out position.
+
+00:05:51.460 --> 00:05:54.580
+Line two, the val, gave the same message.
+
+00:05:55.980 --> 00:06:00.380
+A function type turns a position around, because a function takes its parameter in.
+
+00:06:00.680 --> 00:06:01.480
+Follow the value.
+
+00:06:01.780 --> 00:06:05.140
+dropper gives the caller a function, and the caller gives it a T.
+
+00:06:05.440 --> 00:06:07.600
+The value goes in, so it compiles.
+
+00:06:07.900 --> 00:06:10.860
+In line three, the bin calls f with a T.
+
+00:06:11.160 --> 00:06:13.480
+The value comes out, and the build stopped.
+
+00:06:13.780 --> 00:06:16.740
+A sign for each position gives the same answer.
+
+00:06:17.040 --> 00:06:20.640
+An out-position is plus, and an in-position is minus.
+
+00:06:20.940 --> 00:06:24.300
+For a type inside a type, multiply the signs.
+
+00:06:24.600 --> 00:06:30.600
+A parameter with a read-only List is minus times plus, so it is minus, and it compiles.
+
+00:06:30.900 --> 00:06:37.140
+A mutable list in line five is invariant, so the message says: invariant position.
+
+00:06:37.440 --> 00:06:39.440
+Java checks at the use.
+
+00:06:39.740 --> 00:06:45.180
+Through a view of question mark super Apple, a drop compiles, and a peek gives only an Object.
+
+00:06:45.480 --> 00:06:48.280
+The demo printed: top of the bin, Gala.
+
+00:06:48.580 --> 00:06:52.740
+A read as an Apple stopped: cap one cannot be converted to Apple.
+
+00:06:54.140 --> 00:06:56.460
+So where can Dudley take apples from?
+
+00:06:56.760 --> 00:06:57.720
+From the crate.
+
+00:06:58.020 --> 00:07:00.580
+The crate gives, and the box takes.
+
+00:07:00.880 --> 00:07:03.040
+Look at the hand, and you know the rule.
+
+00:07:03.340 --> 00:07:07.340
+A thing that gives can be more exact: apples, where you wanted fruit.
+
+00:07:07.640 --> 00:07:10.120
+A thing that takes can be wider.
+
+00:07:10.420 --> 00:07:15.460
+Java programmers know this rule as PECS: Producer Extends, Consumer Super.
+
+00:07:15.760 --> 00:07:20.240
+The name is from the book Effective Java by Joshua Bloch, item thirty-one.
+
+00:07:20.540 --> 00:07:23.900
+In Kotlin, the same two words are out and in.
+
+00:07:25.300 --> 00:07:30.660
+Ask one question for each parameter: does it give you values of T, or does it take them from you?
+
+00:07:30.960 --> 00:07:33.680
+In copyInto, from only gives.
+
+00:07:33.980 --> 00:07:38.380
+It is a read-only List, and that type has out on its declaration.
+
+00:07:38.680 --> 00:07:40.680
+to only takes, so it gets one in.
+
+00:07:40.980 --> 00:07:44.180
+The demo copied two apples onto a shelf with a lemon.
+
+00:07:44.480 --> 00:07:46.960
+It printed: Eureka, Gala, Fuji.
+
+00:07:47.260 --> 00:07:52.300
+Make a guess: can you copy the shelf, with its lemon, into a list of apples?
+
+00:07:52.600 --> 00:07:53.000
+No.
+
+00:07:53.300 --> 00:07:57.060
+The build stopped: a mutable list of in Fruit was expected.
+
+00:07:58.460 --> 00:08:04.140
+Java needs the two wildcards, because no Java type has variance on its declaration.
+
+00:08:04.440 --> 00:08:09.560
+The producer gets question mark extends, and the consumer gets question mark super.
+
+00:08:09.860 --> 00:08:14.020
+The JDK has the same form: Collections.copy.
+
+00:08:14.320 --> 00:08:18.640
+The Java twin called it, and printed: slots, Gala, Fuji.
+
+00:08:18.940 --> 00:08:21.900
+And a parameter that gives and takes gets the plain T.
+
+00:08:22.200 --> 00:08:25.240
+That is why MutableList has no out and no in.
+
+00:08:26.640 --> 00:08:27.520
+Back in the yard.
+
+00:08:27.820 --> 00:08:32.300
+Hope drops the old fruit into the box, and nothing comes back out.
+
+00:08:32.600 --> 00:08:35.160
+Dudley takes apples only from the crate.
+
+00:08:35.460 --> 00:08:37.460
+The pot has only apples.
+
+00:08:37.760 --> 00:08:41.360
+At noon, the sauce is sweet, and a small boy asks for more.
+
+00:08:41.660 --> 00:08:45.900
+In your code, look for each parameter that only takes values of T.
+
+00:08:46.200 --> 00:08:47.000
+Give it in.
+
+00:08:47.300 --> 00:08:49.540
+In Java, give it question mark super.
+
+00:08:49.840 --> 00:08:53.360
+And when a parameter gives and takes, keep the plain T.

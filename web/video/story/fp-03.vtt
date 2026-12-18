@@ -1,0 +1,355 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.420
+Tonight a comet passes your observatory, one time only.
+
+00:00:04.720 --> 00:00:08.560
+Clouds come and go, and Myra wants one good picture.
+
+00:00:08.860 --> 00:00:13.500
+First she gives Duncan an old picture, and says: try three times.
+
+00:00:13.800 --> 00:00:16.120
+He looks at it, and there is nothing to try.
+
+00:00:16.420 --> 00:00:20.660
+In code, the same mistake is a function with the fetched page as a plain argument.
+
+00:00:20.960 --> 00:00:24.480
+Java and Kotlin compute an argument before the call.
+
+00:00:24.780 --> 00:00:27.100
+So the fetch runs before the loop starts.
+
+00:00:27.400 --> 00:00:30.120
+The fake site had a timeout on its first two calls.
+
+00:00:30.420 --> 00:00:35.460
+The program stopped at the first timeout, with one call, and the loop did not start.
+
+00:00:36.860 --> 00:00:41.260
+So Myra gives him a card with the work on it: open, wait, click.
+
+00:00:41.560 --> 00:00:46.120
+A cloud, and again a cloud, and then the comet.
+
+00:00:46.420 --> 00:00:48.900
+In the code, the card is a lambda.
+
+00:00:49.200 --> 00:00:54.480
+Duncan is retry, and its parameter block has the type: no input, one result.
+
+00:00:54.780 --> 00:00:59.020
+retry calls block when it wants, and as many times as it wants.
+
+00:00:59.320 --> 00:01:03.240
+Two attempts failed with a timeout, and the third one gave the page.
+
+00:01:03.540 --> 00:01:05.380
+The site had three calls.
+
+00:01:05.680 --> 00:01:10.640
+A function that takes a function, or returns one, is a higher-order function.
+
+00:01:10.940 --> 00:01:14.780
+When the last argument is a lambda, you can write it after the parentheses.
+
+00:01:15.080 --> 00:01:17.080
+This is a trailing lambda.
+
+00:01:18.480 --> 00:01:22.800
+A second such function is timed, and it prints the time of any work.
+
+00:01:23.100 --> 00:01:27.020
+Around retry, it printed one point six two milliseconds.
+
+00:01:27.320 --> 00:01:30.280
+Java uses a Supplier, and calls it with get.
+
+00:01:30.580 --> 00:01:35.460
+That method has no throws, so work with a checked exception does not compile.
+
+00:01:35.760 --> 00:01:38.320
+For such work, use a Callable.
+
+00:01:38.620 --> 00:01:41.100
+And Duncan does not read the card.
+
+00:01:41.400 --> 00:01:42.600
+That is the limit.
+
+00:01:42.900 --> 00:01:46.660
+The demo retried work that takes an egg and then fails one time.
+
+00:01:46.960 --> 00:01:48.640
+It took two eggs for one egg.
+
+00:01:48.940 --> 00:01:52.380
+So retry only work that is safe to do again.
+
+00:01:52.680 --> 00:01:54.840
+Can Duncan also give a card back?
+
+00:01:56.240 --> 00:01:59.680
+He can: at sunset, Duncan fills in the star on a card.
+
+00:01:59.980 --> 00:02:01.740
+The card waits for the time.
+
+00:02:02.040 --> 00:02:06.760
+In the code of the lesson, a jug gives milliliters, and a scale gives grams.
+
+00:02:07.060 --> 00:02:10.260
+The ingredient stays the same, and the volume changes.
+
+00:02:10.560 --> 00:02:15.600
+So gramsFor takes the ingredient, and returns a function that waits for the volume.
+
+00:02:15.900 --> 00:02:19.820
+Honey with two hundred fifty milliliters gave three hundred fifty-five grams.
+
+00:02:20.120 --> 00:02:22.120
+You can also give the converter to map.
+
+00:02:22.420 --> 00:02:25.300
+To fix some of the arguments is partial application.
+
+00:02:26.700 --> 00:02:29.020
+Duncan looks up the star at once.
+
+00:02:29.320 --> 00:02:32.680
+If the name is wrong, he sees it at sunset, with tea in his hand.
+
+00:02:32.980 --> 00:02:36.020
+In the code, the lookup is outside the lambda.
+
+00:02:36.320 --> 00:02:39.840
+So it runs one time, when you make the converter.
+
+00:02:40.140 --> 00:02:45.180
+If he looks it up only with the time, the same mistake comes at midnight, under the comet.
+
+00:02:45.480 --> 00:02:48.920
+gramsForLate has the lookup inside the lambda.
+
+00:02:49.220 --> 00:02:53.060
+Sand gave no error at first, and an error at the first use.
+
+00:02:53.360 --> 00:02:55.840
+So build the converters when the app starts.
+
+00:02:56.140 --> 00:02:59.740
+Then a wrong name stops the start, and not the dinner.
+
+00:03:00.040 --> 00:03:04.840
+Currying is a related idea: a chain of functions with one argument each.
+
+00:03:05.140 --> 00:03:08.020
+In Kotlin, a short lambda usually reads better.
+
+00:03:09.420 --> 00:03:14.780
+Each picture goes through three steps: zoom in, take light away, and cut it to the size of the frame.
+
+00:03:15.080 --> 00:03:18.600
+One night, Duncan cuts first, and then he zooms.
+
+00:03:18.900 --> 00:03:21.300
+The picture is too large for its frame.
+
+00:03:21.600 --> 00:03:25.200
+In the code, andThen joins two functions into one.
+
+00:03:25.500 --> 00:03:28.540
+It runs the first, and gives its result to the second.
+
+00:03:28.840 --> 00:03:31.480
+To join functions in this way is composition.
+
+00:03:31.780 --> 00:03:33.460
+Read it from left to right.
+
+00:03:33.760 --> 00:03:41.360
+The recipe is for four people, you cook for six, you want ten percent less sugar, and the bag has two hundred fifty grams.
+
+00:03:41.660 --> 00:03:44.700
+For two hundred grams, the correct order gave two hundred fifty.
+
+00:03:45.000 --> 00:03:49.640
+With the cap first, it gave two hundred seventy, and the bag does not have that.
+
+00:03:51.040 --> 00:03:53.600
+With a small picture, nobody sees the mistake.
+
+00:03:53.900 --> 00:03:57.900
+A test with one hundred grams gave one hundred thirty-five in the two orders.
+
+00:03:58.200 --> 00:04:01.560
+In Java, andThen and compose are methods of Function.
+
+00:04:01.860 --> 00:04:05.780
+The Kotlin standard library has none for function types.
+
+00:04:06.080 --> 00:04:09.040
+So the lesson writes its own andThen, in one line.
+
+00:04:09.340 --> 00:04:12.540
+The word infix lets you write it between the two functions.
+
+00:04:12.840 --> 00:04:15.320
+A list of steps can become one function too.
+
+00:04:15.620 --> 00:04:20.100
+Start with the function that returns its input, and join each step with fold.
+
+00:04:20.400 --> 00:04:25.280
+The types must fit: the result type of the first is the input type of the second.
+
+00:04:25.580 --> 00:04:27.820
+The compiler checks each joint.
+
+00:04:28.120 --> 00:04:31.000
+Then Myra asks for the same star again.
+
+00:04:32.400 --> 00:04:36.560
+Duncan searched for that star one hour ago, and each search is slow.
+
+00:04:36.860 --> 00:04:39.020
+Now he writes each place in a notebook.
+
+00:04:39.320 --> 00:04:42.680
+The next time, he opens the notebook, and the telescope can rest.
+
+00:04:42.980 --> 00:04:47.540
+In the code, memoize takes a function, and returns one with the same type.
+
+00:04:47.840 --> 00:04:50.080
+It keeps each answer in a map.
+
+00:04:50.380 --> 00:04:54.460
+The lambda captures the map, so each memoized function has its own map.
+
+00:04:54.760 --> 00:04:57.240
+The caller sees no difference, except the time.
+
+00:04:57.540 --> 00:05:02.020
+The demo had a food table with a search time of fifty milliseconds.
+
+00:05:02.320 --> 00:05:06.320
+Five questions for two foods gave two lookups in place of five.
+
+00:05:07.720 --> 00:05:09.880
+Then he writes down the clouds too.
+
+00:05:10.180 --> 00:05:14.820
+He reads: clear sky, and Myra stands in the rain.
+
+00:05:15.120 --> 00:05:17.840
+In the code, eggsIn reads a number that changes.
+
+00:05:18.140 --> 00:05:22.300
+The memoized form gave six eggs, then somebody made an omelette.
+
+00:05:22.600 --> 00:05:26.600
+The memoized form gave six again, and the correct answer was two.
+
+00:05:26.900 --> 00:05:31.140
+Keep answers only for a pure function: stars stay, and clouds do not.
+
+00:05:31.440 --> 00:05:34.240
+Eight threads asked for one food at the same moment.
+
+00:05:34.540 --> 00:05:38.220
+computeIfAbsent is one step, and the table had one lookup.
+
+00:05:38.520 --> 00:05:42.920
+With look, and then store, in two steps, it had eight lookups.
+
+00:05:43.220 --> 00:05:45.700
+The map keeps each answer until the end.
+
+00:05:46.000 --> 00:05:49.280
+And a function must not call its own memoized form.
+
+00:05:50.680 --> 00:05:53.080
+And what do all these cards cost?
+
+00:05:53.380 --> 00:06:00.820
+One sheet for each, so for a small job, such as the lamp, Myra writes no card, and does it herself.
+
+00:06:01.120 --> 00:06:06.240
+In the code, a lambda is an object, and a variable that it changes goes into a box.
+
+00:06:06.540 --> 00:06:08.780
+The demo counted the bytes for each call.
+
+00:06:09.080 --> 00:06:13.800
+With a lambda object, it was fifty-six bytes: the lambda and the box.
+
+00:06:14.100 --> 00:06:17.140
+Write inline before a small function that takes a lambda.
+
+00:06:17.440 --> 00:06:20.800
+The compiler copies the function and the lambda into the caller.
+
+00:06:21.100 --> 00:06:23.500
+No object is left, from the first call.
+
+00:06:23.800 --> 00:06:27.400
+After five million calls, the JIT compiler also removed the object.
+
+00:06:27.700 --> 00:06:30.020
+So inline is a promise of the compiler.
+
+00:06:30.320 --> 00:06:32.720
+Without it, you hope for the JIT compiler.
+
+00:06:34.120 --> 00:06:36.520
+But a return in it leaves the whole function.
+
+00:06:36.820 --> 00:06:39.780
+Myra says stop for the lamp, and the whole night is over.
+
+00:06:40.080 --> 00:06:42.080
+forEach and repeat are inline.
+
+00:06:42.380 --> 00:06:46.940
+So a return in their lambda leaves the function around it: a non-local return.
+
+00:06:47.240 --> 00:06:51.560
+With return at for each, you leave only the lambda, and the loop goes on.
+
+00:06:51.860 --> 00:06:56.820
+In Java, a return in a forEach lambda always leaves only the lambda.
+
+00:06:57.120 --> 00:06:59.760
+Look for this difference when you move code from Java.
+
+00:07:00.060 --> 00:07:02.620
+Do not write inline on each function.
+
+00:07:02.920 --> 00:07:08.520
+The compiler copies the body to each call, so a large body makes large class files.
+
+00:07:08.820 --> 00:07:11.780
+And it cannot help when you store the lambda, as memoize does.
+
+00:07:12.080 --> 00:07:13.760
+Then an object is necessary.
+
+00:07:15.160 --> 00:07:18.920
+In the morning, the third try hangs on the wall, with the comet.
+
+00:07:19.220 --> 00:07:22.740
+Give the work as a card, and let the loop decide when to run it.
+
+00:07:23.040 --> 00:07:26.240
+A function can also give back a card that waits for the rest.
+
+00:07:26.540 --> 00:07:33.020
+Join cards with andThen in the right order, keep answers only for a pure function, and make small helpers inline.
+
+00:07:33.320 --> 00:07:37.800
+In your code, look for a loop that you wrote three times, with one different line.
+
+00:07:38.100 --> 00:07:39.700
+Make that line a lambda.

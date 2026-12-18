@@ -1,0 +1,433 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.820
+Your book bus visits a village.
+
+00:00:03.120 --> 00:00:05.360
+Sonny wants a book for his sister.
+
+00:00:05.660 --> 00:00:09.900
+The bus comes back in three weeks only, so the loan form must be right.
+
+00:00:10.200 --> 00:00:12.680
+Penny gives him a book from the wrong shelf.
+
+00:00:12.980 --> 00:00:14.740
+Her two forms look the same.
+
+00:00:15.040 --> 00:00:17.520
+Penny keeps copies of the form by hand.
+
+00:00:17.820 --> 00:00:22.540
+When the form got a new box for the shelf, she forgot that box in three places.
+
+00:00:22.840 --> 00:00:25.880
+How can one list of boxes stay the same in all places?
+
+00:00:27.280 --> 00:00:31.440
+In the code, the form is a shelfmark: the label on the back of a book.
+
+00:00:31.740 --> 00:00:33.340
+It has a section and a shelf.
+
+00:00:33.640 --> 00:00:36.040
+This class had only the section at first.
+
+00:00:36.340 --> 00:00:38.500
+Then a person added the shelf.
+
+00:00:38.800 --> 00:00:41.680
+The shelf is in the fields and in the constructor.
+
+00:00:41.980 --> 00:00:44.540
+It is not in equals, hashCode or toString.
+
+00:00:44.840 --> 00:00:47.960
+It compiles, and no compiler looks for that.
+
+00:00:48.260 --> 00:00:52.580
+Make a guess: is a book on shelf twelve equal to a book on shelf forty?
+
+00:00:52.880 --> 00:00:54.000
+The demo said true.
+
+00:00:54.300 --> 00:00:56.060
+That is the wrong book for Sonny.
+
+00:00:57.460 --> 00:00:59.700
+So Penny keeps one form only.
+
+00:01:00.000 --> 00:01:03.120
+Each box is on it one time, and all the copies come from it.
+
+00:01:03.420 --> 00:01:05.820
+In the code, that form is a record.
+
+00:01:06.120 --> 00:01:11.560
+A record is a class whose header lists its components, the values that are its data.
+
+00:01:11.860 --> 00:01:17.460
+From this one line, javac makes a private final field and an accessor for each component.
+
+00:01:17.760 --> 00:01:21.440
+An accessor is a method with the name of the component, with no get.
+
+00:01:21.740 --> 00:01:26.540
+javac also makes the canonical constructor, which takes all the components in order.
+
+00:01:26.840 --> 00:01:30.840
+Then equals, hashCode and toString, all from the same list.
+
+00:01:31.140 --> 00:01:33.380
+A new component goes into all of them.
+
+00:01:33.680 --> 00:01:35.040
+Two limits come with it.
+
+00:01:35.340 --> 00:01:41.980
+A record has no other state: a private field in its body gave: field declaration must be static.
+
+00:01:42.280 --> 00:01:44.360
+And a record is a usual object.
+
+00:01:44.660 --> 00:01:49.460
+Two equal shelfmarks were equal with equals, and the double equals sign gave false.
+
+00:01:50.860 --> 00:01:53.500
+At first, Penny sits inside the bus.
+
+00:01:53.800 --> 00:01:57.000
+So the children go around her, and they put their forms on the pile.
+
+00:01:57.300 --> 00:01:59.940
+In the code, she is a check in a static method.
+
+00:02:00.240 --> 00:02:03.840
+A caller writes new Shelfmark directly, and goes around it.
+
+00:02:04.140 --> 00:02:08.380
+Now her chair is at the only door, and each form goes through her hands.
+
+00:02:08.680 --> 00:02:11.320
+In the code, she is the compact constructor.
+
+00:02:11.620 --> 00:02:14.340
+Each other constructor and each factory must call it.
+
+00:02:14.640 --> 00:02:17.040
+The compact form has no list of parameters.
+
+00:02:17.340 --> 00:02:20.060
+The first two lines refuse a bad value.
+
+00:02:20.360 --> 00:02:23.560
+The third line changes small letters to large ones.
+
+00:02:23.860 --> 00:02:27.220
+In this form, section is a parameter, so you can give it a new value.
+
+00:02:27.520 --> 00:02:30.880
+javac writes the fields after your last line.
+
+00:02:32.280 --> 00:02:35.560
+Sonny writes shelf zero, and he gets the form back.
+
+00:02:35.860 --> 00:02:38.500
+He writes small letters, and she makes them large.
+
+00:02:38.800 --> 00:02:41.680
+Each way to make a shelfmark gave upper case letters.
+
+00:02:41.980 --> 00:02:43.260
+You cannot write the field.
+
+00:02:43.560 --> 00:02:49.080
+A line that sets this dot shelf gave: cannot assign a value to final variable shelf.
+
+00:02:49.380 --> 00:02:50.740
+Kotlin is different here.
+
+00:02:51.040 --> 00:02:56.560
+The block init runs for each new object, and it can refuse a value, but it cannot change one.
+
+00:02:56.860 --> 00:03:02.300
+So in Kotlin, a factory does the repair, and a label with small letters throws an exception.
+
+00:03:03.700 --> 00:03:07.540
+Sonny asks for the pages one to five, for a copy.
+
+00:03:07.840 --> 00:03:11.120
+The form waits in a box in the yard, and rain falls on it.
+
+00:03:11.420 --> 00:03:13.660
+In the rain, the two numbers change places.
+
+00:03:13.960 --> 00:03:17.400
+Now the form says: from page five to page one.
+
+00:03:17.700 --> 00:03:23.460
+In the code, the box is a list of bytes: Java can write an object to bytes and read it back.
+
+00:03:23.760 --> 00:03:26.000
+The second half is deserialization.
+
+00:03:26.300 --> 00:03:28.140
+Does the read run your constructor?
+
+00:03:28.440 --> 00:03:34.680
+For an ordinary class, no: Java makes an empty object, and puts the values into its fields.
+
+00:03:34.980 --> 00:03:38.980
+The demo changed the bytes of a class and of a record with the same check.
+
+00:03:39.280 --> 00:03:42.480
+The class gave an object that its own constructor refuses.
+
+00:03:42.780 --> 00:03:47.260
+The record ran its canonical constructor, and the read ended with an exception.
+
+00:03:47.560 --> 00:03:50.040
+The documentation of Record promises this.
+
+00:03:51.440 --> 00:03:54.800
+A plain data class is an ordinary class for the JVM.
+
+00:03:55.100 --> 00:03:58.540
+So the Kotlin demo also gave pages five to one.
+
+00:03:58.840 --> 00:04:04.200
+With the annotation JvmRecord, Kotlin makes a real record, and the same bytes were rejected.
+
+00:04:04.500 --> 00:04:06.500
+Decide this when you write the class.
+
+00:04:06.800 --> 00:04:12.160
+The annotation is not a binary compatible change, because the names of the accessors change.
+
+00:04:13.560 --> 00:04:17.480
+Sonny fastens a page with titles behind the form, and he keeps the pen.
+
+00:04:17.780 --> 00:04:20.100
+Then he adds one more title.
+
+00:04:20.400 --> 00:04:23.520
+In the code, a crate of books goes to the branch north.
+
+00:04:23.820 --> 00:04:26.380
+The program keeps each crate that it sent in a set.
+
+00:04:26.680 --> 00:04:29.320
+Then the code that made the list adds a title.
+
+00:04:29.620 --> 00:04:32.420
+Make a guess: does the set still find the crate?
+
+00:04:32.720 --> 00:04:36.480
+No: the size of the set was one, and contains gave false.
+
+00:04:36.780 --> 00:04:39.180
+The crate is in the set, and the set cannot find it.
+
+00:04:39.480 --> 00:04:39.960
+Why?
+
+00:04:40.260 --> 00:04:45.300
+A hash set puts each element into a bucket, and the hash code gives the number of the bucket.
+
+00:04:45.600 --> 00:04:49.280
+The hash code of a record uses all components, also the list.
+
+00:04:49.580 --> 00:04:52.780
+With the new title, the number changed from fifteen to five.
+
+00:04:53.080 --> 00:04:56.360
+The crate stayed in bucket fifteen, and no exception told you.
+
+00:04:57.760 --> 00:05:01.360
+The fields of a record are final, so they cannot point to a different list.
+
+00:05:01.660 --> 00:05:03.820
+But the list is an object of the caller.
+
+00:05:04.120 --> 00:05:06.200
+This is shallow immutability.
+
+00:05:06.500 --> 00:05:09.460
+The promise of the record stops at its fields.
+
+00:05:09.760 --> 00:05:13.680
+So Penny copies the page, and she puts her copy into the sleeve.
+
+00:05:13.980 --> 00:05:17.020
+Sonny can write on his own page as long as he likes.
+
+00:05:17.320 --> 00:05:20.280
+The repair is one line in the compact constructor.
+
+00:05:20.580 --> 00:05:24.980
+List.copyOf makes a copy that nobody can change, and it refuses null.
+
+00:05:25.280 --> 00:05:29.680
+The caller added a title later, and the safe crate kept its two titles.
+
+00:05:29.980 --> 00:05:32.940
+A List of Kotlin does not help by itself.
+
+00:05:33.240 --> 00:05:36.280
+It is only a read-only view of the list of the caller.
+
+00:05:36.580 --> 00:05:38.900
+And copy() copies the reference, not the list.
+
+00:05:39.200 --> 00:05:43.040
+In the demo, the copy of the crate got a title that came later.
+
+00:05:44.440 --> 00:05:47.160
+A mother reads her full phone number in the diary of the bus.
+
+00:05:47.460 --> 00:05:52.100
+Penny had a rule: who asks for the number sees only the last part.
+
+00:05:52.400 --> 00:05:53.600
+That works at the desk.
+
+00:05:53.900 --> 00:05:58.140
+But the diary does not ask at the desk, it copies from the sheet.
+
+00:05:58.440 --> 00:06:01.480
+In the code, a person put the mask into the accessor.
+
+00:06:01.780 --> 00:06:05.860
+It compiles, and phone() gives four X and the last four digits.
+
+00:06:06.160 --> 00:06:08.240
+Make a guess: what does the log get?
+
+00:06:08.540 --> 00:06:09.420
+The full number.
+
+00:06:09.720 --> 00:06:11.720
+The cause is in the class file.
+
+00:06:12.020 --> 00:06:17.300
+equals, hashCode and toString of a record are one invokedynamic instruction each.
+
+00:06:17.600 --> 00:06:21.040
+That is a call that the JVM connects the first time it runs.
+
+00:06:21.340 --> 00:06:25.180
+It gets a reader for each private field, and no accessor.
+
+00:06:25.480 --> 00:06:31.240
+The wrong mask breaks a second rule: a copy made from the accessors must be equal to the first record.
+
+00:06:31.540 --> 00:06:32.580
+Here it was not.
+
+00:06:33.980 --> 00:06:37.260
+So Penny puts the black tape on the text for the diary.
+
+00:06:37.560 --> 00:06:41.400
+The form itself stays true, and two equal forms stay equal.
+
+00:06:41.700 --> 00:06:46.500
+To hide a value from the logs, override toString, and not the accessor.
+
+00:06:46.800 --> 00:06:51.840
+equals also reads the fields, and it compares each type in its own way.
+
+00:06:52.140 --> 00:06:57.340
+Two records with not a number are equal, although not a number is not equal to itself.
+
+00:06:57.640 --> 00:07:02.840
+Two records with zero and minus zero are not equal, although the two numbers are equal.
+
+00:07:03.140 --> 00:07:06.340
+Two records with arrays of the same numbers are not equal.
+
+00:07:06.640 --> 00:07:09.760
+An array compares only its reference, so use a List.
+
+00:07:11.160 --> 00:07:14.840
+Sonny has one more wish: his sister reads slowly.
+
+00:07:15.140 --> 00:07:16.740
+He wants two weeks more.
+
+00:07:17.040 --> 00:07:20.240
+Do not scratch on the old form, because the bus has it too.
+
+00:07:20.540 --> 00:07:21.740
+Penny takes a new one.
+
+00:07:22.040 --> 00:07:27.160
+All the boxes are the same, and only the days are different: thirty-five in place of twenty-one.
+
+00:07:27.460 --> 00:07:31.460
+In the code, a method that makes a new record with one change is a wither.
+
+00:07:31.760 --> 00:07:32.960
+It calls the constructor.
+
+00:07:33.260 --> 00:07:34.380
+So the checks run again.
+
+00:07:34.680 --> 00:07:38.760
+A wither with minus one days gave: days must be positive.
+
+00:07:39.060 --> 00:07:40.980
+Kotlin has copy for this.
+
+00:07:41.280 --> 00:07:46.400
+copy with minus one days gave the same message, because copy runs init.
+
+00:07:46.700 --> 00:07:48.220
+The first loan did not change.
+
+00:07:48.520 --> 00:07:53.720
+The two loans hold the same list object, and that is safe, because the record made its own copy.
+
+00:07:55.120 --> 00:07:56.480
+How many withers do you need?
+
+00:07:56.780 --> 00:08:00.540
+Write one for each change that your program makes, and no more.
+
+00:08:00.840 --> 00:08:04.600
+The architect of the Java language warns that withers can grow out of control.
+
+00:08:04.900 --> 00:08:06.900
+Does Java get a short form for this?
+
+00:08:07.200 --> 00:08:10.400
+A proposal, JEP four hundred sixty-eight, has a with block.
+
+00:08:10.700 --> 00:08:13.900
+Java c twenty-five gave a syntax error for it.
+
+00:08:14.200 --> 00:08:17.560
+In January two thousand twenty-six, the proposal was on hold.
+
+00:08:17.860 --> 00:08:24.580
+One more difference: a data class can have a property in its body, and Kotlin does not use it in equals or copy.
+
+00:08:24.880 --> 00:08:26.880
+A record cannot have such a field.
+
+00:08:28.280 --> 00:08:32.360
+The bus starts its motor, and Sonny runs home with the right book under his jacket.
+
+00:08:32.660 --> 00:08:34.740
+A record lists its data one time.
+
+00:08:35.040 --> 00:08:39.600
+Its compact constructor checks each new object, also one from bytes.
+
+00:08:39.900 --> 00:08:45.420
+Copy each list in the constructor, put a mask into the text, and make a new record for each change.
+
+00:08:45.720 --> 00:08:50.760
+In your code, look for each class that is only a form of data, with a hundred lines around it.
+
+00:08:51.060 --> 00:08:53.860
+Then look for each list in a record with no copy.

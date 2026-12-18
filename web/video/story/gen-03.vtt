@@ -1,0 +1,418 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.980
+This is the storeroom of a fruit shop.
+
+00:00:03.280 --> 00:00:06.160
+A guard stands at the door, and he reads each label.
+
+00:00:06.460 --> 00:00:10.060
+Lloyd loves apples, but a lemon makes him ill.
+
+00:00:10.360 --> 00:00:12.520
+So he takes only from the crate of apples.
+
+00:00:12.820 --> 00:00:14.420
+All the crates are the same wood.
+
+00:00:14.720 --> 00:00:16.400
+Only the labels are different.
+
+00:00:16.700 --> 00:00:18.380
+One crate says apples.
+
+00:00:18.680 --> 00:00:21.640
+One crate says: an apple, or nothing.
+
+00:00:21.940 --> 00:00:25.780
+In the code, the wood is the class, and the label is the type.
+
+00:00:26.080 --> 00:00:29.840
+A class is a declaration, and it exists at run time.
+
+00:00:30.140 --> 00:00:32.460
+A type is what the compiler checks.
+
+00:00:33.860 --> 00:00:37.060
+Here are two lists: one of names, and one of weights.
+
+00:00:37.360 --> 00:00:41.040
+Make a guess: does the JVM see two classes?
+
+00:00:41.340 --> 00:00:45.740
+The demo asked, and it printed true: the same class, ArrayList.
+
+00:00:46.040 --> 00:00:47.880
+One class gives many types.
+
+00:00:48.180 --> 00:00:52.180
+A list of String and a list of Int are two types of one class.
+
+00:00:52.480 --> 00:00:59.520
+And the Kotlin types List and MutableList are one JVM interface, java.util.List.
+
+00:01:00.920 --> 00:01:04.440
+Can you give a full crate to a person who expects an apple or nothing?
+
+00:01:04.740 --> 00:01:06.340
+Yes, nothing can go wrong.
+
+00:01:06.640 --> 00:01:08.880
+The other way, the crate can be empty.
+
+00:01:09.180 --> 00:01:11.660
+A person who expects an apple gets nothing.
+
+00:01:11.960 --> 00:01:14.920
+The compiler asks this for each assignment.
+
+00:01:15.220 --> 00:01:16.900
+It is the substitution test.
+
+00:01:17.200 --> 00:01:22.000
+A type A is a subtype of B when an A is safe in each place that expects a B.
+
+00:01:22.300 --> 00:01:27.820
+So String is a subtype of String?, and widened compiles.
+
+00:01:28.120 --> 00:01:32.120
+The reverse stopped: expected String, actual String?.
+
+00:01:32.420 --> 00:01:34.500
+One class has two types here.
+
+00:01:34.800 --> 00:01:37.520
+Subclassing is a relation of classes.
+
+00:01:37.820 --> 00:01:42.220
+Subtyping is a relation of types, and Java has no nullable pair.
+
+00:01:43.620 --> 00:01:46.020
+Minnie needs a crate of fruit for one hour.
+
+00:01:46.320 --> 00:01:49.440
+You want to lend her yours: each apple is a fruit.
+
+00:01:49.740 --> 00:01:51.180
+Run the substitution test.
+
+00:01:51.480 --> 00:01:53.720
+A crate of fruit allows two uses.
+
+00:01:54.020 --> 00:01:56.740
+First, take out an item as a fruit.
+
+00:01:57.040 --> 00:01:59.520
+Each apple is a fruit, so this is safe.
+
+00:01:59.820 --> 00:02:03.500
+Second, put in an item of fruit, such as a lemon.
+
+00:02:03.800 --> 00:02:05.240
+A lemon is a fruit too.
+
+00:02:05.540 --> 00:02:09.300
+But the crate is a crate of apples, and Lloyd eats from it.
+
+00:02:09.600 --> 00:02:11.520
+So the guard stops the loan at the door.
+
+00:02:12.920 --> 00:02:16.600
+In the code, Apple and Lemon implement the interface Fruit.
+
+00:02:16.900 --> 00:02:18.740
+Suppose that view compiles.
+
+00:02:19.040 --> 00:02:23.920
+Then view and apples are two names for one list: one crate with two labels.
+
+00:02:24.220 --> 00:02:26.620
+So the two compilers refuse the line.
+
+00:02:26.920 --> 00:02:31.960
+Kotlin printed: expected a mutable list of Fruit, actual a mutable list of Apple.
+
+00:02:32.260 --> 00:02:34.020
+This rule is invariance.
+
+00:02:34.320 --> 00:02:40.480
+A mutable list of A is a subtype of a mutable list of B only when A and B are the same.
+
+00:02:40.780 --> 00:02:46.540
+The title of the lesson is the same story with the widest types: String for Apple, and Object for Fruit.
+
+00:02:46.840 --> 00:02:50.040
+Then the lemon is the number forty-two in a list of strings.
+
+00:02:50.340 --> 00:02:52.740
+Javac said: cannot be converted.
+
+00:02:54.140 --> 00:02:55.900
+Here are the types as boxes.
+
+00:02:56.200 --> 00:03:00.280
+Apple and Lemon implement Fruit, so each one has an arrow to it.
+
+00:03:00.580 --> 00:03:02.820
+Now the two mutable lists.
+
+00:03:03.120 --> 00:03:05.440
+Look for an arrow between them: there is none.
+
+00:03:05.740 --> 00:03:09.180
+The arrow from Apple to Fruit does not carry over to the lists.
+
+00:03:09.480 --> 00:03:11.400
+A Java List follows the same rule.
+
+00:03:11.700 --> 00:03:15.620
+When a call does not compile for this reason, ask what the function does with the list.
+
+00:03:17.020 --> 00:03:20.060
+Minnie looks at the guard, and then at a pot of glue.
+
+00:03:20.360 --> 00:03:22.200
+She glues fruit over your label.
+
+00:03:22.500 --> 00:03:25.540
+The guard frowns, but he lets it through with a warning.
+
+00:03:25.840 --> 00:03:26.800
+The lemon goes in.
+
+00:03:27.100 --> 00:03:30.460
+No bell, no noise, nothing.
+
+00:03:30.760 --> 00:03:33.000
+In the evening, the light is off.
+
+00:03:33.300 --> 00:03:37.300
+Lloyd puts his hand into his crate, as each day, and he bites.
+
+00:03:37.600 --> 00:03:43.440
+In the code, the glue is an unchecked cast: a cast that the JVM cannot check completely.
+
+00:03:43.740 --> 00:03:48.780
+The JVM cannot check it, because a list does not keep its type argument at run time.
+
+00:03:50.180 --> 00:03:52.420
+Kotlin writes the cast with as.
+
+00:03:52.720 --> 00:03:55.360
+The compiler only warned: unchecked cast.
+
+00:03:55.660 --> 00:04:00.860
+Then the demo added a lemon, Eureka, and read the second item as an apple.
+
+00:04:01.160 --> 00:04:05.400
+First, the demo printed: one crate, two labels, true.
+
+00:04:05.700 --> 00:04:07.540
+Two names, and one list.
+
+00:04:07.840 --> 00:04:12.000
+Second: the crate holds two items, and nothing failed yet.
+
+00:04:12.300 --> 00:04:15.500
+At run time, the list does not know that it is for apples.
+
+00:04:15.800 --> 00:04:18.520
+Third: a ClassCastException at the read.
+
+00:04:18.820 --> 00:04:20.900
+A lemon cannot be cast to an apple.
+
+00:04:21.200 --> 00:04:23.520
+The read line has no cast in the source.
+
+00:04:23.820 --> 00:04:26.220
+The compiler put a cast to Apple there.
+
+00:04:26.520 --> 00:04:29.000
+So the cast did not fix the error.
+
+00:04:29.300 --> 00:04:32.820
+It moved the failure to a later read, far from the add.
+
+00:04:34.220 --> 00:04:36.140
+Can a crate notice the lemon itself?
+
+00:04:36.440 --> 00:04:37.880
+Some old boxes can.
+
+00:04:38.180 --> 00:04:41.220
+They are steel, and each one knows what it was made for.
+
+00:04:41.520 --> 00:04:44.160
+The guard lets you lend it as a box of fruit.
+
+00:04:44.460 --> 00:04:48.140
+Minnie drops the lemon in, and the box rings and throws it back.
+
+00:04:48.440 --> 00:04:50.680
+That is better, because Lloyd is safe.
+
+00:04:50.980 --> 00:04:53.300
+But it rings in front of the customers.
+
+00:04:53.600 --> 00:04:56.960
+In the code, the steel box is a Java array.
+
+00:04:57.260 --> 00:05:00.460
+In Java, an array of Apple is an array of Fruit.
+
+00:05:00.760 --> 00:05:04.760
+A container whose subtype arrow follows its element type is covariant.
+
+00:05:06.160 --> 00:05:10.240
+In Java, the assignment compiles, and the store of the lemon compiles too.
+
+00:05:10.540 --> 00:05:15.580
+The substitution test says that this is not safe, so Java pays at run time.
+
+00:05:15.880 --> 00:05:17.880
+An array keeps its element type.
+
+00:05:18.180 --> 00:05:22.740
+The JVM checks each store into an array of objects against that type.
+
+00:05:23.040 --> 00:05:28.080
+The demo printed an ArrayStoreException, and then: crate zero is still Gala.
+
+00:05:28.380 --> 00:05:30.700
+Why do lists not work this way?
+
+00:05:31.000 --> 00:05:35.000
+A list does not keep its type argument, so no late check is possible.
+
+00:05:35.300 --> 00:05:38.260
+So for a list, the compiler must say no.
+
+00:05:38.560 --> 00:05:41.120
+Kotlin makes arrays invariant too.
+
+00:05:41.420 --> 00:05:44.780
+An array of Fruit from an array of Apple stopped the build.
+
+00:05:46.180 --> 00:05:47.380
+Look at the lemon again.
+
+00:05:47.680 --> 00:05:52.240
+The look into the crate did no harm, but the hand that put something in did harm.
+
+00:05:52.540 --> 00:05:54.540
+So you put the apples in a glass case.
+
+00:05:54.840 --> 00:05:57.400
+Everybody can look, and nobody can add.
+
+00:05:57.700 --> 00:06:00.100
+Now write fruit on the case.
+
+00:06:00.400 --> 00:06:04.800
+Each item in it is a fruit, so the label is true for as long as you like.
+
+00:06:05.100 --> 00:06:07.980
+Minnie looks at the fruit, and her lemon stays outside.
+
+00:06:08.280 --> 00:06:12.440
+In the code, the glass case is the read-only List of Kotlin.
+
+00:06:12.740 --> 00:06:15.220
+It has no add and no set.
+
+00:06:16.620 --> 00:06:19.420
+Run the substitution test on a list of Fruit.
+
+00:06:19.720 --> 00:06:23.960
+A caller can read an item as a fruit, ask the size, and loop.
+
+00:06:24.260 --> 00:06:25.940
+No allowed use goes wrong.
+
+00:06:26.240 --> 00:06:30.960
+So the mutable list of apples passed as a list of Fruit, with no cast.
+
+00:06:31.260 --> 00:06:34.380
+Make a guess: which of the four lines below compile?
+
+00:06:34.680 --> 00:06:35.320
+None of them.
+
+00:06:35.620 --> 00:06:39.940
+The mutable list is invariant, and a Kotlin array is invariant.
+
+00:06:40.240 --> 00:06:44.080
+The read-only list has no add: unresolved reference add.
+
+00:06:44.380 --> 00:06:48.780
+And the arrow points one way: a list of Fruit is not a list of Apple.
+
+00:06:50.180 --> 00:06:52.100
+Back to the boxes of the types.
+
+00:06:52.400 --> 00:06:54.880
+The two mutable lists still have no arrow.
+
+00:06:55.180 --> 00:06:57.580
+Now add the two read-only lists.
+
+00:06:57.880 --> 00:07:03.320
+A list of Apple has an arrow to a list of Fruit, in the same direction as Apple to Fruit.
+
+00:07:03.620 --> 00:07:08.980
+This is covariance: a type that only gives values out can follow the arrow of its element type.
+
+00:07:09.280 --> 00:07:12.320
+Kotlin declares the interface as a List of out E.
+
+00:07:12.620 --> 00:07:14.460
+The word out is that promise.
+
+00:07:15.860 --> 00:07:18.820
+Java has no read-only list type.
+
+00:07:19.120 --> 00:07:23.120
+So it uses a wildcard: a question mark in the angle brackets.
+
+00:07:23.420 --> 00:07:27.500
+A list of question mark extends Fruit is a list of some subtype of Fruit.
+
+00:07:27.800 --> 00:07:29.240
+Minnie tries the lemon again.
+
+00:07:29.540 --> 00:07:33.620
+Javac said: Lemon cannot be converted to cap one.
+
+00:07:33.920 --> 00:07:38.160
+Cap one is the name of javac for the type behind the question mark.
+
+00:07:38.460 --> 00:07:41.020
+One Java line differs from Kotlin.
+
+00:07:41.320 --> 00:07:47.400
+An array of Integer passes as an array of Object, because a Java array is covariant.
+
+00:07:48.800 --> 00:07:50.000
+Back in the storeroom.
+
+00:07:50.300 --> 00:07:53.820
+Minnie looks at the fruit in the glass case, and adds nothing.
+
+00:07:54.120 --> 00:07:58.440
+Lloyd takes from his crate of apples, and he eats his apple with closed eyes.
+
+00:07:58.740 --> 00:08:02.980
+In your code, look for each function that takes a crate, and only looks.
+
+00:08:03.280 --> 00:08:05.280
+Give it a read-only list of Fruit.
+
+00:08:05.580 --> 00:08:09.020
+A function that adds needs a list of Fruit from the start.
+
+00:08:09.320 --> 00:08:13.000
+And look for each cast that glues a second label on a list.
+
+00:08:13.300 --> 00:08:15.700
+It only moves the failure to a later read.

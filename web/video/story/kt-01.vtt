@@ -1,0 +1,433 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.980
+Tonight is the big concert of your choir, and Gloria sings the solo.
+
+00:00:05.280 --> 00:00:08.400
+Each refrain is in one master book, at the back of the hall.
+
+00:00:08.700 --> 00:00:10.380
+So at each refrain, she walks there.
+
+00:00:10.680 --> 00:00:13.320
+One line of each refrain is her own line.
+
+00:00:13.620 --> 00:00:15.540
+She brings it on a slip of paper.
+
+00:00:15.840 --> 00:00:18.000
+The hall hears her shoes, each time.
+
+00:00:18.300 --> 00:00:21.580
+Can she stay at her place, and still sing the refrain?
+
+00:00:22.980 --> 00:00:24.100
+Now the code.
+
+00:00:24.400 --> 00:00:29.120
+A print shop has a helper that runs one step of a job, and prints the time of the step.
+
+00:00:29.420 --> 00:00:32.460
+The step here: how much ink do the pages need?
+
+00:00:32.760 --> 00:00:35.960
+The shop counts three millilitres for one hundred pages.
+
+00:00:36.260 --> 00:00:41.780
+The text in braces is a lambda: a small function that you write in place, and pass as a value.
+
+00:00:42.080 --> 00:00:46.880
+In the story, the master book is the helper, and the slip is the lambda.
+
+00:00:47.180 --> 00:00:52.060
+One call needs an object for the lambda, because the lambda keeps a copy of pages.
+
+00:00:52.360 --> 00:00:54.840
+It needs a call of invoke through an interface.
+
+00:00:55.140 --> 00:00:56.900
+That is the walk to the book.
+
+00:00:57.200 --> 00:00:58.800
+And it needs an unboxing.
+
+00:00:59.100 --> 00:01:03.420
+The helper works for each type, so the number comes back as a Long object.
+
+00:01:04.820 --> 00:01:08.740
+You copy the refrain into her folder, with her own line in the middle.
+
+00:01:09.040 --> 00:01:11.120
+No walk, and no slip.
+
+00:01:11.420 --> 00:01:13.820
+In the code, you write inline before the function.
+
+00:01:14.120 --> 00:01:18.840
+The compiler copies its body, and the body of the lambda, into each caller.
+
+00:01:19.140 --> 00:01:21.460
+javap is a tool of the JDK.
+
+00:01:21.760 --> 00:01:26.160
+It shows the bytecode of a class file: the instructions for the JVM.
+
+00:01:26.460 --> 00:01:31.020
+In the caller with no inline, invokedynamic makes the object for the lambda.
+
+00:01:31.320 --> 00:01:33.720
+Then comes the call, and a cast to Number.
+
+00:01:34.020 --> 00:01:39.300
+In the inline caller, the multiply and the divide of the lambda stand between the two calls of nanoTime.
+
+00:01:39.600 --> 00:01:40.960
+You also see the price.
+
+00:01:41.260 --> 00:01:46.540
+println is two times in the copy, because the finally block has one copy for each exit.
+
+00:01:46.840 --> 00:01:53.240
+Many functions of the standard library are inline, such as forEach, map, filter, let, apply and use.
+
+00:01:53.540 --> 00:01:58.420
+Java gets no copy, because javac cannot inline Kotlin code.
+
+00:01:58.720 --> 00:02:01.920
+For Java, the helper is an ordinary static method.
+
+00:02:03.320 --> 00:02:05.160
+Is the copy always faster?
+
+00:02:05.460 --> 00:02:06.740
+You take the time with your clock.
+
+00:02:07.040 --> 00:02:10.800
+With one slip, all evening, Gloria soon knows the refrain by heart.
+
+00:02:11.100 --> 00:02:13.500
+She stays at her place, and you copied nothing.
+
+00:02:13.800 --> 00:02:17.480
+In the code, the JIT compiler makes this copy.
+
+00:02:17.780 --> 00:02:21.380
+It changes busy code into machine code while the program runs.
+
+00:02:21.680 --> 00:02:24.320
+Then she gets four different slips.
+
+00:02:24.620 --> 00:02:27.260
+She mixes them up, and she walks to the book again.
+
+00:02:28.660 --> 00:02:31.940
+The demo runs one small loop in two versions.
+
+00:02:32.240 --> 00:02:34.640
+The lambda runs one time for each job.
+
+00:02:34.940 --> 00:02:39.340
+At the start, with no inline, each job made forty-eight bytes of new objects.
+
+00:02:39.640 --> 00:02:42.840
+That is two Long objects: one in, one out.
+
+00:02:43.140 --> 00:02:49.300
+Later, with one lambda, both versions needed zero point seven nanoseconds, and made zero bytes.
+
+00:02:49.600 --> 00:02:55.520
+The JIT compiler saw only one lambda at this call, so it made a copy too, and the objects went away.
+
+00:02:55.820 --> 00:02:59.180
+Make a guess: what occurs with four lambdas through the same loop?
+
+00:02:59.480 --> 00:03:05.080
+With no inline, the objects stayed: forty-eight bytes, and about five nanoseconds.
+
+00:03:05.380 --> 00:03:08.020
+The inline loop stayed at zero bytes.
+
+00:03:08.320 --> 00:03:13.920
+So use inline for a helper that many callers use with many lambdas, such as map or timed.
+
+00:03:14.220 --> 00:03:19.340
+Java has a different answer: a LongUnaryOperator takes a long and gives a long.
+
+00:03:19.640 --> 00:03:22.360
+With four lambdas, it made zero bytes.
+
+00:03:23.760 --> 00:03:25.120
+Back to the copy in her folder.
+
+00:03:25.420 --> 00:03:29.260
+Gloria wants to leave out one line, so she writes there: stop.
+
+00:03:29.560 --> 00:03:33.320
+In the rehearsal, she reads stop, and the song is at its end.
+
+00:03:33.620 --> 00:03:36.580
+Edgar looks up from his organ, and nobody sings the rest.
+
+00:03:36.880 --> 00:03:40.480
+On a slip, such a word ends only the slip.
+
+00:03:40.780 --> 00:03:43.980
+But this is her own folder, so her stop ends the full song.
+
+00:03:45.380 --> 00:03:50.420
+The printers of the shop write one line for each job: done, or jammed in a tray.
+
+00:03:50.720 --> 00:03:55.280
+In firstJammed, the return it leaves the full function, with the first jammed line.
+
+00:03:55.580 --> 00:03:57.420
+This is a non-local return.
+
+00:03:57.720 --> 00:04:02.200
+It is possible because forEach is inline, so the lambda is code of firstJammed.
+
+00:04:02.500 --> 00:04:07.140
+In an ordinary lambda, the compiler stops you: return is prohibited here.
+
+00:04:07.440 --> 00:04:10.880
+return@forEach ends one call of the lambda only.
+
+00:04:11.180 --> 00:04:14.860
+It is the same as continue in a loop, and countDone gave two.
+
+00:04:15.160 --> 00:04:17.080
+Java has no such return.
+
+00:04:17.380 --> 00:04:22.020
+A Java lambda is a method of its own, so return only ends that lambda.
+
+00:04:22.320 --> 00:04:25.040
+This makes a bug for people who learned Java first.
+
+00:04:25.340 --> 00:04:29.580
+In a Kotlin forEach, a bare return leaves the full function, with no warning.
+
+00:04:29.880 --> 00:04:34.680
+From Kotlin two point two, break and continue also work in such a lambda.
+
+00:04:36.080 --> 00:04:39.200
+Somebody asks for her line, for the encore.
+
+00:04:39.500 --> 00:04:42.060
+You want to hang it on the notice board, and use it later.
+
+00:04:42.360 --> 00:04:45.000
+But her line is ink in her folder now.
+
+00:04:45.300 --> 00:04:47.300
+You cannot hang ink on a nail.
+
+00:04:47.600 --> 00:04:51.600
+So this one line stays a slip, and all the other lines go into the folder.
+
+00:04:51.900 --> 00:04:54.460
+In the code, the app of the shop has listeners.
+
+00:04:54.760 --> 00:04:58.920
+subscribe calls log at once, and it puts listener into a list.
+
+00:04:59.220 --> 00:05:06.260
+Delete noinline, and the build stops at the line with the list: illegal usage of inline parameter.
+
+00:05:06.560 --> 00:05:11.680
+With noinline, the one parameter is an ordinary object again, and log is still code in the caller.
+
+00:05:11.980 --> 00:05:18.220
+You need it to keep the lambda in a field or a list, to pass it to a plain function, or to return it.
+
+00:05:18.520 --> 00:05:20.680
+Are all lambda parameters noinline?
+
+00:05:20.980 --> 00:05:24.420
+Then delete inline, because the copy removes nothing.
+
+00:05:25.820 --> 00:05:28.220
+One more line is for a boy in the tower.
+
+00:05:28.520 --> 00:05:31.400
+He sings the echo, some moments after the song.
+
+00:05:31.700 --> 00:05:33.860
+What if his line says: stop the song?
+
+00:05:34.160 --> 00:05:36.960
+The song is over, and that stop has no song to end.
+
+00:05:37.260 --> 00:05:41.420
+So you permit his line only with a promise: it has no stop in it.
+
+00:05:41.720 --> 00:05:44.280
+In the code, the shop prints flyers at night.
+
+00:05:44.580 --> 00:05:50.660
+runInBackground gives the task to an executor, an object that runs tasks on its own threads.
+
+00:05:50.960 --> 00:05:54.560
+The task is called in a second lambda, the one for execute.
+
+00:05:54.860 --> 00:05:57.740
+Without crossinline, the compiler stops.
+
+00:05:58.040 --> 00:06:02.760
+With crossinline, a return in the task gives: return is prohibited here.
+
+00:06:04.160 --> 00:06:05.600
+Here is the order of the calls.
+
+00:06:05.900 --> 00:06:08.380
+main gives the task to the executor.
+
+00:06:08.680 --> 00:06:10.520
+execute comes back at once.
+
+00:06:10.820 --> 00:06:13.780
+The caller goes on, and it can be at its end already.
+
+00:06:14.080 --> 00:06:17.920
+Later, the thread with the name night shift runs the task.
+
+00:06:18.220 --> 00:06:21.660
+So a return from the task has no function to leave.
+
+00:06:21.960 --> 00:06:26.040
+crossinline is the promise of the caller: no return in this lambda.
+
+00:06:26.340 --> 00:06:28.180
+Is the lambda still inlined?
+
+00:06:28.480 --> 00:06:33.600
+Yes, the compiler made a class for this one caller, and its run method has the code of main.
+
+00:06:33.900 --> 00:06:36.780
+The rule: if you keep the lambda, write noinline.
+
+00:06:37.080 --> 00:06:39.800
+If a different place calls it, write crossinline.
+
+00:06:41.200 --> 00:06:45.120
+One hour before the concert, you find a wrong note in the master book.
+
+00:06:45.420 --> 00:06:46.540
+You correct it in the book.
+
+00:06:46.840 --> 00:06:50.600
+The choir reads from the book, so the choir sings it right.
+
+00:06:50.900 --> 00:06:54.580
+Gloria opens her folder, and sings the old note.
+
+00:06:54.880 --> 00:06:59.760
+In the code, the app of the shop was built against version one of a small library.
+
+00:07:00.060 --> 00:07:03.180
+Then the library gets a new jar, version two.
+
+00:07:03.480 --> 00:07:06.040
+The ordinary call found the new code.
+
+00:07:06.340 --> 00:07:09.700
+The inline call ran its own copy from the day of the build.
+
+00:07:10.000 --> 00:07:16.640
+So a correction in an inline function of a library does not reach an app, until somebody builds that app again.
+
+00:07:16.940 --> 00:07:22.060
+The Java twin printed version two, two times, because javac copied nothing.
+
+00:07:23.460 --> 00:07:25.700
+So you correct her folder too, with a pen.
+
+00:07:26.000 --> 00:07:30.160
+With long pages and many folders, that is a long evening.
+
+00:07:30.460 --> 00:07:32.860
+The second price is size.
+
+00:07:33.160 --> 00:07:38.200
+A body with forty lines and two hundred callers gives two hundred copies.
+
+00:07:38.500 --> 00:07:39.940
+When is inline wrong?
+
+00:07:40.240 --> 00:07:45.760
+First, when the function has no lambda: the compiler says that the gain is insignificant.
+
+00:07:46.060 --> 00:07:51.020
+When the function is long, when it calls itself, or when it has a local function in it.
+
+00:07:51.320 --> 00:07:56.840
+Good reasons are a small body with a lambda, a return that must leave the caller, and reified.
+
+00:07:57.140 --> 00:08:01.380
+A reified type parameter needs the copy, because only the caller knows the type.
+
+00:08:01.680 --> 00:08:02.960
+Can the copy be shorter?
+
+00:08:04.360 --> 00:08:05.080
+It can.
+
+00:08:05.380 --> 00:08:09.540
+You leave three lines in the folder: the start, her own line and the end.
+
+00:08:09.840 --> 00:08:11.600
+For the rest, she nods to Edgar.
+
+00:08:11.900 --> 00:08:15.820
+The notes are in his book, so a correction there changes no folder.
+
+00:08:16.120 --> 00:08:21.400
+In the code, an inline body goes into callers, also into the code of other modules.
+
+00:08:21.700 --> 00:08:25.060
+A module is a part that you compile alone, such as a library.
+
+00:08:25.360 --> 00:08:28.080
+So the body can use only what those callers can use.
+
+00:08:28.380 --> 00:08:33.420
+The shop wants a trace id for each step, and traced needs nextTraceId.
+
+00:08:33.720 --> 00:08:40.440
+With a private helper, the compiler stops: public API inline function cannot access non-public API function.
+
+00:08:40.740 --> 00:08:43.300
+@PublishedApi internal is the middle way.
+
+00:08:43.600 --> 00:08:49.600
+Other Kotlin modules cannot call the helper, but in the bytecode it is public, so each copy can call it.
+
+00:08:49.900 --> 00:08:54.380
+Kotlin printed trace one, start, weigh parcel, job seven.
+
+00:08:54.680 --> 00:08:58.280
+The Java twin called the helper itself, and got trace two.
+
+00:08:58.580 --> 00:09:01.940
+Because the helper is not inline, its body has no copy.
+
+00:09:02.240 --> 00:09:04.880
+You can change it, and the old callers get the change.
+
+00:09:06.280 --> 00:09:07.800
+The concert starts.
+
+00:09:08.100 --> 00:09:12.340
+The refrain comes, Gloria stands still, and Edgar plays.
+
+00:09:12.640 --> 00:09:14.240
+Nobody in the hall hears a shoe.
+
+00:09:14.540 --> 00:09:20.700
+In your code, look for a long inline function, and move its work into a helper with published API internal.
+
+00:09:21.000 --> 00:09:23.320
+And look for a bare return in a forEach.
+
+00:09:23.620 --> 00:09:25.460
+It leaves the full function.

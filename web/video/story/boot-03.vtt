@@ -1,0 +1,430 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:01.700
+Your shop is a van.
+
+00:00:02.000 --> 00:00:06.000
+A factory fills it, and Rudy drives it to the villages in the mountains.
+
+00:00:06.300 --> 00:00:07.820
+Lottie has a farm there.
+
+00:00:08.120 --> 00:00:11.000
+One cow gets a calf tonight, and the barn is dark.
+
+00:00:11.300 --> 00:00:14.260
+She reads a name from a piece of paper: a barn lamp.
+
+00:00:14.560 --> 00:00:16.080
+Rudy does not have it.
+
+00:00:16.380 --> 00:00:18.380
+The factory follows your catalogue.
+
+00:00:18.680 --> 00:00:21.480
+Each thing on a page goes in, and nothing else.
+
+00:00:22.880 --> 00:00:27.840
+In the code, the van is a native image: one file that runs without a JVM.
+
+00:00:28.140 --> 00:00:30.540
+The tool native image makes it from your JARs.
+
+00:00:30.840 --> 00:00:35.000
+It comes with GraalVM, or with Mandrel, a smaller version for Quarkus.
+
+00:00:35.300 --> 00:00:39.060
+The build starts at main, and follows each call that it sees.
+
+00:00:39.360 --> 00:00:41.120
+It keeps what it can reach.
+
+00:00:41.420 --> 00:00:45.180
+It runs some static code and stores the objects in the file.
+
+00:00:45.480 --> 00:00:48.280
+Then it compiles all kept code to machine code.
+
+00:00:48.580 --> 00:00:52.180
+Everything else stays out, and after the build nothing can come in.
+
+00:00:52.480 --> 00:00:54.080
+This is the closed world.
+
+00:00:55.480 --> 00:01:01.000
+The test Mac has no GraalVM, so a demo builds a model with a normal JVM.
+
+00:01:01.300 --> 00:01:04.020
+Only the classes that main reaches go into a new JAR.
+
+00:01:04.320 --> 00:01:08.080
+Track request is in, because the code says new track request.
+
+00:01:08.380 --> 00:01:11.660
+Parcel scanned is out, because its name comes from an argument.
+
+00:01:11.960 --> 00:01:14.520
+The program stops with class not found.
+
+00:01:14.820 --> 00:01:19.460
+With a list that names parcel scanned, the class is in, and the program ends well.
+
+00:01:19.760 --> 00:01:25.040
+The real tool also follows methods, and it reads a class name that the code writes out.
+
+00:01:25.340 --> 00:01:27.900
+So the build needs a list for each name from data.
+
+00:01:29.300 --> 00:01:30.580
+Why not a normal shop?
+
+00:01:30.880 --> 00:01:34.320
+Because Rudy stops, opens the side, and sells at once.
+
+00:01:34.620 --> 00:01:38.140
+The Quarkus project measured one service in three ways.
+
+00:01:38.440 --> 00:01:40.840
+The test Mac did not measure this.
+
+00:01:41.140 --> 00:01:45.700
+The native image answered its first request after five hundred eighty-one milliseconds.
+
+00:01:46.000 --> 00:01:49.360
+The JVM needed four thousand four hundred seventeen.
+
+00:01:49.660 --> 00:01:54.300
+It used ninety-five mebibytes of memory, in place of three hundred four.
+
+00:01:54.600 --> 00:01:56.760
+The start is quick because the work is already done.
+
+00:01:57.060 --> 00:02:00.980
+No class loads, nothing is verified, and no interpreter runs.
+
+00:02:02.380 --> 00:02:04.940
+But on a market day, the line gets long.
+
+00:02:05.240 --> 00:02:09.240
+A normal shop learns what its guests want, and it changes the shelves.
+
+00:02:09.540 --> 00:02:14.020
+At full load, the native image answers fifty-nine percent fewer requests.
+
+00:02:14.320 --> 00:02:20.000
+Five thousand four hundred eleven a second, in place of thirteen thousand two hundred sixty-five.
+
+00:02:20.300 --> 00:02:25.340
+In the code, the JIT compiler of a JVM sees which way an if goes.
+
+00:02:25.640 --> 00:02:29.640
+It sees which class a call meets, and makes code for that case.
+
+00:02:29.940 --> 00:02:35.220
+The build of a native image never saw your program run, so it must make code for each case.
+
+00:02:35.520 --> 00:02:40.640
+Profile-guided optimization repairs part of this, but only Oracle GraalVM has it.
+
+00:02:40.940 --> 00:02:45.260
+The default garbage collector is Serial, with one thread.
+
+00:02:45.560 --> 00:02:48.040
+And a build needs four to eight gigabytes of memory.
+
+00:02:48.340 --> 00:02:53.380
+So most teams work with a JVM each day, and build the native image on a server.
+
+00:02:53.680 --> 00:02:56.320
+For small villages, the van is the right choice.
+
+00:02:56.620 --> 00:02:58.060
+But Lottie still needs her lamp.
+
+00:02:59.460 --> 00:03:01.460
+So you write a list for the factory.
+
+00:03:01.760 --> 00:03:03.920
+It has one line: barn lamp.
+
+00:03:04.220 --> 00:03:06.140
+The next van brings the lamp.
+
+00:03:06.440 --> 00:03:09.160
+Lottie takes it home, and it has no plug.
+
+00:03:09.460 --> 00:03:13.140
+In the code, the message reader finds a class by a name from data.
+
+00:03:13.440 --> 00:03:14.960
+That is reflection.
+
+00:03:15.260 --> 00:03:19.260
+Then it gets a constructor with three parameter types, and makes the event.
+
+00:03:19.560 --> 00:03:22.520
+The plug of the lamp is this constructor.
+
+00:03:22.820 --> 00:03:25.620
+So the entry needs the class and this constructor.
+
+00:03:25.920 --> 00:03:30.880
+Later the code calls the method parcel ID by its name, so the entry needs it too.
+
+00:03:32.280 --> 00:03:38.680
+The file is reachability metadata, in a folder of your JAR that has the group and the artifact of your library.
+
+00:03:38.980 --> 00:03:41.220
+The type is the class that data names.
+
+00:03:41.520 --> 00:03:44.160
+A constructor has the name init.
+
+00:03:44.460 --> 00:03:46.940
+Here it lists the three parameter types.
+
+00:03:47.240 --> 00:03:51.080
+Each method needs its parameter types, also when the list is empty.
+
+00:03:51.380 --> 00:03:52.900
+The condition is optional.
+
+00:03:53.200 --> 00:03:58.080
+With it, the entry is active only after the program uses the event decoder.
+
+00:03:59.480 --> 00:04:03.880
+Now the list names the lamp, the plug and the switch, and the next lamp works.
+
+00:04:04.180 --> 00:04:06.020
+The file has four keys at the top.
+
+00:04:06.320 --> 00:04:10.800
+Resources is for files in your JAR that the code opens by name.
+
+00:04:11.100 --> 00:04:15.180
+Old pages on the internet show other keys, and the current schema refuses them.
+
+00:04:15.480 --> 00:04:17.320
+You do not have to write all of it by hand.
+
+00:04:17.620 --> 00:04:21.940
+GraalVM has an agent that watches a normal run, and writes the file.
+
+00:04:22.240 --> 00:04:25.760
+It sees only what the run does, so run your tests with it.
+
+00:04:26.060 --> 00:04:30.780
+These rules are from the GraalVM documentation, and not from a build.
+
+00:04:31.080 --> 00:04:34.040
+Lottie laughs, and then she asks for one more thing.
+
+00:04:35.440 --> 00:04:39.440
+She wants a farm tool with two ends: first a hook, then a knife.
+
+00:04:39.740 --> 00:04:42.060
+You write the knife first, and then the hook.
+
+00:04:42.360 --> 00:04:45.560
+The factory makes exactly that, and it says nothing.
+
+00:04:45.860 --> 00:04:48.260
+In the village, the handle is on the wrong end.
+
+00:04:48.560 --> 00:04:51.920
+Two parts in a different order are a different tool.
+
+00:04:52.220 --> 00:04:57.340
+In the code, the tool is a proxy: an object that Java makes at run time.
+
+00:04:57.640 --> 00:05:01.880
+It has the interfaces that you name, and one handler gets all its calls.
+
+00:05:02.180 --> 00:05:07.540
+Java makes a new class for each proxy, and a native image cannot make a class at run time.
+
+00:05:07.840 --> 00:05:10.080
+So the build must know the interfaces.
+
+00:05:10.380 --> 00:05:14.060
+The entry has a list of interfaces in place of a class name.
+
+00:05:15.460 --> 00:05:19.780
+A demo makes three proxies from two interfaces on a normal JVM.
+
+00:05:20.080 --> 00:05:25.200
+The second proxy has the same two interfaces in another order, and it is another class.
+
+00:05:25.500 --> 00:05:30.060
+The third one has the first order again, and Java used the first class again.
+
+00:05:30.360 --> 00:05:33.800
+So an entry with the wrong order is an entry for another class.
+
+00:05:34.100 --> 00:05:38.180
+The build accepts it, and the program fails when it makes the proxy.
+
+00:05:38.480 --> 00:05:40.800
+Often your own code makes no proxies.
+
+00:05:41.100 --> 00:05:46.380
+A library for web calls or for transactions does, so read its documentation first.
+
+00:05:46.680 --> 00:05:49.320
+Many libraries have the metadata in their own JAR.
+
+00:05:49.620 --> 00:05:52.580
+For your own proxies, copy the order from the code.
+
+00:05:53.980 --> 00:05:55.260
+Rudy looks at his clock.
+
+00:05:55.560 --> 00:06:00.040
+It shows the time when the factory filled the van, and all your vans show that same time.
+
+00:06:00.340 --> 00:06:03.620
+The factory also chose a lucky number for each van.
+
+00:06:03.920 --> 00:06:05.920
+Each van has the same number.
+
+00:06:06.220 --> 00:06:10.060
+In the code, static code normally runs at the first use of a class.
+
+00:06:10.360 --> 00:06:13.080
+A native build can run it earlier, in the build.
+
+00:06:13.380 --> 00:06:17.860
+The build stores the objects in the file, in a part with the name image heap.
+
+00:06:18.160 --> 00:06:20.640
+At the start, the objects are there.
+
+00:06:20.940 --> 00:06:23.020
+That is good for a table of postcodes.
+
+00:06:23.320 --> 00:06:26.200
+It is bad for the start time and for a random number.
+
+00:06:26.500 --> 00:06:29.620
+The random number gives a random wait before a retry.
+
+00:06:29.920 --> 00:06:33.600
+Then many copies do not all try again at the same moment.
+
+00:06:35.000 --> 00:06:37.720
+A demo models this with a normal JVM.
+
+00:06:38.020 --> 00:06:40.820
+First it starts a program two times.
+
+00:06:41.120 --> 00:06:46.400
+The two starts have two times, and two waits: two hundred seventeen and ninety-eight milliseconds.
+
+00:06:46.700 --> 00:06:51.820
+Then one process runs the static code, and writes the objects into a file.
+
+00:06:52.120 --> 00:06:54.040
+Two later starts read this file.
+
+00:06:54.340 --> 00:06:59.380
+Both starts have the same time and the same wait: sixty milliseconds.
+
+00:06:59.680 --> 00:07:03.520
+The time is wrong for each start, and the wait is not random.
+
+00:07:03.820 --> 00:07:06.860
+All copies of the service try again at the same moment.
+
+00:07:08.260 --> 00:07:10.420
+When does a real build do this?
+
+00:07:10.720 --> 00:07:17.680
+GraalVM does it for most classes of the JDK, and for your classes only when it is safe.
+
+00:07:17.980 --> 00:07:19.900
+Quarkus does it for all classes.
+
+00:07:20.200 --> 00:07:23.800
+The build stops when it finds a random object among the stored objects.
+
+00:07:24.100 --> 00:07:26.900
+The documentation has no such check for a time.
+
+00:07:27.200 --> 00:07:31.600
+The repair is an option of the build: initialize this class at run time.
+
+00:07:31.900 --> 00:07:36.620
+A better repair is to make such values in a method that runs at the start.
+
+00:07:36.920 --> 00:07:39.400
+Now Rudy sets his clock when he opens the van.
+
+00:07:39.700 --> 00:07:42.340
+But who writes this long list for all the goods?
+
+00:07:43.740 --> 00:07:47.340
+You put a small label on each thing in the shop: take me along.
+
+00:07:47.640 --> 00:07:49.960
+The factory writes the list from the labels.
+
+00:07:50.260 --> 00:07:54.260
+In the code, Quarkus is a framework that does much of its work in the build.
+
+00:07:54.560 --> 00:07:58.240
+The label is an annotation, and Quarkus writes the entry.
+
+00:07:58.540 --> 00:08:02.860
+Each library comes as an extension, and the extension knows its own classes.
+
+00:08:03.160 --> 00:08:04.920
+So you list only your own classes.
+
+00:08:05.220 --> 00:08:08.580
+For a class that you can change, put the annotation on it.
+
+00:08:08.880 --> 00:08:13.680
+For the classes of another team, name them as targets on an empty class of your own.
+
+00:08:13.980 --> 00:08:16.380
+A second annotation registers a proxy.
+
+00:08:16.680 --> 00:08:18.440
+Keep the order of its interfaces.
+
+00:08:19.840 --> 00:08:23.200
+Files in the JAR need one line in the application properties.
+
+00:08:23.500 --> 00:08:26.540
+Quarkus four takes only the file reachability metadata.
+
+00:08:26.840 --> 00:08:29.320
+Do not copy the old file names from old pages.
+
+00:08:29.620 --> 00:08:31.860
+But one label can be missing.
+
+00:08:32.160 --> 00:08:36.320
+So the first van drives to a test village, and you ask for each thing.
+
+00:08:36.620 --> 00:08:41.260
+In the code, this command builds the binary, and runs your integration tests with it.
+
+00:08:41.560 --> 00:08:45.000
+These tests start the program and send requests.
+
+00:08:45.300 --> 00:08:50.260
+With the exact option, a missing entry gives a clear error at the first use.
+
+00:08:50.560 --> 00:08:52.400
+No Quarkus ran in this lab.
+
+00:08:52.700 --> 00:08:56.780
+That evening, the lamp shines in the barn, and a small calf stands up.
+
+00:08:57.080 --> 00:09:01.320
+In your code, look for a class whose name comes only from data.
+
+00:09:01.620 --> 00:09:06.340
+Also look for a static final field with now, random or get env.

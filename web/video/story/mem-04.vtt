@@ -1,0 +1,457 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.860
+It is spring in your plant nursery, and the shop is full.
+
+00:00:04.160 --> 00:00:07.360
+But each time Flora cleans a tray, the shop stops.
+
+00:00:07.660 --> 00:00:10.620
+Doug, who pays the bills, is afraid.
+
+00:00:10.920 --> 00:00:13.480
+If the customers go, the nursery closes.
+
+00:00:13.780 --> 00:00:18.900
+In the code, the nursery is the heap, and Flora is the garbage collector, the GC.
+
+00:00:19.200 --> 00:00:20.640
+A plant is an object.
+
+00:00:20.940 --> 00:00:24.220
+While the GC cleans, the threads of your program stop.
+
+00:00:24.520 --> 00:00:25.560
+The customers wait.
+
+00:00:25.860 --> 00:00:28.340
+What makes a stop long, and what makes it short?
+
+00:00:29.740 --> 00:00:31.820
+Most of the young plants die soon.
+
+00:00:32.120 --> 00:00:34.600
+So Flora does not pick out the dead ones.
+
+00:00:34.900 --> 00:00:37.220
+In the code, most objects die young.
+
+00:00:37.520 --> 00:00:42.240
+A request for a thumbnail makes bytes, a picture, strings and a response.
+
+00:00:42.540 --> 00:00:45.660
+After some milliseconds, all of them are garbage.
+
+00:00:45.960 --> 00:00:49.480
+Only a few objects live long, such as the entries of a cache.
+
+00:00:49.780 --> 00:00:54.180
+She moves the few that live into a fresh tray, and the old tray is free.
+
+00:00:54.480 --> 00:00:59.680
+In the code, the tray is eden, and the fresh tray is a survivor space.
+
+00:00:59.980 --> 00:01:02.140
+Together, they are the young generation.
+
+00:01:02.440 --> 00:01:06.760
+Each object has an age: the number of young collections that it survived.
+
+00:01:07.060 --> 00:01:09.540
+The age is in the header, in four bits.
+
+00:01:09.840 --> 00:01:14.960
+At a threshold, the GC copies the object to the old generation, the glass house.
+
+00:01:15.260 --> 00:01:16.780
+This step is the promotion.
+
+00:01:18.180 --> 00:01:24.820
+A demo ran a small thumbnail service for one second, with G1 and a heap of two hundred fifty-six megabytes.
+
+00:01:25.120 --> 00:01:31.200
+The same two point nine megabytes of cache entries survived three collections: age one, two and three.
+
+00:01:31.500 --> 00:01:36.220
+At the fourth, the survivors needed more room than G1 wanted to give.
+
+00:01:36.520 --> 00:01:38.760
+So G1 made the threshold two.
+
+00:01:39.060 --> 00:01:45.140
+The older objects went to the old generation, and the old regions went from two to twelve.
+
+00:01:45.440 --> 00:01:49.920
+The third collection started with one hundred sixty-one megabytes, and left twenty.
+
+00:01:50.220 --> 00:01:52.700
+The GC did not look at one of the other objects.
+
+00:01:53.000 --> 00:01:55.400
+So the expensive objects have a medium life.
+
+00:01:55.700 --> 00:02:00.180
+The GC copies them again and again, and then they die in the old generation.
+
+00:02:00.480 --> 00:02:03.760
+A cache that keeps its entries for ten minutes makes such objects.
+
+00:02:05.160 --> 00:02:08.680
+Doug thinks that the dead plants make the work.
+
+00:02:08.980 --> 00:02:11.780
+Flora laughs: she does not touch one of them.
+
+00:02:12.080 --> 00:02:14.800
+In the code, a collector has two jobs.
+
+00:02:15.100 --> 00:02:19.740
+First it finds the live objects: it marks, from the roots, along each reference.
+
+00:02:20.040 --> 00:02:21.880
+Then it frees the rest.
+
+00:02:22.180 --> 00:02:26.100
+A sweep looks at each object, so its cost grows with the heap.
+
+00:02:26.400 --> 00:02:31.680
+A copy moves the live objects to an empty area, so its cost grows with the live objects.
+
+00:02:31.980 --> 00:02:35.500
+Compact pushes the live objects together in the same area.
+
+00:02:35.800 --> 00:02:38.200
+It needs no empty area, and it is slower.
+
+00:02:38.500 --> 00:02:40.020
+A young collection copies.
+
+00:02:40.320 --> 00:02:45.280
+A full GC of G1 compacts the complete heap, and it is the last choice.
+
+00:02:46.680 --> 00:02:49.400
+With three living plants in the tray, the stop is short.
+
+00:02:49.700 --> 00:02:55.780
+In the code, a demo fills an eden of six hundred megabytes, and keeps a different part of it alive.
+
+00:02:56.080 --> 00:02:59.760
+With five megabytes alive, the pause was about three milliseconds.
+
+00:03:00.060 --> 00:03:04.700
+With two hundred megabytes alive, it was fifty-seven to ninety-two milliseconds.
+
+00:03:05.000 --> 00:03:07.240
+The size of eden was the same.
+
+00:03:07.540 --> 00:03:10.100
+Make a guess for one hundred megabytes alive.
+
+00:03:10.400 --> 00:03:12.960
+It was twenty-seven to thirty-one milliseconds.
+
+00:03:13.260 --> 00:03:17.180
+So to make a young collection short, keep fewer objects alive.
+
+00:03:17.480 --> 00:03:19.560
+More garbage does not make it longer.
+
+00:03:20.960 --> 00:03:22.480
+Why must the customers wait?
+
+00:03:22.780 --> 00:03:27.740
+A copy changes the address of an object, so each reference to it must change too.
+
+00:03:28.040 --> 00:03:30.440
+No thread may use the object at that moment.
+
+00:03:30.740 --> 00:03:34.340
+So the JVM stops all threads of the program at a safepoint.
+
+00:03:34.640 --> 00:03:39.120
+A safepoint is a place in the code where the JVM knows all references of the thread.
+
+00:03:39.420 --> 00:03:41.180
+The log shows two parts.
+
+00:03:41.480 --> 00:03:46.440
+All threads stopped in five microseconds, and the collection took eight point five milliseconds.
+
+00:03:46.740 --> 00:03:50.260
+If the first number is large, do not change the GC.
+
+00:03:50.560 --> 00:03:54.720
+Look for a thread that runs for many milliseconds with no check for a safepoint.
+
+00:03:55.020 --> 00:03:59.180
+Then Doug asks: does she also look through the glass house each time?
+
+00:04:00.580 --> 00:04:03.540
+Some old plants hold a young one with a string.
+
+00:04:03.840 --> 00:04:07.280
+If Flora forgets it, she throws away a plant that lives.
+
+00:04:07.580 --> 00:04:12.460
+In the code, the cache is in the old generation, and each new entry is a young object.
+
+00:04:12.760 --> 00:04:14.840
+The old object keeps it alive.
+
+00:04:15.140 --> 00:04:18.500
+Must the GC read all old objects to find such references?
+
+00:04:18.800 --> 00:04:21.120
+That takes as long as a full GC.
+
+00:04:21.420 --> 00:04:24.620
+So Flora puts a flag there each time she ties a string.
+
+00:04:24.920 --> 00:04:27.960
+When she cleans a tray, she goes only to the flags.
+
+00:04:28.260 --> 00:04:36.420
+In the code, the JVM divides the heap into cards of five hundred twelve bytes, with one byte for each card: the card table.
+
+00:04:36.720 --> 00:04:40.720
+When your code stores a reference, it also marks the card of that field.
+
+00:04:41.020 --> 00:04:43.820
+These additional instructions are the write barrier.
+
+00:04:44.120 --> 00:04:48.840
+Then a young collection reads the roots and the marked cards, and not the rest.
+
+00:04:50.240 --> 00:04:56.000
+A demo has an old array of four hundred megabytes: seven hundred eighty-one thousand two hundred fifty cards.
+
+00:04:56.300 --> 00:05:01.260
+With no store in that array, the first young collection read two hundred sixty-seven cards.
+
+00:05:01.560 --> 00:05:03.480
+They come from the start of the JVM.
+
+00:05:03.780 --> 00:05:07.620
+Make a guess for ten stores, and for ten thousand.
+
+00:05:07.920 --> 00:05:10.320
+With ten stores, it read two hundred seventy-seven.
+
+00:05:10.620 --> 00:05:14.380
+With ten thousand stores, it read ten thousand two hundred sixty-seven.
+
+00:05:14.680 --> 00:05:18.440
+So each store in a new place added exactly one card.
+
+00:05:18.740 --> 00:05:23.700
+G1 also keeps a list for each part of the heap: the cards in other parts that point into it.
+
+00:05:24.000 --> 00:05:26.240
+This list is the remembered set.
+
+00:05:27.640 --> 00:05:29.640
+G1 has a second barrier.
+
+00:05:29.940 --> 00:05:34.580
+While G1 marks the old generation, your program runs and changes references.
+
+00:05:34.880 --> 00:05:38.160
+So the barrier keeps the old value of a field before a store.
+
+00:05:38.460 --> 00:05:42.220
+Then G1 finds each object that was alive at the start of the marking.
+
+00:05:42.520 --> 00:05:47.080
+The source code of JDK twenty-five calls it snapshot-at-the-beginning.
+
+00:05:47.380 --> 00:05:49.460
+The test Mac did not measure it.
+
+00:05:49.760 --> 00:05:54.320
+You pay for the two barriers at each store of a reference, in all of your code.
+
+00:05:54.620 --> 00:05:57.180
+Then a large tree arrives at the nursery.
+
+00:05:58.580 --> 00:06:00.580
+Flora paints squares on the floor.
+
+00:06:00.880 --> 00:06:05.120
+Each square is for young plants, or for old ones, or it is free.
+
+00:06:05.420 --> 00:06:08.860
+In the code, this is G1, Garbage-First.
+
+00:06:09.160 --> 00:06:14.200
+It is the default on a computer with two processors or more and about two gigabytes of memory.
+
+00:06:14.500 --> 00:06:18.100
+From JDK twenty-seven, it is the default on each computer.
+
+00:06:18.400 --> 00:06:25.920
+G1 divides the heap into regions of one size, and gives each region a role: eden, survivor, old, or free.
+
+00:06:26.220 --> 00:06:31.500
+After a young collection, the regions of eden are free, and each can get a new role.
+
+00:06:31.800 --> 00:06:38.760
+The size of a region is the maximum heap divided by two thousand forty-eight, then made larger to a power of two.
+
+00:06:39.060 --> 00:06:46.740
+On the test Mac, one gigabyte gave regions of one megabyte, and forty gigabytes gave thirty-two megabytes.
+
+00:06:48.140 --> 00:06:50.700
+The large tree does not fit into one square.
+
+00:06:51.000 --> 00:06:54.760
+It takes a row, and nobody can use the rest of the last square.
+
+00:06:55.060 --> 00:06:59.220
+In the code, an object larger than half a region is humongous.
+
+00:06:59.520 --> 00:07:01.040
+It does not go into eden.
+
+00:07:01.340 --> 00:07:05.020
+It gets regions in a row, and they are for this object only.
+
+00:07:05.320 --> 00:07:09.320
+A demo makes photos of three mebibytes, with regions of one megabyte.
+
+00:07:09.620 --> 00:07:13.140
+Make a guess: how many regions does one photo take?
+
+00:07:13.440 --> 00:07:13.920
+Four.
+
+00:07:14.220 --> 00:07:20.460
+An array has a header of sixteen bytes, so the photo needs a fourth region for the last sixteen bytes.
+
+00:07:20.760 --> 00:07:25.080
+The log shows forty-eight such regions at the first collection, for twelve photos.
+
+00:07:25.380 --> 00:07:28.180
+All were dead, so G1 freed them with no copy.
+
+00:07:28.480 --> 00:07:31.920
+But while a photo lives, it needs four free regions in a row.
+
+00:07:32.220 --> 00:07:35.660
+Many humongous objects also start the marking of G1.
+
+00:07:35.960 --> 00:07:40.760
+If you see the line humongous allocation frequently, read the file in pieces.
+
+00:07:41.060 --> 00:07:43.220
+Or set larger regions with a flag.
+
+00:07:43.520 --> 00:07:48.640
+Regions also keep the pauses short: G1 can clean some old regions, and not all.
+
+00:07:48.940 --> 00:07:51.980
+Its default goal is two hundred milliseconds for a pause.
+
+00:07:53.380 --> 00:07:58.500
+Most of the time, G1 does only young collections, and the old generation grows.
+
+00:07:58.800 --> 00:08:04.320
+When the old generation reaches forty-five percent of the heap, G1 starts a cycle.
+
+00:08:04.620 --> 00:08:07.100
+G1 changes this number later.
+
+00:08:07.400 --> 00:08:09.400
+The cycle starts in a young pause.
+
+00:08:09.700 --> 00:08:13.940
+Then G1 marks the old generation while your program runs.
+
+00:08:14.240 --> 00:08:17.840
+Remark and Cleanup are two short pauses that end the marking.
+
+00:08:18.140 --> 00:08:21.900
+Now G1 knows how much garbage each old region has.
+
+00:08:22.200 --> 00:08:27.000
+After that, the mixed collections clean all young regions and some old ones.
+
+00:08:27.300 --> 00:08:32.740
+G1 takes the old regions with the most garbage first, and that gives it its name: Garbage-First.
+
+00:08:33.040 --> 00:08:37.040
+A region with eighty-five percent live objects or more is not a candidate.
+
+00:08:37.340 --> 00:08:41.020
+G1 can leave garbage of up to five percent of the heap.
+
+00:08:41.320 --> 00:08:44.920
+It plans to clean the candidates in eight mixed collections at most.
+
+00:08:46.320 --> 00:08:47.280
+More plants come.
+
+00:08:47.580 --> 00:08:52.780
+Flora has a living plant in her hand, she finds no free square, and the shop stops.
+
+00:08:53.080 --> 00:08:55.720
+In the code, two lines in the log are bad news.
+
+00:08:56.020 --> 00:09:00.100
+With evacuation failure, G1 found no free region for a copy.
+
+00:09:00.400 --> 00:09:05.040
+With pause full, G1 stopped all threads, and compacted the complete heap.
+
+00:09:05.340 --> 00:09:08.300
+So Doug gives an order: each stop must be shorter!
+
+00:09:08.600 --> 00:09:11.640
+Flora runs, and the floor is still full.
+
+00:09:11.940 --> 00:09:15.860
+In the code, that is a shorter pause goal of twenty milliseconds.
+
+00:09:16.160 --> 00:09:18.640
+Make a guess: how many failures go away?
+
+00:09:18.940 --> 00:09:22.860
+With two hundred fifty-six megabytes, seventy-five pauses had a failure.
+
+00:09:23.160 --> 00:09:26.920
+With the goal of twenty milliseconds, seventy-three had one.
+
+00:09:27.220 --> 00:09:29.940
+A shorter pause goal makes no free regions.
+
+00:09:30.240 --> 00:09:31.600
+A larger heap does.
+
+00:09:33.000 --> 00:09:36.120
+Then they open the wall, and the floor has more squares.
+
+00:09:36.420 --> 00:09:38.420
+Each plant that moves finds a place.
+
+00:09:38.720 --> 00:09:42.160
+In the code, five hundred twelve megabytes had twenty-three failures.
+
+00:09:42.460 --> 00:09:44.140
+One gigabyte had none.
+
+00:09:44.440 --> 00:09:48.840
+A cache with a maximum size also helps, because it keeps less alive.
+
+00:09:49.140 --> 00:09:53.460
+The customers go home with flowers, and the shop stops only for short moments.
+
+00:09:53.760 --> 00:09:58.000
+In your GC log, look for evacuation failure and pause full.
+
+00:09:58.300 --> 00:10:00.220
+They say that the heap needs more room.
+
+00:10:00.520 --> 00:10:04.120
+Then give the heap more room, or keep less alive.
+
+00:10:04.420 --> 00:10:06.180
+Do not change the pause goal.

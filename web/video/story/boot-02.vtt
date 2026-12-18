@@ -1,0 +1,424 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.860
+It is night, and the bell rings in your fire station.
+
+00:00:04.160 --> 00:00:06.640
+A kitchen burns at the end of the town.
+
+00:00:06.940 --> 00:00:10.060
+Each second before the water comes, the fire grows.
+
+00:00:10.360 --> 00:00:13.240
+Ross drives the engine, and Ivy leads the crew.
+
+00:00:13.540 --> 00:00:14.740
+One thing is ready.
+
+00:00:15.040 --> 00:00:18.480
+The engine came from the factory with each hose in its place.
+
+00:00:18.780 --> 00:00:23.340
+But the coats of the crew lie in a box, and Ross must start the motor at each alarm.
+
+00:00:24.740 --> 00:00:28.580
+In the code, the engine is your program at each start.
+
+00:00:28.880 --> 00:00:32.240
+The packing of the factory is the archive of the JDK.
+
+00:00:32.540 --> 00:00:35.100
+The archive is one file in the JDK.
+
+00:00:35.400 --> 00:00:40.760
+It holds about one thousand five hundred classes, in the form that the JVM uses in memory.
+
+00:00:41.060 --> 00:00:44.180
+This is class data sharing, or CDS.
+
+00:00:44.480 --> 00:00:49.840
+At the start, the JVM maps the file, so it does not look for these classes or parse them.
+
+00:00:50.140 --> 00:00:55.100
+Java version alone loads three hundred eighty-three classes, and all of them come from the archive.
+
+00:00:55.400 --> 00:01:00.200
+With the archive off, it loads three hundred ninety-eight classes, and parses each one.
+
+00:01:01.600 --> 00:01:04.400
+Does an archive also run your static code?
+
+00:01:04.700 --> 00:01:05.580
+Make a guess.
+
+00:01:05.880 --> 00:01:06.440
+No.
+
+00:01:06.740 --> 00:01:11.700
+A CDS archive saves the first three steps: find, parse and verify.
+
+00:01:12.000 --> 00:01:16.800
+The static code runs at each start, and the JIT compiles the hot methods at each start.
+
+00:01:17.100 --> 00:01:19.100
+That is the motor that Ross starts.
+
+00:01:19.400 --> 00:01:24.680
+So a static table that takes two hundred milliseconds still takes two hundred milliseconds with an archive.
+
+00:01:24.980 --> 00:01:28.820
+And the archive of the JDK has only classes of the JDK.
+
+00:01:29.120 --> 00:01:31.520
+Your own classes still come from the JAR.
+
+00:01:32.920 --> 00:01:34.600
+Ivy calls the crew to a drill.
+
+00:01:34.900 --> 00:01:37.300
+She hangs up each coat that somebody used.
+
+00:01:37.600 --> 00:01:40.400
+At the next alarm, nobody looks into a box.
+
+00:01:40.700 --> 00:01:46.540
+In the code, the drill is a training run, and the hooks are a second archive for your own classes.
+
+00:01:46.840 --> 00:01:49.640
+Its name is AppCDS.
+
+00:01:49.940 --> 00:01:53.060
+One run writes the archive at its end.
+
+00:01:53.360 --> 00:01:55.120
+Each later start uses it.
+
+00:01:55.420 --> 00:01:56.540
+You change no code.
+
+00:01:56.840 --> 00:02:02.920
+AppCDS is in OpenJDK since version ten, so it also works on JDK twenty-one.
+
+00:02:04.320 --> 00:02:09.280
+A demo packs a small program into a JAR, and counts the classes of four kinds of start.
+
+00:02:09.580 --> 00:02:13.500
+With the archive of the JDK, twenty-six classes did not come from it.
+
+00:02:13.800 --> 00:02:16.360
+Most of them are made for lambdas.
+
+00:02:16.660 --> 00:02:19.220
+With AppCDS, one class is left.
+
+00:02:19.520 --> 00:02:22.960
+The archive of this demo has only two hundred twenty-nine thousand bytes.
+
+00:02:23.260 --> 00:02:27.260
+The JVM uses it together with the archive of the JDK.
+
+00:02:27.560 --> 00:02:34.120
+For the parcel service, the slowest run went from three hundred twenty-nine to one hundred sixty-seven milliseconds to the first answer.
+
+00:02:35.520 --> 00:02:37.920
+The rules for the file are strict.
+
+00:02:38.220 --> 00:02:40.860
+The class path must contain JAR files.
+
+00:02:41.160 --> 00:02:45.400
+With a folder of class files, the training run stops at its end.
+
+00:02:45.700 --> 00:02:48.500
+The JVM says that it cannot have a directory.
+
+00:02:48.800 --> 00:02:52.320
+The JARs must also be the same, and in the same order.
+
+00:02:52.620 --> 00:02:56.380
+From JDK nineteen, one flag does all this in one command.
+
+00:02:56.680 --> 00:02:58.920
+It writes the archive at the end of the first run.
+
+00:02:59.220 --> 00:03:01.140
+That is good on your own computer.
+
+00:03:01.440 --> 00:03:05.360
+It is bad for a server that starts from a disk it cannot write to.
+
+00:03:06.760 --> 00:03:08.120
+The crew leaves sooner.
+
+00:03:08.420 --> 00:03:13.140
+But in the engine, each one still asks: what do I do first?
+
+00:03:13.440 --> 00:03:18.560
+So Ivy takes notes in the drill: who goes where, and who hands what to whom.
+
+00:03:18.860 --> 00:03:22.620
+When the crew is in bed, she makes one plan from her notes.
+
+00:03:22.920 --> 00:03:25.560
+At the next alarm, it hangs on the wall.
+
+00:03:25.860 --> 00:03:30.660
+In the code, the plan is the AOT cache of JDK twenty-five.
+
+00:03:30.960 --> 00:03:33.040
+AOT means ahead of time.
+
+00:03:33.340 --> 00:03:37.820
+In the training, your program runs, and the JVM writes down what it loads and links.
+
+00:03:38.120 --> 00:03:42.440
+In the assembly, a second JVM makes the cache from these notes.
+
+00:03:42.740 --> 00:03:45.220
+In production, each start maps the cache.
+
+00:03:46.620 --> 00:03:50.060
+What is in the cache that AppCDS does not have?
+
+00:03:50.360 --> 00:03:52.200
+First, linked classes.
+
+00:03:52.500 --> 00:03:55.140
+A class file names the methods that it calls.
+
+00:03:55.440 --> 00:04:00.480
+Linking replaces each name with a pointer, and normally this happens at the first call.
+
+00:04:00.780 --> 00:04:02.540
+Second, lambdas.
+
+00:04:02.840 --> 00:04:08.360
+Without the cache, the JVM makes a class for each lambda at its first use.
+
+00:04:08.660 --> 00:04:09.780
+Third, profiles.
+
+00:04:10.080 --> 00:04:14.560
+They tell the JIT compiler which methods are hot, so it can start earlier.
+
+00:04:14.860 --> 00:04:21.660
+With the cache, the JVM loaded nine hundred forty-five classes, all of them from the cache, before main runs.
+
+00:04:21.960 --> 00:04:23.080
+You change no code.
+
+00:04:23.380 --> 00:04:28.660
+Classes from a class loader of your own are not in the cache, and they load in the normal way.
+
+00:04:30.060 --> 00:04:34.940
+Project Leyden makes this, one step for each version of the JDK.
+
+00:04:35.240 --> 00:04:38.760
+JDK twenty-four brought the cache, in two commands.
+
+00:04:39.060 --> 00:04:43.460
+JDK twenty-five brought one command, and the profiles.
+
+00:04:43.760 --> 00:04:48.480
+JDK twenty-six adds a cache that also works with the Z garbage collector.
+
+00:04:48.780 --> 00:04:50.860
+Machine code in the cache comes later.
+
+00:04:51.160 --> 00:04:53.240
+It is not in a release yet.
+
+00:04:53.540 --> 00:04:59.620
+The lines for JDK twenty-four and twenty-six are from the proposals, and not from a run on the test Mac.
+
+00:05:01.020 --> 00:05:03.100
+The engine arrives early.
+
+00:05:03.400 --> 00:05:06.680
+Then the crew stands in front of the fire, and no water comes.
+
+00:05:06.980 --> 00:05:10.180
+In the drill, they sat down in the engine and got out again.
+
+00:05:10.480 --> 00:05:11.840
+Nobody opened the water.
+
+00:05:12.140 --> 00:05:14.700
+The plan knows only what the drill did.
+
+00:05:15.000 --> 00:05:18.760
+In the code, the cache knows only what the training used.
+
+00:05:19.060 --> 00:05:20.820
+A demo makes two caches.
+
+00:05:21.120 --> 00:05:26.560
+The first training only starts and stops the service, and the second one also sends two requests.
+
+00:05:26.860 --> 00:05:34.300
+The first cache made the first request one to six milliseconds shorter in five runs, and fourteen milliseconds longer in one.
+
+00:05:34.600 --> 00:05:39.000
+The second cache made the first request eighteen to thirty-nine milliseconds shorter.
+
+00:05:40.400 --> 00:05:45.200
+So the next drill has real hoses and real water, in an old house outside the town.
+
+00:05:45.500 --> 00:05:48.940
+To train a service that never ends, stop it in the normal way.
+
+00:05:49.240 --> 00:05:52.040
+The JVM writes the cache at its exit.
+
+00:05:52.340 --> 00:05:54.740
+An exit by the signal term is enough.
+
+00:05:55.040 --> 00:05:58.480
+Kill minus nine ends the process with no chance to write.
+
+00:05:58.780 --> 00:06:02.860
+From JDK twenty-six, one command writes the cache while the service runs.
+
+00:06:03.160 --> 00:06:08.360
+A good training uses each important kind of request, and the same JARs in the same order.
+
+00:06:08.660 --> 00:06:12.100
+It talks to test systems, and it runs in the build.
+
+00:06:12.400 --> 00:06:16.560
+A path that the training never used loads from the JAR, as with no cache.
+
+00:06:16.860 --> 00:06:19.180
+Only this path is slower at first.
+
+00:06:19.480 --> 00:06:23.560
+Quarkus three point forty trains the cache with your integration tests.
+
+00:06:23.860 --> 00:06:26.100
+The test Mac did not measure this.
+
+00:06:27.500 --> 00:06:31.260
+Now the town closes a bridge, and prints a new street plan.
+
+00:06:31.560 --> 00:06:34.600
+It has the same size and the same date on its cover.
+
+00:06:34.900 --> 00:06:36.660
+Ivy looks at the cover only.
+
+00:06:36.960 --> 00:06:40.480
+She sees no difference, and the old plan stays on the wall.
+
+00:06:40.780 --> 00:06:44.860
+So Ross drives to the closed bridge, with the lamp on, very fast.
+
+00:06:45.160 --> 00:06:47.880
+In the code, the street plan is your JAR.
+
+00:06:48.180 --> 00:06:52.100
+The JVM compares only the size and the time of the file with its notes.
+
+00:06:52.400 --> 00:06:56.240
+A demo prints version one, and then builds a new JAR with a fix.
+
+00:06:56.540 --> 00:07:00.140
+With the same size and time, the JVM ran the old code.
+
+00:07:00.440 --> 00:07:01.640
+It printed no warning.
+
+00:07:01.940 --> 00:07:05.940
+JDK twenty-one, twenty-five and twenty-seven all did this.
+
+00:07:07.340 --> 00:07:08.780
+This happens in real work.
+
+00:07:09.080 --> 00:07:14.120
+Many build tools give each file one fixed time, so two builds give equal bytes.
+
+00:07:14.420 --> 00:07:20.180
+Then the size is the only difference, and a fix that changes one number can keep the size of the JAR.
+
+00:07:20.480 --> 00:07:23.920
+With a new size, the JVM refuses the cache.
+
+00:07:24.220 --> 00:07:26.380
+That is correct, but it is slow.
+
+00:07:26.680 --> 00:07:31.160
+A refused AppCDS archive keeps the archive of the JDK below.
+
+00:07:31.460 --> 00:07:35.300
+A refused AOT cache takes it away too: zero classes.
+
+00:07:35.600 --> 00:07:39.680
+Some versions do not refuse the cache for a changed JAR at all.
+
+00:07:39.980 --> 00:07:45.180
+The fix is in twenty-five point zero point four and twenty-six point zero point two.
+
+00:07:45.480 --> 00:07:50.120
+So Ivy makes a new plan with each new street plan, in the same step.
+
+00:07:50.420 --> 00:07:52.900
+Make a new cache with each new JAR.
+
+00:07:54.300 --> 00:07:57.420
+Then the next town wants to copy your plan.
+
+00:07:57.720 --> 00:08:00.760
+Their engine is different, and no line fits.
+
+00:08:01.060 --> 00:08:06.260
+In the code, a cache fits one JDK, one operating system and one set of flags.
+
+00:08:06.560 --> 00:08:09.040
+A demo starts one cache in ten ways.
+
+00:08:09.340 --> 00:08:14.700
+The serial collector and a JAR at the end of the class path keep all nine hundred forty-five classes.
+
+00:08:15.000 --> 00:08:21.800
+The Z collector, a heap of forty gigabytes, a JAR at the front, an extra module or a debugger give zero.
+
+00:08:22.100 --> 00:08:23.860
+There is no small loss.
+
+00:08:24.160 --> 00:08:26.640
+A start has all the classes, or none.
+
+00:08:26.940 --> 00:08:30.940
+So train with the same collector and the same heap as in production.
+
+00:08:31.240 --> 00:08:35.000
+A JDK of the same version from another company was refused too.
+
+00:08:36.400 --> 00:08:42.080
+When the cache does not fit, the JVM prints only a short warning, and the program runs on, slower.
+
+00:08:42.380 --> 00:08:48.460
+The first flag prints opened AOT cache when it works, and the reason when it does not.
+
+00:08:48.760 --> 00:08:52.360
+The second flag stops the JVM when it cannot use the cache.
+
+00:08:52.660 --> 00:08:56.100
+Use the second flag in your build, and not in production.
+
+00:08:56.400 --> 00:09:00.400
+Somebody can add a monitoring agent that does not fit the cache.
+
+00:09:00.700 --> 00:09:04.940
+So Ivy starts the engine one time with each new plan, before it goes on the wall.
+
+00:09:05.240 --> 00:09:06.440
+The bell rings again.
+
+00:09:06.740 --> 00:09:10.180
+This time, the water comes before the fire reaches the roof.
+
+00:09:10.480 --> 00:09:16.720
+In your build, look for the step that makes the cache after each new JAR, and for the requests of the training.
+
+00:09:17.020 --> 00:09:20.140
+And look for one start that proves that the cache fits.

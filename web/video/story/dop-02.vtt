@@ -1,0 +1,379 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.980
+Lionel's club starts at six.
+
+00:00:03.280 --> 00:00:07.920
+He puts a game box on the desk of your game library, and he asks how long he can keep it.
+
+00:00:08.220 --> 00:00:11.580
+Rhoda goes down her sheet: board games, cards, dice.
+
+00:00:11.880 --> 00:00:13.160
+No line fits.
+
+00:00:13.460 --> 00:00:16.820
+Yesterday, a helper put a new kind of game on the shelf.
+
+00:00:17.120 --> 00:00:18.480
+Nobody told Rhoda.
+
+00:00:18.780 --> 00:00:20.780
+Lionel looks at the clock.
+
+00:00:21.080 --> 00:00:23.880
+How can Rhoda know each kind before it comes?
+
+00:00:25.280 --> 00:00:32.000
+In the code, a member of a library can ask for three things: borrow a book, renew a loan, or return it.
+
+00:00:32.300 --> 00:00:36.380
+With an ordinary interface, each class in each package can add a fourth one.
+
+00:00:36.680 --> 00:00:40.440
+Your chain of if and else does not know it, so the last else gets it.
+
+00:00:40.740 --> 00:00:45.140
+So you put a lock on the shelf: only the kinds on your list have a place.
+
+00:00:45.440 --> 00:00:47.760
+In the code, that is a sealed type.
+
+00:00:48.060 --> 00:00:54.540
+Request names its permitted subtypes after the word permits: borrow, renew and return.
+
+00:00:54.840 --> 00:00:57.640
+The three are records, and a record is final.
+
+00:00:57.940 --> 00:00:59.140
+Nothing can extend them.
+
+00:00:59.440 --> 00:01:04.160
+Now a class that is not in the list, Donate, tries to implement Request.
+
+00:01:04.460 --> 00:01:06.780
+Make a guess: does it compile?
+
+00:01:07.080 --> 00:01:07.640
+No.
+
+00:01:07.940 --> 00:01:13.060
+javac stopped: class is not allowed to extend sealed class Request.
+
+00:01:14.460 --> 00:01:15.900
+Now the shelf has a lock.
+
+00:01:16.200 --> 00:01:19.080
+A new place can come only when you change the list.
+
+00:01:19.380 --> 00:01:21.940
+Java has two more rules.
+
+00:01:22.240 --> 00:01:28.240
+If all subtypes are in the same file, you can leave permits out, and java c found Donate by itself.
+
+00:01:28.540 --> 00:01:31.340
+And the list is about direct subtypes only.
+
+00:01:31.640 --> 00:01:36.040
+A record below it is not sealed: is sealed gave false for Renew.
+
+00:01:36.340 --> 00:01:38.100
+Kotlin has no permits.
+
+00:01:38.400 --> 00:01:42.640
+Its list is all direct subtypes in the same package and the same module.
+
+00:01:42.940 --> 00:01:48.300
+So in Kotlin, Donate compiled next to the others, and the list had four names.
+
+00:01:48.600 --> 00:01:51.320
+In a different package, it did not compile.
+
+00:01:51.620 --> 00:01:55.460
+The list is also in the class file, so the JVM checks it too.
+
+00:01:55.760 --> 00:01:58.320
+Sealed types came with JDK seventeen.
+
+00:01:59.720 --> 00:02:02.120
+Your friend from the next town has games too.
+
+00:02:02.420 --> 00:02:04.900
+His games come in boxes that you never saw.
+
+00:02:05.200 --> 00:02:08.640
+If you lock them out, Lionel has nothing for tonight.
+
+00:02:08.940 --> 00:02:11.660
+So one place of the shelf gets a green frame.
+
+00:02:11.960 --> 00:02:14.680
+What your friend sends goes there, whatever it is.
+
+00:02:14.980 --> 00:02:17.220
+And the sheet gets one line for the green place.
+
+00:02:17.520 --> 00:02:19.040
+It is complete again.
+
+00:02:19.340 --> 00:02:21.500
+Why does each place need a word?
+
+00:02:21.800 --> 00:02:27.080
+The lock stops at the direct subtypes, so each subtype must say what can come below it.
+
+00:02:28.480 --> 00:02:30.480
+A library lends books and discs.
+
+00:02:30.780 --> 00:02:35.500
+It also lends items of partner libraries, and the partners write their own classes.
+
+00:02:35.800 --> 00:02:39.880
+Book is a record, so it is final: nothing comes below it.
+
+00:02:40.180 --> 00:02:44.580
+Disc is sealed again, with its own list: a DVD and an audio CD.
+
+00:02:44.880 --> 00:02:50.240
+PartnerItem is non-sealed: each class, in each package, can implement it.
+
+00:02:50.540 --> 00:02:51.900
+That is the green place.
+
+00:02:52.200 --> 00:02:57.320
+A partner wrote ArchiveBox, which is not in the file of the library, and it compiled.
+
+00:02:57.620 --> 00:03:02.580
+With no word on PartnerItem, javac said: sealed or non-sealed modifiers expected.
+
+00:03:02.880 --> 00:03:05.040
+Kotlin has no non-sealed.
+
+00:03:05.340 --> 00:03:08.060
+A plain interface below a sealed one does the same.
+
+00:03:09.460 --> 00:03:12.900
+Does one open branch make the full list useless?
+
+00:03:13.200 --> 00:03:15.200
+No, look at the switch.
+
+00:03:15.500 --> 00:03:17.660
+It has three cases and no default.
+
+00:03:17.960 --> 00:03:22.840
+One case covers the sealed branch: the DVDs and the audio CDs.
+
+00:03:23.140 --> 00:03:27.780
+The case for PartnerItem gets each partner class, also one that comes next year.
+
+00:03:28.080 --> 00:03:31.920
+The demo gave it an archive box, and the line was: partner city archive.
+
+00:03:32.220 --> 00:03:35.900
+So use non-sealed where other people must add types, and only there.
+
+00:03:37.300 --> 00:03:40.020
+Behind the parcels stands a white box.
+
+00:03:40.320 --> 00:03:45.760
+Rhoda has a line for each place of the shelf, and still the sheet says that something is missing.
+
+00:03:46.060 --> 00:03:47.580
+It is the white box.
+
+00:03:47.880 --> 00:03:52.200
+Somebody made a game that is only a game, and not one of your kinds.
+
+00:03:52.500 --> 00:03:57.940
+In the code, a renewal adds days: a fixed number, or the length of the loan again.
+
+00:03:58.240 --> 00:04:02.720
+The parent is a sealed class, and a person forgot the word abstract.
+
+00:04:03.020 --> 00:04:08.780
+With only the two cases, javac said: the switch expression does not cover all possible input values.
+
+00:04:09.080 --> 00:04:10.120
+The message is correct.
+
+00:04:10.420 --> 00:04:14.340
+You can make an object of the parent, and it is neither of the two kinds.
+
+00:04:14.640 --> 00:04:19.520
+With a third case, the switch compiles, and the program has a value with no meaning.
+
+00:04:19.820 --> 00:04:21.900
+Its line says: no rule.
+
+00:04:23.300 --> 00:04:25.780
+It is better that nobody can make such a box.
+
+00:04:26.080 --> 00:04:30.160
+In the code, the parent is then abstract, or an interface.
+
+00:04:30.460 --> 00:04:33.420
+With abstract, the white box cannot exist.
+
+00:04:33.720 --> 00:04:38.360
+javac said: Extension is abstract, and cannot be instantiated.
+
+00:04:38.660 --> 00:04:40.340
+Now two cases are sufficient.
+
+00:04:40.640 --> 00:04:42.960
+Use this way, and not the third case.
+
+00:04:43.260 --> 00:04:45.100
+Kotlin does not have this problem.
+
+00:04:45.400 --> 00:04:49.160
+Its documentation says that a sealed class is always abstract.
+
+00:04:49.460 --> 00:04:54.420
+An interface is the safest parent, because no object can have only that type.
+
+00:04:55.820 --> 00:04:57.180
+A van stops at the door.
+
+00:04:57.480 --> 00:05:01.880
+Your friend wants a place on your list, and he wants to keep the games at his house.
+
+00:05:02.180 --> 00:05:03.780
+Rhoda says no.
+
+00:05:04.080 --> 00:05:07.120
+When he adds one at night, her sheet is old in the morning.
+
+00:05:07.420 --> 00:05:12.940
+In the code, the sealed type is in one package, and the record Book is in a different package.
+
+00:05:13.240 --> 00:05:20.760
+javac refused the two files: a class in the unnamed module cannot extend a sealed class in a different package.
+
+00:05:21.060 --> 00:05:25.460
+A module is a group of packages, with a file called module info at its root.
+
+00:05:25.760 --> 00:05:28.000
+Most programs do not have this file.
+
+00:05:28.300 --> 00:05:33.260
+Then all the code is in the unnamed module, and the rule is the same package.
+
+00:05:33.560 --> 00:05:36.200
+With a module file, the same two files compiled.
+
+00:05:37.600 --> 00:05:42.800
+The rule of Kotlin is the same package and the same module, also with Java modules.
+
+00:05:43.100 --> 00:05:44.460
+Why is there such a rule?
+
+00:05:44.760 --> 00:05:51.080
+The word sealed promises a full list, and the compiler can keep the promise only if it sees the full list at one time.
+
+00:05:51.380 --> 00:05:56.820
+A subtype in a different project has its own releases, so the list can be old when you read it.
+
+00:05:57.120 --> 00:05:59.840
+In practice, the rule costs nothing.
+
+00:06:00.140 --> 00:06:04.460
+The subtypes are usually small records, and they can be inside the sealed interface itself.
+
+00:06:04.760 --> 00:06:07.720
+So the games of your friend stay behind the green frame.
+
+00:06:08.020 --> 00:06:10.980
+Yours are small, and they stand in one room.
+
+00:06:12.380 --> 00:06:15.420
+Then a child gives back a game with a crack in it.
+
+00:06:15.720 --> 00:06:16.920
+It goes to repair.
+
+00:06:17.220 --> 00:06:23.140
+In the code, one copy of a book can be on the shelf, on loan, on hold, or missing.
+
+00:06:23.440 --> 00:06:27.040
+The library now adds a fifth status: in repair.
+
+00:06:27.340 --> 00:06:30.940
+A switch is exhaustive when its cases cover each possible value.
+
+00:06:31.240 --> 00:06:34.600
+For a sealed type, the compiler can check this.
+
+00:06:34.900 --> 00:06:39.540
+canLendToday has one case for each status, and no default.
+
+00:06:39.840 --> 00:06:43.600
+reminderDays ends with a grey line: default, zero days.
+
+00:06:43.900 --> 00:06:45.500
+It means: all the rest.
+
+00:06:45.800 --> 00:06:50.280
+Make a guess: when you add the status for repair, which functions stop the build?
+
+00:06:51.680 --> 00:06:56.400
+javac stopped at two of the three functions: the label and the check for today.
+
+00:06:56.700 --> 00:07:00.540
+kotlinc found the same two, and it named the branch that is missing.
+
+00:07:00.840 --> 00:07:04.040
+The third function had the grey line, so it compiled.
+
+00:07:04.340 --> 00:07:09.540
+After the repair of the other two, a copy in repair got a reminder in zero days.
+
+00:07:09.840 --> 00:07:12.000
+But the repair has an end date too.
+
+00:07:12.300 --> 00:07:14.860
+The default gave an answer, and nobody chose it.
+
+00:07:15.160 --> 00:07:18.440
+So cut the grey line off, and write one case for each subtype.
+
+00:07:18.740 --> 00:07:21.700
+Then a new subtype gives you a list of the code to change.
+
+00:07:22.000 --> 00:07:26.320
+A guide from the OpenJDK team says: by default, avoid default.
+
+00:07:26.620 --> 00:07:30.620
+Use it only if all other values is one real answer.
+
+00:07:30.920 --> 00:07:33.960
+One limit stays: the check is at compile time.
+
+00:07:34.260 --> 00:07:38.180
+A program that you do not compile again can meet a new subtype.
+
+00:07:39.580 --> 00:07:40.860
+Back in your game library.
+
+00:07:41.160 --> 00:07:45.400
+Each kind has a place on the locked shelf, and the friend has his green place.
+
+00:07:45.700 --> 00:07:47.860
+Rhoda finds the line of the game at once.
+
+00:07:48.160 --> 00:07:51.680
+Lionel gets the right card, and he is at his club before six.
+
+00:07:51.980 --> 00:07:53.980
+A sealed type closes the list.
+
+00:07:54.280 --> 00:08:01.000
+Each branch says final, sealed or non-sealed, the parent is abstract, and each switch has one case for each subtype.
+
+00:08:01.300 --> 00:08:05.780
+In your code, look for each default or else in a switch on a sealed type.
+
+00:08:06.080 --> 00:08:10.320
+Where does a default of yours answer for something that you do not know?

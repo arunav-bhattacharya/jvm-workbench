@@ -1,0 +1,580 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.020
+In three days, Murray's daughter marries, and his choir sings.
+
+00:00:04.320 --> 00:00:06.560
+But nobody can open the new song book.
+
+00:00:06.860 --> 00:00:08.300
+He brings the book to your print shop.
+
+00:00:08.600 --> 00:00:12.440
+Esther does not open it, and she only looks at the stamp on its cover.
+
+00:00:12.740 --> 00:00:14.580
+The stamp says sixty-nine.
+
+00:00:14.880 --> 00:00:18.560
+The choir knows only older editions, so it refuses the book.
+
+00:00:18.860 --> 00:00:24.620
+In the code, the song book is a class file, and the choir is the JVM that loads it.
+
+00:00:24.920 --> 00:00:29.480
+Esther's machine is the ClassFile API of the JDK.
+
+00:00:29.780 --> 00:00:32.580
+It reads, makes and changes class files.
+
+00:00:33.980 --> 00:00:37.100
+A class file is an array of bytes in a fixed order.
+
+00:00:37.400 --> 00:00:39.640
+For the version, Esther needs no tool.
+
+00:00:39.940 --> 00:00:42.980
+The first four bytes are always ca fe ba be.
+
+00:00:43.280 --> 00:00:46.480
+This magic number starts each class file.
+
+00:00:46.780 --> 00:00:51.340
+Then come the minor version, nearly always zero, and the major version.
+
+00:00:51.640 --> 00:00:55.560
+Here the major version is 00 45, or sixty-nine.
+
+00:00:55.860 --> 00:00:58.820
+Take forty-four away, and you have Java twenty-five.
+
+00:00:59.120 --> 00:01:03.040
+This is java.lang.Object from JDK twenty-five.
+
+00:01:03.340 --> 00:01:08.700
+The classes of the lab have sixty-five, so they are for Java twenty-one.
+
+00:01:09.000 --> 00:01:12.600
+The next two bytes give the size of the constant pool: one hundred fifteen.
+
+00:01:12.900 --> 00:01:15.620
+The large byte of each number comes first.
+
+00:01:15.920 --> 00:01:20.560
+DataInputStream reads in this order, so the four fields are four calls.
+
+00:01:20.860 --> 00:01:24.220
+A JVM accepts its own version and each older one.
+
+00:01:24.520 --> 00:01:28.520
+For a newer file, it throws UnsupportedClassVersionError.
+
+00:01:29.920 --> 00:01:32.160
+Esther can print an older edition.
+
+00:01:32.460 --> 00:01:35.980
+But first she must find the wedding song in the list of songs.
+
+00:01:36.280 --> 00:01:38.680
+The songs have no space between them.
+
+00:01:38.980 --> 00:01:42.580
+The first mark of each song tells how long it is.
+
+00:01:42.880 --> 00:01:46.640
+So to find song nine, you must first read all the songs before it.
+
+00:01:46.940 --> 00:01:52.700
+In the code, the list is the constant pool: the table of the names and the constants of a class.
+
+00:01:53.000 --> 00:01:55.320
+Each entry starts with a tag of one byte.
+
+00:01:55.620 --> 00:01:58.500
+The tag tells how many bytes follow.
+
+00:01:58.800 --> 00:02:02.160
+Tag one is a text: two bytes for its length, and then the text.
+
+00:02:02.460 --> 00:02:04.380
+Tag seven is a class.
+
+00:02:04.680 --> 00:02:07.560
+Tags nine and ten are a field and a method.
+
+00:02:07.860 --> 00:02:10.020
+Two numbers of other entries follow.
+
+00:02:10.320 --> 00:02:13.280
+Tags five and six are a long and a double.
+
+00:02:13.580 --> 00:02:16.300
+Eight bytes follow, and the entry takes two numbers.
+
+00:02:17.700 --> 00:02:19.620
+Murray counts with his finger.
+
+00:02:19.920 --> 00:02:24.160
+One song is long, and it takes two numbers, but he does not know that.
+
+00:02:24.460 --> 00:02:28.940
+So half the choir sings the wedding song, and half sings about a storm.
+
+00:02:29.240 --> 00:02:33.400
+In the code, the class FadeStep has the constant one thousand as a long.
+
+00:02:33.700 --> 00:02:36.580
+Look at its pool in javap -v.
+
+00:02:36.880 --> 00:02:39.920
+Entry seven is the long, and the next entry is nine.
+
+00:02:40.220 --> 00:02:41.340
+There is no entry eight.
+
+00:02:41.640 --> 00:02:43.160
+Nobody can use the second number.
+
+00:02:43.460 --> 00:02:48.740
+The specification of the JVM calls this rule a poor choice, but it cannot change now.
+
+00:02:49.040 --> 00:02:51.440
+The lab took this rule out of a reader.
+
+00:02:51.740 --> 00:02:57.740
+On the test Mac, the reader stopped: unknown constant pool tag zero at index fifty-six.
+
+00:02:58.040 --> 00:03:00.120
+The pool size is fifty-seven.
+
+00:03:00.420 --> 00:03:03.620
+The reader counted each later entry one too low.
+
+00:03:03.920 --> 00:03:06.800
+At the end, it read the flags of the class as a tag.
+
+00:03:07.100 --> 00:03:09.500
+So the error comes far from the mistake.
+
+00:03:10.900 --> 00:03:13.220
+Esther says: never count by hand.
+
+00:03:13.520 --> 00:03:15.360
+She puts the book into her machine.
+
+00:03:15.660 --> 00:03:20.860
+It gives back cards: one card for each song, and in each song, one card for each note.
+
+00:03:21.160 --> 00:03:24.760
+In the code, parse takes the bytes and gives back a ClassModel.
+
+00:03:25.060 --> 00:03:30.020
+A model describes one class, one field, one method or the code of one method.
+
+00:03:30.320 --> 00:03:32.160
+A model cannot change.
+
+00:03:32.460 --> 00:03:35.020
+You can also go through a model as a list of elements.
+
+00:03:35.320 --> 00:03:39.240
+The elements of a class are its fields, methods and attributes.
+
+00:03:39.540 --> 00:03:43.620
+An attribute is a block of extra data, such as the line numbers.
+
+00:03:43.920 --> 00:03:48.400
+The elements of a code model are the instructions, and also labels and line numbers.
+
+00:03:48.700 --> 00:03:53.500
+The API is in the package java.lang.classfile.
+
+00:03:53.800 --> 00:03:59.640
+It is final since JDK twenty-four, so JDK twenty-five needs no flag.
+
+00:03:59.940 --> 00:04:03.460
+On JDK twenty-one, the package does not exist.
+
+00:04:03.760 --> 00:04:07.120
+So the lab programs run as single files with java.
+
+00:04:08.520 --> 00:04:09.720
+Here is the real thing.
+
+00:04:10.020 --> 00:04:14.180
+The program ClassFileTour counts the calls in each method of a small class.
+
+00:04:14.480 --> 00:04:15.920
+parse gives the model.
+
+00:04:16.220 --> 00:04:18.780
+Then the loop goes through the methods of the class.
+
+00:04:19.080 --> 00:04:22.040
+For each method, it streams the elements of the code.
+
+00:04:22.340 --> 00:04:25.220
+It keeps each element of the type InvokeInstruction.
+
+00:04:25.520 --> 00:04:27.920
+Each instruction is an object with a type.
+
+00:04:28.220 --> 00:04:31.500
+So you ask an element for its type, and not for a number.
+
+00:04:31.800 --> 00:04:35.080
+A name comes back as an entry of the constant pool.
+
+00:04:35.380 --> 00:04:38.020
+So you write stringValue() to get a text.
+
+00:04:38.320 --> 00:04:41.360
+On the test Mac, main made three calls.
+
+00:04:41.660 --> 00:04:44.700
+Make a guess: why does describe show zero?
+
+00:04:45.000 --> 00:04:47.480
+describe makes a text with a plus sign.
+
+00:04:47.780 --> 00:04:51.620
+That plus compiles to invokedynamic, a different type of instruction.
+
+00:04:53.020 --> 00:04:55.580
+The wedding song is not in the book at all.
+
+00:04:55.880 --> 00:04:57.480
+So Esther must make it.
+
+00:04:57.780 --> 00:05:01.540
+Murray sings, and Esther sets one note after the other.
+
+00:05:01.840 --> 00:05:04.160
+The machine makes the list of songs itself.
+
+00:05:04.460 --> 00:05:07.820
+In the code, you give build a name and a lambda.
+
+00:05:08.120 --> 00:05:11.960
+The library gives your lambda a builder, and you add the parts.
+
+00:05:12.260 --> 00:05:13.700
+A ClassBuilder makes the class.
+
+00:05:14.000 --> 00:05:16.560
+A CodeBuilder makes the body of one method.
+
+00:05:16.860 --> 00:05:19.980
+A CodeBuilder has one method for each instruction.
+
+00:05:20.280 --> 00:05:24.120
+So the body looks like the output of javap -c.
+
+00:05:24.420 --> 00:05:25.540
+Out comes a page.
+
+00:05:25.840 --> 00:05:27.200
+But a page does not sing.
+
+00:05:28.600 --> 00:05:30.360
+This is the builder code.
+
+00:05:30.660 --> 00:05:35.300
+The class is Fade, and it has one static method: seconds.
+
+00:05:35.600 --> 00:05:37.680
+Read the body with a pile of numbers.
+
+00:05:37.980 --> 00:05:40.540
+lload(0) puts the number of steps on the pile.
+
+00:05:40.840 --> 00:05:45.320
+The next line puts thirty-two on it, the milliseconds of one step.
+
+00:05:45.620 --> 00:05:49.780
+lmul takes the two numbers, and it puts the product back on the pile.
+
+00:05:50.080 --> 00:05:55.120
+Then ldiv divides by one thousand, and lreturn gives the result to the caller.
+
+00:05:55.420 --> 00:05:59.260
+ClassDesc and MethodTypeDesc describe types.
+
+00:05:59.560 --> 00:06:04.440
+They are names, not loaded classes, so Fade can use a type that does not exist yet.
+
+00:06:04.740 --> 00:06:11.220
+In Kotlin, ldc(32L) does not compile, because a Kotlin Long is not a ConstantDesc.
+
+00:06:11.520 --> 00:06:13.040
+Use loadConstant(32L).
+
+00:06:14.440 --> 00:06:17.320
+build gives you an array of bytes, and not a class.
+
+00:06:17.620 --> 00:06:19.940
+You can write the bytes to a file, or load them.
+
+00:06:20.240 --> 00:06:24.080
+defineClass loads the bytes in the package and the class loader of your own class.
+
+00:06:24.380 --> 00:06:28.860
+On the test Mac, the class Fade had one hundred ninety-eight bytes.
+
+00:06:29.160 --> 00:06:33.800
+Make a guess: twelve thousand five hundred steps of thirty-two milliseconds.
+
+00:06:34.100 --> 00:06:35.300
+How many seconds?
+
+00:06:35.600 --> 00:06:36.480
+Four hundred.
+
+00:06:36.780 --> 00:06:39.820
+Esther sends the page to the choir, and they sing it.
+
+00:06:40.120 --> 00:06:45.800
+The major version was sixty-nine, because the API uses the version of the JDK that runs it.
+
+00:06:46.100 --> 00:06:51.780
+For a class for Java twenty-one, call withVersion(65, 0) on the class builder.
+
+00:06:52.080 --> 00:06:53.200
+It sounds good.
+
+00:06:53.500 --> 00:06:56.380
+So Murray writes a second verse himself, late at night.
+
+00:06:57.780 --> 00:06:59.620
+Esther reads a proof of the new verse.
+
+00:06:59.920 --> 00:07:03.440
+In one line, Murray wrote a word where a note must be.
+
+00:07:03.740 --> 00:07:09.180
+In the code, the method answer promises an int, but it gives back the text forty-two.
+
+00:07:09.480 --> 00:07:12.600
+build writes what you tell it, also when it makes no sense.
+
+00:07:12.900 --> 00:07:13.860
+There is no exception.
+
+00:07:14.160 --> 00:07:16.240
+Then verify gives a list of errors.
+
+00:07:16.540 --> 00:07:21.100
+It names the class, the method and the instruction: byte two of the code.
+
+00:07:21.400 --> 00:07:25.240
+The last line is from the JVM, when the demo loads the class.
+
+00:07:25.540 --> 00:07:26.820
+It refuses Broken.
+
+00:07:27.120 --> 00:07:30.320
+With verify, a test of your tool finds the error.
+
+00:07:30.620 --> 00:07:32.380
+Without it, your user finds it.
+
+00:07:33.780 --> 00:07:37.540
+Murray repairs the line, and now each note is a real note.
+
+00:07:37.840 --> 00:07:39.520
+But he loses one line.
+
+00:07:39.820 --> 00:07:43.420
+The choir sings it, and the bride walks in much too early.
+
+00:07:43.720 --> 00:07:47.080
+In the code, the demo removes ldiv from seconds.
+
+00:07:47.380 --> 00:07:50.020
+The class has one hundred ninety-seven bytes.
+
+00:07:50.320 --> 00:07:52.640
+Make a guess: does verify find it?
+
+00:07:52.940 --> 00:07:57.340
+The list is empty, and seconds(12500) gives one thousand.
+
+00:07:57.640 --> 00:08:02.200
+At lreturn, two numbers are on the pile: four hundred thousand and one thousand.
+
+00:08:02.500 --> 00:08:05.940
+lreturn takes the top one, and the JVM drops the other.
+
+00:08:06.240 --> 00:08:09.600
+The verifier checks only that the top is a long, and it is.
+
+00:08:09.900 --> 00:08:13.100
+So an empty list means that the types are correct.
+
+00:08:13.400 --> 00:08:15.640
+It does not mean that the number is correct.
+
+00:08:15.940 --> 00:08:21.540
+To find such an error, write the same method in Java, and compare the two results for some values.
+
+00:08:22.940 --> 00:08:26.140
+One day before the wedding, the bride wants the song slower.
+
+00:08:26.440 --> 00:08:28.440
+Esther does not write it again.
+
+00:08:28.740 --> 00:08:31.220
+She lets the machine copy it, card by card.
+
+00:08:31.520 --> 00:08:36.320
+Her first try has one rule only: when you see this note, make it longer.
+
+00:08:36.620 --> 00:08:38.780
+The page comes out with that one note on it.
+
+00:08:39.080 --> 00:08:40.760
+All the other notes are gone.
+
+00:08:41.060 --> 00:08:43.540
+In the code, this is a transform.
+
+00:08:43.840 --> 00:08:46.560
+For each element, you keep it, drop it or replace it.
+
+00:08:46.860 --> 00:08:49.740
+An element that you do not pass on is gone.
+
+00:08:50.040 --> 00:08:54.120
+So a transform with an empty body removes each method of the class.
+
+00:08:55.520 --> 00:08:56.960
+Here is the real transform.
+
+00:08:57.260 --> 00:09:00.700
+A CodeTransform gets the elements of one method body.
+
+00:09:01.000 --> 00:09:05.640
+When the element is the constant thirty-two, the builder writes forty in its place.
+
+00:09:05.940 --> 00:09:10.500
+Else, cob.with(element) passes the element on with no change.
+
+00:09:10.800 --> 00:09:12.880
+Always write this else branch first.
+
+00:09:13.180 --> 00:09:15.820
+A ClassTransform gets the elements of the class.
+
+00:09:16.120 --> 00:09:19.960
+Here it drops each method with a name that starts with debug.
+
+00:09:20.260 --> 00:09:25.060
+Then andThen sends each method body through the code transform.
+
+00:09:25.360 --> 00:09:29.600
+transformClass writes the copy with a new name: FadeV2.
+
+00:09:31.000 --> 00:09:35.000
+On the test Mac, FadeV2 had only the method seconds.
+
+00:09:35.300 --> 00:09:37.540
+The method debugTrace was gone.
+
+00:09:37.840 --> 00:09:40.640
+The fade took five hundred seconds, not four hundred.
+
+00:09:40.940 --> 00:09:43.820
+The song is slower, and all the rest is there.
+
+00:09:44.120 --> 00:09:47.160
+Make a guess: is a copy with no change the same file?
+
+00:09:47.460 --> 00:09:47.860
+No.
+
+00:09:48.160 --> 00:09:54.480
+A copy of StackDemo had the same number of bytes, one thousand four hundred fifty-three, but not the same bytes.
+
+00:09:54.780 --> 00:10:00.140
+javap -v showed why: two attributes changed places.
+
+00:10:00.440 --> 00:10:03.320
+So do not compare a fingerprint of the file.
+
+00:10:03.620 --> 00:10:09.300
+The copy has a new name, because a class loader does not define a second class with the name Fade.
+
+00:10:09.600 --> 00:10:14.320
+To change a class that the JVM already loaded, you need an agent.
+
+00:10:15.720 --> 00:10:18.280
+Who else uses Esther's kind of machine?
+
+00:10:18.580 --> 00:10:22.980
+The JDK itself uses it, for a proxy and for a lambda.
+
+00:10:23.280 --> 00:10:29.120
+With the flag -Xlog:class+load, the JVM prints each class that it loads.
+
+00:10:29.420 --> 00:10:34.300
+On JDK twenty-one, the demo loaded twenty classes of ASM.
+
+00:10:34.600 --> 00:10:37.320
+On JDK twenty-five, it loaded none.
+
+00:10:37.620 --> 00:10:44.020
+On JDK twenty-five, it loaded one hundred thirty-eight classes of the ClassFile API.
+
+00:10:44.320 --> 00:10:49.120
+So JDK twenty-five writes its own proxies and lambdas with this API.
+
+00:10:49.420 --> 00:10:53.420
+ASM is a library that reads and writes class files.
+
+00:10:53.720 --> 00:10:55.640
+Most frameworks have a copy of it.
+
+00:10:55.940 --> 00:11:00.660
+The format gets a new major version with each JDK, two times each year.
+
+00:11:00.960 --> 00:11:03.920
+So each new JDK needs a new ASM.
+
+00:11:04.220 --> 00:11:09.420
+The ClassFile API comes with the JDK, so it always knows the format of that JDK.
+
+00:11:10.820 --> 00:11:13.140
+Esther's new machine stamps its own edition.
+
+00:11:13.440 --> 00:11:15.920
+So she asks for the old one: sixty-five.
+
+00:11:16.220 --> 00:11:21.820
+In the code, use the ClassFile API when your tool runs only on JDK twenty-four or later.
+
+00:11:22.120 --> 00:11:25.160
+For an older JDK, use ASM.
+
+00:11:25.460 --> 00:11:28.660
+For a subclass or an interceptor, use Byte Buddy.
+
+00:11:28.960 --> 00:11:32.560
+Byte Buddy works with types and methods, so you write no instructions.
+
+00:11:32.860 --> 00:11:35.100
+It has its own copy of ASM.
+
+00:11:35.400 --> 00:11:40.280
+To change a class that the JVM already loaded, use an agent with one of the three.
+
+00:11:40.580 --> 00:11:41.940
+The choir opens the book.
+
+00:11:42.240 --> 00:11:44.480
+They sing, and the bride is on time.
+
+00:11:44.780 --> 00:11:50.300
+In your code, look for the major version in the first bytes, and a verify call on each class that you build.
+
+00:11:50.600 --> 00:11:55.000
+Look for a test of what the class computes, and an else branch in each transform.

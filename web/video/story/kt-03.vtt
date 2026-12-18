@@ -1,0 +1,463 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.340
+Guests come to dinner in your castle.
+
+00:00:02.640 --> 00:00:05.280
+Cecil, your butler, takes each order.
+
+00:00:05.580 --> 00:00:07.260
+Cecil cooks nothing himself.
+
+00:00:07.560 --> 00:00:09.960
+He gives each order to Doris, the cook.
+
+00:00:10.260 --> 00:00:15.380
+In the code, a print shop has an interface Printer, and a class Laser that prints.
+
+00:00:15.680 --> 00:00:18.800
+The front desk is also a Printer, but it prints nothing.
+
+00:00:19.100 --> 00:00:21.900
+It gives each document to a laser, as Cecil does.
+
+00:00:22.200 --> 00:00:23.560
+This is class delegation.
+
+00:00:23.860 --> 00:00:28.980
+In Java, you write each such method by hand, and in Kotlin, you write the word by.
+
+00:00:30.380 --> 00:00:33.820
+For a wide interface, the word by saves many lines.
+
+00:00:34.120 --> 00:00:36.600
+You override only the methods that you change.
+
+00:00:36.900 --> 00:00:39.940
+Today Doris stops, and Trudy starts.
+
+00:00:40.240 --> 00:00:42.400
+You write Trudy on the kitchen door.
+
+00:00:42.700 --> 00:00:46.700
+In the code, you change the printer of the desk while the program runs.
+
+00:00:47.000 --> 00:00:48.520
+The first guest orders soup.
+
+00:00:48.820 --> 00:00:51.060
+Make a guess: which cook gets the order?
+
+00:00:51.360 --> 00:00:54.400
+Cecil goes to Doris, and she sits on her suitcase.
+
+00:00:54.700 --> 00:00:58.700
+The property has the new printer, and the document still went to the old one.
+
+00:00:59.000 --> 00:01:00.840
+The compiler gave no warning.
+
+00:01:01.140 --> 00:01:04.820
+On his first day, Cecil wrote her name in his book, in ink.
+
+00:01:05.120 --> 00:01:06.800
+He never reads the door.
+
+00:01:08.200 --> 00:01:09.560
+Here are the classes.
+
+00:01:09.860 --> 00:01:12.980
+Laser and FrontDesk both implement Printer.
+
+00:01:13.280 --> 00:01:16.480
+javap lists the private parts of a class file.
+
+00:01:16.780 --> 00:01:19.180
+It shows two fields in FrontDesk.
+
+00:01:19.480 --> 00:01:25.000
+The constructor puts the same Laser into the two fields: the hidden field delegate zero, and printer.
+
+00:01:25.300 --> 00:01:29.540
+The new print uses only the hidden field, and this field is final.
+
+00:01:29.840 --> 00:01:32.320
+In the story, it is the name in the book of Cecil.
+
+00:01:32.620 --> 00:01:35.100
+The swap changes only the field printer.
+
+00:01:35.400 --> 00:01:36.920
+Nobody reads that field.
+
+00:01:37.220 --> 00:01:42.500
+The Java class by hand reads its field at each call, so there the swap worked.
+
+00:01:42.800 --> 00:01:45.120
+The demo printed laser two for it.
+
+00:01:45.420 --> 00:01:46.060
+What do you do?
+
+00:01:46.360 --> 00:01:51.080
+If the target never changes, write private val printer, so nobody can try a swap.
+
+00:01:51.380 --> 00:01:54.020
+If it must change, write the methods by hand.
+
+00:01:55.420 --> 00:01:57.820
+For tonight, Doris stays.
+
+00:01:58.120 --> 00:02:02.440
+You ask Cecil to count the plates, and he counts each plate that he carries.
+
+00:02:02.740 --> 00:02:05.620
+One guest orders a full menu of three plates.
+
+00:02:05.920 --> 00:02:10.960
+Cecil gives the menu to Doris, and she hands out all three at her own window.
+
+00:02:11.260 --> 00:02:12.780
+The count of Cecil is zero.
+
+00:02:13.080 --> 00:02:15.240
+A wrapper is not the object in it.
+
+00:02:15.540 --> 00:02:19.780
+First, its equality: the compiler writes only the methods of the interface.
+
+00:02:20.080 --> 00:02:24.160
+So equals, hashCode and toString come from Any.
+
+00:02:24.460 --> 00:02:27.340
+Two Tags sets with the same two words were not equal.
+
+00:02:27.640 --> 00:02:30.280
+Two sets with the same elements must be equal.
+
+00:02:30.580 --> 00:02:34.980
+So override the three methods, and let them call the inner set.
+
+00:02:36.380 --> 00:02:37.980
+Second, the own calls.
+
+00:02:38.280 --> 00:02:41.640
+A desk can print one document, or a list of documents.
+
+00:02:41.940 --> 00:02:46.180
+In LaserDesk, printAll calls printOne for each document.
+
+00:02:46.480 --> 00:02:51.600
+CountingDesk wraps a LaserDesk with by, and it overrides printOne to count.
+
+00:02:51.900 --> 00:02:54.540
+The demo printed three documents with printAll.
+
+00:02:54.840 --> 00:02:56.680
+The wrapper counted zero.
+
+00:02:56.980 --> 00:02:57.620
+Why?
+
+00:02:57.920 --> 00:03:04.240
+printAll goes to the inner desk, and the inner desk calls its own printOne, because it does not know your class.
+
+00:03:04.540 --> 00:03:08.940
+A subclass is the same object, so there the override runs.
+
+00:03:09.240 --> 00:03:11.080
+The subclass counted three.
+
+00:03:11.380 --> 00:03:16.180
+This is not an error of Kotlin: the Java wrapper by hand also gave zero.
+
+00:03:16.480 --> 00:03:20.800
+Your class needs only the interface, and not the inside of LaserDesk.
+
+00:03:21.100 --> 00:03:22.060
+But you must know it.
+
+00:03:22.360 --> 00:03:27.240
+To count here, override printAll too, as Cecil must count the menus too.
+
+00:03:28.640 --> 00:03:31.200
+In your castle, each small thing has a keeper.
+
+00:03:31.500 --> 00:03:34.300
+This keeper has the lamp of the hall, and a book.
+
+00:03:34.600 --> 00:03:36.040
+A guest wants the lamp on.
+
+00:03:36.340 --> 00:03:40.420
+The keeper writes the old state and the new state in his book, and then he does it.
+
+00:03:40.720 --> 00:03:43.440
+A guest asks how the lamp is.
+
+00:03:43.740 --> 00:03:45.340
+The answer comes from the keeper.
+
+00:03:45.640 --> 00:03:49.000
+In the code, this is the word by after a property.
+
+00:03:49.300 --> 00:03:52.900
+The keeper is the delegate, and each read and each write calls it.
+
+00:03:54.300 --> 00:03:56.540
+The shop must log each change of an order.
+
+00:03:56.840 --> 00:04:00.200
+You put the log code in one small class, Audited.
+
+00:04:00.500 --> 00:04:06.420
+The delegate needs only two functions with fixed names: getValue for a read, and setValue for a write.
+
+00:04:06.720 --> 00:04:08.720
+A val needs only getValue.
+
+00:04:09.020 --> 00:04:13.820
+setValue gets the owner, a description of the property, and the new value.
+
+00:04:14.120 --> 00:04:16.680
+The description is a KProperty.
+
+00:04:16.980 --> 00:04:19.620
+property.name is the name in your code.
+
+00:04:19.920 --> 00:04:24.000
+So the log has the correct name, also after you rename the property.
+
+00:04:24.300 --> 00:04:28.460
+Then by Audited connects each property of Order to its own keeper.
+
+00:04:28.760 --> 00:04:30.040
+What is in the class file?
+
+00:04:30.340 --> 00:04:32.580
+There is no field status of the type String.
+
+00:04:32.880 --> 00:04:37.520
+There is one field for each delegate, and one static array with the descriptions.
+
+00:04:37.820 --> 00:04:41.740
+getStatus() reads the delegate field, and calls getValue.
+
+00:04:42.040 --> 00:04:44.680
+Nobody looks for a name while the program runs.
+
+00:04:44.980 --> 00:04:48.180
+Java sees only getStatus() and setStatus().
+
+00:04:48.480 --> 00:04:51.600
+A setter that logs looks the same as a plain setter.
+
+00:04:51.900 --> 00:04:55.180
+And with no setValue, a var does not compile.
+
+00:04:55.480 --> 00:04:59.880
+For by lazy, the compiler says that Lazy has no method setValue.
+
+00:05:01.280 --> 00:05:03.440
+The wine keeper only sits there.
+
+00:05:03.740 --> 00:05:06.940
+When a guest asks for wine, he goes down to the cellar.
+
+00:05:07.240 --> 00:05:08.280
+He goes one time.
+
+00:05:08.580 --> 00:05:10.820
+After that, the bottle is on his desk.
+
+00:05:11.120 --> 00:05:13.360
+In the code, this is by lazy.
+
+00:05:13.660 --> 00:05:16.700
+It computes the value at the first read, and keeps it.
+
+00:05:17.000 --> 00:05:21.560
+The demo makes one hundred thousand pages with a size, and nobody reads a size.
+
+00:05:21.860 --> 00:05:24.500
+Make a guess: what does each page cost?
+
+00:05:24.800 --> 00:05:29.360
+A getter gave sixteen bytes for each page, and a field gave twenty-four.
+
+00:05:29.660 --> 00:05:36.780
+by lazy gave sixty-four bytes, because the constructor makes two more objects: the Lazy object, and the lambda.
+
+00:05:37.080 --> 00:05:41.160
+The mode with no lock removes the lock, but not the objects.
+
+00:05:41.460 --> 00:05:44.900
+A Java lazy field by hand gave twenty-four bytes.
+
+00:05:45.200 --> 00:05:48.800
+So for the settings of the app, one object, by lazy is right.
+
+00:05:49.100 --> 00:05:52.460
+For a hundred thousand pages, use a field or a getter.
+
+00:05:52.760 --> 00:05:55.720
+One thing helps: lazy keeps no exception.
+
+00:05:56.020 --> 00:06:00.020
+In the demo, the first read failed, and the second read ran the code again.
+
+00:06:01.420 --> 00:06:03.180
+Do you train each keeper yourself?
+
+00:06:03.480 --> 00:06:05.800
+No, a good house sends trained ones.
+
+00:06:06.100 --> 00:06:08.740
+One of them rings a bell after each change.
+
+00:06:09.040 --> 00:06:12.320
+In the code, that is Delegates.observable.
+
+00:06:12.620 --> 00:06:15.820
+The plate keeper asks first: is this number permitted?
+
+00:06:16.120 --> 00:06:19.560
+That is vetoable, and false keeps the old value.
+
+00:06:19.860 --> 00:06:23.220
+You want five hundred plates, and he shakes his head.
+
+00:06:23.520 --> 00:06:24.880
+He says nothing to you.
+
+00:06:25.180 --> 00:06:28.540
+One plate is on the table, and the hall is full.
+
+00:06:28.840 --> 00:06:31.960
+The demo printed copies after veto: one.
+
+00:06:32.260 --> 00:06:35.860
+The five hundred are gone, with no exception and no message.
+
+00:06:36.160 --> 00:06:38.960
+If the caller must know, write a setter that throws.
+
+00:06:40.360 --> 00:06:42.680
+A third trained keeper reads a board.
+
+00:06:42.980 --> 00:06:46.740
+In the code, a Map can be a delegate: the property name is the key.
+
+00:06:47.040 --> 00:06:50.960
+The program builds the config with no key port, and nothing occurs.
+
+00:06:51.260 --> 00:06:52.940
+The exception comes at the read.
+
+00:06:53.240 --> 00:06:55.320
+A wrong type also comes late.
+
+00:06:55.620 --> 00:06:59.860
+With the text eighty for the port, the read gave a class cast exception.
+
+00:07:00.160 --> 00:07:01.520
+How can a Map be a delegate?
+
+00:07:01.820 --> 00:07:07.020
+Kotlin has getValue for Map as an extension function, and you can write one for your own types.
+
+00:07:07.320 --> 00:07:11.720
+The fourth is Delegates.notNull(), for a number that gets its value later.
+
+00:07:12.020 --> 00:07:14.740
+It throws if you read it before the first write.
+
+00:07:16.140 --> 00:07:18.540
+The key of the kitchen is missing.
+
+00:07:18.840 --> 00:07:22.040
+The keeper finds out at dinner, when Cecil wants to go in.
+
+00:07:22.340 --> 00:07:26.100
+For a setting of the shop, that is late at night, with the first long job.
+
+00:07:26.400 --> 00:07:28.240
+So the keeper gets one rule.
+
+00:07:28.540 --> 00:07:31.420
+He looks at his board in the morning, before he sits down.
+
+00:07:31.720 --> 00:07:36.600
+In the code, an object after by can have a function provideDelegate.
+
+00:07:36.900 --> 00:07:40.740
+The compiler calls it one time for each property, in the constructor.
+
+00:07:42.140 --> 00:07:43.260
+Here is such a check.
+
+00:07:43.560 --> 00:07:48.440
+required gives a PropertyDelegateProvider: a small interface with only this function.
+
+00:07:48.740 --> 00:07:49.940
+It checks the key first.
+
+00:07:50.240 --> 00:07:54.400
+property.name gives the key, so you write the name one time.
+
+00:07:54.700 --> 00:07:59.260
+Then it checks the type, and gives back a delegate that only returns the value.
+
+00:07:59.560 --> 00:08:02.120
+The map in the demo has no key for the time-out.
+
+00:08:02.420 --> 00:08:04.980
+The plain map delegate found it only at the read.
+
+00:08:05.280 --> 00:08:08.880
+EarlyConfig stopped in its constructor: missing key.
+
+00:08:09.180 --> 00:08:11.820
+The program stops at its start, and not at night.
+
+00:08:12.120 --> 00:08:14.920
+A second test gave a text in place of a number.
+
+00:08:15.220 --> 00:08:20.260
+value is T found it, because the function is inline, with a reified type.
+
+00:08:20.560 --> 00:08:25.200
+In Java, you write the same check in the constructor, with one line for each key.
+
+00:08:25.500 --> 00:08:29.100
+A warning about all delegates: they put code behind a plain name.
+
+00:08:29.400 --> 00:08:33.560
+A reader of the time-out does not see a check, a log or a lock.
+
+00:08:33.860 --> 00:08:37.300
+Use a delegate when the same rule is on many properties.
+
+00:08:37.600 --> 00:08:40.800
+For one property, a setter is easier to read.
+
+00:08:42.200 --> 00:08:43.640
+Then the guests come again.
+
+00:08:43.940 --> 00:08:48.420
+Cecil has a new book with the name Trudy, and he takes the soup order to her.
+
+00:08:48.720 --> 00:08:49.840
+The soup is hot.
+
+00:08:50.140 --> 00:08:54.220
+In your code, look for an object behind the word by that somebody changes later.
+
+00:08:54.520 --> 00:08:55.800
+That name is in ink.
+
+00:08:56.100 --> 00:08:59.380
+And look for a setting that fails only at its first read.
+
+00:08:59.680 --> 00:09:01.120
+Check it in the constructor.

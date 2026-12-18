@@ -1,0 +1,481 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.620
+In your ice show, Bonnie falls each evening in the same number.
+
+00:00:03.920 --> 00:00:06.240
+If she falls tonight, the tour ends.
+
+00:00:06.540 --> 00:00:07.580
+Nobody knows why.
+
+00:00:07.880 --> 00:00:11.720
+Somebody must measure her number, but the show cannot stop for it.
+
+00:00:12.020 --> 00:00:13.620
+The show works from one book.
+
+00:00:13.920 --> 00:00:17.680
+Trevor gets each page just before a skater uses it, and he can change it.
+
+00:00:17.980 --> 00:00:20.780
+In the code, Trevor is a Java agent.
+
+00:00:21.080 --> 00:00:24.840
+A page of the book is a class, and Bonnie's number is a method.
+
+00:00:25.140 --> 00:00:27.300
+A proxy stands in front of one object.
+
+00:00:27.600 --> 00:00:30.880
+An agent works on the class, and so on each object of it.
+
+00:00:32.280 --> 00:00:38.600
+You give the agent with a flag: minus java agent, the jar, and a text after the equals sign.
+
+00:00:38.900 --> 00:00:41.780
+The jar has a small text file, the manifest.
+
+00:00:42.080 --> 00:00:45.520
+Its line Premain-Class names the agent class.
+
+00:00:45.820 --> 00:00:50.860
+The JVM calls the method premain of this class, before your main.
+
+00:00:51.160 --> 00:00:55.480
+It passes the text after the equals sign, and an Instrumentation.
+
+00:00:55.780 --> 00:00:59.700
+The Instrumentation object can list the classes, watch them and change them.
+
+00:01:01.100 --> 00:01:03.980
+Most agents add a ClassFileTransformer.
+
+00:01:04.280 --> 00:01:09.400
+From then on, the JVM gives it the bytes of each class, just before it makes the class.
+
+00:01:09.700 --> 00:01:12.580
+transform gives back new bytes, or null for no change.
+
+00:01:12.880 --> 00:01:14.560
+This agent only watches.
+
+00:01:14.860 --> 00:01:19.980
+On the test Mac, eight hundred seventy-five classes were in memory when premain ran.
+
+00:01:20.280 --> 00:01:22.520
+The agent did not see them load.
+
+00:01:22.820 --> 00:01:25.700
+Then it saw AgentTarget, before main started.
+
+00:01:26.000 --> 00:01:31.120
+It saw the record Ticket just before the first use, because the JVM loads a class late.
+
+00:01:31.420 --> 00:01:34.460
+In all, the transformer saw thirty class definitions.
+
+00:01:35.860 --> 00:01:37.780
+Bonnie's page is in use already.
+
+00:01:38.080 --> 00:01:40.560
+Trevor came after it, so he did not see it.
+
+00:01:40.860 --> 00:01:44.940
+In the code, a new transformer sees only the classes that load after it.
+
+00:01:45.240 --> 00:01:49.480
+The class SeatMap is loaded, and then the demo adds two watchers.
+
+00:01:49.780 --> 00:01:51.300
+Watcher one sees nothing.
+
+00:01:51.600 --> 00:01:56.640
+retransformClasses asks the JVM to give the class to the transformers again.
+
+00:01:56.940 --> 00:02:00.060
+It asks only the transformers with the argument true.
+
+00:02:00.360 --> 00:02:05.240
+So watcher two sees SeatMap, five hundred twenty-four bytes.
+
+00:02:05.540 --> 00:02:10.660
+The manifest of the agent must also have the line Can-Retransform-Classes: true.
+
+00:02:12.060 --> 00:02:14.700
+Trevor wants to know how long her number takes.
+
+00:02:15.000 --> 00:02:17.320
+So he puts a new text over the old one.
+
+00:02:17.620 --> 00:02:20.180
+In the code, the demo makes one clock.
+
+00:02:20.480 --> 00:02:24.400
+Then an agent adds a time measurement to the method now.
+
+00:02:24.700 --> 00:02:29.500
+The clock is older than the agent, and its next call runs the new body.
+
+00:02:29.800 --> 00:02:33.160
+It took five thousand seven hundred fifty nanoseconds.
+
+00:02:33.460 --> 00:02:35.380
+An object has no copy of the code.
+
+00:02:35.680 --> 00:02:38.960
+It points to its class, and the class has a new body now.
+
+00:02:39.260 --> 00:02:43.900
+The class StageClock is final, so no tool can make a subclass of it.
+
+00:02:44.200 --> 00:02:45.800
+An agent does not need one.
+
+00:02:46.100 --> 00:02:47.940
+And a call in the middle of the method?
+
+00:02:48.240 --> 00:02:52.160
+Bonnie is in the middle of her number, and she ends it in the old way.
+
+00:02:52.460 --> 00:02:55.900
+In the code, the thread ana waited in reserve at the time of the change.
+
+00:02:56.200 --> 00:03:00.200
+That call ended with the old body, and the next call ran the new body.
+
+00:03:00.500 --> 00:03:03.940
+The time is one number, and it does not explain the fall.
+
+00:03:04.240 --> 00:03:05.280
+Trevor needs more.
+
+00:03:06.680 --> 00:03:10.600
+He writes a full new page, with a place for each turn of Bonnie.
+
+00:03:10.900 --> 00:03:13.940
+He pushes it in, and the book does not close any more.
+
+00:03:14.240 --> 00:03:17.120
+Each skater knows her place by the number of the page.
+
+00:03:17.420 --> 00:03:20.220
+One page more, and all stand on the wrong spot.
+
+00:03:20.520 --> 00:03:26.200
+In the code, the demo gives new bytes to the loaded class three times, with redefineClasses.
+
+00:03:26.500 --> 00:03:28.500
+The JVM accepted the new body.
+
+00:03:28.800 --> 00:03:31.040
+It refused the new field and the new method.
+
+00:03:31.340 --> 00:03:35.740
+The two refused changes throw an UnsupportedOperationException.
+
+00:03:36.040 --> 00:03:38.200
+After them, the class works as before.
+
+00:03:38.500 --> 00:03:41.940
+Each object in memory has a fixed place for each field.
+
+00:03:42.240 --> 00:03:45.200
+So a new field has no place in the objects that exist.
+
+00:03:45.500 --> 00:03:48.540
+A new body needs no place in an object.
+
+00:03:48.840 --> 00:03:51.800
+So a loaded class accepts new bodies only.
+
+00:03:53.200 --> 00:03:55.760
+The documentation has the full list.
+
+00:03:56.060 --> 00:04:00.700
+A change must not add, remove or rename a field or a method.
+
+00:04:01.000 --> 00:04:06.520
+It must not change the parameters of a method, its modifiers, or the parent of the class.
+
+00:04:06.820 --> 00:04:11.940
+The static field created is still one, and the static initializer ran one time only.
+
+00:04:12.240 --> 00:04:16.720
+So a class with a new body keeps its values, and it does not start again.
+
+00:04:17.020 --> 00:04:20.140
+Before the class loads, the limit does not exist.
+
+00:04:20.440 --> 00:04:24.600
+The demo added the field calls to NewClock, which was not loaded yet.
+
+00:04:24.900 --> 00:04:31.300
+So the first rule: an agent that must add a field or a method must come before the class, with -javaagent.
+
+00:04:31.600 --> 00:04:35.680
+The second rule: a late agent keeps new data in a class of its own.
+
+00:04:35.980 --> 00:04:39.260
+The new body calls a public static method of that class.
+
+00:04:39.560 --> 00:04:42.920
+Trevor takes the page out, and his notes go into his own notebook.
+
+00:04:43.220 --> 00:04:44.820
+Then he hears a voice behind him.
+
+00:04:46.220 --> 00:04:47.820
+It is the manager of the hall.
+
+00:04:48.120 --> 00:04:51.720
+Trevor was late tonight, and he came in through the back door.
+
+00:04:52.020 --> 00:04:54.260
+Today she only warns him.
+
+00:04:54.560 --> 00:04:57.680
+One day, she says, this door is closed.
+
+00:04:57.980 --> 00:05:02.620
+In the code, a program can load an agent into a JVM that already runs.
+
+00:05:02.920 --> 00:05:04.360
+This is a dynamic load.
+
+00:05:04.660 --> 00:05:09.060
+A profiler does it, and some test libraries do it to their own JVM.
+
+00:05:09.360 --> 00:05:12.800
+ByteBuddyAgent.install() in the demos does it too.
+
+00:05:13.100 --> 00:05:17.260
+On JDK twenty-five, the JVM printed four lines of warning.
+
+00:05:17.560 --> 00:05:22.440
+The last line says it: a future release disallows the dynamic load of agents by default.
+
+00:05:23.840 --> 00:05:28.080
+A serviceability tool looks into a program as it runs, such as a profiler.
+
+00:05:28.380 --> 00:05:30.540
+One flag decides what occurs.
+
+00:05:30.840 --> 00:05:34.600
+An agent that comes with -javaagent loads with no warning.
+
+00:05:34.900 --> 00:05:39.300
+A late agent with no flag loads, with four lines of warning.
+
+00:05:39.600 --> 00:05:45.440
+With the flag enable dynamic agent loading and a plus, the late agent loads with no warning.
+
+00:05:45.740 --> 00:05:47.980
+With a minus, it does not load.
+
+00:05:48.280 --> 00:05:52.520
+Byte Buddy threw an IllegalStateException, and the program stopped.
+
+00:05:52.820 --> 00:05:57.700
+This is how the demo ends when a future JDK changes its default.
+
+00:05:58.000 --> 00:06:01.280
+The plan is JEP four fifty-one, and it gives no version.
+
+00:06:01.580 --> 00:06:05.180
+A monitoring agent in production gets -javaagent.
+
+00:06:05.480 --> 00:06:10.040
+A test JVM that loads its own agent gets the flag with the plus.
+
+00:06:10.340 --> 00:06:17.780
+On JDK twenty-five, four more lines warn about sun.misc.Unsafe, an old internal class.
+
+00:06:18.080 --> 00:06:19.680
+The flag does not hide them.
+
+00:06:21.080 --> 00:06:23.080
+Trevor promises the front door.
+
+00:06:23.380 --> 00:06:27.300
+Then he has one good idea, and it needs only two lines.
+
+00:06:27.600 --> 00:06:30.800
+Over the first word of her number he writes: look at the clock.
+
+00:06:31.100 --> 00:06:33.580
+Over the last word he writes: look again.
+
+00:06:33.880 --> 00:06:36.120
+He adds no page, so the book takes it.
+
+00:06:36.420 --> 00:06:40.260
+In the code, Byte Buddy writes the new body, and you write an advice.
+
+00:06:40.560 --> 00:06:45.920
+disableClassFormatChanges promises that no field and no method is new.
+
+00:06:46.220 --> 00:06:50.060
+RETRANSFORMATION also asks for the classes that are already loaded.
+
+00:06:50.360 --> 00:06:58.280
+type says which classes, and transform says what to change: the advice TimingAdvice on the method now.
+
+00:06:58.580 --> 00:07:03.140
+Then installOn adds the transformer, and changes the loaded classes now.
+
+00:07:04.540 --> 00:07:05.980
+An advice has no object.
+
+00:07:06.280 --> 00:07:08.680
+It is a static method with an annotation.
+
+00:07:08.980 --> 00:07:11.620
+OnMethodEnter is for the start of the method.
+
+00:07:11.920 --> 00:07:13.440
+Here it reads the clock.
+
+00:07:13.740 --> 00:07:17.740
+OnMethodExit is for each end, also an end with an exception.
+
+00:07:18.040 --> 00:07:22.680
+Origin gives the name of the method, and Enter gives the result of the first part.
+
+00:07:22.980 --> 00:07:26.740
+Byte Buddy does not call these methods, it copies their code.
+
+00:07:27.040 --> 00:07:32.480
+A demo added an advice with Counter.calls++ to a method that only returns its argument.
+
+00:07:32.780 --> 00:07:34.780
+Look at javap -c.
+
+00:07:35.080 --> 00:07:39.960
+The first four instructions are the advice, and the last two are the old body.
+
+00:07:40.260 --> 00:07:43.140
+So the code of the advice runs inside the other class.
+
+00:07:43.440 --> 00:07:45.920
+All that it uses must be visible from there.
+
+00:07:47.320 --> 00:07:48.440
+One danger stays.
+
+00:07:48.740 --> 00:07:53.220
+AgentBuilder catches each error in your transformer, and leaves the class as it was.
+
+00:07:53.520 --> 00:07:56.320
+The lab removed the two annotations from the advice.
+
+00:07:56.620 --> 00:08:00.380
+The demo printed tick and tick, with no advice and no error.
+
+00:08:00.680 --> 00:08:04.760
+So add a listener to each AgentBuilder, before you look for anything else.
+
+00:08:05.060 --> 00:08:10.180
+With it, the same demo printed the error: no advice defined by the class.
+
+00:08:10.480 --> 00:08:14.960
+Then test that the agent did something: call the method, and check the count.
+
+00:08:15.260 --> 00:08:18.940
+Also, installOn gives you an object with a reset method.
+
+00:08:19.240 --> 00:08:20.840
+It puts the old bodies back.
+
+00:08:22.240 --> 00:08:23.440
+The music starts.
+
+00:08:23.740 --> 00:08:28.700
+Trevor's lines count each turn, and the guard at the ice counts too, with his fingers.
+
+00:08:29.000 --> 00:08:30.680
+The guard sees Bonnie go in.
+
+00:08:30.980 --> 00:08:33.700
+He counts one, because he stands at the door.
+
+00:08:34.000 --> 00:08:35.520
+The book counts four.
+
+00:08:35.820 --> 00:08:39.660
+She does three turns more inside, and the last one is in no plan.
+
+00:08:39.960 --> 00:08:43.160
+In the code, a SoundBoard has the method playAll.
+
+00:08:43.460 --> 00:08:47.620
+It calls this.play for three cues, so one call makes four calls.
+
+00:08:47.920 --> 00:08:51.440
+Make a guess: how many calls does each tool see?
+
+00:08:51.740 --> 00:08:55.900
+A JDK proxy and a subclass that forwards saw one of four.
+
+00:08:56.200 --> 00:08:58.040
+A call on this goes past them.
+
+00:08:58.340 --> 00:09:01.220
+The agent with advice saw four of four.
+
+00:09:01.520 --> 00:09:05.040
+The count is in the method itself, so each call runs it.
+
+00:09:06.440 --> 00:09:10.040
+A proxy needs an interface, and a caller must get the proxy.
+
+00:09:10.340 --> 00:09:13.940
+A subclass needs an open class and a new object.
+
+00:09:14.240 --> 00:09:19.600
+An agent needs a flag, and it works for an object that exists, also in a final class.
+
+00:09:19.900 --> 00:09:23.580
+But an agent changes the class for all callers in the program.
+
+00:09:23.880 --> 00:09:25.800
+A proxy changes one object.
+
+00:09:26.100 --> 00:09:30.820
+The change is not in your source code, so a person who reads the method does not see it.
+
+00:09:31.120 --> 00:09:33.600
+And the first use is slow.
+
+00:09:33.900 --> 00:09:39.820
+The agent of the demo needed two hundred ninety-three to four hundred sixty-four milliseconds in five runs.
+
+00:09:40.120 --> 00:09:43.960
+So an agent is the tool for monitoring, profiling and tests.
+
+00:09:44.260 --> 00:09:48.500
+For the rules of your application, use the interceptors of your framework.
+
+00:09:49.900 --> 00:09:50.940
+Back on the ice.
+
+00:09:51.240 --> 00:09:55.160
+The book showed a turn that nobody saw, and nobody stopped the show for it.
+
+00:09:55.460 --> 00:09:57.220
+Bonnie leaves the last turn out.
+
+00:09:57.520 --> 00:10:00.480
+She jumps, she lands, and the hall stands up.
+
+00:10:00.780 --> 00:10:03.340
+In your code, look for agents that come late.
+
+00:10:03.640 --> 00:10:06.600
+Give them -javaagent, or the flag with the plus.
+
+00:10:06.900 --> 00:10:12.180
+Look for a listener on each AgentBuilder, and for a test that the agent changed something.
+
+00:10:12.480 --> 00:10:16.720
+And what can you measure in your own service, with no restart and no new field?

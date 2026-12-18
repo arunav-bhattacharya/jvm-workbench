@@ -1,0 +1,547 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.140
+This is your costume shop, on the day of the carnival.
+
+00:00:03.440 --> 00:00:05.280
+The parade starts at eight tonight.
+
+00:00:05.580 --> 00:00:07.260
+Nigel walks in the first row.
+
+00:00:07.560 --> 00:00:10.760
+He wants a pirate coat, and he has only the hat.
+
+00:00:11.060 --> 00:00:12.580
+Mavis works behind the counter.
+
+00:00:12.880 --> 00:00:15.280
+She orders the coat from the store of the region.
+
+00:00:15.580 --> 00:00:21.820
+The store answers each order with a letter: the coat is ready, or it is not here, or Nigel must wait.
+
+00:00:22.120 --> 00:00:25.080
+Can a letter say ready, and still give Nigel no coat?
+
+00:00:26.480 --> 00:00:28.240
+The letter of the store is a form.
+
+00:00:28.540 --> 00:00:35.260
+It has a box for each thing: the status, the code of the coat, a reason, the days to wait and a shelf.
+
+00:00:35.560 --> 00:00:37.320
+Today the box ready has a tick.
+
+00:00:37.620 --> 00:00:39.620
+The box for the code is empty.
+
+00:00:39.920 --> 00:00:42.000
+Mavis prints the slip for Nigel.
+
+00:00:42.300 --> 00:00:44.940
+It says shelf twelve, and code null.
+
+00:00:45.240 --> 00:00:48.440
+In the code, the form is one class with optional fields.
+
+00:00:48.740 --> 00:00:51.940
+The demo calls it HoldReplyDto.
+
+00:00:52.240 --> 00:00:55.200
+Make a guess: how many mixes can this class hold?
+
+00:00:56.600 --> 00:00:58.440
+The status has three values.
+
+00:00:58.740 --> 00:01:01.780
+Each of the four other fields has a value, or it is empty.
+
+00:01:02.080 --> 00:01:04.480
+So the class can hold forty-eight mixes.
+
+00:01:04.780 --> 00:01:06.700
+Only three of them make sense.
+
+00:01:07.000 --> 00:01:09.000
+Nobody stops a wrong mix.
+
+00:01:09.300 --> 00:01:14.420
+Only the comments say which mix is correct, and the compiler does not read comments.
+
+00:01:14.720 --> 00:01:18.320
+So one form can say ready and not here at the same time.
+
+00:01:19.720 --> 00:01:21.000
+You tear up the form.
+
+00:01:21.300 --> 00:01:25.060
+You print three small cards: ready, not here, and wait.
+
+00:01:25.360 --> 00:01:27.520
+Each card has only its own boxes.
+
+00:01:27.820 --> 00:01:33.340
+The card ready has a box for the code and a box for the shelf, and no box for a reason.
+
+00:01:33.640 --> 00:01:35.880
+In the code, each card is a record.
+
+00:01:36.180 --> 00:01:38.900
+A record is a class that only holds its data.
+
+00:01:39.200 --> 00:01:42.960
+The sealed interface HoldResult permits only these three records.
+
+00:01:43.260 --> 00:01:45.340
+No fourth kind of answer can exist.
+
+00:01:45.640 --> 00:01:50.920
+A ready answer with a reason is not possible now, because Ready has no place for it.
+
+00:01:51.220 --> 00:01:55.700
+The constructor refuses the other mistakes: a missing code, or a shelf below one.
+
+00:01:56.000 --> 00:01:58.800
+In Kotlin, the type String refuses the null.
+
+00:01:59.100 --> 00:02:02.380
+So Ready(null, 12) did not compile.
+
+00:02:02.680 --> 00:02:06.040
+This style has a name: data-oriented programming.
+
+00:02:06.340 --> 00:02:09.220
+Brian Goetz described it in an article of twenty twenty-two.
+
+00:02:09.520 --> 00:02:12.880
+One of his rules: make illegal states unrepresentable.
+
+00:02:13.180 --> 00:02:15.980
+A wrong mix cannot exist as an object.
+
+00:02:17.380 --> 00:02:19.460
+The cards cannot hold a wrong mix.
+
+00:02:19.760 --> 00:02:24.160
+But the letter of the store is still only text, and it can have each mistake.
+
+00:02:24.460 --> 00:02:28.060
+Yesterday, each helper read the letters again, in front of the rail.
+
+00:02:28.360 --> 00:02:30.600
+Each helper found a different mistake.
+
+00:02:30.900 --> 00:02:34.980
+Now all letters fall into one box, and only Mavis opens it.
+
+00:02:35.280 --> 00:02:39.200
+She writes a card, or she sends the letter back with a reason.
+
+00:02:39.500 --> 00:02:42.380
+In the code, this place is the edge of your program.
+
+00:02:42.680 --> 00:02:45.160
+It changes the outside text into records.
+
+00:02:46.560 --> 00:02:48.160
+Here is the function at the edge.
+
+00:02:48.460 --> 00:02:52.140
+It takes the raw letter, and it gives back Ok or Rejected.
+
+00:02:52.440 --> 00:02:55.640
+It looks at the status, and at the fields that can be missing.
+
+00:02:55.940 --> 00:02:59.860
+Ready with no code gives Rejected, with the reason in words.
+
+00:03:00.160 --> 00:03:03.920
+A good letter gives Ok, with a new Ready record in it.
+
+00:03:04.220 --> 00:03:08.620
+A status that nobody knows, or no status at all, goes to the last case.
+
+00:03:08.920 --> 00:03:10.600
+The function does not check the values.
+
+00:03:10.900 --> 00:03:14.260
+The constructor of Ready knows that a shelf starts at one.
+
+00:03:14.560 --> 00:03:19.680
+If a constructor refuses a value, parse catches the exception, and makes a Rejected from it.
+
+00:03:21.080 --> 00:03:23.960
+The demo sends five letters to the edge.
+
+00:03:24.260 --> 00:03:26.100
+Guess: how many come through?
+
+00:03:26.400 --> 00:03:29.360
+One letter is good, and it becomes a card.
+
+00:03:29.660 --> 00:03:31.820
+The second letter has no code.
+
+00:03:32.120 --> 00:03:34.760
+The third says ready with a space at the end.
+
+00:03:35.060 --> 00:03:39.780
+The fourth asks for a wait of zero days, and the constructor refuses it.
+
+00:03:40.080 --> 00:03:41.760
+The fifth has no status.
+
+00:03:42.060 --> 00:03:44.060
+Why does parse not throw?
+
+00:03:44.360 --> 00:03:47.960
+A wrong letter from outside is not a bug in your program.
+
+00:03:48.260 --> 00:03:50.020
+Such a letter comes each day.
+
+00:03:50.320 --> 00:03:56.400
+With a result, the caller must decide: ask again, or tell Nigel to come to the counter.
+
+00:03:56.700 --> 00:03:58.780
+After the edge, no code checks again.
+
+00:03:59.080 --> 00:04:02.760
+A method that gets a Ready gets a code and a real shelf.
+
+00:04:03.060 --> 00:04:05.300
+The edge has one weak point.
+
+00:04:05.600 --> 00:04:09.200
+A colleague can make records in a second place, with its own rules.
+
+00:04:09.500 --> 00:04:11.580
+So keep one function at the edge.
+
+00:04:12.980 --> 00:04:16.900
+Before, each costume had its own rules on a paper in its pocket.
+
+00:04:17.200 --> 00:04:19.280
+To change one rule, you went to each pocket.
+
+00:04:19.580 --> 00:04:22.860
+Now there is one rule book, with one page for each rule.
+
+00:04:23.160 --> 00:04:24.920
+Mavis reads the page for hats.
+
+00:04:25.220 --> 00:04:28.420
+A new rule for the carnival is only a new page.
+
+00:04:28.720 --> 00:04:30.320
+No costume changes.
+
+00:04:30.620 --> 00:04:32.780
+A new kind of costume costs more.
+
+00:04:33.080 --> 00:04:35.000
+Each page must get a line for it.
+
+00:04:35.300 --> 00:04:38.580
+In the code, the costumes are records with only data.
+
+00:04:38.880 --> 00:04:42.400
+Each rule is a function outside them, with one switch.
+
+00:04:43.800 --> 00:04:49.080
+The demo of this rule is a library, where a member can borrow, return or renew a book.
+
+00:04:49.380 --> 00:04:52.500
+Each activity is a small record with only its data.
+
+00:04:52.800 --> 00:04:55.520
+The rule historyLine is one function.
+
+00:04:55.820 --> 00:04:58.140
+Its switch has one case for each record.
+
+00:04:58.440 --> 00:05:03.400
+A third rule, sendsReceipt, came into the demo, and no old line changed.
+
+00:05:03.700 --> 00:05:06.660
+Then a new type, Lost, came into the list.
+
+00:05:06.960 --> 00:05:09.280
+The compiler gave an error in each switch.
+
+00:05:09.580 --> 00:05:12.380
+With methods in the classes, it is the other way around.
+
+00:05:12.680 --> 00:05:17.080
+A new type is one class, and a new rule changes each class.
+
+00:05:17.380 --> 00:05:21.540
+So each design makes one change cheap, and the other change expensive.
+
+00:05:21.840 --> 00:05:25.920
+This is the expression problem, which you know from the pattern Visitor.
+
+00:05:26.220 --> 00:05:31.340
+In a library, the kinds of activity stay the same for years, and new reports come each month.
+
+00:05:31.640 --> 00:05:33.240
+There, the functions are better.
+
+00:05:33.540 --> 00:05:39.300
+Use methods in an interface when other people add the types, such as the items of partner libraries.
+
+00:05:40.700 --> 00:05:43.900
+Nigel points to a red coat, and there are two of them.
+
+00:05:44.200 --> 00:05:48.840
+They have the same size, the same buttons and the same price.
+
+00:05:49.140 --> 00:05:50.500
+Are the two coats the same?
+
+00:05:50.800 --> 00:05:52.160
+For Nigel, yes.
+
+00:05:52.460 --> 00:05:55.420
+He takes either one, because he looks at the data.
+
+00:05:55.720 --> 00:05:57.320
+For the rail, no.
+
+00:05:57.620 --> 00:06:00.260
+It knows two hooks, and a coat on each hook.
+
+00:06:00.560 --> 00:06:04.080
+In the code, two records with the same book and copy number.
+
+00:06:04.380 --> 00:06:07.580
+equals looks at the data, and it says true.
+
+00:06:07.880 --> 00:06:12.920
+The double equals sign asks a different question: is this the same object?
+
+00:06:13.220 --> 00:06:16.820
+Each new makes a new object, so it says false.
+
+00:06:17.120 --> 00:06:20.000
+This property of an object has a name: identity.
+
+00:06:20.300 --> 00:06:25.020
+In Kotlin, double equals calls equals, and triple equals asks for the same object.
+
+00:06:25.320 --> 00:06:27.720
+An array of records does not hold the records.
+
+00:06:28.020 --> 00:06:32.260
+It holds references, and each reference goes to an object on the heap.
+
+00:06:32.560 --> 00:06:35.600
+Slots zero and two go to one object.
+
+00:06:35.900 --> 00:06:39.100
+Slot one goes to a second object with the same data.
+
+00:06:40.500 --> 00:06:43.300
+Boxed numbers show how easy a mistake is.
+
+00:06:43.600 --> 00:06:47.840
+For two boxed one hundred twenty-sevens, the double equals sign said true.
+
+00:06:48.140 --> 00:06:51.260
+For two boxed one hundred twenty-eights, it said false.
+
+00:06:51.560 --> 00:06:57.160
+Java keeps one object for each small number, and makes a new one for one hundred twenty-eight.
+
+00:06:57.460 --> 00:07:02.100
+A record has an identity too, so you can use it in a synchronized block.
+
+00:07:02.400 --> 00:07:03.440
+The demo did that.
+
+00:07:03.740 --> 00:07:06.780
+So never ask for the coat on the left hook.
+
+00:07:07.080 --> 00:07:10.280
+Tomorrow, somebody hangs the coats the other way around.
+
+00:07:10.580 --> 00:07:16.420
+In the code: no double equals on a record, no synchronized on it, and no map with identity keys.
+
+00:07:16.720 --> 00:07:18.400
+There is a second reason for this rule.
+
+00:07:18.700 --> 00:07:19.740
+It hangs on the wall.
+
+00:07:21.140 --> 00:07:23.300
+On the wall hangs a plan for a new rail.
+
+00:07:23.600 --> 00:07:27.280
+It has no hooks, and the coats lie flat in one box.
+
+00:07:27.580 --> 00:07:32.300
+In the code, that is Project Valhalla, a project of OpenJDK.
+
+00:07:32.600 --> 00:07:34.920
+Its value objects have no identity.
+
+00:07:35.220 --> 00:07:37.140
+Only the values of the fields count.
+
+00:07:37.440 --> 00:07:40.240
+You write one word more: value record.
+
+00:07:40.540 --> 00:07:41.580
+Which JDK has it?
+
+00:07:41.880 --> 00:07:44.760
+JDK twenty-eight has it, as a preview feature.
+
+00:07:45.060 --> 00:07:49.380
+A preview is off until you use the option, and it can still change.
+
+00:07:49.680 --> 00:07:53.840
+The planned date of JDK twenty-eight is the twenty-third of March, twenty twenty-seven.
+
+00:07:54.140 --> 00:07:56.860
+JDK twenty-seven does not have the feature.
+
+00:07:57.160 --> 00:08:02.760
+On the test Mac, JDK twenty-five did not compile the line, also with the preview option.
+
+00:08:03.060 --> 00:08:04.740
+So this part has no measurement.
+
+00:08:05.040 --> 00:08:06.480
+Nigel cannot wear a plan.
+
+00:08:06.780 --> 00:08:08.060
+The carnival is tonight.
+
+00:08:09.460 --> 00:08:13.140
+With no identity, the JVM does not need one place for each object.
+
+00:08:13.440 --> 00:08:15.680
+The documents name two things that it can do.
+
+00:08:15.980 --> 00:08:20.860
+Flattening: a field or an array holds the data itself, and not a reference.
+
+00:08:21.160 --> 00:08:26.360
+Scalarization: code from the JIT compiler keeps the fields apart, and makes no object.
+
+00:08:26.660 --> 00:08:27.700
+Size is a limit.
+
+00:08:28.000 --> 00:08:32.000
+A value with sixty-four bits or more of data cannot normally be flat.
+
+00:08:32.300 --> 00:08:37.340
+So a record with one long is too large, and two short fields are small enough.
+
+00:08:37.640 --> 00:08:40.520
+A variable in generic code is not flat either.
+
+00:08:40.820 --> 00:08:44.420
+Types that refuse null are a separate plan, and it is still a draft.
+
+00:08:44.720 --> 00:08:45.680
+What do you do now?
+
+00:08:45.980 --> 00:08:48.860
+Write records, and do not use their identity.
+
+00:08:49.160 --> 00:08:51.720
+Then the word value is a small change later.
+
+00:08:53.120 --> 00:08:56.160
+Mavis writes the ticket for the coat, and her pen stops.
+
+00:08:56.460 --> 00:08:59.260
+Is this the number of the coat, or the phone of Nigel?
+
+00:08:59.560 --> 00:09:02.920
+Two numbers stand on the ticket, and they look the same.
+
+00:09:03.220 --> 00:09:05.780
+So Mavis puts a colour on each kind of number.
+
+00:09:06.080 --> 00:09:10.560
+In the code, the book number and a phone number are both a String, so you can mix them up.
+
+00:09:10.860 --> 00:09:13.660
+The colour is a value class of Kotlin.
+
+00:09:13.960 --> 00:09:17.560
+It holds one value, and it is a type of its own.
+
+00:09:17.860 --> 00:09:24.900
+Give describeIsbn a plain String, and the compiler says: argument type mismatch.
+
+00:09:25.200 --> 00:09:28.000
+What does the colour cost when the program runs?
+
+00:09:29.400 --> 00:09:32.520
+The tool javap shows the methods of a class file.
+
+00:09:32.820 --> 00:09:38.580
+For describeIsbn, the parameter is a String, and not an Isbn.
+
+00:09:38.880 --> 00:09:40.800
+The compiler took the class away.
+
+00:09:41.100 --> 00:09:46.140
+It also put a code into the name, so a function with a String parameter can have the same name.
+
+00:09:46.440 --> 00:09:52.200
+In two places, the object came back: with the type Any, and as an element of a list.
+
+00:09:52.500 --> 00:09:54.020
+This step is boxing.
+
+00:09:54.320 --> 00:09:58.160
+The code there works for all types, so the value gets an object around it.
+
+00:09:58.460 --> 00:10:00.140
+Is this Valhalla?
+
+00:10:00.440 --> 00:10:05.240
+No, because here the Kotlin compiler does the work, and not the JVM.
+
+00:10:05.540 --> 00:10:08.020
+So it works on each JDK today.
+
+00:10:08.320 --> 00:10:10.640
+And a value class has one property.
+
+00:10:10.940 --> 00:10:13.420
+A value record can have more.
+
+00:10:13.720 --> 00:10:18.280
+A data class is an ordinary object with identity, the same as a record.
+
+00:10:19.680 --> 00:10:21.680
+The letter from the store comes in.
+
+00:10:21.980 --> 00:10:27.020
+Mavis opens it at the letter box, and writes the card ready, with a code and a shelf.
+
+00:10:27.320 --> 00:10:29.080
+Nigel puts on his warm coat.
+
+00:10:29.380 --> 00:10:33.700
+At eight, he walks in the first row of the parade, and the children shout.
+
+00:10:34.000 --> 00:10:40.560
+In your code, look for a class with optional fields whose comments say which mix is correct.
+
+00:10:40.860 --> 00:10:43.020
+Give each good mix its own record.
+
+00:10:43.320 --> 00:10:45.800
+And look for a double equals sign on a record.
+
+00:10:46.100 --> 00:10:48.740
+Ask for the data, and never for the hook.

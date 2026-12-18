@@ -1,0 +1,436 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.300
+It is seven in the morning, and your corner shop is dark.
+
+00:00:03.600 --> 00:00:06.160
+Jake wants a cup of tea, and his bus leaves soon.
+
+00:00:06.460 --> 00:00:07.980
+Peggy puts on the lights.
+
+00:00:08.280 --> 00:00:11.400
+Then she opens box after box, and fills the shelves.
+
+00:00:11.700 --> 00:00:14.260
+In the evening, all goes back into the boxes.
+
+00:00:14.560 --> 00:00:16.880
+The next morning, she starts from zero.
+
+00:00:17.180 --> 00:00:18.700
+Jake looks at his watch.
+
+00:00:19.000 --> 00:00:20.920
+Must she open so many boxes?
+
+00:00:22.320 --> 00:00:26.640
+In the code, the shop is a JVM, and each box is a class.
+
+00:00:26.940 --> 00:00:29.180
+A demo starts a second JVM.
+
+00:00:29.480 --> 00:00:34.520
+This JVM reads three lines of settings, formats a date, and joins some text.
+
+00:00:34.820 --> 00:00:38.020
+Now make a guess: how many classes does it load?
+
+00:00:38.320 --> 00:00:41.120
+It loaded eight hundred four, and only one of them is yours.
+
+00:00:41.420 --> 00:00:46.460
+Four hundred four classes were there before the JVM read the class of the demo.
+
+00:00:46.760 --> 00:00:52.840
+The JVM needs classes for text, threads, modules and class loaders before it can run a program.
+
+00:00:54.240 --> 00:00:56.160
+Each launch does the same work.
+
+00:00:56.460 --> 00:01:00.700
+First, a small native program, the launcher, loads the JVM.
+
+00:01:01.000 --> 00:01:04.760
+The JVM makes the heap, the interpreter and its own threads.
+
+00:01:05.060 --> 00:01:07.300
+It loads each class at its first use.
+
+00:01:07.600 --> 00:01:10.640
+It finds the bytes of the class, and parses them.
+
+00:01:10.940 --> 00:01:15.180
+It verifies your classes: it makes sure that each instruction is type-safe.
+
+00:01:15.480 --> 00:01:19.320
+Then the interpreter runs your code, and the JIT compiles it later.
+
+00:01:19.620 --> 00:01:21.300
+A framework adds its own work.
+
+00:01:21.600 --> 00:01:25.520
+It looks for annotations, reads settings, and makes objects by reflection.
+
+00:01:25.820 --> 00:01:28.060
+When the process ends, all this is gone.
+
+00:01:28.360 --> 00:01:30.200
+The next launch does it again.
+
+00:01:31.600 --> 00:01:32.880
+There is one exception.
+
+00:01:33.180 --> 00:01:38.380
+The JDK ships an archive with about one thousand five hundred of its own classes, already parsed.
+
+00:01:38.680 --> 00:01:41.880
+The JVM maps this file into memory.
+
+00:01:42.180 --> 00:01:45.940
+These are the seven hundred eighty-two classes from the shared objects file.
+
+00:01:46.240 --> 00:01:50.080
+With the archive off, eight hundred two classes come from the modules file.
+
+00:01:50.380 --> 00:01:52.300
+The JVM parses each one.
+
+00:01:52.600 --> 00:01:56.040
+The verify step is only for code that the JVM does not trust.
+
+00:01:56.340 --> 00:01:59.700
+In this demo, only the demo class and its lambda had the check.
+
+00:02:01.100 --> 00:02:02.060
+You watch Peggy.
+
+00:02:02.360 --> 00:02:05.480
+When she only reads the name on a box, nothing happens.
+
+00:02:05.780 --> 00:02:09.460
+But when she uses the thing in a box, she must set it up first.
+
+00:02:09.760 --> 00:02:13.360
+In the code, that work is the static code of the class.
+
+00:02:13.660 --> 00:02:19.340
+The static code is each initializer of a static field, and each static block.
+
+00:02:19.640 --> 00:02:23.240
+The compiler puts all of it into one method, clinit.
+
+00:02:23.540 --> 00:02:25.540
+A class loads at its first use.
+
+00:02:25.840 --> 00:02:29.840
+Its static code runs later, at the first active use, and only one time.
+
+00:02:30.140 --> 00:02:31.900
+A null reference loads nothing.
+
+00:02:32.200 --> 00:02:37.560
+The class literal and a new array load the class, and its static code does not run.
+
+00:02:37.860 --> 00:02:41.620
+A static method, a static field and new run the static code.
+
+00:02:43.020 --> 00:02:46.060
+A price from her own list does not even need the box.
+
+00:02:46.360 --> 00:02:47.960
+She copied it long ago.
+
+00:02:48.260 --> 00:02:54.420
+In the code, the compiler copies a constant of a primitive type or a string into your class.
+
+00:02:54.720 --> 00:02:57.360
+So the JVM does not even load D.
+
+00:02:57.660 --> 00:02:58.620
+Look at E too.
+
+00:02:58.920 --> 00:03:05.080
+Its method needs no field, but the call is a use, so all the static code of E runs first.
+
+00:03:05.380 --> 00:03:07.140
+Kotlin has one surprise.
+
+00:03:07.440 --> 00:03:14.400
+A property of a companion object is a static field of the outer class, so the outer class makes it at its start.
+
+00:03:14.700 --> 00:03:16.300
+The rule has a good side.
+
+00:03:16.600 --> 00:03:21.560
+The JVM runs the static code under a lock, so two threads cannot run it at the same time.
+
+00:03:22.960 --> 00:03:25.520
+One box holds a very large coffee machine.
+
+00:03:25.820 --> 00:03:29.420
+Peggy sets it up each morning, before she opens the door.
+
+00:03:29.720 --> 00:03:33.000
+The machine needs its water, its pipes and its heat.
+
+00:03:33.300 --> 00:03:35.140
+Nobody asked for coffee this morning.
+
+00:03:35.440 --> 00:03:39.920
+In the code, the parcel service calls the depot with an HTTP client.
+
+00:03:40.220 --> 00:03:41.980
+The client is a static field.
+
+00:03:42.280 --> 00:03:45.800
+The JVM must run the static code before it can run main.
+
+00:03:46.100 --> 00:03:50.260
+So each start makes the client, also when nobody calls the depot.
+
+00:03:51.660 --> 00:03:54.860
+So Peggy puts the machine into a closed box of its own.
+
+00:03:55.160 --> 00:03:58.920
+She opens this box only when a customer asks for coffee.
+
+00:03:59.220 --> 00:04:04.260
+In the code, that box is a holder class: a nested class with only this field.
+
+00:04:04.560 --> 00:04:08.640
+The holder is a class, so its static code runs at its first use.
+
+00:04:08.940 --> 00:04:10.940
+That is the first call of depot.
+
+00:04:11.240 --> 00:04:13.800
+A demo started each version fifteen times.
+
+00:04:14.100 --> 00:04:18.980
+The static field gave one hundred eighty-seven to one hundred ninety-three milliseconds to the first answer.
+
+00:04:19.280 --> 00:04:21.840
+The holder gave ninety-seven to one hundred milliseconds.
+
+00:04:22.140 --> 00:04:25.900
+One line of static code cost about ninety milliseconds at each start.
+
+00:04:26.200 --> 00:04:27.160
+Why so slow?
+
+00:04:27.460 --> 00:04:31.300
+The client loads more than nine hundred classes, many of them for encryption.
+
+00:04:32.700 --> 00:04:34.620
+This field was found by accident.
+
+00:04:34.920 --> 00:04:41.400
+The first version of the demo had one, and the service said started in one hundred fifty-five milliseconds, in place of fifty-nine.
+
+00:04:41.700 --> 00:04:43.540
+The holder does not remove the work.
+
+00:04:43.840 --> 00:04:47.280
+The first customer who asks for coffee waits for the machine.
+
+00:04:47.580 --> 00:04:51.820
+So use a holder for an object that many starts never need.
+
+00:04:52.120 --> 00:04:55.240
+If each request needs the object, make it at the start.
+
+00:04:55.540 --> 00:04:57.860
+The shop opens much sooner now.
+
+00:04:58.160 --> 00:05:00.000
+And Jake still misses his bus.
+
+00:05:01.400 --> 00:05:02.760
+Peggy does not understand it.
+
+00:05:03.060 --> 00:05:05.620
+Her notebook says that the shop was open in time.
+
+00:05:05.920 --> 00:05:10.880
+So you take the time at three points: the lights, the sign, and the cup in Jake's hand.
+
+00:05:11.180 --> 00:05:15.100
+In the code, the first clock is create VM: fifteen milliseconds.
+
+00:05:15.400 --> 00:05:19.320
+The JVM is ready for main, and your code did not run yet.
+
+00:05:19.620 --> 00:05:22.260
+The second clock is started in: fifty-eight milliseconds.
+
+00:05:22.560 --> 00:05:25.600
+The service prints it, as a framework does.
+
+00:05:25.900 --> 00:05:31.100
+The third clock is the first answer with the status two hundred: ninety-five milliseconds.
+
+00:05:31.400 --> 00:05:35.080
+Another process asks again and again until it comes.
+
+00:05:35.380 --> 00:05:39.060
+A load balancer sends requests to the copies of a service.
+
+00:05:39.360 --> 00:05:42.560
+It waits for the third moment, and so do your users.
+
+00:05:42.860 --> 00:05:45.100
+The second clock also starts late.
+
+00:05:45.400 --> 00:05:48.840
+The service cannot see the time that the system needs to make the process.
+
+00:05:50.240 --> 00:05:54.640
+Jake cannot drink a sign, and one morning proves nothing.
+
+00:05:54.940 --> 00:05:59.740
+Fifteen starts gave ninety-one to one hundred fifty-three milliseconds for the third clock.
+
+00:06:00.040 --> 00:06:02.680
+Other programs had much work at the same time.
+
+00:06:02.980 --> 00:06:06.180
+So start the service many times, and compare the middle values.
+
+00:06:06.480 --> 00:06:10.560
+Start two versions in turns, so the other work slows both in the same way.
+
+00:06:10.860 --> 00:06:16.620
+With no archive, the three clocks gave thirty-one, ninety-three and one hundred thirty-two milliseconds.
+
+00:06:16.920 --> 00:06:22.600
+The archive of the JDK saved about thirty-five milliseconds, and about fifteen of them were before main.
+
+00:06:22.900 --> 00:06:27.300
+A real framework starts in seconds, and the three clocks have the same order.
+
+00:06:27.600 --> 00:06:30.320
+But what does Peggy do between the sign and the cup?
+
+00:06:31.720 --> 00:06:35.400
+Peggy looks for the tea, then for the pot, then for a cup.
+
+00:06:35.700 --> 00:06:38.340
+Each one is in a box that is still closed.
+
+00:06:38.640 --> 00:06:45.200
+In the code, a demo waits until the service is ready and quiet, with one thousand two hundred forty-six classes.
+
+00:06:45.500 --> 00:06:47.660
+Then it sends five requests.
+
+00:06:47.960 --> 00:06:53.240
+The first request took thirty-two milliseconds, and the service loaded two hundred thirty-five more classes.
+
+00:06:53.540 --> 00:06:58.260
+The second customer gets tea at once, because all of it stands on the counter.
+
+00:06:58.560 --> 00:07:01.520
+The second request took one point four milliseconds.
+
+00:07:01.820 --> 00:07:07.180
+The first request needs code to read the request, call your handler and write the answer.
+
+00:07:07.480 --> 00:07:11.160
+The JVM loads it now: that is lazy loading.
+
+00:07:12.560 --> 00:07:19.440
+In three runs, the first request took thirty-two to thirty-five milliseconds, and the second took one point three to one point five.
+
+00:07:19.740 --> 00:07:23.980
+So Peggy makes one cup for herself, before she turns the sign.
+
+00:07:24.280 --> 00:07:27.080
+In the code, that is a practice request.
+
+00:07:27.380 --> 00:07:33.060
+Many services have a health check: an address that says if the service can take requests.
+
+00:07:33.360 --> 00:07:36.960
+If your health check only says yes, the first user pays.
+
+00:07:37.260 --> 00:07:40.940
+If it makes one real request first, the users do not.
+
+00:07:41.240 --> 00:07:42.680
+The trick has a limit.
+
+00:07:42.980 --> 00:07:49.620
+One practice request loads only the classes of its own path, so a search and an order each need a practice.
+
+00:07:49.920 --> 00:07:55.360
+And until the JIT compiler makes machine code, the interpreter runs most of your code.
+
+00:07:55.660 --> 00:07:57.500
+That takes many more requests.
+
+00:07:58.900 --> 00:07:59.700
+Now the rent.
+
+00:08:00.000 --> 00:08:04.640
+Your contract gives you a large space, and Peggy uses one corner of it.
+
+00:08:04.940 --> 00:08:10.540
+In the code, the contract is the committed memory: the memory that the JVM asked for.
+
+00:08:10.840 --> 00:08:14.280
+The service asked for six hundred fourteen megabytes.
+
+00:08:14.580 --> 00:08:18.340
+A page of memory comes into RAM only when the program first touches it.
+
+00:08:18.640 --> 00:08:23.920
+The corner in RAM is the resident set size, RSS: sixty-three megabytes.
+
+00:08:24.220 --> 00:08:29.020
+A heap of two gigabytes from the start adds only four megabytes of RSS.
+
+00:08:29.320 --> 00:08:34.280
+The flag always pre-touch makes the JVM touch each page at the start.
+
+00:08:34.580 --> 00:08:38.180
+Then the RSS is two thousand one hundred fifty-three megabytes.
+
+00:08:39.580 --> 00:08:42.700
+The goods on the shelves are a small part of that corner.
+
+00:08:43.000 --> 00:08:45.320
+The counter and the lights need space too.
+
+00:08:45.620 --> 00:08:50.660
+In the code, ten megabytes are in the heap, and the RSS is sixty-three.
+
+00:08:50.960 --> 00:08:56.000
+The rest is the JVM, the classes, the machine code, the stacks and the garbage collector.
+
+00:08:56.300 --> 00:08:59.740
+With the smallest heap, the service still has sixty-one megabytes.
+
+00:09:00.040 --> 00:09:02.840
+A smaller heap does not make a small JVM.
+
+00:09:03.140 --> 00:09:06.500
+A container has a limit for the pages that are in RAM.
+
+00:09:06.800 --> 00:09:09.600
+So the RSS is the number for a memory limit.
+
+00:09:09.900 --> 00:09:12.700
+Two commands give you the numbers for any Java process.
+
+00:09:13.000 --> 00:09:15.560
+The second one needs native memory tracking at the start.
+
+00:09:15.860 --> 00:09:20.820
+The next morning, Jake drinks his tea at the bus stop, and the bus comes.
+
+00:09:21.120 --> 00:09:25.360
+In your code, look for a static final field with a call on its right side.
+
+00:09:25.660 --> 00:09:30.300
+Also look at the clock that your team reports, and at the RSS.

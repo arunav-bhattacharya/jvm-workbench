@@ -1,0 +1,439 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.300
+It is noon in your sandwich bar, and the builders of the site next door stand at the door.
+
+00:00:05.600 --> 00:00:06.800
+Their break is short.
+
+00:00:07.100 --> 00:00:08.300
+The pantry is far.
+
+00:00:08.600 --> 00:00:11.880
+So nobody brings one onion: you always bring a full board.
+
+00:00:12.180 --> 00:00:14.420
+For Josie alone, that is good.
+
+00:00:14.720 --> 00:00:17.840
+She takes the onion, and the pepper is there too.
+
+00:00:18.140 --> 00:00:22.700
+Now make a guess: with a second cook, is the bar two times as fast?
+
+00:00:24.100 --> 00:00:28.340
+In the code, the pantry is the main memory, and it is slow.
+
+00:00:28.640 --> 00:00:35.040
+Each core, a unit that runs one thread at a time, has a small and fast memory next to it: the cache.
+
+00:00:35.340 --> 00:00:38.460
+The block that moves into a cache is a cache line.
+
+00:00:38.760 --> 00:00:41.160
+In the story, the line is the board.
+
+00:00:41.460 --> 00:00:44.020
+The JVM expects a line of sixty-four bytes.
+
+00:00:44.320 --> 00:00:47.680
+On the test Mac, the system says one hundred twenty-eight.
+
+00:00:47.980 --> 00:00:51.180
+Many cores can have a copy of one line, to read it.
+
+00:00:51.480 --> 00:00:54.120
+To write, a core needs the only valid copy.
+
+00:00:54.420 --> 00:00:58.340
+The copies of the other cores become invalid, and they must get the line again.
+
+00:00:58.640 --> 00:01:00.160
+This is cache coherence.
+
+00:01:01.560 --> 00:01:07.000
+In the code, Josie counts the documents that she read, and Archie counts the reports that he wrote.
+
+00:01:07.300 --> 00:01:10.180
+Each counter is a field of one object.
+
+00:01:10.480 --> 00:01:12.720
+Where are the two fields in memory?
+
+00:01:13.020 --> 00:01:19.340
+JOL, a small library of OpenJDK, reads it from the running JVM.
+
+00:01:19.640 --> 00:01:23.080
+An offset is the distance from the start of the object.
+
+00:01:23.380 --> 00:01:26.500
+The first sixteen bytes are the header and a gap.
+
+00:01:26.800 --> 00:01:29.040
+The two fields are eight bytes apart.
+
+00:01:29.340 --> 00:01:31.660
+So they are almost always in the same line.
+
+00:01:31.960 --> 00:01:37.880
+Do not learn the offsets: on JDK twenty-seven, the header is shorter, and the fields are at eight and sixteen.
+
+00:01:38.180 --> 00:01:39.780
+The distance stays eight.
+
+00:01:41.180 --> 00:01:44.300
+The queue gets longer, so Archie comes to help.
+
+00:01:44.600 --> 00:01:47.400
+Josie cuts onions, and Archie cuts peppers.
+
+00:01:47.700 --> 00:01:50.740
+They share no food, so you expect two times the speed.
+
+00:01:51.040 --> 00:01:52.240
+But both need the board.
+
+00:01:52.540 --> 00:01:55.740
+Josie takes it, Archie takes it back, and then Josie again.
+
+00:01:56.040 --> 00:01:58.920
+In the code, core one adds one to parsed.
+
+00:01:59.220 --> 00:02:03.460
+Core two wants to add one to written, but its copy is invalid, so it waits.
+
+00:02:03.760 --> 00:02:07.920
+Now the copy of core one is invalid, so its next write waits too.
+
+00:02:08.220 --> 00:02:09.740
+This goes on for each write.
+
+00:02:10.040 --> 00:02:11.320
+The name is false sharing.
+
+00:02:11.620 --> 00:02:14.500
+The program shares nothing, and the hardware shares the line.
+
+00:02:15.900 --> 00:02:17.260
+A demo measures it.
+
+00:02:17.560 --> 00:02:22.840
+Each of two threads adds one to its own counter, twenty-five million times.
+
+00:02:23.140 --> 00:02:25.380
+First the counters are neighbors.
+
+00:02:25.680 --> 00:02:30.400
+Then sixty-four bytes of padding lie between them: fields that nobody uses.
+
+00:02:30.700 --> 00:02:33.900
+As neighbors, they took nine hundred twenty-two milliseconds.
+
+00:02:34.200 --> 00:02:36.440
+With the padding, they took one hundred thirty-nine.
+
+00:02:36.740 --> 00:02:41.700
+The same fifty million writes take about seven times as long when the counters are neighbors.
+
+00:02:42.000 --> 00:02:44.560
+Each count is exactly twenty-five million.
+
+00:02:44.860 --> 00:02:49.100
+False sharing costs time, and it never gives a wrong result.
+
+00:02:50.500 --> 00:02:52.900
+The number is not the same on each computer.
+
+00:02:53.200 --> 00:02:56.720
+The two threads must write at the same moment, on two cores.
+
+00:02:57.020 --> 00:03:00.700
+If they take turns on a busy computer, the line stays where it is.
+
+00:03:01.000 --> 00:03:04.360
+So measure on the computer where your program runs.
+
+00:03:04.660 --> 00:03:07.460
+You find false sharing in code that looks correct.
+
+00:03:07.760 --> 00:03:12.720
+It can be an array with one slot for each thread, or an object with one counter for each worker.
+
+00:03:13.020 --> 00:03:15.500
+Two builders look at the clock, and go.
+
+00:03:15.800 --> 00:03:17.320
+So you buy a second board.
+
+00:03:18.720 --> 00:03:21.680
+You put the second board directly next to the first.
+
+00:03:21.980 --> 00:03:25.660
+It is better, but Archie's elbow still hits Josie's onion.
+
+00:03:25.960 --> 00:03:28.520
+So you move it, and you measure the time again.
+
+00:03:28.820 --> 00:03:29.540
+And again.
+
+00:03:29.840 --> 00:03:35.680
+In the code, a demo puts two counters eight, thirty-two, then sixty-four bytes apart.
+
+00:03:35.980 --> 00:03:38.540
+Four pairs of threads run at the same time.
+
+00:03:38.840 --> 00:03:41.560
+At sixty-four bytes, the pairs need a third of the time.
+
+00:03:41.860 --> 00:03:43.380
+That is the first step.
+
+00:03:43.680 --> 00:03:48.880
+At one hundred twenty-eight bytes, the time halves again: two hundred milliseconds.
+
+00:03:49.180 --> 00:03:50.620
+That is the second step.
+
+00:03:50.920 --> 00:03:56.200
+The system of the test Mac says that a line has one hundred twenty-eight bytes, and this result agrees.
+
+00:03:57.600 --> 00:04:00.880
+With one pair of threads, the second step was much smaller.
+
+00:04:01.180 --> 00:04:04.780
+So a test with two threads is too small for this question.
+
+00:04:05.080 --> 00:04:09.000
+The demo cannot choose the cores, and each chip has its own rules.
+
+00:04:09.300 --> 00:04:11.460
+Take the result as a fact about this computer.
+
+00:04:11.760 --> 00:04:15.680
+The JVM takes the double distance for its own data: one hundred twenty-eight bytes.
+
+00:04:15.980 --> 00:04:18.220
+Some processors fetch the next line too.
+
+00:04:18.520 --> 00:04:20.520
+For you, the rule is simple.
+
+00:04:20.820 --> 00:04:24.820
+Less than sixty-four bytes apart, the two fields can be in one line.
+
+00:04:25.120 --> 00:04:29.600
+Sixty-four bytes or more are two lines on a computer with lines of sixty-four bytes.
+
+00:04:29.900 --> 00:04:36.300
+One hundred twenty-eight bytes or more are apart on the computers that we know, and you lose sixty-four more bytes.
+
+00:04:37.700 --> 00:04:39.380
+You are happy, and you go home.
+
+00:04:39.680 --> 00:04:42.000
+In the night, somebody cleans the kitchen.
+
+00:04:42.300 --> 00:04:44.140
+The cleaner likes a tidy table.
+
+00:04:44.440 --> 00:04:46.920
+In the morning, the boards are in a new order.
+
+00:04:47.220 --> 00:04:52.020
+In the code, a class has parsed, then sixteen unused fields, then written.
+
+00:04:52.320 --> 00:04:54.640
+JDK twenty-five keeps this order.
+
+00:04:54.940 --> 00:04:57.820
+JDK twenty-one does not keep it.
+
+00:04:58.120 --> 00:05:02.600
+Written comes first, at sixteen, and parsed is at one hundred fifty-two.
+
+00:05:02.900 --> 00:05:05.140
+Here the fields are still apart.
+
+00:05:05.440 --> 00:05:11.360
+But the JVM can change the order of the fields in one class, and nothing says that it must not.
+
+00:05:12.760 --> 00:05:17.640
+So you build layers: a board, then empty trays, then the second board.
+
+00:05:17.940 --> 00:05:22.980
+The JVM puts the fields of a superclass before the fields of its subclass.
+
+00:05:23.280 --> 00:05:25.760
+So each block gets a class of its own.
+
+00:05:26.060 --> 00:05:31.580
+Eight unused long fields are sixty-four bytes of padding between parsed and written.
+
+00:05:31.880 --> 00:05:35.720
+The last block keeps the next object in memory away from written.
+
+00:05:36.020 --> 00:05:43.380
+JOL shows parsed at sixteen and written at eighty-eight, on JDK twenty-one and on JDK twenty-five.
+
+00:05:43.680 --> 00:05:45.680
+They are seventy-two bytes apart.
+
+00:05:45.980 --> 00:05:51.180
+For a computer with lines of one hundred twenty-eight bytes, put sixteen unused fields between them.
+
+00:05:52.580 --> 00:05:54.980
+The trays keep the two boards in their places.
+
+00:05:55.280 --> 00:05:56.640
+But they cost room on the table.
+
+00:05:56.940 --> 00:06:02.940
+In the code, the price is memory: one hundred sixty bytes for one object, in place of thirty-two.
+
+00:06:03.240 --> 00:06:06.120
+For one object with counters, this is nothing.
+
+00:06:06.420 --> 00:06:09.620
+For a million objects, it is one hundred twenty-eight megabytes more.
+
+00:06:09.920 --> 00:06:13.440
+So pad only fields that different threads write in a hot loop.
+
+00:06:13.740 --> 00:06:19.180
+And check the distance in a test with JOL, because a new JDK can change the layout.
+
+00:06:19.480 --> 00:06:21.800
+Compare distances, and not offsets.
+
+00:06:23.200 --> 00:06:25.360
+A man comes to sell you a sign.
+
+00:06:25.660 --> 00:06:28.620
+Put it on a board, he says, and all others keep away.
+
+00:06:28.920 --> 00:06:31.080
+You put it up, and the elbows meet again.
+
+00:06:31.380 --> 00:06:32.660
+Nobody says a word.
+
+00:06:32.960 --> 00:06:35.840
+In the code, the sign is the annotation @Contended.
+
+00:06:36.140 --> 00:06:38.860
+It says: keep this field away from all others.
+
+00:06:39.160 --> 00:06:42.520
+A demo puts it on both counters of a small class.
+
+00:06:42.820 --> 00:06:46.420
+With no flag, the fields stay at sixteen and twenty-four.
+
+00:06:46.720 --> 00:06:52.240
+The JVM accepts it only in classes of the JDK, until you set a flag.
+
+00:06:52.540 --> 00:06:54.140
+It says nothing about that.
+
+00:06:54.440 --> 00:06:59.960
+So a person can add the annotation, see no error, and believe that the problem is gone.
+
+00:07:01.360 --> 00:07:03.120
+There is a second problem.
+
+00:07:03.420 --> 00:07:09.100
+The annotation is in an internal package, so the compiler needs a flag to export it.
+
+00:07:09.400 --> 00:07:13.000
+And the compiler does not accept that flag together with release.
+
+00:07:13.300 --> 00:07:15.140
+Many builds use release.
+
+00:07:15.440 --> 00:07:17.760
+The sign helps in the JDK itself.
+
+00:07:18.060 --> 00:07:21.260
+The class Cell is the inside of LongAdder.
+
+00:07:21.560 --> 00:07:28.200
+Its one field, value, is at offset one hundred forty-four, in an object of one hundred fifty-two bytes.
+
+00:07:28.500 --> 00:07:30.180
+The other bytes keep it alone.
+
+00:07:30.480 --> 00:07:31.840
+You bring the trays back.
+
+00:07:32.140 --> 00:07:34.860
+Now only the paper for the count is left.
+
+00:07:36.260 --> 00:07:39.220
+For each sandwich, a cook makes a mark on one paper.
+
+00:07:39.520 --> 00:07:41.680
+So both of them wait for the pen.
+
+00:07:41.980 --> 00:07:44.540
+In the code, the paper is an AtomicLong.
+
+00:07:44.840 --> 00:07:49.880
+All threads write one field, so this is true sharing, and padding cannot help.
+
+00:07:50.180 --> 00:07:55.460
+A thread writes with compare-and-set: change it only if nobody changed it before me.
+
+00:07:55.760 --> 00:07:58.160
+When another thread was quicker, it tries again.
+
+00:07:58.460 --> 00:08:02.780
+So each cook gets a paper of their own, and you add the papers when you close.
+
+00:08:03.080 --> 00:08:05.720
+In the code, that is a LongAdder.
+
+00:08:06.020 --> 00:08:10.580
+After the first failed try, it makes a table of cells, each in a line of its own.
+
+00:08:10.880 --> 00:08:12.960
+Four threads counted ten million each.
+
+00:08:13.260 --> 00:08:18.540
+The atomic long took five hundred eighty milliseconds, and the long adder took eighty-two.
+
+00:08:19.940 --> 00:08:23.460
+Here the long adder is seven to nine times as fast.
+
+00:08:23.760 --> 00:08:29.680
+With one thread, it loses: fifty-one to fifty-seven milliseconds against nineteen to twenty-three.
+
+00:08:29.980 --> 00:08:32.860
+With nobody to wait for, the simple counter is better.
+
+00:08:33.160 --> 00:08:35.160
+Both counters are exact at the end.
+
+00:08:35.460 --> 00:08:40.340
+But sum reads the cells one after the other, so a write in the same moment can be missing.
+
+00:08:40.640 --> 00:08:42.560
+For a metric, this is no problem.
+
+00:08:42.860 --> 00:08:46.460
+When the number decides something, such as a limit, use the atomic long.
+
+00:08:46.760 --> 00:08:50.920
+The last builder takes his sandwich, and he is back on the site in time.
+
+00:08:51.220 --> 00:08:54.980
+In your code, look for two fields that two threads write in a hot loop.
+
+00:08:55.280 --> 00:08:58.480
+Also look for an array with one slot for each thread.
+
+00:08:58.780 --> 00:09:01.660
+Also look for @Contended on your own class.
+
+00:09:01.960 --> 00:09:05.240
+Keep the writers apart, or give each writer a cell.
