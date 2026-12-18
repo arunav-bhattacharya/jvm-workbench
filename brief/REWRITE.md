@@ -44,7 +44,7 @@ not too much; a nicely linked flow. A little longer is fine when it builds intui
 - Remove `analogy`, `in_your_world` and `mistake` when they are woven into the prose. Rewrite the
   warm-up, Try-it steps, worked example, lab steps, recap (4 to 6 bullets, one stating the limit of
   today's tool), quiz "why" texts, explain-back and deeper in the same voice. Keep quiz correctness, the
-  quiz "from" rule, flashcard facts, terms and sources accurate.
+  quiz "from" rule, terms and sources accurate.
 - No industry or framework jargon in openings and running examples (payments, settlement, card
   issuers, fraud checks, Quarkus, Kafka, Kubernetes, pods and the like). A real tool may appear later
   as a short, labeled aside after the idea is clear, explained in plain words. When the lesson IS about

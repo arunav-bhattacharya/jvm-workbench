@@ -619,15 +619,6 @@ L = {
    "why": "A method that throws `InterruptedException` clears the interrupt flag first. `LostStopDemo` printed `flag is false` in the `catch`. That is why a `catch` must throw the exception again or call `Thread.currentThread().interrupt()`.",
    "from": "conc-02"}
  ],
- "flashcards": [
-  {"front": "What does `cancel(true)` do to a task that runs?", "back": "It interrupts the thread of the task. The task stops only if it waits in a call that throws `InterruptedException`, or if it reads the flag."},
-  {"front": "You call `cancel(true)`, and the task never reads the flag. What does `isCancelled()` return?", "back": "`true`, at once. The task still runs to its end."},
-  {"front": "Does `future.get(timeout)` stop the task when it throws `TimeoutException`?", "back": "No. It ends only your wait. Call `cancel(true)` if the task must stop."},
-  {"front": "What is the interrupt flag after `sleep` throws `InterruptedException`?", "back": "`false`: `sleep` clears it. Throw the exception again, or set the flag with `Thread.currentThread().interrupt()`."},
-  {"front": "What does `cancel(false)` do to a task that runs?", "back": "It marks the `Future` as cancelled, and sends no interrupt. The task runs to its end, and no caller gets its result."},
-  {"front": "What does `invokeAny(tasks)` return?", "back": "The result of the first task that succeeds. It cancels the other tasks, and it throws `ExecutionException` only if each task fails."},
-  {"front": "What does `resultNow()` do on a `Future` of a task that failed?", "back": "It throws `IllegalStateException`. Read `state()` first, and call `exceptionNow()` for `FAILED`."}
- ],
  "terms": [
   {"term": "Callable", "plain": "A task that returns a value and can throw a checked exception."},
   {"term": "Future", "plain": "A handle to the result of a task: wait for the result, read the state, or cancel the task."},

@@ -443,15 +443,6 @@ L = {
    "why": "`onSpinWait` is a hint to the processor. It links no threads. On the test Mac, the worker stopped with this call in the loop, and the flag was still a data race. Only a `volatile` field, a lock or a different link fixes it.",
    "from": "jmm-01"}
  ],
- "flashcards": [
-  {"front": "When is a write of one thread sure to be visible to a read of a second thread?", "back": "Only when the write happens-before the read."},
-  {"front": "Give the lock rule of happens-before.", "back": "The release of a lock happens-before each later take of the same lock."},
-  {"front": "T1 writes inside `synchronized (a)`. T2 reads inside `synchronized (b)`. Is there a link?", "back": "No. The link needs the same lock on the two sides."},
-  {"front": "Give the `volatile` rule of happens-before.", "back": "A write of a `volatile` field happens-before each later read of the same field."},
-  {"front": "What does `start()` promise to the new thread?", "back": "The new thread sees each write that the parent made before `start()`. A write after `start()` has no link."},
-  {"front": "Is `Thread.sleep(100)` a happens-before link?", "back": "No. Use `join()`, `Future.get()` or a latch."},
-  {"front": "Why does the order \"data first, flag last\" let the data stay in plain fields?", "back": "The links chain. The plain writes are before the `volatile` write in program order, and the plain reads are after the `volatile` read."}
- ],
  "terms": [
   {"term": "Happens-before", "plain": "The order that the memory model gives between two actions. If a write happens-before a read, the read sees the write."},
   {"term": "Program order", "plain": "The order of the actions of one thread, as the code gives it."},

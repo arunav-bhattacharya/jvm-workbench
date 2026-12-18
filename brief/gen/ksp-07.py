@@ -466,15 +466,6 @@ L = {
    "why": "Round 1 wrote files, so there is a round 2. KSP does not accept the same file two times in one build. The processor of the lab has the field `listWritten` for this reason.",
    "from": "ksp-06"}
  ],
- "flashcards": [
-  {"front": "What is a dirty file?", "back": "A source file that KSP gives to the processors again in this build."},
-  {"front": "When do you write `aggregating = true`?", "back": "When a file that does not exist yet can change the output. Example: a list of all classes."},
-  {"front": "A list has `aggregating = false`. You add a class in a new file. What is in the list?", "back": "Only the new class. The build is green."},
-  {"front": "What occurs to an output with `Dependencies(false)` and no file?", "back": "KSP can delete it in a later build, when the processor does not write it again."},
-  {"front": "How do you see which files KSP read again?", "back": "Build with `-Pksp.incremental.log=true`, and open `kspDirtySet.log` below `build/kspCaches`."},
-  {"front": "How does a processor read an option?", "back": "`environment.options[key]` in KSP, and `processingEnv.getOptions().get(key)` in javac."},
-  {"front": "Which way to pass an option does Gradle not see?", "back": "A `CommandLineArgumentProvider` that is a lambda. Use `arg(key, value)`."}
- ],
  "terms": [
   {"term": "Incremental build", "plain": "A build that does again only the work that an edit can change."},
   {"term": "Task input", "plain": "A file or a value that a Gradle task uses. If no input changed, Gradle skips the task."},

@@ -529,15 +529,6 @@ L = {
    "answer": 2,
    "why": "Virtual threads and event loops make a wait cheap, so one JVM holds more waits at the same time. The wait itself stays 120 ms. The limits behind the server, such as a pool of database connections, also stay."}
  ],
- "flashcards": [
-  {"front": "What does `getState()` report for a platform thread that waits in a socket `read()`?", "back": "`RUNNABLE`. The thread waits in native code (`SocketDispatcher.read0`), so an idle server shows many `RUNNABLE` threads in a thread dump."},
-  {"front": "Little's law, in one line?", "back": "Requests in service = requests each second x seconds for each request. With thread-per-request, that is the number of threads."},
-  {"front": "Why does thread-per-connection need more threads than thread-per-request?", "back": "A connection holds its thread while it is idle between requests. The threads follow the open sockets, not the requests in service."},
-  {"front": "What is the C10K problem?", "back": "Ten thousand clients at the same time on one server. The name is from Dan Kegel's web page. One thread for each client was the bottleneck, not the hardware."},
-  {"front": "What do `epoll` (Linux) and `kqueue` (macOS) give a server?", "back": "A readiness notification: the kernel tells one thread which sockets are ready, so one thread can watch thousands of connections."},
-  {"front": "Do virtual threads make a request faster?", "back": "No. They make a wait cheap, so more requests can wait at the same time. A call of 120 ms to a slow service still takes 120 ms."},
-  {"front": "On the test Mac with 12 cores, how many platform threads held 2,000 virtual threads that waited in socket reads?", "back": "22: the 6 from the start, the acceptor, 12 carriers, two poller threads and one unblocker thread."}
- ],
  "terms": [
   {"term": "Blocking call", "plain": "A call that makes its thread wait until the operation can end."},
   {"term": "Socket", "plain": "The handle of a program for one end of a network connection."},

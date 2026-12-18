@@ -544,15 +544,6 @@ L = {
    "why": "The fields of a record are final, and the copy of the list cannot change. The `static final` field gives each thread the complete object. With no write, there is nothing to protect.",
    "from": "conc-11"}
  ],
- "flashcards": [
-  {"front": "What is the main idea of Composite?", "back": "A group has the same type as one item, and it answers with the answers of its contents."},
-  {"front": "A `Box` keeps the list of the caller. What can go wrong?", "back": "The caller adds an item later, and the box changes. Copy with `List.copyOf` or `toList()`."},
-  {"front": "When do you need a bridge?", "back": "When two things change for different reasons, such as the notice and the channel. One side has a field with the other side."},
-  {"front": "Bridge or Adapter: what is the difference?", "back": "The moment. You plan a bridge before the code. You write an adapter later, for a class that you cannot change."},
-  {"front": "Java: `Integer c = 128, d = 128;`. What is `c == d`?", "back": "false. The JDK always shares only -128 to 127. Use `equals`."},
-  {"front": "Why `computeIfAbsent`, and not `get` and then `put`?", "back": "It is one step for the key. Between a `get` and a `put`, a different thread can build a second object."},
-  {"front": "Where does the name of the customer go: in the shared box or in the order?", "back": "In the order. The shared object has only what is the same for all users."}
- ],
  "terms": [
   {"term": "Composite", "plain": "A tree where a group and one item have the same type, so one function works for each."},
   {"term": "Leaf", "plain": "A part of a tree with nothing in it, such as a jar of jam."},

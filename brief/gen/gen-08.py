@@ -477,15 +477,6 @@ The result is the same check. The price is different. The Kotlin form works only
    "why": "Check the list with a star, and then check each element. `Int` is a plain class, so the check of `filterIsInstance<Int>()` is real. `is List<Int>` does not compile, and the two casts check only the class of the list.",
    "from": "gen-07"}
  ],
- "flashcards": [
-  {"front": "What is type erasure?", "back": "The compiler checks the type arguments and then erases them. At run time, a `List<String>` is a `List`."},
-  {"front": "Where does `listOf(180) as Any as List<String>` fail?", "back": "At the first read that needs a `String`, and not at the cast."},
-  {"front": "What do `inline` and `reified` do together?", "back": "`inline` copies the body to each call. `reified` puts the class of the call in the place of `T`."},
-  {"front": "Why can an ordinary `fun <T>` not call `isA<T>()`?", "back": "Its own `T` is erased, so it has no class to give. Make it inline and reified, or take a `Class<T>`."},
-  {"front": "Can Java call a reified function?", "back": "No. It is a synthetic method, and `javac` does not offer it. Write a version with a `Class<T>`."},
-  {"front": "Does `filterIsInstance<List<String>>()` check the elements?", "back": "No. It checks only for `List`, and the compiler gives no warning."},
-  {"front": "`Int::class.java` and `T::class.java` with `T` as `Int`: are they the same?", "back": "No. The first is `int`, and the second is `java.lang.Integer`. Use `Int::class.javaObjectType` for `Integer`."}
- ],
  "terms": [
   {"term": "Type erasure", "plain": "The compiler checks the type arguments and does not write them into the objects."},
   {"term": "Unchecked cast", "plain": "A cast to a generic type that checks only the class. The compiler gives a warning."},

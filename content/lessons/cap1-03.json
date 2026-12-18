@@ -431,36 +431,6 @@
    "from": "cap1-02"
   }
  ],
- "flashcards": [
-  {
-   "front": "Threads are cheap with virtual threads. Where do the limits go?",
-   "back": "On each resource that a request uses: permits for a slow service, a bounded pool for the ledger, and one deadline for the request."
-  },
-  {
-   "front": "What are the three steps of `Bulkhead.call`?",
-   "back": "`tryAcquire` with a wait limit, before the `try`. Run only the slow call with the permit. `release()` in `finally`."
-  },
-  {
-   "front": "A request stops waiting at its deadline. What must it also do?",
-   "back": "Interrupt the call with `cancel(true)`. With no interrupt, the call runs on and holds its permit."
-  },
-  {
-   "front": "How do you collect two checks so that a no arrives at once?",
-   "back": "With an `ExecutorCompletionService`: take each `Future` in the order of completion, return at the first no, then `shutdownNow()` and `close()`."
-  },
-  {
-   "front": "What may code do while it holds an account lock?",
-   "back": "Read and write the accounts, and nothing else. A wait in the lock makes each other payment for that account wait in a line."
-  },
-  {
-   "front": "Which command lists parked virtual threads?",
-   "back": "`jcmd <pid> Thread.dump_to_file -format=json <file>`. `Thread.print` lists only platform threads."
-  },
-  {
-   "front": "Why does the ledger pool stay a pool of platform threads?",
-   "back": "It is a limit, and not a way to save threads: it has a bounded queue and a rejection rule around the journal."
-  }
- ],
  "terms": [
   {
    "term": "Virtual thread",

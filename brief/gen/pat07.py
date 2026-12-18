@@ -509,15 +509,6 @@ L = {
    "why": "The map selects the rule, and the decorator adds one more rule around each of them. The cap is then in one place. With `Math.min` in each lambda, the next way to deliver can forget it.",
    "from": "pat-05"}
  ],
- "flashcards": [
-  {"front": "What is a strategy in modern Java or Kotlin?", "back": "One decision that the caller passes in: a lambda, a method reference or a comparator."},
-  {"front": "What is a characterization test?", "back": "A test that records what old code does now, also its errors. It shows that a change of the code changed no answer."},
-  {"front": "You add a constant to an enum. What happens to a `switch` with no `default`, and to a map?", "back": "The `switch` stops the build. The map compiles and fails at the first use of the new constant."},
-  {"front": "What is a hook in a Template Method?", "back": "A method that the base class calls at a fixed point and the subclass writes."},
-  {"front": "The base constructor calls a hook that reads a field of the subclass. What does it read?", "back": "An empty field: `null`, 0 or false. Also in Kotlin, for a type with no `null`."},
-  {"front": "What is execute around?", "back": "A function that does fixed steps before and after, and runs the lambda of the caller in the middle."},
-  {"front": "Why can a Java `Supplier` not wrap a call that throws `IOException`?", "back": "`get()` has no `throws`. Write your own interface with `throws IOException`."}
- ],
  "terms": [
   {"term": "Strategy", "plain": "One decision that the caller passes into code that does the rest of the work."},
   {"term": "Context", "plain": "The code that uses a strategy, such as a sort that asks a comparator."},

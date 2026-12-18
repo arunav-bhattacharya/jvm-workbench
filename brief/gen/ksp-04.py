@@ -378,15 +378,6 @@ L = {
    "why": "A star has no type, so `it.type` is `null`. Look at `variance` first. `toTypeName()` of KotlinPoet does this for you.",
    "from": "ksp-03"}
  ],
- "flashcards": [
-  {"front": "Which four things does a text template forget?", "back": "The import, the outer class of a nested class, the backticks, and a mark that is there already."},
-  {"front": "What is a spec?", "back": "An object that describes one piece of code, for example a class or a function."},
-  {"front": "What does `%T` do that `%L` does not?", "back": "It adds the import of the type to the file."},
-  {"front": "What does `%N` write for the name `in`?", "back": "The name with backticks."},
-  {"front": "Which function makes a `TypeName` from a `KSTypeReference`?", "back": "`toTypeName()`. It calls `resolve()`."},
-  {"front": "What does `addOriginatingKSFile` say?", "back": "Which source file the new class comes from. `writeTo` makes the `Dependencies` from it."},
-  {"front": "Does KotlinPoet check the body of a function?", "back": "No. Only the compiler does."}
- ],
  "terms": [
   {"term": "Builder", "plain": "A class that collects values one by one, and makes the object at the end."},
   {"term": "Spec", "plain": "An object of KotlinPoet that describes one piece of code."},

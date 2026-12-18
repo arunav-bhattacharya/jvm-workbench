@@ -47,7 +47,7 @@ gives the lesson contract (the quiz "from" rule, the sources, the lab layout).
 | `analogy`, `in_your_world`, `mistake` | Required again: one picture and where it breaks; where the learner meets the idea in real work; the usual mistake and its fix. |
 | `lab` | The task: 5 steps or fewer, up to 3 hints, one `done_when`. |
 | `quiz` | 5 questions (the review deck and mixed practice use them). Four choices each; the right one is not the longest; one has `from`. |
-| `compare`, `worked`, `drill`, `recap`, `flashcards`, `terms`, `explain_back`, `deeper`, `sources` | Same fields as format 1, with the text rules of the skill. The recap has one sentence for each part (4 to 6). |
+| `compare`, `worked`, `drill`, `recap`, `terms`, `explain_back`, `deeper`, `sources` | Same fields as format 1, with the text rules of the skill. The recap has one sentence for each part (4 to 6). |
 
 Keep the lesson id and the title (they are in `content/course.json`). Keep each Java fence next to its
 Kotlin twin, as the validator asks.

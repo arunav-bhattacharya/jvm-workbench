@@ -684,15 +684,6 @@ fun page(): BalanceSnapshot = ledger.latestSnapshot()                // 3. one v
    "answer": 1,
    "why": "The exception lets the request thread answer \"busy, try again\" at once, and the count shows the operators that the plan is too small. In `BurstDemo` on the test Mac, `CallerRunsPolicy` kept the submitting thread busy for 165 to 170 ms. The two discard policies drop a transfer with no signal."}
  ],
- "flashcards": [
-  {"front": "How do you size the threads and the queue of a pool for work that waits?", "back": "Threads = arrival rate x the measured time that a task holds a thread. Queue = arrival rate x the longest wait that you accept. Then add spare room."},
-  {"front": "What does `Executors.newFixedThreadPool(8)` hide?", "back": "A queue with no limit, thread names such as `pool-1-thread-1`, and a pool that never refuses a task."},
-  {"front": "Why can a sum of reads be wrong when each read holds a lock?", "back": "Money moves between two reads. The reader sees one account before a transfer and a second account after it, so the sum mixes two moments."},
-  {"front": "What are the four steps of `snapshot()`?", "back": "Take all account locks in id order. Copy the balances. Make an immutable record and write it to the `volatile` field `latest`. Release the locks in the opposite order."},
-  {"front": "What does `shutdownNow()` return, and what do you do with it?", "back": "The tasks that did not start. Cancel each one, so that a caller in `get()` wakes, and give the transfers back to the caller."},
-  {"front": "A pool stops, and the thread dump has no deadlock report. What do you read?", "back": "The name, the state and the frames of each pool thread. Threads in `FutureTask.get` under `runWorker` wait for a task of their own pool."},
-  {"front": "Why does a task write the journal before it changes a balance?", "back": "An interrupt in the journal write ends the task before a balance changes. So a transfer is in the journal and applied, or it is in none of the two."}
- ],
  "terms": [
   {"term": "Journal", "plain": "A log on disk that gets each transfer before a balance changes. It is still there after a crash."},
   {"term": "Bounded queue", "plain": "A queue with a fixed capacity. When it is full, the pool must refuse the next task or make the caller pay."},

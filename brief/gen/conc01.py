@@ -468,15 +468,6 @@ t.run()'''),
    "answer": 0,
    "why": "A thread that waits uses no core, so the 100 waits overlap. On the test Mac, 100 threads that each waited 120 ms took 129 to 134 ms in total. The rule of one thread for each core is for busy work."}
  ],
- "flashcards": [
-  {"front": "What do the threads of one process share, and what does each thread own?", "back": "They share the heap: objects and static fields. Each thread owns its stack: its local variables and its method calls."},
-  {"front": "What occurs if you call `t.run()` in the place of `t.start()`?", "back": "The work runs on the caller, as with each plain method call. No new thread exists, and nothing warns you."},
-  {"front": "What does `t.join()` do?", "back": "It blocks the caller until thread `t` ends. After it returns, the caller sees each value that `t` wrote."},
-  {"front": "When does the JVM exit?", "back": "When the last thread that is not a daemon ends. A return from `main` ends only the `main` thread."},
-  {"front": "What occurs on a second `start()` of the same Thread?", "back": "It throws `IllegalThreadStateException`. A thread runs one time."},
-  {"front": "How many threads for busy work, and how many for work that waits?", "back": "Busy work: about one thread for each core. Work that waits: many more threads than cores, because a thread that waits uses no core."},
-  {"front": "A worker thread throws an exception that nothing catches. Who gets it?", "back": "Only that thread ends, and the JVM prints the stack trace. The thread that started it gets no exception, and `join()` returns as usual."}
- ],
  "terms": [
   {"term": "Process", "plain": "One program that runs, with its own memory. One JVM is one process."},
   {"term": "Thread", "plain": "One path of work in a process. It has its own stack and shares the heap."},

@@ -653,15 +653,6 @@ L = {
    "why": "A subscriber from lambdas requests all items, and `log()` shows it as `request(unbounded)`. In the terms of the specification, that is demand with no limit (rule 3.17): this subscriber gives no backpressure.",
    "from": "rx-01"}
  ],
- "flashcards": [
-  {"front": "When does the lambda in `flux.map(...)` run?", "back": "After `subscribe`, one time for each item of each subscription. Never at assembly, and never if no code subscribes."},
-  {"front": "The code subscribes three times to `Mono.just(fetch())`. How many times does `fetch()` run?", "back": "One time, at assembly, before `just` is called. All three subscribers get the same value."},
-  {"front": "What does `Mono.fromCallable` do with an exception and with a `null` result?", "back": "The exception becomes `onError`. `null` gives an empty `Mono`: only `onComplete`."},
-  {"front": "What is a cold publisher?", "back": "A publisher that does its work again, from the start, for each subscriber. Most Reactor sources are cold."},
-  {"front": "`orderSizes.filter(n -> n > 10);` is a line by itself, and then `orderSizes.subscribe(...)`. Does the filter run?", "back": "No. An operator returns a new `Flux`. The code did not keep it, so `orderSizes` has no filter."},
-  {"front": "When do you use `Mono.defer` and not `Mono.fromCallable`?", "back": "When the code returns a `Mono`, or must read state for each subscription, such as the next free slot or the clock."},
-  {"front": "What occurs when a `Mono` fails and `subscribe` has no error lambda?", "back": "Reactor writes `ErrorCallbackNotImplemented` to the log at the ERROR level. No exception reaches your code."}
- ],
  "terms": [
   {"term": "Flux", "plain": "A Reactor publisher of zero to many items. It can end with `onComplete` or `onError`."},
   {"term": "Mono", "plain": "A Reactor publisher of one item at most. A `Mono<Void>` sends only `onComplete` or `onError`."},

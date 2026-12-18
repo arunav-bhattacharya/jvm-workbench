@@ -602,15 +602,6 @@ L = {
    "answer": 1,
    "why": "TCP gives a stream of bytes. One read can hold a part of a message or more than one message: `PartialDemo` got one line in three reads. Use framing, keep the bytes, and wait for the next read."}
  ],
- "flashcards": [
-  {"front": "What does `flip()` do to a ByteBuffer?", "back": "It sets `limit` to the position and `position` to 0. The buffer changes from write mode to read mode."},
-  {"front": "`compact()` or `clear()`?", "back": "`compact()` moves the unread bytes to the front, and the next `put` goes after them. `clear()` sets the two numbers back and forgets the unread bytes."},
-  {"front": "A non-blocking `write(buf)` sent fewer bytes than `buf.remaining()`. Why, and what is next?", "back": "The send buffer of the socket had less room. Keep the rest with `compact()`, add `OP_WRITE`, and write again when the selector reports the key."},
-  {"front": "What occurs if you never remove a key from `selectedKeys()`?", "back": "The key stays in the set with its old ready set, so the loop handles the same event in each pass. `StaleKeyDemo` handled one message 7 times in 300 ms."},
-  {"front": "Why does `OP_WRITE` in each interest set make a selector loop spin?", "back": "A socket with room in its send buffer is writable, and the selector reports a ready channel in each `select()`. So `select()` never waits."},
-  {"front": "How does an NIO server slow a sender that is faster than the receiver?", "back": "It takes `OP_READ` off while its buffer is full. The bytes fill the receive buffer of the kernel, and then the sender gets no room to write."},
-  {"front": "When does an echo server close a channel after a half-close?", "back": "When `read` returned -1 and the buffer is empty. A server that closed at the EOF lost 8,192 bytes of 4,194,304 in `EchoLoopDemo`."}
- ],
  "terms": [
   {"term": "ByteBuffer", "plain": "A block of memory of a fixed size with a position, a limit and a capacity."},
   {"term": "Channel", "plain": "The `java.nio` handle for a thing that bytes move through, such as a socket."},

@@ -333,32 +333,6 @@
    "from": "gen-03"
   }
  ],
- "flashcards": [
-  {
-   "front": "What is a producer?",
-   "back": "A type whose values of `T` only come out: return types and `val` properties, and no parameter of type `T`."
-  },
-  {
-   "front": "What does `out T` on a declaration give?",
-   "back": "Covariance: a `Dispenser<Apple>` passes as a `Dispenser<Fruit>`. The compiler then refuses each `T` in an in-position."
-  },
-  {
-   "front": "Which position is a `var` property of type `T`?",
-   "back": "An invariant position: the getter gives a `T` out, and the setter takes a `T` in. `private set` does not help."
-  },
-  {
-   "front": "How does Java write \"a dispenser of some subtype of Fruit\"?",
-   "back": "`Dispenser<? extends Fruit>`, at each use. That is use-site variance."
-  },
-  {
-   "front": "What does Java see for a Kotlin parameter of type `List<Fruit>`?",
-   "back": "`List<? extends Fruit>`. Kotlin writes the wildcard, because `List` is declared `out`."
-  },
-  {
-   "front": "Does `out` mean read-only?",
-   "back": "No. `out` limits the types that go in. `clear()` and `removeAt` still run through a type with `out`."
-  }
- ],
  "terms": [
   {
    "term": "Producer",

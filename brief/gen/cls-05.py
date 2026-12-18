@@ -522,15 +522,6 @@ L = {
    "why": "The generated class of the JDK already extends `java.lang.reflect.Proxy`, so it can only implement interfaces. For a class, a library such as Byte Buddy must make a subclass. `ProxyRulesDemo` prints this message.",
    "from": "cls-04"}
  ],
- "flashcards": [
-  {"front": "Which methods does a generated subclass not take over?", "back": "Final, private and static methods, and methods that are visible only in the package. They run with no error."},
-  {"front": "What does `@SuperCall` give to an interceptor?", "back": "An object that runs the original body on the generated object itself."},
-  {"front": "When does an interceptor see a call on `this`?", "back": "When the proxy is the object. A proxy that forwards does not see it."},
-  {"front": "Where does a final method of a forwarding proxy run?", "back": "On the proxy object, with the empty fields of the proxy."},
-  {"front": "Why does `this.book()` start no transaction in Spring?", "back": "The Spring proxy forwards to a target, and the call on `this` stays in the target."},
-  {"front": "What are `Foo_Subclass` and `Foo_ClientProxy` in Quarkus?", "back": "The first is the bean itself, with the interceptors. The second forwards to the bean of the current scope."},
-  {"front": "What does the plugin `kotlin-spring` do?", "back": "It opens each class with a Spring annotation, and its members, so that Spring can make a subclass."}
- ],
  "terms": [
   {"term": "Subclass proxy", "plain": "A generated subclass that replaces methods, to do work around them. It needs no interface."},
   {"term": "Byte Buddy", "plain": "A library that makes and changes classes as the program runs."},

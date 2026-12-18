@@ -510,15 +510,6 @@ L = {
    "why": "Little's law: 20 calls in flight of 50 ms each are at most 400 calls in each second, so 200 calls need about 500 ms. On the test Mac, `CourierLimitDemo` booked the 200 vans in 552 to 574 ms.",
    "from": "exec-03"}
  ],
- "flashcards": [
-  {"front": "How many items do `subscribe(consumer)` and `blockLast()` ask for?", "back": "`Long.MAX_VALUE`, which means no limit."},
-  {"front": "Which requests does the source see below `limitRate(10)`?", "back": "10, and then 8 each time: the operator asks again when 75% of a batch is gone. Each item still arrives."},
-  {"front": "Which requests does the source see below `publishOn`?", "back": "256, and then 192 each time."},
-  {"front": "Does an `onBackpressure` operator slow the source?", "back": "No. It asks the source for all items and decides what to keep: a buffer, the latest, or nothing."},
-  {"front": "What is wrong with `onBackpressureBuffer()` with no size?", "back": "It has no limit. The items that the subscriber did not take wait in memory, and the number grows."},
-  {"front": "What is the default strategy of `Flux.create`?", "back": "`BUFFER`, with no size. Give `FluxSink.OverflowStrategy.LATEST`, `DROP` or `ERROR` as the second argument, or add a buffer with a size."},
-  {"front": "`flatMap(call)` on a service that permits 20 open requests: what do you change?", "back": "`flatMap(call, 20)`. The default limit is 256 open calls."}
- ],
  "terms": [
   {"term": "Request", "plain": "The number of items that a subscriber or an operator asks its source for: `request(n)`."},
   {"term": "Prefetch", "plain": "A batch that an operator with a queue asks for before it needs the items, such as 256 for `publishOn`."},

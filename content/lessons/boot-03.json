@@ -409,36 +409,6 @@
    "why": "A JVM finds each class on the class path, so its tests cannot show a missing entry. Only a test that runs the binary with this type can. The GraalVM documentation says not to handle the error."
   }
  ],
- "flashcards": [
-  {
-   "front": "What is the closed world of a native image?",
-   "back": "All code that can run is known in the build. Nothing can load later."
-  },
-  {
-   "front": "Which calls need metadata?",
-   "back": "Calls where the name comes from data: reflection, proxies, files in the JAR, serialization and calls from C code."
-  },
-  {
-   "front": "How does an entry name a constructor?",
-   "back": "As `<init>`, with the full names of the parameter types, for example `java.lang.String` and `long`."
-  },
-  {
-   "front": "How does an entry name a proxy?",
-   "back": "With a list of its interfaces, in the order of the code: `{\"proxy\": [\"a.First\", \"b.Second\"]}`."
-  },
-  {
-   "front": "Why is `static final Random R = new Random()` a problem?",
-   "back": "The build can run this code one time. Then each start has the same random numbers. The build stops when it finds it."
-  },
-  {
-   "front": "Quarkus: how do you register a class of another team?",
-   "back": "`@RegisterForReflection(targets = {X.class})` on an empty class of your own."
-  },
-  {
-   "front": "What does a native image lose?",
-   "back": "The JIT compiler, so it has less speed at full load. Each change also needs a long build."
-  }
- ],
  "terms": [
   {
    "term": "Native image",

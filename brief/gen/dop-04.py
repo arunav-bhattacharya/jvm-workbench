@@ -462,15 +462,6 @@ L = {
    "why": "The two designs are on the same side of the expression problem: a new type is the expensive change. With the switches, you need no visitor interface, and the compiler shows each place.",
    "from": "pat-10"}
  ],
- "flashcards": [
-  {"front": "What does \"make illegal states unrepresentable\" mean in code?", "back": "One record for each correct mix of fields, below one sealed type. A wrong mix has no constructor."},
-  {"front": "Three statuses and four optional fields: how many shapes?", "back": "48. Each optional field doubles the number."},
-  {"front": "What does the function at the edge give back?", "back": "A value of the model, or a reason why not. The code behind it does not check again."},
-  {"front": "Functions with a switch: what is cheap, and what is expensive?", "back": "A new rule is one new function. A new type is one edit in each function, and the compiler finds them."},
-  {"front": "What is the identity of an object?", "back": "The property that makes it different from an equal object. `==` in Java and `===` in Kotlin ask for it."},
-  {"front": "Which JDK has the value objects of Project Valhalla?", "back": "JDK 28, as a preview. The planned date is 23 March 2027."},
-  {"front": "When does a Kotlin `value class` need an object?", "back": "As `Any`, as a generic type such as a list element, as an interface, and as a nullable type."}
- ],
  "terms": [
   {"term": "Data-oriented programming", "plain": "Data in small records that do not change, and the rules in functions outside of them."},
   {"term": "Illegal state", "plain": "A mix of values that has no meaning, such as ready with no pickup code."},

@@ -400,15 +400,6 @@ L = {
    "options": ["Yes, 43 is above 35, so C2 makes a call", "No, because C2 has ready machine code for this method", "Yes, but only in Kotlin", "No, because all methods of the JDK are below the limit"], "answer": 1,
    "why": "The method is an intrinsic. C2 puts in the ready code, and does not compile the 43 bytes. The log has the word `(intrinsic)` in such a line."}
  ],
- "flashcards": [
-  {"front": "What does the word inlining mean?", "back": "The compiler copies a method into its caller, and compiles the two as one piece."},
-  {"front": "Which two sizes decide if C2 copies a method in?", "back": "325 bytes at a hot call site (25% of the calls of the caller or more), and 35 bytes at the others."},
-  {"front": "Why does the text of an error make a check slower?", "back": "C2 counts all bytes of the method, also the ones that never run. A large method is not copied in."},
-  {"front": "What does escape analysis ask?", "back": "Does an object get out of the code that C2 sees? If not, C2 can leave the object out."},
-  {"front": "Monomorphic, bimorphic, megamorphic: what is the difference?", "back": "One, two, or three and more types at one call site. C2 copies the methods in for the first two."},
-  {"front": "What does `unstable_if` say in a deoptimization log?", "back": "C2 left a branch out because it never ran, and then it ran."},
-  {"front": "What is an intrinsic?", "back": "A JDK method for which the JVM has machine code ready, such as `Arrays.equals` or `Long.bitCount`."}
- ],
  "terms": [
   {"term": "Inlining", "plain": "To copy a method into its caller, so that the compiler sees both as one piece."},
   {"term": "Call site", "plain": "One place in the bytecode where a call is."},

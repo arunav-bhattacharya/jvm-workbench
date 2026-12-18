@@ -500,15 +500,6 @@ L = {
    "why": "`FlatMapTrio` printed `outer emits 3` at 600 ms. `flatMapConcat` collects each inner flow inside the `emit` of the outer flow. So each order costs 200 ms for the inner flow and 100 ms for the `delay` after it. The answer 200 ms is the time with `flatMapMerge`.",
    "from": "flow-01"}
  ],
- "flashcards": [
-  {"front": "In `flatMapMerge`, does the lambda run for more than one value at the same time?", "back": "No. It runs for one value at a time, in the coroutine that reads the outer flow. Only the returned flows run at the same time."},
-  {"front": "What is the default `concurrency` of `flatMapMerge`?", "back": "16: `DEFAULT_CONCURRENCY`. With it, ten dishes of 100 ms were done at 100 ms."},
-  {"front": "Where does the outer flow wait while an inner flow of `flatMapConcat` runs?", "back": "Inside its `emit`. The operator has no second coroutine and no channel. `buffer()` before it lets the outer flow continue."},
-  {"front": "`flatMapLatest` gets a new value while an inner flow runs. What occurs?", "back": "It cancels the inner flow with `ChildCancelledException`, and starts the inner flow of the new value."},
-  {"front": "How does `zip` make its pairs, and when does it end?", "back": "By position: value n with value n. It ends with the shorter flow. It holds its first flow until the other flow has a value."},
-  {"front": "When does `combine` emit its first value?", "back": "When each flow has a value. After that, it emits one output for each new value."},
-  {"front": "One flow of a `merge` fails. What occurs with the other flows?", "back": "They are cancelled: `JobCancellationException: Parent job is Cancelling`. The caller gets the exception of the flow that failed."}
- ],
  "terms": [
   {"term": "Flattening", "plain": "To change a flow of flows into one flow of values. Each outer value gives one inner flow."},
   {"term": "Inner flow", "plain": "The flow that the lambda of a `flatMap` operator returns for one outer value. In the kitchen, the recipe of one dish."},

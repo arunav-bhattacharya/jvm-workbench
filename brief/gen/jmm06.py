@@ -464,15 +464,6 @@ L = {
    "why": "The JIT compiler can read a plain field one time for the loop, so the loop can run with no end. In the opaque mode each read happens, so the loop sees a new value. The loop reads no other data, so it needs no stronger mode.",
    "from": "jmm-01"}
  ],
- "flashcards": [
-  {"front": "What is a VarHandle?", "back": "A typed handle to one field or array element. Each of its methods reads or writes the variable in one access mode. It came with JDK 9."},
-  {"front": "Name the four access modes, from the weakest to the strongest.", "back": "Plain, opaque, release with acquire, volatile. Each one keeps the promises of the modes below it."},
-  {"front": "What does the opaque mode promise?", "back": "Each access happens, in the order of the program, for that one variable. It promises nothing about other variables."},
-  {"front": "What do a release write and an acquire read promise?", "back": "A reader whose acquire sees the released value also sees the writes that the writer made before the release."},
-  {"front": "What does volatile add to release and acquire?", "back": "One total order of all volatile accesses. So two threads that each write one variable and read the other cannot both read the old value."},
-  {"front": "A field is `volatile`, and the code reads it with `HANDLE.get(obj)`. Which mode does the read have?", "back": "Plain. The mode of the call wins over the declaration."},
-  {"front": "Which tool can test code with access modes?", "back": "jcstress, on an ARM computer and on an x86 computer. A unit test on one computer cannot show a missing promise."}
- ],
  "terms": [
   {"term": "VarHandle", "plain": "A typed handle to a field or an array element. Its methods read and write the variable in a chosen access mode."},
   {"term": "Access mode", "plain": "The memory rules of one read or one write: plain, opaque, release or acquire, or volatile."},

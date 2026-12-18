@@ -431,15 +431,6 @@ L = {
    "why": "You expect this failure, so it is a value in the result. An exception stops the shopping for all items. A print is an action, and it is not for the core.",
    "from": "fp-07"}
  ],
- "flashcards": [
-  {"front": "What is the difference between read-only and immutable?", "back": "Read-only: you cannot change it through this name. Immutable: no code can change it."},
-  {"front": "`a.copy(name = \"b\")`: what occurs with a `MutableList` in `a`?", "back": "The two objects share it. `copy()` is shallow."},
-  {"front": "What does `adding` do to a persistent list?", "back": "It gives a new version that shares most parts with the old one. The old one does not change."},
-  {"front": "When does `tailrec` make a loop?", "back": "When the call to itself is the last thing that the function does. If not, you get only a warning."},
-  {"front": "Does the JVM remove the frames of a tail call in Java?", "back": "No. `sumTail` with a million calls ended with a `StackOverflowError`. Write a loop."},
-  {"front": "Which two parts does a job have, and what does each one do?", "back": "The core decides from values, and it is pure. The shell reads, calls the core, and acts."},
-  {"front": "Why is `BigDecimal(\"2.50\") == BigDecimal(\"2.5\")` false?", "back": "`equals` compares the scale, the number of digits after the point. `compareTo` gives 0."}
- ],
  "terms": [
   {"term": "Read-only", "plain": "You cannot change it through this name. Other code can possibly change it."},
   {"term": "Immutable", "plain": "No code can change it after it is made."},

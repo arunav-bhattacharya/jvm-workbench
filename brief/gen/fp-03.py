@@ -385,15 +385,6 @@ L = {
    "why": "`computeIfAbsent` is one step for each key, and the second thread waits for the answer of the first. In `Memoize`, eight threads caused one lookup. With a look and a store in two steps, they caused eight.",
    "from": "conc-09"}
  ],
- "flashcards": [
-  {"front": "What is a higher-order function?", "back": "A function that takes a function as a parameter, or returns a function."},
-  {"front": "Why does `retry(3, site.fetch(x))` with a plain `String` parameter not retry?", "back": "The argument is computed before the call. The fetch runs one time, and the loop gets only its result."},
-  {"front": "What is partial application?", "back": "You give some of the arguments now, and get a function of the others: `gramsFor(\"honey\")`."},
-  {"front": "In `f andThen g`, which function runs first?", "back": "`f`. Its result is the input of `g`."},
-  {"front": "Which functions are safe for `memoize`?", "back": "Pure functions. For each other function, a saved answer can be old."},
-  {"front": "What does `inline` remove from a call with a lambda?", "back": "The lambda object, and the Ref box of a captured `var`. The compiler copies the two bodies into the caller."},
-  {"front": "What does a plain `return` do in the lambda of Kotlin's `forEach`?", "back": "It leaves the function around the `forEach`. `return@forEach` leaves only the lambda."}
- ],
  "terms": [
   {"term": "Higher-order function", "plain": "A function that takes a function, or returns one."},
   {"term": "Trailing lambda", "plain": "In Kotlin, a last argument that is a lambda, written after the parentheses: `retry(3) { ... }`."},

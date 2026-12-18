@@ -580,15 +580,6 @@ L = {
    "why": "On JDK 21 to 23, a wait in `synchronized` pins the carrier. On JDK 24 and later it does not. The lesson on pinning measured the two cases with one carrier. The gap was 327 to 338 ms on JDK 21, and 57 to 60 ms on JDK 25.",
    "from": "vt-04"}
  ],
- "flashcards": [
-  {"front": "How does suspend code wait for a `CompletableFuture`?", "back": "With `future.await()`. It pauses, blocks no thread, and a cancel of the coroutine cancels the future."},
-  {"front": "When do you use `future.asDeferred().await()`?", "back": "When the future must go on after a cancel of the coroutine: it only waits."},
-  {"front": "What does `scope.future { }` return, and what does a cancel of it do?", "back": "A `CompletableFuture` for a Java caller. A cancel of the future cancels the coroutine."},
-  {"front": "What does \"`mono { }` is cold\" mean?", "back": "The coroutine starts when a subscriber comes, one time for each subscriber."},
-  {"front": "What does `awaitSingle()` do for an empty `Mono`?", "back": "It throws `NoSuchElementException`. `awaitSingleOrNull()` returns `null`."},
-  {"front": "Which three doors can a Kotlin class give a Java caller?", "back": "A future door with `future { }`, a `Mono` door with `mono { }`, and a blocking door with `runBlocking` and a limit."},
-  {"front": "A thread waits in `cookAsync(order).get()` and gets an interrupt. Does the coroutine stop?", "back": "No. Only `get()` ends. Cancel the future, or close the door."}
- ],
  "terms": [
   {"term": "Future", "plain": "An object for a result that is not ready. In Java: `CompletableFuture`."},
   {"term": "await()", "plain": "Pauses a coroutine until a future is complete, and takes a cancel to the future."},

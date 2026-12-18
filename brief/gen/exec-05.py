@@ -559,14 +559,6 @@ L = {
    "why": "`cancel(false)` sends no interrupt, so the run ends its work. The `Future` is cancelled, so the scheduler does not put the task back into its queue. In a test on the test Mac, run 1 ended and run 2 never started. `cancel(true)` also interrupts the run.",
    "from": "exec-04"}
  ],
- "flashcards": [
-  {"front": "Fixed rate and fixed delay: from which point does each count?", "back": "Fixed rate: from a timetable (initial delay + n x period). Fixed delay: from the end of the run before."},
-  {"front": "A repeating task throws one time, and no code catches it. What occurs to the later runs?", "back": "They never run. Nothing is printed, and the exception stays in the `ScheduledFuture`."},
-  {"front": "Can two runs of one repeating task run at the same time?", "back": "No. A late run waits for the end of the run before, with each number of threads."},
-  {"front": "Why does the maximum pool size have no effect on a `ScheduledThreadPoolExecutor`?", "back": "Its queue has no limit, so the pool never starts a thread above its core size."},
-  {"front": "What runs after `shutdown()` of a scheduler?", "back": "A one-time task that waits still runs at its due time. A repeating task has no more runs."},
-  {"front": "After a slow run, what does a fixed rate do?", "back": "It starts the late runs one directly after the other, until it is on its timetable again."}
- ],
  "terms": [
   {"term": "ScheduledExecutorService", "plain": "A pool that can run a task after a delay, or again and again."},
   {"term": "Fixed rate", "plain": "The runs are due at fixed times: the initial delay plus a number of periods."},

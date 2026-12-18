@@ -476,15 +476,6 @@ L = {
    "why": "Your program made new objects faster than ZGC freed memory. The thread that wanted memory had to wait. The correct number of these lines is zero. More heap or more processors is the first fix.",
    "from": "mem-05"}
  ],
- "flashcards": [
-  {"front": "In `48M->4M(256M) 1.058ms`, what are the four numbers?", "back": "The heap in use before, the heap in use after, the committed heap, and the time that all threads stood still."},
-  {"front": "How do you find a pause line in a log of each collector?", "back": "`Pause` comes after `GC(number)`, and the line ends with a time in `ms`. ZGC puts `y:`, `Y:` or `O:` between the two."},
-  {"front": "Which number in a GC log shows the live set?", "back": "The heap after a `Pause Full`, or the low points after the mixed collections."},
-  {"front": "Which log option do you use for a service?", "back": "`-Xlog:gc*:file=gc.log:time,uptime,level,tags:filecount=5,filesize=20m`"},
-  {"front": "How large is the heap in a container with no flag?", "back": "25% of the limit. With a very small limit, 50%."},
-  {"front": "What does exit code 137 say?", "back": "The process got SIGKILL: 128 plus 9. In a container, it was most probably over the memory limit."},
-  {"front": "How much memory can direct buffers take with no flag?", "back": "As much as the largest heap. Set `-XX:MaxDirectMemorySize` to change it."}
- ],
  "terms": [
   {"term": "GC log", "plain": "The text that the JVM writes about each garbage collection, with `-Xlog:gc`."},
   {"term": "Committed heap", "plain": "The memory for the heap that the JVM has from the operating system now."},

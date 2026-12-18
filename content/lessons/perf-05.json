@@ -443,36 +443,6 @@
    "why": "JFR writes an event for each deoptimization. Some at the start are normal: our demo had 21 to 25 in its first 4 seconds. Compare two recordings, one hour apart."
   }
  ],
- "flashcards": [
-  {
-   "front": "What is an event in JFR?",
-   "back": "A small record with a start time, its own fields, and often a duration, a thread and a stack trace."
-  },
-  {
-   "front": "How do you get a recording out of a running JVM?",
-   "back": "`jcmd <pid> JFR.dump name=... filename=...`. The JVM does not stop."
-  },
-  {
-   "front": "`default` or `profile`: which one stays on?",
-   "back": "`default`. `profile` takes two times as many samples, so use it for a short search."
-  },
-  {
-   "front": "What is the first command for a new `.jfr` file?",
-   "back": "`jfr summary`. It counts the events of each type."
-  },
-  {
-   "front": "What does `shouldCommit()` say?",
-   "back": "If a recording wants this event. If not, you skip the work for the fields."
-  },
-  {
-   "front": "Why do you need the `+` in `+workbench.StoreCall#threshold=30ms`?",
-   "back": "Your event is not in the settings file. The `+` adds the setting."
-  },
-  {
-   "front": "What do you take out of a recording before you send it?",
-   "back": "The environment variables, the system properties, the command line and the list of processes, with `jfr scrub`."
-  }
- ],
  "terms": [
   {
    "term": "JFR (JDK Flight Recorder)",

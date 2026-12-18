@@ -321,15 +321,6 @@ L = {
    "why": "The cache of `Long` has the values from -128 to 127, so each call makes a new object. Its size is 12 + 8 = 20 bytes, and that becomes 24. With compact headers it is 16.",
    "from": "mem-01"}
  ],
- "flashcards": [
-  {"front": "What is a TLAB?", "back": "A piece of eden for one thread. The thread puts new objects into it with no lock."},
-  {"front": "What does `new` do in a TLAB?", "back": "It compares, moves `top` forward by the size of the object, and writes the header."},
-  {"front": "When does a thread go to the shared eden?", "back": "When its TLAB is full, to get a new one."},
-  {"front": "What gives you the bytes that a thread allocated?", "back": "`getCurrentThreadAllocatedBytes()` of `com.sun.management.ThreadMXBean`. On a virtual thread it gives -1."},
-  {"front": "When does an object escape?", "back": "When you store it in a field, an array or a collection, or return it. Also when you give it to a method that C2 did not copy."},
-  {"front": "Why must a test not ask for 0 bytes?", "back": "The zero needs C2, and the moment when C2 compiles the code changes from run to run."},
-  {"front": "How many boxes does `totals.merge(userId, size, Long::sum)` make?", "back": "Up to three: the key, the size and the new sum."}
- ],
  "terms": [
   {"term": "Eden", "plain": "The part of the heap for new objects."},
   {"term": "TLAB", "plain": "A piece of eden that only one thread uses for its new objects."},

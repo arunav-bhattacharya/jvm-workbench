@@ -406,36 +406,6 @@
    "from": "rx-05"
   }
  ],
- "flashcards": [
-  {
-   "front": "Does `catch` get a `CancellationException`?",
-   "back": "Yes, if the upstream threw it while the job is active. A timeout is an example. The cancel of its own job passes."
-  },
-  {
-   "front": "How does `catch` know that the collector threw an exception?",
-   "back": "It puts its own `try` around `emit`, and keeps what comes out. It throws that exception again."
-  },
-  {
-   "front": "`retry(3)`: how many collections, and where does each one start?",
-   "back": "4 at most. Each one starts at the top, so values that went out go out again."
-  },
-  {
-   "front": "What is `attempt` in `retryWhen { cause, attempt -> }` after the first failure?",
-   "back": "0."
-  },
-  {
-   "front": "What is the cause in `onCompletion` above `first()`, after a good order?",
-   "back": "`AbortFlowException: Flow was aborted, no more elements needed`. It is a `CancellationException`."
-  },
-  {
-   "front": "What does `timeout(100.milliseconds)` measure?",
-   "back": "The wait for each next value of the upstream, also for the first one. It does not measure the work of the collector."
-  },
-  {
-   "front": "A `timeout` leaves a `launchIn` job. What does the exception handler get?",
-   "back": "Nothing. The job is cancelled and the scope stays active. Translate the timeout in a `catch`."
-  }
- ],
  "terms": [
   {
    "term": "Upstream and downstream",

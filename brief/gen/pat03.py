@@ -618,15 +618,6 @@ L = {
    "why": "A typing error of a customer is a normal answer. With a sealed result, the compiler makes the caller handle it. A wrong constant in your own code is an error in the program, so throw for that.",
    "from": "pat-02"}
  ],
- "flashcards": [
-  {"front": "Does `init` run when you call `copy()` on a data class?", "back": "Yes. `copy()` calls the constructor, so each `require` in `init` runs again."},
-  {"front": "What is a lambda with receiver?", "back": "A lambda with the type `Builder.() -> Unit`. In it, `this` is the builder, so you call its members with no prefix."},
-  {"front": "What does `@DslMarker` stop?", "back": "A call to a member of an outer builder with no prefix, from an inner block. You must then write `this@label`."},
-  {"front": "Is `copy()` deep or shallow?", "back": "Shallow. A field that points to a list gives the copy the address of the same list."},
-  {"front": "Where do the rules go for a Java record with a builder?", "back": "Into the compact constructor. `build()`, each wither and `new` all go through it."},
-  {"front": "Why do we not use `Cloneable`?", "back": "The interface has no method `clone`, and `Object.clone()` is shallow and protected. Use a wither or a copy constructor."},
-  {"front": "`data class Email private constructor(...)`: is `copy()` private in Kotlin 2.4?", "back": "No, it is public, with a warning. `@ConsistentCopyVisibility` makes it private."}
- ],
  "terms": [
   {"term": "Builder", "plain": "A helper that collects values, and makes the finished object in `build()`."},
   {"term": "Compact constructor", "plain": "The constructor of a record with no list of parameters. Its body runs before Java stores the fields."},

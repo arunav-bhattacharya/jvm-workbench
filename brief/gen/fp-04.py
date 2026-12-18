@@ -386,15 +386,6 @@ L = {
    "why": "An inline function has no lambda object: the compiler copies the two bodies. In `InlineCost`, the inline form allocated 0 bytes from the first calls. The other form allocated 56 bytes for each call at the start.",
    "from": "fp-03"}
  ],
- "flashcards": [
-  {"front": "What are the two arguments of `fold`?", "back": "The start value, and the step: a lambda that takes the result so far and one element, and gives the next result."},
-  {"front": "What does `fold` give for an empty list, and what does `reduce` do?", "back": "`fold` gives its start value. `reduce` throws: `Empty collection can't be reduced.`"},
-  {"front": "What does `associateBy` do with a repeated key?", "back": "It keeps the last element, with no message. Java's `toMap` throws `Duplicate key`."},
-  {"front": "How do you find the repeated ids of a list?", "back": "`cookies.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys`."},
-  {"front": "In which order does `filter` and then `map` run on a Kotlin list?", "back": "`filter` for all the elements, and then `map` for all that are left. A Java stream takes one element through the two steps."},
-  {"front": "How do you keep the order of the groups in Java?", "back": "Give `LinkedHashMap::new` to `Collectors.groupingBy`."},
-  {"front": "When is `mapNotNull` better than `map`?", "back": "When the lambda can give `null`, and you want only the values: `cookies.mapNotNull { it.nibbledGrams }`."}
- ],
  "terms": [
   {"term": "Fold", "plain": "A loop as a function: it takes a start value and a step, and gives one result."},
   {"term": "Accumulator", "plain": "The value that goes from one step of a `fold` to the next."},

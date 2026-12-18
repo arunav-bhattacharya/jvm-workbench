@@ -736,15 +736,6 @@ L = {
    "why": "`take(2)` throws an exception from its collector after the second value. The exception goes back through `emit`, so the line after `emit` does not run, and the `finally` block runs. `StopEarly` printed `cook emit threw AbortFlowException`, then the `finally` line, and then `collect returned`.",
    "from": "co-07"}
  ],
- "flashcards": [
-  {"front": "Which two interfaces make a Kotlin flow, and what is in each one?", "back": "`Flow<out T>` with `suspend fun collect(collector: FlowCollector<T>)`, and `FlowCollector<in T>` with `suspend fun emit(value: T)`."},
-  {"front": "Which code runs when you call `flow { ... }` or `toyFlow { ... }`?", "back": "No line of the block. The builder keeps the block in an object, and each `collect` runs it from the top."},
-  {"front": "Where does the lambda of `collect` run?", "back": "Inside `emit`, on the stack and the thread of the producer. `emit` returns when the lambda returns."},
-  {"front": "The producer needs 100 ms for a value, the collector 300 ms, and the flow has no buffer. When is the second `emit`?", "back": "At 500 ms: 100 ms for value 1, 300 ms inside `emit(1)`, and 100 ms for value 2."},
-  {"front": "How does `map` work on a flow?", "back": "It returns a new flow. Its `collect` collects the upstream with a collector that calls `emit(transform(value))` on the downstream."},
-  {"front": "How does a collector stop a producer?", "back": "It throws an exception. The exception goes back through the `emit` of the producer, ends its loop, and its `finally` block runs."},
-  {"front": "Which of `Flow` and `FlowCollector` is a `fun interface`?", "back": "Only `FlowCollector`. So `FlowCollector { }` compiles, and `Flow { }` does not."}
- ],
  "terms": [
   {"term": "Producer", "plain": "The code that makes the values: the block of `flow { }`. In the kitchen, the cook."},
   {"term": "Collector", "plain": "The code that gets the values: an object with one suspend function, `emit(value)`. In the kitchen, the diner."},

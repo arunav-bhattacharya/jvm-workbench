@@ -555,15 +555,6 @@ L = {
    "why": "A `Semaphore` does not record which thread holds a permit, and `release()` always adds one. On the test Mac, 5 such interrupts changed 20 permits to 25. Put `acquire()` on the line before the `try`.",
    "from": "conc-10"}
  ],
- "flashcards": [
-  {"front": "Which executor gives each task its own new virtual thread?", "back": "`Executors.newVirtualThreadPerTaskExecutor()`. It has no pool, no queue and no limit."},
-  {"front": "What does `close()` do on an `ExecutorService` (JDK 19 and later)?", "back": "It calls `shutdown()`, and then it waits until all submitted tasks end."},
-  {"front": "Why is a pool of virtual threads the wrong limit for a database?", "back": "The pool limits the whole task. Work that needs no limit waits for a pool thread too."},
-  {"front": "Where do you put the `Semaphore` that protects a database?", "back": "One for the resource, in a field that all callers share. A semaphore for each request limits nothing."},
-  {"front": "A `Semaphore(20)` is around a call of 100 ms. What is the most calls in one second?", "back": "200: 20 permits / 0.1 s."},
-  {"front": "Why is `acquire()` before the `try`, and `release()` in the `finally`?", "back": "A thread that got no permit then releases none. A call that throws always gives its permit back."},
-  {"front": "How do you put a limit on the wait for a permit?", "back": "`tryAcquire(timeout, unit)` returns `false` if no permit came in that time. The code can then refuse the request."}
- ],
  "terms": [
   {"term": "Thread.Builder", "plain": "The API of JDK 21 that makes threads: `Thread.ofVirtual()` and `Thread.ofPlatform()`."},
   {"term": "Thread-per-task executor", "plain": "An executor that starts a new thread for each task and never uses a thread again."},

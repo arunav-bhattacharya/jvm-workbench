@@ -458,15 +458,6 @@ L = {
    "answer": 1,
    "why": "Page 1 gives three recipes, and page 2 gives the fourth and the fifth. Then `take(5)` asks for no more, so the block does not go on to page 3. `toList()` starts the work."}
  ],
- "flashcards": [
-  {"front": "What does `list.filter { }.map { }` allocate?", "back": "A new list for each step, and an object for each number in a `List<Long>`. The lambdas are inline, so they are not objects."},
-  {"front": "When does a sequence do its work?", "back": "When a terminal operation asks: `toList`, `first`, `sum`, `count`. `map` and `filter` only add a step to the plan."},
-  {"front": "In which order does `asSequence().filter { }.map { }` run?", "back": "One element at a time: filter 1, map 1, filter 2, and then the next element."},
-  {"front": "Why does `sortedBy` in a sequence read all the elements?", "back": "It cannot give the smallest element before it knows all of them."},
-  {"front": "What does a second terminal operation do on a sequence, and on a Java stream?", "back": "The sequence runs all its steps again. The stream throws `IllegalStateException`."},
-  {"front": "How does `sequence { }` pause between two elements?", "back": "The block is a suspend function. `yield` pauses it until the caller asks again, on the same thread."},
-  {"front": "When is a sequence a good choice?", "back": "When the end can stop early, or when each element costs work to make. For a sum of all elements, use `sumOf`."}
- ],
  "terms": [
   {"term": "Sequence", "plain": "A lazy chain in Kotlin: each element goes through all the steps before the next one starts."},
   {"term": "Eager", "plain": "Each step does all its work at once, and keeps the result in a new collection."},

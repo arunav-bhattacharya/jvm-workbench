@@ -694,15 +694,6 @@ L = {
    "why": "A `Flux` is cold: operators only build, and the work starts with `subscribe`. A flow has the same rule, with a terminal operator in the place of `subscribe`. In `OperatorOrder`, the line `pipeline built` printed before each line of a step.",
    "from": "rx-02"}
  ],
- "flashcards": [
-  {"front": "When does the body of `flow { }` run?", "back": "Each time a terminal operator collects the flow, from the top. The build of the flow runs no code."},
-  {"front": "What is the difference between an intermediate operator and a terminal operator?", "back": "An intermediate operator (`map`, `filter`, `take`) returns a new flow at once. A terminal operator (`collect`, `toList`, `first`) is a suspend function that runs the flow."},
-  {"front": "When does `emit` return in a flow with no `flowOn`?", "back": "When the collector is done with the value. In `EmitWaits`, each `emit` took 100 to 128 ms for a collector of 100 ms."},
-  {"front": "What does `.flowOn(Dispatchers.IO)` move?", "back": "The steps above it. The steps below it and the collector stay in the context of the collector."},
-  {"front": "What is between the two sides of `flowOn`?", "back": "A buffer of 64 values, between two coroutines. In `FlowOnBuffer`, the reader read 66 lines before the collector saved line 1."},
-  {"front": "Does `.catch { }` get an exception that `collect { }` throws?", "back": "No. It gets only the exceptions of the steps above it. The exception of the collector goes to the caller."},
-  {"front": "Which cause does `onCompletion` get when the collector uses `take(1)`?", "back": "A cancellation exception (`AbortFlowException`). It gets `null` only after a normal end."}
- ],
  "terms": [
   {"term": "Flow", "plain": "A stream of values that a collector gets one at a time, through suspend calls."},
   {"term": "Cold flow", "plain": "A flow that runs its code only when a collector reads it, from the start, one time for each collector."},

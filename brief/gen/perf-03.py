@@ -412,15 +412,6 @@ L = {
    "options": ["A trap fires, and C2 compiles the loop again for two types", "It keeps the code, because both types have the same method", "It stops with a `ClassCastException`", "It starts a new JVM for the second type"], "answer": 0, "from": "perf-02",
    "why": "C2 made the code for the one type that it saw. The second type goes into an uncommon trap, and the loop gets new code. This is why the second test of one JVM is not like the first one."}
  ],
- "flashcards": [
-  {"front": "Why did a loop with `Math.sqrt(x)` report 0.0000 ns?", "back": "Dead-code elimination: nobody used the result, so C2 deleted the call and the loop."},
-  {"front": "How do you make sure that C2 does the work of a benchmark?", "back": "Return the result. With two results, give each one to `Blackhole.consume`."},
-  {"front": "Why must an input of a benchmark not be `final`?", "back": "`javac` copies the constant into the method, and C2 can calculate the answer one time."},
-  {"front": "What does `@Fork(2)` do?", "back": "JMH runs the full benchmark in two new JVMs, one after the other. Each one starts with no old notes."},
-  {"front": "What is `gc.alloc.rate.norm`?", "back": "The bytes of new objects for each operation. You get it with `-prof gc`."},
-  {"front": "What is an empty benchmark good for?", "back": "It shows the cost of JMH itself. A benchmark with the same score measures nothing."},
-  {"front": "Which Kotlin property does the compiler copy into a method?", "back": "Only a `const val`. A `val` in a class stays a read of the field."}
- ],
  "terms": [
   {"term": "Benchmark", "plain": "A program that measures how long a piece of code takes."},
   {"term": "Dead-code elimination", "plain": "The compiler deletes work when nobody uses its result."},

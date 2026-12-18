@@ -485,15 +485,6 @@ L = {
    "why": "`newFixedThreadPool` uses a queue with no limit, and its core size is equal to its maximum size. The pool rejects no task and adds no thread. The queue and the latency grow, as Little's law says.",
    "from": "exec-02"}
  ],
- "flashcards": [
-  {"front": "State Little's law.", "back": "L = λ × W: the requests inside a system are the arrival rate multiplied by the time that each request stays inside."},
-  {"front": "1,500 requests in one second, 200 ms each. How many threads does thread-per-request need?", "back": "300 (1,500 × 0.2)."},
-  {"front": "200 threads, and each request holds one thread for 200 ms. What is the throughput limit?", "back": "1,000 requests in one second (200 / 0.2 s). Above that rate the queue grows, also with idle cores."},
-  {"front": "What is a platform thread?", "back": "A `java.lang.Thread` that is one thread of the operating system, with its own stack. On the test Mac, the JVM reserves 2 MB for each stack."},
-  {"front": "Do virtual threads make one request faster?", "back": "No. They give scale: more requests can wait at the same time. Each request waits as long as before."},
-  {"front": "What does the stack trace of an async chain not show?", "back": "The caller. It shows the step that failed and the frames of the pool thread that ran the step."},
-  {"front": "Which executor gives each task its own virtual thread?", "back": "`Executors.newVirtualThreadPerTaskExecutor()`. Use it in a try-with-resources block: `close()` waits for all tasks."}
- ],
  "terms": [
   {"term": "Platform thread", "plain": "A Java thread that is one thread of the operating system."},
   {"term": "Virtual thread", "plain": "A Java thread that the JDK schedules on a small pool of platform threads."},

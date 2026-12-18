@@ -646,15 +646,6 @@ L = {
    "why": "In `StreamThreadsDemo` on the test Mac, the stream ran on the 11 workers of the common pool and on `main`. The `supplyAsync` task ran on `ForkJoinPool.commonPool-worker-11`. So a task that waits in one of them slows the other.",
    "from": "exec-06"}
  ],
- "flashcards": [
-  {"front": "In `compute()`, what is the right order of fork, compute and join?", "back": "Fork one half, compute the other half on this thread, then join the forked half. With `join` first, one leaf runs at a time."},
-  {"front": "Where does a `ForkJoinPool` worker take its own tasks, and where does a thief take?", "back": "The worker forks and takes at the top of its deque (the newest task). A thief takes from the bottom (the oldest and largest task)."},
-  {"front": "What is the default parallelism of the common pool?", "back": "The number of processors minus one: 11 on the test Mac with 12 cores. The property `java.util.concurrent.ForkJoinPool.common.parallelism` changes it."},
-  {"front": "Which threads run a parallel stream?", "back": "The workers of the common pool, and the thread that started the stream."},
-  {"front": "Why is a call that waits in a parallel stream a problem for the full program?", "back": "It holds a worker of the common pool. Each parallel stream and each async step with no pool share those workers."},
-  {"front": "What does `ForkJoinPool.managedBlock` do?", "back": "It tells the pool that a worker starts to wait, and the pool can start a spare thread. In the demo, the common pool grew to 48 threads."},
-  {"front": "When is a parallel stream slower than a sequential one?", "back": "When the work is small. On the test Mac, the sum of 1,000 numbers took about 25 us in parallel and 0.3 us in sequence."}
- ],
  "terms": [
   {"term": "ForkJoinPool", "plain": "A pool in which each worker has its own deque, and an idle worker steals tasks from another worker."},
   {"term": "RecursiveTask", "plain": "A fork/join task that returns a value. A `RecursiveAction` returns nothing."},

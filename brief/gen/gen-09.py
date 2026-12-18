@@ -507,15 +507,6 @@ Two differences are important. `typeOf` with a reified `T` works in a generic fu
    "why": "The message is `Cannot use 'T' as reified type parameter. Use a class instead.` Make `lookup` an `inline` function with a `reified T`, or give it a parameter of the type `KClass<T>`.",
    "from": "gen-08"}
  ],
- "flashcards": [
-  {"front": "Which object knows that a type is `List<String>?`, and not only `List`?", "back": "A `KType`, from `typeOf<List<String>?>()`. A `KClass` knows only the class."},
-  {"front": "`fruit: Fruit`. What is the type of `fruit::class`, and why?", "back": "`KClass<out Fruit>`. The real class is some subtype of `Fruit`. Java gives `Class<? extends Fruit>`."},
-  {"front": "Why does `KClass<String?>` not compile?", "back": "The declaration is `KClass<T : Any>`. `String?` has no class of its own: it uses the class `String`."},
-  {"front": "How do you go from a `KClass` to a `Class`, and back?", "back": "`k.java` gives the `Class`, and `c.kotlin` gives the `KClass`. For a value, `x.javaClass` gives the `Class`."},
-  {"front": "What does `Storeroom::class.objectInstance` do with no `kotlin-reflect`?", "back": "It throws `KotlinReflectionNotSupportedError` at run time. The code compiles."},
-  {"front": "A map has `KClass` keys. You add a `Shelf<Apple>` and a `Shelf<Lemon>`. What is in the map?", "back": "Only the lemons. The two keys are `Shelf::class`. Use `typeOf<Shelf<Apple>>()` as the key."},
-  {"front": "What does the `{}` do in `new TypeRef<List<String>>() {}`?", "back": "It makes a subclass with no name. The declaration of that class keeps `List<String>`, and reflection can read it."}
- ],
  "terms": [
   {"term": "KClass", "plain": "The Kotlin object for a class, such as `Apple::class`."},
   {"term": "Class", "plain": "The Java object for a class: `Apple.class`, or `Apple::class.java` in Kotlin."},

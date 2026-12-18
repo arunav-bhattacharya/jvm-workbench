@@ -578,15 +578,6 @@ L = {
    "why": "A cancel sets the interrupt flag of the thread. A call that waits reacts with `InterruptedException`, and a loop must read the flag itself. In a test on the test Mac, a loop of 3 s ran to its end, and `close()` of the scope returned after 3,011 ms.",
    "from": "exec-04"}
  ],
- "flashcards": [
-  {"front": "What does structured concurrency guarantee at the end of the block of a scope?", "back": "Each subtask of the scope ended. This is true if the block returned, and also if it threw."},
-  {"front": "In a fail-fast scope, what occurs with the other subtasks when one fails?", "back": "The scope interrupts them, and `join()` throws the first failure."},
-  {"front": "What does `join()` throw on JDK 25 when a subtask fails in `StructuredTaskScope.open()`?", "back": "`StructuredTaskScope.FailedException`, with the exception of the subtask as its cause. JEP 533 changes this to `ExecutionException` in JDK 27."},
-  {"front": "Is `StructuredTaskScope` final in JDK 25?", "back": "No. It is a preview API in JDK 25, 26 and 27, and it needs `--enable-preview`. JEP 543 makes it final in JDK 28."},
-  {"front": "Is `ScopedValue` final in JDK 25?", "back": "Yes (JEP 506). It needs no flag."},
-  {"front": "Which code can read the binding of a scoped value?", "back": "The code inside `where(...).run(...)` or `call(...)`, and the forks of a `StructuredTaskScope` that this code opens."},
-  {"front": "Why does a scope on an executor cancel with `shutdownNow()` and not with `future.cancel(true)`?", "back": "A cancelled future is done at once. On JDK 21, `close()` of the executor then returned while the thread still ran its `finally` block."}
- ],
  "terms": [
   {"term": "Structured concurrency", "plain": "A rule: a subtask cannot live longer than the block of code that started it."},
   {"term": "Subtask", "plain": "A part of a larger job that runs on its own thread."},

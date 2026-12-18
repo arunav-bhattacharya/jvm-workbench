@@ -522,36 +522,6 @@
    "from": "conc-02"
   }
  ],
- "flashcards": [
-  {
-   "front": "What is a deadlock?",
-   "back": "A circle of threads. Each thread holds a lock and waits for a lock that the next thread holds, so no thread can continue."
-  },
-  {
-   "front": "Name the four conditions that a deadlock needs.",
-   "back": "Mutual exclusion, hold and wait, no preemption, circular wait. Remove one, and no deadlock can form."
-  },
-  {
-   "front": "How does one lock order prevent a deadlock?",
-   "back": "Each thread locks the lower key first. A thread that waits for its first lock holds nothing, so no circle can form."
-  },
-  {
-   "front": "A program stopped, and the processor is idle. What do you do first?",
-   "back": "Take a thread dump with `jcmd <pid> Thread.print`, and look for `Found one Java-level deadlock`. Restart after that."
-  },
-  {
-   "front": "Which state do two threads show in a deadlock on `ReentrantLock`?",
-   "back": "`WAITING (parking)`, and not `BLOCKED`. The dump says `waiting for ownable synchronizer`."
-  },
-  {
-   "front": "What must a thread do after `tryLock` returns `false` for its second lock?",
-   "back": "Release its first lock, rest for a random time, and try again. Without the rest, two threads can fail in step: a livelock."
-  },
-  {
-   "front": "Deadlock, livelock, starvation: one line each.",
-   "back": "Deadlock: the threads wait for each other without end. Livelock: the threads run and no work ends. Starvation: the program works and one thread gets almost no turn."
-  }
- ],
  "terms": [
   {
    "term": "Deadlock",

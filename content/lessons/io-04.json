@@ -446,36 +446,6 @@
    "why": "Stop the reads from the producers, so that the bytes wait in the kernel and not in your memory. More writes make the outbound buffer larger: 7.8 MB in `BackpressureDemo`. A sleep blocks the event loop for each other channel of that loop."
   }
  ],
- "flashcards": [
-  {
-   "front": "What do the arguments of `LengthFieldBasedFrameDecoder(1024, 0, 4, 0, 4)` mean?",
-   "back": "A frame of 1,024 bytes at the most. The length field starts at byte 0 and has 4 bytes. Adjustment 0. Remove the first 4 bytes before the frame goes on."
-  },
-  {
-   "front": "Why `in.getInt(in.readerIndex())` and not `in.getInt(0)` in a decoder?",
-   "back": "The buffer of the decoder can hold used bytes before the reader index. With `getInt(0)`, `HandMadeDecoderDemo` read the length of the letter before and cut `parcel-1` to `parcel`."
-  },
-  {
-   "front": "Which handler releases a `ByteBuf` in a pipeline?",
-   "back": "The last one that uses it. A handler that passes it on with `fireChannelRead` or `write` gives it away. A handler that uses it and stops there releases it."
-  },
-  {
-   "front": "`SimpleChannelInboundHandler` or `ChannelInboundHandlerAdapter`: which one releases?",
-   "back": "`SimpleChannelInboundHandler` releases the message after `channelRead0` returns. `ChannelInboundHandlerAdapter` releases nothing."
-  },
-  {
-   "front": "The leak detection levels of Netty, in one line each?",
-   "back": "`SIMPLE` (default): a sample, with a sampling interval of 128. `ADVANCED`: the same sample with access records. `PARANOID`: each buffer with records, for tests."
-  },
-  {
-   "front": "When does `isWritable()` become false, and when true again (defaults)?",
-   "back": "False when the outbound buffer is above the high water mark of 65,536 bytes. True again when it is below the low water mark of 32,768 bytes."
-  },
-  {
-   "front": "How do you close a Netty channel and lose no bytes?",
-   "back": "Close in a listener of the last write: `ctx.writeAndFlush(last).addListener(ChannelFutureListener.CLOSE)`. A `close()` directly after the flush drops the bytes that still wait."
-  }
- ],
  "terms": [
   {
    "term": "Framing",

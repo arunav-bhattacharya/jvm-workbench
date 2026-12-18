@@ -690,15 +690,6 @@ L = {
    "why": "A chain does no work before a subscription. In the task of this lesson, the test `calling place() does not call the mill until someone subscribes` checks the same rule: the mill has 0 calls before the subscription.",
    "from": "rx-02"}
  ],
- "flashcards": [
-  {"front": "`Flux.just(1, 2, 0, 4).map(i -> 8 / i).onErrorReturn(-1)`: what does the subscriber get?", "back": "`8, 4, -1`, and then `onComplete`. The error ended the source, so the 4 never runs."},
-  {"front": "How do you skip one bad item and continue the stream?", "back": "Give each item its own `Mono` in `concatMap` or `flatMap`, and put `onErrorResume(e -> Mono.empty())` on that `Mono`."},
-  {"front": "`retry(2)` on a source that always fails: how many calls, and which error?", "back": "3 calls with no wait, and then the original error."},
-  {"front": "`Retry.backoff(3, 50 ms).jitter(0)` on a source that always fails: calls, times, error?", "back": "4 calls, after 0, 50, 150 and 350 ms. Then `RetryExhaustedException` (`Retries exhausted: 3/3`) with the last error as its cause."},
-  {"front": "Why can a retry make no new call to the other computer?", "back": "`retry` subscribes again. An eager client returns a `Mono` that holds a stored answer. Put the call in `Mono.defer`."},
-  {"front": "`timeout` above `retryWhen`, and `timeout` below it: what does each one limit?", "back": "Above: each attempt, and the `TimeoutException` gets a retry. Below: the full call with its waits."},
-  {"front": "What does a `TimeoutException` say about the other computer?", "back": "Nothing. You stopped the wait. The other computer possibly did the work, so send the same order number in each attempt."}
- ],
  "terms": [
   {"term": "Terminal signal", "plain": "`onError` or `onComplete`: the last signal of a stream."},
   {"term": "Fallback", "plain": "What the subscriber gets in place of an error: a value, a backup stream or a different error."},

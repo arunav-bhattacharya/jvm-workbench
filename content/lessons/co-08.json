@@ -527,36 +527,6 @@
    "from": "co-07"
   }
  ],
- "flashcards": [
-  {
-   "front": "A new collector starts on a `StateFlow` after three changes. Which value does it get first?",
-   "back": "The value of now. A `StateFlow` keeps one value and no history. In `CurrentValue`, the hall got `pea` first."
-  },
-  {
-   "front": "A collector of a `StateFlow` is busy while code sets three new values. What does it get next?",
-   "back": "Only the newest one. The name is conflation: a slow collector does not get the values between."
-  },
-  {
-   "front": "What occurs when code sets a `MutableStateFlow` to a value that is equal to its value of now?",
-   "back": "Nothing. The flow compares with `equals`, and no collector gets a value."
-  },
-  {
-   "front": "`MutableSharedFlow()` with the default parameters: what does `tryEmit` return when a subscriber is there?",
-   "back": "`false`, also when the subscriber is idle. The flow has no buffer. Add `extraBufferCapacity`, and check the result."
-  },
-  {
-   "front": "What is the difference between `replay` and `extraBufferCapacity` of a `MutableSharedFlow`?",
-   "back": "`replay`: the number of last values that a new subscriber gets first. `extraBufferCapacity`: more room for values that a slow subscriber did not take yet."
-  },
-  {
-   "front": "What does `SharingStarted.WhileSubscribed(5_000)` do?",
-   "back": "The shared run starts with the first subscriber, and it stops 5 seconds after the last subscriber left."
-  },
-  {
-   "front": "How do you add 1 to a `MutableStateFlow<Int>` from many threads?",
-   "back": "`flow.update { it + 1 }`, which is compare-and-set in a loop. `value = value + 1` lost most of 800,000 additions in `StateUpdates`."
-  }
- ],
  "terms": [
   {
    "term": "Hot flow",

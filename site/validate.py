@@ -230,7 +230,6 @@ def to_record(L):
            "task": {"title": lab.get("title", ""), "steps": lab.get("steps", []), "hints": lab.get("hints", []), "done_when": lab.get("done_when", "")},
            "drill": {"title": (L.get("drill") or {}).get("title", ""), "prompt": (L.get("drill") or {}).get("prompt", "")},
            "explain_back": L.get("explain_back", {}), "recap": L.get("recap", []), "check": L.get("quiz", []),
-           "cards": [[c.get("front", ""), c.get("back", "")] for c in L.get("flashcards", [])],
            "deeper": {"body": (L.get("deeper") or {}).get("body", "")}}
     if isinstance(L.get("stage"), dict):   # the words of the stage follow the same text rules
         rec["stage"] = stage_words(L["stage"])

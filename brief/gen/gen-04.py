@@ -423,14 +423,6 @@ L = {
    "why": "Through a `MutableList<Fruit>`, a caller can add a lemon to the crate of apples, so the compiler refuses the wider type. `InvarianceDemo` gave `expected 'MutableList<Fruit>', actual 'MutableList<Apple>'`. A read-only `List` has no `add`, so the wider type is safe.",
    "from": "gen-03"}
  ],
- "flashcards": [
-  {"front": "What is a producer?", "back": "A type whose values of `T` only come out: return types and `val` properties, and no parameter of type `T`."},
-  {"front": "What does `out T` on a declaration give?", "back": "Covariance: a `Dispenser<Apple>` passes as a `Dispenser<Fruit>`. The compiler then refuses each `T` in an in-position."},
-  {"front": "Which position is a `var` property of type `T`?", "back": "An invariant position: the getter gives a `T` out, and the setter takes a `T` in. `private set` does not help."},
-  {"front": "How does Java write \"a dispenser of some subtype of Fruit\"?", "back": "`Dispenser<? extends Fruit>`, at each use. That is use-site variance."},
-  {"front": "What does Java see for a Kotlin parameter of type `List<Fruit>`?", "back": "`List<? extends Fruit>`. Kotlin writes the wildcard, because `List` is declared `out`."},
-  {"front": "Does `out` mean read-only?", "back": "No. `out` limits the types that go in. `clear()` and `removeAt` still run through a type with `out`."}
- ],
  "terms": [
   {"term": "Producer", "plain": "A type that only gives values of `T` out, such as a dispenser or a read-only list."},
   {"term": "Covariant", "plain": "The subtype arrow carries over in the same direction: a `Dispenser<Apple>` is a `Dispenser<Fruit>`."},

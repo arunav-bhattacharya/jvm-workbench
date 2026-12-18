@@ -409,15 +409,6 @@ L = {
    "options": ["Bytes are quicker to measure", "For warm code, the bytes stay the same on a computer with much work", "The JVM rounds the time to full milliseconds", "A test cannot call `System.nanoTime()`"], "answer": 1, "from": "perf-03",
    "why": "The number of new objects comes from the code and its input. The time also comes from all other programs of the computer. A limit for the time fails with no change in the code."}
  ],
- "flashcards": [
-  {"front": "What does the p99.99 say?", "back": "Of 10,000 calls, only one is slower than this time."},
-  {"front": "How do you test if slow calls wait for the GC?", "back": "Compare the start and the end of each slow call with the `jdk.GCPhasePause` events of JFR."},
-  {"front": "JFR shows a method of the JDK. How do you find your line?", "back": "Go down the stack of each sample to the first frame of your own code, and add the `weight` for each line."},
-  {"front": "Why do you measure again after each change?", "back": "The order of the costs is new. A small cost comes to the top when the large ones are gone."},
-  {"front": "A quicker program has more GCs in 3 seconds. Is that bad?", "back": "Not by itself: it did more calls. Count the GCs for one million calls."},
-  {"front": "When do you stop?", "back": "When the number is under the budget that you set before you started."},
-  {"front": "How does a test measure the bytes of a call?", "back": "`getCurrentThreadAllocatedBytes()` before and after many calls of warm code, divided by the number of calls."}
- ],
  "terms": [
   {"term": "Percentile", "plain": "The time that a given share of all calls stays under. The p99 is for 99 of 100 calls."},
   {"term": "Tail", "plain": "The rare calls that are much slower than the others."},

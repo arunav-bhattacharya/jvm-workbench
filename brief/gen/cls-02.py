@@ -548,15 +548,6 @@ L = {
    "why": "`getstatic` copies the field to the pile of this thread. The thread then works with its copy. Each write of another thread before `putstatic` is lost, because `putstatic` writes over it.",
    "from": "conc-03"}
  ],
- "flashcards": [
-  {"front": "Which flags of `javap` show private members, instructions, and the constant pool?", "back": "`-p`, `-c` and `-v`."},
-  {"front": "What do `J` and `Z` mean in a descriptor?", "back": "`J` is `long`, and `Z` is `boolean`."},
-  {"front": "In `static long f(long a, int b)`, which instruction loads `b`?", "back": "`iload_2`. The `long` takes the slots 0 and 1."},
-  {"front": "A companion has `val X = 1`. How does Java read it? And with `const val`?", "back": "`Outer.Companion.getX()`. With `const val`: `Outer.X`."},
-  {"front": "What does `kotlinc` write for a function with a default argument?", "back": "The function, and a synthetic `name$default` with a mask. Each bit of the mask says that one argument is missing."},
-  {"front": "How does Java see `lateinit var dressingRoom: String`?", "back": "As a public field, and also as a getter and a setter."},
-  {"front": "What do `lambda$main$0` and `access$getX$cp` in a trace mean?", "back": "The compiler made them. The first is the body of a lambda in `main`. The second lets the companion reach a private field."}
- ],
  "terms": [
   {"term": "javap", "plain": "The tool of the JDK that prints the members, the instructions and the constant pool of a class file."},
   {"term": "Bytecode", "plain": "The short instructions in a class file. The JVM runs them."},

@@ -444,15 +444,6 @@ L = {
    "answer": 3,
    "why": "`javac` added a hidden case for values that it did not know. Compile again, and the problem is a compile error at the switch."}
  ],
- "flashcards": [
-  {"front": "Why is a switch over a sealed type better than a chain of `instanceof`?", "back": "The compiler finds a missing case in the switch. It does not check the chain."},
-  {"front": "Two cases with guards fit the same value. Which one wins?", "back": "The first one from the top. The compiler gives no warning."},
-  {"front": "What does \"this case label is dominated\" mean?", "back": "A case above it takes all its values, so it can never run. `kotlinc` does not have this check."},
-  {"front": "Does a case with a guard count for the check of missing cases?", "back": "No. End each group with a case that has no guard."},
-  {"front": "What does a Java switch do with a `null` if it has only a `default`?", "back": "It throws a `NullPointerException`. Write `case null`, or refuse the `null` before."},
-  {"front": "Which nested pattern takes a `null`: `Point p` or `Point(var x, var y)`?", "back": "`Point p`. The other one must open the point."},
-  {"front": "When does a switch with all cases throw a `MatchException`?", "back": "When it meets a subtype that came after its compilation, or a nested `null` with no case."}
- ],
  "terms": [
   {"term": "Pattern", "plain": "A test that also gives a name to the value, such as `Book b`."},
   {"term": "Record pattern", "plain": "A pattern that opens a record and gives a name to each part."},

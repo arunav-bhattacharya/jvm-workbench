@@ -484,15 +484,6 @@ L = {
    "why": "`WhileSubscribed` starts the feed for the first subscriber, and a read of `.value` is not a subscription. `SharingTraps` printed `[null, null, null]` with 0 readings. Use `Eagerly` for a value that code only reads.",
    "from": "flow-07"}
  ],
- "flashcards": [
-  {"front": "When does a `callbackFlow` register its listener?", "back": "When its own coroutine runs, after `collect` starts. A value before that is lost. `Flux.create` registers in `subscribe()`."},
-  {"front": "The block of a `callbackFlow` ends without `awaitClose`. What occurs?", "back": "`collect` throws an `IllegalStateException` that names `awaitClose`."},
-  {"front": "A collector waits on a default `callbackFlow`, and 200 readings come in sequence. How many calls of `trySend` succeed?", "back": "65: one reading for the waiting collector, and 64 places. The other 135 fail."},
-  {"front": "How many items does `asFlow()` request from a `Flux`?", "back": "64, and 64 more after each 64 items. `buffer(n)` sets the number."},
-  {"front": "A flow runs behind `asFlux()`, and the demand is 0. Where does it wait?", "back": "In `emit`, after the last item that the subscriber asked for. A later `request(n)` wakes it."},
-  {"front": "There is a task at 100 ms. Does `advanceTimeBy(100)` run it?", "back": "No. It runs only the tasks before 100. `runCurrent()` then runs it."},
-  {"front": "Why does a Turbine test not find a buffer that is too small?", "back": "Turbine takes each value at once, so the buffer never fills. Use a standard collector and `runCurrent()`."}
- ],
  "terms": [
   {"term": "callbackFlow", "plain": "A flow builder for a library that calls you. Its block registers a listener, and a channel is between the listener and the collector."},
   {"term": "awaitClose", "plain": "The last line of the block. It waits for the end of the flow, and then runs your lambda to remove the listener."},

@@ -410,15 +410,6 @@ L = {
    "why": "The write of `fee` is before the `volatile` write in the program order of T1. The read of `fee` is after the `volatile` read in the program order of T2. The three steps chain, so the write of `fee` happens-before its read.",
    "from": "jmm-02"}
  ],
- "flashcards": [
-  {"front": "What does a `volatile` field promise?", "back": "A read sees the last write. The plain writes before a `volatile` write are visible after its read. All `volatile` accesses are in one sequence."},
-  {"front": "Is `count++` on a `volatile int` atomic?", "back": "No. It is a read, an add and a write. Use `AtomicInteger.incrementAndGet()` or a `LongAdder`."},
-  {"front": "When is `volatile` alone enough for a field?", "back": "When one thread writes it, or no write uses the old value, and no rule joins it to a second field."},
-  {"front": "Two fields change together under one rule. Which tool?", "back": "A lock, around each read and each write of the two fields."},
-  {"front": "`volatile List<Tour> tours;` Is `tours.add(t)` from two threads safe?", "back": "No. `volatile` covers only the reference. Replace the list with an immutable copy, or use a concurrent collection."},
-  {"front": "Are the elements of a `volatile long[]` `volatile`?", "back": "No, only the reference to the array. Use an `AtomicLongArray`."},
-  {"front": "Can a write of a plain `long` tear?", "back": "The specification lets a JVM write it as two halves of 32 bits. A `volatile long` is always atomic."}
- ],
  "terms": [
   {"term": "Visibility", "plain": "A read in one thread sees a write of a second thread."},
   {"term": "Atomic operation", "plain": "An operation that other threads see as not started or as complete, and never as half done."},

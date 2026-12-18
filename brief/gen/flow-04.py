@@ -563,15 +563,6 @@ L = {
    "why": "`Fusion` printed `ChannelFlowOperatorImpl[context=Dispatchers.IO, capacity=5]` and 6 for this chain. `flowOn` and `buffer` fuse into one channel. The 64 places of `flowOn` are a default, and a default gives way to a size that you write. The count is 5 + 1.",
    "from": "flow-03"}
  ],
- "flashcards": [
-  {"front": "With the default policy, how many `emit` calls return behind `buffer(n)` while the collector holds its first value?", "back": "n + 1: n values wait in the channel, and one is in the collector."},
-  {"front": "What does `buffer(0)` build, and how far ahead is the producer?", "back": "A second coroutine and a rendezvous: `send` waits for `receive`. One `emit` returns."},
-  {"front": "How many places does `buffer(onBufferOverflow = BufferOverflow.DROP_OLDEST)` have?", "back": "One. With no capacity and a drop policy, the channel has one place, as `conflate()` has. Write `buffer(64, DROP_OLDEST)` for 64."},
-  {"front": "What is `buffer(10).conflate()`? And `conflate().buffer(10)`?", "back": "The first is `conflate()`: a drop policy replaces the buffers before it. The second is one channel with 10 places that loses the oldest value."},
-  {"front": "What does `buffer(10).buffer(20)` build?", "back": "One channel with 30 places. The producer goes 31 values ahead."},
-  {"front": "In `collectLatest`, what occurs with the old block when a new value comes?", "back": "It is cancelled with `ChildCancelledException`, and the operator waits for it with `join()`. The `emit` of the producer also waits."},
-  {"front": "A Flow `buffer(10)` is full. A Reactor `onBackpressureBuffer(10)` is full. What does each do?", "back": "Flow suspends the producer. Reactor fails: `The receiver is overrun by more signals than expected`."}
- ],
  "terms": [
   {"term": "buffer", "plain": "An operator that runs all code above it in a second coroutine, with a channel between that coroutine and the collector. In the kitchen, the belt."},
   {"term": "Capacity", "plain": "The number of values that can wait in the channel. With `SUSPEND`, the producer goes capacity + 1 values ahead."},

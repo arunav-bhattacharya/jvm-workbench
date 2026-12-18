@@ -393,7 +393,6 @@
     let html;
     if (L[cur]) html = lessonPage(L[cur]);
     else if (cur.startsWith("track-") && T[cur.slice(6)]) html = trackPage(T[cur.slice(6)]);
-    else if (cur === "practice") html = practicePage();
     else if (cur === "plan" || cur === "progress") html = progressPage();
     else if (cur.split("/")[0] === "sheets") html = sheetsPage(cur);
     else if (cur === "glossary") html = glossaryPage();
@@ -599,7 +598,7 @@
         <h1>JVM <mark>Workbench</mark></h1>
         <p class="hero2-lede">Concurrency, the JVM runtime, generics, design patterns and code generation, in Java and Kotlin. Each lesson ends with real code to write and tests that tell you when it works.</p>
         <div class="hero2-cta">
-          ${l ? `<button class="btn" data-go="${l.id}">${done ? "Continue" : "Start"}: ${esc(l.title)}</button>` : `<button class="btn" data-go="practice">Practice what you finished</button>`}
+          ${l ? `<button class="btn" data-go="${l.id}">${done ? "Continue" : "Start"}: ${esc(l.title)}</button>` : `<button class="btn" data-go="progress">Every lesson is done: see your progress</button>`}
           <button class="btn ghost" data-go="home" data-sub="map">See the course map</button>
           ${!S.seenSetup ? `<button class="btn ghost" data-go="setup">Set up the labs</button>` : ""}
         </div>
@@ -624,7 +623,7 @@
         <li><span class="n">2</span><b>Read</b><span>Short parts, each with real output from a real run</span></li>
         <li><span class="n">3</span><b>Watch</b><span>A short video for the hardest idea</span></li>
         <li><span class="n">4</span><b>Practice</b><span>Try-it boxes, then a lab with tests</span></li>
-        <li><span class="n">5</span><b>Check</b><span>A short quiz, then mixed practice across lessons</span></li>
+        <li><span class="n">5</span><b>Check</b><span>A short quiz at the end of each lesson and each track</span></li>
       </ol>
     </section>
 
@@ -862,7 +861,7 @@
   }, { capture: true, passive: true });
 
   /* ---------------- quiz ---------------- */
-  // key: lesson id, "t:<track>" for a track quiz, "mix" for mixed practice
+  // key: lesson id, or "t:<track>" for a track quiz
   function mcqCard(q, key, qi, opt = {}) {
     const st = pageState.quiz[key] || (pageState.quiz[key] = {});
     const pick = st[qi];
@@ -908,8 +907,7 @@
     if (key.startsWith("w:")) return render(true);
     if (key.endsWith(":retry")) return render(true);
     let qs, cardKey;
-    if (key === "mix") { const item = pageState.mix[qi]; qs = null; }
-    else if (key.startsWith("t:")) { qs = T[key.slice(2)].quiz; cardKey = key.slice(2); }
+    if (key.startsWith("t:")) { qs = T[key.slice(2)].quiz; cardKey = key.slice(2); }
     else { qs = L[key].quiz; cardKey = key; }
     if (qs && qs.every((_, i) => st[i] !== undefined)) {
       const right = qs.filter((q, i) => st[i] === q.answer).length;
@@ -992,31 +990,6 @@
       ${t.cheatsheet ? `<section class="block"><span class="label">Cheat sheet</span><h2>The track on one page</h2><div class="prose full">${t.cheatsheet}</div></section>` : ""}
       ${t.recap.length ? `<section class="block"><div class="recap"><span class="label">Remember from this track</span><ul class="prose">${t.recap.map((r) => `<li>${r}</li>`).join("")}</ul></div></section>` : ""}
       ${t.quiz.length ? `<section class="block"><span class="label">Track quiz · ${t.quiz.length} questions${best != null ? ` · best ${best}/${t.quiz.length}` : ""}</span><h2>Mix it all together</h2><p class="note">Take it when you finish the track, and again a week later. Missed questions join your review deck.</p>${quizBlock(t.quiz, "t:" + t.id, "track")}</section>` : ""}`;
-  }
-
-  /* ---------------- mixed practice ---------------- */
-  function practicePage() {
-    const doneIds = ORDER.filter((id) => S.done[id] && L[id].ready);
-    if (!doneIds.length) return `<div class="rv"><span class="label">Mixed practice</span><h1>Mixed practice</h1><div class="empty">Finish a lesson or two first. This page mixes quiz questions from everything you have finished, so you practice telling similar ideas apart.</div></div>`;
-    if (!pageState.mix) {
-      const pool = [];
-      for (const id of doneIds) L[id].quiz.forEach((q, qi) => pool.push({ key: id, qi, q, w: 1 + (today() - dayNum(new Date(S.done[id]))) / 7 }));
-      const pick = [];
-      while (pick.length < Math.min(10, pool.length)) {
-        const tot = pool.reduce((a, b) => a + b.w, 0); let r = Math.random() * tot;
-        const k = pool.findIndex((x) => (r -= x.w) <= 0);
-        pick.push(pool.splice(k < 0 ? 0 : k, 1)[0]);
-      }
-      pageState.mix = pick;
-    }
-    const st = pageState.quiz.mix || {};
-    const all = pageState.mix.every((_, i) => st[i] !== undefined);
-    const right = pageState.mix.filter((x, i) => st[i] === x.q.answer).length;
-    return `<div class="rv wider"><span class="label">Mixed practice · ${pageState.mix.length} questions from ${doneIds.length} finished lesson${doneIds.length === 1 ? "" : "s"}</span>
-      <h1>Tell similar ideas apart</h1>
-      <p class="mute">Questions come from all your finished lessons, older ones more often. Mixing topics feels harder than practicing one at a time. That difficulty is what helps you pick the right tool later.</p>
-      <div class="quiz">${pageState.mix.map((x, i) => mcqCard(x.q, "mix", i, { num: true, lessonTag: `<span class="tag">${esc(L[x.key].title)}</span>` })).join("")}
-      ${all ? `<div class="score"><div><span class="label">Score</span><div><b>${right} / ${pageState.mix.length}</b></div></div><span class="note">Read the explanation of each missed question, then take a new set.</span><button class="btn" data-act="new-mix">New set</button></div>` : ""}</div></div>`;
   }
 
   /* ---------------- plan ---------------- */
@@ -1211,7 +1184,6 @@
       case "copy-code": { const pre = a.closest(".codebox").querySelector("pre"); copyText(pre.innerText, a); break; }
       case "sim-step": simStep(id, +a.dataset.ti); simRender(a.closest(".sim")); break;
       case "sim-reset": simReset(id); simRender(a.closest(".sim")); break;
-      case "new-mix": delete pageState.mix; delete pageState.quiz.mix; render(); scrollTo(0, 0); break;
       case "export": copyText(JSON.stringify(syncDoc()), null).then(() => toast("Progress copied. Paste it on the other device.")); break;
       case "import": importProgress($("#sync-box").value); break;
       case "pl-play": plShow(+a.dataset.i, 0, true); break;

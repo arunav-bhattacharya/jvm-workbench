@@ -598,15 +598,6 @@ static boolean changesHands(ParcelEvent e) {
    "options": ["`summary` takes its last branch", "`summary` throws a `NoWhenBranchMatchedException`", "`summary` returns an empty text", "The JVM refuses to load the class `ParcelLost`"],
    "answer": 1, "why": "The compiler checks the `when` only when it compiles the file. For a case that it never saw, it adds a hidden `throw`. A test on the test Mac gave exactly this exception, and the Java test gave a `MatchException`.", "from": "pat-09"}
  ],
- "flashcards": [
-  {"front": "Why does a `when` over your own sealed type have no `else`?", "back": "A new subtype is then a compile error at each place that must know it. With an `else`, it gets the wrong answer and no error."},
-  {"front": "What does a sealed type in the middle, such as `Handover`, give you?", "back": "One branch or one handler for its events. A new event in a different place of the tree does not change that code."},
-  {"front": "What is a `ParcelId` field of an event for the JVM?", "back": "Only a `String`. It becomes a `ParcelId` object in a generic place, such as a `List<ParcelId>`, and as `Any`."},
-  {"front": "What does `parseEvent` return for a bad scan?", "back": "`Parsed.Rejected` with a reason. It never throws, so the loop takes the scan after it."},
-  {"front": "Where is the check of the form of an id?", "back": "In the `init` block of `ParcelId`. The door calls the constructor and turns its exception into a reason."},
-  {"front": "Where is an `else` correct?", "back": "At the door, where the `when` is over a text. It refuses a type that the program does not know."},
-  {"front": "In which order do you update the programs for a new event?", "back": "First the programs that read it, then the program that sends it."}
- ],
  "terms": [
   {"term": "Event", "plain": "A message about a thing that occurred, such as a parcel that a rider collected."},
   {"term": "Handler", "plain": "A function that reacts to an event."},

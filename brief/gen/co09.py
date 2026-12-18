@@ -699,15 +699,6 @@ L = {
    "why": "The two keep only the newest value while the consumer is busy. The demo and its Reactor twin printed `1 3` for the two. `collectLatest` is the twin of `switchMap`, which cancels the work in progress. `buffer()` is the twin of `onBackpressureBuffer`.",
    "from": "rx-07"}
  ],
- "flashcards": [
-  {"front": "What is the default capacity of `Channel<T>()`, and what does it mean for `send`?", "back": "`RENDEZVOUS`: no place. `send` pauses until a receiver takes the element."},
-  {"front": "What does a `Channel.CONFLATED` channel do with a new element when one waits?", "back": "The new element replaces it. `send` never pauses, and a slow receiver gets only the newest element."},
-  {"front": "More than one coroutine receives from one channel. How many of them get each element?", "back": "Exactly one. This is fan-out, and N receivers keep at most N elements in work."},
-  {"front": "When does `for (x in channel)` end?", "back": "When the channel is closed and each element in it is received."},
-  {"front": "Why must a `callbackFlow` block end with `awaitClose { ... }`?", "back": "It keeps the flow open until the collector stops, and then removes the listener. Without it, `callbackFlow` throws `IllegalStateException`."},
-  {"front": "Two `select` clauses are ready at the same time. Which one wins?", "back": "The first clause in the code. `selectUnbiased` picks at random."},
-  {"front": "What is the difference between `conflate()` and `collectLatest { }` for a slow collector?", "back": "`conflate` drops the values that come while the block runs. `collectLatest` cancels the block when a new value comes."}
- ],
  "terms": [
   {"term": "Channel", "plain": "A queue between coroutines. Each element goes to one receiver, and `send` and `receive` pause the coroutine and block no thread."},
   {"term": "Capacity", "plain": "The number of elements that can wait in a channel before `send` pauses."},

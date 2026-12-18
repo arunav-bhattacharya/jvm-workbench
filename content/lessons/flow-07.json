@@ -398,36 +398,6 @@
    "from": "flow-04"
   }
  ],
- "flashcards": [
-  {
-   "front": "`MutableSharedFlow()` with one subscriber that does nothing: what does `tryEmit` return?",
-   "back": "`false`. The flow has no place, so a value can go only from a waiting `emit` to the subscriber. With no subscriber, it returns `true`."
-  },
-  {
-   "front": "When is the buffer of a `MutableSharedFlow` full?",
-   "back": "When the slowest subscriber has `replay + extraBufferCapacity` values that it did not take. With no subscriber, it is never full."
-  },
-  {
-   "front": "One subscriber is slow, and the policy is `DROP_LATEST`. Does the fast subscriber lose values?",
-   "back": "Yes. A dropped value is never in the buffer, so nobody gets it. With `DROP_OLDEST`, only the slow one loses values."
-  },
-  {
-   "front": "What does a late subscriber of a `SharedFlow` get first?",
-   "back": "The last `replay` values, and then new values. It does not get the values that a slow subscriber still needs."
-  },
-  {
-   "front": "A `StateFlow` goes A, B, A, and its collector is busy. What does the collector get?",
-   "back": "Nothing. The value is equal to its last one."
-  },
-  {
-   "front": "Does a read of `stateFlow.value` start a `Lazily` or `WhileSubscribed` upstream?",
-   "back": "No. A read is not a subscription. Use `Eagerly` for code that only reads `.value`."
-  },
-  {
-   "front": "The upstream of `shareIn` throws. Who gets the exception?",
-   "back": "The scope and its handler. The subscribers stay in `collect` with no error. Put a `retry` above `shareIn`."
-  }
- ],
  "terms": [
   {
    "term": "Hot flow",

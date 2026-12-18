@@ -527,15 +527,6 @@ L = {
    "why": "An immutable object is safe for any number of threads, with no copy and no lock. The `ThreadLocal` builds one formatter for each task on virtual threads. `volatile` protects only the field, and not the state inside the formatter. The `synchronized` block is correct, but each caller waits in a queue.",
    "from": "conc-11"}
  ],
- "flashcards": [
-  {"front": "What is a pinned virtual thread?", "back": "A virtual thread that waits and cannot unmount. Its carrier waits with it."},
-  {"front": "Does a wait inside `synchronized` pin a virtual thread on JDK 25?", "back": "No. JEP 491 removed this pin in JDK 24. On JDK 21 to 23 it pins."},
-  {"front": "What still pins a virtual thread on JDK 25?", "back": "A wait inside a class initializer (`<clinit>`), and a wait in Java code that native code called."},
-  {"front": "How do you find pins on JDK 24 and later?", "back": "Record the JFR event `jdk.VirtualThreadPinned` (on by default, threshold 20 ms), and print it with `jfr print`."},
-  {"front": "Why does a `ThreadLocal` cache fail with one virtual thread for each task?", "back": "Each task has a new thread with no value, so the cache builds one object for each task."},
-  {"front": "Do virtual threads make a calculation faster?", "back": "No. One carrier for each core runs them, and a thread that calculates holds its carrier."},
-  {"front": "Which Kotlin code replaces `@Synchronized` around a slow call on JDK 21?", "back": "`private val lock = ReentrantLock()` and `lock.withLock { ... }` from `kotlin.concurrent`."}
- ],
  "terms": [
   {"term": "Pin", "plain": "A virtual thread waits and stays on its carrier, so the carrier waits too."},
   {"term": "Monitor", "plain": "The lock that each Java object has. `synchronized` and `@Synchronized` take it."},

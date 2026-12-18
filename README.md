@@ -36,14 +36,12 @@ Each lesson has a warm-up question to answer before reading, 3 to 5 short sectio
 
 The site also has:
 
-- **Review**: spaced-repetition flashcards (FSRS-4.5 scheduler). Each finished lesson adds 5 to 7 cards, and every quiz question you miss joins them.
-- **Mixed practice**: quiz questions drawn from all finished lessons, so you practice telling similar tools apart.
-- **Plan**: lessons laid out as Week N, Day N at 3 to 7 study days a week (no calendar dates, so missing a day never makes you "late"), and copy/paste sync between devices.
-- **Cheat sheets** and a **glossary** for when you need the answer, not the lesson.
-- A **35-minute focus timer**: 10 minutes review, 12 learning, 13 practice.
-- **Concept videos**: 53 narrated animations (1440p, with captions) at the top of the sections they explain, from the `count++` race to G1's regions. Pick the narrator voice and speed under any video; the choice applies to all of them.
+- **Videos**: short lesson videos at the top of the sections they explain, and a story video for each of the 123 concept lessons. The Videos page has two playlists, Concept videos and Lesson videos; each keeps your place.
+- **Cheat sheets**: a home page that links each track's sheet and each topic in it, and one page for each sheet with its contents on the right.
+- A **glossary** and a **search** for when you need the answer, not the lesson.
+- A **focus timer**: 20 minutes to learn, 15 to practice.
 
-There is no sign-in. Progress is saved in the browser (`localStorage`); to move it between devices, use "Copy my progress" and "Import" on the Plan page.
+There is no sign-in. Progress is saved in the browser (`localStorage`); to move it between devices, use "Copy my progress" and "Import" on the Progress page.
 
 ## Do the labs
 
@@ -69,6 +67,34 @@ python3 site/build.py             # writes web/index.html
 `web/` is committed, so deploying needs no build step.
 
 To change only how the site looks (`site/style.css`, `site/app.js`, the fonts) without publishing lesson rewrites that are still in progress, run `python3 site/build.py --look`. It rebuilds the style, script and fonts in `web/` and leaves the published lessons as they are.
+
+## Ship a change (build, deploy, check live)
+
+Commit the change first: the build reads the commit, not the working tree.
+
+```bash
+tools/ship.sh "Build: <what changed>" conc-03 pat-07   # validate, build from HEAD, check conc-03's page, commit web/, push, deploy, read both back from the live site
+```
+
+`tools/cleanbuild.sh` is the build step alone. `tools/pagefig.cjs` is the page check (it needs Google Chrome and `playwright-core`).
+
+## Make story videos
+
+A story video is made from `content/story/<id>.json` (the guide is `brief/STORY.md`). One video:
+
+```bash
+videos/story/render.sh conc-03     # voice (Algieba), MP4, captions and poster in web/video/story/
+```
+
+Many videos, two at a time in the background:
+
+```bash
+tools/renderq.sh add conc-03 conc-04
+tools/renderq.sh start
+tools/renderq.sh status
+```
+
+Then commit the new files in `web/video/story/` and run `tools/ship.sh`. Each MP4 must stay under 25 MiB, the Cloudflare limit; `render.sh` encodes again at a lower quality when a file is too big.
 
 ## Deploy to Cloudflare
 

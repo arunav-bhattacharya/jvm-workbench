@@ -429,36 +429,6 @@
    "why": "`on` stops the JVM when it cannot use the cache. In a build, that is a good alarm. In production, one new agent can then stop the service. The default mode is `auto`, which runs on without the cache."
   }
  ],
- "flashcards": [
-  {
-   "front": "Which work does a CDS archive save?",
-   "back": "Finding, parsing and verifying the classes in it. The static code and the JIT compiler still work at each start."
-  },
-  {
-   "front": "The two commands for an AppCDS archive?",
-   "back": "`java -XX:ArchiveClassesAtExit=app.jsa -cp app.jar Main`, then `java -XX:SharedArchiveFile=app.jsa -cp app.jar Main`."
-  },
-  {
-   "front": "The two commands for an AOT cache on JDK 25?",
-   "back": "`java -XX:AOTCacheOutput=app.aot -cp app.jar Main`, then `java -XX:AOTCache=app.aot -cp app.jar Main`."
-  },
-  {
-   "front": "The JVM refuses your AOT cache. What is left?",
-   "back": "No archive at all, also not the one of the JDK. In our run, 0 classes came from an archive."
-  },
-  {
-   "front": "When does an old cache run old code?",
-   "back": "When the new JAR has the same size and the same time as the old one. The JVM does not compare the bytes."
-  },
-  {
-   "front": "An AOT cache and ZGC?",
-   "back": "Train with ZGC too. A cache from the default collector gave 0 classes under ZGC, on JDK 25 and on JDK 27."
-  },
-  {
-   "front": "What does `-XX:AOTMode=on` do?",
-   "back": "It stops the JVM if the cache does not fit. Use it in the build. JDK 27 also accepts the name `required`."
-  }
- ],
  "terms": [
   {
    "term": "CDS",

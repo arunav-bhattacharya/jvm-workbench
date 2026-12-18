@@ -408,36 +408,6 @@
    "why": "The keys are `ParcelDelivered`, `Handover`, `ParcelEvent`. The first key has no handler. The order of the subscriptions counts only in one key. `load` is under a different class, so it never hears a delivery."
   }
  ],
- "flashcards": [
-  {
-   "front": "Why does a bus with the key `event::class` never call a handler of `ParcelEvent`?",
-   "back": "No object has an interface as its class. The bus must also look up each wider type."
-  },
-  {
-   "front": "In which order does this bus call the handlers?",
-   "back": "The class of the event first, then each wider type, the nearest first. In one key, in the order of the subscriptions."
-  },
-  {
-   "front": "What does `in` do for `Handler<in E>`?",
-   "back": "It makes `Handler<ParcelEvent>` a subtype of `Handler<ParcelCollected>`. Java sees `Handler<? super E>`."
-  },
-  {
-   "front": "What is a lapsed listener?",
-   "back": "A handler that nobody removed. The bus keeps it in memory and calls it for each event."
-  },
-  {
-   "front": "Why is the list of handlers a `CopyOnWriteArrayList`?",
-   "back": "A loop walks over a snapshot. So a handler can remove itself, and threads can publish with no lock."
-  },
-  {
-   "front": "Chain or wrapper: measure one handler?",
-   "back": "Wrapper. A link of the chain measures all handlers of the event together."
-  },
-  {
-   "front": "Why `seen.add(event)` and not `contains` and then `add`?",
-   "back": "`add` on a concurrent set is one step. With two steps, two threads can pass the same event."
-  }
- ],
  "terms": [
   {
    "term": "Event bus",

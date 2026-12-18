@@ -411,36 +411,6 @@
    "from": "kt-01"
   }
  ],
- "flashcards": [
-  {
-   "front": "What is a value class when the program runs?",
-   "back": "Its one value, such as a `long`, in each place with the type of the class. In other places, it is an object."
-  },
-  {
-   "front": "Name the places where a value class gets an object.",
-   "back": "A type parameter, a type with `?`, an interface, `Any`, and each element of a collection."
-  },
-  {
-   "front": "Type alias or value class: which one stops a wrong unit?",
-   "back": "The value class. A type alias is only a second name."
-  },
-  {
-   "front": "Why does Java not find `fun ship(weight: Grams)`?",
-   "back": "The real name is `ship-P0HeBCA`. A Java name cannot have a hyphen."
-  },
-  {
-   "front": "Java calls a function with `@JvmName` and a value class. What does not run?",
-   "back": "The `init` block. Java gives a plain number."
-  },
-  {
-   "front": "What does `@JvmExposeBoxed` give to Java?",
-   "back": "A public constructor that runs `init`, and functions that take the object. It is experimental."
-  },
-  {
-   "front": "How many values can a value class have?",
-   "back": "Exactly one. For two parts, use a data class."
-  }
- ],
  "terms": [
   {
    "term": "Value class",

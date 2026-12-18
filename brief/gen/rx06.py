@@ -651,15 +651,6 @@ L = {
    "why": "`flatMap` sends each result when it arrives. In the task of this lesson, this form failed the order test with `expected : onNext(10); actual: 40`. `flatMapSequential(this::loavesLeft, 4)` makes the same calls at one time and sends the results in the order of the input.",
    "from": "rx-03"}
  ],
- "flashcards": [
-  {"front": "With no scheduler in a chain, which thread runs its steps?", "back": "The thread that called `subscribe()`. Below a timer, the thread of the timer, such as `parallel-1`."},
-  {"front": "What does `publishOn(s)` move?", "back": "The steps below it, to one thread of `s`. The steps above it do not change."},
-  {"front": "What does `subscribeOn(s)` move?", "back": "The subscription on its way up, so the source runs on `s`. Its line in the chain does not matter."},
-  {"front": "Two `subscribeOn` calls in one chain: which one decides the thread of the source?", "back": "The call nearest to the source. `fromCallable(...).subscribeOn(parallel()).subscribeOn(boundedElastic())` ran on `parallel-3` in a scratch run."},
-  {"front": "`flatMap(x -> Mono.fromCallable(...))` and then `.subscribeOn(boundedElastic())`: how many calls run at one time?", "back": "One. All calls run on one thread, one after the other. Put `subscribeOn` on each inner `Mono`."},
-  {"front": "`Mono.delay(d).map(x -> other.block())`: what does it do?", "back": "It throws an `IllegalStateException`: `block()` is not supported on the thread `parallel-1`. Use `flatMap`."},
-  {"front": "What is the limit of `boundedElastic`, and does it change with virtual threads?", "back": "10 threads for each core, and then a queue of 100,000 tasks. It does not change: set `reactor.schedulers.defaultBoundedElasticSize`."}
- ],
  "terms": [
   {"term": "Scheduler", "plain": "An object that gives threads to a chain."},
   {"term": "publishOn", "plain": "The operator that moves the steps below it to a thread of a scheduler."},

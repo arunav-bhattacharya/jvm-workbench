@@ -493,36 +493,6 @@
    "why": "The transport is one factory and one channel class, and the handlers stay the same. This lesson has no measurement of io_uring. On the test Mac, NIO took 22 to 91 ms and kqueue 17 to 58 ms for the same file, so the ranges overlap. A different transport is a question for a measurement."
   }
  ],
- "flashcards": [
-  {
-   "front": "What does `FileChannel.transferTo` do?",
-   "back": "It asks the operating system to move bytes from a file to a channel. With a socket as the target, no byte goes through a buffer of your program: 1 call for 64 MiB in `ZeroCopyDemo`."
-  },
-  {
-   "front": "Why is `transferTo` in a loop?",
-   "back": "It can move fewer bytes than you asked for, or 0. Call it again from `position + sent`. On a non-blocking socket, wait for `OP_WRITE` after a 0."
-  },
-  {
-   "front": "Which system call is behind `transferTo` on Linux?",
-   "back": "`sendfile`, after a try of `copy_file_range` (source of JDK 25). It copies between two file descriptors inside the kernel."
-  },
-  {
-   "front": "Readiness or completion?",
-   "back": "Readiness (epoll, kqueue): the event says that a socket is ready, and your thread then calls `read`. Completion (io_uring): you give the buffer first, and the event says that the read is done."
-  },
-  {
-   "front": "How do you select the transport of a Netty 4.2 server?",
-   "back": "With one `IoHandlerFactory` and one channel class, for example `EpollIoHandler.newFactory()` and `EpollServerSocketChannel`. `Epoll.isAvailable()` says if the computer has it."
-  },
-  {
-   "front": "Where does a virtual thread wait in a blocking socket read?",
-   "back": "`NioSocketImpl.implRead` calls `Poller.poll`, which registers the socket and parks the virtual thread. A poller thread wakes it when a byte arrives."
-  },
-  {
-   "front": "Which limit does each server model have?",
-   "back": "A pool: its size. An event loop: it never waits. Virtual threads: none, so you add a semaphore before each slow service."
-  }
- ],
  "terms": [
   {
    "term": "System call",

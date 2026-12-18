@@ -471,14 +471,6 @@ L = {
    "why": "`volatile` makes each read and each write visible. It does not make the read, the add and the write one step. Two threads can read the same value, and then one increment is lost.",
    "from": "conc-03"}
  ],
- "flashcards": [
-  {"front": "Why can `while (!stop) {}` run with no end when `stop` is a plain field?", "back": "The C2 compiler can read `stop` one time, keep the value in a register, and compile the loop as `while (true)`. Nothing links the loop to the thread that writes the field."},
-  {"front": "The loop on a plain flag stops with `java -Xint`. What does that show?", "back": "The cause is the JIT compiler. The interpreter reads the field in each pass, and the caches are the same in the two runs."},
-  {"front": "Can a cache hold an old value for seconds while a second core writes the value?", "back": "No. The hardware keeps the caches in agreement (cache coherence). A register can hold an old value, because no hardware rule updates it."},
-  {"front": "What is a store buffer?", "back": "A small queue in a core. A write waits there on its way to the cache, and the core continues with its next instruction."},
-  {"front": "Thread A: `x = 1; r1 = y;`. Thread B: `y = 1; r2 = x;`. Plain fields that start at 0. Can `r1` and `r2` be 0?", "back": "Yes. On the test Mac, it occurred in 9,837 to 108,576 trials of 524,288. With `volatile` fields, the count was 0."},
-  {"front": "Does a `Thread.sleep` or a log line in the loop fix a plain stop flag?", "back": "No. It can hide the bug, because the JIT compiler of today reads the field again after the call. The Java Memory Model gives no promise. Use `volatile`."}
- ],
  "terms": [
   {"term": "Visibility", "plain": "The question if a read in one thread sees a write of a second thread."},
   {"term": "Java Memory Model (JMM)", "plain": "The part of the Java rules that says what one thread can see of the writes of other threads."},

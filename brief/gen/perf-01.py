@@ -536,15 +536,6 @@ L = {
    "options": ["Yes, C2 has too much work and left it out", "Yes, the method is never fast", "No, the method is so small that C2 code is no better", "No, tier 1 code changes to tier 4 later"], "answer": 2,
    "why": "Tier 1 is C1 with no notes. The JVM uses it for very small methods, because C2 cannot make them faster. In the demo, the getter got tier 1 at call 128 and stayed there."}
  ],
- "flashcards": [
-  {"front": "Which three things can run a method in HotSpot?", "back": "The interpreter (tier 0), C1 (tiers 1, 2 and 3) and C2 (tier 4)."},
-  {"front": "What is in the profile of a method?", "back": "How often each branch ran, and which types came to each call. C1 code at tier 3 collects it, and C2 uses it."},
-  {"front": "When does a normal method get to C1 and to C2?", "back": "After about 200 calls, and after about 5,000 more. With the exact counter: call 256 and call 5,376."},
-  {"front": "What does a `%` in a PrintCompilation line mean?", "back": "OSR: the code is for a loop, and a call that runs now can go into it at the top of the loop."},
-  {"front": "What is `made not entrant`?", "back": "No new call goes into this machine code. JDK 25 adds the reason."},
-  {"front": "Why can C1 code be slower at tier 3 than at tier 1?", "back": "Tier 3 code counts and takes notes. Tier 1 code does not. In the demo: 57 to 89 us and 17 to 35 us."},
-  {"front": "What does an AOT cache of JDK 25 keep, and what not?", "back": "It keeps loaded classes and profiles. It does not keep machine code."}
- ],
  "terms": [
   {"term": "Interpreter", "plain": "The part of the JVM that reads bytecode and does one instruction at a time."},
   {"term": "JIT", "plain": "Just-in-time compiler: it makes machine code while the program runs. HotSpot has two, C1 and C2."},

@@ -625,15 +625,6 @@ L = {
    "why": "`flatMapSequential` subscribes to its inners at once and holds results to keep the input order. `concatMap` and `flatMap` with a limit of 1 subscribe to one inner at a time, as `concat` does with its sources.",
    "from": "rx-03"}
  ],
- "flashcards": [
-  {"front": "What does `Mono.zip` do when one source completes empty?", "back": "It completes empty at once, with no value and no error, and it cancels the other sources."},
-  {"front": "How do you make an empty source fail in a `Mono.zip`?", "back": "Put `.switchIfEmpty(Mono.error(...))` on that source before the zip. Use `defaultIfEmpty(x)` if empty has a default value."},
-  {"front": "`merge` and `concat`: when does the second source get its subscriber?", "back": "`merge`: at once, with the first source. `concat`: only after the first source completes."},
-  {"front": "`Flux.concat(endless, other)`: what occurs with `other`?", "back": "It never gets a subscriber, because `endless` never completes."},
-  {"front": "When does `combineLatest` send a value?", "back": "After each source has one item, and then after each new item of a source, with the newest item of the others."},
-  {"front": "Why can a `Mono<Void>` not be a source of `Mono.zip`?", "back": "It always completes empty, so the zip completes empty. Use `Mono.when(...)` or `then(...)`."},
-  {"front": "What does a `DelayError` form change?", "back": "The other sources complete before the error goes downstream. The plain form cancels them at the first error."}
- ],
  "terms": [
   {"term": "Fan-out", "plain": "To start many calls that do not depend on each other at once, and to join their results."},
   {"term": "Tuple", "plain": "A small object with one value for each source of a zip: `getT1()`, `getT2()`."},

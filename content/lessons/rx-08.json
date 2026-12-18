@@ -406,36 +406,6 @@
    "why": "The delay was made before `withVirtualTime` put the virtual clock in place, so it uses the real clock. On the test Mac, test 4 of `StepVerifierDemo` printed `VerifySubscriber timed out`. With the delay made in the supplier, test 2 passed in 14 ms."
   }
  ],
- "flashcards": [
-  {
-   "front": "Cold or hot: which one does its work again for each subscriber?",
-   "back": "Cold. Two screens on a cold thermometer made 2 connections."
-  },
-  {
-   "front": "What does a late subscriber get from `share()`, `replay(1).refCount()` and `cache()`?",
-   "back": "`share()`: only new items. `replay(1).refCount()`: the last item, and then new items. `cache()`: each item from the start."
-  },
-  {
-   "front": "What does `refCount()` do when the last subscriber leaves?",
-   "back": "It closes the connection. The next subscriber opens a new one. `refCount(1, Duration)` waits for the given time first."
-  },
-  {
-   "front": "Two threads call `tryEmitNext` at the same moment. What does one of them get?",
-   "back": "`FAIL_NON_SERIALIZED`, and its item does not arrive. Use `emitNext` with `busyLooping`, or a lock."
-  },
-  {
-   "front": "A `StepVerifier` chain ends with `expectComplete()`. What does it check?",
-   "back": "Nothing. No subscription starts before `verify()` or `verifyComplete()`."
-  },
-  {
-   "front": "Where do you make the publisher for `StepVerifier.withVirtualTime`?",
-   "back": "In the supplier. A `Mono.delay` that was made before uses the real clock, and the test times out."
-  },
-  {
-   "front": "What does `checkpoint(\"price-row\")` add to an error?",
-   "back": "The name `price-row`, as a place that the error passed. With `true` as the second argument, also the line of the checkpoint."
-  }
- ],
  "terms": [
   {
    "term": "Cold publisher",

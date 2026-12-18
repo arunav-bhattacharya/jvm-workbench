@@ -658,15 +658,6 @@ L = {
    "answer": 0,
    "why": "Between the two blocks, a thread that locks the two accounts sees the money in no account. An exception at that point loses the money. The three other changes keep the debit and the credit in one critical section."}
  ],
- "flashcards": [
-  {"front": "What are the three rules of the ledger?", "back": "The sum of all balances does not change. No balance is below zero. A transfer is complete or absent: no thread sees the debit without the credit."},
-  {"front": "Why is the balance check in the same locks as the debit?", "back": "A check before the locks is check-then-act. A second transfer can spend the money in the gap, and the balance goes below zero."},
-  {"front": "What stops a deadlock between `transfer(A, B)` and `transfer(B, A)`?", "back": "One lock order for all code: take the lock of the account with the lower id first, in each direction."},
-  {"front": "How do you lock three or more accounts for one operation?", "back": "Sort the accounts by id, lock them in that order, and release them in the opposite order. Call `distinct()` first if one account can come two times."},
-  {"front": "What does the compact constructor of a record give a `Transfer`?", "back": "Checks that run before the fields get their values. A `Transfer` that exists is valid, and its `final` fields do not change."},
-  {"front": "A stress test checks only the final state. What can it miss?", "back": "A rule that breaks and then heals, such as an account that goes below zero before a later credit. Check each rule at the place where it can break."},
-  {"front": "Is a lock for each account faster than one lock for the ledger?", "back": "Only with long work in the locks. On the test Mac, short work took 59 ms with account locks and 14 ms with one lock."}
- ],
  "terms": [
   {"term": "Ledger", "plain": "The book of a bank: its accounts, and each transfer of money between them. In the lab, the class that holds the accounts and applies transfers."},
   {"term": "Invariant", "plain": "A rule about the data that is true at each moment when a second thread can look."},

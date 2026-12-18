@@ -368,15 +368,6 @@ L = {
    "why": "The points do not escape, so C2 keeps their fields in registers, and allocates 0 bytes. With real objects, the dead ones also cost no copy. But they fill eden, so the next collection comes sooner.",
    "from": "mem-02"}
  ],
- "flashcards": [
-  {"front": "What does a young collection cost?", "back": "The copy of each object that is still alive. The garbage costs nothing."},
-  {"front": "What is the age of an object?", "back": "The number of young collections that it survived. It is in 4 bits of the header, so 15 is the maximum."},
-  {"front": "What is a safepoint?", "back": "A place in the code where a thread can stop, and where the JVM knows all its references."},
-  {"front": "What does the write barrier of the card table do?", "back": "At each store of a reference, it marks the card of 512 bytes that has the field."},
-  {"front": "When is an object humongous in G1?", "back": "When it is larger than half a region. It gets full regions in a row."},
-  {"front": "What is a mixed collection?", "back": "A pause that cleans all young regions and some old ones, with the most garbage first."},
-  {"front": "What does `Evacuation Failure` tell you?", "back": "G1 found no free region for a copy. The heap needs more room, or the program must keep less."}
- ],
  "terms": [
   {"term": "Young generation", "plain": "The part of the heap for new objects: eden and the survivor spaces."},
   {"term": "Old generation", "plain": "The part of the heap for objects that survived some young collections."},

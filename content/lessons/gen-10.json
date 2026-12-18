@@ -422,36 +422,6 @@
    "from": "gen-04"
   }
  ],
- "flashcards": [
-  {
-   "front": "What does `B : Builder<B>` give to a base class?",
-   "back": "A name for its own subclass. A setter of the base class can return `B`, and the chain keeps the methods of the subclass."
-  },
-  {
-   "front": "Why `self()`, and not `this as B`?",
-   "back": "The cast checks nothing, so a wrong name in `B` fails at run time. `override fun self() = this` does not compile with a wrong name."
-  },
-  {
-   "front": "What is `T & Any` for `T` as `String?`",
-   "back": "`String`. It is `T` with `null` taken out."
-  },
-  {
-   "front": "When is `@UnsafeVariance` safe?",
-   "back": "When the function only compares the argument, as `contains` does. It is not safe when the function keeps the argument."
-  },
-  {
-   "front": "Java: what does `Set.of(42L).contains(42)` give, and why?",
-   "back": "`false`. The argument is an `Integer`, and an `Integer` is not equal to a `Long`."
-  },
-  {
-   "front": "Why does `val none: List<Apple> = emptyList<Nothing>()` compile?",
-   "back": "`Nothing` is a subtype of `Apple`, and `List` has `out`. So a `List<Nothing>` is a `List<Apple>`."
-  },
-  {
-   "front": "Does `typealias CrateName = String` stop a wrong `String`?",
-   "back": "No. An alias is only a second name. Use a value class for a new type."
-  }
- ],
  "terms": [
   {
    "term": "Builder",

@@ -427,15 +427,6 @@ L = {
    "why": "`logger.error` makes the build fail, but the processor continues with the next class. The symbol gives the file and the line of the declaration.",
    "from": "ksp-02"}
  ],
- "flashcards": [
-  {"front": "What is the difference between `KSTypeReference` and `KSType`?", "back": "The reference is the type as you wrote it. The `KSType` is the result of `resolve()`."},
-  {"front": "Which three pieces make the text of a type?", "back": "The name of the declaration, the type arguments, and the mark for null."},
-  {"front": "What does `String!` say?", "back": "A type from Java. Kotlin does not know if the value can be null."},
-  {"front": "In which order does KSP list the arguments of an annotation?", "back": "The written ones in their order, and then the defaults."},
-  {"front": "How does the value of an enum argument come?", "back": "As a `KSClassDeclaration`: the declaration of the entry."},
-  {"front": "How do you get the constructor of a Java class?", "back": "With `getConstructors()`, because `primaryConstructor` is null."},
-  {"front": "Does `KSVisitorVoid` go to the children?", "back": "No. Call `accept` on each child yourself."}
- ],
  "terms": [
   {"term": "Declaration", "plain": "A thing with a name in your code: a class, a function, a property, a parameter."},
   {"term": "Type reference", "plain": "A type as it is written in the source, before KSP looks it up."},

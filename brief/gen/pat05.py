@@ -477,15 +477,6 @@ L = {
    "why": "An adapter changes the interface: the program of the warehouse has its own words, and the shop sees a `Store`. The other three have the same interface outside and inside.",
    "from": "pat-04"}
  ],
- "flashcards": [
-  {"front": "What makes a wrapper a decorator?", "back": "It has the same interface as the object in it. It adds one thing and passes the call on."},
-  {"front": "A retry is around a log, and the line is busy two times. How many log lines?", "back": "Three. The inner layer sees each attempt. With the log outside, there is one line."},
-  {"front": "`CountingMap : MutableMap by inner` overrides `put`. What does it count after one `put` and a `putAll` with two entries?", "back": "1. `putAll` goes to `inner`, and `inner` never calls your `put`."},
-  {"front": "A subclass of `HashSet` counts in `add` and in `addAll`. You add three items with `addAll`. What is the count?", "back": "6. `HashSet.addAll` calls your `add` for each item."},
-  {"front": "Why does a handler throw `e.getCause()`?", "back": "`method.invoke` puts the exception of the target in an `InvocationTargetException`. If it comes out, the caller gets an `UndeclaredThrowableException`."},
-  {"front": "What is self-invocation?", "back": "A call that an object makes on itself, through `this`. It does not go through a proxy."},
-  {"front": "Decorator or Proxy: what is the difference?", "back": "The purpose. A decorator adds behavior. A proxy controls if, when and how frequently the object gets a call."}
- ],
  "terms": [
   {"term": "Decorator", "plain": "An object around an object with the same interface. It adds one thing and passes the call on."},
   {"term": "Forwarding", "plain": "A method that only passes its call to an inner object."},

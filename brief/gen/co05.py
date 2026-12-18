@@ -606,15 +606,6 @@ L = {
    "why": "`cancel(true)` interrupts the worker thread, and `sleep` listens to an interrupt. In the Java twin of `CancelABusyLoop`, a task in `sleep` stopped 1 to 2 ms after `cancel(true)`. The code of the task decides the next step. `runInterruptible` uses the same tool for a coroutine.",
    "from": "exec-04"}
  ],
- "flashcards": [
-  {"front": "What does `job.cancel()` do?", "back": "It sets a mark on the job, and returns. The coroutine stops when it reads the mark, at a suspension point or a check."},
-  {"front": "What does `delay` do in a cancelled coroutine?", "back": "It throws `CancellationException` at once, and does not wait."},
-  {"front": "Which three checks can a loop with no suspend call use?", "back": "`ensureActive()` throws, `isActive` is a Boolean, and `yield()` is a suspension point."},
-  {"front": "Why is `runCatching { suspendCall() }` a risk in a loop?", "back": "It catches the `CancellationException`, and the loop goes on in a cancelled coroutine. Throw that exception again."},
-  {"front": "How do you call a suspend function in `finally` after a cancel?", "back": "`withContext(NonCancellable) { giveBack() }`"},
-  {"front": "What do `withTimeout` and `withTimeoutOrNull` do after the timeout?", "back": "`withTimeout` throws `TimeoutCancellationException`, a `CancellationException`. `withTimeoutOrNull` returns `null`."},
-  {"front": "Can `withTimeout` stop a `Thread.sleep(10_000)` in its block?", "back": "No. Put the blocking call in `runInterruptible(Dispatchers.IO) { ... }`, which interrupts the thread."}
- ],
  "terms": [
   {"term": "Cancel", "plain": "A request to stop a coroutine. It is a mark on the job, and the code must read it."},
   {"term": "Suspension point", "plain": "A call of a suspend function, such as `delay`, `await` or `withContext`. The functions of the library read the job there."},

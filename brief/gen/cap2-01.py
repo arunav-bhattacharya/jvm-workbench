@@ -659,15 +659,6 @@ protected void channelRead0(ChannelHandlerContext ctx, String line) {
    "why": "`cancel` completes the future with a `CancellationException`. It does not stop the thread that does the work. In a run on the test Mac, `cancel(true)` returned `true`, and the task still printed its last line. To stop the work, the source must react to the cancel.",
    "from": "exec-07"}
  ],
- "flashcards": [
-  {"front": "What does `join()` in a Netty handler cost?", "back": "Each channel of that event loop waits until the future is complete, and not only the channel that asked."},
-  {"front": "Why `whenCompleteAsync(callback, ctx.executor())`?", "back": "The callback runs on the loop of the channel. One thread changes the state of the handler, so it needs no lock."},
-  {"front": "When does the quote server read from a connection?", "back": "While the channel is writable and fewer than 16 of its requests wait for a price."},
-  {"front": "What does `FlowControlHandler` add to auto-read?", "back": "Auto-read stops the next read of the socket. The handler holds the lines that the decoder already has."},
-  {"front": "Why does the test of the loop count, and not measure a time?", "back": "A busy computer can fail a time limit with a correct server. A loop that waits makes 1 call of 100 on each computer."},
-  {"front": "Why does each request have an id?", "back": "A reply leaves when its price arrives, so replies can change their order. The client finds its request with the id."},
-  {"front": "In which order does the server stop?", "back": "Close the listening socket, close each open connection, then stop the loop threads."}
- ],
  "terms": [
   {"term": "Quote service", "plain": "A program that gives a price before anyone buys. Here, it is the price of a parcel."},
   {"term": "Event loop", "plain": "One thread that reads, decodes and writes for many channels, and runs the tasks of its queue."},

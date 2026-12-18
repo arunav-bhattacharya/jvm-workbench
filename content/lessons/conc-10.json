@@ -454,36 +454,6 @@
    "why": "The latch counts calls of `countDown()`, and the `finally` block makes the call after a failure too. In `MissedCountDown`, `await` returned `true` with one failed load. Keep the failures in a list, and read the list after `await`."
   }
  ],
- "flashcards": [
-  {
-   "front": "The count of a `CountDownLatch` is 0. What do a later `await()` and a later `countDown()` do?",
-   "back": "`await()` returns at once, and `countDown()` changes nothing. A latch has no reset."
-  },
-  {
-   "front": "Which two habits keep a latch from a wait with no end?",
-   "back": "Put `countDown()` in a `finally` block, and call `await` with a time limit. It returns `false` when the time ends."
-  },
-  {
-   "front": "On which thread does the action of a `CyclicBarrier` run, and when?",
-   "back": "One time for each round, on the last thread that arrives, before the barrier lets the threads go on."
-  },
-  {
-   "front": "What breaks a `CyclicBarrier`?",
-   "back": "An interrupt or a timeout of a thread that waits at it, or an exception in the barrier action. Each thread that waits then gets `BrokenBarrierException`, until `reset()`."
-  },
-  {
-   "front": "What does `release()` do when the caller took no permit?",
-   "back": "It adds a permit. A permit has no owner, so a `release()` too many raises the limit with no exception."
-  },
-  {
-   "front": "Where do `acquire()` and `release()` go?",
-   "back": "`acquire()` on the line before the `try`, and `release()` in the `finally` block. With `tryAcquire`, test the result before the `try`."
-  },
-  {
-   "front": "What can a `Phaser` do that a `CyclicBarrier` cannot?",
-   "back": "Change its group between phases: `register()` adds a party, and `arriveAndDeregister()` removes one."
-  }
- ],
  "terms": [
   {
    "term": "Synchronizer",

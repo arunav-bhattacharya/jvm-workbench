@@ -429,15 +429,6 @@ L = {
    "why": "`count()` is a terminal operation, so it reads all the pages. Then `also` gives back the same sequence, and `first` runs it again from the start. A run on the test Mac printed pages 0, 1, 2 and then page 0 again.",
    "from": "fp-05"}
  ],
- "flashcards": [
-  {"front": "Which scope functions give back the value?", "back": "`apply` and `also`. The other three give back the result of the block."},
-  {"front": "In which scope functions is the value `this`?", "back": "`run`, `with` and `apply`. In `let` and `also`, it is `it`."},
-  {"front": "`x` is not null, but `f(x)` gives `null`. Does `g()` run in `x?.let { f(it) } ?: g()`?", "back": "Yes. `?:` looks at the result of the block, and not at `x`."},
-  {"front": "Why can a `val` get its value in an `also` block?", "back": "`also` has a contract: the block runs here, exactly one time. `inline` alone is not sufficient."},
-  {"front": "What does `dish.also { it.copy(stage = COOKING) }` give back?", "back": "The first dish. The copy is lost, with no warning."},
-  {"front": "When do you use `requireNotNull`, and when `checkNotNull`?", "back": "`requireNotNull` for a wrong argument: `IllegalArgumentException`. `checkNotNull` for a wrong state: `IllegalStateException`. Both take a message."},
-  {"front": "Why does a `var` property have no smart cast?", "back": "Other code can change it between the test and the use. Use `?.let`, or copy it into a `val`."}
- ],
  "terms": [
   {"term": "Scope function", "plain": "One of `let`, `run`, `with`, `apply` and `also`: a small function that runs a block with one value."},
   {"term": "Context object", "plain": "The value that a scope function works with. In the block, its name is `this` or `it`."},

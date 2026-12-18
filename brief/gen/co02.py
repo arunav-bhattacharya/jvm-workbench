@@ -495,14 +495,6 @@ L = {
    "why": "`allOf` completes when all its futures are complete, and it completes with an exception if one of them failed. It cancels nothing. In a test on the test Mac, it completed with the exception of `b` after 1,008 ms. `coroutineScope` fails at once and cancels the other children.",
    "from": "exec-07"}
  ],
- "flashcards": [
-  {"front": "What does `launch` return, and when does its block run?", "back": "A `Job`, at once, with no value. The block goes to the dispatcher. On one thread, it runs when the current coroutine pauses or ends."},
-  {"front": "What does `async` return?", "back": "A `Deferred<T>`: a `Job` that holds a value later. `await()` pauses until the value is ready, and returns it or throws the failure."},
-  {"front": "`val a = async { f() }.await(); val b = async { g() }.await()`: concurrent or sequential?", "back": "Sequential. Each `await` ends before the next `async` starts. Start the two first, and then await."},
-  {"front": "When does `coroutineScope { ... }` return?", "back": "After its block and each child that started in it end. If a child fails, it cancels the other children and throws the exception."},
-  {"front": "Three children of `async` calculate for 300, 120 and 200 ms on one thread. How long does it take?", "back": "About 620 ms: the sum. `async` overlaps waits only. A calculation needs a dispatcher with more threads, such as `Dispatchers.Default`."},
-  {"front": "Where do you use `runBlocking`?", "back": "In `main`, in tests and in a callback that must block. Never in suspend code: it holds the thread, and a cancel of the caller does not reach it."}
- ],
  "terms": [
   {"term": "Coroutine builder", "plain": "A function that starts a coroutine, such as `launch`, `async`, `runBlocking` or `coroutineScope`."},
   {"term": "Job", "plain": "A handle to one coroutine: you can check it, join it and cancel it. It holds no value."},

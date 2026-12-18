@@ -400,15 +400,6 @@ L = {
    "why": "The default mode is `SYNCHRONIZED`. One thread computes the value under a lock, and the other one waits. With `PUBLICATION`, the code can run two times, but all threads still get one value.",
    "from": "jmm-05"}
  ],
- "flashcards": [
-  {"front": "`class FrontDesk(var printer: Printer) : Printer by printer`. After a swap of `printer`, who gets the calls?", "back": "The first printer. It is in the hidden field `$$delegate_0`."},
-  {"front": "Which three methods does `by` not pass on?", "back": "`equals`, `hashCode` and `toString`. They come from `Any`, and not from the interface."},
-  {"front": "Your wrapper overrides `printOne`. The inner object calls `printOne` in `printAll`. Does your override run?", "back": "No. The inner object calls its own method."},
-  {"front": "Which functions must a delegate for a `var` have?", "back": "`getValue` and `setValue`. For a `val`, only `getValue`."},
-  {"front": "What does `by lazy` cost before the first read?", "back": "A `Lazy` object, and a lambda if it uses the object. The page in the demo had 64 bytes in place of 16."},
-  {"front": "`observable` or `vetoable`: which one can refuse a value?", "back": "`vetoable`. Its lambda runs before the write, and `false` keeps the old value."},
-  {"front": "When does `provideDelegate` run?", "back": "One time for each property, in the constructor of the object."}
- ],
  "terms": [
   {"term": "Class delegation", "plain": "`class A(x: I) : I by x`. The compiler writes the methods of `I`, and each one calls `x`."},
   {"term": "Delegated property", "plain": "A property with `by`. A different object does each read and each write."},

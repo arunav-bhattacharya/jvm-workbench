@@ -363,32 +363,6 @@
    "why": "The processor writes no component after an error. So the app uses a class that does not exist. With a good module, the component comes back, and the two lines go away."
   }
  ],
- "flashcards": [
-  {
-   "front": "What is the path of a walk?",
-   "back": "The list of the classes that the walk is in now, from the app to this place."
-  },
-  {
-   "front": "How does the processor find a circle?",
-   "back": "A class asks for a class that is on the path. First look if that class is ready, because then it is shared."
-  },
-  {
-   "front": "When do you write a module?",
-   "back": "When you cannot add `@Inject`: for a class from a library, for an interface, or for an object that needs more than a constructor call."
-  },
-  {
-   "front": "What is the key of a binding?",
-   "back": "The type and, if there is one, the name from `@Named`."
-  },
-  {
-   "front": "Where is the error for a circle?",
-   "back": "On the parameter that closes it. Without this parameter, there is no circle."
-  },
-  {
-   "front": "Why use `logger.error` and not an exception?",
-   "back": "The processor continues, so one build shows all mistakes, each with its file and line."
-  }
- ],
  "terms": [
   {
    "term": "Missing binding",

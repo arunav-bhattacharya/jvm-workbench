@@ -383,14 +383,6 @@ L = {
    "why": "Each thread has its own map for `ThreadLocal` values. The pool thread is alive, so the GC can reach its map, and the map holds the array. The frame of the task is gone. Call `remove()` in a `finally` block.",
    "from": "conc-11"}
  ],
- "flashcards": [
-  {"front": "What does the GC keep?", "back": "Each object that it can reach from a root by a path of references."},
-  {"front": "Name three kinds of GC root.", "back": "Local variables of running methods, static fields, and references in native code."},
-  {"front": "When does the GC clear a weak reference?", "back": "At the next GC that finds no stronger path to the object."},
-  {"front": "What does the JVM promise for soft references?", "back": "It clears all of them before it throws an `OutOfMemoryError`. It promises no other time."},
-  {"front": "When does a `WeakHashMap` entry never go?", "back": "When its value has a strong path to its own key."},
-  {"front": "What must a cleaning action not hold?", "back": "The object that it cleans. Use a record or a static class that has only the handle."}
- ],
  "terms": [
   {"term": "GC root", "plain": "A place where the program holds a reference directly: a local variable, a static field, or native code."},
   {"term": "Reachable", "plain": "A path of references leads from a root to the object."},

@@ -583,15 +583,6 @@ L = {
    "why": "The body of `pickBoth` is in the class of the target, so `this` is the target, and its calls do not pass the proxy. `invokeDefault` cannot help here. It runs only bodies that are in an interface.",
    "from": "pat-05"}
  ],
- "flashcards": [
-  {"front": "What does `Proxy.newProxyInstance` make for one interface?", "back": "A final class such as `jdk.proxy1.$Proxy0`. It extends `Proxy` and implements your interface."},
-  {"front": "Which methods of `Object` reach an `InvocationHandler`?", "back": "`equals`, `hashCode` and `toString`. `getClass` is final, so it does not."},
-  {"front": "What is `args` for a method with no parameters?", "back": "`null`. In Kotlin, use `args ?: emptyArray()` before the `*`."},
-  {"front": "When does a caller get an `UndeclaredThrowableException`?", "back": "When the handler throws a checked exception that the interface method does not declare."},
-  {"front": "What does `InvocationHandler.invokeDefault` do?", "back": "It runs the body of a default method with `this` as the proxy. So the calls inside it come to the handler."},
-  {"front": "When does `Proxy` make a new class?", "back": "One time for each class loader with an ordered list of interfaces."},
-  {"front": "Why must a proxy not retry a default method?", "back": "The calls inside it that succeeded occur again. Retry each inner call."}
- ],
  "terms": [
   {"term": "Dynamic proxy", "plain": "An object of a class that the JDK makes as the program runs. It implements interfaces, and sends each call to one handler."},
   {"term": "InvocationHandler", "plain": "The object with the method `invoke(proxy, method, args)`, which gets each call of a proxy."},

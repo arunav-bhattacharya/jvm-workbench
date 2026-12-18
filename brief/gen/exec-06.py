@@ -626,14 +626,6 @@ L = {
    "why": "A time limit on `get()` ends only the wait of the caller. In a test on the test Mac, `get` with a limit of 100 ms threw after 105 ms, and the task ended at 402 ms. \"Callable, Future, cancellation and interruption\" showed the same for a `Future`: the task ran on.",
    "from": "exec-04"}
  ],
- "flashcards": [
-  {"front": "`thenApply` or `thenCompose`?", "back": "`thenApply` for plain code (`T -> U`). `thenCompose` for a step that returns a future, so that you get one future."},
-  {"front": "What does `a.thenCombine(b, fn)` do?", "back": "It runs `fn` with the two results when `a` and `b` are complete. It starts nothing: `a` and `b` must already run."},
-  {"front": "Where does `supplyAsync(task)` run with no pool?", "back": "On `ForkJoinPool.commonPool()`, which the whole JVM shares. On JDK 21, a common pool of one thread meant a new thread for each task."},
-  {"front": "Which thread runs a plain `thenApply` step?", "back": "The thread that completes the stage before it, or the caller if that stage is already complete."},
-  {"front": "`join()` and `get()` on a future that failed?", "back": "`get()` throws the checked `ExecutionException`, and `join()` the unchecked `CompletionException`. Each has the failure as its cause."},
-  {"front": "Why not call `join()` in a step?", "back": "The step holds a pool thread while it waits. If the other task needs the same pool, neither can end."}
- ],
  "terms": [
   {"term": "CompletableFuture", "plain": "A `Future` that takes a next step, and that code can complete with `complete(value)`."},
   {"term": "Stage", "plain": "One future together with the step that completes it."},

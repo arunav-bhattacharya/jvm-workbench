@@ -391,36 +391,6 @@
    "from": "pat-01"
   }
  ],
- "flashcards": [
-  {
-   "front": "Name three things that a static factory can do, and a constructor cannot.",
-   "back": "It has a name, it can return an object that exists already, and it can choose the class from the input."
-  },
-  {
-   "front": "Why does the `switch` in a factory have no `default`?",
-   "back": "A new constant is then a compiler error at the factory. With `default`, the new case gets a wrong object with no message."
-  },
-  {
-   "front": "What replaces the subclass of the pattern Factory Method?",
-   "back": "A function that makes the object: `Supplier<Messenger>` or `() -> Messenger`, for example `FakeMessenger::new`."
-  },
-  {
-   "front": "Where is the factory of a Kotlin class?",
-   "back": "In its companion object. It can also be a function at the top of a file with the name of the interface, such as `Job()`."
-  },
-  {
-   "front": "When does a factory return a sealed result, and when does it throw?",
-   "back": "It returns a result for bad input that the caller must handle. It throws for an error in the program."
-  },
-  {
-   "front": "What problem does Abstract Factory solve?",
-   "back": "Objects that must match. One choice gives the full set, so a wrong pair is not possible."
-  },
-  {
-   "front": "Abstract Factory: which change is cheap, and which one is expensive?",
-   "back": "A new set is cheap: one branch. A new kind of object is expensive: the interface and each set change."
-  }
- ],
  "terms": [
   {
    "term": "Static factory method",

@@ -401,15 +401,6 @@ L = {
    "why": "Named and default arguments are clear for flat data, and need no more classes. A DSL is worth its classes when the data has parts in parts.",
    "from": "pat-03"}
  ],
- "flashcards": [
-  {"front": "What is `this` in a lambda of the type `A.() -> Unit`?", "back": "The `A`. You can call its functions with no name in front."},
-  {"front": "Can you use a `(StringBuilder) -> Unit` where a `StringBuilder.() -> Unit` is necessary?", "back": "Yes. The two are a `Function1<StringBuilder, Unit>` on the JVM."},
-  {"front": "In a DSL, where do you check a rule between two values?", "back": "In `build()`. Only there do you have all the values."},
-  {"front": "Your block uses a name that its builder does not have, and there is no marker. What occurs?", "back": "Kotlin looks in the builder around it, and uses the name from there."},
-  {"front": "What does `@DslMarker` change in a block?", "back": "Only the nearest builder with the marker is an implicit `this`. An outer one needs `this@label`."},
-  {"front": "A DSL marker on a function: what does it do?", "back": "Nothing. Put it on the builder classes, on their superclass, or on the type of the block."},
-  {"front": "How does Java end a block for a Kotlin `A.() -> Unit`?", "back": "With `return Unit.INSTANCE;`, because `Function1` gives an object back."}
- ],
  "terms": [
   {"term": "Receiver", "plain": "The object that gets a call: `sb` in `sb.append(x)`, or `this` in a class."},
   {"term": "Function type with a receiver", "plain": "A type such as `A.() -> B`. In the lambda, the `A` is `this`."},

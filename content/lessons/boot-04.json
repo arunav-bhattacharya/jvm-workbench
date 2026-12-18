@@ -409,36 +409,6 @@
    "why": "The AOT cache changes no code, and the JIT compiler still works. In the Quarkus measurement, a native image had 59% fewer requests per second at full load. CRaC needs hooks and a special JDK."
   }
  ],
- "flashcards": [
-  {
-   "front": "What is the warm-up of a JVM?",
-   "back": "The time until the JIT compiler has made machine code for the hot methods. Each new JVM has it."
-  },
-  {
-   "front": "What does a CRaC image hold?",
-   "back": "All the memory of the process: heap, classes and machine code. It does not hold the other end of a connection."
-  },
-  {
-   "front": "The order of the CRaC hooks?",
-   "back": "`beforeCheckpoint` from the last registered to the first. `afterRestore` from the first to the last."
-  },
-  {
-   "front": "A socket is open at the checkpoint. What happens?",
-   "back": "The checkpoint fails with an error, and the process goes on."
-  },
-  {
-   "front": "Why does a hook need a field?",
-   "back": "The global context has only a weak reference to it. Without a field, the garbage collector takes it away."
-  },
-  {
-   "front": "`jcmd` says `Command executed successfully`. Is the checkpoint there?",
-   "back": "Perhaps not. `jcmd` always says this. Read the console of the service."
-  },
-  {
-   "front": "Which values do you make again after a restore?",
-   "back": "Ids, random numbers, tokens and times: each value that must be different in each copy."
-  }
- ],
  "terms": [
   {
    "term": "Warm-up",

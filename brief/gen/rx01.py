@@ -596,14 +596,6 @@ L = {
    "why": "A virtual thread that blocks on a socket read leaves its carrier, and the carrier runs other virtual threads. For this reason, blocking code on virtual threads scales with no reactive code. On the test Mac, 1,000 virtual threads finished 1,000 waits of 120 ms in 134 to 140 ms.",
    "from": "vt-02"}
  ],
- "flashcards": [
-  {"front": "What does `request(n)` permit?", "back": "The publisher can send at most `n` more `onNext` signals (rule 1.1). It can send fewer and then complete or fail."},
-  {"front": "In what order can a subscriber get signals?", "back": "`onSubscribe onNext* (onError | onComplete)?`: one `onSubscribe`, zero or more `onNext`, then at most one terminal signal."},
-  {"front": "How does a subscriber stop a stream when its handler fails?", "back": "It calls `subscription.cancel()` and returns normally. An exception from `onNext` breaks rule 2.13."},
-  {"front": "What does `SubmissionPublisher.submit` do when the buffer of a subscriber is full?", "back": "It blocks the calling thread until the buffer has room. `offer` drops the item and calls your drop handler."},
-  {"front": "A subscriber calls `request(0)` on a Reactor `Flux` through `JdkFlowAdapter`. What comes back?", "back": "No signal: the stream stalls. Rule 3.9 asks for `onError(IllegalArgumentException)`, and the JDK `SubmissionPublisher` sends it."},
-  {"front": "What does `request(Long.MAX_VALUE)` mean?", "back": "Demand with no limit: \"send all items\". It turns backpressure off (rule 3.17)."}
- ],
  "terms": [
   {"term": "Backpressure", "plain": "The consumer tells the producer how many items it can take, and the producer sends no more."},
   {"term": "Demand", "plain": "The number of items that a subscriber requested with `request(n)` and did not get yet."},

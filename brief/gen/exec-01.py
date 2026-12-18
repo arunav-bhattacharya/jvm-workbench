@@ -565,14 +565,6 @@ L = {
    "why": "A pool of four threads runs four tasks at the same time, so `total += amount` is the same read-modify-write race as `count++`. A pool changes who makes the threads. It does not change the rules for shared data. Use a `LongAdder`, or give each task its own subtotal.",
    "from": "conc-03"}
  ],
- "flashcards": [
-  {"front": "Does `shutdown()` wait for the tasks to end?", "back": "No. It closes the pool for new tasks and returns directly. The tasks in the queue and the tasks that run go on. Wait with `awaitTermination` or `close()`."},
-  {"front": "What does `shutdownNow()` return?", "back": "A `List<Runnable>` with the tasks of the queue that did not start. It also interrupts each thread that runs a task."},
-  {"front": "A task that you sent with `submit()` throws. Where does the exception go?", "back": "Into the `Future`. Nothing prints. `get()` throws an `ExecutionException` with the exception as its cause."},
-  {"front": "A task that you sent with `execute()` throws. What occurs?", "back": "The worker thread ends, and its `UncaughtExceptionHandler` runs (the default one prints the stack trace). The pool starts a new thread in its place."},
-  {"front": "What does `ExecutorService.close()` do (JDK 19 and later)?", "back": "It calls `shutdown()` and then waits, with no timeout, until all tasks ended. If a thread interrupts the wait, it stops the tasks as `shutdownNow()` does, and goes on with the wait."},
-  {"front": "Why does a `newFixedThreadPool` that no code closes keep the JVM alive after `main` returns?", "back": "Its worker threads are not daemon threads, and they wait for new tasks without end."}
- ],
  "terms": [
   {"term": "Task", "plain": "A piece of work that you hand over to run, usually a `Runnable` or a `Callable`."},
   {"term": "Platform thread", "plain": "An ordinary Java thread. It wraps one thread of the operating system and has its own stack."},

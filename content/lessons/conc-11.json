@@ -429,36 +429,6 @@
    "why": "`final` fixes the reference, not the object. Each `add` changes the one object that `FEE` points to. `FeeConstant` printed 3,300 after the third order. Make `add` return a new object."
   }
  ],
- "flashcards": [
-  {
-   "front": "Which four rules make a class immutable?",
-   "back": "All fields `final` and set in the constructor. No setter. Each part that can change is copied in, and not given out. `this` does not leave the constructor."
-  },
-  {
-   "front": "What does the Java Language Specification guarantee for `final` fields?",
-   "back": "A thread that gets the object after its constructor ended sees the correct values of its `final` fields."
-  },
-  {
-   "front": "Is a record with a `List` component immutable?",
-   "back": "Only shallow. Copy the list in the compact constructor: `items = List.copyOf(items);`."
-  },
-  {
-   "front": "`Collections.unmodifiableList(list)` or `List.copyOf(list)`?",
-   "back": "`unmodifiableList` is a read-only view: a later change of the owner shows through it. `List.copyOf` is a copy that no code can change."
-  },
-  {
-   "front": "How do you share data that changes rarely, with no lock?",
-   "back": "Build a new immutable object, and publish it with one write to a `volatile` field. A reader reads the field one time."
-  },
-  {
-   "front": "A task on a pool thread calls `ThreadLocal.set` and no `remove()`. What is the result?",
-   "back": "The value stays on the thread. The next task on that thread reads it, if that task sets no value of its own."
-  },
-  {
-   "front": "What makes it safe to pass an object that can change through a `BlockingQueue`?",
-   "back": "The `put` happens-before the `take`, so the taker sees the full object. The giver must not use the object again."
-  }
- ],
  "terms": [
   {
    "term": "Immutable object",
