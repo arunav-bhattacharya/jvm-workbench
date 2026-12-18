@@ -12,7 +12,7 @@ bash tools/cleanbuild.sh
 "$PY" -m http.server 8765 --bind 127.0.0.1 --directory web > /dev/null 2>&1 & W=$!; trap 'kill $W' EXIT; sleep 2
 [ -n "$1" ] && node tools/pagefig.cjs "$1" build/pagefig .fig2
 git add web
-git commit -q -m "$M
+git -c user.email="${GIT_EMAIL:-arunav-bhattacharya@users.noreply.github.com}" commit -q -m "$M
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" || echo "nothing new in web/"
 git push -q origin "$BRANCH"; npx wrangler deploy 2>&1 | tail -1; sleep 35
