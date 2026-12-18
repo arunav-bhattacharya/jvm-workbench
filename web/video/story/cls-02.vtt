@@ -1,0 +1,475 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.700
+In your puppet theatre, the dragon cries in the sun.
+
+00:00:04.000 --> 00:00:07.520
+In the last show, the moon came up too, and the children laughed.
+
+00:00:07.820 --> 00:00:10.220
+You read the script again, and it is correct.
+
+00:00:10.520 --> 00:00:12.440
+But nobody works from the script.
+
+00:00:12.740 --> 00:00:16.900
+Gwen works from a book of codes, one short code for each small step.
+
+00:00:17.200 --> 00:00:19.120
+A helper wrote the book from the script.
+
+00:00:19.420 --> 00:00:21.260
+The next show is at five.
+
+00:00:21.560 --> 00:00:22.920
+So you open the book.
+
+00:00:24.320 --> 00:00:26.800
+In the code, the script is the source.
+
+00:00:27.100 --> 00:00:31.260
+The book is the bytecode: short instructions for the Java Virtual Machine.
+
+00:00:31.560 --> 00:00:33.560
+The example is a light desk.
+
+00:00:33.860 --> 00:00:39.940
+How long does a fade of twelve thousand five hundred steps run, at thirty-two milliseconds a step?
+
+00:00:40.240 --> 00:00:45.440
+The method is one line: step millis times steps, divided by one thousand.
+
+00:00:45.740 --> 00:00:48.220
+The tool javap is in each JDK.
+
+00:00:48.520 --> 00:00:51.880
+It reads a class file, and prints its methods as bytecode.
+
+00:00:52.180 --> 00:00:55.860
+It takes a file, and not a source, so compile first.
+
+00:00:56.160 --> 00:00:58.560
+One line of source became seven instructions.
+
+00:00:58.860 --> 00:01:02.300
+The number at the start of a line is its place, in bytes.
+
+00:01:02.600 --> 00:01:06.040
+The text after the two slashes is a help from javap.
+
+00:01:07.440 --> 00:01:09.840
+The Kotlin method is almost the same.
+
+00:01:10.140 --> 00:01:13.740
+The Java compiler takes the one thousand as a ready long.
+
+00:01:14.040 --> 00:01:17.880
+The Kotlin compiler takes a small int, and makes a long from it.
+
+00:01:18.180 --> 00:01:19.300
+The result is equal.
+
+00:01:19.600 --> 00:01:22.960
+Bytecode is the contract between a compiler and the JVM.
+
+00:01:23.260 --> 00:01:27.820
+The JVM checks it, and its JIT compiler makes machine code from it.
+
+00:01:28.120 --> 00:01:31.800
+Dash v also shows the version of Java that the file is for.
+
+00:01:32.100 --> 00:01:37.220
+The labs compile for Java twenty-one, and that is major version sixty-five.
+
+00:01:37.520 --> 00:01:42.480
+On the test Mac, javac twenty-five with no flag wrote sixty-nine.
+
+00:01:42.780 --> 00:01:47.260
+kotlinc with no flag wrote fifty-two, and that is Java eight.
+
+00:01:48.660 --> 00:01:50.580
+First you check the length of the fade.
+
+00:01:50.880 --> 00:01:54.720
+Each code tells Gwen one thing, and she does it with a pile of cards.
+
+00:01:55.020 --> 00:01:58.540
+She takes a number from a hook, and puts it on the pile.
+
+00:01:58.840 --> 00:01:59.880
+Then a second one.
+
+00:02:00.180 --> 00:02:02.900
+The next code says: multiply.
+
+00:02:03.200 --> 00:02:05.360
+She takes two cards, and puts one back.
+
+00:02:05.660 --> 00:02:08.380
+In the code, each call of a method gets a frame.
+
+00:02:08.680 --> 00:02:13.720
+The hooks are the local variable slots, and the pile is the operand stack.
+
+00:02:14.020 --> 00:02:19.700
+Each instruction takes values from the top of the pile, does one job, and puts the result back.
+
+00:02:21.100 --> 00:02:22.940
+A long takes two slots.
+
+00:02:23.240 --> 00:02:27.880
+So the first parameter is in the slots zero and one, and steps is in slot two.
+
+00:02:28.180 --> 00:02:31.700
+lload_0 copies thirty-two from slot zero.
+
+00:02:32.000 --> 00:02:35.200
+iload_2 copies twelve thousand five hundred from slot two.
+
+00:02:35.500 --> 00:02:43.100
+The first letter gives the type: i for int, l for long, d for double, and a for a reference.
+
+00:02:43.400 --> 00:02:45.800
+lmul accepts only two long values.
+
+00:02:46.100 --> 00:02:49.380
+That is why i2l makes a long from the int first.
+
+00:02:49.680 --> 00:02:55.680
+Then the constant one thousand goes on the pile, ldiv divides, and lreturn gives four hundred to the caller.
+
+00:02:55.980 --> 00:02:58.140
+Dash v prints a stack of four.
+
+00:02:58.440 --> 00:03:03.480
+The pile holds two values at most, but a long takes two places on the pile too.
+
+00:03:03.780 --> 00:03:07.300
+The JVM uses the letters to check a class before it runs it.
+
+00:03:07.600 --> 00:03:11.360
+An int returned as a reference gave a VerifyError.
+
+00:03:12.760 --> 00:03:16.920
+Now a line that you know: cues++ on a static field.
+
+00:03:17.220 --> 00:03:19.460
+javac wrote four instructions for it.
+
+00:03:19.760 --> 00:03:23.040
+getstatic copies the field to the pile of this thread.
+
+00:03:23.340 --> 00:03:25.260
+Then it adds one.
+
+00:03:25.560 --> 00:03:28.920
+A different thread can change the field before putstatic writes.
+
+00:03:29.220 --> 00:03:32.900
+The bytecode shows the lost update of count++.
+
+00:03:33.200 --> 00:03:38.560
+kotlinc even used six instructions, because it put the old value into a local slot first.
+
+00:03:39.960 --> 00:03:40.840
+Who calls the moon?
+
+00:03:41.140 --> 00:03:43.700
+The place in the book says: call number fifteen.
+
+00:03:44.000 --> 00:03:45.840
+Gwen turns to the list at the back.
+
+00:03:46.140 --> 00:03:50.700
+Entry fifteen has no name either, and it points to more entries.
+
+00:03:51.000 --> 00:03:53.720
+In the code, the list is the constant pool.
+
+00:03:54.020 --> 00:03:58.500
+It holds each name, each text and each large number of the class.
+
+00:03:58.800 --> 00:04:01.200
+An instruction has no room for a name.
+
+00:04:01.500 --> 00:04:06.380
+So invokestatic #15 means: call the method of entry fifteen.
+
+00:04:06.680 --> 00:04:09.080
+Entry fifteen is a method reference.
+
+00:04:09.380 --> 00:04:12.100
+It points to a class, and to a name with a type.
+
+00:04:12.400 --> 00:04:14.000
+These point to text entries.
+
+00:04:14.300 --> 00:04:18.060
+At the end, you have three texts: the class, the name and the type.
+
+00:04:18.360 --> 00:04:22.200
+Entry twenty-seven is the text seconds that main prints.
+
+00:04:22.500 --> 00:04:26.980
+It points to entry nineteen, because the compiler writes each text one time.
+
+00:04:27.280 --> 00:04:28.800
+There is no entry eight.
+
+00:04:29.100 --> 00:04:34.220
+A Long takes two numbers of the table, and its own specification calls that a poor choice.
+
+00:04:35.620 --> 00:04:40.500
+The Java Virtual Machine connects an entry with the real method only at the first use.
+
+00:04:40.800 --> 00:04:42.320
+This is resolution.
+
+00:04:42.620 --> 00:04:49.340
+No such method error means: the class is there, and no method in it has this name with this type.
+
+00:04:49.640 --> 00:04:55.000
+No class definition found means: the JVM did not find the class of a class entry.
+
+00:04:55.300 --> 00:05:01.060
+And a library with a changed return type breaks old callers, because the type is in their entry.
+
+00:05:01.360 --> 00:05:06.160
+Back at the list, the first text says moon, and the second says rise.
+
+00:05:06.460 --> 00:05:08.380
+The third one looks like a bad joke.
+
+00:05:09.780 --> 00:05:13.060
+The third text has a few letters and two brackets.
+
+00:05:13.360 --> 00:05:15.840
+Sid thinks that it is an error of the helper.
+
+00:05:16.140 --> 00:05:17.180
+Read it from the left.
+
+00:05:17.480 --> 00:05:21.800
+The brackets hold what the moon needs, and then comes what it gives back.
+
+00:05:22.100 --> 00:05:24.580
+In the code, this is a method descriptor.
+
+00:05:24.880 --> 00:05:28.240
+(JI)J takes a long and an int, and returns a long.
+
+00:05:28.540 --> 00:05:30.460
+Two letters are easy to get wrong.
+
+00:05:30.760 --> 00:05:36.920
+J is long, because L already starts a class, and Z is boolean, because B is byte.
+
+00:05:37.220 --> 00:05:41.380
+A class is L, the name with slashes, and a semicolon.
+
+00:05:41.680 --> 00:05:45.360
+A square bracket makes an array, and V is void.
+
+00:05:45.660 --> 00:05:53.100
+Make a guess: which Java method has the descriptor square bracket, L java slash lang slash String, semicolon, V?
+
+00:05:54.500 --> 00:05:57.460
+It is main: an array of String, and no result.
+
+00:05:57.760 --> 00:06:00.080
+A descriptor has no names of parameters.
+
+00:06:00.380 --> 00:06:04.620
+javap prints describe with a String and a long, and not their names.
+
+00:06:04.920 --> 00:06:06.520
+It has no type arguments.
+
+00:06:06.820 --> 00:06:10.180
+A List of String and a List of Integer have the same letters.
+
+00:06:10.480 --> 00:06:12.720
+And it has no null rule of Kotlin.
+
+00:06:13.020 --> 00:06:15.580
+A String and a nullable String are the same.
+
+00:06:15.880 --> 00:06:21.240
+So a method for a List<String> and one for a List<Integer> cannot have one name.
+
+00:06:21.540 --> 00:06:23.940
+The JVM cannot tell them apart.
+
+00:06:25.340 --> 00:06:27.020
+The moon needs a number.
+
+00:06:27.320 --> 00:06:28.920
+The box of the moon is empty.
+
+00:06:29.220 --> 00:06:31.220
+The helper who wrote the book likes order.
+
+00:06:31.520 --> 00:06:34.160
+He made a second box, with the label companion.
+
+00:06:34.460 --> 00:06:37.900
+The number lies in there, and not with the moon.
+
+00:06:38.200 --> 00:06:39.240
+Nobody told you that.
+
+00:06:39.540 --> 00:06:44.020
+In the code, the theatre has a Kotlin class for an actor, with a companion object.
+
+00:06:44.320 --> 00:06:47.920
+A companion object becomes a second class, Actor$Companion.
+
+00:06:48.220 --> 00:06:51.260
+The static field Actor.Companion holds its one object.
+
+00:06:51.560 --> 00:06:54.040
+A plain val surprises people.
+
+00:06:54.340 --> 00:06:58.420
+Its field is private in Actor, and its getter is in the other class.
+
+00:06:59.820 --> 00:07:04.300
+Before Java calls your Kotlin class, run javap -p on it.
+
+00:07:04.600 --> 00:07:07.960
+Java sees what the compiler wrote, and not your source.
+
+00:07:08.260 --> 00:07:13.220
+hire has @JvmStatic, so it is a real static method of Actor.
+
+00:07:13.520 --> 00:07:17.440
+guest has no such annotation, so Java goes through the companion.
+
+00:07:17.740 --> 00:07:22.300
+A lateinit var becomes a public field, and also a getter and a setter.
+
+00:07:22.600 --> 00:07:25.480
+A property becomes a private field with a getter.
+
+00:07:25.780 --> 00:07:28.660
+With private set, there is no setter at all.
+
+00:07:28.960 --> 00:07:32.240
+const val gives Java the field itself.
+
+00:07:32.540 --> 00:07:35.420
+A plain val gives Java a getter on the companion.
+
+00:07:36.820 --> 00:07:40.260
+An object becomes a final class with the static field INSTANCE.
+
+00:07:40.560 --> 00:07:44.800
+A function outside a class goes into a class with the name of the file.
+
+00:07:45.100 --> 00:07:49.420
+A data class gets more methods, such as component1 and copy.
+
+00:07:49.720 --> 00:07:52.520
+And each class is final, unless you write open.
+
+00:07:52.820 --> 00:07:54.180
+One name looks strange.
+
+00:07:54.480 --> 00:07:59.040
+It is a synthetic method: the compiler made it, and it has no line in your source.
+
+00:07:59.340 --> 00:08:02.460
+The companion uses it to reach the private field of Actor.
+
+00:08:02.760 --> 00:08:07.640
+And each public function starts with a null check on each parameter that cannot be null.
+
+00:08:07.940 --> 00:08:10.980
+A Java caller that passes null gets an exception at once.
+
+00:08:12.380 --> 00:08:16.300
+The number in the second box is the usual hour of the moon.
+
+00:08:16.600 --> 00:08:18.840
+But tonight has a special hour.
+
+00:08:19.140 --> 00:08:22.020
+The book calls a second page, with a small number on it.
+
+00:08:22.320 --> 00:08:24.640
+The number says which values nobody gave.
+
+00:08:24.940 --> 00:08:26.700
+The script did not give the hour.
+
+00:08:27.000 --> 00:08:30.680
+So the page took the usual one, and the moon came too early.
+
+00:08:30.980 --> 00:08:34.260
+In the code, greet has two default arguments.
+
+00:08:34.560 --> 00:08:36.720
+greetBo gives only the name.
+
+00:08:37.020 --> 00:08:43.100
+kotlinc writes two methods: greet, and a synthetic method greet$default.
+
+00:08:43.400 --> 00:08:46.680
+A Kotlin call with a value left out goes to the second one.
+
+00:08:48.080 --> 00:08:53.200
+Read the pile before the call: the text Bo, zero, two, and null.
+
+00:08:53.500 --> 00:08:55.020
+Bo is the name.
+
+00:08:55.320 --> 00:08:58.520
+The zero only fills the place of the character that you left out.
+
+00:08:58.820 --> 00:09:00.260
+The two is a mask.
+
+00:09:00.560 --> 00:09:04.800
+Bit zero is for the name, and bit one is for the character.
+
+00:09:05.100 --> 00:09:08.620
+The number two has bit one set, so the character is left out.
+
+00:09:08.920 --> 00:09:13.160
+greet$default takes the default from your source, and calls greet.
+
+00:09:13.460 --> 00:09:18.740
+A demo called it from Java with each mask, and always with Bo and a question mark.
+
+00:09:19.040 --> 00:09:22.800
+It needs reflection, because Java hides synthetic methods.
+
+00:09:23.100 --> 00:09:26.300
+Mask one gave hello Ana with the question mark.
+
+00:09:26.600 --> 00:09:29.640
+Mask three gave hello Ana with the exclamation mark.
+
+00:09:29.940 --> 00:09:31.860
+The defaults stay in the library.
+
+00:09:32.160 --> 00:09:35.760
+Change one, and a compiled Kotlin caller gets the new value.
+
+00:09:37.160 --> 00:09:42.360
+Java sees only the method with all parameters, so a Java caller must give each argument.
+
+00:09:42.660 --> 00:09:49.220
+@JvmOverloads gives Java one more method for each argument that you can leave out, from the right.
+
+00:09:49.520 --> 00:09:51.120
+You write the hour into the script.
+
+00:09:51.420 --> 00:09:54.860
+At five, the dragon cries in the dark, and the moon comes up.
+
+00:09:55.160 --> 00:09:57.880
+In your code, look for a line that surprised you.
+
+00:09:58.180 --> 00:10:02.900
+Then run javap -c -p, and read what the compiler wrote.
