@@ -1,0 +1,436 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.860
+Howard plays the violin, and his first concert comes soon.
+
+00:00:04.160 --> 00:00:06.720
+He comes to your tailor's shop for a black suit.
+
+00:00:07.020 --> 00:00:08.540
+Greta is the tailor.
+
+00:00:08.840 --> 00:00:12.840
+She has cloth on the shelf, a sewing machine, and a stand for the finished suit.
+
+00:00:13.140 --> 00:00:15.620
+Greta works only from an order form.
+
+00:00:15.920 --> 00:00:18.560
+No cloth goes on the machine without a form.
+
+00:00:18.860 --> 00:00:22.540
+Howard needs one suit, correct, before the concert.
+
+00:00:22.840 --> 00:00:24.520
+What can go wrong with a simple form?
+
+00:00:25.920 --> 00:00:27.680
+Greta has two kinds of forms.
+
+00:00:27.980 --> 00:00:32.380
+The short form is for one suit or none, and the long form is for many shirts.
+
+00:00:32.680 --> 00:00:37.560
+In the code, a form is a publisher: an object that sends items to a subscriber.
+
+00:00:37.860 --> 00:00:39.780
+The long form is a Flux.
+
+00:00:40.080 --> 00:00:41.680
+It sends zero to many items.
+
+00:00:41.980 --> 00:00:43.740
+The short form is a Mono.
+
+00:00:44.040 --> 00:00:48.600
+It sends one item at most, or no item, or only an error.
+
+00:00:48.900 --> 00:00:51.780
+Reactor is the library that gives these two types.
+
+00:00:52.080 --> 00:00:54.720
+It implements the Reactive Streams rules.
+
+00:00:55.020 --> 00:00:57.660
+The type tells the reader how many items to expect.
+
+00:00:57.960 --> 00:01:00.600
+Howard takes the short form, for one suit.
+
+00:01:02.000 --> 00:01:03.760
+A form sends signals.
+
+00:01:04.060 --> 00:01:10.460
+Each item comes as onNext, and the end comes as onComplete or as onError.
+
+00:01:10.760 --> 00:01:14.760
+After onComplete or onError, no more signals come.
+
+00:01:15.060 --> 00:01:17.540
+The operator log() prints each signal.
+
+00:01:17.840 --> 00:01:22.720
+On the test Mac, the demo printed onSubscribe first, and then request(unbounded).
+
+00:01:23.020 --> 00:01:25.740
+request(unbounded) is a demand for all items.
+
+00:01:26.040 --> 00:01:30.520
+A subscriber that you make from lambdas asks for all items in one request.
+
+00:01:30.820 --> 00:01:34.420
+Then the three items came, and at the end, onComplete.
+
+00:01:34.720 --> 00:01:37.440
+A form has no line for nothing.
+
+00:01:37.740 --> 00:01:42.940
+On the test Mac, Mono.just(null) threw a null pointer exception.
+
+00:01:43.240 --> 00:01:45.960
+For no value, use Mono.empty().
+
+00:01:46.260 --> 00:01:48.580
+Now Howard writes his wishes on the short form.
+
+00:01:49.980 --> 00:01:54.140
+Howard writes: black cloth, long sleeves, a white lining.
+
+00:01:54.440 --> 00:01:55.560
+Then he goes home.
+
+00:01:55.860 --> 00:01:57.780
+For days, nothing occurs.
+
+00:01:58.080 --> 00:02:00.000
+Greta does not cut the cloth.
+
+00:02:00.300 --> 00:02:01.420
+Greta is not lazy.
+
+00:02:01.720 --> 00:02:05.160
+The form has no signature, so for her it is only a plan.
+
+00:02:05.460 --> 00:02:07.700
+Howard comes back, and he signs.
+
+00:02:08.000 --> 00:02:11.440
+Now the cloth goes through the machine, and the suit is there.
+
+00:02:11.740 --> 00:02:14.940
+In the code, the signature is subscribe.
+
+00:02:15.240 --> 00:02:19.400
+You build a chain, and none of your code runs until somebody subscribes.
+
+00:02:19.700 --> 00:02:22.100
+The demo counts the runs of a map lambda.
+
+00:02:22.400 --> 00:02:25.120
+After the build, the lambda ran zero times.
+
+00:02:25.420 --> 00:02:29.740
+After subscribe, it ran three times: one time for each item.
+
+00:02:31.140 --> 00:02:32.900
+A chain has three passes.
+
+00:02:33.200 --> 00:02:39.360
+The first pass is assembly: you call the operators, and each call wraps the object before it.
+
+00:02:39.660 --> 00:02:42.460
+Reactor keeps your lambda, and it does not call it.
+
+00:02:42.760 --> 00:02:47.080
+On the test Mac, the chain was a map object that holds a range object.
+
+00:02:47.380 --> 00:02:49.780
+The second pass is the subscription.
+
+00:02:50.080 --> 00:02:53.280
+Greta reads the form from the last line up to the first line.
+
+00:02:53.580 --> 00:02:59.260
+In the code, the subscription and then the request go up: they reach map first, and range second.
+
+00:02:59.560 --> 00:03:01.800
+The third pass is the data.
+
+00:03:02.100 --> 00:03:05.380
+The cloth comes down through each step, and the suit is there.
+
+00:03:05.680 --> 00:03:09.200
+The code in an operator runs for each subscription.
+
+00:03:09.500 --> 00:03:13.900
+With three subscriptions to three items, the map lambda ran nine times.
+
+00:03:15.300 --> 00:03:17.540
+Now Howard wants gold buttons too.
+
+00:03:17.840 --> 00:03:22.080
+Greta never changes a form, so she copies it and adds the gold buttons.
+
+00:03:22.380 --> 00:03:24.460
+The new form stands behind the old one.
+
+00:03:24.760 --> 00:03:28.200
+Howard is in a hurry, and he signs the old form in front of him.
+
+00:03:28.500 --> 00:03:31.540
+The suit comes with plain buttons, and nobody gave a warning.
+
+00:03:31.840 --> 00:03:35.120
+In the code, each operator returns a new object.
+
+00:03:35.420 --> 00:03:37.820
+The Flux that you call it on does not change.
+
+00:03:38.120 --> 00:03:41.640
+A bakery wants only the orders of more than ten loaves.
+
+00:03:41.940 --> 00:03:46.660
+The code calls filter, and then it subscribes to the old Flux.
+
+00:03:46.960 --> 00:03:51.440
+On the test Mac, all three orders came, also the order of five loaves.
+
+00:03:51.740 --> 00:03:54.220
+The compiler gave no error.
+
+00:03:55.620 --> 00:03:59.620
+So Greta writes one form, from the cloth to the gold buttons.
+
+00:03:59.920 --> 00:04:03.280
+Howard signs the last form, and the buttons are gold.
+
+00:04:03.580 --> 00:04:06.540
+In the code, subscribe to the result of filter.
+
+00:04:06.840 --> 00:04:10.760
+Then the test Mac printed only the orders of fifty and five hundred loaves.
+
+00:04:11.060 --> 00:04:14.980
+On the test Mac, range == range.map(...) was false.
+
+00:04:15.280 --> 00:04:17.760
+The operator returned a second object.
+
+00:04:18.060 --> 00:04:23.020
+A timeout or a retry on a line by itself protects nothing, for the same reason.
+
+00:04:23.320 --> 00:04:29.400
+In a review, read each chain as one expression, from the source to subscribe or to return.
+
+00:04:30.800 --> 00:04:34.640
+Howard signs the form one time for the book of the shop, and one time for himself.
+
+00:04:34.940 --> 00:04:36.140
+It is the same form.
+
+00:04:36.440 --> 00:04:38.040
+Greta makes two suits.
+
+00:04:38.340 --> 00:04:41.780
+Howard must pay for two, and he has one body.
+
+00:04:42.080 --> 00:04:44.240
+In the code, this is a cold publisher.
+
+00:04:44.540 --> 00:04:49.660
+A cold publisher does its work again for each subscriber, and most Reactor sources are cold.
+
+00:04:49.960 --> 00:04:51.800
+block() is a subscription too.
+
+00:04:52.100 --> 00:04:55.940
+It subscribes, makes the thread of the caller wait, and returns the value.
+
+00:04:56.240 --> 00:04:59.040
+In the demo, one order gave two cakes.
+
+00:04:59.340 --> 00:05:02.620
+The shop log got cake one, and the customer got cake two.
+
+00:05:04.020 --> 00:05:06.340
+A second run is not always a bug.
+
+00:05:06.640 --> 00:05:10.560
+A retry subscribes again, and a cold source then makes a new try.
+
+00:05:10.860 --> 00:05:16.300
+On the test Mac, a fromCallable that failed each time ran four times with retry(3).
+
+00:05:16.600 --> 00:05:19.560
+For the book of the shop, Greta writes a note in the one form.
+
+00:05:19.860 --> 00:05:24.980
+doOnNext runs a side effect for each item, and it passes the item on.
+
+00:05:25.280 --> 00:05:26.720
+Now Howard signs one time.
+
+00:05:27.020 --> 00:05:31.900
+One subscription gives one suit, and the book and Howard see the same suit.
+
+00:05:32.200 --> 00:05:38.040
+Use block() only at the edges of reactive code: in a main method, in a test, or in code that blocks.
+
+00:05:38.340 --> 00:05:42.180
+If some parts of a program need one shared result, use cache().
+
+00:05:43.580 --> 00:05:47.580
+While Howard writes, a helper of Greta runs to the market for the cloth.
+
+00:05:47.880 --> 00:05:49.960
+The form shows the price of today.
+
+00:05:50.260 --> 00:05:52.340
+Howard signs days later.
+
+00:05:52.640 --> 00:05:57.040
+The price is old, and if he never signs, the cloth lies in the shop for nothing.
+
+00:05:57.340 --> 00:06:00.300
+In the code, this is Mono.just around a call.
+
+00:06:00.600 --> 00:06:03.640
+Java calculates an argument before it calls the method.
+
+00:06:03.940 --> 00:06:09.140
+So the call runs one time, when the code builds the Mono, on the thread of the caller.
+
+00:06:09.440 --> 00:06:14.640
+The demo builds the Mono in three ways, and it subscribes to each one two times.
+
+00:06:14.940 --> 00:06:16.380
+How many calls do you expect?
+
+00:06:16.680 --> 00:06:20.520
+Mono.just made one call at assembly, and no more.
+
+00:06:20.820 --> 00:06:26.180
+fromCallable and defer made no call at assembly, and one call for each subscription.
+
+00:06:27.580 --> 00:06:30.460
+Mono.just around a call has three costs.
+
+00:06:30.760 --> 00:06:33.880
+First, each subscriber gets the same old value.
+
+00:06:34.180 --> 00:06:38.820
+Second, if the call throws, the exception leaves the method that builds the Mono.
+
+00:06:39.120 --> 00:06:41.120
+It does not come as onError.
+
+00:06:41.420 --> 00:06:44.220
+Third, a retry cannot call the supplier again.
+
+00:06:44.520 --> 00:06:48.440
+So Greta writes a job on the form, and not its result.
+
+00:06:48.740 --> 00:06:50.340
+Give a value to Mono.just.
+
+00:06:50.640 --> 00:06:53.920
+Give a call that returns a value to Mono.fromCallable.
+
+00:06:54.220 --> 00:06:57.100
+Give code that returns a Mono to Mono.defer.
+
+00:06:57.400 --> 00:07:02.520
+Now the helper goes to the market after the signature, and the price is the price of that day.
+
+00:07:02.820 --> 00:07:06.660
+fromCallable also gives signals in two hard cases.
+
+00:07:06.960 --> 00:07:11.600
+A null result gave an empty Mono, and an exception gave onError.
+
+00:07:11.900 --> 00:07:13.340
+Two more factories are eager.
+
+00:07:13.640 --> 00:07:18.280
+Mono.justOrEmpty and Mono.fromFuture each made the call at assembly, one time.
+
+00:07:19.680 --> 00:07:21.920
+One morning, the market has no black cloth.
+
+00:07:22.220 --> 00:07:25.340
+Greta writes the failure in a book in the back room.
+
+00:07:25.640 --> 00:07:26.760
+Howard hears nothing.
+
+00:07:27.060 --> 00:07:30.500
+He waits with his violin, and the concert comes closer.
+
+00:07:30.800 --> 00:07:33.760
+In the code, Howard gave subscribe no error lambda.
+
+00:07:34.060 --> 00:07:36.620
+The Mono failed with the message: out of flour.
+
+00:07:36.920 --> 00:07:39.480
+Reactor wrote an error line to the log.
+
+00:07:39.780 --> 00:07:42.660
+subscribe threw nothing, and main continued.
+
+00:07:42.960 --> 00:07:45.600
+So a test that does not read the log passes.
+
+00:07:47.000 --> 00:07:48.680
+Why does Reactor not throw?
+
+00:07:48.980 --> 00:07:52.900
+A rule of Reactive Streams says that onError returns normally.
+
+00:07:53.200 --> 00:07:57.680
+So Reactor gives the error to a hook: a method for an error with no handler.
+
+00:07:57.980 --> 00:08:01.340
+The default hook is onErrorDropped, and it writes the log.
+
+00:08:01.640 --> 00:08:06.040
+So Howard writes his telephone number on the form: call me when it fails.
+
+00:08:06.340 --> 00:08:08.900
+In the code, that is the error lambda.
+
+00:08:09.200 --> 00:08:10.880
+Now the failure reaches your code.
+
+00:08:11.180 --> 00:08:16.380
+The demo printed: failed, out of flour, and the error line in the log did not come.
+
+00:08:16.680 --> 00:08:19.640
+block() is different, because it returns to your thread.
+
+00:08:19.940 --> 00:08:22.340
+On the same Mono, it threw the exception in main.
+
+00:08:22.640 --> 00:08:25.040
+The error lambda is the last stop.
+
+00:08:25.340 --> 00:08:28.940
+It cannot replace the value, and it cannot start a new try.
+
+00:08:30.340 --> 00:08:33.780
+Greta calls, and Howard brings black cloth from his uncle.
+
+00:08:34.080 --> 00:08:38.160
+At the concert, Howard stands in black, with gold buttons.
+
+00:08:38.460 --> 00:08:41.260
+The form is a plan, and the signature starts the work.
+
+00:08:41.560 --> 00:08:44.120
+One chain, one signature, one result.
+
+00:08:44.420 --> 00:08:49.620
+In your code, look for Mono.just around a call, and for an operator whose result nobody keeps.
+
+00:08:49.920 --> 00:08:53.120
+Look also for each subscribe with no error lambda.
