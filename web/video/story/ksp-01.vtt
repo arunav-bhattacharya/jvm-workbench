@@ -1,0 +1,475 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:01.940
+This is your magic shop.
+
+00:00:02.240 --> 00:00:06.960
+Each trick is in a closed box, and each box has a card with a list of its parts.
+
+00:00:07.260 --> 00:00:09.340
+Carol writes the cards by hand.
+
+00:00:09.640 --> 00:00:12.600
+Wes is a magician, and he has a show tonight.
+
+00:00:12.900 --> 00:00:15.700
+Wes reads the card to know what he must bring.
+
+00:00:16.000 --> 00:00:18.320
+He does not open the box before the show.
+
+00:00:18.620 --> 00:00:24.460
+After Carol wrote the card, somebody put one more part into the box: a lamp of forty watts.
+
+00:00:24.760 --> 00:00:25.800
+Nobody told her.
+
+00:00:26.100 --> 00:00:30.340
+The card shows three parts, and Wes brings no cable for the lamp.
+
+00:00:31.740 --> 00:00:36.380
+In the code, the box is a class, and its parts are the properties.
+
+00:00:36.680 --> 00:00:38.600
+The class Lamp has four properties.
+
+00:00:38.900 --> 00:00:40.580
+The property watts is new.
+
+00:00:40.880 --> 00:00:42.400
+It is the lamp of the story.
+
+00:00:42.700 --> 00:00:45.740
+The card is a function that lists the properties by hand.
+
+00:00:46.040 --> 00:00:47.880
+It is from before watts.
+
+00:00:48.180 --> 00:00:53.220
+The demo DriftDemo makes a lamp of forty watts, and prints the lamp and its card.
+
+00:00:53.520 --> 00:00:56.000
+Make a guess: what does the card show?
+
+00:00:57.400 --> 00:00:59.160
+The lamp has forty watts.
+
+00:00:59.460 --> 00:01:03.140
+The card ends with the shade, and the forty watts are not there.
+
+00:01:03.440 --> 00:01:04.960
+The build gave no warning.
+
+00:01:05.260 --> 00:01:07.100
+Why does the compiler say nothing?
+
+00:01:07.400 --> 00:01:11.560
+It checks each name that is in the card, and the three names exist.
+
+00:01:11.860 --> 00:01:14.420
+No line says that the card must have all names.
+
+00:01:14.720 --> 00:01:18.320
+Now change bulbs to bulbCount in the class only.
+
+00:01:18.620 --> 00:01:21.100
+The build stops with an unresolved reference.
+
+00:01:21.400 --> 00:01:23.800
+So the compiler finds a name that goes away.
+
+00:01:24.100 --> 00:01:26.100
+It does not find a name that is missing.
+
+00:01:26.400 --> 00:01:30.320
+A card that does not agree with its class is a stale card.
+
+00:01:30.620 --> 00:01:33.740
+Each new class is one more card that can become stale.
+
+00:01:34.040 --> 00:01:38.360
+A card by hand is also good code: easy to read, and fast.
+
+00:01:38.660 --> 00:01:41.220
+The problem is the second list of names.
+
+00:01:42.620 --> 00:01:44.780
+Carol does not trust cards now.
+
+00:01:45.080 --> 00:01:47.720
+When somebody asks, she opens the box and looks.
+
+00:01:48.020 --> 00:01:51.860
+No card can become stale now, because there is no card.
+
+00:01:52.160 --> 00:01:53.200
+Each answer is true.
+
+00:01:53.500 --> 00:01:58.460
+In the code, this is reflection: the program looks at its own classes while it runs.
+
+00:01:58.760 --> 00:02:02.360
+Each JVM has it, in java.lang.reflect.
+
+00:02:02.660 --> 00:02:08.260
+reflectionCard asks the class for its fields, and reads the name and the value of each field.
+
+00:02:08.560 --> 00:02:11.200
+First, it looks for a note on the class.
+
+00:02:11.500 --> 00:02:16.700
+An annotation is a note on a class, a function or a property, written with an at sign.
+
+00:02:17.000 --> 00:02:19.640
+An annotation does nothing alone.
+
+00:02:19.940 --> 00:02:24.100
+Some tool must read it, and here the tool is this function, at run time.
+
+00:02:24.400 --> 00:02:27.200
+So the annotation must stay in the class file.
+
+00:02:27.500 --> 00:02:30.220
+In Kotlin, the retention RUNTIME puts it there.
+
+00:02:31.620 --> 00:02:36.820
+Before a show, many people ask, and Carol opens the same box again and again.
+
+00:02:37.120 --> 00:02:41.680
+ReflectionCostDemo makes the same card in the two ways, and takes the time.
+
+00:02:41.980 --> 00:02:43.420
+Both cards are the same.
+
+00:02:43.720 --> 00:02:47.000
+Make a guess: how much slower is the card by reflection?
+
+00:02:47.300 --> 00:02:51.140
+In round three, a card by hand took seventeen nanoseconds.
+
+00:02:51.440 --> 00:02:55.280
+The card by reflection took two hundred twenty-one nanoseconds.
+
+00:02:55.580 --> 00:03:00.780
+In six runs, reflection was at least three times as slow in each round, and usually about ten times.
+
+00:03:01.080 --> 00:03:05.080
+For a family with two hundred boxes, that is no problem.
+
+00:03:05.380 --> 00:03:08.820
+For a program that makes a million cards in a second, it is.
+
+00:03:09.120 --> 00:03:10.960
+Reflection has two more limits.
+
+00:03:11.260 --> 00:03:16.940
+A class with no note fails only when the line runs, and here that is on the stage.
+
+00:03:17.240 --> 00:03:19.800
+And the order of the fields is no promise.
+
+00:03:20.100 --> 00:03:22.580
+The documentation says that they are not sorted.
+
+00:03:23.980 --> 00:03:28.780
+Can somebody look into each box only one time, before the shop opens?
+
+00:03:29.080 --> 00:03:30.520
+Yes: a machine.
+
+00:03:30.820 --> 00:03:35.460
+Early in the morning, the machine looks into each box with a note, and prints a card for it.
+
+00:03:35.760 --> 00:03:40.960
+In the code, the morning is the build: all the work from your source files to a program that can run.
+
+00:03:41.260 --> 00:03:43.580
+The machine is an annotation processor.
+
+00:03:43.880 --> 00:03:48.360
+It finds each declaration with a given annotation, and writes new files from it.
+
+00:03:48.660 --> 00:03:54.180
+A declaration is a thing with a name in your code: a class, a property or a function.
+
+00:03:54.480 --> 00:03:58.240
+KSP, Kotlin Symbol Processing, is a tool from Google.
+
+00:03:58.540 --> 00:04:00.940
+It runs such processors on Kotlin code.
+
+00:04:01.240 --> 00:04:05.640
+The project has four classes with the annotation Inventory, and no card.
+
+00:04:05.940 --> 00:04:08.100
+You run the task of KSP.
+
+00:04:09.500 --> 00:04:13.260
+Now there are four new files, one for each class.
+
+00:04:13.560 --> 00:04:15.480
+This is the card of the lamp.
+
+00:04:15.780 --> 00:04:17.860
+It is an ordinary Kotlin file.
+
+00:04:18.160 --> 00:04:22.160
+The compiler checks it as it checks your own code, and Java can call it too.
+
+00:04:22.460 --> 00:04:24.460
+Carol puts a new part into the box.
+
+00:04:24.760 --> 00:04:28.120
+After the next print, the new card has it, and nobody wrote it.
+
+00:04:28.420 --> 00:04:31.620
+In the code, you add watts to Lamp and run the task again.
+
+00:04:31.920 --> 00:04:34.080
+The card then ends with watts.
+
+00:04:34.380 --> 00:04:36.300
+Do not write on a printed card.
+
+00:04:36.600 --> 00:04:39.160
+A comment in the file was gone after the next run.
+
+00:04:39.460 --> 00:04:41.540
+The first line names the class of the card.
+
+00:04:41.840 --> 00:04:45.040
+If the card is wrong, correct the class or the processor.
+
+00:04:46.440 --> 00:04:49.560
+The machine works before the door opens, and never after.
+
+00:04:49.860 --> 00:04:51.940
+Wes waits outside.
+
+00:04:52.240 --> 00:04:54.560
+First, somebody builds the machine.
+
+00:04:54.860 --> 00:04:58.860
+Then it prints the cards, and only then Carol packs boxes and cards together.
+
+00:04:59.160 --> 00:05:02.440
+In the code, these steps are tasks of Gradle.
+
+00:05:02.740 --> 00:05:04.820
+A task is one step of the build.
+
+00:05:05.120 --> 00:05:09.680
+With the option minus m, Gradle prints the tasks and does not run them.
+
+00:05:09.980 --> 00:05:13.580
+Gradle compiles the processor first, because it is a program.
+
+00:05:13.880 --> 00:05:16.840
+Then it packs the processor into a jar file.
+
+00:05:17.140 --> 00:05:20.980
+Then KSP runs the processor on your files, and it writes the cards.
+
+00:05:21.280 --> 00:05:25.120
+Last, the Kotlin compiler compiles your files and the cards together.
+
+00:05:25.420 --> 00:05:31.580
+In an ordinary project, the two tasks are kspKotlin and compileKotlin.
+
+00:05:32.980 --> 00:05:35.060
+The printed cards have their own drawer.
+
+00:05:35.360 --> 00:05:38.560
+Look for them in the build folder, and not between your own papers.
+
+00:05:38.860 --> 00:05:43.420
+The generated files are never in the folder src, because that folder is yours.
+
+00:05:43.720 --> 00:05:50.520
+The path has four pieces: the module, the folder of KSP, the source set and the language, and the package.
+
+00:05:50.820 --> 00:05:55.300
+A source set is a folder of source files that Gradle compiles together.
+
+00:05:55.600 --> 00:05:57.920
+In an ordinary project, it is main.
+
+00:05:58.220 --> 00:06:02.140
+Before the first build, an editor can show the card function as an error.
+
+00:06:02.440 --> 00:06:06.280
+The file does not exist yet, so run the KSP task one time.
+
+00:06:06.580 --> 00:06:09.140
+KSP is not a part of the Kotlin compiler.
+
+00:06:09.440 --> 00:06:14.160
+It runs in the Gradle daemon, the process that Gradle keeps between builds.
+
+00:06:14.460 --> 00:06:16.700
+So KSP has its own version.
+
+00:06:17.000 --> 00:06:23.160
+The labs have KSP two point three point fourteen, and Kotlin two point four point twenty-one.
+
+00:06:24.560 --> 00:06:26.880
+The machine sees the names of the parts.
+
+00:06:27.180 --> 00:06:30.700
+It does not see how the trick works, and Wes is happy about that.
+
+00:06:31.000 --> 00:06:34.200
+LimitsDemo gives the class Mirror to a small processor.
+
+00:06:34.500 --> 00:06:37.380
+The processor prints all that it gets about the class.
+
+00:06:37.680 --> 00:06:40.880
+The property heightCm has the default value sixty.
+
+00:06:41.180 --> 00:06:43.980
+Make a guess: does the number sixty come out?
+
+00:06:44.280 --> 00:06:44.920
+No.
+
+00:06:45.220 --> 00:06:49.780
+The processor knows that a default value exists, and it does not know the sixty.
+
+00:06:50.080 --> 00:06:54.160
+It knows that areaCm2 gives an Int, and it does not know the multiplication.
+
+00:06:54.460 --> 00:06:57.260
+So ask a processor for names and types.
+
+00:06:57.560 --> 00:06:59.960
+Do not ask it for the code in a function.
+
+00:07:01.360 --> 00:07:03.600
+The machine cannot put a thing into your box.
+
+00:07:03.900 --> 00:07:06.060
+It can only lay a new card next to it.
+
+00:07:06.360 --> 00:07:09.960
+In the code, a processor cannot change a file that you wrote.
+
+00:07:10.260 --> 00:07:12.180
+It can only add new files.
+
+00:07:12.480 --> 00:07:15.120
+So the card is an extension function in its own file.
+
+00:07:15.420 --> 00:07:18.300
+You call it on the lamp, and the class did not change.
+
+00:07:18.600 --> 00:07:21.400
+Java has the same idea, and it is older.
+
+00:07:21.700 --> 00:07:26.100
+The Java compiler can run annotation processors since Java six.
+
+00:07:26.400 --> 00:07:30.960
+A Java processor also gets the names and the types, and no body.
+
+00:07:31.260 --> 00:07:34.220
+Its card is a static method in a new class.
+
+00:07:34.520 --> 00:07:38.280
+If you must change a class, a processor is the wrong tool.
+
+00:07:38.580 --> 00:07:40.740
+Then you need a compiler plugin.
+
+00:07:42.140 --> 00:07:45.980
+The three ways differ in one thing: who writes the card, and when.
+
+00:07:46.280 --> 00:07:48.600
+A card by hand misses a new property.
+
+00:07:48.900 --> 00:07:51.940
+Reflection and a processor both have it.
+
+00:07:52.240 --> 00:07:56.400
+The processor writes the same code as a card by hand, so its card is as fast.
+
+00:07:56.700 --> 00:07:59.180
+With a processor, a wrong class fails in the build.
+
+00:07:59.480 --> 00:08:02.520
+With reflection, it fails when the line runs.
+
+00:08:02.820 --> 00:08:05.060
+A processor has a cost too.
+
+00:08:05.360 --> 00:08:07.120
+Each build has one more task.
+
+00:08:07.420 --> 00:08:12.940
+And a new colleague must learn where the functions come from, because no file in src has them.
+
+00:08:14.340 --> 00:08:18.980
+For one box or two, Carol writes the card by hand, before the machine is warm.
+
+00:08:19.280 --> 00:08:21.200
+In the code, add a test too.
+
+00:08:21.500 --> 00:08:24.780
+If a visitor brings a strange box, she opens it and looks.
+
+00:08:25.080 --> 00:08:27.320
+Take reflection for classes that you do not own.
+
+00:08:27.620 --> 00:08:31.140
+A processor reads only the source that it gets in the build.
+
+00:08:31.440 --> 00:08:34.400
+Classes that come at run time need reflection.
+
+00:08:34.700 --> 00:08:36.620
+A test helper is a good example.
+
+00:08:36.920 --> 00:08:43.480
+It prints any object fifty times in a test run, and fifty times two hundred twenty-one nanoseconds is nothing.
+
+00:08:43.780 --> 00:08:47.060
+For a full shelf with the same type of card, take the machine.
+
+00:08:47.360 --> 00:08:50.320
+A processor also stops the build at a mistake.
+
+00:08:50.620 --> 00:08:54.300
+Kotlin can also run a processor for Java, with kapt.
+
+00:08:54.600 --> 00:08:57.880
+It writes a Java outline of each Kotlin class first.
+
+00:08:58.180 --> 00:09:03.380
+The README of KSP says that a KSP processor can run up to two times faster.
+
+00:09:03.680 --> 00:09:05.760
+This is not measured on the test Mac.
+
+00:09:07.160 --> 00:09:08.440
+It is evening.
+
+00:09:08.740 --> 00:09:11.860
+Wes reads his printed card, and it shows the lamp.
+
+00:09:12.160 --> 00:09:15.920
+He takes a cable with him, and on the stage, the lamp goes on.
+
+00:09:16.220 --> 00:09:19.180
+The machine read each box one time, in the morning.
+
+00:09:19.480 --> 00:09:23.400
+No card was stale, and nobody opened a box on the stage.
+
+00:09:23.700 --> 00:09:27.780
+In your code, look for each function that lists the properties of a class by hand.
+
+00:09:28.080 --> 00:09:30.800
+Ask who writes that list, and when.
+
+00:09:31.100 --> 00:09:34.460
+A mistake in the build stops you, and not your user.
