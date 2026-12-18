@@ -1,0 +1,403 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.020
+Tomorrow is the horse show.
+
+00:00:02.320 --> 00:00:06.400
+Each horse in your stable needs a passport and a name plate on its door.
+
+00:00:06.700 --> 00:00:08.460
+Megan writes the passports.
+
+00:00:08.760 --> 00:00:13.160
+Elmer makes the name plates, and he copies each plate from a passport.
+
+00:00:13.460 --> 00:00:17.220
+A horse with no passport or no plate cannot go to the show.
+
+00:00:17.520 --> 00:00:20.000
+Megan and Elmer walk through the stable together.
+
+00:00:20.300 --> 00:00:24.140
+Each new paper goes on a pile, and nobody reads the pile during the walk.
+
+00:00:24.440 --> 00:00:29.640
+In the code, Megan and Elmer are two annotation processors in one build.
+
+00:00:29.940 --> 00:00:32.900
+Megan writes receipts, and Elmer writes cards.
+
+00:00:34.300 --> 00:00:39.340
+The receipt processor finds each class with the annotation Moving, and writes a receipt for it.
+
+00:00:39.640 --> 00:00:41.320
+Lamp gets LampReceipt.
+
+00:00:41.620 --> 00:00:46.260
+The receipt has the same properties, and one more: the name of the person who signed it.
+
+00:00:46.560 --> 00:00:49.120
+Each receipt has the annotation Inventory.
+
+00:00:49.420 --> 00:00:51.500
+So the card processor writes a card for it.
+
+00:00:51.800 --> 00:00:53.960
+In the story, Luna is the lamp.
+
+00:00:54.260 --> 00:00:57.460
+Megan writes her passport, and Elmer must make her plate.
+
+00:00:57.760 --> 00:01:00.720
+The card processor comes second in each walk.
+
+00:01:01.020 --> 00:01:04.140
+Make a guess: does it see the new receipt in the first walk?
+
+00:01:05.540 --> 00:01:05.940
+No.
+
+00:01:06.240 --> 00:01:09.280
+Elmer looks only at papers that were there when the walk started.
+
+00:01:09.580 --> 00:01:11.820
+In the code, a walk is a round.
+
+00:01:12.120 --> 00:01:15.800
+KSP calls process() on each processor, one after the other.
+
+00:01:16.100 --> 00:01:19.940
+In round one, the receipt processor writes LampReceipt.
+
+00:01:20.240 --> 00:01:23.600
+The card processor finds only Box, from your own source.
+
+00:01:23.900 --> 00:01:27.900
+In round two, the card processor finds LampReceipt, and writes its card.
+
+00:01:28.200 --> 00:01:33.480
+So a file that one processor writes in a round is visible in the next round, for each processor.
+
+00:01:33.780 --> 00:01:36.420
+We also changed the order of the two processors.
+
+00:01:36.720 --> 00:01:39.440
+The card for LampReceipt came in round two again.
+
+00:01:39.740 --> 00:01:43.900
+So do not use the order of the processors to solve a problem between them.
+
+00:01:44.200 --> 00:01:46.840
+The Java compiler has rounds with the same rule.
+
+00:01:48.240 --> 00:01:49.600
+How many walks do they need?
+
+00:01:49.900 --> 00:01:54.300
+Nobody knows it before, and after each walk with a new paper, they walk again.
+
+00:01:54.600 --> 00:01:59.080
+In round three, the card processor writes the card for VanReceipt.
+
+00:01:59.380 --> 00:02:03.220
+That is a new file, so KSP starts round four.
+
+00:02:03.520 --> 00:02:06.160
+In round four, nobody writes a file.
+
+00:02:06.460 --> 00:02:09.900
+KSP starts a new round only if the last round wrote a file.
+
+00:02:10.200 --> 00:02:12.360
+So the last round is always an empty one.
+
+00:02:12.660 --> 00:02:16.340
+The build has three annotated classes, and it needs four rounds.
+
+00:02:16.640 --> 00:02:20.480
+After the last round, KSP calls finish() on each processor.
+
+00:02:20.780 --> 00:02:22.940
+The new file need not be Kotlin.
+
+00:02:23.240 --> 00:02:26.920
+In a demo, a text file also started a new round.
+
+00:02:28.320 --> 00:02:33.040
+Megan is the same person on each walk, so she counts the walks in her head.
+
+00:02:33.340 --> 00:02:35.580
+But each walk has a new list.
+
+00:02:35.880 --> 00:02:40.200
+In the code, KSP makes one object of your processor for the full build.
+
+00:02:40.500 --> 00:02:43.140
+So a field keeps its value from round to round.
+
+00:02:43.440 --> 00:02:47.040
+Keep your own values in fields, and do not keep the Resolver.
+
+00:02:47.340 --> 00:02:48.860
+Each round brings a new one.
+
+00:02:49.160 --> 00:02:51.400
+Not all symbols are good in a later round.
+
+00:02:51.700 --> 00:02:54.740
+So keep a name, and ask the new Resolver.
+
+00:02:55.040 --> 00:02:59.520
+The log uses a warning, because Gradle shows warnings with no extra flag.
+
+00:03:00.920 --> 00:03:03.720
+The passport of a foal needs the number of its mother.
+
+00:03:04.020 --> 00:03:06.980
+But in the first walk, Luna has no passport yet.
+
+00:03:07.280 --> 00:03:09.760
+In the code, the foal is the class Van.
+
+00:03:10.060 --> 00:03:14.060
+Its property has the type LampReceipt, and the same build writes that type.
+
+00:03:14.360 --> 00:03:17.000
+In round one, there is no LampReceipt.
+
+00:03:17.300 --> 00:03:21.620
+KSP gives an error type in its place: a type that it cannot find.
+
+00:03:21.920 --> 00:03:26.960
+Make a guess: what occurs to a processor that writes the receipt of Van at once?
+
+00:03:27.260 --> 00:03:28.780
+It stops with an exception.
+
+00:03:29.080 --> 00:03:32.040
+The error type is not resolvable in the current round.
+
+00:03:33.440 --> 00:03:35.360
+Megan does not guess a number.
+
+00:03:35.660 --> 00:03:38.380
+She writes the foal on her waiting list, and goes on.
+
+00:03:38.680 --> 00:03:43.320
+In the code, validate() gives false for a class with an error type in its declaration.
+
+00:03:43.620 --> 00:03:45.380
+So split the classes first.
+
+00:03:45.680 --> 00:03:48.320
+The list that you return is the list of the classes that wait.
+
+00:03:48.620 --> 00:03:49.820
+This is deferral.
+
+00:03:50.120 --> 00:03:55.080
+In round two, KSP gives the classes of the new files, and the classes that waited.
+
+00:03:55.380 --> 00:03:57.220
+Now Van is valid.
+
+00:03:57.520 --> 00:04:00.480
+The Java compiler does not give a class back.
+
+00:04:00.780 --> 00:04:05.180
+The Java processor keeps the name in a field, and looks it up in the next round.
+
+00:04:05.480 --> 00:04:08.040
+A chain costs one round for each link.
+
+00:04:08.340 --> 00:04:11.220
+A truck that needs the receipt of Van waits for two rounds.
+
+00:04:12.620 --> 00:04:16.540
+Now give Van two annotations: Moving and Inventory.
+
+00:04:16.840 --> 00:04:19.320
+The foal needs a passport and a plate.
+
+00:04:19.620 --> 00:04:24.500
+The card processor needs only names, so it writes the card of Van in round one.
+
+00:04:24.800 --> 00:04:26.320
+One list hangs on the wall.
+
+00:04:26.620 --> 00:04:30.220
+So on the next walk, the foal comes back to Elmer too.
+
+00:04:30.520 --> 00:04:33.720
+Elmer is a careful man, so he makes a second plate.
+
+00:04:34.020 --> 00:04:37.220
+Two plates do not fit on one door, and all work stops.
+
+00:04:37.520 --> 00:04:40.960
+In the code, KSP has one list of the classes that wait.
+
+00:04:41.260 --> 00:04:45.340
+In round two, it offers Van for each annotation that Van has.
+
+00:04:45.640 --> 00:04:51.160
+The card processor writes the same file again, and KSP stops with a file that already exists.
+
+00:04:52.560 --> 00:04:55.120
+So Elmer keeps a list of the plates that he made.
+
+00:04:55.420 --> 00:04:57.900
+He makes each plate one time.
+
+00:04:58.200 --> 00:05:00.680
+In the code, the check is a set of names.
+
+00:05:00.980 --> 00:05:04.260
+The call add gives false for a name that is already in the set.
+
+00:05:04.560 --> 00:05:08.640
+With the check, round two writes only the card for LampReceipt, and the build is good.
+
+00:05:08.940 --> 00:05:10.460
+This error is hard to find.
+
+00:05:10.760 --> 00:05:14.520
+Your processor is correct alone, and its tests are green.
+
+00:05:14.820 --> 00:05:19.220
+It fails only in a build with a second processor that defers a class.
+
+00:05:19.520 --> 00:05:23.600
+So put the check in each processor that writes one file for each class.
+
+00:05:23.900 --> 00:05:28.380
+In the Java compiler, you get a class two times only if you look it up yourself.
+
+00:05:29.780 --> 00:05:33.780
+Rex waits for a paper from a different stable, and nobody writes that paper.
+
+00:05:34.080 --> 00:05:36.320
+In the code, Trailer needs PianoReceipt.
+
+00:05:36.620 --> 00:05:40.220
+Piano has no annotation Moving, so nobody writes its receipt.
+
+00:05:40.520 --> 00:05:46.280
+The documentation says that KSP logs an error for a processor with classes that still wait.
+
+00:05:46.580 --> 00:05:48.180
+Make a guess: does it?
+
+00:05:48.480 --> 00:05:48.880
+No.
+
+00:05:49.180 --> 00:05:53.980
+The log shows the trailer on the waiting list after round four, and the build is successful.
+
+00:05:54.280 --> 00:05:57.080
+The last walk ends, and you think that all is good.
+
+00:05:57.380 --> 00:06:00.980
+Then the Kotlin compiler fails with an unresolved reference.
+
+00:06:01.280 --> 00:06:04.160
+It names the type, and not the cause.
+
+00:06:04.460 --> 00:06:07.580
+If nobody uses the missing file, you see nothing at all.
+
+00:06:08.980 --> 00:06:13.700
+So Megan reads her waiting list to you before she locks the door: one name, and the reason.
+
+00:06:14.000 --> 00:06:16.640
+In the code, keep the last list in a field.
+
+00:06:16.940 --> 00:06:20.300
+In finish(), log an error for each class that is still on it.
+
+00:06:20.600 --> 00:06:22.520
+Give the class as the second argument.
+
+00:06:22.820 --> 00:06:25.380
+Then the error points at the line of the class.
+
+00:06:25.680 --> 00:06:31.360
+With this check, the same build stops at line eight of the trailer file, and names the missing receipt.
+
+00:06:31.660 --> 00:06:37.180
+The Java compiler has one more round at the end, and processingOver() is true in it.
+
+00:06:37.480 --> 00:06:39.320
+The Java processor checks there.
+
+00:06:40.720 --> 00:06:44.160
+At home, Megan writes one more passport at her kitchen table.
+
+00:06:44.460 --> 00:06:47.020
+It is good, and the horse has no plate.
+
+00:06:47.320 --> 00:06:51.000
+Elmer is in bed, and no walk comes after the last one.
+
+00:06:51.300 --> 00:06:54.020
+LastRoundDemo writes the file Late in finish().
+
+00:06:54.320 --> 00:06:56.560
+Late has the annotation Inventory.
+
+00:06:56.860 --> 00:06:59.980
+The compiler compiles it, but no processor reads it.
+
+00:07:00.280 --> 00:07:03.800
+So it has no card, and KSP says nothing about it.
+
+00:07:04.100 --> 00:07:08.660
+The Java compiler does the same, and it gives a warning about a file from the last round.
+
+00:07:08.960 --> 00:07:13.280
+So use finish() for a report, and not to write code that needs a processor.
+
+00:07:14.680 --> 00:07:17.560
+One processor ends the build in five ways.
+
+00:07:17.860 --> 00:07:20.340
+Each line of the table is a run on the test Mac.
+
+00:07:20.640 --> 00:07:25.680
+A text file in round one starts a second round, and then KSP calls finish().
+
+00:07:25.980 --> 00:07:30.220
+After an error in the log, KSP calls onError() in place of finish().
+
+00:07:30.520 --> 00:07:34.920
+So the report about the waiting classes does not come when there is a different error.
+
+00:07:35.220 --> 00:07:38.340
+Correct the first error, and build again.
+
+00:07:38.640 --> 00:07:41.680
+After an exception, KSP called nothing.
+
+00:07:41.980 --> 00:07:48.300
+The documentation says that it calls onError(), but our run with KSP two point three point fourteen did not.
+
+00:07:48.600 --> 00:07:54.360
+So do not put important work, such as the close of a file, only in these two functions.
+
+00:07:55.760 --> 00:07:59.760
+Each round costs a new Resolver and a new check of the waiting classes.
+
+00:08:00.060 --> 00:08:03.100
+The longest chain sets the number of rounds.
+
+00:08:03.400 --> 00:08:05.960
+If you can write two things in one round, do so.
+
+00:08:06.260 --> 00:08:11.140
+The next morning, Luna and her foal walk into the show, each with a passport and a plate.
+
+00:08:11.440 --> 00:08:16.560
+In your code, look for each class that still waits at the end, and report it in finish().
+
+00:08:16.860 --> 00:08:20.620
+And ask: who reads the file that your processor writes last?
