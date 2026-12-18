@@ -1,0 +1,418 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.620
+It is night in your printing house, and a storm comes in the morning.
+
+00:00:03.920 --> 00:00:07.440
+The families must read about it before the children walk to school.
+
+00:00:07.740 --> 00:00:10.940
+Monty gives the pages to the press, one by one.
+
+00:00:11.240 --> 00:00:13.320
+Elena waits to drive the newspapers out.
+
+00:00:13.620 --> 00:00:18.340
+In the code, the pages are a stream, and Monty is the chain of operators.
+
+00:00:18.640 --> 00:00:20.480
+Elena is the subscriber.
+
+00:00:20.780 --> 00:00:22.220
+What can stop the night?
+
+00:00:22.520 --> 00:00:26.840
+A torn page, an empty roll, a busy store, or a telephone with no answer.
+
+00:00:28.240 --> 00:00:31.360
+Then one bad page tears, and the press stops.
+
+00:00:31.660 --> 00:00:33.740
+The good pages behind it do not print.
+
+00:00:34.040 --> 00:00:35.800
+The lesson uses a bakery.
+
+00:00:36.100 --> 00:00:42.980
+Eight loaves go into boxes, and the box counts arrive as a stream: one, two, zero and four.
+
+00:00:43.280 --> 00:00:48.720
+Zero boxes is a mistake in the data, and eight divided by zero throws an exception.
+
+00:00:49.020 --> 00:00:51.980
+The demo printed eight and four, and then the error.
+
+00:00:52.280 --> 00:00:54.280
+It never divided by four.
+
+00:00:54.580 --> 00:00:58.980
+In the code, onError is a terminal signal: the last signal of a stream.
+
+00:00:59.280 --> 00:01:01.440
+After an error, no item comes.
+
+00:01:02.840 --> 00:01:05.400
+Monty cannot fix the torn page in the press.
+
+00:01:05.700 --> 00:01:07.300
+He can only put something behind it.
+
+00:01:07.600 --> 00:01:11.920
+onErrorReturn gives one value in place of the error, and then the stream completes.
+
+00:01:12.220 --> 00:01:14.780
+onErrorResume gives a backup stream.
+
+00:01:15.080 --> 00:01:19.080
+The demo printed eight, four, one hundred and two hundred.
+
+00:01:19.380 --> 00:01:23.540
+onErrorMap gives a clearer error, and the stream still fails.
+
+00:01:23.840 --> 00:01:26.320
+No line has a result for the four.
+
+00:01:26.620 --> 00:01:31.580
+Each operator caught the error on its way down, and the source above it was at its end.
+
+00:01:32.980 --> 00:01:35.700
+Two things decide which errors an operator catches.
+
+00:01:36.000 --> 00:01:37.680
+The first is the type.
+
+00:01:37.980 --> 00:01:42.780
+An operator for an illegal state exception did not catch the arithmetic exception.
+
+00:01:43.080 --> 00:01:46.200
+So name the type of the failure that you planned for.
+
+00:01:46.500 --> 00:01:50.900
+An operator with no type also catches a null pointer exception from a bug.
+
+00:01:51.200 --> 00:01:53.360
+The second is the position.
+
+00:01:53.660 --> 00:01:57.180
+An operator sees only the errors of the operators above it.
+
+00:01:57.480 --> 00:02:00.040
+For a log line, use doOnError.
+
+00:02:00.340 --> 00:02:03.460
+It runs your code, and it passes the same error on.
+
+00:02:04.860 --> 00:02:06.860
+Monty needs all the good pages.
+
+00:02:07.160 --> 00:02:10.120
+His first idea is one handler for the full night.
+
+00:02:10.420 --> 00:02:13.220
+Mono.empty() is a publisher that completes with no item.
+
+00:02:13.520 --> 00:02:15.920
+So the error does not arrive at Elena.
+
+00:02:16.220 --> 00:02:19.420
+But the pages after the bad page also do not arrive.
+
+00:02:19.720 --> 00:02:25.960
+A night job read ten thousand order lines, and line four thousand three hundred twelve asked for zero boxes.
+
+00:02:26.260 --> 00:02:29.540
+The job gave four thousand three hundred eleven results.
+
+00:02:29.840 --> 00:02:34.960
+The error ended the source, so five thousand six hundred eighty-eight good lines never ran.
+
+00:02:36.360 --> 00:02:38.760
+So Monty gives each page its own plate.
+
+00:02:39.060 --> 00:02:43.380
+When a page tears, he throws away that plate, and the press goes on.
+
+00:02:43.680 --> 00:02:46.720
+In the code, the plate is a small Mono for one item.
+
+00:02:47.020 --> 00:02:51.580
+fromCallable changes an exception into the error signal of that Mono.
+
+00:02:51.880 --> 00:02:54.920
+onErrorResume replaces the bad Mono with an empty one.
+
+00:02:55.220 --> 00:02:57.060
+The outer stream sees no error.
+
+00:02:57.360 --> 00:03:02.320
+concatMap subscribes to one inner at a time, in the order of the input.
+
+00:03:02.620 --> 00:03:06.460
+The job gave nine thousand nine hundred ninety-nine results.
+
+00:03:06.760 --> 00:03:11.000
+Monty writes the bad page on a list, for a person in the morning.
+
+00:03:11.300 --> 00:03:14.660
+Reactor also has onErrorContinue.
+
+00:03:14.960 --> 00:03:18.640
+Do not use it here: it works only on some operators above it.
+
+00:03:20.040 --> 00:03:21.240
+The pages come out.
+
+00:03:21.540 --> 00:03:24.340
+Then the paper roll is empty, and the press stops.
+
+00:03:24.640 --> 00:03:27.360
+Monty calls the paper store in the next town.
+
+00:03:27.660 --> 00:03:30.860
+A machine answers: we are busy, try again.
+
+00:03:31.160 --> 00:03:34.520
+In the code, the store is a service on a different computer.
+
+00:03:34.820 --> 00:03:38.340
+Sometimes it is busy, and the same order works one minute later.
+
+00:03:38.640 --> 00:03:41.120
+In the lesson, the service is a flour mill.
+
+00:03:41.420 --> 00:03:44.460
+retry subscribes to the source again after an error.
+
+00:03:44.760 --> 00:03:48.120
+retry(2) means two retries, so three calls.
+
+00:03:48.420 --> 00:03:52.980
+All three calls came in the first millisecond, and then the error went to the caller.
+
+00:03:54.380 --> 00:03:58.540
+Monty tries again, and again, and again.
+
+00:03:58.840 --> 00:04:02.520
+But he only plays the recorded message, and he never dials the number.
+
+00:04:02.820 --> 00:04:05.940
+In the code, many clients do the work when you call the method.
+
+00:04:06.240 --> 00:04:09.200
+Such a client returns a Mono that holds the answer.
+
+00:04:09.500 --> 00:04:12.060
+Four subscriptions made one call to the mill.
+
+00:04:12.360 --> 00:04:14.760
+Each retry got the same stored error.
+
+00:04:15.060 --> 00:04:18.340
+Mono.defer runs the method again for each subscription.
+
+00:04:18.640 --> 00:04:20.800
+So the third call got a yes.
+
+00:04:21.100 --> 00:04:23.180
+So make the call lazy before you retry it.
+
+00:04:24.580 --> 00:04:26.980
+A retry does not continue a failed run.
+
+00:04:27.280 --> 00:04:29.120
+It starts again from the first item.
+
+00:04:29.420 --> 00:04:32.540
+In the demo, an oven failed after two loaves.
+
+00:04:32.840 --> 00:04:37.560
+With retry(1), the subscriber got the first two loaves two times.
+
+00:04:37.860 --> 00:04:39.780
+And one more problem stays.
+
+00:04:40.080 --> 00:04:43.520
+Every printing house in the country calls the store in the same second.
+
+00:04:43.820 --> 00:04:47.420
+The store cannot breathe, and every call gets a busy answer.
+
+00:04:48.820 --> 00:04:51.380
+So Monty waits before he calls again.
+
+00:04:51.680 --> 00:04:54.480
+After each busy answer, he waits two times as long.
+
+00:04:54.780 --> 00:04:58.300
+In the code, this is retryWhen with Retry.backoff.
+
+00:04:58.600 --> 00:05:01.880
+The name of the pattern is exponential backoff.
+
+00:05:02.180 --> 00:05:06.420
+The demo used three retries and a first wait of fifty milliseconds.
+
+00:05:06.720 --> 00:05:08.720
+Three retries means four calls.
+
+00:05:09.020 --> 00:05:13.500
+The waits were fifty-five, one hundred nine and two hundred eleven milliseconds.
+
+00:05:13.800 --> 00:05:16.040
+The timers were late on a computer with load.
+
+00:05:16.340 --> 00:05:20.180
+At the end, the subscriber gets a retry exhausted exception.
+
+00:05:20.480 --> 00:05:23.200
+Its cause is the last error of the mill.
+
+00:05:24.600 --> 00:05:28.600
+When the store says: we have no such paper, Monty stops.
+
+00:05:28.900 --> 00:05:32.100
+A new call does not change a clear no.
+
+00:05:32.400 --> 00:05:35.520
+In the code, the filter decides which errors get a retry.
+
+00:05:35.820 --> 00:05:39.100
+The mill refused the order, so the demo made one call.
+
+00:05:39.400 --> 00:05:43.320
+Each wait also gets a small random part, called jitter.
+
+00:05:43.620 --> 00:05:47.780
+If not, all the printing houses wait, and then they call together again.
+
+00:05:48.080 --> 00:05:51.200
+The default jitter is at most half of the wait.
+
+00:05:51.500 --> 00:05:56.060
+In fifteen runs, the first wait was fifty-seven to seventy-nine milliseconds.
+
+00:05:56.360 --> 00:05:57.720
+Keep the jitter in production.
+
+00:05:58.020 --> 00:06:01.780
+Use .jitter(0) only in a test that checks times.
+
+00:06:02.080 --> 00:06:04.720
+On the last try, Monty hears nothing.
+
+00:06:05.020 --> 00:06:07.580
+No yes, no busy, only music.
+
+00:06:08.980 --> 00:06:10.660
+The music plays and plays.
+
+00:06:10.960 --> 00:06:14.000
+Elena looks at the clock, and Monty waits.
+
+00:06:14.300 --> 00:06:17.020
+In the code, a retry starts after an error.
+
+00:06:17.320 --> 00:06:20.280
+Silence is no error, so no retry starts.
+
+00:06:20.580 --> 00:06:25.540
+A test run had a call that never answers, with a retryWhen and no timeout.
+
+00:06:25.840 --> 00:06:29.200
+After three seconds, the program still waited for call one.
+
+00:06:29.500 --> 00:06:33.420
+Silence is the worst failure, because nothing tells you about it.
+
+00:06:34.820 --> 00:06:37.300
+So Monty sets a limit for the wait.
+
+00:06:37.600 --> 00:06:42.240
+When the clock rings, he puts the telephone down, and the silence becomes an error.
+
+00:06:42.540 --> 00:06:44.540
+In the code, this is timeout.
+
+00:06:44.840 --> 00:06:49.800
+If no item arrives in the given time, it cancels the call and sends a timeout exception.
+
+00:06:50.100 --> 00:06:53.620
+A price service answered after three hundred five milliseconds.
+
+00:06:53.920 --> 00:06:58.320
+With a timeout of one hundred, the call was cancelled after one hundred seven.
+
+00:06:58.620 --> 00:07:04.300
+With onErrorResume for the timeout exception, the demo gave the price of the day before.
+
+00:07:04.600 --> 00:07:07.480
+For a Mono, the time starts at the subscription.
+
+00:07:07.780 --> 00:07:10.740
+For a Flux, it starts again after each item.
+
+00:07:11.040 --> 00:07:14.560
+But Monty stopped the wait, and the store did not say no.
+
+00:07:14.860 --> 00:07:18.940
+So each call gives the same order number, and the store sends one roll.
+
+00:07:20.340 --> 00:07:22.900
+How many calls fit before the van must go?
+
+00:07:23.200 --> 00:07:26.480
+Monty first sets only one limit, for the full night.
+
+00:07:26.780 --> 00:07:31.180
+The first silent call takes all of it, and no second call starts.
+
+00:07:31.480 --> 00:07:35.240
+In the code, a timeout below retryWhen limits the full call.
+
+00:07:35.540 --> 00:07:38.580
+Here, five hundred milliseconds went to call one.
+
+00:07:39.980 --> 00:07:42.460
+A timeout above retryWhen limits each attempt.
+
+00:07:42.760 --> 00:07:46.520
+Its timeout exception goes to retryWhen as one more error.
+
+00:07:46.820 --> 00:07:52.100
+So the second call started after one hundred sixty-eight milliseconds, and it got the answer.
+
+00:07:53.500 --> 00:07:58.940
+So Monty sets two limits: a short one for each call, and a long one for all the calls together.
+
+00:07:59.240 --> 00:08:05.800
+With the two timeouts and a store that never answers, three calls and two waits fit in five hundred milliseconds.
+
+00:08:06.100 --> 00:08:09.940
+And if no call gets an answer, be honest: the result is not known yet.
+
+00:08:10.240 --> 00:08:12.480
+The store possibly got one of the calls.
+
+00:08:12.780 --> 00:08:15.580
+The full policy gives pending for that case.
+
+00:08:15.880 --> 00:08:21.640
+It catches only the retry exhausted exception, and a refusal goes to the caller with no change.
+
+00:08:21.940 --> 00:08:27.300
+On the test Mac, the policy gave pending after four calls to a mill that was busy each time.
+
+00:08:28.700 --> 00:08:32.780
+This night, the second call gets a yes, and a new roll arrives.
+
+00:08:33.080 --> 00:08:33.880
+The press runs.
+
+00:08:34.180 --> 00:08:38.180
+Elena drives, the families read, and the children stay at home.
+
+00:08:38.480 --> 00:08:42.320
+In your code, look for each call that can stay silent for ever.
+
+00:08:42.620 --> 00:08:46.540
+And look for each retry with no Mono.defer and no wait.

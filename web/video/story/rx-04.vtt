@@ -1,0 +1,394 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.500
+Roger forgot the birthday of his wife, and the ferry to her leaves soon.
+
+00:00:04.800 --> 00:00:06.880
+He runs into your gift shop at the harbour.
+
+00:00:07.180 --> 00:00:08.940
+Sandy packs a gift basket.
+
+00:00:09.240 --> 00:00:12.600
+Her helpers bring honey to one shelf and tea to the other shelf.
+
+00:00:12.900 --> 00:00:16.340
+In the code, each shelf is a source: a stream of items.
+
+00:00:16.640 --> 00:00:19.760
+Sandy is the operator that joins the two sources.
+
+00:00:20.060 --> 00:00:22.220
+She can join them in four ways.
+
+00:00:22.520 --> 00:00:25.240
+Which way gives Roger a good basket in time?
+
+00:00:26.640 --> 00:00:33.760
+Ask two questions about each way: when does Sandy go to a shelf, and when does a thing go into the basket?
+
+00:00:34.060 --> 00:00:38.700
+With merge, she watches the two shelves at once, and she takes each thing when it comes.
+
+00:00:39.000 --> 00:00:41.560
+With concat, she takes all the honey first.
+
+00:00:41.860 --> 00:00:44.100
+She goes to the tea only when the honey ends.
+
+00:00:44.400 --> 00:00:50.400
+With zip, each basket gets one jar and one box: the first with the first, the second with the second.
+
+00:00:50.700 --> 00:00:55.740
+With combineLatest, a sign shows the newest jar and the newest box, after each change.
+
+00:00:56.040 --> 00:00:57.560
+The demo is a bakery.
+
+00:00:57.860 --> 00:01:03.460
+Orders come from the counter and from the website, and the four operators get the same two sources.
+
+00:01:04.860 --> 00:01:09.420
+The counter sent three orders after thirty, sixty and ninety milliseconds.
+
+00:01:09.720 --> 00:01:13.480
+The website sent three after forty, eighty and one hundred twenty.
+
+00:01:13.780 --> 00:01:16.100
+merge mixed the orders by the time of arrival.
+
+00:01:16.400 --> 00:01:19.520
+It gave six items in one hundred thirty milliseconds.
+
+00:01:19.820 --> 00:01:23.020
+concat started the website only after the counter completed.
+
+00:01:23.320 --> 00:01:25.400
+So it took ninety milliseconds longer.
+
+00:01:25.700 --> 00:01:27.860
+zip made three pairs by position.
+
+00:01:28.160 --> 00:01:32.240
+combineLatest sent a new pair after each change: five pairs.
+
+00:01:32.540 --> 00:01:37.020
+The first counter order gave no pair, because the website had no item yet.
+
+00:01:37.320 --> 00:01:40.040
+merge and concat pass the items with no change.
+
+00:01:40.340 --> 00:01:45.300
+zip and combineLatest make a new value from one item of each source.
+
+00:01:46.700 --> 00:01:49.580
+concat is good when the second source costs something.
+
+00:01:49.880 --> 00:01:52.840
+Sandy does not call the tea farm before the honey is in.
+
+00:01:53.140 --> 00:01:58.100
+In the code, Flux.concat(a, b) subscribes to b only after a completes.
+
+00:01:58.400 --> 00:02:01.680
+An example is a slow search that must not start early.
+
+00:02:01.980 --> 00:02:04.220
+The demo prints the time of each subscription.
+
+00:02:04.520 --> 00:02:09.080
+The website got its subscriber after one hundred milliseconds, when the last counter order came.
+
+00:02:09.380 --> 00:02:12.020
+Its clock of forty milliseconds started then.
+
+00:02:12.320 --> 00:02:18.000
+So its orders came after one hundred forty-two, one hundred eighty-four and two hundred twenty-seven milliseconds.
+
+00:02:18.300 --> 00:02:25.100
+With merge, the two sources got their subscribers after two milliseconds, and the run was done at about one hundred thirty.
+
+00:02:26.500 --> 00:02:31.140
+For Roger, Sandy selects concat: first the honey, then the tea.
+
+00:02:31.440 --> 00:02:32.400
+It looks tidy.
+
+00:02:32.700 --> 00:02:35.660
+But the bees work all day, and new jars come and come.
+
+00:02:35.960 --> 00:02:39.320
+She never gets to the tea, and the ferry blows its horn.
+
+00:02:39.620 --> 00:02:43.620
+In the code, a live stream of orders never sends onComplete.
+
+00:02:43.920 --> 00:02:46.640
+So concat never subscribes to the second source.
+
+00:02:46.940 --> 00:02:52.460
+In one second, concat passed thirty-three counter orders and no web order.
+
+00:02:52.760 --> 00:02:55.880
+merge passed all three web orders in the same second.
+
+00:02:56.180 --> 00:02:58.100
+mergeSequential is between the two.
+
+00:02:58.400 --> 00:03:04.000
+It subscribes to all sources at once, and it sends the items source by source.
+
+00:03:04.300 --> 00:03:09.340
+Its cost: early web orders waited in a buffer, and they came out when the counter completed.
+
+00:03:09.640 --> 00:03:14.600
+So use merge for sources with no end, and concat only when the first source ends.
+
+00:03:14.900 --> 00:03:17.060
+But Roger needs one thing from each shelf.
+
+00:03:18.460 --> 00:03:20.620
+Roger wants honey, tea and a card.
+
+00:03:20.920 --> 00:03:24.600
+The card shelf is empty, so Sandy calls three stores in the town.
+
+00:03:24.900 --> 00:03:28.820
+She calls one store after the other, and Roger looks at the clock.
+
+00:03:29.120 --> 00:03:31.680
+The real case is a quote for a cake.
+
+00:03:31.980 --> 00:03:37.020
+It needs three lookups: the price, the delivery fee and the tax rate.
+
+00:03:37.320 --> 00:03:41.480
+The lookups take one hundred, three hundred and two hundred milliseconds.
+
+00:03:41.780 --> 00:03:44.020
+Each call waits for the call before it.
+
+00:03:44.320 --> 00:03:48.880
+The times add up, and the quote came after six hundred thirty-four milliseconds.
+
+00:03:50.280 --> 00:03:52.920
+So Sandy calls the three stores at the same time.
+
+00:03:53.220 --> 00:03:55.700
+The basket is ready with the slowest store.
+
+00:03:56.000 --> 00:03:59.440
+In the code, this is Mono.zip, a fan-out.
+
+00:03:59.740 --> 00:04:02.220
+It subscribes to all its sources at once.
+
+00:04:02.520 --> 00:04:05.240
+It sends one tuple when each source has a value.
+
+00:04:05.540 --> 00:04:09.380
+A tuple is a small object with one value for each source.
+
+00:04:09.680 --> 00:04:13.920
+You read the values with getT1(), get T two and get T three.
+
+00:04:14.220 --> 00:04:20.780
+The quote came after three hundred three milliseconds: the time of the slowest lookup, not the sum.
+
+00:04:21.080 --> 00:04:24.760
+Flux.zip does the same for streams, item by item.
+
+00:04:25.060 --> 00:04:27.380
+It completes when one source completes.
+
+00:04:27.680 --> 00:04:28.720
+Roger smiles.
+
+00:04:29.020 --> 00:04:31.820
+Then one store says: we have no cards.
+
+00:04:33.220 --> 00:04:35.940
+That is no failure, only an empty answer.
+
+00:04:36.240 --> 00:04:39.280
+And the full basket is gone, with no word.
+
+00:04:39.580 --> 00:04:41.660
+Roger stands in front of an empty table.
+
+00:04:41.960 --> 00:04:44.600
+He asks what went wrong, and nobody can tell him.
+
+00:04:44.900 --> 00:04:49.540
+In the code, one empty source makes the zip complete with no value and no error.
+
+00:04:49.840 --> 00:04:52.000
+It also cancels the other sources.
+
+00:04:52.300 --> 00:04:55.420
+The demo zips a price, a delivery fee and a discount.
+
+00:04:55.720 --> 00:05:00.280
+This customer has no discount, so the discount Mono is empty.
+
+00:05:00.580 --> 00:05:03.220
+The zip cancelled the price lookup and returned null.
+
+00:05:03.520 --> 00:05:06.720
+The empty result came after one to eight milliseconds.
+
+00:05:07.020 --> 00:05:12.220
+A web page then shows an empty answer, block() returns null, and the log has no line.
+
+00:05:13.620 --> 00:05:16.580
+So decide what empty means for each source.
+
+00:05:16.880 --> 00:05:21.280
+No card can be a plain white card, or it can be an error with a name.
+
+00:05:21.580 --> 00:05:25.020
+In the code, defaultIfEmpty gives a value for empty.
+
+00:05:25.320 --> 00:05:28.040
+With a discount of zero, the quote came.
+
+00:05:28.340 --> 00:05:34.820
+switchIfEmpty with Mono.error makes empty an error, and the error has a name: missing discount.
+
+00:05:35.120 --> 00:05:39.360
+A Mono<Void> is always empty, so it cannot be a source of Mono.zip.
+
+00:05:39.660 --> 00:05:41.660
+A save returns Mono<Void>.
+
+00:05:41.960 --> 00:05:49.640
+A zip of a save and a price lookup completed empty after twenty-two to twenty-nine milliseconds, and it cancelled the price lookup.
+
+00:05:49.940 --> 00:05:52.660
+To wait for many such jobs, use Mono.when(a, b).
+
+00:05:52.960 --> 00:05:55.280
+With the white card, the basket is back.
+
+00:05:56.680 --> 00:06:01.320
+A board shows the price of the basket: the weight times the price for one kilogram.
+
+00:06:01.620 --> 00:06:04.340
+Roger takes more honey, and you change the price of the day.
+
+00:06:04.640 --> 00:06:07.120
+The board must follow each change.
+
+00:06:07.420 --> 00:06:11.580
+In the demo, the weight is one and a half kilograms, and later two.
+
+00:06:11.880 --> 00:06:15.560
+The price is twenty, then twenty-two, then twenty-one.
+
+00:06:15.860 --> 00:06:21.140
+With zip, the board waits for a pair: the second weight with the second price.
+
+00:06:21.440 --> 00:06:25.680
+So it never showed thirty-three, and it never used the price of twenty-one.
+
+00:06:25.980 --> 00:06:27.980
+Roger reads an old number.
+
+00:06:29.380 --> 00:06:34.420
+With combineLatest, each new value goes out with the newest value of the other side.
+
+00:06:34.720 --> 00:06:38.960
+The board showed thirty, thirty-three, forty-four and forty-two.
+
+00:06:39.260 --> 00:06:42.140
+That is each state of the weight and the price.
+
+00:06:42.440 --> 00:06:43.720
+It has two limits.
+
+00:06:44.020 --> 00:06:47.860
+First, it sends nothing until each source has one item.
+
+00:06:48.160 --> 00:06:50.800
+A price source with no item gave an empty list.
+
+00:06:51.100 --> 00:06:56.380
+With startWith of nineteen, the board showed twenty-eight and a half, then thirty-eight.
+
+00:06:56.680 --> 00:06:59.880
+Second, a new item from each source starts an output.
+
+00:07:00.180 --> 00:07:03.380
+When only one source must do that, use withLatestFrom.
+
+00:07:03.680 --> 00:07:07.120
+With withLatestFrom, the first weight came before a price, so it was dropped.
+
+00:07:07.420 --> 00:07:08.460
+Then a jar falls.
+
+00:07:09.860 --> 00:07:11.220
+Honey runs over the floor.
+
+00:07:11.520 --> 00:07:14.880
+Sandy stops the basket, and she sends the tea back.
+
+00:07:15.180 --> 00:07:18.940
+In the code, the first error of a source ends the combined stream.
+
+00:07:19.240 --> 00:07:23.080
+The operator cancels the other sources, and it sends the error down.
+
+00:07:23.380 --> 00:07:29.860
+A test run zipped a price lookup that fails after fifty milliseconds, with a fee lookup of three hundred.
+
+00:07:30.160 --> 00:07:34.720
+Mono.zip gave the error after sixty milliseconds, and it cancelled the fee lookup.
+
+00:07:35.020 --> 00:07:39.900
+For one gift, that is correct: a basket with no honey is no basket.
+
+00:07:41.300 --> 00:07:45.060
+But a hotel orders many baskets, and the good ones still have a use.
+
+00:07:45.360 --> 00:07:47.840
+For that, use a form with delay error.
+
+00:07:48.140 --> 00:07:51.420
+Mono.zipDelayError let the fee lookup complete.
+
+00:07:51.720 --> 00:07:55.160
+It gave the same error after three hundred twelve milliseconds.
+
+00:07:55.460 --> 00:07:57.380
+merge follows the same rule.
+
+00:07:57.680 --> 00:08:04.080
+When the counter failed, Flux.merge ended with one item, and Flux.mergeDelayError passed all three web orders.
+
+00:08:04.380 --> 00:08:08.860
+So ask one question: do the other results have a use after a failure?
+
+00:08:09.160 --> 00:08:12.920
+For a night job that must process each file, the answer is yes.
+
+00:08:13.220 --> 00:08:15.700
+For a quote with no price, the answer is no.
+
+00:08:16.000 --> 00:08:18.880
+And neither form tries the failed source again.
+
+00:08:20.280 --> 00:08:23.480
+Sandy takes a new jar, and she ties a ribbon.
+
+00:08:23.780 --> 00:08:26.820
+Roger runs, and he is on the ferry with his basket.
+
+00:08:27.120 --> 00:08:31.920
+For each operator, ask two questions: when does it subscribe, and when does it send?
+
+00:08:32.220 --> 00:08:35.900
+In your code, look for each source of a zip that can be empty.
+
+00:08:36.200 --> 00:08:39.240
+And look for each concat behind a source with no end.

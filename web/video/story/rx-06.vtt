@@ -1,0 +1,352 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.700
+Zack has a school football team, and tomorrow is the final.
+
+00:00:04.000 --> 00:00:07.040
+It is in a city far away, and the team has no beds.
+
+00:00:07.340 --> 00:00:10.540
+He runs into your travel agency, and Cathy takes the order.
+
+00:00:10.840 --> 00:00:13.800
+She finds the hotels, she counts, and she writes.
+
+00:00:14.100 --> 00:00:18.820
+Your agency also has three front desks, a back room with telephones, and a timer.
+
+00:00:19.120 --> 00:00:20.640
+Who does each step of the order?
+
+00:00:20.940 --> 00:00:22.300
+And who waits on the telephone?
+
+00:00:23.700 --> 00:00:28.740
+With no plan for helpers, Cathy does every step herself, one order line at a time.
+
+00:00:29.040 --> 00:00:32.160
+In the code, a thread is a path of work in a program.
+
+00:00:32.460 --> 00:00:34.540
+It runs one piece of code at a time.
+
+00:00:34.840 --> 00:00:36.840
+A chain has no threads of its own.
+
+00:00:37.140 --> 00:00:41.060
+With no scheduler, each step runs on the thread that called subscribe().
+
+00:00:41.360 --> 00:00:43.920
+The demo prints the thread of each step.
+
+00:00:44.220 --> 00:00:47.100
+Each step ran on main, one item at a time.
+
+00:00:47.400 --> 00:00:50.040
+The subscribe call returned after the last item.
+
+00:00:51.440 --> 00:00:55.920
+But when the timer rings, a person at a front desk does the next steps.
+
+00:00:56.220 --> 00:01:00.620
+In the code, a timer sends its signal later, on a thread of Reactor.
+
+00:01:00.920 --> 00:01:05.560
+Mono.delay, timeout and the waits of a backoff are timers.
+
+00:01:05.860 --> 00:01:10.820
+The timer sent its item on parallel one, and the map below it ran on that thread too.
+
+00:01:11.120 --> 00:01:13.440
+No line of the chain names a thread.
+
+00:01:13.740 --> 00:01:18.860
+A flatMap over three timers got its three items on three threads, but one at a time.
+
+00:01:19.160 --> 00:01:22.920
+So the thread of a step is the thread of the last signal.
+
+00:01:23.220 --> 00:01:25.220
+Can Cathy decide who does the work?
+
+00:01:26.620 --> 00:01:29.100
+She can, with two lines on the order form.
+
+00:01:29.400 --> 00:01:32.600
+A scheduler is an object that gives threads to a chain.
+
+00:01:32.900 --> 00:01:36.740
+publishOn says: from here on, a different team does the work.
+
+00:01:37.040 --> 00:01:41.040
+Cathy finds the hotels, and the front desks count the price.
+
+00:01:41.340 --> 00:01:44.460
+In the code, publishOn puts each item in a queue.
+
+00:01:44.760 --> 00:01:47.560
+A thread of the scheduler carries it to the steps below.
+
+00:01:47.860 --> 00:01:49.860
+The steps above it do not change.
+
+00:01:50.160 --> 00:01:54.320
+The source ran on main, and the step after publishOn ran on single one.
+
+00:01:55.720 --> 00:01:57.960
+subscribeOn says who starts the work.
+
+00:01:58.260 --> 00:02:01.780
+It can stand on the last line of the form, and it still moves the start.
+
+00:02:02.080 --> 00:02:06.800
+In the code, a subscription goes up the chain, from the subscriber to the source.
+
+00:02:07.100 --> 00:02:10.220
+subscribeOn moves that trip to a thread of the scheduler.
+
+00:02:10.520 --> 00:02:15.000
+So the source ran on bounded elastic one, although subscribeOn is the last line.
+
+00:02:15.300 --> 00:02:18.580
+Below publishOn, the item was on single one again.
+
+00:02:18.880 --> 00:02:22.480
+If a form has two of them, the one nearest to the source wins.
+
+00:02:22.780 --> 00:02:25.340
+And a source with its own thread does not move.
+
+00:02:25.640 --> 00:02:30.200
+A Mono.delay with subscribeOn still sent its item on parallel one.
+
+00:02:30.500 --> 00:02:34.820
+So write subscribeOn one time, on the line after the source.
+
+00:02:35.120 --> 00:02:38.160
+Now the old hotels: they answer only by telephone.
+
+00:02:39.560 --> 00:02:41.720
+Cathy gives the calls to the front desks.
+
+00:02:42.020 --> 00:02:45.060
+Everybody there holds a telephone, and nobody calculates.
+
+00:02:45.360 --> 00:02:49.280
+In the code, a blocking call holds its thread until the answer arrives.
+
+00:02:49.580 --> 00:02:53.100
+Thread sleep and an old database driver are examples.
+
+00:02:53.400 --> 00:02:57.640
+The front desks are Schedulers.parallel(): one thread for each core.
+
+00:02:57.940 --> 00:03:00.580
+On the test Mac, that is twelve threads.
+
+00:03:00.880 --> 00:03:03.680
+The back room is Schedulers.boundedElastic().
+
+00:03:03.980 --> 00:03:07.100
+It makes threads when it needs them, up to one hundred twenty.
+
+00:03:07.400 --> 00:03:12.600
+Twenty-four calls of one hundred milliseconds took two hundred fifty-two milliseconds on the front desks.
+
+00:03:12.900 --> 00:03:15.780
+In the back room, they took one hundred nine.
+
+00:03:17.180 --> 00:03:19.820
+Then the timer rings, and no hand is free.
+
+00:03:20.120 --> 00:03:23.400
+It told them that the last cheap beds go now.
+
+00:03:23.700 --> 00:03:26.660
+In the code, Reactor runs its timers on parallel.
+
+00:03:26.960 --> 00:03:31.040
+Each of its twelve threads was in a blocking call of two hundred milliseconds.
+
+00:03:31.340 --> 00:03:36.460
+The timer of ten milliseconds came after thirteen milliseconds when parallel was free.
+
+00:03:36.760 --> 00:03:40.280
+When it was blocked, it came after one hundred eighty-three.
+
+00:03:40.580 --> 00:03:44.900
+In that time, each timeout and each wait of a backoff is late too.
+
+00:03:45.200 --> 00:03:47.440
+So never block a thread of parallel.
+
+00:03:47.740 --> 00:03:51.740
+Use parallel for work that thinks, and boundedElastic for work that waits.
+
+00:03:52.040 --> 00:03:56.680
+Schedulers.single() has one thread, for small work in order.
+
+00:03:58.080 --> 00:04:02.560
+So all the calls go to the back room, with one large form for all the hotels.
+
+00:04:02.860 --> 00:04:04.620
+One helper takes the form.
+
+00:04:04.920 --> 00:04:09.080
+He calls the first hotel, waits, calls the second one, and waits again.
+
+00:04:09.380 --> 00:04:12.340
+The other helpers drink tea, and Zack looks at the clock.
+
+00:04:12.640 --> 00:04:14.640
+It is as slow as before.
+
+00:04:14.940 --> 00:04:18.860
+The lesson uses a bakery with an old stock database.
+
+00:04:19.160 --> 00:04:24.760
+Each call holds its thread for about one hundred milliseconds, and the program asks for eight shops.
+
+00:04:25.060 --> 00:04:31.780
+With one subscribeOn on the outer Flux, eight calls took eight hundred forty-five milliseconds on one thread.
+
+00:04:32.080 --> 00:04:34.880
+With no scheduler, they took eight hundred eighty-two.
+
+00:04:35.180 --> 00:04:43.340
+The cause: flatMap subscribes to each inner Mono on its own thread, and fromCallable does the call in that subscription.
+
+00:04:44.740 --> 00:04:47.780
+So Cathy writes a small form for each hotel.
+
+00:04:48.080 --> 00:04:50.640
+Now each call has its own helper.
+
+00:04:50.940 --> 00:04:57.500
+In the code, wrap each blocking call in Mono.fromCallable, and put subscribeOn(Schedulers.boundedElastic()) on that Mono.
+
+00:04:57.800 --> 00:05:03.000
+fromCallable makes the call lazy, and subscribeOn gives each subscription to a thread that can wait.
+
+00:05:03.300 --> 00:05:08.500
+The eight calls took one hundred seventeen milliseconds on eight threads: the time of one call.
+
+00:05:08.800 --> 00:05:11.920
+And a hotel has few lines, so set a limit.
+
+00:05:12.220 --> 00:05:16.620
+For a database with twenty connections, write flatMap(..., 20).
+
+00:05:18.020 --> 00:05:20.100
+A front desk has the number of beds.
+
+00:05:20.400 --> 00:05:22.720
+Now the clerk wants to wait there for the price.
+
+00:05:23.020 --> 00:05:25.580
+In the code, that is block() in a step of the chain.
+
+00:05:25.880 --> 00:05:29.480
+On a front desk, Reactor refuses it with an exception.
+
+00:05:29.780 --> 00:05:35.300
+In the demo, the count of loaves arrives from a timer, so the steps below it run on a thread of parallel.
+
+00:05:35.600 --> 00:05:40.000
+Reactor marks the threads of parallel and single as threads that must not block.
+
+00:05:40.300 --> 00:05:41.660
+block() checks that mark.
+
+00:05:43.060 --> 00:05:45.140
+flatMap is the polite way.
+
+00:05:45.440 --> 00:05:49.680
+The clerk puts the paper down, and he takes it again when the price arrives.
+
+00:05:49.980 --> 00:05:56.300
+flatMap subscribes to the price and continues when it arrives: one hundred loaves at two fifty gave two hundred fifty.
+
+00:05:56.600 --> 00:05:57.800
+The check has two holes.
+
+00:05:58.100 --> 00:06:01.700
+block() on a Mono.just returns the stored value and does no check.
+
+00:06:02.000 --> 00:06:04.320
+And Reactor checks only its own methods.
+
+00:06:04.620 --> 00:06:07.820
+A thread sleep on a front desk gave no exception.
+
+00:06:08.120 --> 00:06:12.760
+block() is permitted on a thread of boundedElastic, but it still holds a thread.
+
+00:06:13.060 --> 00:06:16.900
+Keep it for main, a test, or the edge of reactive code.
+
+00:06:18.300 --> 00:06:19.980
+Zack has his price.
+
+00:06:20.280 --> 00:06:23.640
+Then the phone rings: all the school teams need beds.
+
+00:06:23.940 --> 00:06:28.900
+So Cathy wants more helpers, and she gets a new kind that costs almost nothing.
+
+00:06:29.200 --> 00:06:31.360
+In the code, they are virtual threads.
+
+00:06:31.660 --> 00:06:34.540
+A virtual thread is a light thread of the JDK.
+
+00:06:34.840 --> 00:06:38.760
+When it blocks, it holds no thread of the operating system.
+
+00:06:39.060 --> 00:06:41.940
+One property switches them on, from JDK twenty-one.
+
+00:06:42.240 --> 00:06:45.920
+The demo made one thousand blocking calls of one hundred milliseconds.
+
+00:06:46.220 --> 00:06:48.140
+Each call got a new virtual thread.
+
+00:06:48.440 --> 00:06:52.680
+But only one hundred twenty calls ran at one time, and the time did not change.
+
+00:06:54.080 --> 00:06:58.240
+The door of the back room still has the old limit: ten for each core.
+
+00:06:58.540 --> 00:07:00.860
+Cathy must make that one larger too.
+
+00:07:01.160 --> 00:07:06.440
+With a limit of one thousand, the one thousand calls took one hundred eighty-six milliseconds.
+
+00:07:06.740 --> 00:07:08.820
+But the hotels decide how large it is.
+
+00:07:09.120 --> 00:07:14.000
+A database with twenty connections cannot answer one thousand calls at one time.
+
+00:07:14.300 --> 00:07:16.540
+And the shape of the chain does not change.
+
+00:07:16.840 --> 00:07:21.960
+With one outer subscribeOn, virtual threads still made eight calls on one thread.
+
+00:07:23.360 --> 00:07:28.000
+Each hotel gets its own call from the back room, and the front desks only count.
+
+00:07:28.300 --> 00:07:29.580
+The timer rings in time.
+
+00:07:29.880 --> 00:07:32.680
+The team sleeps, and in the morning it plays the final.
+
+00:07:32.980 --> 00:07:35.300
+In your code, look for each blocking call.
+
+00:07:35.600 --> 00:07:38.640
+Ask one question: on which thread does it wait?
