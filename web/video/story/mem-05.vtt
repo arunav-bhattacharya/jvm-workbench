@@ -1,0 +1,523 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.180
+Abby needs milk for her baby, and the last bus goes soon.
+
+00:00:04.480 --> 00:00:07.040
+But this shop moves its shelves all day.
+
+00:00:07.340 --> 00:00:10.620
+Other shops close the door while the crew moves a shelf.
+
+00:00:10.920 --> 00:00:13.400
+Then each customer stands and waits.
+
+00:00:13.700 --> 00:00:17.460
+In the code, the shop is the heap, and a shelf is an object.
+
+00:00:17.760 --> 00:00:20.400
+The crew is the garbage collector, the GC.
+
+00:00:20.700 --> 00:00:25.500
+Abby is a thread, and the closed door is a pause: all threads stop.
+
+00:00:25.800 --> 00:00:29.400
+If the shop makes Abby wait, the baby has no milk tonight.
+
+00:00:30.800 --> 00:00:35.520
+G1, the default collector, copies live objects while all threads wait.
+
+00:00:35.820 --> 00:00:39.580
+So its pause grows with the data that stays alive.
+
+00:00:39.880 --> 00:00:44.680
+ZGC, the Z Garbage Collector, does not have this problem.
+
+00:00:44.980 --> 00:00:47.540
+A demo gave both the same load.
+
+00:00:47.840 --> 00:00:54.080
+With two hundred megabytes alive, the longest pause of G1 was seventy-nine point four milliseconds.
+
+00:00:54.380 --> 00:00:56.060
+Make a guess for ZGC.
+
+00:00:56.360 --> 00:01:00.520
+Its longest pause was zero point zero nine one milliseconds.
+
+00:01:00.820 --> 00:01:05.940
+So use ZGC when your pauses must stay short, also with a large cache in the heap.
+
+00:01:06.240 --> 00:01:07.520
+But there is a problem.
+
+00:01:07.820 --> 00:01:11.180
+ZGC moves a shelf while Abby walks to it.
+
+00:01:12.580 --> 00:01:15.060
+Abby's note has the old address of the milk.
+
+00:01:15.360 --> 00:01:17.600
+Why does she not walk to the wrong place?
+
+00:01:17.900 --> 00:01:19.500
+Her note has a sticker.
+
+00:01:19.800 --> 00:01:22.760
+A green sticker says that the address is correct.
+
+00:01:23.060 --> 00:01:29.780
+In the code, the note is a reference, and the sticker is a colored pointer: some additional bits in each reference of the heap.
+
+00:01:30.080 --> 00:01:34.640
+The JIT compiler adds a small check at each place where your code reads a reference from a field.
+
+00:01:34.940 --> 00:01:37.100
+This check is the load barrier.
+
+00:01:37.400 --> 00:01:40.200
+Most of the time, the color is good, and the check is all.
+
+00:01:40.500 --> 00:01:43.540
+Now her sticker is red: the address is old.
+
+00:01:43.840 --> 00:01:46.480
+So she asks the crew for the new address.
+
+00:01:46.780 --> 00:01:51.500
+In the code, ZGC keeps the new addresses in a forwarding table.
+
+00:01:51.800 --> 00:01:55.080
+If ZGC did not move the object yet, your thread moves it.
+
+00:01:55.380 --> 00:01:58.340
+Then the thread writes the correct reference back into the field.
+
+00:01:58.640 --> 00:02:01.120
+The next load from this field is quick again.
+
+00:02:02.520 --> 00:02:04.920
+Bill, the manager, does not believe it.
+
+00:02:05.220 --> 00:02:08.660
+He opens the book of the crew, and he reads the last line.
+
+00:02:08.960 --> 00:02:12.000
+He calls: the shop was closed for seven milliseconds!
+
+00:02:12.300 --> 00:02:16.140
+In the code, the last line gives the time of the full collection.
+
+00:02:16.440 --> 00:02:21.320
+A minor collection cleans only the young generation, and y marks its lines.
+
+00:02:21.620 --> 00:02:24.500
+A major one cleans the young and the old generation.
+
+00:02:24.800 --> 00:02:30.720
+Allocation rate is the reason: your code made new objects quickly, so ZGC started early.
+
+00:02:31.020 --> 00:02:32.700
+How long did your threads stop?
+
+00:02:33.000 --> 00:02:36.040
+Make a guess, then add the three lines with the word pause.
+
+00:02:36.340 --> 00:02:38.820
+Zero point zero one two milliseconds.
+
+00:02:39.120 --> 00:02:41.600
+A pause only changes from one step to the next.
+
+00:02:41.900 --> 00:02:47.740
+ZGC marks and moves the live objects in the concurrent lines, while your program runs.
+
+00:02:49.140 --> 00:02:53.860
+Abby laughs, because she walked through the shop in that time, and nobody stopped her.
+
+00:02:54.160 --> 00:02:59.120
+The crew closes the door only for a blink, to go from one step of the work to the next.
+
+00:02:59.420 --> 00:03:03.580
+In the same run, thirty-eight collections took two hundred milliseconds in total.
+
+00:03:03.880 --> 00:03:08.520
+One hundred thirty pauses took zero point five eight milliseconds in total.
+
+00:03:08.820 --> 00:03:13.060
+The longest pause was zero point zero one two milliseconds.
+
+00:03:13.360 --> 00:03:16.080
+Other work on the Mac changes these times.
+
+00:03:16.380 --> 00:03:23.340
+In one busy run, a collection took sixty-five milliseconds, and its pauses zero point zero three two.
+
+00:03:23.640 --> 00:03:25.880
+The same mistake is easy in a dashboard.
+
+00:03:26.180 --> 00:03:32.180
+Java gives two counters: ZGC minor cycles, and ZGC minor pauses.
+
+00:03:32.480 --> 00:03:37.280
+The cycles are work beside your program, and only the pauses are a stop.
+
+00:03:37.580 --> 00:03:39.580
+So count the lines with pause.
+
+00:03:39.880 --> 00:03:42.520
+Bill is happy, and he looks at the free corners.
+
+00:03:42.820 --> 00:03:44.900
+All that room costs money!
+
+00:03:46.300 --> 00:03:48.540
+So Bill fills each corner with goods.
+
+00:03:48.840 --> 00:03:50.920
+It looks clever, for one hour.
+
+00:03:51.220 --> 00:03:54.260
+New goods come while the crew still moves the old shelves.
+
+00:03:54.560 --> 00:03:57.360
+Now they have no place, and Abby must stand and wait.
+
+00:03:57.660 --> 00:04:02.460
+In the code, your program makes new objects also while ZGC works.
+
+00:04:02.760 --> 00:04:08.520
+One collection of thirty-eight milliseconds saw one hundred forty-four megabytes of new objects.
+
+00:04:08.820 --> 00:04:10.180
+This data needs a place.
+
+00:04:10.480 --> 00:04:12.400
+The free space for it is the headroom.
+
+00:04:12.700 --> 00:04:17.500
+With no headroom, the thread that wants memory stops until ZGC frees some.
+
+00:04:17.800 --> 00:04:19.560
+This is an allocation stall.
+
+00:04:19.860 --> 00:04:22.980
+A demo ran eight threads with less and less heap.
+
+00:04:23.280 --> 00:04:27.280
+With two gigabytes and with one gigabyte, there was no stall.
+
+00:04:27.580 --> 00:04:34.060
+With two hundred fifty-six megabytes, four hundred thirty-four stalls came, and the longest was sixty-seven milliseconds.
+
+00:04:34.360 --> 00:04:41.160
+A stall of sixty-seven milliseconds is as bad as a long pause of G1, and it hits the threads with the most work.
+
+00:04:42.560 --> 00:04:44.000
+Bill takes his boxes away.
+
+00:04:44.300 --> 00:04:46.860
+The crew has room, and Abby walks.
+
+00:04:47.160 --> 00:04:52.680
+With one gigabyte, one run of four had sixteen stalls, because the Mac had other work.
+
+00:04:52.980 --> 00:04:56.500
+So ZGC also needs processor time to stay in front.
+
+00:04:56.800 --> 00:04:59.680
+The correct number of stalls in your log is zero.
+
+00:04:59.980 --> 00:05:04.700
+If you see allocation stall, give the JVM more heap or more processors.
+
+00:05:05.000 --> 00:05:08.200
+The stickers also cost a little: each note is larger.
+
+00:05:08.500 --> 00:05:13.060
+The color needs room, so each reference of ZGC has eight bytes.
+
+00:05:13.360 --> 00:05:17.280
+G1 uses four bytes in a heap under thirty-two gigabytes.
+
+00:05:17.580 --> 00:05:23.580
+So a thumbnail with two references had forty bytes, and forty-eight with ZGC.
+
+00:05:23.880 --> 00:05:28.520
+With compact object headers on JDK twenty-five, it was forty bytes again.
+
+00:05:28.820 --> 00:05:30.980
+The load barrier is the third cost.
+
+00:05:31.280 --> 00:05:36.400
+The manual of java says that ZGC has low pauses at some throughput cost.
+
+00:05:36.700 --> 00:05:40.060
+Throughput is the work that a program completes in one second.
+
+00:05:40.360 --> 00:05:42.040
+Is this the best crew?
+
+00:05:43.440 --> 00:05:47.200
+Bill hears about a second crew that also works while the shop is open.
+
+00:05:47.500 --> 00:05:54.940
+In the code, OpenJDK has a second collector that moves objects while your threads run: Shenandoah.
+
+00:05:55.240 --> 00:05:58.360
+It also has a barrier at each load of a reference.
+
+00:05:58.660 --> 00:05:59.780
+One thing is different.
+
+00:06:00.080 --> 00:06:04.000
+After it moves objects, it goes through the heap and corrects the old references.
+
+00:06:04.300 --> 00:06:08.060
+Its log has a line for that: concurrent update references.
+
+00:06:08.360 --> 00:06:11.080
+And Shenandoah keeps references of four bytes.
+
+00:06:11.380 --> 00:06:14.340
+Some JDK builds do not have Shenandoah.
+
+00:06:14.640 --> 00:06:17.040
+Test yours with the flag and minus version.
+
+00:06:17.340 --> 00:06:20.620
+Bill has a friend with a list of the best crews.
+
+00:06:20.920 --> 00:06:23.560
+But that list is from another shop.
+
+00:06:24.960 --> 00:06:27.360
+So he tries five crews in his own shop.
+
+00:06:27.660 --> 00:06:33.180
+A demo runs the same second of load with five collectors, each with five hundred twelve megabytes.
+
+00:06:33.480 --> 00:06:37.000
+Serial uses one GC thread, and all other threads wait.
+
+00:06:37.300 --> 00:06:39.860
+Parallel does the same with many GC threads.
+
+00:06:40.160 --> 00:06:41.920
+Look at the column all pauses.
+
+00:06:42.220 --> 00:06:47.740
+Serial, Parallel and G1 stopped the program for more than one hundred milliseconds of that second.
+
+00:06:48.040 --> 00:06:53.160
+ZGC stopped it for less than one millisecond, in each of three runs.
+
+00:06:53.460 --> 00:06:55.780
+Shenandoah stopped it for about eight.
+
+00:06:56.080 --> 00:06:58.400
+Now the rounds: the work that was done.
+
+00:06:58.700 --> 00:07:03.820
+ZGC did the fewest in each run, three to seven percent fewer than G1.
+
+00:07:04.120 --> 00:07:08.360
+Many people say that ZGC always needs the most processor time.
+
+00:07:08.660 --> 00:07:11.060
+Here, G1 and Parallel used more.
+
+00:07:11.360 --> 00:07:15.600
+This load has one busy thread on twelve cores, so make no rule from it.
+
+00:07:15.900 --> 00:07:22.060
+In a container with two processors, the threads of ZGC take time from your requests.
+
+00:07:22.360 --> 00:07:24.280
+So no crew wins everything.
+
+00:07:24.580 --> 00:07:28.580
+Compare collectors with your own load, and not with a list from the internet.
+
+00:07:29.980 --> 00:07:33.900
+Bill asks one question: what can I not lose?
+
+00:07:34.200 --> 00:07:37.480
+For Abby, it is the bus, so the door must stay open.
+
+00:07:37.780 --> 00:07:40.660
+For his small shop in the village, he never named a crew.
+
+00:07:40.960 --> 00:07:44.560
+So one slow worker came, and no one told him.
+
+00:07:44.860 --> 00:07:48.140
+In the code, the JVM chooses when you give no flag.
+
+00:07:48.440 --> 00:07:56.360
+JDK twenty-one to twenty-six take G1 only with two processors or more and one thousand seven hundred ninety-two megabytes or more.
+
+00:07:56.660 --> 00:08:00.660
+A smaller computer gets Serial, and no line tells you.
+
+00:08:00.960 --> 00:08:05.600
+From JDK twenty-seven, the JVM always takes G1.
+
+00:08:05.900 --> 00:08:07.340
+This matters in a container.
+
+00:08:07.640 --> 00:08:14.040
+A small helper service with one processor runs Serial on JDK twenty-five, if nobody named a collector.
+
+00:08:14.340 --> 00:08:22.980
+With one active processor, the test Mac gave Serial on JDK twenty-one and twenty-five, and G1 on JDK twenty-seven.
+
+00:08:23.280 --> 00:08:26.800
+The rule for the memory is from the source code, and not from a run.
+
+00:08:27.100 --> 00:08:28.220
+So write the flag.
+
+00:08:29.620 --> 00:08:36.340
+Choose the collector by the thing that your program can least afford: a long pause, a slow job, or much memory.
+
+00:08:36.640 --> 00:08:39.360
+Serial is for one processor and a small heap.
+
+00:08:39.660 --> 00:08:41.980
+Its pauses grow with the live data.
+
+00:08:42.280 --> 00:08:45.560
+A shop that works at night, with no customer, can close its door.
+
+00:08:45.860 --> 00:08:49.540
+Parallel is for a job for a full night, and nobody waits.
+
+00:08:49.840 --> 00:08:54.960
+G1 is for most services, where pauses of some tens of milliseconds are good.
+
+00:08:55.260 --> 00:08:57.900
+Look out for evacuation failure and pause full.
+
+00:08:58.200 --> 00:09:03.080
+ZGC is for pauses under ten milliseconds, with free cores.
+
+00:09:03.380 --> 00:09:05.220
+Look out for allocation stall.
+
+00:09:05.520 --> 00:09:09.840
+Shenandoah is for the same need, with references of four bytes.
+
+00:09:10.140 --> 00:09:12.300
+Epsilon is for tests only.
+
+00:09:13.700 --> 00:09:16.740
+The flags change with the version of the JDK.
+
+00:09:17.040 --> 00:09:22.240
+On JDK twenty-one, ZGC with two generations needs the flag Z generational.
+
+00:09:22.540 --> 00:09:26.140
+On JDK twenty-five, use ZGC alone.
+
+00:09:26.440 --> 00:09:29.320
+So remove that flag when you leave JDK twenty-one.
+
+00:09:29.620 --> 00:09:32.340
+JDK twenty-five ignores it with a warning.
+
+00:09:32.640 --> 00:09:37.120
+JDK twenty-seven does not start: unrecognized VM option.
+
+00:09:37.420 --> 00:09:41.900
+Shenandoah with two generations is not there on JDK twenty-one.
+
+00:09:42.200 --> 00:09:45.160
+On JDK twenty-five, it is the mode generational.
+
+00:09:45.460 --> 00:09:48.660
+One question is open: how many goods come in at all?
+
+00:09:50.060 --> 00:09:52.460
+For a test, Bill sends the crew home.
+
+00:09:52.760 --> 00:09:56.520
+Nobody takes a box away, so he sees each box that came in.
+
+00:09:56.820 --> 00:09:58.740
+In the code, this is Epsilon.
+
+00:09:59.040 --> 00:10:03.040
+This collector never frees memory, so the size of the heap is a budget.
+
+00:10:03.340 --> 00:10:09.660
+A heap of sixty-four megabytes is enough only if the code allocates less than sixty-four megabytes in total.
+
+00:10:09.960 --> 00:10:12.280
+If not, the JVM stops.
+
+00:10:12.580 --> 00:10:17.220
+A demo adds the bytes of five hundred users, for five million uploads.
+
+00:10:17.520 --> 00:10:20.880
+One version has an array of long, the other a map.
+
+00:10:21.180 --> 00:10:22.140
+Make a guess first.
+
+00:10:22.440 --> 00:10:27.560
+With Epsilon, only the array finished, and the map version ended with an out of memory error.
+
+00:10:27.860 --> 00:10:33.940
+With G1, the map version also finished, because G1 frees the old objects many times.
+
+00:10:34.240 --> 00:10:37.280
+So with G1, such a test proves nothing.
+
+00:10:38.680 --> 00:10:39.640
+Why so much?
+
+00:10:39.940 --> 00:10:47.700
+Each new sum is a new Long object of twenty-four bytes, one for each upload, and the map has only five hundred entries.
+
+00:10:48.000 --> 00:10:51.200
+With a heap of one gigabyte, the log gave the totals.
+
+00:10:51.500 --> 00:10:56.460
+The array version used one point four megabytes, mostly for the start of the JVM.
+
+00:10:56.760 --> 00:10:59.640
+The map version used two hundred ninety megabytes.
+
+00:10:59.940 --> 00:11:02.660
+The numbers were the same in three runs.
+
+00:11:02.960 --> 00:11:04.800
+Epsilon is experimental.
+
+00:11:05.100 --> 00:11:07.820
+So the flag that permits it must come first.
+
+00:11:08.120 --> 00:11:13.160
+In the opposite order, JDK twenty-one, twenty-five and twenty-seven all refuse to start.
+
+00:11:13.460 --> 00:11:18.980
+But do this only in a test, or in a benchmark that must have no collection.
+
+00:11:19.280 --> 00:11:21.520
+A shop with no crew is full at noon.
+
+00:11:22.920 --> 00:11:27.400
+The crew moves the shelves, the door stays open, and the corners are free.
+
+00:11:27.700 --> 00:11:30.500
+Abby takes the milk, and she is on the bus in time.
+
+00:11:30.800 --> 00:11:35.360
+In your code, look for the collector that the JVM chose for you, and write the flag.
+
+00:11:35.660 --> 00:11:40.060
+In the log, count only the lines with pause, and look for allocation stall.
+
+00:11:40.360 --> 00:11:45.320
+Then choose by the thing that your program can least afford, and test it with your own load.
