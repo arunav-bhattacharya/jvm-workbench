@@ -1,0 +1,403 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.140
+It is the last rehearsal of your school musical.
+
+00:00:03.440 --> 00:00:07.440
+The smallest singer begins her only song, and she stands in the dark.
+
+00:00:07.740 --> 00:00:10.700
+Most lines in the cue book of Shirley are complete.
+
+00:00:11.000 --> 00:00:13.960
+But this line says only: ask the director.
+
+00:00:14.260 --> 00:00:15.780
+So she runs to Roland.
+
+00:00:16.080 --> 00:00:20.160
+He decides, and she writes his answer in ink on the page.
+
+00:00:20.460 --> 00:00:24.460
+The second time, she reads the ink, and the light is there at once.
+
+00:00:25.860 --> 00:00:28.820
+In the code, the theatre delays its light cues.
+
+00:00:29.120 --> 00:00:33.360
+delay of five gives a function that adds five seconds to the time of a cue.
+
+00:00:33.660 --> 00:00:36.940
+Each lambda line becomes the instruction invokedynamic.
+
+00:00:37.240 --> 00:00:39.400
+Kotlin gives the same instruction.
+
+00:00:39.700 --> 00:00:43.220
+The other call instructions name a method of a class.
+
+00:00:43.520 --> 00:00:47.520
+This one names only a name, a type, and a bootstrap method.
+
+00:00:47.820 --> 00:00:51.980
+A bootstrap method is library code that finds the target of the call.
+
+00:00:52.280 --> 00:00:54.520
+Roland is the bootstrap method.
+
+00:00:55.920 --> 00:00:58.240
+Here is the order at the first run of the line.
+
+00:00:58.540 --> 00:01:01.260
+The Java Virtual Machine calls the bootstrap method.
+
+00:01:01.560 --> 00:01:05.400
+For a lambda, it is LambdaMetafactory.metafactory in the JDK.
+
+00:01:05.700 --> 00:01:09.860
+The bootstrap method gives back a call site: an object that holds the target.
+
+00:01:10.160 --> 00:01:15.040
+The JVM links the instruction to this call site, and calls the target.
+
+00:01:15.340 --> 00:01:19.980
+The target is a method handle: a reference to a method, with its exact types.
+
+00:01:20.280 --> 00:01:25.240
+At the second run, the JVM calls the target directly, and nobody asks again.
+
+00:01:26.640 --> 00:01:32.720
+A demo runs the two lines three times, and prints each class that the JDK makes for them.
+
+00:01:33.020 --> 00:01:35.980
+Make a guess: how many classes come, and when?
+
+00:01:36.280 --> 00:01:39.880
+Two lines of source gave two classes, both in the first run.
+
+00:01:40.180 --> 00:01:42.180
+Each line links only for itself.
+
+00:01:42.480 --> 00:01:46.880
+The first run of delay took seven hundred seventy to nine hundred thirty microseconds.
+
+00:01:47.180 --> 00:01:49.340
+The second took about one.
+
+00:01:49.640 --> 00:01:53.640
+The first time also has the start of the lambda code of the JDK in it.
+
+00:01:53.940 --> 00:01:55.620
+Your numbers will be different.
+
+00:01:55.920 --> 00:02:01.440
+One exception: when several threads do the first run together, the bootstrap method can run in each.
+
+00:02:01.740 --> 00:02:04.380
+The JVM then keeps one answer.
+
+00:02:05.780 --> 00:02:08.020
+But where does Roland get his answer?
+
+00:02:08.320 --> 00:02:11.680
+The steps for this light are on a card at the end of the book.
+
+00:02:11.980 --> 00:02:14.060
+The line only tells him which card.
+
+00:02:14.360 --> 00:02:18.360
+In the code, the card is a private method with the body of your lambda.
+
+00:02:18.660 --> 00:02:22.260
+Its name is lambda$delay$0.
+
+00:02:22.560 --> 00:02:26.320
+The body method has two parameters, and your lambda has one.
+
+00:02:26.620 --> 00:02:27.740
+The first is extra.
+
+00:02:28.040 --> 00:02:32.600
+To capture a value is to store it inside the lambda, from the code around it.
+
+00:02:32.900 --> 00:02:35.540
+A captured value always comes first.
+
+00:02:35.840 --> 00:02:42.160
+The type in the instruction tells what it takes from the stack and gives back: an int in, an operator out.
+
+00:02:43.560 --> 00:02:46.440
+Roland takes the card, and builds a small switch from it.
+
+00:02:46.740 --> 00:02:49.140
+The switch is on no list of the school.
+
+00:02:49.440 --> 00:02:56.400
+In the code, the end of javap -v has three arguments for the bootstrap method: the interface method, the body, and the types.
+
+00:02:56.700 --> 00:03:00.380
+With them, the JDK makes a class at the first run.
+
+00:03:00.680 --> 00:03:04.840
+It is a hidden class: no class loader can find it by its name.
+
+00:03:05.140 --> 00:03:10.020
+The class belongs to the nest of IndyTour, so it can call the private body.
+
+00:03:10.320 --> 00:03:13.440
+That is why a lambda has no class file of its own.
+
+00:03:13.740 --> 00:03:17.260
+The build folder has no IndyTour$1.class.
+
+00:03:17.560 --> 00:03:19.960
+Kotlin does the same since version two.
+
+00:03:20.260 --> 00:03:26.340
+One exception: for a function reference such as ::addSeconds, kotlinc wrote a normal class file.
+
+00:03:27.740 --> 00:03:29.820
+Then comes the song with the thunder.
+
+00:03:30.120 --> 00:03:34.440
+The delay is different each time, so Shirley writes a new slip for each light.
+
+00:03:34.740 --> 00:03:37.940
+After one song, the desk is full of slips.
+
+00:03:38.240 --> 00:03:42.240
+In the code, the slip is an object with the captured value.
+
+00:03:42.540 --> 00:03:45.260
+A demo runs two lines one million times each.
+
+00:03:45.560 --> 00:03:49.640
+Make a guess: how many bytes does each run of each line ask for?
+
+00:03:49.940 --> 00:03:53.140
+The lambda that captures nothing asked for zero bytes.
+
+00:03:53.440 --> 00:03:54.880
+It is one object for ever.
+
+00:03:55.180 --> 00:03:59.180
+The lambda that captures one int asked for sixteen bytes at each run.
+
+00:03:59.480 --> 00:04:01.800
+Kotlin gave the same two numbers.
+
+00:04:02.100 --> 00:04:04.980
+A call of a finished lambda gives no new object.
+
+00:04:05.280 --> 00:04:08.880
+So the cost is where you write the lambda, and not where you call it.
+
+00:04:09.180 --> 00:04:10.540
+Sixteen bytes are little.
+
+00:04:10.840 --> 00:04:13.640
+Change code for this only when a profile shows it.
+
+00:04:15.040 --> 00:04:16.960
+One slip holds more than a number.
+
+00:04:17.260 --> 00:04:21.980
+It holds the full costume box, because the light reads a field of the box.
+
+00:04:22.280 --> 00:04:25.800
+In the code, a lambda that reads a field reads it through this.
+
+00:04:26.100 --> 00:04:29.220
+So it captures this, the full object.
+
+00:04:29.520 --> 00:04:33.200
+As long as the lambda lives, the garbage collector keeps that object.
+
+00:04:33.500 --> 00:04:36.460
+Do not compare two lambdas with two equal signs.
+
+00:04:36.760 --> 00:04:41.480
+On the test Mac, the result was true, but the documentation gives no promise.
+
+00:04:41.780 --> 00:04:45.380
+In Kotlin, forEach makes no lambda object at all.
+
+00:04:45.680 --> 00:04:49.920
+It is an inline function, so the compiler copies the body into your loop.
+
+00:04:51.320 --> 00:04:54.760
+On the wall, the audience reads each song and its time.
+
+00:04:55.060 --> 00:04:56.500
+The text has two gaps.
+
+00:04:56.800 --> 00:04:59.600
+Roland chooses how to fill them, one time.
+
+00:04:59.900 --> 00:05:02.940
+A new director can find a faster way, and the book stays the same.
+
+00:05:03.240 --> 00:05:06.920
+In the code, the light desk prints the name of a cue and its seconds.
+
+00:05:07.220 --> 00:05:10.260
+One plus expression becomes one invokedynamic.
+
+00:05:10.560 --> 00:05:15.920
+The values go on the operand stack, and the type names them: a String and an int.
+
+00:05:16.220 --> 00:05:19.340
+The fixed parts of the text are an argument for the bootstrap method.
+
+00:05:19.640 --> 00:05:21.560
+That argument is the recipe.
+
+00:05:22.960 --> 00:05:27.040
+Each backslash u one in the recipe is a slot for one value.
+
+00:05:27.340 --> 00:05:30.700
+The recipe of the Kotlin template is the same text.
+
+00:05:31.000 --> 00:05:32.920
+Older class files do not have this.
+
+00:05:33.220 --> 00:05:39.060
+For Java eight, the compilers write a StringBuilder, an append for each part, and toString.
+
+00:05:39.360 --> 00:05:43.200
+And kotlinc with no target flag writes for Java eight too.
+
+00:05:43.500 --> 00:05:48.300
+The gain: the recipe says what the text is, and not how to make it.
+
+00:05:48.600 --> 00:05:53.400
+A new JDK can find a faster way, and your old class file uses it.
+
+00:05:53.700 --> 00:05:57.540
+Then comes the long list of thanks, one name in each turn.
+
+00:05:57.840 --> 00:05:59.920
+Each turn copies the full text again.
+
+00:06:00.220 --> 00:06:04.940
+For such a loop, use a StringBuilder, String.join or joinToString.
+
+00:06:05.240 --> 00:06:07.640
+No compiler joins the turns for you.
+
+00:06:09.040 --> 00:06:11.760
+The programme needs one line for each person.
+
+00:06:12.060 --> 00:06:14.780
+Your page says: here are the fields, ask Roland.
+
+00:06:15.080 --> 00:06:18.920
+The guest band brings its own page, and each line is complete.
+
+00:06:19.220 --> 00:06:22.740
+Both look the same, but a different person wrote the words.
+
+00:06:23.040 --> 00:06:28.640
+In the code, toString of a record is almost empty: one invokedynamic with the record.
+
+00:06:28.940 --> 00:06:31.340
+hashCode and equals have the same form.
+
+00:06:31.640 --> 00:06:37.000
+ObjectMethods.bootstrap gets the class, the field names, and a handle for each field.
+
+00:06:37.300 --> 00:06:39.860
+A Kotlin data class goes the other way.
+
+00:06:40.160 --> 00:06:46.240
+kotlinc writes the methods itself, and hashCode is a multiply by thirty-one and an add.
+
+00:06:46.540 --> 00:06:48.220
+The results look the same.
+
+00:06:48.520 --> 00:06:53.560
+A record keeps its code in the JDK, and a data class keeps it in your class file.
+
+00:06:54.960 --> 00:06:59.200
+A switch over types is the third place where javac uses this instruction.
+
+00:06:59.500 --> 00:07:01.980
+javap shows typeSwitch.
+
+00:07:02.280 --> 00:07:06.360
+It takes the object and a start number, and it gives the number of the case.
+
+00:07:06.660 --> 00:07:12.260
+In Kotlin, when is an instanceof and then a compare, with no typeSwitch.
+
+00:07:12.560 --> 00:07:20.320
+So four kinds of source ask the JDK: a lambda, a text with plus, a record, and a switch over types.
+
+00:07:21.720 --> 00:07:24.280
+At six, one new line comes into the cue book.
+
+00:07:24.580 --> 00:07:25.940
+Roland sits in the train.
+
+00:07:26.240 --> 00:07:28.640
+Shirley thinks about what he always asks.
+
+00:07:28.940 --> 00:07:32.140
+It is never magic, only the same six questions.
+
+00:07:32.440 --> 00:07:36.040
+So she answers them herself, and writes the ink.
+
+00:07:36.340 --> 00:07:40.340
+In the code, a bootstrap method is a normal public static method.
+
+00:07:40.640 --> 00:07:43.040
+You can call it, with no special instruction.
+
+00:07:44.440 --> 00:07:50.440
+A demo makes a Supplier of String from a static method banner, with no lambda in the source.
+
+00:07:50.740 --> 00:07:54.740
+The first argument, the lookup, gives the access rights of your class.
+
+00:07:55.040 --> 00:07:58.560
+With it, the JDK can use your private methods.
+
+00:07:58.860 --> 00:08:05.660
+The next two come from the instruction: the name get, and the type: captured values in, object out.
+
+00:08:05.960 --> 00:08:11.560
+The last three come from the bootstrap table: the interface method, the body, and the types of this lambda.
+
+00:08:11.860 --> 00:08:15.940
+getTarget() is the factory, and a call of it makes the lambda object.
+
+00:08:16.240 --> 00:08:19.280
+Here it captures nothing, so you call it one time.
+
+00:08:20.680 --> 00:08:22.680
+The demo printed the banner.
+
+00:08:22.980 --> 00:08:28.100
+It did the same for a text, with the recipe: row, slot, has, slot, seats.
+
+00:08:28.400 --> 00:08:32.960
+Both call sites are a constant call site: no one can change its target.
+
+00:08:33.260 --> 00:08:36.460
+Other JVM languages can use a mutable call site.
+
+00:08:36.760 --> 00:08:41.240
+You need this only when a framework gets the name of a method as the program runs.
+
+00:08:41.540 --> 00:08:43.540
+In all other code, write the lambda.
+
+00:08:43.840 --> 00:08:44.800
+The show begins.
+
+00:08:45.100 --> 00:08:48.060
+The smallest singer stands in the light from her first word.
+
+00:08:48.360 --> 00:08:53.800
+In your code, look for a line that asks at its first run, and for a capture in a hot loop.
