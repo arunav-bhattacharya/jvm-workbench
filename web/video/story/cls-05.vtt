@@ -1,0 +1,418 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.300
+In your parade, Wilbur throws sweets.
+
+00:00:03.600 --> 00:00:07.360
+The children run for them, and a heavy drum wagon comes behind.
+
+00:00:07.660 --> 00:00:10.380
+So a lion must roar before each throw.
+
+00:00:10.680 --> 00:00:13.000
+Then the driver of the drum stops.
+
+00:00:13.300 --> 00:00:15.540
+Wilbur never wrote a list of what he does.
+
+00:00:15.840 --> 00:00:19.840
+So Dolly cannot work from a list, and she sews a full costume around him.
+
+00:00:20.140 --> 00:00:23.260
+Inside the costume, Wilbur throws as before.
+
+00:00:23.560 --> 00:00:24.840
+The costume adds the roar.
+
+00:00:26.240 --> 00:00:29.280
+In the code, the light desk uses the class CueRunner.
+
+00:00:29.580 --> 00:00:33.660
+Its run runs one cue, and first calls this.check.
+
+00:00:33.960 --> 00:00:37.320
+There is no interface, so a JDK proxy cannot help.
+
+00:00:37.620 --> 00:00:39.540
+A list of jobs is an interface.
+
+00:00:39.840 --> 00:00:41.360
+A subclass can stand in.
+
+00:00:41.660 --> 00:00:45.420
+It replaces the methods of its parent, and each caller accepts it.
+
+00:00:45.720 --> 00:00:49.560
+super.run runs the original body on this same object.
+
+00:00:49.860 --> 00:00:52.660
+You can do work before it, and after it.
+
+00:00:54.060 --> 00:00:57.740
+For many classes, let a library write the subclass.
+
+00:00:58.040 --> 00:01:01.160
+Byte Buddy does this, and Dolly is Byte Buddy.
+
+00:01:01.460 --> 00:01:07.460
+You give it four things: the parent class, the methods to replace, the interceptor, and the class loader above the new one.
+
+00:01:07.760 --> 00:01:12.720
+The interceptor is an object with a method that runs in place of the original.
+
+00:01:13.020 --> 00:01:15.900
+Byte Buddy reads the annotations on its parameters.
+
+00:01:16.200 --> 00:01:18.520
+@Origin gives the method that the caller used.
+
+00:01:18.820 --> 00:01:22.180
+@SuperCall gives an object that runs the original body.
+
+00:01:22.480 --> 00:01:24.640
+The interceptor decides when it runs.
+
+00:01:26.040 --> 00:01:27.800
+The demo prints the new class.
+
+00:01:28.100 --> 00:01:30.980
+Its name ends with Byte Buddy and a random part.
+
+00:01:31.280 --> 00:01:35.840
+The last part of each name is different in each run, so do not write code that needs it.
+
+00:01:36.140 --> 00:01:41.660
+Each method has an accessor: a small method that calls super, for the object of @SuperCall.
+
+00:01:41.960 --> 00:01:44.120
+The cue ran, and it was checked first.
+
+00:01:44.420 --> 00:01:46.340
+The first test of the lion is at nine.
+
+00:01:47.740 --> 00:01:51.100
+At nine, the lion throws, and nobody hears a roar.
+
+00:01:51.400 --> 00:01:55.720
+Wilbur threw from a pocket with a seam, and the costume cannot go over it.
+
+00:01:56.020 --> 00:02:00.420
+In the code, the demo asks Byte Buddy for each method of a class.
+
+00:02:00.720 --> 00:02:03.840
+Then it calls all, and all calls the six others.
+
+00:02:04.140 --> 00:02:07.020
+Make a guess: which calls does the interceptor see?
+
+00:02:07.320 --> 00:02:09.720
+Only all, publicCue and protectedCue.
+
+00:02:10.020 --> 00:02:13.940
+A final method and a private method cannot have an override.
+
+00:02:14.240 --> 00:02:17.680
+A static method belongs to the class, and not to an object.
+
+00:02:17.980 --> 00:02:20.700
+packageCue has no access word.
+
+00:02:21.000 --> 00:02:26.360
+The new class has a class loader of its own, so for the JVM it is in a different package.
+
+00:02:26.660 --> 00:02:29.060
+The important point is the silence.
+
+00:02:29.360 --> 00:02:32.560
+The methods run, and your interceptor does not see them.
+
+00:02:33.960 --> 00:02:37.640
+In Kotlin, each class and each method is final until you write open.
+
+00:02:37.940 --> 00:02:40.020
+So plainCue is not there either.
+
+00:02:40.320 --> 00:02:45.920
+internalCue is there, because internal is public in the class file, with a longer name.
+
+00:02:46.220 --> 00:02:48.620
+A final class is different: there you get an error.
+
+00:02:48.920 --> 00:02:54.120
+For a record, a data class or a normal Kotlin class, Byte Buddy cannot subclass it.
+
+00:02:54.420 --> 00:02:59.940
+Write open on the class and on each method, or let the compiler plugin all-open do it.
+
+00:03:00.240 --> 00:03:03.120
+Dolly opens the seam, and the lion roars again.
+
+00:03:04.520 --> 00:03:07.080
+On the morning of the parade, it is hot.
+
+00:03:07.380 --> 00:03:11.700
+So a second man wears the lion, and Wilbur sits in the van.
+
+00:03:12.000 --> 00:03:16.320
+The lion gets each call for sweets, and passes it to Wilbur in the van.
+
+00:03:16.620 --> 00:03:19.100
+Then Wilbur says to himself: and one more.
+
+00:03:19.400 --> 00:03:22.600
+He throws from the van, and the lion does not hear it.
+
+00:03:22.900 --> 00:03:27.780
+For each generated proxy, ask one question: on which object does the original body run?
+
+00:03:29.180 --> 00:03:33.340
+In the first model, there is one CueRunner, and it is the generated one.
+
+00:03:33.640 --> 00:03:35.960
+Wilbur himself wears the costume.
+
+00:03:36.260 --> 00:03:40.180
+The interceptor runs the original body on it, with original.call().
+
+00:03:40.480 --> 00:03:43.040
+The body calls this.check.
+
+00:03:43.340 --> 00:03:47.740
+Here, this is the generated object, so the call finds the override.
+
+00:03:48.040 --> 00:03:50.600
+So the interceptor runs again, for check.
+
+00:03:50.900 --> 00:03:53.380
+It saw two calls: run and check.
+
+00:03:54.780 --> 00:04:00.540
+In the second model, there are two objects: the proxy, and a target of the normal class.
+
+00:04:00.840 --> 00:04:04.600
+The interceptor calls the method again, on the target.
+
+00:04:04.900 --> 00:04:07.460
+The body calls this.check.
+
+00:04:07.760 --> 00:04:12.080
+Now this is the target: a normal CueRunner with no override.
+
+00:04:12.380 --> 00:04:15.900
+The call stays inside the target, and the interceptor saw only run.
+
+00:04:17.300 --> 00:04:20.260
+The demo wrote down what each interceptor saw.
+
+00:04:20.560 --> 00:04:24.320
+The first model saw run and check, and the second saw only run.
+
+00:04:24.620 --> 00:04:27.580
+No change in the second interceptor can repair this.
+
+00:04:27.880 --> 00:04:31.480
+It sees a call only when the caller uses the proxy object.
+
+00:04:31.780 --> 00:04:35.540
+A JDK proxy that forwards is the second model too.
+
+00:04:35.840 --> 00:04:38.320
+The last number is a second difference.
+
+00:04:38.620 --> 00:04:41.980
+To make the proxy, Java ran the constructor of CueRunner again.
+
+00:04:42.280 --> 00:04:46.920
+If the constructor opens a connection or starts a thread, this occurs two times.
+
+00:04:48.320 --> 00:04:51.280
+A small girl reaches into a pocket with an old seam.
+
+00:04:51.580 --> 00:04:55.820
+The second man cannot pass that one on, so she looks into his own pocket.
+
+00:04:56.120 --> 00:04:56.840
+It is empty.
+
+00:04:57.140 --> 00:04:59.540
+All the sweets are in the van with Wilbur.
+
+00:04:59.840 --> 00:05:04.480
+In the code, the proxy is an object of a subclass, so it has each field of the parent.
+
+00:05:04.780 --> 00:05:05.900
+But nobody fills them.
+
+00:05:06.200 --> 00:05:10.280
+The demo makes the proxy with no constructor, as frameworks do.
+
+00:05:10.580 --> 00:05:13.540
+Spring uses the library Objenesis for this.
+
+00:05:13.840 --> 00:05:15.520
+book has an override.
+
+00:05:15.820 --> 00:05:20.700
+The interceptor printed begin, and forwarded the call to the target, which has a store.
+
+00:05:21.000 --> 00:05:22.840
+bookFinal has no override.
+
+00:05:23.140 --> 00:05:27.540
+So the proxy runs the inherited body on itself, and its store is null.
+
+00:05:27.840 --> 00:05:32.000
+A private final field with a value from the constructor is null in the proxy.
+
+00:05:32.300 --> 00:05:34.460
+The compiler cannot see this.
+
+00:05:35.860 --> 00:05:37.220
+There is a worse case.
+
+00:05:37.520 --> 00:05:42.080
+When the proxy gets its own store from a constructor, bookFinal gives no error.
+
+00:05:42.380 --> 00:05:44.940
+It saves the seat, and it skips the interceptor.
+
+00:05:45.240 --> 00:05:48.120
+A throw with no roar, and no error.
+
+00:05:48.420 --> 00:05:52.020
+In Kotlin, this trap is one word that is not there.
+
+00:05:52.320 --> 00:05:57.200
+An open class with a plain fun book has a method that no framework can override.
+
+00:05:57.500 --> 00:05:59.340
+A field has the same problem.
+
+00:05:59.640 --> 00:06:04.840
+A field has no override, so a read of the store through the proxy reads its empty field.
+
+00:06:05.140 --> 00:06:07.140
+Dolly opens this seam too.
+
+00:06:07.440 --> 00:06:09.200
+The parade turns into the market street.
+
+00:06:10.600 --> 00:06:12.600
+Somebody calls: all bags, please.
+
+00:06:12.900 --> 00:06:17.140
+Wilbur in the van opens one bag after the other, and no roar comes.
+
+00:06:17.440 --> 00:06:20.560
+The children run, and the driver sees them very late.
+
+00:06:20.860 --> 00:06:22.940
+The drum stops one step before them.
+
+00:06:23.240 --> 00:06:27.720
+In the code, a bean is an object that the framework makes for you.
+
+00:06:28.020 --> 00:06:32.020
+Spring adds extra work around its methods, such as a transaction.
+
+00:06:32.320 --> 00:06:34.880
+book has the annotation @Transactional.
+
+00:06:35.180 --> 00:06:38.860
+bookAll has none, and it calls this.book for each seat.
+
+00:06:39.160 --> 00:06:43.480
+Make a guess: with a proxy that forwards, how many transactions does bookAll get?
+
+00:06:44.880 --> 00:06:47.200
+A call of book got begin and commit.
+
+00:06:47.500 --> 00:06:51.900
+bookAll saved two seats with no transaction, and no error came.
+
+00:06:52.200 --> 00:06:53.800
+A Spring proxy forwards.
+
+00:06:54.100 --> 00:06:56.260
+So a call on this goes past the proxy.
+
+00:06:56.560 --> 00:07:00.960
+The rest comes from the documentation of Spring, and the test Mac did not measure it.
+
+00:07:01.260 --> 00:07:05.020
+For a class with an interface, Spring makes a JDK proxy.
+
+00:07:05.320 --> 00:07:09.560
+For a class with no interface, it makes a subclass with CGLIB.
+
+00:07:09.860 --> 00:07:12.500
+Spring Boot makes a subclass in both cases.
+
+00:07:12.800 --> 00:07:17.760
+A final class gets no subclass, and a final or private method gets no extra work.
+
+00:07:18.060 --> 00:07:20.940
+The best repair: move book to a second bean.
+
+00:07:21.240 --> 00:07:24.120
+Then each call of book goes through a proxy.
+
+00:07:24.420 --> 00:07:30.980
+For Kotlin, the plugin kotlin-spring opens each class with a Spring annotation, and its members.
+
+00:07:32.380 --> 00:07:34.140
+Then the next town wants your lion.
+
+00:07:34.440 --> 00:07:38.120
+There, it is cool, and Wilbur himself goes into the costume.
+
+00:07:38.420 --> 00:07:41.860
+He empties all the bags, and the lion roars before each one.
+
+00:07:42.160 --> 00:07:43.920
+In the code, this is Quarkus.
+
+00:07:44.220 --> 00:07:49.180
+Its container, ArC, makes the beans, and it writes normal class files when you build.
+
+00:07:49.480 --> 00:07:54.280
+For a bean with interceptors, ArC makes the bean from a generated subclass.
+
+00:07:54.580 --> 00:07:57.220
+So this.book finds the override.
+
+00:07:57.520 --> 00:08:03.920
+For a bean with a scope, ArC also writes a client proxy that forwards, and finds the correct bean for each call.
+
+00:08:04.220 --> 00:08:09.340
+The guide calls this self-interception, and the standard for beans does not define it.
+
+00:08:09.640 --> 00:08:11.640
+The test Mac did not measure it.
+
+00:08:13.040 --> 00:08:16.400
+Not one line changed, and the result is different.
+
+00:08:16.700 --> 00:08:20.700
+From Spring to Quarkus, bookAll gets one transaction for each seat.
+
+00:08:21.000 --> 00:08:24.920
+From Quarkus to Spring, it loses them, and no compiler tells you.
+
+00:08:25.220 --> 00:08:28.260
+So count the transactions in a test before you move.
+
+00:08:28.560 --> 00:08:33.280
+ArC also removes final where it needs to, with an option that is on by default.
+
+00:08:33.580 --> 00:08:36.300
+Still, check with javap and a test.
+
+00:08:36.600 --> 00:08:39.240
+The drum rolls on, and the children eat their sweets.
+
+00:08:39.540 --> 00:08:43.860
+In your code, look for a class that calls its own method with extra work on it.
+
+00:08:44.160 --> 00:08:46.080
+Which object runs the body?
