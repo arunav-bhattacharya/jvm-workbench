@@ -679,15 +679,6 @@ L = {
    "answer": 2,
    "why": "The text of a ticket comes from a person, and it can be the text of the pill. With `equals`, that ticket stops a cook. Make the pill an object of its own with `new String(\"POISON\")`, and compare with `==` in Java or `===` in Kotlin."}
  ],
- "flashcards": [
-  {"front": "Poison pills: how many, and when?", "back": "One for each consumer, and only after each producer ended."},
-  {"front": "Why do you compare a poison pill with `==`, and not with `equals`?", "back": "A real item can have the same text. The pill is an object of its own, such as `new String(\"PILL\")`."},
-  {"front": "Why does the queue between producers and consumers have a capacity?", "back": "`put` waits when the queue is full. A fast producer slows down, and the memory does not fill. This is backpressure."},
-  {"front": "What does an interrupt of the consumers cost?", "back": "The items in the queue stay there, and an item in work is lost. In `ClosingTime`, 53 of 200 orders were not cooked."},
-  {"front": "Which condition of a deadlock does one lock order remove?", "back": "The circle of waiting threads. A thread that holds a lock waits only for a lock with a higher number."},
-  {"front": "How does a `Semaphore` with n - 1 permits stop the deadlock of n philosophers?", "back": "Only n - 1 philosophers go for n forks, so one of them can get two forks."},
-  {"front": "Readers-first lock: which thread starves?", "back": "The writer. If the readers overlap, the count of readers does not get to 0."}
- ],
  "terms": [
   {"term": "Producer-consumer", "plain": "Threads that make work give it through a queue to threads that do the work."},
   {"term": "Poison pill", "plain": "A special item in a queue that tells one consumer to stop."},

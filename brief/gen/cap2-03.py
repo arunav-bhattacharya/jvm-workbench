@@ -530,15 +530,6 @@ return reply;""", "alt_lang": "java"},
    "why": "The place of the wait selects the model. A client that blocks waits on a thread, so the event loop helps little here. A virtual thread is not faster. It only makes the wait cheap. The limits stay, because 40 virtual threads with no semaphore made 40 calls at once.",
    "from": "io-08"}
  ],
- "flashcards": [
-  {"front": "Where does the permit of a bulkhead go?", "back": "Around each single call. The wait before a retry holds no permit, and a hedge takes its own."},
-  {"front": "How do you find the limit for a courier?", "back": "It is the number of calls at once in its contract. That number / the time of one call = calls a second."},
-  {"front": "Which calls can you retry or hedge?", "back": "Only calls that are safe to repeat. A price that is a booking gets one call."},
-  {"front": "Why does a retry need jitter?", "back": "Clients that failed together come back together. In the demo, 0.5 changed the busiest millisecond from 1,000 retries to 18."},
-  {"front": "When does a hedge start, and what does it cost?", "back": "After the usual time of the courier. In the demo: at 80 ms, 5% more calls, and a p99 of 120 ms in place of 600."},
-  {"front": "Why is a long queue bad in a steady overload?", "back": "Each request is almost at its deadline when its work starts. The courier works, and the answers are late."},
-  {"front": "What is the order of a graceful shutdown?", "back": "No new clients, no new requests, the grace period, `cancelAndJoin()` for the others, then close the connections and the loops."}
- ],
  "terms": [
   {"term": "Bulkhead", "plain": "A limit on the calls that are open at the same time to one other service."},
   {"term": "Idempotent call", "plain": "A call that you can repeat, and the result is the same as with one call."},

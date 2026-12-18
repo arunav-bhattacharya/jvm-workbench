@@ -465,15 +465,6 @@ L = {
    "why": "A default value is an expression, and KSP gives no expressions. `hasDefault` is `true`. So the card reads the value at run time, with `$waterEveryDays`.",
    "from": "ksp-01"}
  ],
- "flashcards": [
-  {"front": "Which three things make a KSP processor?", "back": "A provider, a processor, and a services file with the full name of the provider."},
-  {"front": "What does `No providers found in processor classpath.` say?", "back": "The services file is empty."},
-  {"front": "What does `getSymbolsWithAnnotation(\"Inventory\")` find?", "back": "Nothing. It needs the full name with the package, and it gives no warning."},
-  {"front": "Why does `process` run again?", "back": "The last round wrote a file, and the new file can have annotations."},
-  {"front": "What occurs if a processor writes one file two times?", "back": "`FileAlreadyExistsException` in KSP, and `FilerException` in `javac`. The KSP build stops."},
-  {"front": "What does `Dependencies(false, file)` say?", "back": "The new file comes from this one source file. KSP uses it in later builds."},
-  {"front": "Which line does `logger.error(message, symbol)` give?", "back": "The line of the declaration, and not the line of the annotation."}
- ],
  "terms": [
   {"term": "Provider", "plain": "A small class that makes the processor. KSP calls its function `create` one time in a build."},
   {"term": "Services file", "plain": "A text file in a jar with the full name of a class that Java or KSP must load."},

@@ -397,36 +397,6 @@
    "why": "A timeout says only that no answer came in time. The request or the answer can be lost. So a second `confirm` must have the same identifier, and the service must do the work one time only."
   }
  ],
- "flashcards": [
-  {
-   "front": "What does `proceed()` do?",
-   "back": "It calls the next interceptor of the chain. After the last one, it calls the real method."
-  },
-  {
-   "front": "The four cases of the handler, in order?",
-   "back": "The methods of `Object` for the proxy itself; default methods with `invokeDefault`; the chain; the real exception in place of `InvocationTargetException`."
-  },
-  {
-   "front": "Why can a container not give you a JDK proxy for `get(FlakyBooking.class)`?",
-   "back": "The proxy class implements only the interface. It is not a `FlakyBooking`."
-  },
-  {
-   "front": "A label on a method of the class, and a JDK proxy: does the interceptor run?",
-   "back": "No. The handler gets the `Method` of the interface. Put the label there."
-  },
-  {
-   "front": "`open class S { @Timed fun close() }` in Kotlin: does a subclass time `close`?",
-   "back": "No, and no error tells you. The method is final, because it has no `open`."
-  },
-  {
-   "front": "Two nested methods each have `@Retry(attempts = 3)`. How many calls can the inner one get?",
-   "back": "9, if the interceptors see the inner call."
-  },
-  {
-   "front": "When can you safely retry a remote call?",
-   "back": "When a second call changes nothing more, for example because each try has the same identifier."
-  }
- ],
  "terms": [
   {
    "term": "Interceptor",

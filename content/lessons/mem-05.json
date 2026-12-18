@@ -434,36 +434,6 @@
    "from": "mem-04"
   }
  ],
- "flashcards": [
-  {
-   "front": "A ZGC log says `Minor Collection ... 0.007s`. What is 0.007 s?",
-   "back": "The full collection, which ran beside the program. The stops are the three `Pause` lines."
-  },
-  {
-   "front": "What does the load barrier of ZGC do?",
-   "back": "It checks the color of each reference that your code loads from the heap. If the color is old, the thread gets the new address and repairs the field."
-  },
-  {
-   "front": "What is an allocation stall?",
-   "back": "A thread waits for memory, because the heap is full before ZGC freed enough."
-  },
-  {
-   "front": "How do you get ZGC with two generations?",
-   "back": "JDK 21: `-XX:+UseZGC -XX:+ZGenerational`. From JDK 23: only `-XX:+UseZGC`. JDK 27 does not start with the old flag."
-  },
-  {
-   "front": "When does JDK 25 take Serial with no GC flag?",
-   "back": "With one processor, or with less than 1,792 MB of memory."
-  },
-  {
-   "front": "Why is a thumbnail 48 bytes with ZGC and 40 with G1?",
-   "back": "References have 8 bytes with ZGC and 4 bytes with G1. Compact object headers bring it back to 40."
-  },
-  {
-   "front": "What is Epsilon good for?",
-   "back": "Tests and benchmarks. It never frees memory, so the heap is a budget for the allocation."
-  }
- ],
  "terms": [
   {
    "term": "ZGC",

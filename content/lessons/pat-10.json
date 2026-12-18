@@ -485,36 +485,6 @@
    "from": "pat-08"
   }
  ],
- "flashcards": [
-  {
-   "front": "Visitor: who picks the kind, and who has the code of the job?",
-   "back": "`accept` in the goods picks the kind. The visitor has the code, with one method for each kind."
-  },
-  {
-   "front": "What is the expression problem?",
-   "back": "Kinds are rows and jobs are columns. A plan makes a new row cheap or a new column cheap, and not the two."
-  },
-  {
-   "front": "When do you still need a visitor?",
-   "back": "When a library gives you one, or when other teams add kinds in code that you do not compile."
-  },
-  {
-   "front": "Why `while` and not `if` in `hasNext` of an iterator over pages?",
-   "back": "An empty page is not the end. With `if`, the walk stops there, and the items after it are lost."
-  },
-  {
-   "front": "You call `count()` and then `first()` on a sequence. What runs two times?",
-   "back": "The full start of the walk. A sequence keeps no item. Keep the items with `toList()`."
-  },
-  {
-   "front": "When does a `finally` in `sequence` not run?",
-   "back": "When the reader stops early. Let the caller open and close the connection."
-  },
-  {
-   "front": "Why copy the list in `save` and again in `restore`?",
-   "back": "The first copy keeps later changes out of the photo. The second one lets you use the photo again."
-  }
- ],
  "terms": [
   {
    "term": "Visitor",

@@ -617,15 +617,6 @@ L = {
    "why": "The pool holds 2 tasks on its threads and 4 in its queue, and it gives the other 4 to the handler. The first row of `MetricsDemo` was `active 2, queued 4, rejected 4` in three runs on the test Mac.",
    "from": "exec-02"}
  ],
- "flashcards": [
-  {"front": "How do you name the threads of a pool from JDK 21?", "back": "Give the pool `Thread.ofPlatform().name(\"grill-\", 0).factory()`. The first two threads get the names `grill-0` and `grill-1`."},
-  {"front": "Which failures of a pool get to an `UncaughtExceptionHandler`?", "back": "Only failures of tasks from `execute`. With `submit`, the exception stays in the `Future`, and the handler prints nothing."},
-  {"front": "Why does a request id in a `ThreadLocal` not get to a pool task?", "back": "The value is a value of the thread of the caller, and the task runs on another thread. Read it at the hand-off, and set it on the worker."},
-  {"front": "Why does a context wrapper put the old value back in a `finally`?", "back": "A pool uses its threads again. A value that a task leaves on the thread is the value of the next task."},
-  {"front": "What is a pool-induced deadlock?", "back": "Each thread of a pool waits for a task that is in the queue of the same pool. No task can start, and nothing throws."},
-  {"front": "Which two numbers of a pool have no getter?", "back": "The rejected tasks and the time in the queue. Count the first in the rejection handler, and take the time at `execute` for the second."},
-  {"front": "In which order do you stop two pools when the first gives work to the second?", "back": "Stop the intake, then close the first pool and wait, then the second, with one time limit for all of it."}
- ],
  "terms": [
   {"term": "Thread factory", "plain": "The object that a pool asks for each new thread. It sets the name and the exception handler of the thread."},
   {"term": "Thread dump", "plain": "A list of each thread of a JVM that runs, with its name, its state and its stack."},

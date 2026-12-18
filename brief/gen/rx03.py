@@ -522,15 +522,6 @@ L = {
    "answer": 2,
    "why": "`flatMap` first requests as many items as its limit, and then one more for each inner that completes. On the test Mac, `FlatMapThreadsDemo` printed `2 1 1 1 1`. Six requests of 1 is the line of `concatMap`."}
  ],
- "flashcards": [
-  {"front": "What is the default limit of `flatMap` in Reactor?", "back": "256 inners at one time. Its first request to the source is also for 256 items."},
-  {"front": "What does `flatMap(f, 4)` request from its source?", "back": "4 items first, and then one more for each inner that completes. So 4 inners are in flight at most."},
-  {"front": "Does `flatMap` run its inners on many threads?", "back": "No. It only subscribes to many inners at once. Threads come from the inner: a timer, I/O that does not block, or a scheduler."},
-  {"front": "The source is 3, 1, 2, and item `i` takes `i` x 100 ms. What does `concatMap` give?", "back": "`[3, 1, 2]` after about 600 ms: one inner at a time, in order."},
-  {"front": "What does `flatMapSequential` pay for its order?", "back": "Memory for results that are ready early, and head-of-line blocking: one slow item at the front holds all the items behind it."},
-  {"front": "When does `switchMap` cancel an inner?", "back": "When the source sends a new item. Only the inner of the newest item stays."},
-  {"front": "The type of a chain is `Flux<Mono<String>>`. What is the fault?", "back": "A `map` with a function that returns a `Mono`. Nothing subscribes to the `Mono` objects, so use `flatMap`."}
- ],
  "terms": [
   {"term": "Inner publisher", "plain": "The `Mono` or `Flux` that your function returns in `flatMap`, `concatMap` or `switchMap`."},
   {"term": "Flatten", "plain": "To subscribe to the inner publishers and put their items into one output stream."},

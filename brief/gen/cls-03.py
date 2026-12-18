@@ -505,15 +505,6 @@ L = {
    "why": "The type arguments are gone in the bytecode, so the method of the interface is `apply(Object)`. The hidden class must have exactly that method. The second type tells the JDK to cast the argument to `String` before it calls the body.",
    "from": "gen-08"}
  ],
- "flashcards": [
-  {"front": "When does the bootstrap method of an `invokedynamic` run?", "back": "At the first run of that instruction. Later runs call the target directly."},
-  {"front": "What does the type `(I)IntUnaryOperator` of a lambda line mean?", "back": "The lambda captures one `int`. The instruction takes it and gives the operator."},
-  {"front": "A lambda reads a field of its class. What does it capture?", "back": "`this`, the full object. It lives as long as the lambda."},
-  {"front": "What is `Foo$$Lambda/0x...`?", "back": "A hidden class that the JDK made for a lambda in `Foo`. `Class.forName` does not find it."},
-  {"front": "What is `\\u0001` in a recipe?", "back": "A slot for the next value of the text."},
-  {"front": "Which JDK class makes `toString` of a record?", "back": "`java.lang.runtime.ObjectMethods`, from the list of the fields."},
-  {"front": "Does `list.forEach { ... }` in Kotlin make a lambda object?", "back": "No. `forEach` is `inline`, so the body is in the loop."}
- ],
  "terms": [
   {"term": "invokedynamic", "plain": "A call instruction that asks for its target at the first run, and then keeps it."},
   {"term": "Bootstrap method", "plain": "The method that the JVM calls to find the target of an `invokedynamic`."},

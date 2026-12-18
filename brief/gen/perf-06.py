@@ -412,15 +412,6 @@ L = {
    "options": ["In the source code of `Arrays.copyOfRange`", "In the first frame of your own code, lower in the same stacks", "In the garbage collector log of the same minute", "In the box to the left of it in the graph"], "answer": 1, "from": "perf-05",
    "why": "The method of the JDK made the object, but your code asked for it. In a flame graph you go down from the box at the top until you see your own package."}
  ],
- "flashcards": [
-  {"front": "What does a sampling profiler do?", "back": "It takes the stack of each thread many times, and counts equal stacks."},
-  {"front": "Self time and inclusive time: what is the difference?", "back": "Self: the frame is at the top. Inclusive: the frame is anywhere on the stack."},
-  {"front": "What is safepoint bias?", "back": "A profiler sees a thread only where it can stop, so the wrong frame is at the top."},
-  {"front": "What does the width of a box in a flame graph mean?", "back": "The number of samples with this frame at this place."},
-  {"front": "What does left to right in a flame graph mean?", "back": "Only the alphabet. It has nothing to do with time."},
-  {"front": "CPU profile or wall profile for a slow request that waits?", "back": "Wall. A CPU profile has only threads that run."},
-  {"front": "What is at the top of the stacks in an allocation profile?", "back": "The class of the new object, for example `[B`, which is `byte[]`."}
- ],
  "terms": [
   {"term": "Sample", "plain": "One look at a thread: its call stack at this moment."},
   {"term": "Frame", "plain": "One method on a call stack."},

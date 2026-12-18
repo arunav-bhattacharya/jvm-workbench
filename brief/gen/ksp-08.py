@@ -425,15 +425,6 @@ L = {
    "options": ["The processor is not in the build", "Gradle shows `info` only with `--info`", "The logger works only in tests", "KSP stopped before your processor"], "answer": 1,
    "why": "Gradle hides messages of the level `info` in a usual build. Use `logger.warn`, or the flag `--info`. With the flag, KSP also writes the names of the providers that it loaded, so you can check the first answer too."}
  ],
- "flashcards": [
-  {"front": "What are the four checks for a processor?", "back": "The exit code, the generated text, the messages, and a call of the generated code."},
-  {"front": "Which two checks pass with a builder that lost a `?`?", "back": "The exit code, and a `contains` with the name of the class."},
-  {"front": "What is a golden file?", "back": "A correct copy of an output in your project. Each test compares the new output with it."},
-  {"front": "How do you accept a change in a golden file?", "back": "Run the tests with `UPDATE_GOLDEN=true`, read the difference, and keep it if it is what you wanted."},
-  {"front": "What do `COMPILATION_ERROR` and `INTERNAL_ERROR` tell you?", "back": "The first: the code does not compile, or a processor called `logger.error`. The second: a processor threw an exception."},
-  {"front": "What does a test in memory not see?", "back": "The services file, the options in Gradle, and incremental builds."},
-  {"front": "Which line does an error on a class have?", "back": "The line of the declaration, and not of the annotation. KSP and javac do the same."}
- ],
  "terms": [
   {"term": "kctfork", "plain": "A library that runs KSP and the Kotlin compiler in a test, on source code as text."},
   {"term": "Test bench", "plain": "Code that does the common work of many tests, such as a compile. Each test says only what is special."},

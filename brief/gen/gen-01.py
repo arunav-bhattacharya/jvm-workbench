@@ -536,15 +536,6 @@ L = {
    "why": "`count++` is a read, an addition and a write. Two threads can read the same value, and one update is then lost, with no exception. A green build says that the types fit. It does not say that the program is correct.",
    "from": "conc-03"}
  ],
- "flashcards": [
-  {"front": "In `class Box<T>`, what is `T`?", "back": "A type parameter: a blank that each user of `Box` fills with a type, such as `Box<String>`."},
-  {"front": "Where does a wrong value in a field of type `Any` show?", "back": "At the cast in the code that reads it, at run time. The exception names the reader, not the writer."},
-  {"front": "What does the compiler say about `val e = emptyList()`?", "back": "`Cannot infer type for type parameter 'T'. Specify it explicitly.` Write `emptyList<String>()`, or give the variable a type."},
-  {"front": "Where does `<T>` go in a generic function, in Kotlin and in Java?", "back": "Kotlin: after `fun`, as in `fun <T> first(xs: List<T>): T`. Java: before the return type, as in `static <T> T first(List<T> xs)`."},
-  {"front": "What does the diamond in `new ArrayList<>()` do?", "back": "It asks javac to infer the type argument. `List` with no `<...>` is a raw type, with no check."},
-  {"front": "What type does Kotlin infer for `listOf(180, 2.5)`?", "back": "`List<Number & Comparable<*>>`: an intersection type, the nearest type that `Int` and `Double` share."},
-  {"front": "How do you see the type that Kotlin inferred for `x`?", "back": "Write `val probe: Int = x`. The compile error prints the real type."}
- ],
  "terms": [
   {"term": "Cast", "plain": "`as String` or `(String)`: it tells the compiler that a value has a type, and the JVM checks it at run time."},
   {"term": "Type parameter", "plain": "The name for a type in a declaration, such as `T` in `class Box<T>`: a blank on the label."},

@@ -392,36 +392,6 @@
    "from": "ksp-05"
   }
  ],
- "flashcards": [
-  {
-   "front": "When does KSP start a new round?",
-   "back": "When the last round wrote at least one file. A text file counts too."
-  },
-  {
-   "front": "What does `getSymbolsWithAnnotation` give in round 2?",
-   "back": "The classes of the files from round 1, and the classes that a processor returned in round 1."
-  },
-  {
-   "front": "How do you defer a class?",
-   "back": "Return it from `process()`. KSP gives it back in the next round."
-  },
-  {
-   "front": "What does KSP 2.3.14 say about a class that still waits at the end?",
-   "back": "Nothing. Report it in `finish()` with `logger.error`."
-  },
-  {
-   "front": "When does KSP call `onError()`?",
-   "back": "At the end, in place of `finish()`, if somebody logged an error. After an exception it called neither in our run."
-  },
-  {
-   "front": "Why can a class come to your processor two times?",
-   "back": "A processor returned it, and this can be a different processor. The list of waiting classes is for all."
-  },
-  {
-   "front": "What does javac have in place of `finish()`?",
-   "back": "An extra last round in which `roundEnv.processingOver()` is `true`."
-  }
- ],
  "terms": [
   {
    "term": "Round",

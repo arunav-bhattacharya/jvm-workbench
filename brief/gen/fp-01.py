@@ -428,15 +428,6 @@ L = {
    "why": "A lost update needs a shared variable that a thread writes, such as the counter of `count++`. This function writes nothing outside itself, and the bag cannot change. `CoreAndShell` made 800,000 such calls on 8 threads with no lock, and got 0 wrong answers.",
    "from": "conc-03"}
  ],
- "flashcards": [
-  {"front": "What are the two rules of a pure function?", "back": "Its result depends only on its arguments, and the call changes nothing outside it."},
-  {"front": "Why is a function that calls `LocalDate.now()` impure?", "back": "The date is a hidden input. The same arguments can give a different answer on a different day."},
-  {"front": "What is referential transparency?", "back": "You can replace a call with its value, and the program does the same thing. Only a pure call has this property."},
-  {"front": "`val e = takeEgg(); listOf(e, e)` and `listOf(takeEgg(), takeEgg())`: how many eggs does each take?", "back": "One, and two. An inline of a variable is safe only when the call is pure."},
-  {"front": "What does Kotlin say about a `when` on an `Int`, used as a value, with no `else`?", "back": "`'when' expression must be exhaustive. Add an 'else' branch.`"},
-  {"front": "What is the value of a Kotlin `try` with a `catch` and a `finally`?", "back": "The value of the `try` block, or of the `catch` block that ran. `finally` runs, and does not change the value."},
-  {"front": "What goes into the imperative shell?", "back": "The reads (clock, files, globals) and the writes (lists, logs, calls), with no decision."}
- ],
  "terms": [
   {"term": "Pure function", "plain": "A function whose result depends only on its arguments, and whose call changes nothing outside it."},
   {"term": "Hidden input", "plain": "A thing that a function reads, that can change, and that is not a parameter: the date, a random number, a mutable global."},

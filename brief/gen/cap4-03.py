@@ -497,15 +497,6 @@ L = {
    "answer": 0,
    "why": "A registry has only the classes that the build saw. Here the list comes later. One slow start in a week costs little, so the faster start has no value here."}
  ],
- "flashcards": [
-  {"front": "Why compare the bytes of a call and not its time?", "back": "The bytes were the same in each run. The time of the slowest run was more than ten times the best one, because other programs used the computer."},
-  {"front": "Which part of the container loads most classes at a start?", "back": "Byte Buddy itself: 820 classes before it writes the first subclass."},
-  {"front": "Why does a program that reads annotations make JDK proxy classes?", "back": "Each annotation that reflection gives you is an object of a proxy class."},
-  {"front": "What does a generator of a registry do in the build?", "back": "It picks the constructors, finds the order, refuses a circle, and writes a class with plain `new` calls."},
-  {"front": "What makes a holder safe with eight threads?", "back": "The JVM runs the static initializer of a class one time, under its own lock."},
-  {"front": "What occurs after a constructor fails in a holder?", "back": "Each later use gets `NoClassDefFoundError`, until the program starts again."},
-  {"front": "Which classes are not in an AppCDS archive or an AOT cache?", "back": "Proxies that the program makes, and classes from a class loader of your own."}
- ],
  "terms": [
   {"term": "Registry", "plain": "A class with the finished wiring: it creates each component with plain code, and gives it to you."},
   {"term": "Generator", "plain": "A program that writes source code in the build."},

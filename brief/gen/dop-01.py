@@ -454,15 +454,6 @@ L = {
    "answer": 1,
    "why": "Kotlin uses only the properties of the constructor in `equals`. The shelf is in the body. A record cannot have such a field, so Java does not have this trap."}
  ],
- "flashcards": [
-  {"front": "What does `javac` make from `record Shelfmark(String section, int shelf)`?", "back": "Two private final fields, the accessors `section()` and `shelf()`, the canonical constructor, and `equals`, `hashCode` and `toString`."},
-  {"front": "How do you repair a value in a compact constructor?", "back": "Give the parameter a new value: `section = section.trim();`. `javac` writes the fields after your code."},
-  {"front": "The accessor of a record has a mask. What does `toString` show?", "back": "The full value. `toString` reads the field, so put the mask into `toString`."},
-  {"front": "How do you make a record with a list safe as a map key?", "back": "Copy the list in the compact constructor: `titles = List.copyOf(titles);`."},
-  {"front": "Does Java deserialization run `init` of a Kotlin data class?", "back": "No. With `@JvmRecord`, the class is a real record, and the check runs."},
-  {"front": "Are two records with the same numbers in an `int[]` equal?", "back": "No. An array compares only its reference. Use a `List`."},
-  {"front": "What is a wither?", "back": "A method that gives a copy of a record with one value changed, such as `withDays(35)`. You write it by hand in Java."}
- ],
  "terms": [
   {"term": "Component", "plain": "One value in the header of a record. It gets a private final field and an accessor."},
   {"term": "Accessor", "plain": "The method that gives the value of a component. It has the name of the component: `section()`."},

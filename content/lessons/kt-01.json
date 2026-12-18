@@ -427,36 +427,6 @@
    "from": "gen-08"
   }
  ],
- "flashcards": [
-  {
-   "front": "What does `inline` do to a function and its lambdas?",
-   "back": "The compiler copies the two bodies into each caller. There is no lambda object and no call."
-  },
-  {
-   "front": "In `fun f()`, what does `return` leave in `list.forEach { if (it == 0) return }`?",
-   "back": "The full function `f`, because `forEach` is inline. `return@forEach` goes to the next item."
-  },
-  {
-   "front": "When does the compiler ask for `noinline`?",
-   "back": "When you use the lambda as a value: in a list, in a field, or as an argument for an ordinary function."
-  },
-  {
-   "front": "When does the compiler ask for `crossinline`?",
-   "back": "When a different object or lambda calls it, such as a `Runnable`. Then the caller cannot write `return` in it."
-  },
-  {
-   "front": "You correct a public inline function in a library. When does an app get the correction?",
-   "back": "When somebody builds the app again. Until then, it runs its old copy."
-  },
-  {
-   "front": "A public inline function calls a private helper, and the build stops. What is the fix?",
-   "back": "Write `@PublishedApi internal` on the helper. It is public in the bytecode only."
-  },
-  {
-   "front": "What does Java see when it calls an inline function?",
-   "back": "An ordinary static method that takes `Function0` or `Function1` objects. `javac` copies nothing."
-  }
- ],
  "terms": [
   {
    "term": "Inline function",

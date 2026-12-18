@@ -367,32 +367,6 @@
    "from": "gen-02"
   }
  ],
- "flashcards": [
-  {
-   "front": "What is the difference between a class and a type?",
-   "back": "A class is a declaration that exists at run time. A type is what the compiler checks. One class gives many types: `String` and `String?`, `List<String>` and `List<Int>`."
-  },
-  {
-   "front": "What is the substitution test?",
-   "back": "\"I give an `A` where a `B` is expected. Can an allowed operation go wrong?\" When nothing can go wrong, `A` is a subtype of `B`."
-  },
-  {
-   "front": "Why is a `MutableList<Apple>` not a `MutableList<Fruit>`?",
-   "back": "A `MutableList<Fruit>` allows `add(Lemon(...))`. The lemon lands in the crate of apples, and a later read as an `Apple` fails."
-  },
-  {
-   "front": "What does invariant mean for `MutableList`?",
-   "back": "`MutableList<A>` is a subtype of `MutableList<B>` only when `A` and `B` are the same type."
-  },
-  {
-   "front": "What does a Java array do with a lemon in an `Apple[]` that is used as a `Fruit[]`?",
-   "back": "The assignment compiles, and the store throws `ArrayStoreException`. The array keeps its element type, and the JVM checks the store."
-  },
-  {
-   "front": "Why is a read-only `List<Apple>` a `List<Fruit>`?",
-   "back": "The type has no `add`, so no wrong value can go in. Kotlin declares `List<out E>`. Java writes `List<? extends Fruit>`."
-  }
- ],
  "terms": [
   {
    "term": "Class",

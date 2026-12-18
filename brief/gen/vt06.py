@@ -459,15 +459,6 @@ L = {
    "from": "vt-04",
    "why": "On JDK 21, a wait inside `synchronized` pins the carrier. In a test on the test Mac with JDK 21, three such sleeps stopped the other virtual threads for 327 to 338 ms. With JDK 25, the time was 57 to 60 ms. JEP 491 made the change in JDK 24. `synchronized` still lets only one thread in, so no new data race is there."}
  ],
- "flashcards": [
-  {"front": "Which limit does a fixed thread pool give with no line of code?", "back": "Only N requests reach each resource at the same time. The swap to virtual threads removes it."},
-  {"front": "Where does the semaphore go after the swap to virtual threads?", "back": "Around the one call that needs the limit. It is one shared object, with permits from that resource."},
-  {"front": "Why not make the connection pool as large as the number of virtual threads?", "back": "The database sets the number of connections that help, and each copy of the service has its own pool. Let requests wait in front of the pool."},
-  {"front": "Why give the wait at a semaphore a deadline?", "back": "A waiting virtual thread is cheap, so nothing stops the line. `tryAcquire` with a timeout gives a fast \"busy\" answer."},
-  {"front": "10 permits, each held for 20 ms. How many requests a second do they serve at most?", "back": "500 (10 / 0.02 s). Above that rate, the queue of the semaphore grows and the throughput stays flat."},
-  {"front": "Little's law, in one line?", "back": "Requests in flight = throughput × time in the system."},
-  {"front": "Which gauge shows a full resource after the move?", "back": "The queue length of its semaphore: it grows while the throughput stays flat."}
- ],
  "terms": [
   {"term": "Connection pool", "plain": "A fixed set of open database connections that callers borrow and give back. A caller waits, or gets a timeout, when all are in use."},
   {"term": "Hidden limit", "plain": "A limit that no line of code states, such as the size of a thread pool that protects a database."},

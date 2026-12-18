@@ -528,15 +528,6 @@ L = {
    "why": "A virtual thread that blocks in `sleep` leaves its carrier, and the carrier runs other virtual threads. The idea is the same as a coroutine that pauses. The JVM does it for a blocking call, and the Kotlin compiler does it for a call to a suspend function.",
    "from": "vt-02"}
  ],
- "flashcards": [
-  {"front": "Does `suspend` run a function on a background thread?", "back": "No. It only lets the function pause. The dispatcher chooses the thread, and a suspend function with no suspension point runs on the thread of its caller."},
-  {"front": "In a coroutine, what is the difference between `delay(200)` and `Thread.sleep(200)`?", "back": "`delay` pauses the coroutine and frees the thread. `Thread.sleep` blocks the thread, so each coroutine that needs that thread waits."},
-  {"front": "What does the compiler add to the signature of a suspend function?", "back": "A `Continuation<T>` as the last parameter. The return type changes to `Any?` (`Object` in Java)."},
-  {"front": "What does a compiled suspend function return when it pauses?", "back": "The marker `COROUTINE_SUSPENDED`. The result comes later, through `resumeWith` of the continuation."},
-  {"front": "Which object keeps the place of a paused suspend function?", "back": "One state machine object for each call, on the heap. Its `int label` is the number of the next state, and its `L$` fields are places for local variables."},
-  {"front": "Why `suspendCancellableCoroutine` and not `suspendCoroutine` for a callback wrapper?", "back": "Only the cancellable one reacts to a cancel: the wait ends at once, and `invokeOnCancellation` runs, where you cancel the library call."},
-  {"front": "A callback fires after its coroutine was cancelled. What does `cont.resume(value)` do?", "back": "Nothing: the coroutine ignores the value, and no exception comes. If the value must be closed, use `cont.resume(value) { _, v, _ -> v.close() }`."}
- ],
  "terms": [
   {"term": "Coroutine", "plain": "One piece of work that can pause and go on later. During a pause, it holds no thread."},
   {"term": "Suspend function", "plain": "A function with the `suspend` modifier. It can pause at a suspension point, and only a coroutine or a suspend function can call it."},

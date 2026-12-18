@@ -455,15 +455,6 @@ L = {
    "options": ["The JIT compiler is off too", "The JVM must parse the classes of the JDK, and cannot map them from the archive", "The heap is smaller, so the garbage collector runs more", "The JVM loads each of your classes two times"], "answer": 1,
    "why": "The archive has the JDK classes in a form that is already parsed. With no archive, the JVM reads them from the modules file. In the demo, the count of `jrt:/` went from 16 to 802. The flag does not change the JIT compiler or the heap."}
  ],
- "flashcards": [
-  {"front": "What does the end of a line of `-Xlog:class+load` say?", "back": "Where the class came from: `shared objects file` (the archive), `jrt:/` (the JDK, parsed now), `file:` (your class path), or a class name (made in memory)."},
-  {"front": "When does the static code of a class run?", "back": "At the first active use: `new`, a static method, a static field that is not a constant, or a subclass that starts. Not for `X.class`, and not for a constant."},
-  {"front": "Why does a holder class need no lock in your code?", "back": "The JVM runs the static code of a class under its own lock. One thread does the work, and the other ones wait."},
-  {"front": "Is a property of a Kotlin `companion object` lazy?", "back": "No. It is a static field of the outer class, and the first use of the outer class fills it."},
-  {"front": "Which clock do users see?", "back": "From the launch to the first 200, measured from outside. `started in` leaves out the start of the process and the first request."},
-  {"front": "Why is the first request slow?", "back": "It loads its own classes: 235 in our service, in about 32 ms. The second one took 1.4 ms."},
-  {"front": "A JVM has `-Xms2g`, and its RSS is 67 MB. Why?", "back": "A page comes into RAM only at its first touch. The JVM asked for 2 GB, and touched a small part."}
- ],
  "terms": [
   {"term": "Class loading", "plain": "The JVM finds the bytes of a class and turns them into its own form in memory."},
   {"term": "Verification", "plain": "The check that each instruction of a class is type-safe, before the class runs."},

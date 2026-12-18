@@ -589,15 +589,6 @@ L = {
    "why": "`volatile` covers the reference in the field. `put` does not write that field, so no link exists, and a `HashMap` is not safe for use by two threads. Build a new map and publish it with one `volatile` write, or use a `ConcurrentHashMap`.",
    "from": "jmm-03"}
  ],
- "flashcards": [
-  {"front": "An object goes to a second thread through a plain field. What can a reader that gets the reference find in it?", "back": "Default values (0, `false`, `null`) in the fields that are not `final`. The reference can arrive before the writes of the constructor."},
-  {"front": "What do `final` fields promise?", "back": "A thread that gets the reference after the constructor ended sees the `final` fields as the constructor set them. It sees the objects behind them also. This is true through a data race."},
-  {"front": "Do `final` fields make the reference visible to other threads?", "back": "No. A reader that loops on a plain field can wait with no end. Publish the reference through a `volatile` field."},
-  {"front": "Name the four safe ways to publish an object.", "back": "A static initializer. A `volatile` field or an `AtomicReference`. A `final` field of a safely built object. A lock, or a class of `java.util.concurrent`."},
-  {"front": "A constructor calls `bus.register(this)`. What is the fix?", "back": "The constructor sets only fields. A static factory method builds the object, then registers it, and then returns it."},
-  {"front": "What does a Kotlin `val` compile to?", "back": "A private final field with a getter. A `var` gives a field that is not final, with a getter and a setter."},
-  {"front": "Is `this.fees = fees;` enough for an immutable class with a list?", "back": "No. The caller still holds the list and can change it. Use `List.copyOf(fees)`."}
- ],
  "terms": [
   {"term": "Publish", "plain": "To store the reference to an object where a second thread can find it."},
   {"term": "Safe publication", "plain": "A publication in which the reader gets the reference and the state of the object together, through a happens-before link or through `final` fields."},

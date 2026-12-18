@@ -463,14 +463,6 @@ In Java, the person who writes the reader writes `? extends`, and does it again 
    "why": "The function reads no element with a type, and writes none. A star accepts each list, and `size` and `clear()` still work. The other types do not accept a `MutableList<Apple>`.",
    "from": "gen-07"}
  ],
- "flashcards": [
-  {"front": "Why is `Right<out R>` an `Either<Nothing, R>`?", "back": "It has no problem in it. With `Nothing` and `out`, it is an `Either<L, R>` for each `L`."},
-  {"front": "A type reads and writes a `T`. How do you let a reader take each kind?", "back": "Put the functions that read into an interface with `out T`. The full type extends it, and the reader takes the small interface."},
-  {"front": "How do you put an `(Apple) -> Unit` in a list of `(Fruit) -> Unit`?", "back": "With an adapter: `{ item -> Apple::class.safeCast(item)?.let(listener) }`."},
-  {"front": "When does a lambda parameter need `noinline`?", "back": "When an `inline` function stores the lambda, in a list or in a pair."},
-  {"front": "Why is there a `KType` in a typed key?", "back": "`T` is erased. With the `KType`, two keys with one name and two types are different at run time."},
-  {"front": "Why does a typed key have no `out`?", "back": "It controls a write. With `out`, the key for a list is also a key for `Any`, and a number goes in."}
- ],
  "terms": [
   {"term": "Either", "plain": "A result with one of two values: a problem (`Left`) or a good value (`Right`)."},
   {"term": "Event bus", "plain": "An object that gives each event to the functions that asked for it."},

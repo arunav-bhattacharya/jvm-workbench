@@ -685,15 +685,6 @@ class MaxTracker {
    "answer": 3,
    "why": "A CAS only checks that the value is equal to the value that the thread read. So ABA needs a value that can be the same again after changes. In `AbaDemo`, the code pushes the node A a second time, and the CAS returns `true`. A stamp in an `AtomicStampedReference` finds the change."}
  ],
- "flashcards": [
-  {"front": "What does `ref.compareAndSet(expected, next)` do?", "back": "As one step: if the value is equal to `expected`, it stores `next` and returns `true`. If not, it changes nothing and returns `false`."},
-  {"front": "What do `incrementAndGet()` and `getAndIncrement()` return?", "back": "`incrementAndGet()` returns the new value. `getAndIncrement()` returns the old value. The two add 1 as one step."},
-  {"front": "Why must the function in `updateAndGet` have no side effects?", "back": "After a failed compare-and-set, the library calls the function again with the new value. One update can call it two times or more."},
-  {"front": "A count with many writers and a rare read: `AtomicLong` or `LongAdder`?", "back": "`LongAdder`. With eight threads on the test Mac, it took 11 to 39 ms, and the `AtomicLong` took 344 to 511 ms. Use an `AtomicLong` when the value controls a decision."},
-  {"front": "Is `LongAdder.sum()` exact while other threads add?", "back": "No. Its documentation says that the result is not an atomic snapshot. An update during the sum can be missing."},
-  {"front": "What is the ABA problem?", "back": "A CAS returns `true` because the value is the same as before: A, then B, then A again. The value changed between the read and the write. A stamp in an `AtomicStampedReference` finds the change."},
-  {"front": "`if (n.get() < limit) n.incrementAndGet();` on an `AtomicInteger`: is it safe?", "back": "No. Two atomic calls are two steps: this is check-then-act. Put the check in a CAS loop or in `updateAndGet`."}
- ],
  "terms": [
   {"term": "Atomic variable", "plain": "A variable whose update methods read, change and write the value as one step."},
   {"term": "Compare-and-set (CAS)", "plain": "A write that stores a new value only if the variable still holds the expected value, and that returns `true` or `false`."},

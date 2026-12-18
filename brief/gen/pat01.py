@@ -527,15 +527,6 @@ L = {
    "why": "The second check still stops the second build. The fast path reads the field with no lock, so nothing links that read to the writes of the builder. The lesson on lazy init measured 77 to 492 such objects in a round, with only the C1 compiler.",
    "from": "jmm-05"}
  ],
- "flashcards": [
-  {"front": "What is a design pattern, in one sentence?", "back": "A name for a design problem that comes back, together with the shape of its solution."},
-  {"front": "Why is a plain null check not safe for a lazy singleton?", "back": "Two threads can both read `null` before one of them stores the object. Then each one builds its own."},
-  {"front": "When does the holder idiom build its object?", "back": "At the first call of `getInstance()`, because only that method touches the class `Holder`."},
-  {"front": "When do you need double-checked locking and not a holder?", "back": "When each object has its own lazy field. A holder has one static field for the full program."},
-  {"front": "`by lazy(PUBLICATION)`: how many times can the function run?", "back": "One time for each thread that reads together. The first stored value wins, but the side effects occur each time."},
-  {"front": "What does reflection do with the constructor of an `enum`?", "back": "It throws `IllegalArgumentException: Cannot reflectively create enum objects`."},
-  {"front": "Why is an instance that you pass in better than `getInstance()`?", "back": "The constructor shows the need, a test gives its own instance, and no state goes from test to test."}
- ],
  "terms": [
   {"term": "Design pattern", "plain": "A name for a design problem that comes back, together with the shape of its solution."},
   {"term": "Singleton", "plain": "A class with one instance and one way to get it."},

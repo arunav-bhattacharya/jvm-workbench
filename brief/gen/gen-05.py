@@ -515,15 +515,6 @@ The difference is the place of the word. In Kotlin, the author of `Bin` writes `
    "why": "`T` is the parameter of a parameter: minus times minus is plus, an out-position. The class calls `f` and gives it a `T`. In `PositionsDemo`, a plain parameter of type `T` in a class with `out` gave `'in' position`.",
    "from": "gen-04"}
  ],
- "flashcards": [
-  {"front": "What is a consumer?", "back": "A type whose values of `T` only go in: parameters of type `T`, and no return type `T`."},
-  {"front": "What does `in T` on a declaration give?", "back": "Contravariance: a `Bin<Fruit>` passes as a `Bin<Apple>`. The compiler then refuses each `T` in an out-position."},
-  {"front": "How does Java write \"a bin of Apple, or of a supertype of Apple\"?", "back": "`Bin<? super Apple>`, at each use."},
-  {"front": "Is a `(Fruit) -> Unit` an `(Apple) -> Unit`?", "back": "Yes. A function type takes its parameter in, so a function for the wider type passes."},
-  {"front": "Why does Kotlin code write `Comparator<in T>`?", "back": "`Comparator` is the Java interface `java.util.Comparator`. It has no variance on its declaration, so Kotlin treats it as invariant."},
-  {"front": "What does PECS say?", "back": "Producer Extends, Consumer Super. In Kotlin: a producer gets `out`, and a consumer gets `in`."},
-  {"front": "Which position is `T` in `fun each(f: (T) -> Unit)`?", "back": "An out-position: the parameter of a parameter, minus times minus. It compiles with `out T`, and not with `in T`."}
- ],
  "terms": [
   {"term": "Consumer", "plain": "A type that only takes values of `T` in, such as a bin, a comparator or a listener."},
   {"term": "Contravariant", "plain": "The subtype arrow turns around: a `Bin<Fruit>` is a `Bin<Apple>`."},

@@ -403,36 +403,6 @@
    "why": "Only a task that the strategy runs in PEC mode goes to the executor, and that is a blocking task. In `JettyThreadsDemo`, the blocking handler ran on `jetty-vt-0`, and the non-blocking handler ran on a `qtp` thread with `virtual=false`."
   }
  ],
- "flashcards": [
-  {
-   "front": "Which threads does a Jetty 12 `ServerConnector` use?",
-   "back": "Acceptors, which accept new connections (1 by default), and selectors, each with a `java.nio` select loop. The pool leases one thread to each."
-  },
-  {
-   "front": "The default number of selectors of a `ServerConnector`?",
-   "back": "`max(1, min(cpus / 2, maxThreads / 16))`: 6 on 12 CPUs with the default pool of 200, and 1 with a pool of 12."
-  },
-  {
-   "front": "The contract of a Jetty 12 core handler?",
-   "back": "`boolean handle(Request, Response, Callback)`. `true` takes the request, and you must then complete the callback, in `handle` or later. `false` refuses it, and Jetty sends 404 if no handler takes it."
-  },
-  {
-   "front": "PC, EPC and PEC in one line each?",
-   "back": "PC: the thread that produced the task runs it. EPC: the same thread runs it, and a reserved thread continues to produce. PEC: a different thread of the pool, or a virtual thread, runs it."
-  },
-  {
-   "front": "Which mode does Jetty use for a `BLOCKING` task?",
-   "back": "EPC when a reserved thread is free (`epcRunTask` in the stack), and PEC when none is. A `NON_BLOCKING` task runs in PC mode each time."
-  },
-  {
-   "front": "`setVirtualThreadsExecutor` and `VirtualThreadPool`: the difference?",
-   "back": "The executor sends only blocking tasks to virtual threads, and the selectors stay on platform threads. `VirtualThreadPool` runs each task on a new virtual thread, with a semaphore as the limit."
-  },
-  {
-   "front": "Why must the queue of the Jetty thread pool be unbounded?",
-   "back": "Jetty runs its own tasks on the pool, and a rejected task can make the server stop. Limit the load with the `QoSHandler`."
-  }
- ],
  "terms": [
   {
    "term": "Connector",

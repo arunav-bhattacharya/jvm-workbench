@@ -359,36 +359,6 @@
    "why": "`kotlinc` writes the list into the class file, and `javac` reads it. So `javac` also refuses a Java class that implements `Outcome`. For a target below 17, the list is not in the class file."
   }
  ],
- "flashcards": [
-  {
-   "front": "Which three words can a permitted subtype have?",
-   "back": "`final`, `sealed` or `non-sealed`. A record is final already."
-  },
-  {
-   "front": "What does `non-sealed` do?",
-   "back": "It opens one branch again. One case in a switch still covers the full branch."
-  },
-  {
-   "front": "Why do `case FixedDays` and `case SameAgain` not cover a sealed class `Extension` that is not abstract?",
-   "back": "`new Extension()` is a value too. Make the parent abstract, or use an interface."
-  },
-  {
-   "front": "Where can the subtypes of a Java sealed type be?",
-   "back": "In the same named module. With no `module-info.java`, in the same package."
-  },
-  {
-   "front": "Where can the direct subtypes of a Kotlin sealed type be?",
-   "back": "In the same package and the same module."
-  },
-  {
-   "front": "When can you leave `permits` out?",
-   "back": "When all subtypes are in the same file as the sealed type."
-  },
-  {
-   "front": "Why do you leave `default` out of a switch over your own sealed type?",
-   "back": "With `default`, the compiler says nothing when a new subtype comes."
-  }
- ],
  "terms": [
   {
    "term": "Sealed type",

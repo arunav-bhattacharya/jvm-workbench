@@ -338,36 +338,6 @@
    "from": "conc-02"
   }
  ],
- "flashcards": [
-  {
-   "front": "What is a continuation?",
-   "back": "A task that can stop at `yield()` and go on later from the same line, with the same frames."
-  },
-  {
-   "front": "What is a carrier thread?",
-   "back": "A platform thread of the virtual thread scheduler. It runs one virtual thread at a time, while that thread is mounted."
-  },
-  {
-   "front": "What occurs when a virtual thread unmounts?",
-   "back": "At a blocking call, its continuation yields. The JDK copies the frames to the heap, and the carrier takes the next ready virtual thread."
-  },
-  {
-   "front": "How many carriers does the default scheduler have?",
-   "back": "One for each core. The system property `jdk.virtualThreadScheduler.parallelism` changes the number."
-  },
-  {
-   "front": "Does the JVM give each virtual thread a time slice?",
-   "back": "No. A virtual thread keeps its carrier until it blocks or ends."
-  },
-  {
-   "front": "Where are the frames of a waiting virtual thread?",
-   "back": "On the heap, in stack chunk objects. Their size follows the real depth of the stack."
-  },
-  {
-   "front": "Name two waits that unmount a virtual thread, and one that keeps the carrier.",
-   "back": "Unmount: `Thread.sleep`, a socket read, `BlockingQueue.poll`. Keeps the carrier: a loop that calculates, or a file read."
-  }
- ],
  "terms": [
   {
    "term": "Continuation",

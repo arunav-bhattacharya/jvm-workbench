@@ -574,10 +574,6 @@ dd .tag.go { margin-left: 4px; }
 .pending { max-width: 60ch; }
 
 /* ---------- review ---------- */
-.rv { max-width: 740px; display: grid; gap: 18px; }
-.rv.wider { max-width: 860px; }
-.rv h1 { font-size: clamp(28px, 3.2vw, 38px); line-height: 1.15; }
-.rv > p.mute { margin: 0; font-size: 17px; line-height: 1.6; max-width: 38em; }
 .meter { height: 3px; background: var(--hair); border-radius: 2px; overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--ink); }
 
@@ -636,7 +632,7 @@ label.row { gap: 8px; font: 14px var(--font-text); color: var(--muted); }
 .setup > .row { margin-top: 36px; }
 
 /* grids that hold code never grow past their column */
-.lsec, .block, .tryit, .lab, .quiz, .qcard, .rv, .step, .lhead, .cmp, .call, .tcard, .recap, .sheet, .score > div { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.lsec, .block, .tryit, .lab, .quiz, .qcard, .step, .lhead, .cmp, .call, .tcard, .recap, .sheet, .score > div { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .tryit .label, .crumb .label { overflow-wrap: anywhere; }
 .lab ol, .tryit ol, .recap ul { grid-template-columns: minmax(0, 1fr); }
 .lab ol li, .tryit ol li, .recap ul li { min-width: 0; }

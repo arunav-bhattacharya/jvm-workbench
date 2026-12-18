@@ -406,32 +406,6 @@
    "from": "conc-02"
   }
  ],
- "flashcards": [
-  {
-   "front": "What is a race condition?",
-   "back": "A bug where the result depends on the order in which threads take their turns. It gives a wrong result with no exception."
-  },
-  {
-   "front": "Why is `count++` not atomic?",
-   "back": "It is three steps: read `count`, add 1, write the result. A second thread can run between the steps, so two increments can add only 1."
-  },
-  {
-   "front": "Name the two forms of race condition.",
-   "back": "Read-modify-write (`count++`, `balance -= x`) and check-then-act (`if (!map.containsKey(k)) map.put(k, v)`)."
-  },
-  {
-   "front": "Is `if (!chm.containsKey(k)) chm.put(k, v)` safe on a ConcurrentHashMap?",
-   "back": "No. Each call is atomic, and a second thread can put between the calls. Use `chm.putIfAbsent(k, v)`."
-  },
-  {
-   "front": "Is `balances.put(id, balances.get(id) + cents)` safe on a ConcurrentHashMap?",
-   "back": "No. It is read-modify-write in two calls, so it loses deposits. Use `balances.merge(id, cents, Long::sum)`."
-  },
-  {
-   "front": "Why does a race test with 2 threads and 1,000 calls pass on wrong code?",
-   "back": "The threads frequently do not run at the same time. Use a start latch and many calls."
-  }
- ],
  "terms": [
   {
    "term": "Race condition",

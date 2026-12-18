@@ -432,15 +432,6 @@ L = {
    "why": "`this` is the real object, so these calls go around the proxy. all-open makes a subclass possible. It does not change the way of a call. A proxy that is a subclass, as `TimedPrintQueue`, does see them.",
    "from": "pat-05"}
  ],
- "flashcards": [
-  {"front": "What does an annotation on a class do with no plugin?", "back": "Nothing. It is a note, and a plugin must read it."},
-  {"front": "Where can the annotation for all-open be?", "back": "On the class, on a superclass, or on a different annotation of the class. The plugin looks for the full name."},
-  {"front": "What stays final or private in a class of all-open?", "back": "The field of a `val`, a method with `final`, `copy` and `component1` of a data class. Private methods stay private."},
-  {"front": "Who can call the constructor of the no-arg plugin?", "back": "Java, and a library through reflection. Kotlin code cannot."},
-  {"front": "What is in `var status: String = \"NEW\"` after the no-arg constructor?", "back": "`null`, unless `invokeInitializers` is `true`."},
-  {"front": "When is `type` in the JSON of kotlinx.serialization?", "back": "If the static type is the sealed type. The value is the name from `@SerialName`, or else the full class name."},
-  {"front": "Which two habits let old and new programs read the same JSON?", "back": "`ignoreUnknownKeys = true` in the reader, and a default value for each new property."}
- ],
  "terms": [
   {"term": "Compiler plugin", "plain": "A library that the Kotlin compiler loads. It changes what the compiler writes into the class files."},
   {"term": "all-open", "plain": "The plugin that removes `final` from each class with a given annotation."},

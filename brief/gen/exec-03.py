@@ -431,14 +431,6 @@ L = {
    "why": "A queue with no limit is never full, so the pool starts no thread above its core size of 20. Twenty threads end at most 20 / 0.25 = 80 requests in a second. The other 320 go into the queue in each second, and the pool rejects nothing.",
    "from": "exec-02"}
  ],
- "flashcards": [
-  {"front": "How many threads does work that only computes need?", "back": "About one for each core: `Runtime.getRuntime().availableProcessors()`. More threads only take turns."},
-  {"front": "Give the formula for the size of a pool with work that waits.", "back": "threads = cores x target CPU use x (1 + wait time / compute time). Measure the two times."},
-  {"front": "State Little's law.", "back": "L = λ x W: the average number inside is the arrival rate times the average time inside."},
-  {"front": "What is the most that a pool of work that waits can end in a second?", "back": "Its threads divided by the time that a request holds a thread. 50 threads at 250 ms: 200 in a second."},
-  {"front": "A pool has 40 threads, and each request needs one of 10 connections. What limits the throughput?", "back": "The 10 connections. In `LittlesLawDemo`, 40 threads ended the same 174 requests in a second as 10 threads."},
-  {"front": "What is a bulkhead?", "back": "A limit of its own for one slow service: a separate pool, or a `Semaphore` around the call. The other work keeps its threads."}
- ],
  "terms": [
   {"term": "CPU-bound", "plain": "Work that only computes. A core is its limit, so more threads than cores do not help."},
   {"term": "I/O-bound", "plain": "Work that waits for the network or a disk for most of its time, so many tasks can share one core."},

@@ -481,15 +481,6 @@ L = {
    "why": "The structure is almost the same. The control is different. The shop chooses a strategy, and it stays until the shop chooses again. A state moves when an event comes, from `Packed` to `OutForDelivery`, and the transition function says where it goes.",
    "from": "pat-07"}
  ],
- "flashcards": [
-  {"front": "What are the three pieces of State with sealed types?", "back": "The states with their data, the events, and one pure function from a state and an event to the next state."},
-  {"front": "Why no `default` on a `switch` over your own states?", "back": "A new state then stops the build at each place that needs a rule. A `default` gives it an old answer with no message."},
-  {"front": "When is a `default` good in a state machine?", "back": "On the inner `switch` over the events, when it throws: most events are not allowed in most states."},
-  {"front": "What can a handler in a chain do?", "back": "Answer with a reply, or call `next` one time. Nothing else."},
-  {"front": "Handlers `[a, b, c]`: who runs on the way back?", "back": "c, then b, then a. Each one gets the reply when its call of `next` returns."},
-  {"front": "Why must a retry not be at the front of a chain?", "back": "`next` is the full rest of the chain, so each later handler runs again, also the payment."},
-  {"front": "A later handler throws. What happens to the code after `next`?", "back": "It does not run. Put a log line, a timer or a lock in `finally`."}
- ],
  "terms": [
   {"term": "State", "plain": "Where an object is in its life, with the data of that place."},
   {"term": "Event", "plain": "A thing that happens to an object, such as a click on a button."},

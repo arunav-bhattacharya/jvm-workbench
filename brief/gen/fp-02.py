@@ -343,15 +343,6 @@ L = {
    "why": "The parameter of a function is an `in` position. So `(Any) -> Problem?` is a subtype of `(Dish) -> Problem?`. `ChecksAsValues` has this line, `listOf(logAll, readyInAnHour)`, and it compiled with no cast.",
    "from": "gen-05"}
  ],
- "flashcards": [
-  {"front": "What is a value of the type `(Dish) -> Problem?` on the JVM?", "back": "An object of `kotlin.jvm.functions.Function1`. `check(d)` calls its method `invoke`."},
-  {"front": "How do you write a callback parameter that the caller can leave out?", "back": "`onProblem: ((Problem) -> Unit)? = null`. Call it with `onProblem?.invoke(p)`."},
-  {"front": "How do you leave a lambda early in Kotlin?", "back": "With a label: `return@slow true`. A plain `return` gives `'return' is prohibited here.`"},
-  {"front": "Which lambda was a new object at each evaluation?", "back": "The one that captured a value. The object needs a field for it."},
-  {"front": "Where does a `var` live after a lambda captured it?", "back": "In a Ref box on the heap, such as `Ref$IntRef`. All holders of the lambda share it."},
-  {"front": "What does javac say when a lambda changes a captured local?", "back": "`local variables referenced from a lambda expression must be final or effectively final`."},
-  {"front": "Four threads must count together. What do you write first?", "back": "Each task counts in its own `var` and returns it. One thread adds the results."}
- ],
  "terms": [
   {"term": "Function type", "plain": "The type of a function value, such as `(Dish) -> Problem?`."},
   {"term": "Lambda", "plain": "A function with no name, written in the place where you use it: `{ d -> d.minutes > 60 }`."},

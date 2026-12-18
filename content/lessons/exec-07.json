@@ -441,36 +441,6 @@
    "from": "exec-04"
   }
  ],
- "flashcards": [
-  {
-   "front": "A step of a pipeline throws. What occurs with the steps after it?",
-   "back": "Each plain step is skipped, and its future fails with the same cause, until a handler. The steps after the handler run."
-  },
-  {
-   "front": "Which handler sees a failure and cannot replace it?",
-   "back": "`whenComplete`. It passes the old result or the old failure on. `exceptionally` and `handle` replace a failure with a value."
-  },
-  {
-   "front": "A handler on a failed `supplyAsync` future: which exception does it get?",
-   "back": "A `CompletionException`, with the exception of the task as `getCause()`."
-  },
-  {
-   "front": "Does `orTimeout` stop the task?",
-   "back": "No. It completes the future with a `TimeoutException`. The task runs on and holds its thread."
-  },
-  {
-   "front": "One of three futures fails after 50 ms, and the slowest takes 300 ms. When does `allOf` complete?",
-   "back": "After about 300 ms, with the failure. `allOf` waits for all of its futures."
-  },
-  {
-   "front": "What does `anyOf` give when the fastest future fails?",
-   "back": "The failure. `anyOf` completes with the result of the first future that completes."
-  },
-  {
-   "front": "When do you use `exceptionallyCompose`?",
-   "back": "When the replacement is a call that returns a future, such as a call to a backup supplier (JDK 12)."
-  }
- ],
  "terms": [
   {
    "term": "Handler",

@@ -421,36 +421,6 @@
    "why": "A `ReentrantLock` releases only in `unlock()`. If an exception skips that call, the lock stays held, also after its thread ends. In `LeakedLock`, the thread was `TERMINATED` and the lock was still held. A lock that is not fair still changes hands."
   }
  ],
- "flashcards": [
-  {
-   "front": "Where do `lock()` and `unlock()` go, relative to `try` and `finally`?",
-   "back": "`lock()` on the line directly before `try`. `unlock()` as the first statement of `finally`. In Kotlin, `lock.withLock { }` does the two things."
-  },
-  {
-   "front": "What does `lock.tryLock(50, TimeUnit.MILLISECONDS)` do when a second thread holds the lock?",
-   "back": "It waits 50 ms at most. It returns `true` if it got the lock in that time, and `false` if not. An interrupt ends the wait with `InterruptedException`."
-  },
-  {
-   "front": "A thread waits in `lockInterruptibly()`, and a second thread interrupts it. What occurs? And for a thread that waits at `synchronized`?",
-   "back": "`lockInterruptibly()` ends at once with `InterruptedException`. The thread at `synchronized` waits until it gets the monitor, and sees its interrupt flag only then."
-  },
-  {
-   "front": "Why is `signal()` enough in a bounded buffer with `notFull` and `notEmpty`?",
-   "back": "Only one kind of thread waits on each condition, and one change lets one of them continue. Keep the `while` loop."
-  },
-  {
-   "front": "A thread holds the read lock of a `ReentrantReadWriteLock` and calls `writeLock().lock()`. What occurs?",
-   "back": "It waits without end, and the JVM reports no deadlock. Release the read lock first, take the write lock, and read again."
-  },
-  {
-   "front": "After `long s = lock.tryOptimisticRead()` and the copies of the fields, what is the next step?",
-   "back": "Call `lock.validate(s)`. If it returns `false`, a writer came: read the fields again with `lock.readLock()`."
-  },
-  {
-   "front": "When does a read-write lock pay?",
-   "back": "When many threads read, each read is long, and writes are rare. For reads of one field, the read lock did 25 to 30 times fewer reads than a plain lock on the test Mac."
-  }
- ],
  "terms": [
   {
    "term": "ReentrantLock",

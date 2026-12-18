@@ -420,15 +420,6 @@ L = {
    "why": "The build knows only the classes that exist in the build. So the list of parts is fixed there. The compiler reads the generated file as all other files. A processor for cards has the same limit.",
    "from": "cap4-03"}
  ],
- "flashcards": [
-  {"front": "What does an annotation processor do?", "back": "It runs in the build, finds each declaration with a given annotation, and writes new source files."},
-  {"front": "When does the KSP task run?", "back": "Before the Kotlin compiler. The compiler then takes your files and the new files together."},
-  {"front": "Where are the files from KSP?", "back": "In `build/generated/ksp/<source set>/kotlin/`, and then the folders of the package."},
-  {"front": "What can a processor not see?", "back": "Code in a body, and the value of a default. It sees only that a default exists."},
-  {"front": "What can a processor not change?", "back": "A file that you wrote. It only adds files."},
-  {"front": "Why is a stale card not a compiler error?", "back": "All the names in the card exist. No line says that the card must have all the names."},
-  {"front": "When is reflection better than a processor?", "back": "For classes that you do not own or that come at run time, and for code that runs a small number of times."}
- ],
  "terms": [
   {"term": "Annotation", "plain": "A note on a class, a function or a property, written with `@`. It does nothing until a tool reads it."},
   {"term": "Declaration", "plain": "A thing with a name in your code: a class, a property, a function, a parameter."},

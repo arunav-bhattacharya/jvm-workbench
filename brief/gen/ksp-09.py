@@ -431,15 +431,6 @@ L = {
    "why": "The class must lose its `final`, so the class file changes. Only a compiler plugin can do this. A subclass that KSP writes does not compile either, because the class is still final.",
    "from": "kt-06"}
  ],
- "flashcards": [
-  {"front": "What are the three questions, in order?", "back": "Must the job change my class? Is the work rare and small? Is a KSP version possible?"},
-  {"front": "When is reflection the best tool?", "back": "For work that runs a small number of times, or for classes that the build does not know."},
-  {"front": "What can a compiler plugin do that KSP cannot?", "back": "Change a class that you wrote: remove `final`, add a constructor, add a member."},
-  {"front": "What is a stub?", "back": "A Java copy of a Kotlin class with no real code. kapt writes it for a javac processor."},
-  {"front": "What does one kapt processor cost?", "back": "The stubs of all classes in its module."},
-  {"front": "What is the KSP partner of `printMessage(ERROR, text, element)`?", "back": "`logger.error(text, symbol)`."},
-  {"front": "How do you add a processor in a multiplatform project?", "back": "One line for each target: `add(\"kspJvm\", ...)`, `add(\"kspJs\", ...)`."}
- ],
  "terms": [
   {"term": "Reflection", "plain": "A program that looks at its own classes while it runs: their names, fields and methods."},
   {"term": "Compiler plugin", "plain": "A jar that the Kotlin compiler loads. It can change the class files of your code."},

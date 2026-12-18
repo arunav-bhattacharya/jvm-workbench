@@ -542,15 +542,6 @@ L = {
    "why": "`get` and `put` are two calls, and a second thread can write between them. `merge` does the read, the add and the write as one step on that key.",
    "from": "conc-03"}
  ],
- "flashcards": [
-  {"front": "Which two promises does a monitor make?", "back": "Mutual exclusion: one thread at a time holds it. Visibility: the next holder sees each write that the last holder made before the release."},
-  {"front": "Which object does a `synchronized` instance method lock? And a `static synchronized` method?", "back": "The instance method locks `this`. The static method locks the object of the class, such as `Bank.class`."},
-  {"front": "Java monitors are reentrant. What does that mean?", "back": "A thread that holds a monitor enters it again with no wait. The JVM counts the entries, and the monitor is free when the count is zero."},
-  {"front": "Why is `synchronized (count)` on an `Integer` field wrong?", "back": "`count++` puts a new `Integer` in the field, so the threads lock different objects. javac prints an `[identity]` warning, and Kotlin does not compile it."},
-  {"front": "Why is a string literal a bad lock?", "back": "Java keeps one object for each literal. Each class that writes `\"lock\"` locks the same object."},
-  {"front": "What does `synchronized (new Object()) { ... }` protect?", "back": "Nothing. Each call locks a new object that no other thread has."},
-  {"front": "What do you do before you call listeners from a method that locks?", "back": "Write your data and copy the list in the lock. Release the lock. Then call the listeners of the copy."}
- ],
  "terms": [
   {"term": "Lock", "plain": "A key that one thread at a time can hold. A thread must take it to run the code that it guards."},
   {"term": "Monitor (intrinsic lock)", "plain": "The lock that each Java object carries. `synchronized` takes it and gives it back."},

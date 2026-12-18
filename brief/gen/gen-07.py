@@ -454,15 +454,6 @@ Three things are different. Java lets `null` into a `List<?>`, and Kotlin refuse
    "why": "`from` gives values, and `to` takes them. With two stars, the body cannot add. With a plain `T`, the two lists need the same element type.",
    "from": "gen-06"}
  ],
- "flashcards": [
-  {"front": "What does `List<*>` say?", "back": "A list of one element type that you do not know. A read gives an `Any?`. Java writes `List<?>`."},
-  {"front": "Does `add(null)` compile on a `MutableList<*>`?", "back": "Not in Kotlin. On a `List<?>` in Java, it does."},
-  {"front": "`interface Bin<in T>`: what is `Bin<*>`?", "back": "`Bin<in Nothing>`. No value goes in."},
-  {"front": "`interface Dispenser<out T : Fruit>`: what is `Dispenser<*>`?", "back": "`Dispenser<out Fruit>`. A read gives a `Fruit`."},
-  {"front": "Why does a `MutableList<Any?>` parameter refuse a `MutableList<String>`?", "back": "`MutableList` is invariant, and `Any?` is one exact type argument."},
-  {"front": "What is a raw type?", "back": "A Java generic type with no type argument, such as `List`. The compiler does not check what goes in."},
-  {"front": "How do you get the numbers out of a value of type `Any?`?", "back": "Check with `is List<*>`, and then use `as? Int` on each element."}
- ],
  "terms": [
   {"term": "Star projection", "plain": "`C<*>`: a `C` with a type argument that you do not know. Kotlin reads it as the safest projection."},
   {"term": "Unbounded wildcard", "plain": "The `?` of Java with no bound, as in `List<?>`."},

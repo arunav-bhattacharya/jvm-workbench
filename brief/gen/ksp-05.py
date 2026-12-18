@@ -407,15 +407,6 @@ L = {
    "why": "KotlinPoet adds an import only for a type that it knows as a type. In a text, it sees no type.",
    "from": "ksp-04"}
  ],
- "flashcards": [
-  {"front": "What does a user see if a processor throws?", "back": "The exception, with no file and no line of his code."},
-  {"front": "Which three facts does a good error have?", "back": "What is wrong, where it is, and what to do. The symbol gives the place."},
-  {"front": "What does `logger.error` do to the round?", "back": "Nothing: the round continues. KSP then calls `onError()`, and the task fails."},
-  {"front": "What does `logger.exception` do to the build?", "back": "It prints a line with `e:`, and the build passes."},
-  {"front": "When is a warning correct?", "back": "When the new code works, but not as the user thinks."},
-  {"front": "What does `validate()` check?", "back": "That all types that a declaration names exist."},
-  {"front": "What do you do with a symbol that is not valid?", "back": "Give it back from `process`. KSP brings it again in the next round."}
- ],
  "terms": [
   {"term": "Stack trace", "plain": "The list of the functions that ran when an exception came."},
   {"term": "`KSPLogger`", "plain": "The object that prints the messages of a processor."},

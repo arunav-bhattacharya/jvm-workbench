@@ -417,36 +417,6 @@
    "why": "This is true sharing. Each compare-and-set needs the one field, so the line must move. The repair is to split the number, and `LongAdder` does that."
   }
  ],
- "flashcards": [
-  {
-   "front": "What is a cache line?",
-   "back": "The block of memory that a cache moves: 64 bytes on x86. macOS says 128 on an Apple M2."
-  },
-  {
-   "front": "What is false sharing?",
-   "back": "Two threads write two different fields of one cache line, and the line goes from core to core. It costs time, and the result stays correct."
-  },
-  {
-   "front": "Why is a chain of classes better than padding in one class?",
-   "back": "The JVM puts the fields of a superclass first. Inside one class, it can change the order. JDK 21 does it in our demo."
-  },
-  {
-   "front": "What does `@Contended` need in your own class?",
-   "back": "`-XX:-RestrictContended` when you run it, and `--add-exports` when you compile it. With no flag, the JVM ignores it."
-  },
-  {
-   "front": "How does `LongAdder` keep threads apart?",
-   "back": "It has cells with padding, and each thread mostly writes its own cell. `sum()` adds the cells."
-  },
-  {
-   "front": "When is `AtomicLong` the better choice?",
-   "back": "When the number decides something, or when few threads write it."
-  },
-  {
-   "front": "What does a layout test compare?",
-   "back": "The distance between two fields. The offsets change with the header of the JDK."
-  }
- ],
  "terms": [
   {
    "term": "Core",

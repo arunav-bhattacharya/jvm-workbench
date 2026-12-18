@@ -508,14 +508,6 @@ private val gpsUnit: Lazy<GpsUnit> = lazy { GpsUnitFactory.create() }"""},
    "why": "A processor reads declarations and writes new files. It cannot change a call in your function. A plugin for the compiler can do this, because it works inside the compiler.",
    "from": "kt-06"}
  ],
- "flashcards": [
-  {"front": "Where does a generated plan save time?", "back": "At the start. After the start, a request costs almost nothing in each design."},
-  {"front": "Why count classes on a busy computer?", "back": "The count depends on the code. A time also depends on the other work of the computer."},
-  {"front": "What is the difference between `Lazy<T>` and `() -> T` in a constructor?", "back": "`Lazy<T>` builds one time and remembers. `() -> T` asks the plan again on each call."},
-  {"front": "What does `Lazy` cost?", "back": "The first user waits, and an error in the constructor shows up late."},
-  {"front": "Which file does KSP write again after each edit?", "back": "The component, because it is an aggregating output."},
-  {"front": "When does KSP do a full run after a small edit?", "back": "When it has no notes: on the first build, and after Gradle took the output from its cache."}
- ],
  "terms": [
   {"term": "Lazy", "plain": "A box that builds its content on the first use and then keeps it."},
   {"term": "Provider", "plain": "A function that asks the plan for an object on each call."},

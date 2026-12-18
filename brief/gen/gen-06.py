@@ -484,15 +484,6 @@ The difference is the read-only list. The `List` of Kotlin has `out` on its decl
    "why": "The `out` of `List` is on the Kotlin declaration, so the plain type is sufficient. `Comparator` is `java.util.Comparator`, so the use needs its own word: a projection.",
    "from": "gen-05"}
  ],
- "flashcards": [
-  {"front": "What is a type projection?", "back": "An `out` or an `in` on one use of a type, such as `MutableList<out Fruit>`. The declaration of the type does not change."},
-  {"front": "What does a read give through `MutableList<out Fruit>`? And `add`?", "back": "A read gives a `Fruit`. `add` is closed: the list can be a `MutableList<Lemon>`."},
-  {"front": "What does a read give through `MutableList<in Apple>`?", "back": "An `Any?`. The list can be a list of `Apple`, of `Fruit` or of `Any`."},
-  {"front": "Does `clear()` compile through `MutableList<out Fruit>`?", "back": "Yes. `clear` takes no `T`. A projection limits the types that go in, and not the changes."},
-  {"front": "How does Kotlin show `List<? extends Apple>` from Java?", "back": "As `(Mutable)List<out Apple!>!`."},
-  {"front": "Declaration or use: where does the variance go?", "back": "On the declaration when each member uses one side. At the use when the type gives and takes."},
-  {"front": "What does `fruit: List<in Fruit>` give?", "back": "An error: the projection conflicts with the `out` on the declaration of `List`. `List<out Fruit>` gives a warning."}
- ],
  "terms": [
   {"term": "Type projection", "plain": "`out` or `in` on one use of a type: a view with one side closed."},
   {"term": "Use-site variance", "plain": "Variance at the use of a type: a projection in Kotlin, a wildcard in Java."},

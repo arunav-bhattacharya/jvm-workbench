@@ -423,15 +423,6 @@ L = {
    "why": "To pick a class is the job of a factory. With no `default`, a third courier is a compiler error in that one place. Give the result to the desk through its constructor.",
    "from": "pat-02"}
  ],
- "flashcards": [
-  {"front": "What does an adapter translate?", "back": "The request, the answer and the error. The words of the outside program stay in the adapter."},
-  {"front": "What is a port?", "back": "An interface in your own words. Your code depends on it, and an adapter implements it."},
-  {"front": "A Kotlin adapter has no `catch` for an `IOException`. Does it compile?", "back": "Yes, with no warning. The exception goes to the caller. Java stops the build."},
-  {"front": "What is an extension function in the class file?", "back": "A static method. Its first parameter is the object in front of the dot."},
-  {"front": "What does a facade own?", "back": "The order of the steps, and the repair after a failure. It has no units and no codes."},
-  {"front": "Adapter or Facade: what is the difference?", "back": "An adapter gives one program a different interface. A facade gives a group of parts one simple call."},
-  {"front": "How do you find a leak in an adapter?", "back": "Search your code for the codes, types and exceptions of the outside program. Each one outside the adapter is a leak."}
- ],
  "terms": [
   {"term": "Adapter", "plain": "A class or a function that makes an existing thing fit the interface that your code wants."},
   {"term": "Port", "plain": "An interface in your own words, between your code and an outside program."},

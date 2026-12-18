@@ -481,15 +481,6 @@ L = {
    "options": ["The dump, because it stops the real thread", "The profile, because a dump sees a thread only at a safepoint", "Neither, because the two do not agree", "The dump, because it has the locks too"], "answer": 1, "from": "perf-06",
    "why": "For a dump, the thread goes on to the next safepoint, often the jump back of the loop. So the top line can be wrong. Use a dump to find the hot thread, and a profile to find the line."}
  ],
- "flashcards": [
-  {"front": "Which command takes a thread dump with all locks?", "back": "`jcmd <pid> Thread.print -l`"},
-  {"front": "In which order do you read a thread in a dump?", "back": "The name, the state, the first line of your code, the lock lines."},
-  {"front": "A thread is `RUNNABLE`. How do you see if it works?", "back": "Compare `cpu=` in two dumps. If it grows, the thread works."},
-  {"front": "How do you find the thread that has a `synchronized` lock?", "back": "Search the same dump for `- locked` with the same address."},
-  {"front": "Why do you need `-l`?", "back": "It shows who owns a `ReentrantLock`. Without it, you see only who waits."},
-  {"front": "Stuck or idle: what is the difference in a dump?", "back": "A stuck thread has your code in its stack. An idle one has only code of the pool."},
-  {"front": "How do you see virtual threads?", "back": "`jcmd <pid> Thread.dump_to_file <file>`. Then count them by the first line of your code."}
- ],
  "terms": [
   {"term": "Thread dump", "plain": "A text with all threads of a JVM at one moment: name, state, stack and locks."},
   {"term": "BLOCKED", "plain": "The state of a thread that waits to go into a `synchronized` block."},

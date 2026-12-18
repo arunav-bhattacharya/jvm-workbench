@@ -680,15 +680,6 @@ assertThat(cancelled).containsExactlyInAnyOrder("northline", "eastgate", "fjord"
    "why": "A child that fails cancels a plain `Job`, and the job cancels all its children. A scope with a cancelled job starts no new coroutine. `OneFailureDemo` printed `{cancelled=40}`, and the request after that was `cancelled`. With `SupervisorJob`, it printed `{ok=40}`.",
    "from": "co-03"}
  ],
- "flashcards": [
-  {"front": "Three calls need 120, 300 and 200 ms. How long does a fan-out with `async` take?", "back": "300 ms: the slowest call decides. One after another, the calls take 620 ms."},
-  {"front": "Where does the timer of a fan-out go?", "back": "On each call, with `withTimeoutOrNull`. One timer for all calls loses the answers that arrived in time."},
-  {"front": "When do you use `supervisorScope` for a fan-out?", "back": "When one answer is sufficient. A `coroutineScope` is for a request that needs each result."},
-  {"front": "You catch a `CancellationException` from `await()`. What is the first line of the `catch` block?", "back": "`currentCoroutineContext().ensureActive()`. It throws only if your own coroutine is cancelled."},
-  {"front": "Why does a stale price not go into the cache?", "back": "It looks new after that. One old price can then live in the cache with no end."},
-  {"front": "What does `scope.future { }` give you?", "back": "A `CompletableFuture` at once, with a coroutine behind it. A cancel of the future cancels the coroutine."},
-  {"front": "Why does the scope of a service have a `SupervisorJob`?", "back": "With a plain `Job`, one request that fails cancels all other requests, and each later one too."}
- ],
  "terms": [
   {"term": "Fan-out", "plain": "To start many independent calls at once and to collect their results."},
   {"term": "Deferred", "plain": "The result of an `async` call, which comes later. `await()` gives it or throws the exception of the call."},

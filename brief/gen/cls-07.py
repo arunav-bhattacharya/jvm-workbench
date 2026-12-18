@@ -452,15 +452,6 @@ L = {
    "why": "With `@SuperCall`, the proxy is the object, so `this.run` finds the override. The other one calls `runAll` on a target, and `this` is the target there.",
    "from": "cls-05"}
  ],
- "flashcards": [
-  {"front": "When does the JVM call `premain`?", "back": "Before `main`, for an agent that you give with `-javaagent`."},
-  {"front": "What does `null` from `transform` mean?", "back": "No change: the JVM uses the bytes as they are."},
-  {"front": "What can a retransformation change in a loaded class?", "back": "The bodies of its methods. It cannot add a field or a method."},
-  {"front": "What occurs with a call that is in the method at the time of the change?", "back": "It ends with the old body. The next call runs the new one."},
-  {"front": "Which flag allows an agent that comes late?", "back": "`-XX:+EnableDynamicAgentLoading`. It also hides the warning."},
-  {"front": "Does Byte Buddy call your advice?", "back": "No. It copies the code of the advice into the method."},
-  {"front": "An `AgentBuilder` does nothing and gives no error. What do you do?", "back": "Add a listener that prints errors. The builder hides them."}
- ],
  "terms": [
   {"term": "Java agent", "plain": "A class that the JVM starts with an `Instrumentation`, to watch or change other classes."},
   {"term": "Instrumentation", "plain": "The object that lets an agent add transformers, list the classes and change them."},

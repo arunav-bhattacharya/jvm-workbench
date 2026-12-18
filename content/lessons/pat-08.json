@@ -452,36 +452,6 @@
    "from": "flow-07"
   }
  ],
- "flashcards": [
-  {
-   "front": "What does the subject know about its listeners in Observer?",
-   "back": "Only that each one takes an event. It does not know who they are or what they do."
-  },
-  {
-   "front": "Why does `subscribe` return a handle?",
-   "back": "So the listener can leave. If it stays, the bus keeps its owner in memory and calls it for each event."
-  },
-  {
-   "front": "Where does the `try` go in `publish`?",
-   "back": "In the loop, around each listener. Then a listener that throws does not stop the next one."
-  },
-  {
-   "front": "Why a `CopyOnWriteArrayList` for listeners?",
-   "back": "The loop reads a fixed copy, so a listener can leave while the bus calls it."
-  },
-  {
-   "front": "`StateFlow` or `SharedFlow` for orders?",
-   "back": "`SharedFlow`. A `StateFlow` drops a value that is equal to the current one."
-  },
-  {
-   "front": "When does a command go into the undo history?",
-   "back": "After it worked. If it goes in first, an undo reverses something that never happened."
-  },
-  {
-   "front": "Why must a saved command be safe to repeat?",
-   "back": "The job can stop after it sent the command and before it made the mark. Then it sends it again."
-  }
- ],
  "terms": [
   {
    "term": "Observer",

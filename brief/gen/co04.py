@@ -555,15 +555,6 @@ L = {
    "why": "The smallest limit on the path decides. The other 44 threads only wait for a phone line. That is why the bakery dispatcher of this lesson is a view of 20, and not of 64.",
    "from": "exec-03"}
  ],
- "flashcards": [
-  {"front": "How many threads does `Dispatchers.Default` have?", "back": "One for each core, and two at minimum. The test Mac has 12."},
-  {"front": "What is the limit of `Dispatchers.IO`?", "back": "64 blocking calls at the same time, or the number of cores if that is larger. The property `kotlinx.coroutines.io.parallelism` changes it."},
-  {"front": "Does `Dispatchers.IO.limitedParallelism(100)` take 100 of the 64 threads of IO?", "back": "No. A view over IO adds its limit: IO and the view together can run 64 + 100 blocking calls."},
-  {"front": "What does `withContext(Dispatchers.IO) { load() }` do with the caller?", "back": "It pauses the caller, runs `load()` on IO, and then the caller goes on with its own dispatcher and the result."},
-  {"front": "`ctx` has `CoroutineName(\"a\")`. Which name does `ctx + CoroutineName(\"b\")` have?", "back": "`b`. One element for each key, and the right side of `+` wins."},
-  {"front": "Why does a `ThreadLocal` read `null` after `withContext(Dispatchers.Default)`?", "back": "The block runs on a different thread, which has its own value. Add `threadLocal.asContextElement()` to the context."},
-  {"front": "Which key reads the dispatcher from a context?", "back": "`ContinuationInterceptor`: `ctx[ContinuationInterceptor]`."}
- ],
  "terms": [
   {"term": "Dispatcher", "plain": "The context element that chooses the thread for a coroutine, each time the coroutine starts or goes on."},
   {"term": "Dispatchers.Default", "plain": "The pool for calculations: one thread for each core, and two at minimum."},

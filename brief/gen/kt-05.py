@@ -406,15 +406,6 @@ L = {
    "why": "The compiler copies an inline body into the caller when it compiles the caller. This is why the tests of the lab call `Callers.ensuring`, an ordinary function that is compiled with your code.",
    "from": "kt-01"}
  ],
- "flashcards": [
-  {"front": "Why does your own null check give no smart cast to the caller?", "back": "The compiler does not read the body of a function that you call. The check needs a contract."},
-  {"front": "What does `returns() implies (x != null)` promise?", "back": "If the function returns, `x` is not null."},
-  {"front": "Which kind of `callsInPlace` lets a block give a value to a `val` that you read later?", "back": "`EXACTLY_ONCE`."},
-  {"front": "Who compares `returns ... implies` with the body?", "back": "Nobody. A false one fails at run time, at a cast in the caller."},
-  {"front": "Where does the compiler look for a context argument?", "back": "In the context parameters around the call, in `context(...)` blocks, and in receivers. The nearest one with the type wins."},
-  {"front": "Two values of one type in `context(a, b) { ... }`: what occurs at a call?", "back": "A compiler error: `Multiple potential context arguments`."},
-  {"front": "What is the JVM order of the parameters of `context(l: Logbook) fun Job.check(p: String)`?", "back": "`Logbook`, `Job`, `String`."}
- ],
  "terms": [
   {"term": "Smart cast", "plain": "After a check, the compiler uses a narrower type for a variable, with no cast in your code."},
   {"term": "Contract", "plain": "A promise of a function to its callers, in a `contract { }` block. The compiler believes it."},

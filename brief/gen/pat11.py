@@ -465,15 +465,6 @@ L = {
    "why": "`volatile` lets each thread see the latest value, but it does not join the two steps. Two threads can read `false` before one writes. `compareAndSet(false, true)` on an `AtomicBoolean` is one step.",
    "from": "conc-08"}
  ],
- "flashcards": [
-  {"front": "Why one closing card for each consumer?", "back": "One `take` removes one card. Each consumer needs its own card to stop."},
-  {"front": "What does a limit on the queue give you?", "back": "Backpressure: a fast producer waits, and the memory does not fill."},
-  {"front": "Balking and guarded suspension: what does a thread do when it comes at the wrong time?", "back": "With balking, it returns. With guarded suspension, it waits until the thing is ready."},
-  {"front": "`acquire` or `tryAcquire` for a customer who waits at the counter?", "back": "`tryAcquire`: she gets a fast no and can do something else."},
-  {"front": "The three states of a circuit breaker?", "back": "Closed: calls go through. Open: a fast no. Half-open: one probe."},
-  {"front": "Why does a breaker get a `Clock` in its constructor?", "back": "So that a test can move the time by hand and does not wait."},
-  {"front": "Retry and breaker: which one is on the outside?", "back": "The retry. The breaker then counts each try, and the retry stops at a \"no\" of the breaker."}
- ],
  "terms": [
   {"term": "Producer-consumer", "plain": "One side puts work in a queue, and the other side takes it out."},
   {"term": "Backpressure", "plain": "A full queue makes the fast side wait."},

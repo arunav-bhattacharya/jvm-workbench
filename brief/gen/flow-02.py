@@ -693,15 +693,6 @@ L = {
    "why": "The toy builder runs the block with your collector as the receiver, and nothing keeps the first exception. The second block of `TransparencyTrap` printed `eaten=[soup, roast]` with one `SORRY` line. `Only the soup` is the result of `flow { }`, where `SafeCollector` refuses the `emit` after an exception.",
    "from": "flow-01"}
  ],
- "flashcards": [
-  {"front": "Which object does the block of `flow { }` get as its receiver?", "back": "A `SafeCollector` that holds your collector and the context of the coroutine that collects."},
-  {"front": "Which three checks does `SafeCollector.emit` make, in the order of the source?", "back": "The coroutine is active (`ensureActive()`). No earlier `emit` threw. The context of `emit` is the context of `collect`."},
-  {"front": "Which message do you get for `emit` after an exception of the collector?", "back": "`IllegalStateException: Flow exception transparency is violated`, with `cause=null`."},
-  {"front": "Does `withContext(CoroutineName(\"x\")) { emit(1) }` pass in `flow { }`?", "back": "No. It throws `Flow invariant is violated`: the check compares each element of the context except the `Job`."},
-  {"front": "Which builder do `map`, `take`, `flowOf` and `asFlow()` use?", "back": "The internal `unsafeFlow`, with no `SafeCollector`. So they do not call `ensureActive()` between two values."},
-  {"front": "What does `cancellable()` do?", "back": "It calls `ensureActive()` before each `emit`. On a flow from `flow { }`, it returns the same object."},
-  {"front": "How does `take(2)` stop the producer?", "back": "Its collector throws an `AbortFlowException` after value 2. The exception goes back through `emit`, and `take` catches it by its owner marker."}
- ],
  "terms": [
   {"term": "SafeCollector", "plain": "The checker that `flow { }` puts before your collector. Each `emit` of the block goes through it."},
   {"term": "Exception transparency", "plain": "The rule that a flow does not hide an exception of the downstream, and does not emit after one."},

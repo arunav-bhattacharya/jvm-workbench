@@ -378,36 +378,6 @@
    "from": "co-02"
   }
  ],
- "flashcards": [
-  {
-   "front": "When does a parent coroutine end?",
-   "back": "Only after its own block and each of its children end."
-  },
-  {
-   "front": "In `coroutineScope`, one child throws an exception. What occurs?",
-   "back": "The scope cancels the other children and waits until they stop. Then it throws the exception to its caller."
-  },
-  {
-   "front": "A child ends with `CancellationException`. Is its parent cancelled?",
-   "back": "No. The child counts as cancelled, not as failed, so the parent goes on."
-  },
-  {
-   "front": "In which direction does a cancel go in the job tree?",
-   "back": "Down only. A cancel of a parent cancels all its children. A cancel of a child does not stop the parent or the siblings."
-  },
-  {
-   "front": "Why is `GlobalScope.launch` in a function a leak?",
-   "back": "The coroutine has no parent. No code waits for it, no cancel of the caller stops it, and its failure goes to the uncaught exception handler of the thread."
-  },
-  {
-   "front": "How do you write a class that starts background coroutines?",
-   "back": "It owns one `CoroutineScope(context + Job())` as a field, starts each coroutine in it, and calls `cancel()` or `cancelAndJoin()` when its life ends."
-  },
-  {
-   "front": "`scope.cancel()` or `job.cancelAndJoin()`?",
-   "back": "`cancel()` returns at once, and the children can still be in their `finally` blocks. `cancelAndJoin()` returns after they stop."
-  }
- ],
  "terms": [
   {
    "term": "Structured concurrency",

@@ -711,15 +711,6 @@ L = {
    "why": "`runCatching` catches each `Throwable`, and a cancel comes as a `CancellationException`. `RetryOnVirtualTime` printed `5 attempts` for a loop with `runCatching`, and `2 attempts` for a loop that catches only `IOException`. Throw a `CancellationException` again before you count a failure.",
    "from": "co-05"}
  ],
- "flashcards": [
-  {"front": "Does `@Volatile` make `count++` safe between coroutines on `Dispatchers.Default`?", "back": "No. Each read and write is visible, but `count++` is still three steps. Use an atomic or a `Mutex`."},
-  {"front": "What does `Mutex.withLock` do while a different coroutine holds the lock?", "back": "It pauses the caller, with no blocked thread, until the lock is free. The lock is fair."},
-  {"front": "A coroutine holds a `Mutex`, and calls `withLock` on it again. What occurs?", "back": "It waits with no end: a `Mutex` is not reentrant."},
-  {"front": "Why is `limitedParallelism(1)` not a lock?", "back": "It runs one coroutine at a time only between suspension points. At a pause, the next coroutine runs."},
-  {"front": "What does `runTest` do with `delay(1_000)`?", "back": "It skips the wait. The virtual clock, `currentTime`, jumps by 1,000 ms."},
-  {"front": "What is the difference between `StandardTestDispatcher` and `UnconfinedTestDispatcher` for `launch`?", "back": "Standard puts the coroutine in a queue. Unconfined starts it at once, and runs it to its first pause."},
-  {"front": "Where does a coroutine that never ends go in a `runTest` test?", "back": "In `backgroundScope`. `runTest` cancels it when the test body ends."}
- ],
  "terms": [
   {"term": "Shared mutable state", "plain": "A variable that more than one coroutine or thread changes."},
   {"term": "Atomic", "plain": "A variable whose read, change and write are one step."},

@@ -497,15 +497,6 @@ t.interrupt()'''),
    "why": "Each `join()` blocks the loop until that thread ends, and only then the next pass starts a new thread. Start the four threads in one loop, and join them in a second loop.",
    "from": "conc-01"}
  ],
- "flashcards": [
-  {"front": "A thread waits to enter a `synchronized` block that a second thread is in. Which state?", "back": "`BLOCKED`."},
-  {"front": "A thread waits in `ReentrantLock.lock()`. Which state?", "back": "`WAITING`. A `ReentrantLock` parks the thread. `BLOCKED` is only for `synchronized`."},
-  {"front": "What does `t.interrupt()` do to a thread in `sleep`, and to a busy thread?", "back": "The thread in `sleep` wakes, and `sleep` throws `InterruptedException`. The busy thread gets only the interrupt flag, and its code must read the flag."},
-  {"front": "What is the value of the interrupt flag in a catch block for `InterruptedException`?", "back": "`false`. The method cleared the flag before it threw the exception."},
-  {"front": "What are the two correct ways to handle `InterruptedException`?", "back": "Throw it to the caller (`throws InterruptedException`). Or call `Thread.currentThread().interrupt()` and stop the work."},
-  {"front": "`isInterrupted()` and `Thread.interrupted()`: what is the difference?", "back": "`isInterrupted()` only reads the flag. The static `Thread.interrupted()` reads the flag and clears it."},
-  {"front": "What does `t.join(Duration.ofSeconds(5))` return?", "back": "`true` if thread `t` ended in the 5 seconds. It returns when the thread ends, and it does not wait for the full limit."}
- ],
  "terms": [
   {"term": "Thread state", "plain": "One of the six values of `Thread.State`. It says what the thread does at this time."},
   {"term": "Thread dump", "plain": "A list of all threads of a JVM, with the state and the stack of each thread."},

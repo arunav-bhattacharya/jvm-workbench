@@ -484,15 +484,6 @@ L = {
    "why": "Each thread keeps its own values. A thread of a pool lives as long as the pool, and a running thread is a root. So the last value stays. The repair is `remove()` in a `finally` block.",
    "from": "conc-11"}
  ],
- "flashcards": [
-  {"front": "What is a memory leak in Java?", "back": "An object that a root still reaches, but that the program does not need now."},
-  {"front": "What does a class histogram show, and what does it not show?", "back": "The number and the bytes of the live objects of each class. It does not show who holds them."},
-  {"front": "What is the difference between shallow size and retained size?", "back": "Shallow: the bytes of the object itself. Retained: all the memory that becomes free when the object goes away."},
-  {"front": "How do you get a heap dump when the heap is full?", "back": "`-XX:+HeapDumpOnOutOfMemoryError`, with `-XX:HeapDumpPath=...` for the folder."},
-  {"front": "How do you make a `LinkedHashMap` an LRU cache?", "back": "Give `true` as the third argument, and override `removeEldestEntry` with `size() > maxEntries`."},
-  {"front": "The heap is healthy, but the process grows. Which two commands do you use?", "back": "`jcmd <pid> VM.native_memory baseline`, and some hours later `jcmd <pid> VM.native_memory summary.diff`."},
-  {"front": "When does the memory of a direct buffer become free?", "back": "After the GC collects the small object in the heap that owns it."}
- ],
  "terms": [
   {"term": "Memory leak", "plain": "Memory that the program does not need now, but that it still holds."},
   {"term": "Class histogram", "plain": "A list with the number and the bytes of the live objects of each class."},

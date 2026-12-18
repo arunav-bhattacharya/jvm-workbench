@@ -491,15 +491,6 @@ L = {
    "why": "A nested class has its own static initializer. The start of the outer class does not touch it. The first read of `Holder.INSTANCE` is a use of `Holder`, so the JVM initializes it then, one time and in one thread.",
    "from": "jmm-05"}
  ],
- "flashcards": [
-  {"front": "Which loader defines `java.lang.String`, and how do you see it?", "back": "The bootstrap loader. `String.class.getClassLoader()` gives `null`."},
-  {"front": "In what order does the default `loadClass` search?", "back": "The classes that it already loaded, then its parent, then its own `findClass`."},
-  {"front": "Does a read of `static final int MAX = 12;` initialize its class?", "back": "No. It is a constant, and the compiler copied the 12 into the caller. `static final Integer MAX = 12;` is not a constant."},
-  {"front": "A static initializer throws. What do the first use and the later uses get?", "back": "The first use: `ExceptionInInitializerError`. Each later use: `NoClassDefFoundError: Could not initialize class`. The JVM does not try again."},
-  {"front": "How do you see a deadlock of two static initializers?", "back": "In a thread dump: `RUNNABLE`, and `waiting on the Class initialization monitor for ...`. The deadlock detector finds nothing."},
-  {"front": "Why can a `static final` field have the value 0 for a constructor?", "back": "The constructor runs in the static initializer, above the line that sets the field."},
-  {"front": "Two loaders define `theatre.Scene` from the same bytes. Is it one class?", "back": "No. A class is its name and its defining loader. A cast between the two fails."}
- ],
  "terms": [
   {"term": "Class loader", "plain": "An object that finds the bytes of a class and makes a `Class` from them. The JDK has three."},
   {"term": "Parent-first delegation", "plain": "A loader asks its parent for a class before it looks for the bytes itself."},

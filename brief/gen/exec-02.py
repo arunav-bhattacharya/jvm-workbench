@@ -529,14 +529,6 @@ L = {
    "why": "After `shutdown()`, each new task goes to the rejection handler, and the default `AbortPolicy` throws `RejectedExecutionException`. Only the tasks that were in the queue before `shutdown()` still run.",
    "from": "exec-01"}
  ],
- "flashcards": [
-  {"front": "In which order does `ThreadPoolExecutor.execute` use a core thread, a new thread and the queue?", "back": "A core thread first. Then the queue. A thread above the core size only when the queue is full. Then the rejection handler."},
-  {"front": "Why does `new ThreadPoolExecutor(10, 100, 60, SECONDS, new LinkedBlockingQueue<>())` never have more than 10 threads?", "back": "The queue has no limit, so it is never full. The pool starts a thread above the core size only when the queue is full."},
-  {"front": "What does `Executors.newCachedThreadPool()` do in a burst?", "back": "It starts one thread for each task. Its queue is a `SynchronousQueue`, which holds no task, and its maximum is `Integer.MAX_VALUE`."},
-  {"front": "Name the four rejection policies of the JDK.", "back": "`AbortPolicy` (throws, the default), `CallerRunsPolicy` (the caller runs the task), `DiscardPolicy` (drops the task), `DiscardOldestPolicy` (drops the oldest task of the queue)."},
-  {"front": "What does `CallerRunsPolicy` do to the thread that sends the tasks?", "back": "That thread runs the task, so it sends no new task in that time. This is back-pressure: the caller slows down to the speed of the pool."},
-  {"front": "Which threads end after the keep-alive time?", "back": "The idle threads above the core size. After `allowCoreThreadTimeOut(true)`, the idle core threads end also."}
- ],
  "terms": [
   {"term": "Core pool size", "plain": "The number of threads that a pool keeps, also when they are idle."},
   {"term": "Maximum pool size", "plain": "The largest number of threads that a pool can have."},

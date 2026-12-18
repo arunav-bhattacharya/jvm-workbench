@@ -421,36 +421,6 @@
    "why": "`publish` gives the message to each consumer of the address: the two instances of `EventBusDemo` each printed the `[news]` line. `send` reaches only one consumer, and `request` waits for replies that nobody needs. Delivery is best effort, so a message that must not get lost needs a different tool."
   }
  ],
- "flashcards": [
-  {
-   "front": "How many event loops does a default `Vertx` object start?",
-   "back": "Two for each core: `ContextsDemo` printed 24 for the 12 cores of the test Mac. The default worker pool has 20 threads."
-  },
-  {
-   "front": "What is a Vert.x context?",
-   "back": "The home of a handler: it decides the thread of each call. A handler of a context runs there, one call at a time."
-  },
-  {
-   "front": "When does Vert.x write a blocked-thread warning, and when a stack trace (defaults)?",
-   "back": "A warning when one task runs for more than 2,000 ms, with a check each 1,000 ms. A stack trace above 5,000 ms. It only writes."
-  },
-  {
-   "front": "Why can `executeBlocking(job)` run your jobs one at a time?",
-   "back": "It is ordered for each context: the jobs of one context wait in one queue. Use `executeBlocking(job, false)` for jobs that do not depend on each other."
-  },
-  {
-   "front": "The three `failureType()` values of a request that failed?",
-   "back": "`NO_HANDLERS` (no consumer for the address), `RECIPIENT_FAILURE` (the consumer called `fail`), `TIMEOUT` (no reply in time; the default is 30,000 ms)."
-  },
-  {
-   "front": "`send`, `request` and `publish` on the event bus?",
-   "back": "`send`: one consumer of the address. `request`: one consumer, and a `Future` of the reply. `publish`: each consumer of the address."
-  },
-  {
-   "front": "How do you deploy four instances of a verticle in Vert.x 5?",
-   "back": "`vertx.deployVerticle(MyVerticle::new, new DeploymentOptions().setInstances(4))`: a `Supplier`, so each instance is a new object."
-  }
- ],
  "terms": [
   {
    "term": "Handler",

@@ -423,36 +423,6 @@
    "why": "The frame decoder makes one frame for each line, also when two lines arrive in one buffer. `FrameLimitDemo` printed `2 lines in 1 write -> 2 replies`. An `EmbeddedChannel` has no network, so the answer is 2 each time."
   }
  ],
- "flashcards": [
-  {
-   "front": "What replaces `new NioEventLoopGroup()` in Netty 4.2?",
-   "back": "`new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory())`, with a thread count if you want one. The channel class must agree with the factory."
-  },
-  {
-   "front": "How many event loops does a group get with no thread count?",
-   "back": "Two for each available processor (property `io.netty.eventLoopThreads`): 24 on the 12 cores of the test Mac."
-  },
-  {
-   "front": "How long does a channel stay on its event loop?",
-   "back": "For its life. Each event of the channel runs on that one thread, one after the other."
-  },
-  {
-   "front": "`ctx.writeAndFlush(msg)` or `ctx.channel().writeAndFlush(msg)`?",
-   "back": "A write from `ctx` starts at the current handler and goes toward the head. A write from the channel starts at the tail and passes each outbound handler."
-  },
-  {
-   "front": "Is `ctx.writeAndFlush` safe on a thread that is not the event loop?",
-   "back": "Yes. Netty finds that `inEventLoop()` is false and puts the write in the task queue of the loop of the channel."
-  },
-  {
-   "front": "Why does a frame decoder need a limit?",
-   "back": "It keeps the bytes of a frame that is not complete. With a limit of 2,000,000, `LineBasedFrameDecoder` held all 1,000,000 bytes of a line with no newline. With a limit of 64, it held 0."
-  },
-  {
-   "front": "What is a lag probe of an event loop?",
-   "back": "An empty task that you give to the loop, with the time until it runs. Near 0 ms on a free loop, and 984 ms while a handler slept for 1 s."
-  }
- ],
  "terms": [
   {
    "term": "Channel (Netty)",

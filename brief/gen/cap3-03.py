@@ -606,15 +606,6 @@ handle.close();                                               // Subscription.cl
    "options": ["Only `new EventBus(list, onError)`", "`new EventBus()`, `new EventBus(list)` and `new EventBus(list, onError)`", "`new EventBus()` and `new EventBus(list, onError)`", "None of them"],
    "answer": 2, "why": "If each parameter has a default value, `kotlinc` adds a constructor with no parameters. So Java gets that one and the full one. The one between them needs `@JvmOverloads`. `PlainBus` in the demo has the same form."}
  ],
- "flashcards": [
-  {"front": "Why does `on` write into a list and not subscribe?", "back": "A block that throws then leaves no handler behind. And the caller gets one handle for all of them."},
-  {"front": "What does `@DslMarker` stop?", "back": "A call of the outer builder from an inner block with no receiver. It does not stop a call in a handler that runs later."},
-  {"front": "Java cannot call your `reified` function. What do you add?", "back": "An overload with a `Class<E>`. It calls the core with `type.kotlin`."},
-  {"front": "What does Java get from a constructor with only default values?", "back": "A constructor with no parameters and the full one. `@JvmOverloads` adds the others."},
-  {"front": "Why a facade and not `@JvmName` for a value class parameter?", "back": "The facade calls the constructor, so the check runs. With `@JvmName`, Java gives a raw value, and no check runs."},
-  {"front": "Why is the lambda of `on` `crossinline`?", "back": "It runs later, in a `Handler` object. A `return` out of the function around it is not possible then."},
-  {"front": "Why does the Java entry point take a `Consumer`?", "back": "Its method returns nothing. A Kotlin block is a `Function1`, and Java must end it with `return Unit.INSTANCE`."}
- ],
  "terms": [
   {"term": "DSL", "plain": "A small language for one job, made of normal function calls and blocks."},
   {"term": "Builder", "plain": "The object that collects what a block says, and then does the work in one step."},

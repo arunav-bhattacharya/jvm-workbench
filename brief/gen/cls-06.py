@@ -538,15 +538,6 @@ L = {
    "why": "A `Long` and a `Double` take two numbers in the table. The same rule is true for local slots: a `long` takes two of them.",
    "from": "cls-02"}
  ],
- "flashcards": [
-  {"front": "How do you get the Java version from the major version of a class file?", "back": "Subtract 44. 52 is Java 8, 65 is Java 21, and 69 is Java 25."},
-  {"front": "What tells you the size of an entry in the constant pool?", "back": "Its tag: the first byte of the entry."},
-  {"front": "Which entries take two numbers in the constant pool?", "back": "`Long` and `Double`."},
-  {"front": "Since which JDK is the ClassFile API final?", "back": "JDK 24, with JEP 484."},
-  {"front": "What does `ClassFile.of().build(...)` give you?", "back": "An array of bytes. `MethodHandles.lookup().defineClass` makes a class from it."},
-  {"front": "How does a transform drop an element?", "back": "It does nothing with it. `builder.with(element)` keeps it."},
-  {"front": "What does `verify` not tell you?", "back": "If the method computes the correct result."}
- ],
  "terms": [
   {"term": "Magic number", "plain": "The first four bytes of each class file: `ca fe ba be`."},
   {"term": "Major version", "plain": "The version of the class file format. Minus 44, it is the Java version."},

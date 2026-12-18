@@ -443,36 +443,6 @@
    "why": "A `jdk.JavaMonitorEnter` event has `monitorClass`, `duration` and `previousOwner`, for each wait in the full recording. In `JfrContention`, one event showed a wait of 997 ms after the owner `ledger-2`. A dump shows one moment, and the deadlock check finds only circles."
   }
  ],
- "flashcards": [
-  {
-   "front": "Why does a stress test hold its threads behind a start latch?",
-   "back": "So that all threads start at the same moment and overlap. Without it, the first thread can end before the last one starts."
-  },
-  {
-   "front": "Why does each concurrency test need `@Timeout`?",
-   "back": "A deadlock then fails the test after some seconds, and the build does not hang."
-  },
-  {
-   "front": "What is wrong with `Thread.sleep(50)` before an assertion?",
-   "back": "It is a guess about time: sometimes too short, and slow in each run. Wait for the event with a latch and a time limit."
-  },
-  {
-   "front": "What does a green stress test tell you?",
-   "back": "This run found no failure. It does not tell you that no race is possible."
-  },
-  {
-   "front": "jcstress: what do `ACCEPTABLE_INTERESTING` and `FORBIDDEN` mean?",
-   "back": "Interesting: permitted, and marked for you to see. Forbidden: one sample with this result fails the test."
-  },
-  {
-   "front": "How do thread dumps show a stuck thread?",
-   "back": "Take three dumps, some seconds apart. A stuck thread has the same stack and the same `cpu=` value in each dump."
-  },
-  {
-   "front": "Which JFR events show threads that wait for locks?",
-   "back": "`jdk.JavaMonitorEnter` for `synchronized`, `jdk.JavaMonitorWait` for `Object.wait()`, and `jdk.ThreadPark` for `java.util.concurrent` locks."
-  }
- ],
  "terms": [
   {
    "term": "Stress test",

@@ -532,14 +532,6 @@ val driver = DriverFactory.create(Route())
    "why": "The build writes the component, and it knows only the classes that it saw. The container reads the classes at the start, so the list can come from a folder.",
    "from": "cap4-03"}
  ],
- "flashcards": [
-  {"front": "What is a binding?", "back": "A rule that says how to get an object of one type, such as an `@Inject` constructor."},
-  {"front": "What does a factory do?", "back": "It takes what one constructor takes, and it calls this constructor."},
-  {"front": "What is the component in this capstone?", "back": "The interface that lists what the app asks for, and the generated class that implements it."},
-  {"front": "When does the walk write a class into the plan?", "back": "When it leaves the class, after all that the class needs. The name is post-order."},
-  {"front": "What does Kotlin say when an initializer reads a property below it?", "back": "`Variable 'route' must be initialized.` It sees only a direct read, and not a read through a function."},
-  {"front": "Which output needs `aggregating = true`, and why?", "back": "The component, because a new file can change it. A factory has one source file, so it needs `false`."}
- ],
  "terms": [
   {"term": "Dependency", "plain": "An object that another object needs."},
   {"term": "Dependency injection", "plain": "An object gets its dependencies from outside, usually through its constructor."},

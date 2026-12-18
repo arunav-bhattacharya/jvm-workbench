@@ -497,14 +497,6 @@ L = {
    "why": "Kotlin saw the `Long` value `250L`, and made the literal `40` a `Long` too. The probe in `InferenceDemo` printed `Map<String, Long>` on the test Mac.",
    "from": "gen-01"}
  ],
- "flashcards": [
-  {"front": "What can the body do with a value of a plain type `T`?", "back": "Only what `Any?` can do: `toString`, `hashCode`, `==`. The value can be `null`."},
-  {"front": "What does `<T : Fruit>` say, and how does Java write it?", "back": "`T` is `Fruit` or a subtype of it, so the body can use the members of `Fruit`. Java: `<T extends Fruit>`."},
-  {"front": "Why `fun <T : Fruit> heavier(a: T, b: T): T`, and not two `Fruit` parameters?", "back": "With `T`, two apples in give an `Apple` out. With `Fruit`, the result is a `Fruit`, and the caller needs a cast."},
-  {"front": "How do you read `T : Comparable<T>`?", "back": "A `T` can be compared with a second `T`. The body can use `compareTo`, and so `<` and `>`."},
-  {"front": "How do you write two bounds, in Kotlin and in Java?", "back": "Kotlin: `where T : CharSequence, T : Comparable<T>`. Java: `<T extends CharSequence & Comparable<T>>`, with a class first."},
-  {"front": "What does `T : Any` shut out?", "back": "Each nullable type argument, such as `String?`. A `T?` in the API then means \"no value\" and nothing more."}
- ],
  "terms": [
   {"term": "Bound", "plain": "A condition on a type parameter. It shuts out some type arguments, and gives the body more members."},
   {"term": "Upper bound", "plain": "`T : Fruit` or `T extends Fruit`: `T` must be `Fruit` or a subtype of it."},

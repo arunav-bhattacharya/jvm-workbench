@@ -602,15 +602,6 @@ L = {
    "why": "A static initializer is one of the safe ways to publish an object. The JVM runs it one time, under the initialization lock of the class, and each later thread gets the complete instance. A plain field gives no link, and a sleep gives no link.",
    "from": "jmm-04"}
  ],
- "flashcards": [
-  {"front": "What is wrong with a double check on a plain field?", "back": "The fast path reads the field with no lock, so it has no link to the builder. A caller can get a reference to a half-built object."},
-  {"front": "Name the four pieces of a correct double check.", "back": "A `volatile` field. One read into a local variable. A lock. A second check under the lock."},
-  {"front": "What does the second check prevent?", "back": "A second build by a thread that waited for the lock. With no second check, 8 threads built 8 tables on the test Mac."},
-  {"front": "Write the holder class idiom.", "back": "`private static final class Holder { static final T INSTANCE = new T(); }`, and `static T instance() { return Holder.INSTANCE; }`."},
-  {"front": "When does the JVM initialize the holder class?", "back": "At the first call of `instance()`: the first read of a static field of `Holder` that is not a constant. It does this one time, under a lock."},
-  {"front": "The build of a holder class throws. What do later calls get?", "back": "`NoClassDefFoundError: Could not initialize class ...`. A double check and `by lazy` build again at the next call."},
-  {"front": "What do the three modes of the Kotlin `lazy` promise?", "back": "`SYNCHRONIZED`: one run, and the other threads wait. `PUBLICATION`: many runs are possible, and one value wins. `NONE`: nothing for more than one thread."}
- ],
  "terms": [
   {"term": "Lazy initialization", "plain": "To build a value at its first use, and not at the start of the program."},
   {"term": "Double-checked locking", "plain": "A check with no lock, then a lock and a second check before the build. It is correct only with a `volatile` field."},

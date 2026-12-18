@@ -570,14 +570,6 @@ L = {
    "why": "As `sleep` does, `wait` throws `InterruptedException` and clears the flag. It takes the monitor first. On the test Mac, the catch block printed `holdsLock=true, isInterrupted=false`. When a different thread held the lock, the interrupted thread was `BLOCKED` until the lock was free.",
    "from": "conc-02"}
  ],
- "flashcards": [
-  {"front": "Which three things does `lock.wait()` do?", "back": "It releases the monitor of `lock`. It puts the thread to sleep (`WAITING`). After a wake-up, it takes the monitor again before it returns."},
-  {"front": "Why must each `wait()` be in a `while` loop?", "back": "A different woken thread can change the data before your thread gets the lock. A thread can also wake with no notification (a spurious wakeup)."},
-  {"front": "What occurs if a thread calls `wait()` or `notify()` on an object whose monitor it does not hold?", "back": "`IllegalMonitorStateException`, at once."},
-  {"front": "Does `notifyAll()` release the lock?", "back": "No. The woken threads are `BLOCKED` until the thread that notified leaves its `synchronized` block."},
-  {"front": "When is `notify()` correct in place of `notifyAll()`?", "back": "Only if all threads wait for the same condition, and one change lets one thread go on."},
-  {"front": "What is a lost wake-up?", "back": "A notification that comes before a thread starts to wait. A thread that waits for the signal alone then waits without end. Wait for a field that is set before the notification."}
- ],
  "terms": [
   {"term": "Busy wait", "plain": "A wait in a loop that tests a condition again and again. The thread stays `RUNNABLE` and keeps a core busy."},
   {"term": "Guarded block", "plain": "Code that holds a lock and waits until a condition is true: `while (!condition) lock.wait();`."},

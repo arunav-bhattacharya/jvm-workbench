@@ -29,9 +29,8 @@ generics track must build intuition step by step, with many small examples.
 
 They study 30 to 40 focused minutes a day, one lesson per sitting:
 
-1. about 5 minutes of flashcard review (the site does this),
-2. about 20 minutes reading the sections and doing the small "Try it" steps,
-3. about 10 to 15 minutes on the lab exercise or drill, then the 5-question quiz.
+1. about 20 minutes reading the sections and doing the small "Try it" steps,
+2. about 10 to 15 minutes on the lab exercise or drill, then the 5-question quiz.
 
 So a lesson has about 1,000 to 1,800 words of section prose (not counting code),
 plus the callouts, worked example, lab and quiz. Do not go over.
@@ -182,10 +181,6 @@ and use both across a track.
   One of the five must revisit an earlier lesson in the same or an earlier
   track. Mark it with `"from": "<that lesson id>"`. (The first lesson of the
   first track is exempt.)
-- Flashcards: 5 to 7 cards. These drive the spaced-repetition review for weeks,
-  so make each card one atomic fact or one "what happens if" question. The
-  front is a question. The back is short (one to three sentences or a tiny code
-  fragment).
 - Explain it back: one prompt that asks the learner to explain the core idea in
   their own words, plus a model answer.
 - Worked examples carry subgoal labels: short comments that name what each
@@ -196,9 +191,6 @@ and use both across a track.
   over definitions. Later lessons in a track should mix in "pick the right
   tool" questions that contrast confusable tools (synchronized vs volatile vs
   atomics, flatMap vs concatMap, launch vs async, out vs in).
-- Flashcards follow the minimum information principle: one fact or one
-  decision per card. Split lists ("the four conditions for deadlock") into
-  separate cards. A card may show three lines of code and ask what happens.
 
 ## Lesson JSON schema
 
@@ -251,7 +243,6 @@ java, kotlin, bash, text, json, properties, xml). Tables are allowed.
   "drill": { "title": "...", "minutes": 5, "prompt": "Markdown", "answer": { "lang": "java", "src": "..." } },
   "recap": ["4 to 6 short Markdown bullets"],
   "quiz": [ { "q": "...", "options": ["...", "...", "...", "..."], "answer": 0, "why": "...", "from": "optional earlier lesson id" } ],
-  "flashcards": [ { "front": "...", "back": "..." } ],
   "terms": [ { "term": "...", "plain": "..." } ],
   "explain_back": { "prompt": "...", "answer": "..." },
   "deeper": { "minutes": 10, "body": "Markdown: optional extra depth for curious days" },
@@ -261,7 +252,7 @@ java, kotlin, bash, text, json, properties, xml). Tables are allowed.
 
 Counts: 3 to 5 sections (each with a `try`, except at most one), 1 figure or
 sim per lesson at least, 4 to 6 recap bullets, exactly 5 quiz questions with 4
-options each (3 is fine when a 4th would be silly), 5 to 7 flashcards, 4 to 8
+options each (3 is fine when a 4th would be silly), 4 to 8
 terms, 2 to 6 worked steps, 2 to 5 sources. `compare`, `sim`, `figure`, `refs`
 and `deeper` are optional except as stated above. Vary the correct answer
 index across quiz questions.

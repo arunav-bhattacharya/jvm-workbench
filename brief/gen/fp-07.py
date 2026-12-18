@@ -457,15 +457,6 @@ L = {
    "why": "`?:` looks only at `null`, and an `Either` is never `null`. So the left side is `null` only when no dish is open. The failure is now a `Left` that you can see.",
    "from": "fp-06"}
  ],
- "flashcards": [
-  {"front": "The jar has no flour. Is that an exception or a value?", "back": "A value. You expect it, and the caller must decide what to do. An exception is for a bug or a broken machine."},
-  {"front": "Why do you write no `else` in a `when` on a sealed type?", "back": "Then a new case stops the compile at each `when` that does not handle it."},
-  {"front": "What does `runCatching` catch?", "back": "Each `Throwable`, also `OutOfMemoryError` and `CancellationException`."},
-  {"front": "`Result.map` or `Result.mapCatching`: which one catches an exception of its lambda?", "back": "`mapCatching`. `map` lets the exception out."},
-  {"front": "Two `ensure` calls in `either { }` are false. What comes back?", "back": "Only the first error. Use `zipOrAccumulate` to collect the two."},
-  {"front": "Does `Either.catch` keep a `CancellationException`?", "back": "No. It throws it again, and an `OutOfMemoryError` too."},
-  {"front": "Why can Kotlin give `this` back in the `Err` branch of `map`?", "back": "`Err<E>` is an `Outcome<E, Nothing>`. With `out`, that is an `Outcome<E, B>` for each `B`."}
- ],
  "terms": [
   {"term": "Expected failure", "plain": "A failure in normal use, such as an empty jar. The caller must decide what to do."},
   {"term": "Checked exception", "plain": "In Java, an exception that a method must list. The caller must catch it or list it too. Kotlin has none."},

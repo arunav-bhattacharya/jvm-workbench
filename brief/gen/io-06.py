@@ -531,15 +531,6 @@ L = {
    "answer": 3,
    "why": "The call blocks, so `Uni` and `@NonBlocking` put it on the IO thread. A virtual thread makes each call that waits cheap, and the semaphore keeps the limit of the service. In `VirtualVsWorkerDemo`, 200 virtual threads with 20 permits made 20 calls at the most. A pool of 500 threads sends 500 calls to a service that accepts 50."}
  ],
- "flashcards": [
-  {"front": "Which return types keep a Quarkus REST endpoint on the IO thread?", "back": "`Uni`, `Multi`, `CompletionStage`, `Publisher`, and a Kotlin `suspend` function. A plain value goes to a worker thread."},
-  {"front": "Where can you put `@Blocking` and `@NonBlocking`?", "back": "On a method, on a class, or on the `jakarta.ws.rs.core.Application` class. There it is the default for each method with no annotation."},
-  {"front": "Does `@Transactional` make a Quarkus REST method blocking?", "back": "The guide at 3.40.1 says yes. The guide on the main branch says no, from 3.35. Put `@Blocking` on a JTA endpoint that returns `Uni`."},
-  {"front": "How many event loops does Quarkus 3.40.1 start by default?", "back": "`max(2, min(heap MB / 10, CPUs))`: 12 on the test Mac, where plain Vert.x starts 24."},
-  {"front": "Why does the first blocked-thread warning of Quarkus have a stack trace?", "back": "`quarkus.vertx.warning-exception-time` is 2 seconds, the same as the limit. The checker also looks only each 2 seconds, so a block of 3 seconds gave no warning."},
-  {"front": "Why does `Uni.createFrom().item(repo.find(id))` block the IO thread?", "back": "Java evaluates `repo.find(id)` before it calls `item`, on the thread of the endpoint. `Uni` selects the IO thread for that endpoint."},
-  {"front": "Three costs of virtual threads in the Quarkus guide?", "back": "Pinning (native code, and `synchronized` on Java 21 to 23), monopolization by work that only computes, and object pools that libraries keep for each thread."}
- ],
  "terms": [
   {"term": "IO thread", "plain": "The name of Quarkus for an event-loop thread of Vert.x. Each request arrives on one."},
   {"term": "Worker thread", "plain": "A thread of the pool of Quarkus that can block. It runs endpoints with a plain return value or `@Blocking`."},

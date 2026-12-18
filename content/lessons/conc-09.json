@@ -397,36 +397,6 @@
    "why": "`QueueMethods` printed the capacity 2147483647 for this queue. In a test with a consumer that took one ticket each millisecond, the queue grew to 31 to 41 million tickets in 1 second. A queue with a capacity makes the producer wait in `put`."
   }
  ],
- "flashcards": [
-  {
-   "front": "Why does `map.put(k, map.get(k) + 1)` lose updates on a `ConcurrentHashMap`?",
-   "back": "Each call is atomic, but the pair is two steps. A second thread can write between the `get` and the `put`. Use `merge(k, 1, Integer::sum)`."
-  },
-  {
-   "front": "Which calls of `ConcurrentHashMap` do a read-modify-write of one key as one step?",
-   "back": "`merge`, `compute`, `computeIfAbsent`, `putIfAbsent`, and `replace` or `remove` with an expected value."
-  },
-  {
-   "front": "What waits while the function of `compute` runs?",
-   "back": "Each write to the same bin, also for a different key. Reads and writes to other bins do not wait. Keep the function short."
-  },
-  {
-   "front": "What does `ConcurrentModificationException` mean?",
-   "back": "A fail-fast iterator saw a change that it did not make. One thread can cause it. It does not find races: a real race can lose data with no exception."
-  },
-  {
-   "front": "When does a `CopyOnWriteArrayList` fit?",
-   "back": "For a small list with many loops and few writes, for example listeners. Each write copies the array, and each loop reads its array with no lock."
-  },
-  {
-   "front": "What is the capacity of `new LinkedBlockingQueue<>()`?",
-   "back": "2147483647, the largest `int`. Its `put` does not wait. Give each queue between threads a real capacity."
-  },
-  {
-   "front": "On a full `ArrayBlockingQueue`: what do `add`, `offer` and `put` do?",
-   "back": "`add` throws `IllegalStateException`. `offer` returns `false`. `put` waits until a slot is free."
-  }
- ],
  "terms": [
   {
    "term": "Bin",

@@ -331,36 +331,6 @@
    "from": "vt-02"
   }
  ],
- "flashcards": [
-  {
-   "front": "How large is the header of an object on JDK 25 with default flags?",
-   "back": "12 bytes: a mark word of 8 bytes and a class pointer of 4 bytes."
-  },
-  {
-   "front": "What is in the mark word?",
-   "back": "The identity hash code, the age of the object for the GC, and the lock bits."
-  },
-  {
-   "front": "How do you calculate the size of an object?",
-   "back": "The header plus the fields, rounded up to a multiple of 8."
-  },
-  {
-   "front": "When does a reference take 8 bytes?",
-   "back": "When the largest heap is 32 GB or more, or with `-XX:-UseCompressedOops`."
-  },
-  {
-   "front": "Does `-Xmx` limit thread stacks, metaspace or direct buffers?",
-   "back": "No. It limits only the heap."
-  },
-  {
-   "front": "How do you get compact headers on JDK 25?",
-   "back": "`-XX:+UseCompactObjectHeaders`. On JDK 27 they are the default."
-  },
-  {
-   "front": "Why can a new field cost 0 bytes?",
-   "back": "It can fill a gap. A `Thumbnail` with a `String` and a `short` more is still 40 bytes."
-  }
- ],
  "terms": [
   {
    "term": "Heap",

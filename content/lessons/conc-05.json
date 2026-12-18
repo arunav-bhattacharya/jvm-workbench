@@ -386,32 +386,6 @@
    "from": "conc-02"
   }
  ],
- "flashcards": [
-  {
-   "front": "Which three things does `lock.wait()` do?",
-   "back": "It releases the monitor of `lock`. It puts the thread to sleep (`WAITING`). After a wake-up, it takes the monitor again before it returns."
-  },
-  {
-   "front": "Why must each `wait()` be in a `while` loop?",
-   "back": "A different woken thread can change the data before your thread gets the lock. A thread can also wake with no notification (a spurious wakeup)."
-  },
-  {
-   "front": "What occurs if a thread calls `wait()` or `notify()` on an object whose monitor it does not hold?",
-   "back": "`IllegalMonitorStateException`, at once."
-  },
-  {
-   "front": "Does `notifyAll()` release the lock?",
-   "back": "No. The woken threads are `BLOCKED` until the thread that notified leaves its `synchronized` block."
-  },
-  {
-   "front": "When is `notify()` correct in place of `notifyAll()`?",
-   "back": "Only if all threads wait for the same condition, and one change lets one thread go on."
-  },
-  {
-   "front": "What is a lost wake-up?",
-   "back": "A notification that comes before a thread starts to wait. A thread that waits for the signal alone then waits without end. Wait for a field that is set before the notification."
-  }
- ],
  "terms": [
   {
    "term": "Busy wait",

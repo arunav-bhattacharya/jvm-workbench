@@ -394,36 +394,6 @@
    "from": "jmm-05"
   }
  ],
- "flashcards": [
-  {
-   "front": "Why must a container remember the objects that it built?",
-   "back": "Each call of a constructor makes a new object. Without a memory, two components that need the same part get two of them."
-  },
-  {
-   "front": "What does the `false` in `Class.forName(name, false, loader)` do?",
-   "back": "The class is loaded, and its static initializer does not run."
-  },
-  {
-   "front": "Why does a scan not find your annotation, with no error?",
-   "back": "It has no `@Retention(RUNTIME)`. With the default `CLASS`, reflection does not see it."
-  },
-  {
-   "front": "`class Prices(val plan: SeatingPlan, val fee: Int = 3)`: how many public constructors does reflection find?",
-   "back": "Two: `(SeatingPlan, int)`, and a synthetic one for the default value."
-  },
-  {
-   "front": "How does a depth-first walk find a circle?",
-   "back": "It keeps the path of the classes that it is in. A class that is on the path again closes a circle."
-  },
-  {
-   "front": "Why can a recursive `computeIfAbsent` fail with `Recursive update`?",
-   "back": "The map locks the bin of the outer key. An inner key with the same bin needs that bin too."
-  },
-  {
-   "front": "Why can the nested locks of the cells not make a deadlock?",
-   "back": "Each thread takes its locks along the arrows of the graph, and the container refused each circle."
-  }
- ],
  "terms": [
   {
    "term": "Dependency injection",

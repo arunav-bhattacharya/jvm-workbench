@@ -437,36 +437,6 @@
    "from": "flow-02"
   }
  ],
- "flashcards": [
-  {
-   "front": "Why does `flow { }` refuse `withContext(Dispatchers.IO) { emit(x) }`?",
-   "back": "The collector runs inside `emit`, so it then runs on a thread of the IO pool. Use `flowOn` on the upstream."
-  },
-  {
-   "front": "What does `flowOn(io)` build if `io` is not the dispatcher of the collector?",
-   "back": "A second coroutine that runs the upstream on `io` and sends into a channel of 64 places. A loop emits each value in the coroutine of the collector."
-  },
-  {
-   "front": "Which part of a chain does `flowOn` move?",
-   "back": "Only the code above it, up to the `flowOn` before it. The collector does not move."
-  },
-  {
-   "front": "Does `.flowOn(CoroutineName(\"x\"))` build a channel?",
-   "back": "No. The dispatcher is the same, so the upstream runs in the same coroutine with a different name."
-  },
-  {
-   "front": "`.flowOn(A).flowOn(B)` with nothing between the two: which dispatcher runs the upstream?",
-   "back": "`A`. The two calls fuse into one operator with one channel, and the call nearest to the source sets the dispatcher."
-  },
-  {
-   "front": "When does a `channelFlow` complete?",
-   "back": "When its block and each coroutine that the block started are done. The block can return much earlier."
-  },
-  {
-   "front": "Why is the dispatcher of `flowOn` a parameter?",
-   "back": "`flowOn(Dispatchers.Default)` in `runTest` runs in real time: three `delay(1_000)` calls took about 3,100 ms, and the virtual clock showed 0 ms."
-  }
- ],
  "terms": [
   {
    "term": "Dispatcher",

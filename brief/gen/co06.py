@@ -584,15 +584,6 @@ L = {
    "why": "A `CancellationException` is an `IllegalStateException`, so `catch (e: Exception)` catches it. The coroutine stays cancelled, and each later suspension point throws at once. In `SwallowedCancellation`, such a loop made 17 more calls after the cancel. Throw the `CancellationException` again, as the `try` around `await` does in this lesson.",
    "from": "co-05"}
  ],
- "flashcards": [
-  {"front": "In `coroutineScope`, an `async` child fails, and no code called `await`. What occurs?", "back": "The scope is cancelled at once. It cancels its other children, and throws the exception of the child."},
-  {"front": "When does a `CoroutineExceptionHandler` get the failure of a `launch`?", "back": "When no parent takes it: in a scope with a `SupervisorJob`, or as a child of `supervisorScope`."},
-  {"front": "What is different in `supervisorScope`, compared with `coroutineScope`?", "back": "A child that fails does not cancel its siblings or the scope. A cancel of the scope still cancels each child."},
-  {"front": "A `launch` child of `supervisorScope` fails. Where does its exception go?", "back": "To the handler in its context. With no handler, to the uncaught exception handler of the thread."},
-  {"front": "An `async` child of `supervisorScope` fails. Where does its exception go?", "back": "It stays in the `Deferred`, and `await` throws it."},
-  {"front": "What does `launch(SupervisorJob()) { }` do inside a scope?", "back": "The new job is the parent. The scope does not wait for the coroutine, and does not cancel it."},
-  {"front": "Where do you put a `SupervisorJob()`?", "back": "`CoroutineScope(SupervisorJob() + dispatcher + handler)`, in a class that owns the scope."}
- ],
  "terms": [
   {"term": "Failure", "plain": "A coroutine fails when it ends with an exception that is not a `CancellationException`."},
   {"term": "CoroutineExceptionHandler", "plain": "A context element that gets the exception of a `launch` when no parent takes it. Use it for the log."},
