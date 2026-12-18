@@ -1,0 +1,460 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.740
+This is your dental practice on a busy morning.
+
+00:00:03.040 --> 00:00:06.240
+Rex has a bad tooth, and his train leaves at noon.
+
+00:00:06.540 --> 00:00:08.700
+Vernon has the one chair at the front.
+
+00:00:09.000 --> 00:00:11.560
+It is only for a quick look, so the queue moves fast.
+
+00:00:11.860 --> 00:00:14.260
+The long work goes to four rooms at the back.
+
+00:00:14.560 --> 00:00:18.000
+If long work sits in the front chair, the whole waiting room stops.
+
+00:00:18.300 --> 00:00:20.300
+Then Rex misses his train.
+
+00:00:20.600 --> 00:00:23.320
+So who decides which patient sits where?
+
+00:00:24.720 --> 00:00:27.280
+Heidi decides, and she opens no mouth.
+
+00:00:27.580 --> 00:00:30.940
+She reads only the card: quick, or no word at all.
+
+00:00:31.240 --> 00:00:33.880
+Your practice is a web service on Quarkus.
+
+00:00:34.180 --> 00:00:38.260
+Quarkus is a Java framework for web services, and it runs on Vert.x.
+
+00:00:38.560 --> 00:00:42.960
+An endpoint is a method that answers one kind of HTTP request.
+
+00:00:43.260 --> 00:00:45.500
+Each request arrives on an event loop.
+
+00:00:45.800 --> 00:00:48.920
+Quarkus calls an event-loop thread an IO thread.
+
+00:00:49.220 --> 00:00:51.300
+The front chair is the IO thread.
+
+00:00:51.600 --> 00:00:54.240
+The card is the return type of the endpoint.
+
+00:00:54.540 --> 00:00:59.180
+A plain value, such as a price, goes to a worker thread in the back rooms.
+
+00:00:59.480 --> 00:01:01.400
+A Uni stays on the IO thread.
+
+00:01:01.700 --> 00:01:05.860
+A Uni is the type of the Mutiny library for one result that comes later.
+
+00:01:06.160 --> 00:01:11.360
+Multi, CompletionStage, Publisher and a Kotlin suspend function also stay at the front.
+
+00:01:12.760 --> 00:01:14.680
+The lab has no Quarkus library.
+
+00:01:14.980 --> 00:01:19.380
+So the demo applies the rules of the Quarkus guide on plain Vert.x.
+
+00:01:19.680 --> 00:01:22.480
+The plain price ran on a worker thread.
+
+00:01:22.780 --> 00:01:26.060
+The Uni and the suspend function ran on the event loop.
+
+00:01:26.360 --> 00:01:29.480
+Read the card as a promise: a Uni does not block.
+
+00:01:29.780 --> 00:01:31.940
+So Quarkus saves the change of thread.
+
+00:01:32.240 --> 00:01:34.400
+Quarkus does not look inside the method.
+
+00:01:34.700 --> 00:01:38.860
+The guide calls the rule a best guess, from the signature only.
+
+00:01:39.160 --> 00:01:40.760
+The back rooms are big.
+
+00:01:41.060 --> 00:01:46.100
+Quarkus sizes the worker pool to eight threads for each processor, or two hundred at least.
+
+00:01:47.500 --> 00:01:49.580
+What if the card is too short for the truth?
+
+00:01:49.880 --> 00:01:52.280
+For that, Heidi has a red stamp.
+
+00:01:52.580 --> 00:01:56.580
+The card can say quick, but with the stamp, the patient goes to the back.
+
+00:01:56.880 --> 00:01:59.200
+In the code, the stamp is an annotation.
+
+00:01:59.500 --> 00:02:03.820
+@Blocking sends the method to a worker thread, also when it returns a Uni.
+
+00:02:04.120 --> 00:02:05.880
+The other way is also possible.
+
+00:02:06.180 --> 00:02:09.380
+@NonBlocking keeps a plain value on the IO thread.
+
+00:02:09.680 --> 00:02:14.000
+A third stamp, @RunOnVirtualThread, sends the method to a new virtual thread.
+
+00:02:14.300 --> 00:02:18.940
+You can put a stamp on a method, on a class, or on the application class.
+
+00:02:19.240 --> 00:02:21.880
+There, it is the default for each method.
+
+00:02:23.280 --> 00:02:25.440
+Heidi looks for a stamp first.
+
+00:02:25.740 --> 00:02:28.300
+Only a card with no stamp goes by its word.
+
+00:02:28.600 --> 00:02:31.480
+The model of the lab applies its rules from the top.
+
+00:02:31.780 --> 00:02:34.820
+The first rule that matches selects the thread.
+
+00:02:35.120 --> 00:02:37.680
+An annotation wins over the return type.
+
+00:02:37.980 --> 00:02:39.740
+The return type comes last.
+
+00:02:40.040 --> 00:02:41.640
+Look at the line for @Transactional.
+
+00:02:41.940 --> 00:02:46.420
+This annotation starts a transaction of the database, and that transaction blocks.
+
+00:02:46.720 --> 00:02:49.520
+Two versions of the guide disagree about it.
+
+00:02:49.820 --> 00:02:52.860
+The version three point forty point one sends it to a worker.
+
+00:02:53.160 --> 00:02:57.640
+The main branch says that this rule stopped with Quarkus three point thirty-five.
+
+00:02:57.940 --> 00:02:59.940
+So do not depend on that rule.
+
+00:03:00.240 --> 00:03:04.720
+Put @Blocking on each endpoint that returns a Uni and uses a transaction.
+
+00:03:05.020 --> 00:03:07.340
+Then both versions give a worker thread.
+
+00:03:08.740 --> 00:03:12.100
+Today Heidi wants to be nice, and Rex is in a hurry.
+
+00:03:12.400 --> 00:03:14.000
+She writes quick on his card.
+
+00:03:14.300 --> 00:03:17.260
+So Rex sits down at the front, and Vernon takes the drill.
+
+00:03:17.560 --> 00:03:18.520
+It takes a long time.
+
+00:03:18.820 --> 00:03:20.020
+The waiting room fills.
+
+00:03:20.320 --> 00:03:23.920
+A man who only lost his glove cannot ask for it.
+
+00:03:24.220 --> 00:03:30.620
+In the code, somebody changes the endpoint to return a Uni, and keeps the database call in the body.
+
+00:03:30.920 --> 00:03:32.680
+Which thread makes the database call?
+
+00:03:32.980 --> 00:03:35.940
+Java evaluates an argument before it calls the method.
+
+00:03:36.240 --> 00:03:38.960
+So find runs first, on the IO thread.
+
+00:03:39.260 --> 00:03:43.260
+The Uni only wraps a result that is ready, and it does not move the work.
+
+00:03:44.660 --> 00:03:49.620
+Four patients arrive at the same moment, and each one needs three hundred milliseconds of work.
+
+00:03:49.920 --> 00:03:54.800
+With a plain card, four rooms do the four jobs together: three hundred twelve milliseconds.
+
+00:03:55.100 --> 00:03:59.260
+Now make a guess: how long do the same four jobs take with the card quick?
+
+00:03:59.560 --> 00:04:02.760
+They take one thousand two hundred twenty-six milliseconds.
+
+00:04:03.060 --> 00:04:05.860
+All four ran one after the other in the front chair.
+
+00:04:06.160 --> 00:04:09.440
+A small task also waited that long for the IO thread.
+
+00:04:09.740 --> 00:04:13.420
+In a service, that task is each other connection of the loop.
+
+00:04:13.720 --> 00:04:16.920
+Heidi takes the red stamp, and four rooms open.
+
+00:04:17.220 --> 00:04:21.060
+With @Blocking, the same work takes three hundred ten milliseconds.
+
+00:04:22.460 --> 00:04:24.860
+A second defence is a guard.
+
+00:04:25.160 --> 00:04:29.800
+Before the drill, Vernon asks if he is in the front chair, and then he refuses.
+
+00:04:30.100 --> 00:04:32.420
+Some code of Quarkus does this.
+
+00:04:32.720 --> 00:04:35.600
+For Vert.x, the check is isOnEventLoopThread().
+
+00:04:35.900 --> 00:04:39.260
+The guard of the demo throws an IllegalStateException.
+
+00:04:39.560 --> 00:04:41.960
+It failed after zero milliseconds.
+
+00:04:42.260 --> 00:04:47.620
+The transaction code of Quarkus throws a BlockingOperationNotAllowedException for the same reason.
+
+00:04:47.920 --> 00:04:51.440
+With the stamp, the same lookup ran on a worker thread.
+
+00:04:51.740 --> 00:04:55.340
+A fast error in a test is better than a slow service under load.
+
+00:04:55.640 --> 00:04:56.760
+Here the picture breaks.
+
+00:04:57.060 --> 00:05:02.980
+A real receptionist notices a long job with the card quick, but Quarkus reads only the label.
+
+00:05:04.380 --> 00:05:05.900
+Who finds the next wrong card?
+
+00:05:06.200 --> 00:05:09.000
+Heidi puts her head through the door from time to time.
+
+00:05:09.300 --> 00:05:12.900
+In the code, Heidi is the blocked-thread checker of Vert.x.
+
+00:05:13.200 --> 00:05:16.080
+Quarkus keeps it, with numbers of its own.
+
+00:05:16.380 --> 00:05:21.580
+Quarkus starts one event loop for each CPU, and plain Vert.x starts two.
+
+00:05:21.880 --> 00:05:25.400
+On the test Mac, that is twelve, not twenty-four.
+
+00:05:25.700 --> 00:05:28.340
+The limit for one task stays at two seconds.
+
+00:05:28.640 --> 00:05:33.360
+But Heidi looks only each two seconds, and plain Vert.x looks each second.
+
+00:05:33.660 --> 00:05:36.780
+A warning above two seconds has a stack trace.
+
+00:05:37.080 --> 00:05:40.280
+Plain Vert.x adds the trace only after five seconds.
+
+00:05:41.680 --> 00:05:44.640
+Now Vernon drills for five seconds in the front chair.
+
+00:05:44.940 --> 00:05:49.740
+If Heidi hears the drill for too long, she writes it down, with the name of the patient.
+
+00:05:50.040 --> 00:05:54.840
+In the code, the first warning has the stack trace, and the trace names your line.
+
+00:05:55.140 --> 00:05:56.260
+That is the gain.
+
+00:05:56.560 --> 00:06:03.040
+But the warning came after three thousand four hundred eleven milliseconds, because Heidi looks only each two seconds.
+
+00:06:03.340 --> 00:06:05.900
+And the drill went on for the full five seconds.
+
+00:06:06.200 --> 00:06:07.560
+The checker only writes.
+
+00:06:08.960 --> 00:06:11.360
+Now a shorter drill: three seconds.
+
+00:06:11.660 --> 00:06:14.060
+Make a guess: does Heidi write it down?
+
+00:06:14.360 --> 00:06:15.000
+No.
+
+00:06:15.300 --> 00:06:17.780
+In three runs, the log had no warning.
+
+00:06:18.080 --> 00:06:20.880
+Her first look came before two seconds of drill.
+
+00:06:21.180 --> 00:06:23.260
+Her second look came after the drill stopped.
+
+00:06:23.560 --> 00:06:27.400
+So a clean log does not prove that no endpoint blocks.
+
+00:06:27.700 --> 00:06:29.060
+Test the cards themselves.
+
+00:06:29.360 --> 00:06:31.680
+And what can you do when all the rooms are full?
+
+00:06:33.080 --> 00:06:35.080
+On some days, two hundred patients come.
+
+00:06:35.380 --> 00:06:38.420
+Each one needs a slow call of one hundred milliseconds.
+
+00:06:38.720 --> 00:06:42.560
+The demo has twenty rooms: a worker pool of twenty threads.
+
+00:06:42.860 --> 00:06:44.460
+The others sit and wait.
+
+00:06:44.760 --> 00:06:48.280
+Make a guess: how long do two hundred calls on twenty threads take?
+
+00:06:48.580 --> 00:06:51.540
+They take one thousand eighty-five milliseconds.
+
+00:06:51.840 --> 00:06:55.040
+That is arithmetic: ten rounds of one hundred milliseconds.
+
+00:06:56.440 --> 00:07:01.160
+So guest dentists come, one for each patient, and nobody waits any more.
+
+00:07:01.460 --> 00:07:04.340
+In the code, this is the stamp @RunOnVirtualThread.
+
+00:07:04.640 --> 00:07:07.600
+Quarkus calls the method on a new virtual thread.
+
+00:07:07.900 --> 00:07:11.180
+A virtual thread is a cheap thread of the JDK.
+
+00:07:11.480 --> 00:07:16.600
+While it waits, the JDK takes it off its carrier, the platform thread under it.
+
+00:07:16.900 --> 00:07:22.180
+The guide asks for Java twenty-one or later, and it says: do not pool virtual threads.
+
+00:07:22.480 --> 00:07:28.800
+The same two hundred calls took one hundred fourteen milliseconds: one round, because each call has its own thread.
+
+00:07:29.100 --> 00:07:30.220
+Is that free?
+
+00:07:30.520 --> 00:07:34.360
+The service behind the call got two hundred calls at the same moment.
+
+00:07:35.760 --> 00:07:38.960
+All the guest dentists run to the one x-ray machine.
+
+00:07:39.260 --> 00:07:41.180
+It can serve twenty people at a time.
+
+00:07:41.480 --> 00:07:45.240
+The twenty rooms were also a limit, and now that limit is gone.
+
+00:07:45.540 --> 00:07:48.420
+So Heidi hangs twenty keys for the x-ray machine.
+
+00:07:48.720 --> 00:07:51.760
+In the code, the keys are a Semaphore of twenty permits.
+
+00:07:52.060 --> 00:07:56.460
+Each call takes a key before the slow call, and it gives the key back after the call.
+
+00:07:56.760 --> 00:08:00.760
+With the semaphore, the time was one thousand sixty-seven milliseconds again.
+
+00:08:01.060 --> 00:08:02.820
+The time of the pool is back.
+
+00:08:03.120 --> 00:08:06.640
+So a virtual thread does not make a slow service fast.
+
+00:08:06.940 --> 00:08:08.860
+It makes a call that waits cheap.
+
+00:08:10.260 --> 00:08:13.780
+The guide of Quarkus names three costs of virtual threads.
+
+00:08:14.080 --> 00:08:17.360
+Pinning: the virtual thread keeps its carrier while it waits.
+
+00:08:17.660 --> 00:08:22.940
+On Java twenty-one to twenty-three, a blocking call in synchronized does this.
+
+00:08:23.240 --> 00:08:26.600
+From Java twenty-four, only native code pins.
+
+00:08:26.900 --> 00:08:31.140
+The test Mac runs JDK twenty-five, and the lesson did not measure pinning.
+
+00:08:31.440 --> 00:08:37.760
+Monopolization: work that only computes keeps its carrier, because the scheduler does not interrupt it.
+
+00:08:38.060 --> 00:08:43.340
+Object pools: libraries such as Jackson and Netty keep objects for each thread.
+
+00:08:43.640 --> 00:08:45.960
+They expect a small number of threads.
+
+00:08:47.360 --> 00:08:50.320
+It is noon, and Rex smiles on his train.
+
+00:08:50.620 --> 00:08:52.940
+The front chair is free for quick looks again.
+
+00:08:53.240 --> 00:08:55.160
+A plain value goes to a worker.
+
+00:08:55.460 --> 00:08:59.700
+A Uni stays on the IO thread, so its body must not block.
+
+00:09:00.000 --> 00:09:02.960
+When the card is too short, add the stamp @Blocking.
+
+00:09:03.260 --> 00:09:08.060
+For many calls that wait, use virtual threads, with keys for the slow service.
+
+00:09:08.360 --> 00:09:13.560
+In your code, look for an endpoint that returns a Uni and makes a blocking call in its body.
