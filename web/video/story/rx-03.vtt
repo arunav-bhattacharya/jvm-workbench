@@ -1,0 +1,418 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.780
+Nancy married yesterday, and her grandmother flies home tonight.
+
+00:00:04.080 --> 00:00:07.440
+Nancy wants the wedding album before the plane leaves.
+
+00:00:07.740 --> 00:00:10.700
+The pictures of the wedding are in your photo shop.
+
+00:00:11.000 --> 00:00:14.200
+Frida takes them from the pile, one picture at a time.
+
+00:00:14.500 --> 00:00:17.460
+Each picture goes into the album, in the order of the day.
+
+00:00:17.760 --> 00:00:19.760
+The order tells the story of the wedding.
+
+00:00:20.060 --> 00:00:23.980
+Can Frida make the album in time, and in the correct order?
+
+00:00:25.380 --> 00:00:27.460
+A dark picture goes into the bin.
+
+00:00:27.760 --> 00:00:29.920
+A good picture gets a stamp with the date.
+
+00:00:30.220 --> 00:00:32.780
+In the code, the pictures are a Flux.
+
+00:00:33.080 --> 00:00:37.080
+The bin is the operator filter, and it removes items.
+
+00:00:37.380 --> 00:00:39.300
+The stamp is the operator map.
+
+00:00:39.600 --> 00:00:42.080
+It changes each item into a new item.
+
+00:00:42.380 --> 00:00:44.460
+The two operators are synchronous.
+
+00:00:44.760 --> 00:00:48.840
+Your function gets one item, and it returns before the next item comes.
+
+00:00:49.140 --> 00:00:50.660
+The demo is a bakery.
+
+00:00:50.960 --> 00:00:56.160
+An oven makes ten loaves, filter keeps every third loaf, and take(2) keeps two.
+
+00:00:57.560 --> 00:00:59.160
+Nancy asks for two pictures.
+
+00:00:59.460 --> 00:01:01.620
+How many pictures does Frida take from the pile?
+
+00:01:01.920 --> 00:01:03.280
+She takes six.
+
+00:01:03.580 --> 00:01:07.340
+Each dark picture goes into the bin, and she takes a new picture for it.
+
+00:01:07.640 --> 00:01:11.720
+In the code, take(2) sent one request for two loaves.
+
+00:01:12.020 --> 00:01:14.420
+The oven sent six loaves for that request.
+
+00:01:14.720 --> 00:01:17.600
+A loaf that filter removes does not count.
+
+00:01:17.900 --> 00:01:20.940
+So filter gets a replacement for each loaf that it removes.
+
+00:01:21.240 --> 00:01:25.160
+Here, Reactor used a shortcut, and no new request went up.
+
+00:01:25.460 --> 00:01:29.380
+With hide(), the shortcut is off, and the demo printed five requests.
+
+00:01:30.780 --> 00:01:33.420
+Two rules apply to the function of map.
+
+00:01:33.720 --> 00:01:35.720
+First, it cannot return null.
+
+00:01:36.020 --> 00:01:41.460
+In the demo, the mapper returned null for spelt, and the stream failed with a null pointer exception.
+
+00:01:41.760 --> 00:01:44.880
+To skip an item, use handle in place of map.
+
+00:01:45.180 --> 00:01:49.500
+The Kotlin twin of the demo did that, and it printed only dark bread.
+
+00:01:49.800 --> 00:01:53.480
+Second, the function must be quick, and it must not block.
+
+00:01:53.780 --> 00:01:56.500
+The next item waits until your function returns.
+
+00:01:56.800 --> 00:01:58.480
+A stamp takes no time.
+
+00:01:58.780 --> 00:02:02.780
+But a print needs minutes in a machine, and map cannot wait for it.
+
+00:02:04.180 --> 00:02:05.540
+A print is slow.
+
+00:02:05.840 --> 00:02:08.960
+So, for each picture, Frida writes a print ticket.
+
+00:02:09.260 --> 00:02:12.300
+With map, Frida puts each ticket into the album.
+
+00:02:12.600 --> 00:02:15.400
+Nancy opens it, and she sees only tickets.
+
+00:02:15.700 --> 00:02:19.300
+In the code, the print job is a method that returns a Mono.
+
+00:02:19.600 --> 00:02:22.720
+A ticket is that Mono, and nobody subscribes to it.
+
+00:02:23.020 --> 00:02:25.980
+The lesson uses an icing machine for cakes.
+
+00:02:26.280 --> 00:02:30.840
+Cake one needs one hundred milliseconds, and cake three needs three hundred.
+
+00:02:31.140 --> 00:02:36.180
+map gave three items of the type Mono, and icing started for zero cakes.
+
+00:02:36.480 --> 00:02:39.040
+The type shows the fault: Flux<Mono<String>>.
+
+00:02:40.440 --> 00:02:43.160
+flatMap takes each ticket to a machine.
+
+00:02:43.460 --> 00:02:45.860
+In the code, it subscribes to each Mono.
+
+00:02:46.160 --> 00:02:47.360
+It does three things.
+
+00:02:47.660 --> 00:02:52.300
+It calls your function for each item, and it subscribes to each result at once.
+
+00:02:52.600 --> 00:02:56.200
+Third, it sends each result down when the result arrives.
+
+00:02:56.500 --> 00:02:59.540
+The publisher that your function returns is the inner publisher.
+
+00:02:59.840 --> 00:03:03.520
+The wedding needs three minutes, the dance one minute, and the cake two.
+
+00:03:03.820 --> 00:03:06.060
+Make a guess: which picture comes first?
+
+00:03:06.360 --> 00:03:10.760
+Three machines print at the same time, and the album is ready early.
+
+00:03:11.060 --> 00:03:14.980
+The last cake came after three hundred fourteen milliseconds, not six hundred.
+
+00:03:15.280 --> 00:03:16.960
+Then Nancy opens the album.
+
+00:03:17.260 --> 00:03:21.260
+First comes the dance, then the cake, and the wedding is last.
+
+00:03:22.660 --> 00:03:26.900
+The output order of flatMap is the order of completion.
+
+00:03:27.200 --> 00:03:29.680
+It is not the input order.
+
+00:03:29.980 --> 00:03:35.660
+The Javadoc of flatMap says that it does not necessarily preserve the original order.
+
+00:03:35.960 --> 00:03:41.160
+In three runs, the first cake came after one hundred seven to one hundred fourteen milliseconds.
+
+00:03:41.460 --> 00:03:43.780
+The times change with the load on the computer.
+
+00:03:44.080 --> 00:03:46.320
+And one failure ends the stream.
+
+00:03:46.620 --> 00:03:49.420
+When a machine breaks, Frida stops all the machines.
+
+00:03:49.720 --> 00:03:53.560
+In a test run, the first inner failed after fifty milliseconds.
+
+00:03:53.860 --> 00:03:57.460
+flatMap cancelled the other two, and it sent the error down.
+
+00:03:57.760 --> 00:03:59.680
+For now, no machine breaks.
+
+00:03:59.980 --> 00:04:02.060
+But Frida wants to be faster still.
+
+00:04:03.460 --> 00:04:06.580
+Frida sends all the pictures of the day at one time.
+
+00:04:06.880 --> 00:04:09.440
+The machines take them, and the lights go out.
+
+00:04:09.740 --> 00:04:15.340
+In the code, flatMap with no second argument has a limit of two hundred fifty-six inners at one time.
+
+00:04:15.640 --> 00:04:18.200
+A test with three items does not find this.
+
+00:04:18.500 --> 00:04:22.820
+It shows only under real load, when the inner calls a shared service.
+
+00:04:23.120 --> 00:04:25.760
+So give flatMap a second argument.
+
+00:04:26.060 --> 00:04:31.180
+With flatMap(f, 4), four inners are in flight at most.
+
+00:04:31.480 --> 00:04:32.840
+The limit has a cost.
+
+00:04:33.140 --> 00:04:40.020
+Six hundred calls ran in less than half a second with no limit, and in about seven point six seconds with a limit of ten.
+
+00:04:40.320 --> 00:04:44.240
+So pick the number from the service: how many calls can it take at one time?
+
+00:04:45.640 --> 00:04:46.760
+How does the limit work?
+
+00:04:47.060 --> 00:04:50.660
+Frida asks the pile for two pictures, because two machines are free.
+
+00:04:50.960 --> 00:04:54.000
+When a machine is done, she asks for one more picture.
+
+00:04:54.300 --> 00:04:56.540
+In the code, the limit works through demand.
+
+00:04:56.840 --> 00:05:00.520
+flatMap first requests as many items as its limit.
+
+00:05:00.820 --> 00:05:04.980
+Then it requests one more item for each inner that completes.
+
+00:05:05.280 --> 00:05:09.200
+With a limit of two, the requests were two, one, one, one and one.
+
+00:05:09.500 --> 00:05:13.020
+With no limit, it requested two hundred fifty-six items at once.
+
+00:05:13.320 --> 00:05:16.200
+Item three cannot come before an inner ends.
+
+00:05:17.600 --> 00:05:19.440
+Frida only carries tickets.
+
+00:05:19.740 --> 00:05:24.540
+The machines do the work at the same time, and Frida prints nothing herself.
+
+00:05:24.840 --> 00:05:28.840
+In the first part of the demo, each inner is a fromCallable.
+
+00:05:29.140 --> 00:05:31.700
+The three inners ran on main, one after the other.
+
+00:05:32.000 --> 00:05:36.880
+In the second part, each inner is Mono.delay: a timer that ends on a thread of Reactor.
+
+00:05:37.180 --> 00:05:43.420
+So the work at the same time comes from the inner publishers, such as a timer or a network call that does not block.
+
+00:05:43.720 --> 00:05:47.960
+flatMap only subscribes to many inners before the first one ends.
+
+00:05:48.260 --> 00:05:50.980
+The lights stay on, but the cake is still first.
+
+00:05:52.380 --> 00:05:58.460
+With concatMap, Frida prints one picture, waits for it, and then starts the next picture.
+
+00:05:58.760 --> 00:06:02.280
+The order is correct: the wedding, the dance, the cake.
+
+00:06:02.580 --> 00:06:03.540
+But the plane is gone.
+
+00:06:03.840 --> 00:06:07.920
+In the code, concatMap subscribes to one inner at a time.
+
+00:06:08.220 --> 00:06:13.180
+It requests one item, and it waits until the inner of that item completes.
+
+00:06:13.480 --> 00:06:17.800
+The times add up: three hundred, then one hundred, then two hundred milliseconds.
+
+00:06:18.100 --> 00:06:20.740
+The run took about six hundred milliseconds.
+
+00:06:21.040 --> 00:06:22.640
+So ask one question.
+
+00:06:22.940 --> 00:06:25.900
+Does the work need the order, or only the result?
+
+00:06:27.300 --> 00:06:29.540
+Here, only the album needs the order.
+
+00:06:29.840 --> 00:06:33.840
+So all the machines print, and Frida holds each early picture in her hand.
+
+00:06:34.140 --> 00:06:39.580
+The wedding goes in first, then the dance, then the cake, and the plane is still at the airport.
+
+00:06:39.880 --> 00:06:43.880
+In the code, flatMapSequential subscribes to all inners at once.
+
+00:06:44.180 --> 00:06:47.860
+It holds a result until all the results before it are out.
+
+00:06:48.160 --> 00:06:49.600
+That has two costs.
+
+00:06:49.900 --> 00:06:56.380
+A result that is ready early waits in memory, and one slow item at the front holds all the items behind it.
+
+00:06:56.680 --> 00:06:59.560
+And it puts the results in order, not the work.
+
+00:06:59.860 --> 00:07:05.620
+A tall cake needs concatMap, because a layer goes on only when the layer under it is firm.
+
+00:07:05.920 --> 00:07:10.880
+With flatMapSequential, the test of the lesson counted four layers in work at one time.
+
+00:07:12.280 --> 00:07:14.840
+For the cover, Nancy wants the kiss.
+
+00:07:15.140 --> 00:07:18.260
+Then she wants the car, and then the dog.
+
+00:07:18.560 --> 00:07:23.680
+With flatMap, each wish goes to a machine, and the car comes out last.
+
+00:07:23.980 --> 00:07:26.060
+The album shows an old wish.
+
+00:07:26.360 --> 00:07:29.160
+The real case is the search box on a website.
+
+00:07:29.460 --> 00:07:32.580
+Each prefix that a customer types starts a lookup.
+
+00:07:32.880 --> 00:07:36.160
+The customer typed c r, and then c r o.
+
+00:07:36.460 --> 00:07:42.140
+With flatMap, six suggestions came, and two old ones came after the new prefix.
+
+00:07:43.540 --> 00:07:46.820
+With switchMap, each new wish cancels the old print.
+
+00:07:47.120 --> 00:07:48.480
+The dog is on the cover.
+
+00:07:48.780 --> 00:07:52.620
+In the code, switchMap cancels the inner of the item before.
+
+00:07:52.920 --> 00:07:54.840
+Then it subscribes to a new inner.
+
+00:07:55.140 --> 00:07:58.100
+The lookup for c r showed one suggestion.
+
+00:07:58.400 --> 00:08:02.480
+switchMap cancelled it in the same millisecond when c r o arrived.
+
+00:08:02.780 --> 00:08:05.900
+After that, only suggestions for c r o came.
+
+00:08:06.200 --> 00:08:09.800
+Use switchMap when a new item makes the old work useless.
+
+00:08:11.200 --> 00:08:13.040
+switchMap has two limits.
+
+00:08:13.340 --> 00:08:18.380
+A cancel stops the inner in your program, and a machine in a different town can still finish.
+
+00:08:18.680 --> 00:08:22.360
+Also, switchMap gives no backpressure to its source.
+
+00:08:22.660 --> 00:08:26.980
+In a test run, it sent one request for Long.MAX_VALUE items.
+
+00:08:27.280 --> 00:08:29.600
+The album is ready, and in order.
+
+00:08:29.900 --> 00:08:34.220
+On the plane, the grandmother reads the story of the wedding, page by page.
+
+00:08:34.520 --> 00:08:39.080
+In your code, look for each flatMap with no limit around a shared service.
+
+00:08:39.380 --> 00:08:44.100
+Then ask one question: does the work need the order, or only the result?

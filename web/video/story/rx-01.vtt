@@ -1,0 +1,355 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.780
+Your apple orchard has a new machine, and tonight the van takes the boxes to the market.
+
+00:00:06.080 --> 00:00:09.920
+Wayne drives the machine, and Polly packs by hand.
+
+00:00:10.220 --> 00:00:12.140
+He is fast, and she is slow.
+
+00:00:12.440 --> 00:00:14.280
+Wayne does not wait for her.
+
+00:00:14.580 --> 00:00:17.540
+He drops each apple on the heap and picks the next one.
+
+00:00:17.840 --> 00:00:20.400
+By noon, the heap is as high as the roof.
+
+00:00:20.700 --> 00:00:22.460
+The lowest apples are brown.
+
+00:00:22.760 --> 00:00:26.760
+In the code, Wayne is the producer: the code that makes items.
+
+00:00:27.060 --> 00:00:30.100
+Polly is the consumer: the code that uses them.
+
+00:00:31.500 --> 00:00:33.340
+A demo does the same in a bakery.
+
+00:00:33.640 --> 00:00:38.360
+The oven bakes one hundred thousand loaves, and the packer needs ten microseconds for each.
+
+00:00:38.660 --> 00:00:42.420
+execute puts the task in the queue of the executor and returns.
+
+00:00:42.720 --> 00:00:45.840
+So the oven never waits, and the queue has no limit.
+
+00:00:46.140 --> 00:00:48.620
+The oven finished in eleven milliseconds.
+
+00:00:48.920 --> 00:00:51.800
+The packer had boxed nine hundred forty-six loaves.
+
+00:00:52.100 --> 00:00:57.140
+And ninety-nine thousand fifty-four loaves waited in the memory, each one an object in the heap.
+
+00:00:57.440 --> 00:01:00.960
+You rent a bigger shed, and it gets full too, only later.
+
+00:01:01.260 --> 00:01:06.060
+In the code, a loop with no end on a heap of sixty-four megabytes failed in three runs of three.
+
+00:01:07.460 --> 00:01:11.700
+So Polly writes a card: one apple, and then wait for my next card.
+
+00:01:12.000 --> 00:01:14.480
+Wayne picks only what the card says.
+
+00:01:14.780 --> 00:01:19.500
+The consumer tells the producer how many items it can take, and the producer sends no more.
+
+00:01:19.800 --> 00:01:21.080
+This is backpressure.
+
+00:01:21.380 --> 00:01:27.460
+The second half of the demo uses a publisher of the JDK, and the packer asks for one loaf at a time.
+
+00:01:27.760 --> 00:01:30.640
+Never more than two hundred fifty-seven loaves waited.
+
+00:01:30.940 --> 00:01:34.860
+But the oven took one thousand one hundred seventy-nine milliseconds.
+
+00:01:35.160 --> 00:01:37.240
+Make a guess: is that a loss?
+
+00:01:37.540 --> 00:01:38.180
+It is not.
+
+00:01:38.480 --> 00:01:44.560
+One hundred thousand loaves at ten microseconds each are one thousand milliseconds of work in each half.
+
+00:01:44.860 --> 00:01:47.020
+Plain push hid that work in the memory.
+
+00:01:47.320 --> 00:01:49.960
+With demand, the oven works at the speed of the packer.
+
+00:01:51.360 --> 00:01:52.480
+There is a third way.
+
+00:01:52.780 --> 00:01:56.380
+Polly walks to the machine each time and takes the next apple.
+
+00:01:56.680 --> 00:01:59.960
+In the code, that is pull, as Iterator next does.
+
+00:02:00.260 --> 00:02:02.820
+Her thread waits if no apple is ready.
+
+00:02:03.120 --> 00:02:05.200
+Demand mixes pull and push.
+
+00:02:05.500 --> 00:02:10.700
+An apple that is ready goes at once, and a later apple comes when it exists.
+
+00:02:11.000 --> 00:02:14.360
+Now the card is a written contract between the two.
+
+00:02:14.660 --> 00:02:17.860
+The specification Reactive Streams writes it down.
+
+00:02:19.260 --> 00:02:22.460
+In the code, Wayne is the publisher: the source of the items.
+
+00:02:22.760 --> 00:02:25.400
+Polly is the subscriber, who gets them.
+
+00:02:25.700 --> 00:02:30.420
+The card is the subscription: the link between one publisher and one subscriber.
+
+00:02:30.720 --> 00:02:33.440
+It carries request and cancel to the publisher.
+
+00:02:33.740 --> 00:02:37.820
+A fourth interface, the processor, is a subscriber and a publisher in one object.
+
+00:02:38.120 --> 00:02:42.360
+Each method returns void, so each call is a one-way message.
+
+00:02:42.660 --> 00:02:44.740
+Such a message is a signal.
+
+00:02:46.140 --> 00:02:50.380
+Polly subscribes, and Wayne answers with onSubscribe.
+
+00:02:50.680 --> 00:02:55.400
+He has three apples ready, and he sends none, because Polly did not ask yet.
+
+00:02:55.700 --> 00:02:57.940
+She asks for two, and two come.
+
+00:02:58.240 --> 00:03:00.880
+The third apple is ready, and it waits.
+
+00:03:01.180 --> 00:03:03.500
+Rule one point one says why.
+
+00:03:03.800 --> 00:03:07.960
+The total of the items is never more than the total that the subscriber requested.
+
+00:03:08.260 --> 00:03:11.300
+A ready item gives the publisher no permission.
+
+00:03:11.600 --> 00:03:15.920
+Only demand does: what the subscriber requested and did not get yet.
+
+00:03:16.220 --> 00:03:19.980
+She asks for two more and gets one, and then Wayne says: complete.
+
+00:03:20.280 --> 00:03:24.040
+A publisher can send fewer items, and then it ends the stream.
+
+00:03:24.340 --> 00:03:27.540
+After complete or an error, no signal comes.
+
+00:03:27.840 --> 00:03:32.400
+Reactor and RxJava implement these rules, so their parts fit together.
+
+00:03:33.800 --> 00:03:36.360
+One morning, Polly writes a zero on her card.
+
+00:03:36.660 --> 00:03:38.980
+Wayne waits for a new card, with no end.
+
+00:03:39.280 --> 00:03:41.040
+Demand never times out.
+
+00:03:41.340 --> 00:03:44.700
+If the subscriber sends no request, the publisher waits for ever.
+
+00:03:45.000 --> 00:03:48.920
+Rule three point nine says that a request of zero must give an error.
+
+00:03:49.220 --> 00:03:51.540
+A demo sends it to two publishers.
+
+00:03:51.840 --> 00:03:56.800
+The publisher of the JDK rings the bell: it sends onError with an IllegalArgumentException.
+
+00:03:57.100 --> 00:03:59.820
+Reactor said nothing, and the line stood still.
+
+00:04:00.120 --> 00:04:04.360
+Reactor three point eight point eight only writes a debug line to the log.
+
+00:04:04.660 --> 00:04:09.460
+So when a stream stops with no error, look first for a subscriber that requested nothing.
+
+00:04:10.860 --> 00:04:14.220
+To stop Wayne, Polly does not throw an apple at him.
+
+00:04:14.520 --> 00:04:17.640
+She calls cancel, and her method returns normally.
+
+00:04:17.940 --> 00:04:21.380
+After cancel, apples that she asked for before can still come.
+
+00:04:21.680 --> 00:04:25.760
+The apples come one at a time, so the fields of the subscriber need no lock.
+
+00:04:26.060 --> 00:04:29.980
+A card that says Long MAX VALUE means no limit.
+
+00:04:30.280 --> 00:04:33.960
+That subscriber turns backpressure off, and the old heap comes back.
+
+00:04:34.260 --> 00:04:38.980
+And if onNext throws, the exception lands on a thread of the publisher.
+
+00:04:39.280 --> 00:04:43.600
+In the task, three tests wait three seconds for a stream that never ends.
+
+00:04:45.000 --> 00:04:48.680
+You put a crate between the two, with a fixed number of places.
+
+00:04:48.980 --> 00:04:51.220
+In the code, the crate is a buffer.
+
+00:04:51.520 --> 00:04:57.040
+Java nine put a copy of the four interfaces into the JDK, in the class Flow.
+
+00:04:57.340 --> 00:05:00.380
+SubmissionPublisher is its one ready publisher.
+
+00:05:00.680 --> 00:05:02.920
+It keeps a buffer for each subscriber.
+
+00:05:03.220 --> 00:05:08.980
+The default size is two hundred fifty-six, and that is the reason for the two hundred fifty-seven loaves.
+
+00:05:09.280 --> 00:05:12.320
+With submit, Wayne stands still while the crate is full.
+
+00:05:12.620 --> 00:05:15.020
+He goes on when Polly takes an apple.
+
+00:05:15.320 --> 00:05:19.800
+At the end, close sends complete to each subscriber, after the apples that wait.
+
+00:05:21.200 --> 00:05:23.520
+With offer, Wayne does not wait.
+
+00:05:23.820 --> 00:05:28.300
+If the crate is full, the apple falls, and offer returns a negative number.
+
+00:05:28.600 --> 00:05:32.760
+A demo has a crate with two places, and a packer that never sends a card.
+
+00:05:33.060 --> 00:05:35.060
+Wayne offers ten apples.
+
+00:05:35.360 --> 00:05:37.440
+The first two offers fill the crate.
+
+00:05:37.740 --> 00:05:40.700
+Each one returns the lag: the number of items that wait.
+
+00:05:41.000 --> 00:05:43.960
+The other eight apples fell, and each one was good.
+
+00:05:44.260 --> 00:05:45.460
+Polly got no apple.
+
+00:05:45.760 --> 00:05:52.320
+A slow consumer leaves four choices: slow the producer, buffer up to a limit, drop items, or fail.
+
+00:05:52.620 --> 00:05:55.900
+submit is the first, and offer is the third.
+
+00:05:56.200 --> 00:05:58.680
+A heap with no limit is none of the four.
+
+00:05:58.980 --> 00:06:01.140
+It only moves the failure to a later time.
+
+00:06:02.540 --> 00:06:04.060
+Does all this make Polly faster?
+
+00:06:04.360 --> 00:06:09.480
+No, each box takes her the same time, and the gain is in the office, at the telephone.
+
+00:06:09.780 --> 00:06:13.860
+At noon, a thousand shops call, and each one waits for a price.
+
+00:06:14.160 --> 00:06:16.800
+Each call waits one hundred twenty milliseconds.
+
+00:06:17.100 --> 00:06:21.260
+Two hundred helpers each hold one telephone, and each one waits with it.
+
+00:06:21.560 --> 00:06:24.520
+The calls took six hundred fifty-six milliseconds.
+
+00:06:24.820 --> 00:06:27.300
+A thread that blocks does no other work.
+
+00:06:27.600 --> 00:06:31.920
+So a thousand calls need five rounds of one hundred twenty milliseconds.
+
+00:06:33.320 --> 00:06:36.120
+In the Reactor line, no thread waits for a call.
+
+00:06:36.420 --> 00:06:41.060
+The thread gives the request away, and a callback runs when the answer comes.
+
+00:06:41.360 --> 00:06:45.840
+Twelve threads ran all one thousand timers, in one hundred seventy-three milliseconds.
+
+00:06:46.140 --> 00:06:51.180
+Virtual threads were as fast with plain blocking code: one hundred forty milliseconds.
+
+00:06:51.480 --> 00:06:54.680
+A virtual thread that blocks leaves its carrier.
+
+00:06:54.980 --> 00:06:57.860
+Non-blocking code does not make one call faster.
+
+00:06:58.160 --> 00:07:01.680
+It lets a small number of threads keep many slow calls in flight.
+
+00:07:01.980 --> 00:07:03.820
+And one rule is strict.
+
+00:07:04.120 --> 00:07:09.560
+No code on an event-loop thread can block, because one blocking call stops each request of that thread.
+
+00:07:10.960 --> 00:07:15.360
+Polly writes her cards, the crate has two places, and Wayne picks at her speed.
+
+00:07:15.660 --> 00:07:18.220
+The van leaves full, and no apple is brown.
+
+00:07:18.520 --> 00:07:23.560
+Use reactive code for a stream that needs backpressure, a cancel, retries or timeouts.
+
+00:07:23.860 --> 00:07:26.420
+Use virtual threads for a plain request and reply.
+
+00:07:26.720 --> 00:07:29.520
+In your code, look for the queue that has no limit.

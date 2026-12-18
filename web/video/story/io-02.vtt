@@ -1,0 +1,448 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.980
+This morning, the school children of the village get pancakes from your egg farm.
+
+00:00:05.280 --> 00:00:10.480
+Winnie carries the eggs from the hen houses to Bert's truck, on one tray with sixteen places.
+
+00:00:10.780 --> 00:00:14.700
+A red peg on the tray marks the next empty place.
+
+00:00:15.000 --> 00:00:20.520
+In the code, the tray is a ByteBuffer, a block of memory with a fixed size.
+
+00:00:20.820 --> 00:00:24.260
+The package java.nio moves each byte through one.
+
+00:00:24.560 --> 00:00:26.240
+A buffer has three numbers.
+
+00:00:26.540 --> 00:00:31.820
+The capacity is its size, the position is the next place, and the limit is the stop.
+
+00:00:33.220 --> 00:00:35.220
+A new buffer is in write mode.
+
+00:00:35.520 --> 00:00:39.040
+The position is zero, and the limit is the capacity, sixteen.
+
+00:00:39.340 --> 00:00:42.300
+Winnie puts five eggs, the bytes of hello.
+
+00:00:42.600 --> 00:00:44.680
+The peg moves to place five.
+
+00:00:44.980 --> 00:00:48.580
+Before Bert takes eggs, she moves the peg back to the first egg.
+
+00:00:48.880 --> 00:00:50.800
+In the code, that is flip.
+
+00:00:51.100 --> 00:00:55.100
+flip sets the limit to the old position, and the position to zero.
+
+00:00:55.400 --> 00:00:58.280
+A get then reads only the eggs that she put.
+
+00:00:58.580 --> 00:01:01.140
+Bert takes two eggs, h and e.
+
+00:01:01.440 --> 00:01:02.880
+Where do new eggs go now?
+
+00:01:03.180 --> 00:01:06.620
+Winnie pushes the other three to the front, and the peg goes after them.
+
+00:01:06.920 --> 00:01:08.840
+In the code, that is compact.
+
+00:01:09.140 --> 00:01:11.860
+Two new eggs, x and y, go after them.
+
+00:01:12.160 --> 00:01:14.480
+The tray holds l, l, o, x, y.
+
+00:01:15.880 --> 00:01:16.920
+clear is different.
+
+00:01:17.220 --> 00:01:21.380
+It sets the two numbers back, and it forgets the eggs that Bert did not take.
+
+00:01:21.680 --> 00:01:25.760
+With clear in place of compact, the tray held only x and y.
+
+00:01:26.060 --> 00:01:27.740
+No call reported an error.
+
+00:01:28.040 --> 00:01:29.880
+A missing flip is as silent.
+
+00:01:30.180 --> 00:01:34.340
+The demo printed that a write sends six empty bytes after your two bytes.
+
+00:01:34.640 --> 00:01:38.480
+The mode of a buffer is two numbers, and the compiler does not check them.
+
+00:01:38.780 --> 00:01:41.020
+But why did Bert take only two eggs?
+
+00:01:42.420 --> 00:01:44.180
+Because his truck had room for two.
+
+00:01:44.480 --> 00:01:48.240
+He never says no: he takes the eggs that fit, and he tells you the number.
+
+00:01:48.540 --> 00:01:49.980
+The hen house is the same.
+
+00:01:50.280 --> 00:01:53.480
+Winnie finds one egg, or a full nest, or nothing.
+
+00:01:53.780 --> 00:01:59.700
+In the code, a channel is the handle for a thing that bytes move through, for example a socket.
+
+00:02:00.000 --> 00:02:04.560
+configureBlocking with false puts a socket channel in non-blocking mode.
+
+00:02:04.860 --> 00:02:08.540
+A call then moves only the bytes that fit, and returns.
+
+00:02:08.840 --> 00:02:11.240
+The kernel keeps two buffers for each socket.
+
+00:02:11.540 --> 00:02:15.540
+The receive buffer is the nest, and the send buffer is the truck.
+
+00:02:16.940 --> 00:02:19.260
+A read with no bytes returns zero.
+
+00:02:19.560 --> 00:02:20.680
+It does not wait.
+
+00:02:20.980 --> 00:02:23.460
+One read is not one message.
+
+00:02:23.760 --> 00:02:27.760
+Two lines came in one read, and one line came in three reads.
+
+00:02:28.060 --> 00:02:30.700
+A write can send a part of the buffer, or nothing.
+
+00:02:31.000 --> 00:02:34.440
+Make a guess: of one mebibyte, how much does the kernel take?
+
+00:02:34.740 --> 00:02:39.700
+It took one hundred thirty-one thousand seventy-two bytes, and then a write returned zero.
+
+00:02:40.000 --> 00:02:45.040
+Nine hundred seventeen thousand five hundred four bytes stayed in the buffer of the program.
+
+00:02:45.340 --> 00:02:49.340
+A read returns minus one after the client closed its side.
+
+00:02:50.740 --> 00:02:54.020
+A write that sends only a part of the buffer is a partial write.
+
+00:02:54.320 --> 00:02:57.200
+The Javadoc of the writable byte channel gives the reason.
+
+00:02:57.500 --> 00:03:01.740
+A socket channel writes no more bytes than the free space in its send buffer.
+
+00:03:02.040 --> 00:03:07.000
+So a server needs a buffer for each connection, for the bytes that did not go out.
+
+00:03:07.300 --> 00:03:11.700
+It also needs framing: a rule for the end of a message, such as a newline.
+
+00:03:12.000 --> 00:03:14.480
+And what does Winnie do when the nests are empty?
+
+00:03:15.880 --> 00:03:17.800
+She does not stand and wait.
+
+00:03:18.100 --> 00:03:21.780
+Each hen house gets a lamp, and the lamp goes on when eggs are ready.
+
+00:03:22.080 --> 00:03:24.400
+In the code, the lamps are a Selector.
+
+00:03:24.700 --> 00:03:27.180
+It watches many channels for one thread.
+
+00:03:27.480 --> 00:03:31.000
+You register each channel with an interest set: the events that you want.
+
+00:03:31.300 --> 00:03:37.300
+Accept is a new client, read is bytes that arrived, and write is room to send.
+
+00:03:37.600 --> 00:03:39.600
+Each registration is a selection key.
+
+00:03:39.900 --> 00:03:44.940
+It holds the interest set, the ready set, and one object of yours for the connection.
+
+00:03:45.240 --> 00:03:48.840
+select waits until one channel or more is ready.
+
+00:03:49.140 --> 00:03:53.140
+The selected keys are a list of the ready houses, and Winnie walks to each one.
+
+00:03:54.540 --> 00:03:56.940
+But nobody crosses a line off the list.
+
+00:03:57.240 --> 00:04:01.320
+So Winnie goes back to the same empty house, again and again.
+
+00:04:01.620 --> 00:04:05.780
+The Javadoc says that a select adds keys to the selected-key set.
+
+00:04:06.080 --> 00:04:09.040
+Only your code removes them, with it.remove.
+
+00:04:09.340 --> 00:04:11.740
+The demo sent one message of six bytes.
+
+00:04:12.040 --> 00:04:14.600
+With remove, the loop handled it one time.
+
+00:04:14.900 --> 00:04:20.980
+With no remove, it handled the message in each of its seven passes, and six reads found no bytes.
+
+00:04:21.280 --> 00:04:23.040
+An accept key is worse.
+
+00:04:23.340 --> 00:04:28.460
+The second accept returned null, and the loop then called a method on null.
+
+00:04:28.760 --> 00:04:34.600
+One thread owns a selector, because its selected-key set is not safe for many threads.
+
+00:04:34.900 --> 00:04:37.140
+Netty names this thread an event loop.
+
+00:04:38.540 --> 00:04:40.940
+Winnie asks Bert: do you have room?
+
+00:04:41.240 --> 00:04:44.920
+He says yes, because the truck is empty, so she asks again.
+
+00:04:45.220 --> 00:04:51.220
+A selector reports a channel in each select while it is ready: a state, not a change.
+
+00:04:51.520 --> 00:04:53.280
+This is level-triggered readiness.
+
+00:04:53.580 --> 00:04:55.100
+For a read, that is safe.
+
+00:04:55.400 --> 00:05:00.600
+For a write, it is a trap, because an idle socket almost always has room.
+
+00:05:00.900 --> 00:05:04.500
+The demo watched one idle connection for three hundred milliseconds.
+
+00:05:04.800 --> 00:05:08.560
+With only the read interest, select woke up zero times.
+
+00:05:08.860 --> 00:05:11.900
+Make a guess: how many times with the write interest too?
+
+00:05:12.200 --> 00:05:15.000
+Eight hundred sixty-seven thousand ninety times.
+
+00:05:15.300 --> 00:05:20.980
+The loop used two hundred ninety-nine milliseconds of processor time in three hundred: one full core.
+
+00:05:21.280 --> 00:05:22.880
+No client sent a byte.
+
+00:05:23.180 --> 00:05:27.020
+On a server, this bug shows as one busy core with no traffic.
+
+00:05:28.420 --> 00:05:30.500
+The fix has two steps.
+
+00:05:30.800 --> 00:05:33.760
+First, register a new channel for the read interest only.
+
+00:05:34.060 --> 00:05:37.980
+Second, set the interest set again after each write.
+
+00:05:38.280 --> 00:05:41.320
+Add the write interest only if bytes wait in the buffer.
+
+00:05:41.620 --> 00:05:45.780
+In the code, bytes wait when the position is above zero after compact.
+
+00:05:46.080 --> 00:05:51.200
+So the write interest is on only between a partial write and the write that sends the rest.
+
+00:05:51.500 --> 00:05:53.740
+Then Winnie rests and looks at the lamps.
+
+00:05:55.140 --> 00:05:56.900
+Now all the hens are busy.
+
+00:05:57.200 --> 00:06:00.400
+At each visit, Winnie does four things in the same order.
+
+00:06:00.700 --> 00:06:02.460
+She adds the new eggs.
+
+00:06:02.760 --> 00:06:07.800
+In the code, a read adds bytes, and it can give zero, or minus one at the end.
+
+00:06:08.100 --> 00:06:12.660
+She moves the peg to the first egg with flip, and Bert takes the eggs that fit.
+
+00:06:12.960 --> 00:06:15.520
+Then she pushes the rest to the front with compact.
+
+00:06:15.820 --> 00:06:17.740
+The tray is in write mode again.
+
+00:06:18.040 --> 00:06:21.480
+Now the position is the number of bytes that wait.
+
+00:06:21.780 --> 00:06:26.980
+Above zero, the interest set gets the write interest, and the selector calls her back when there is room.
+
+00:06:28.380 --> 00:06:31.820
+The echo demo sends four mebibytes, and reads the echo.
+
+00:06:32.120 --> 00:06:36.600
+Almost each write was partial: one thousand nine in one thousand eleven passes.
+
+00:06:36.900 --> 00:06:39.300
+With compact, each byte came back.
+
+00:06:39.600 --> 00:06:45.040
+One day, a tired helper turns the peg back to zero after each visit, and the tray looks clean.
+
+00:06:45.340 --> 00:06:48.140
+In the code, that is clear in step four.
+
+00:06:48.440 --> 00:06:53.080
+Only eighty-one thousand sixty bytes came back, and they were not the same bytes.
+
+00:06:53.380 --> 00:06:55.140
+The server threw no exception.
+
+00:06:55.440 --> 00:06:57.360
+Why so many partial writes?
+
+00:06:57.660 --> 00:07:03.660
+The demo gives the socket a send buffer of eight kibibytes, and one read can bring sixteen.
+
+00:07:03.960 --> 00:07:09.400
+A real server has larger buffers, but a client that reads slowly still gives partial writes.
+
+00:07:10.800 --> 00:07:13.520
+The eggs come in faster than Bert takes them.
+
+00:07:13.820 --> 00:07:16.860
+Now sixteen eggs lie on sixteen places.
+
+00:07:17.160 --> 00:07:20.200
+The lamps are on, but Winnie has no free hand.
+
+00:07:20.500 --> 00:07:23.700
+If she still runs to each lamp, she spins again.
+
+00:07:24.000 --> 00:07:28.240
+In the code, a full buffer with the read interest on gives a second spin.
+
+00:07:28.540 --> 00:07:33.100
+The socket is readable, the read has no room, and select returns at once.
+
+00:07:33.400 --> 00:07:36.440
+So when the buffer is full, take the read interest away.
+
+00:07:36.740 --> 00:07:40.660
+Winnie does not look at the lamps, and the eggs stay in the nests.
+
+00:07:42.060 --> 00:07:46.300
+With the read interest off, the bytes stay in the receive buffer of the kernel.
+
+00:07:46.600 --> 00:07:50.280
+When that buffer is full too, the sender gets no room for its next write.
+
+00:07:50.580 --> 00:07:52.260
+Its write returns zero.
+
+00:07:52.560 --> 00:07:54.880
+The chain has a name: backpressure.
+
+00:07:55.180 --> 00:07:57.820
+A slow receiver makes the sender slow.
+
+00:07:58.120 --> 00:08:03.080
+In the echo demo, the server took the read interest off in four hundred ninety-seven passes.
+
+00:08:03.380 --> 00:08:04.500
+Each byte came back.
+
+00:08:04.800 --> 00:08:10.720
+Backpressure protects the memory of the server, because each connection has one buffer of a fixed size.
+
+00:08:11.020 --> 00:08:13.180
+It does not make a slow client faster.
+
+00:08:14.580 --> 00:08:16.740
+The last hen house closes its door.
+
+00:08:17.040 --> 00:08:20.080
+No more eggs come today, and Bert starts the engine.
+
+00:08:20.380 --> 00:08:21.020
+Stop!
+
+00:08:21.320 --> 00:08:25.640
+The tray is still full, and those eggs are for the last table of children.
+
+00:08:25.940 --> 00:08:30.420
+In the code, a client can close only its sending side, with shutdownOutput.
+
+00:08:30.720 --> 00:08:34.080
+This is a half-close: it sends no more, and it still reads.
+
+00:08:34.380 --> 00:08:36.780
+The server then gets minus one from the read.
+
+00:08:37.080 --> 00:08:41.160
+That is the end of the stream, in short EOF.
+
+00:08:41.460 --> 00:08:46.580
+So record the end, take the read interest away, and write until no bytes wait.
+
+00:08:46.880 --> 00:08:48.400
+Only then close.
+
+00:08:49.800 --> 00:08:54.600
+A third version of the echo demo closes at the end of the stream, with bytes in the buffer.
+
+00:08:54.900 --> 00:08:58.980
+Four million one hundred eighty-six thousand one hundred twelve bytes came back.
+
+00:08:59.280 --> 00:09:02.480
+The client lost the last eight thousand one hundred ninety-two.
+
+00:09:02.780 --> 00:09:07.660
+Ten runs of ten lost the same number of bytes, and the server reported no error.
+
+00:09:07.960 --> 00:09:13.800
+Small messages hide this bug, because a small echo leaves the buffer before the end arrives.
+
+00:09:14.100 --> 00:09:17.780
+The lab test sends one mebibyte, and reads slowly.
+
+00:09:18.080 --> 00:09:20.880
+Back on your farm, each child gets a pancake.
+
+00:09:21.180 --> 00:09:24.060
+In your code, look for a clear in place of compact.
+
+00:09:24.360 --> 00:09:28.840
+Look for a write interest that stays on, and a close at the first minus one.

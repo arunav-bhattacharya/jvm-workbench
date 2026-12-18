@@ -1,0 +1,448 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.540
+It is the last day before the holiday in your post office.
+
+00:00:03.840 --> 00:00:07.920
+Percy has medicine for his sister, and the last bus leaves at noon.
+
+00:00:08.220 --> 00:00:12.380
+Your rule is kind: each customer gets one clerk for the full visit.
+
+00:00:12.680 --> 00:00:16.040
+So Alma waits while a man at her counter writes his form.
+
+00:00:16.340 --> 00:00:17.380
+He writes slowly.
+
+00:00:17.680 --> 00:00:21.840
+The other clerks also wait for their customers, and nobody is free for Percy.
+
+00:00:23.240 --> 00:00:26.360
+In the code, the post office is an echo server.
+
+00:00:26.660 --> 00:00:29.140
+It sends each line back to its client.
+
+00:00:29.440 --> 00:00:32.480
+A customer is a connection, and a clerk is a thread.
+
+00:00:32.780 --> 00:00:38.140
+One thread accepts each connection, and a pool runs one task for it.
+
+00:00:38.440 --> 00:00:39.480
+Two calls wait.
+
+00:00:39.780 --> 00:00:43.540
+accept waits for a client, and readLine waits for a line.
+
+00:00:43.840 --> 00:00:46.960
+A call that makes its thread wait is a blocking call.
+
+00:00:47.260 --> 00:00:50.220
+The form that the man writes is the line that did not arrive.
+
+00:00:51.620 --> 00:00:54.100
+What does Alma do while the man writes?
+
+00:00:54.400 --> 00:00:55.040
+Nothing.
+
+00:00:55.340 --> 00:00:58.060
+The kernel is the core of the operating system.
+
+00:00:58.360 --> 00:01:03.080
+It keeps a receive buffer for each socket, the handle of one end of a connection.
+
+00:01:03.380 --> 00:01:05.860
+A read copies bytes from that buffer.
+
+00:01:06.160 --> 00:01:11.280
+If the buffer is empty, the kernel takes the thread off the processor until bytes arrive.
+
+00:01:11.580 --> 00:01:17.180
+Many clients keep a connection open between two requests, so that the next request starts faster.
+
+00:01:17.480 --> 00:01:19.400
+This is a keep-alive connection.
+
+00:01:19.700 --> 00:01:22.340
+Its thread waits in the read for all of that time.
+
+00:01:22.640 --> 00:01:25.520
+The design has a name: thread-per-connection.
+
+00:01:26.920 --> 00:01:30.280
+The demo connects two thousand clients that send no byte.
+
+00:01:30.580 --> 00:01:33.700
+Make a guess: how many threads does the server hold?
+
+00:01:34.000 --> 00:01:35.920
+Before, it had six threads.
+
+00:01:36.220 --> 00:01:37.900
+Then it had two thousand seven.
+
+00:01:38.200 --> 00:01:41.720
+That is one thread for each client, and one thread that accepts.
+
+00:01:42.020 --> 00:01:44.180
+Six runs printed the same two counts.
+
+00:01:44.480 --> 00:01:46.160
+These are platform threads.
+
+00:01:46.460 --> 00:01:51.660
+A platform thread is a Java thread that is one thread of the operating system.
+
+00:01:51.960 --> 00:01:53.160
+No thread did work.
+
+00:01:53.460 --> 00:01:55.300
+But look at the last line of the output.
+
+00:01:56.700 --> 00:01:58.460
+You ask for the list of the clerks.
+
+00:01:58.760 --> 00:02:01.160
+Next to each name, it says: busy.
+
+00:02:01.460 --> 00:02:02.660
+Then you look at their hands.
+
+00:02:02.960 --> 00:02:06.240
+Alma looks at the ceiling, and eight clerks do the same.
+
+00:02:06.540 --> 00:02:09.340
+In the code, busy is the state RUNNABLE.
+
+00:02:09.640 --> 00:02:13.400
+A platform thread that waits in a socket read reports RUNNABLE.
+
+00:02:13.700 --> 00:02:17.860
+The thread waits in native code of the JDK, in the method read0.
+
+00:02:18.160 --> 00:02:21.120
+Native code is code that is not Java bytecode.
+
+00:02:21.420 --> 00:02:25.980
+The JVM does not see what a thread does there, so it reports RUNNABLE.
+
+00:02:26.280 --> 00:02:31.400
+The list is a thread dump: each thread, with its state and its stack.
+
+00:02:31.700 --> 00:02:37.940
+The tool jcmd printed three hundred entries like this one for three hundred idle clients.
+
+00:02:39.340 --> 00:02:41.580
+So how do you see that a server waits?
+
+00:02:41.880 --> 00:02:43.000
+Use two facts together.
+
+00:02:43.300 --> 00:02:47.540
+First, count the threads that have read0 at the top of the stack.
+
+00:02:47.840 --> 00:02:50.480
+Second, read the load of the processor.
+
+00:02:50.780 --> 00:02:55.260
+Many runnable threads on an idle processor are threads that wait.
+
+00:02:55.560 --> 00:02:59.800
+The limit: the stack shows where a thread is, but not how long it was there.
+
+00:03:00.100 --> 00:03:03.140
+Take a second dump after ten seconds, and compare.
+
+00:03:03.440 --> 00:03:05.200
+Percy looks at the clock.
+
+00:03:05.500 --> 00:03:06.700
+How many clerks do you need?
+
+00:03:08.100 --> 00:03:09.060
+You can calculate it.
+
+00:03:09.360 --> 00:03:13.760
+Multiply the customers of each second by the seconds that one customer stays.
+
+00:03:14.060 --> 00:03:20.700
+In the code, this is Little's law: requests in service equal requests each second times seconds for each request.
+
+00:03:21.000 --> 00:03:27.080
+A server gets eight hundred requests each second, and one request takes one hundred fifty milliseconds.
+
+00:03:27.380 --> 00:03:29.780
+That gives one hundred twenty requests in service.
+
+00:03:30.080 --> 00:03:33.680
+Some servers lend a thread only for the time of one request.
+
+00:03:33.980 --> 00:03:39.500
+This design is thread-per-request, and here it needs one hundred twenty threads.
+
+00:03:39.800 --> 00:03:45.400
+Then a slow service has a bad day, and one request takes six hundred thirty milliseconds.
+
+00:03:45.700 --> 00:03:50.020
+Now the law gives five hundred four threads, for the same traffic.
+
+00:03:50.320 --> 00:03:52.160
+The added threads all wait.
+
+00:03:53.560 --> 00:03:58.120
+So you put a limit on the clerks: a pool of two hundred threads, on the bad day.
+
+00:03:58.420 --> 00:04:00.020
+All two hundred threads waited.
+
+00:04:00.320 --> 00:04:05.360
+After three point six seconds, one thousand six hundred seventy-six requests stood in the queue.
+
+00:04:05.660 --> 00:04:10.140
+To a caller, this server is down, and its processor is idle.
+
+00:04:10.440 --> 00:04:14.760
+Thread-per-connection needs even more threads, because it pays for each open connection.
+
+00:04:15.060 --> 00:04:18.660
+Ten thousand clients each send one request each ten seconds.
+
+00:04:18.960 --> 00:04:24.000
+That is one thousand requests each second, and one hundred fifty in service.
+
+00:04:24.300 --> 00:04:29.900
+But the server holds ten thousand threads, and nine thousand eight hundred fifty of them wait in a read.
+
+00:04:30.200 --> 00:04:33.960
+Tomcat, a Java web server, has one setting for each number.
+
+00:04:34.260 --> 00:04:40.340
+By default, max threads is two hundred, and max connections is eight thousand one hundred ninety-two.
+
+00:04:41.740 --> 00:04:44.620
+So you do the thing that each office does: you hire.
+
+00:04:44.920 --> 00:04:48.120
+Ten more clerks come, then a hundred, then a thousand.
+
+00:04:48.420 --> 00:04:51.700
+The demo asks for ten thousand idle clients.
+
+00:04:52.000 --> 00:04:54.400
+Make a guess: where does the server stop?
+
+00:04:54.700 --> 00:04:58.380
+It stopped at eight thousand one hundred sixty-one handler threads.
+
+00:04:58.680 --> 00:05:00.520
+Then the door did not open again.
+
+00:05:00.820 --> 00:05:04.500
+The error says out of memory, but memory was not the cause.
+
+00:05:04.800 --> 00:05:08.960
+The cause was a limit of macOS for the threads of one process.
+
+00:05:09.260 --> 00:05:12.700
+On the test Mac, the limit is eight thousand one hundred ninety-two.
+
+00:05:13.000 --> 00:05:19.400
+The other threads below that limit are threads of the JVM, for example the threads of the garbage collector.
+
+00:05:19.700 --> 00:05:21.940
+Three runs stopped at the same count.
+
+00:05:23.340 --> 00:05:28.060
+This problem has a name: C10K, for ten thousand clients at the same time.
+
+00:05:28.360 --> 00:05:33.160
+The web page of Dan Kegel about it has a copyright from nineteen ninety-nine.
+
+00:05:33.460 --> 00:05:38.660
+It says that the design with one thread for each client was the bottleneck, not the hardware.
+
+00:05:38.960 --> 00:05:41.600
+How much memory does a waiting thread use?
+
+00:05:41.900 --> 00:05:46.940
+The JVM reserves two thousand forty-eight kilobytes of address space for each stack.
+
+00:05:47.240 --> 00:05:49.720
+A reserved address is not memory in use.
+
+00:05:50.020 --> 00:05:55.540
+With two thousand idle clients, the stacks used about sixty-one kilobytes for each thread.
+
+00:05:55.840 --> 00:06:00.560
+So on this Mac, the limit of threads came first, and memory came second.
+
+00:06:00.860 --> 00:06:03.580
+What if a clerk does not wait at all?
+
+00:06:04.980 --> 00:06:07.860
+You send the clerks home, and you build a wall of boxes.
+
+00:06:08.160 --> 00:06:11.680
+Each customer gets one box, and each box has a lamp.
+
+00:06:11.980 --> 00:06:16.620
+A customer writes in peace, and he puts his completed form into his box.
+
+00:06:16.920 --> 00:06:19.560
+The lamp goes on, and Alma goes there.
+
+00:06:19.860 --> 00:06:24.100
+In the code, first put each socket in non-blocking mode.
+
+00:06:24.400 --> 00:06:28.880
+A read on an empty buffer then returns at once, with zero bytes.
+
+00:06:29.180 --> 00:06:33.740
+Second, ask the kernel one question: which of these sockets are ready now?
+
+00:06:34.040 --> 00:06:36.520
+The answer is a readiness notification.
+
+00:06:36.820 --> 00:06:41.220
+The system calls that give it are select, poll, kqueue and epoll.
+
+00:06:41.520 --> 00:06:46.640
+In Java, a Selector asks the question, and the wall is the selector.
+
+00:06:46.940 --> 00:06:52.300
+The JDK builds the selector on epoll for Linux, and on kqueue for macOS.
+
+00:06:53.700 --> 00:06:57.300
+The demo registers two thousand idle clients with one selector.
+
+00:06:57.600 --> 00:06:59.920
+Then one client sends one line.
+
+00:07:00.220 --> 00:07:02.620
+The thread count went from six to seven.
+
+00:07:02.920 --> 00:07:05.720
+One added thread held two thousand connections.
+
+00:07:06.020 --> 00:07:11.300
+select returned one ready channel of two thousand, and the loop read five bytes: ping.
+
+00:07:11.600 --> 00:07:14.000
+With five thousand clients, the count was also seven.
+
+00:07:14.300 --> 00:07:17.420
+A thread that repeats this cycle is an event loop.
+
+00:07:17.720 --> 00:07:21.160
+It waits for ready sockets, serves each one, and waits again.
+
+00:07:22.560 --> 00:07:24.080
+The price is in your code.
+
+00:07:24.380 --> 00:07:28.380
+Alma must never stop to talk at one box, because each lamp waits for her.
+
+00:07:28.680 --> 00:07:31.320
+An event loop must never block on one socket.
+
+00:07:31.620 --> 00:07:35.060
+The other one thousand nine hundred ninety-nine connections wait with it.
+
+00:07:35.360 --> 00:07:37.840
+A read can also return a part of a line.
+
+00:07:38.140 --> 00:07:41.580
+So the code keeps a record of the progress of each connection.
+
+00:07:41.880 --> 00:07:46.680
+Netty, Vert.x and Jetty are libraries and servers that give you this loop.
+
+00:07:46.980 --> 00:07:49.460
+But can you keep the simple code that waits?
+
+00:07:50.860 --> 00:07:53.740
+So you take the old rule back, with a change.
+
+00:07:54.040 --> 00:07:56.920
+Each customer has a clerk again, but this clerk is cheap.
+
+00:07:57.220 --> 00:08:00.180
+While Percy writes, his clerk leaves the counter free.
+
+00:08:00.480 --> 00:08:03.120
+The wall calls the clerk back when Percy is ready.
+
+00:08:03.420 --> 00:08:06.940
+In the code, you change only the pool, to virtual threads.
+
+00:08:07.240 --> 00:08:09.240
+The handler code stays the same.
+
+00:08:09.540 --> 00:08:15.220
+A virtual thread is a thread that the JDK runs on a platform thread, its carrier.
+
+00:08:15.520 --> 00:08:20.240
+When a virtual thread calls a blocking read, the Java runtime suspends it.
+
+00:08:20.540 --> 00:08:23.260
+Then the carrier is free for other virtual threads.
+
+00:08:23.560 --> 00:08:27.240
+With two thousand idle clients, the count went from six to twenty-two.
+
+00:08:27.540 --> 00:08:30.420
+With ten thousand clients, it was also twenty-two.
+
+00:08:30.720 --> 00:08:38.000
+The twenty-two are the first six, the acceptor, twelve carriers for twelve cores, two pollers and one unblocker.
+
+00:08:38.300 --> 00:08:40.940
+So the JDK runs the readiness cycle for you.
+
+00:08:42.340 --> 00:08:45.060
+So two designs hold ten thousand connections.
+
+00:08:45.360 --> 00:08:49.120
+An event loop has few threads and code that never blocks.
+
+00:08:49.420 --> 00:08:53.900
+Virtual threads keep the blocking code, and a waiting thread costs little.
+
+00:08:54.200 --> 00:08:56.920
+Neither design makes one request faster.
+
+00:08:57.220 --> 00:09:01.620
+The guide of Oracle says that virtual threads give scale, not speed.
+
+00:09:01.920 --> 00:09:07.760
+A request that waits one hundred twenty milliseconds for a slow service still waits one hundred twenty milliseconds.
+
+00:09:08.060 --> 00:09:10.620
+A limit behind the server also stays.
+
+00:09:10.920 --> 00:09:16.040
+If the database has twenty connections, put a semaphore of twenty permits around the database call.
+
+00:09:16.340 --> 00:09:19.380
+For a new blocking server, start with virtual threads.
+
+00:09:19.680 --> 00:09:24.560
+Use an event loop library when the server is on one, or when a measurement shows the need.
+
+00:09:24.860 --> 00:09:31.180
+With fifty connections that do not grow, one platform thread for each connection is still good.
+
+00:09:32.580 --> 00:09:35.540
+Back in your post office, nobody writes faster than before.
+
+00:09:35.840 --> 00:09:37.520
+But nobody waits outside.
+
+00:09:37.820 --> 00:09:41.980
+Percy hands over the medicine, and it is on the last bus at noon.
+
+00:09:42.280 --> 00:09:48.440
+In your server, count the threads that only wait: read0 on top, and an idle processor.
