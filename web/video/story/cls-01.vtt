@@ -1,0 +1,517 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.900
+It is the first night in your opera house.
+
+00:00:03.200 --> 00:00:07.120
+The curtain opens soon, and Basil, the king, has no crown.
+
+00:00:07.420 --> 00:00:09.580
+He asks Judith at the props table.
+
+00:00:09.880 --> 00:00:12.760
+She does not open her own box first.
+
+00:00:13.060 --> 00:00:15.140
+She asks the house store behind her.
+
+00:00:15.440 --> 00:00:18.720
+Only when the store says no, she opens her box.
+
+00:00:19.020 --> 00:00:21.980
+Why does she ask the store first, when her box is right there?
+
+00:00:22.280 --> 00:00:24.360
+The answer protects the whole show.
+
+00:00:25.760 --> 00:00:29.360
+In the code, the crown is a class, and Basil is the code that needs it.
+
+00:00:29.660 --> 00:00:33.260
+The Java Virtual Machine loads a class only when code needs it.
+
+00:00:33.560 --> 00:00:39.160
+A class loader is the object that finds the bytes of a class file, and makes a Class from them.
+
+00:00:39.460 --> 00:00:42.020
+The JDK has three loaders.
+
+00:00:42.320 --> 00:00:45.840
+The bootstrap loader loads the basic classes, such as String and List.
+
+00:00:46.140 --> 00:00:50.700
+For a class of the bootstrap loader, getClassLoader() gives null.
+
+00:00:51.000 --> 00:00:54.760
+The platform loader loads the other modules of the JDK.
+
+00:00:55.060 --> 00:00:57.540
+A module is a named group of packages.
+
+00:00:57.840 --> 00:01:04.400
+The app loader loads your class path: your code and each library, also the Kotlin library.
+
+00:01:04.700 --> 00:01:06.700
+Judith is the app loader.
+
+00:01:07.000 --> 00:01:08.600
+Each loader has a parent.
+
+00:01:08.900 --> 00:01:14.340
+The parent of the app loader is the platform loader, and its parent is the bootstrap loader.
+
+00:01:15.740 --> 00:01:19.420
+Here is the order of the calls for the class theatre.Crown.
+
+00:01:19.720 --> 00:01:21.560
+Your code asks the app loader.
+
+00:01:21.860 --> 00:01:26.820
+The default method loadClass first looks in the list of classes that it already loaded.
+
+00:01:27.120 --> 00:01:28.160
+Crown is not there.
+
+00:01:28.460 --> 00:01:31.900
+Then it asks its parent, the platform loader.
+
+00:01:32.200 --> 00:01:35.000
+The platform loader asks the bootstrap loader.
+
+00:01:35.300 --> 00:01:38.260
+Neither parent has the class, so both say no.
+
+00:01:38.560 --> 00:01:42.800
+Only then the app loader looks for the bytes itself, in your class path.
+
+00:01:43.100 --> 00:01:45.740
+It finds them, and gives back the class.
+
+00:01:46.040 --> 00:01:48.920
+The name of this order is parent-first delegation.
+
+00:01:49.220 --> 00:01:52.100
+Each loader asks its parent before it looks itself.
+
+00:01:53.500 --> 00:01:54.780
+Now a test.
+
+00:01:55.080 --> 00:02:00.920
+A folder has a false file for java.lang.String, with a text in it that is not a class.
+
+00:02:01.220 --> 00:02:05.140
+Make a guess: does the loader of that folder give back the false file?
+
+00:02:05.440 --> 00:02:05.760
+No.
+
+00:02:06.060 --> 00:02:10.300
+It asks its parents first, and the bootstrap loader has the real String.
+
+00:02:10.600 --> 00:02:14.600
+The real class comes back, and the loader never opened the false file.
+
+00:02:14.900 --> 00:02:17.940
+For theatre.Crown, no parent had the class.
+
+00:02:18.240 --> 00:02:22.160
+So the loader opened its own false file, and failed.
+
+00:02:23.560 --> 00:02:26.440
+Judith brings the crown and puts it on the table.
+
+00:02:26.740 --> 00:02:28.500
+In the code, this is loading.
+
+00:02:28.800 --> 00:02:32.880
+Loading finds the bytes, and defineClass makes a Class object from them.
+
+00:02:33.180 --> 00:02:36.540
+Then she checks it, and gives it a place with a label.
+
+00:02:36.840 --> 00:02:39.400
+This is linking, and it has three parts.
+
+00:02:39.700 --> 00:02:41.860
+Verification checks the instructions.
+
+00:02:42.160 --> 00:02:48.480
+Preparation makes the static fields with zero, false or null, and resolution changes each name into a direct link.
+
+00:02:48.780 --> 00:02:50.700
+The stones are still in a small bag.
+
+00:02:51.000 --> 00:02:54.520
+Judith sets them in only when somebody wears the crown for the first time.
+
+00:02:54.820 --> 00:02:57.140
+That last step is initialization.
+
+00:02:57.440 --> 00:03:03.440
+It runs the static initializer, the method <clinit>, and only this step runs code that you wrote.
+
+00:03:04.840 --> 00:03:09.320
+The Java Virtual Machine does each step as late as the rules permit.
+
+00:03:09.620 --> 00:03:12.820
+A demo ran a small puzzle with the log of the JVM on.
+
+00:03:13.120 --> 00:03:17.440
+An array new Lazy[3] loaded Lazy, and did no more.
+
+00:03:17.740 --> 00:03:22.220
+The first call of Lazy.touch() linked it and initialized it.
+
+00:03:22.520 --> 00:03:29.640
+A new object, a static method, a static field, Class.forName, or a subclass: each one initializes a class.
+
+00:03:29.940 --> 00:03:31.860
+A constant is different.
+
+00:03:32.160 --> 00:03:37.600
+The compiler copies its value into the class that reads it, so a read did not even load Limits.
+
+00:03:37.900 --> 00:03:42.380
+An Integer is not a constant, because it calls Integer.valueOf.
+
+00:03:42.680 --> 00:03:47.800
+In Kotlin, const val is a constant, and a plain val is not.
+
+00:03:48.100 --> 00:03:50.180
+Late steps also give late errors.
+
+00:03:50.480 --> 00:03:55.360
+A class with a wrong instruction loaded, and the VerifyError came at the first use.
+
+00:03:55.660 --> 00:03:59.020
+A scene that uses an absent class loaded and played.
+
+00:03:59.320 --> 00:04:01.720
+It failed only when a call reached that line.
+
+00:04:03.120 --> 00:04:08.480
+Before the show, Judith follows the setup card of the crown, from the top line to the bottom line.
+
+00:04:08.780 --> 00:04:12.700
+The second line says: bend the crown to the size of the king.
+
+00:04:13.000 --> 00:04:14.680
+The third line gives the size.
+
+00:04:14.980 --> 00:04:17.700
+At the second line, the size is still zero.
+
+00:04:18.000 --> 00:04:20.560
+So the crown sits on Basil like a thimble.
+
+00:04:20.860 --> 00:04:23.820
+In the code, the card is the static initializer.
+
+00:04:24.120 --> 00:04:27.000
+No line throws an exception, and the number is wrong.
+
+00:04:28.400 --> 00:04:29.520
+Here is the real card.
+
+00:04:29.820 --> 00:04:33.740
+A call sheet tells each player how many minutes before the show to arrive.
+
+00:04:34.040 --> 00:04:37.720
+The leads come ninety minutes early, and the chorus forty-five.
+
+00:04:38.020 --> 00:04:40.740
+All other roles get a default of sixty.
+
+00:04:41.040 --> 00:04:44.160
+Ask it about the violin, a role that is not in the map.
+
+00:04:44.460 --> 00:04:45.900
+Make a guess first.
+
+00:04:46.200 --> 00:04:47.720
+The answer is zero.
+
+00:04:48.020 --> 00:04:52.740
+The violinist arrives when the show starts, and no line threw an exception.
+
+00:04:53.040 --> 00:04:56.160
+Preparation gave DEFAULT_MINUTES the value zero.
+
+00:04:56.460 --> 00:05:01.180
+The next line made the call sheet, and its constructor copied that zero.
+
+00:05:01.480 --> 00:05:06.200
+Then the last static line changed the field to sixty, too late for the copy.
+
+00:05:06.500 --> 00:05:09.940
+The field is static final, and your code saw two values of it.
+
+00:05:10.240 --> 00:05:13.360
+The static initializer can read a field before it writes it.
+
+00:05:14.760 --> 00:05:17.880
+A first repair: write sixty as a plain number.
+
+00:05:18.180 --> 00:05:20.260
+The demo printed sixty for the violin.
+
+00:05:20.560 --> 00:05:22.000
+But the order is still wrong.
+
+00:05:22.300 --> 00:05:26.620
+Sixty is a constant now, so the compiler copied it into the constructor.
+
+00:05:26.920 --> 00:05:31.160
+So this bug often starts on the day when a person changes a constant to a system property.
+
+00:05:31.460 --> 00:05:34.020
+The correct repair moves one line.
+
+00:05:34.320 --> 00:05:38.160
+INSTANCE must be below each static field that its constructor reads.
+
+00:05:39.560 --> 00:05:42.760
+The next evening, the setup card says: glue the stones.
+
+00:05:43.060 --> 00:05:44.580
+But nobody brought the glue.
+
+00:05:44.880 --> 00:05:46.480
+The setup stops in the middle.
+
+00:05:46.780 --> 00:05:49.660
+The crown breaks, and Judith hangs a red tag on it.
+
+00:05:49.960 --> 00:05:54.360
+In the code, a class reads the script from a file when it starts.
+
+00:05:54.660 --> 00:05:57.300
+The read is in its static initializer.
+
+00:05:57.600 --> 00:06:02.240
+With no file, load throws an IllegalStateException in the middle of <clinit>.
+
+00:06:02.540 --> 00:06:04.540
+An hour later, the glue is there.
+
+00:06:04.840 --> 00:06:06.760
+Does the crown get its stones now?
+
+00:06:08.160 --> 00:06:11.120
+The demo reads the script two times with no file.
+
+00:06:11.420 --> 00:06:13.740
+Then it writes the file, and reads a third time.
+
+00:06:14.040 --> 00:06:19.320
+The first use got the real cause: an exception in the initializer, with the name of the file.
+
+00:06:19.620 --> 00:06:23.380
+The Java Virtual Machine then marked the class as broken.
+
+00:06:23.680 --> 00:06:26.880
+Each later use gets a no class definition found error.
+
+00:06:27.180 --> 00:06:31.500
+At the third read, the file is there, and the error is the same.
+
+00:06:31.800 --> 00:06:34.360
+The JVM does not try again.
+
+00:06:34.660 --> 00:06:38.100
+Newer JDKs print the old cause under the second error.
+
+00:06:38.400 --> 00:06:41.280
+JDK eleven printed null there.
+
+00:06:41.580 --> 00:06:46.700
+In a service, that gives hundreds of these errors, and one real error near the start of the log.
+
+00:06:48.100 --> 00:06:51.620
+The name of the error misleads, because the jar is there.
+
+00:06:51.920 --> 00:06:53.680
+Read the text after the name.
+
+00:06:53.980 --> 00:06:59.180
+A class not found exception means: your code asked for a name, and no loader had it.
+
+00:06:59.480 --> 00:07:07.160
+No class definition found, with that cause, means: the compiler had the class, and the JVM does not find it now.
+
+00:07:07.460 --> 00:07:14.420
+The same error with the words not initialize means: the class is there, and its static initializer failed before.
+
+00:07:14.720 --> 00:07:18.720
+So keep the setup card short: constants and fixed tables.
+
+00:07:19.020 --> 00:07:23.180
+Read files and settings in normal code at the start of the program.
+
+00:07:23.480 --> 00:07:27.160
+A failure there is a normal exception, and you can try again.
+
+00:07:28.560 --> 00:07:30.800
+Now a robe helper comes.
+
+00:07:31.100 --> 00:07:33.980
+He sews the robe, and he needs the size of the crown.
+
+00:07:34.280 --> 00:07:37.160
+Judith needs the size of the robe for the crown.
+
+00:07:37.460 --> 00:07:40.260
+Each one holds one thing, and waits for the other.
+
+00:07:40.560 --> 00:07:43.040
+Ask them, and both say: I am at work.
+
+00:07:43.340 --> 00:07:47.660
+In the code, the number of actors comes from the number of costumes.
+
+00:07:47.960 --> 00:07:50.920
+The number of costumes comes from the number of actors.
+
+00:07:51.220 --> 00:07:54.900
+The Java Virtual Machine runs a static initializer in one thread.
+
+00:07:55.200 --> 00:07:57.840
+Each other thread that needs the class waits for the end.
+
+00:07:59.240 --> 00:08:01.400
+One thread starts with Cast.
+
+00:08:01.700 --> 00:08:04.740
+At the same time, a second thread starts with Costumes.
+
+00:08:05.040 --> 00:08:08.240
+Each thread runs the static initializer of its own class.
+
+00:08:08.540 --> 00:08:12.060
+Cast needs COUNT, so its thread waits for the end of Costumes.
+
+00:08:12.360 --> 00:08:16.520
+Costumes needs ACTORS, so its thread waits for the end of Cast.
+
+00:08:16.820 --> 00:08:17.780
+Nobody ends.
+
+00:08:18.080 --> 00:08:22.240
+The program stops at the start, with no error and no message.
+
+00:08:23.640 --> 00:08:25.080
+Two things hide the problem.
+
+00:08:25.380 --> 00:08:29.700
+The state of both threads is RUNNABLE, and that looks like a thread at work.
+
+00:08:30.000 --> 00:08:34.640
+And the deadlock detector of the JDK does not know these locks.
+
+00:08:34.940 --> 00:08:35.980
+It found nothing.
+
+00:08:36.280 --> 00:08:39.240
+The tool jstack prints the stack of each thread.
+
+00:08:39.540 --> 00:08:42.260
+One line below the state, it tells the truth.
+
+00:08:42.560 --> 00:08:46.560
+The thread waits on the class initialization monitor for Costumes.
+
+00:08:46.860 --> 00:08:49.500
+With one thread, the circle does not stop.
+
+00:08:49.800 --> 00:08:55.080
+But the thread reads Cast.ACTORS in the middle, and the demo printed zero and zero.
+
+00:08:55.380 --> 00:08:56.580
+So break the circle.
+
+00:08:56.880 --> 00:09:02.160
+With the costumes as a constant of thirty-six, the demo ended, and printed thirty-six and twelve.
+
+00:09:03.560 --> 00:09:05.880
+A guest opera arrives with a crown of its own.
+
+00:09:06.180 --> 00:09:09.220
+It comes from the same plan, with the same name.
+
+00:09:09.520 --> 00:09:11.600
+The list of your house refuses it.
+
+00:09:11.900 --> 00:09:15.020
+It is not your crown, because a different person made it.
+
+00:09:15.320 --> 00:09:21.160
+For the Java Virtual Machine, a class is a pair: its full name, and the loader that defined it.
+
+00:09:21.460 --> 00:09:24.500
+A program with plugins uses this on purpose.
+
+00:09:24.800 --> 00:09:28.800
+The theatre loads each scene as a plugin, with its own static fields.
+
+00:09:29.100 --> 00:09:30.940
+Its loader is child-first.
+
+00:09:31.240 --> 00:09:33.480
+It defines the classes of the plugin itself.
+
+00:09:33.780 --> 00:09:36.580
+For all other classes, it asks its parent first.
+
+00:09:36.880 --> 00:09:41.360
+A lock of the loader stops two threads that define one class at the same time.
+
+00:09:42.760 --> 00:09:45.800
+A demo loads the class Counter with two such loaders.
+
+00:09:46.100 --> 00:09:49.300
+It calls hit two times on an object from plugin one.
+
+00:09:49.600 --> 00:09:52.400
+Make a guess: how many hits does each copy count?
+
+00:09:52.700 --> 00:09:57.900
+Plugin one counted two, plugin two counted zero, and the app counted zero.
+
+00:09:58.200 --> 00:09:59.800
+Each class has its own field.
+
+00:10:00.100 --> 00:10:04.260
+Then the demo casts that object to the Counter of the app loader.
+
+00:10:04.560 --> 00:10:06.320
+Counter cannot be cast to Counter.
+
+00:10:06.620 --> 00:10:09.020
+Read the two loader names at the end of the message.
+
+00:10:09.320 --> 00:10:11.880
+The same name with two loaders is two classes.
+
+00:10:12.180 --> 00:10:14.260
+So how do plugins talk to the program?
+
+00:10:14.560 --> 00:10:19.760
+The parent defines a shared interface one time, and the child loader does not define it again.
+
+00:10:21.160 --> 00:10:22.680
+The curtain opens.
+
+00:10:22.980 --> 00:10:25.780
+Basil sings, and the right crown sits on his head.
+
+00:10:26.080 --> 00:10:32.160
+Judith asked the store first, the crown got its stones at the first use, and the setup card was short.
+
+00:10:32.460 --> 00:10:35.740
+For a strange class, call getClassLoader() on it.
+
+00:10:36.040 --> 00:10:38.600
+For an error, read the text after its name.
+
+00:10:38.900 --> 00:10:43.700
+In your code, look for a static line that reads a file, or that needs a second class.

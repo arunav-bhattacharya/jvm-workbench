@@ -1,0 +1,469 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:02.180
+This is your suitcase factory.
+
+00:00:02.480 --> 00:00:05.520
+Each case goes through a machine, and then to a hotel.
+
+00:00:05.820 --> 00:00:09.260
+Thelma sews a secret pocket into each case.
+
+00:00:09.560 --> 00:00:11.480
+The hotel pays for the pocket.
+
+00:00:11.780 --> 00:00:13.700
+But the machine locks each case.
+
+00:00:14.000 --> 00:00:16.080
+A locked case has no place for her needle.
+
+00:00:16.380 --> 00:00:17.820
+Gilbert runs the line.
+
+00:00:18.120 --> 00:00:21.320
+Why does the machine lock the cases, and how does he stop it?
+
+00:00:22.720 --> 00:00:23.520
+Now the code.
+
+00:00:23.820 --> 00:00:28.700
+In the code, a case is a class, and the pocket of Thelma is a proxy.
+
+00:00:29.000 --> 00:00:32.520
+A proxy is a subclass or a wrapper of your class.
+
+00:00:32.820 --> 00:00:35.940
+Here, a library wants the time of each call to print.
+
+00:00:36.240 --> 00:00:40.880
+Its subclass starts a clock, and calls your method through super.
+
+00:00:41.180 --> 00:00:45.820
+In Kotlin, each class and each method is final, unless you write open.
+
+00:00:46.120 --> 00:00:48.600
+A final class is a locked case.
+
+00:00:48.900 --> 00:00:50.820
+So the subclass does not compile.
+
+00:00:51.120 --> 00:00:54.880
+Kotlin says: this type is final, so it cannot be extended.
+
+00:00:55.180 --> 00:00:57.820
+You can write open before the class and each method.
+
+00:00:58.120 --> 00:01:02.200
+But somebody forgets one method, and the proxy does not see its calls.
+
+00:01:03.600 --> 00:01:06.000
+Gilbert puts a note on the case: open.
+
+00:01:06.300 --> 00:01:09.180
+The case comes out of the machine, and it is locked.
+
+00:01:09.480 --> 00:01:12.120
+The machine does not know which note counts.
+
+00:01:12.420 --> 00:01:15.220
+So Gilbert writes the note on the sign of the machine.
+
+00:01:15.520 --> 00:01:18.720
+Now the case comes out open, and Thelma sews her pocket.
+
+00:01:19.020 --> 00:01:22.860
+A compiler plugin is a library that the Kotlin compiler loads.
+
+00:01:23.160 --> 00:01:26.440
+It changes what the compiler writes into the class file.
+
+00:01:26.740 --> 00:01:30.740
+The plugin all-open removes final from each class with your annotation.
+
+00:01:31.040 --> 00:01:36.160
+The build file needs two things: the plugin, and the full name of the annotation.
+
+00:01:37.560 --> 00:01:39.960
+The tool javap shows the class file.
+
+00:01:40.260 --> 00:01:44.580
+The class is public class PrintQueue, and the word final is gone.
+
+00:01:44.880 --> 00:01:49.360
+The method print is open too, so the subclass of the library compiles.
+
+00:01:49.660 --> 00:01:53.580
+Then the test removed only the line allOpen from the build file.
+
+00:01:53.880 --> 00:01:55.960
+The annotation stayed on the class.
+
+00:01:56.260 --> 00:01:57.940
+The old errors came back.
+
+00:01:58.240 --> 00:02:03.840
+The annotation is only a note, and the build file tells the plugin which note to read.
+
+00:02:05.240 --> 00:02:08.360
+One day, a case comes out locked again.
+
+00:02:08.660 --> 00:02:11.540
+It has the note, and the word on the note is correct.
+
+00:02:11.840 --> 00:02:14.640
+Gilbert reads the small line below the word.
+
+00:02:14.940 --> 00:02:17.500
+The note comes from a different factory.
+
+00:02:17.800 --> 00:02:21.160
+A demo has four classes, four desks of a shop.
+
+00:02:21.460 --> 00:02:24.100
+Three desks are open, and one is final.
+
+00:02:24.400 --> 00:02:26.880
+FrontDesk has the annotation on the class.
+
+00:02:27.180 --> 00:02:30.540
+NightDesk has it on its superclass, and that counts too.
+
+00:02:30.840 --> 00:02:35.240
+PackingDesk has a second annotation, and that annotation has the note.
+
+00:02:35.540 --> 00:02:37.460
+A note on a note counts too.
+
+00:02:37.760 --> 00:02:42.080
+BackDesk has an annotation with the same short name, from a different package.
+
+00:02:42.380 --> 00:02:45.420
+The plugin compares the full name, so it stays final.
+
+00:02:46.820 --> 00:02:49.140
+An open case still has closed parts.
+
+00:02:49.440 --> 00:02:53.520
+A private method stays private, and the field of a val stays final.
+
+00:02:53.820 --> 00:02:56.620
+A method with the word final stays final.
+
+00:02:56.920 --> 00:03:00.920
+In a data class, copy and component1 stay final too.
+
+00:03:01.220 --> 00:03:02.740
+Java needs no plugin.
+
+00:03:03.040 --> 00:03:09.840
+A Java class is open until you write final, and a Kotlin class is closed until a note opens it.
+
+00:03:10.140 --> 00:03:13.420
+A framework often brings a ready list of notes, a preset.
+
+00:03:13.720 --> 00:03:18.840
+The plugin kotlin-spring is all-open with @Component, @Transactional and @Async.
+
+00:03:19.140 --> 00:03:21.140
+@Service is not in that list.
+
+00:03:21.440 --> 00:03:25.440
+But Spring puts @Component on @Service, so a note on a note opens it.
+
+00:03:25.740 --> 00:03:28.140
+A preset can be older than your framework.
+
+00:03:28.440 --> 00:03:33.240
+The preset quarkus knows only javax names, so a jakarta class stays final.
+
+00:03:34.640 --> 00:03:36.240
+A mover orders cases.
+
+00:03:36.540 --> 00:03:40.860
+He wants each case empty first, and he fills it later, one thing after the other.
+
+00:03:41.160 --> 00:03:45.240
+In the code, the mover is a library that reads rows from a database.
+
+00:03:45.540 --> 00:03:47.860
+It makes an object in two steps.
+
+00:03:48.160 --> 00:03:51.040
+First it calls a constructor with no parameters.
+
+00:03:51.340 --> 00:03:53.580
+Then it sets each field from the row.
+
+00:03:53.880 --> 00:03:58.920
+JobRow needs an id and a number of pages, so it has no such constructor.
+
+00:03:59.220 --> 00:04:03.540
+The plugin no-arg adds that constructor to each class with your annotation.
+
+00:04:03.840 --> 00:04:06.400
+Again, the build file names the annotation.
+
+00:04:06.700 --> 00:04:12.300
+Java and a library can call it through reflection: code that looks for a constructor at run time.
+
+00:04:12.600 --> 00:04:18.280
+In Kotlin, JobRow() gives: no value passed for parameter id.
+
+00:04:18.580 --> 00:04:20.980
+So nobody makes an empty row by mistake.
+
+00:04:22.380 --> 00:04:24.620
+The case comes with an empty form.
+
+00:04:24.920 --> 00:04:28.440
+Your catalogue says that each form has the word new on it.
+
+00:04:28.740 --> 00:04:31.300
+Thelma reaches for the word on the form.
+
+00:04:31.600 --> 00:04:33.120
+Her hand comes back empty.
+
+00:04:33.420 --> 00:04:37.180
+Now make a guess: what does status hold in an empty row?
+
+00:04:37.480 --> 00:04:41.800
+The demo printed: pages is zero, and status is null.
+
+00:04:42.100 --> 00:04:45.060
+The type is String, and the value is null.
+
+00:04:45.360 --> 00:04:47.840
+javap -c shows why.
+
+00:04:48.140 --> 00:04:53.660
+The new constructor has three instructions: load the object, call the constructor of Object, and return.
+
+00:04:53.960 --> 00:04:59.480
+So blank.status.length compiles, and it stops with a NullPointerException.
+
+00:04:59.780 --> 00:05:02.900
+For a library that sets each field, all is well.
+
+00:05:03.200 --> 00:05:08.400
+Else the option invokeInitializers sets the defaults, and status was not null.
+
+00:05:08.700 --> 00:05:11.580
+JPA is the Java standard for database classes.
+
+00:05:11.880 --> 00:05:16.600
+The plugin kotlin-jpa already knows @Entity and two more names.
+
+00:05:18.000 --> 00:05:21.360
+Some cases go on a ship, and in a ship nobody opens them.
+
+00:05:21.660 --> 00:05:24.940
+So a third machine writes a list of all things into the lid.
+
+00:05:25.240 --> 00:05:30.440
+In the code, the list is JSON: names and values as text, in braces.
+
+00:05:30.740 --> 00:05:33.780
+The shop saves each event of a print job this way.
+
+00:05:34.080 --> 00:05:37.840
+In Java, you write the code to JSON and back by hand.
+
+00:05:38.140 --> 00:05:41.820
+In Kotlin, you write @Serializable on the class.
+
+00:05:42.120 --> 00:05:47.640
+Then Json.encodeToString gives the text: job id job two, pages one.
+
+00:05:49.040 --> 00:05:51.040
+The machine does not search in the case.
+
+00:05:51.340 --> 00:05:54.700
+It knows each place, because it saw the plan of the case.
+
+00:05:55.000 --> 00:05:59.000
+After the build, the folder has a class that you did not write.
+
+00:05:59.300 --> 00:06:01.940
+Its name is Queued$$serializer.
+
+00:06:02.240 --> 00:06:07.920
+javap -p shows two methods in it: serialize and deserialize.
+
+00:06:08.220 --> 00:06:11.340
+javap -c shows how it reads the values.
+
+00:06:11.640 --> 00:06:14.840
+It calls getJobId, and it reads the field pages.
+
+00:06:15.140 --> 00:06:17.300
+There is no search for fields at run time.
+
+00:06:17.600 --> 00:06:18.640
+The compiler knew them.
+
+00:06:18.940 --> 00:06:22.860
+Kotlin gets this object with Queued.serializer().
+
+00:06:23.160 --> 00:06:26.440
+Java writes Queued.Companion.serializer().
+
+00:06:27.840 --> 00:06:32.320
+There are two parts, the plugin in the build and the note on the class.
+
+00:06:32.620 --> 00:06:33.980
+You can forget one of them.
+
+00:06:34.280 --> 00:06:39.560
+No plugin, and the compiler stops at Queued.serializer(): unresolved reference serializer.
+
+00:06:39.860 --> 00:06:43.060
+No note on the class, and the factory is still happy.
+
+00:06:43.360 --> 00:06:45.280
+The ship complains some days later.
+
+00:06:45.580 --> 00:06:50.700
+In the code, the error comes at run time: serializer for class Ticket is not found.
+
+00:06:51.000 --> 00:06:55.640
+So write a small test that saves each class one time, and reads it back.
+
+00:06:55.940 --> 00:06:58.100
+The plugin also checks your class.
+
+00:06:58.400 --> 00:07:03.440
+A property of the type LocalDate gives an error, because it has no serializer for it.
+
+00:07:04.840 --> 00:07:07.800
+Old lists lie in many houses for years.
+
+00:07:08.100 --> 00:07:11.540
+Your factory changes the names of its machines each spring.
+
+00:07:11.840 --> 00:07:16.320
+JobEvent is a sealed interface, so the compiler knows all its classes.
+
+00:07:16.620 --> 00:07:20.780
+A list of events needs one more thing: which class is this?
+
+00:07:21.080 --> 00:07:26.040
+The plugin writes it as the key type, but only when the compiler sees the type JobEvent.
+
+00:07:26.340 --> 00:07:29.620
+With @SerialName, the type is the fixed word queued.
+
+00:07:29.920 --> 00:07:33.600
+The test removed the annotation, and the type was the full name of the class.
+
+00:07:33.900 --> 00:07:38.780
+Move the class to a different package, and the old lists do not fit your program.
+
+00:07:39.080 --> 00:07:41.240
+The paper size is not in the text.
+
+00:07:41.540 --> 00:07:46.900
+It has its default value, A four, and Json does not write defaults.
+
+00:07:48.300 --> 00:07:50.140
+Then the list gets one more line.
+
+00:07:50.440 --> 00:07:54.600
+The event printed has version two, with a new property: the tray.
+
+00:07:54.900 --> 00:07:56.980
+The label printer still reads version one.
+
+00:07:57.280 --> 00:08:01.200
+With the plain Json, it stops: encountered an unknown key tray.
+
+00:08:01.500 --> 00:08:05.020
+Give the old reader the option ignoreUnknownKeys.
+
+00:08:05.320 --> 00:08:10.280
+Then it reads job seven with twelve pages, and it ignores the tray.
+
+00:08:10.580 --> 00:08:14.260
+The other way: a new reader reads an old list.
+
+00:08:14.560 --> 00:08:18.560
+With no default for tray, it stops: field tray is required.
+
+00:08:18.860 --> 00:08:22.220
+With a default of null, the tray is null, and the read works.
+
+00:08:22.520 --> 00:08:26.120
+Make one Json object, and use it in all places.
+
+00:08:26.420 --> 00:08:30.020
+The documentation says that it is safe for many threads.
+
+00:08:31.420 --> 00:08:34.300
+The last machine of the line never changes a case.
+
+00:08:34.600 --> 00:08:37.480
+It reads the notes, and it writes a new paper.
+
+00:08:37.780 --> 00:08:40.340
+In the code, the paper is a new source file.
+
+00:08:40.640 --> 00:08:43.200
+The compiler then compiles it with your files.
+
+00:08:43.500 --> 00:08:47.900
+A program that writes such a file from your annotations is an annotation processor.
+
+00:08:48.200 --> 00:08:49.720
+Many libraries have one.
+
+00:08:50.020 --> 00:08:52.500
+Kotlin has two tools for processors.
+
+00:08:52.800 --> 00:08:58.080
+Kapt runs processors that were made for Java, and these cannot read Kotlin.
+
+00:08:58.380 --> 00:09:03.900
+So kapt first writes a Java outline of each Kotlin class, a stub.
+
+00:09:04.200 --> 00:09:06.120
+The stubs cost build time.
+
+00:09:06.420 --> 00:09:09.940
+KSP, Kotlin Symbol Processing, has no stubs.
+
+00:09:10.240 --> 00:09:13.520
+Its processor reads the Kotlin declarations themselves.
+
+00:09:13.820 --> 00:09:18.220
+If the library has a processor for KSP, take KSP.
+
+00:09:18.520 --> 00:09:21.880
+If it has only one for Java, take kapt.
+
+00:09:22.180 --> 00:09:26.820
+The two can work in one project, so you can change one library at a time.
+
+00:09:28.220 --> 00:09:31.500
+So take a compiler plugin to change a class that you have.
+
+00:09:31.800 --> 00:09:34.600
+Take KSP to get a new source file.
+
+00:09:34.900 --> 00:09:39.700
+One limit is the same for all these tools: your source does not show what they did.
+
+00:09:40.000 --> 00:09:44.000
+For a surprise, look at the class with javap -p.
+
+00:09:44.300 --> 00:09:47.420
+Then look in the build file for the tool that wrote it.
+
+00:09:47.720 --> 00:09:50.200
+Back in your factory, the hotel gets its cases.
+
+00:09:50.500 --> 00:09:52.500
+The pocket of Thelma is in each one.
+
+00:09:52.800 --> 00:09:58.080
+In your code, look at each annotation, and ask one question: which line in the build file reads it?
