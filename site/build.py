@@ -210,7 +210,7 @@ def copy_stage_audio():
 
 def compile_course():
     C = json.loads((ROOT / "content/course.json").read_text())
-    out = {"title": C["title"], "tagline": C["tagline"], "repo": REPO, "tracks": [], "lessons": {}, "order": []}
+    out = {"title": C["title"], "tagline": C["tagline"], "repo": REPO, "about": C.get("about", []), "tracks": [], "lessons": {}, "order": []}
     vids = {}
     live_p = ROOT / "content/videos/_live.json"   # the coordinator lists the videos that are checked and may go live
     live = set(json.loads(live_p.read_text())["live"]) if live_p.exists() else None
@@ -298,6 +298,9 @@ def compile_course():
         })
     # the Video playlist page: every video in the order of the sidebar. It is in the page, because a lesson body loads later
     out["concepts"] = [dict(concepts[lid], lid=lid) for lid in out["order"] if lid in concepts and "concept" in out["lessons"][lid]]
+    kp = ROOT / "content/key.json"   # the key diagram of the home page: a stage record (brief/LESSON2.md), one step
+    if kp.exists():
+        out["key"] = json.loads(kp.read_text())
     out["videos"] = [dict(sec["video"], lid=lid) for lid in out["order"] for sec in out["lessons"][lid].get("sections", []) if sec.get("video")]
     secs = C.get("sections") or []
     if secs:

@@ -88,6 +88,14 @@
   // the copy button is an icon: two sheets, and a check mark for a moment after a click
   const copyIcon = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="a"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M3.5 10.5 H3.3 A0.8 0.8 0 0 1 2.5 9.7 V3.3 A0.8 0.8 0 0 1 3.3 2.5 H9.7 A0.8 0.8 0 0 1 10.5 3.3 V3.5"/></g><path class="b" d="M3.5 8.5 L6.5 11.5 L12.5 4.5"/></svg>';
   const icon = {
+    info: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v4.8"/><circle cx="10" cy="6.4" r=".6" fill="currentColor"/></svg>',
+    road: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 1.5v13"/><rect x="5.6" y="3" width="4.8" height="3" rx="1" fill="currentColor" stroke="none"/><rect x="5.6" y="10" width="4.8" height="3" rx="1" fill="currentColor" stroke="none"/><path d="M1.5 4.5h2.6M11.9 4.5h2.6M1.5 11.5h2.6M11.9 11.5h2.6"/></svg>',
+    map: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5 2.5 5.3v11.2L7 14.7l6 1.8 4.5-1.8V3.5L13 5.3z"/><path d="M7 3.5v11.2M13 5.3v11.2"/></svg>',
+    films: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2.5"/><path d="M8.6 7.4v5.2l4.2-2.6z" fill="currentColor" stroke="none"/></svg>',
+    cube: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6 16.8 6.4v7.2L10 17.4 3.2 13.6V6.4z"/><path d="M3.2 6.4 10 10.2l6.8-3.8M10 10.2v7.2"/></svg>',
+    sheet: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="14" height="13" rx="2"/><path d="M3 8h14M9 8v8.5"/></svg>',
+    book: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.2c0-.9.7-1.7 1.7-1.7H16v12H5.7c-.9 0-1.7.8-1.7 1.7z"/><path d="M4 16.2c0 .9.7 1.3 1.7 1.3H16"/><path d="M8 6.5h4.5"/></svg>',
+    term: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.2"/><path d="m6 8 2.6 2.2L6 12.4M10.6 12.6H14"/></svg>',
     look: '<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h7M14.5 6H17M3 14h2.5M10 14h7"/><circle cx="12.3" cy="6" r="2.2"/><circle cx="7.7" cy="14" r="2.2"/></svg>',
     close: '<svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
     pause: '<svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.5v11M13 4.5v11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
@@ -138,6 +146,9 @@
   const app = $("#app");
   let mobileOpen = false, deskOpen = true;
   // the Style menu (site/origin-style.js) owns the theme, the accent, the paper and the fonts
+  const PAGES = [["home", "Course map", "map", "Map", "map"], ...(PL.length ? [["videos", "Video playlist", "films", "Videos"]] : []),
+    ["diagrams", "Diagram playlist", "cube", "Diagrams"], ["sheets", "Cheat sheets", "sheet", "Sheets"], ["glossary", "Glossary", "book", "Glossary"],
+    ["setup", "Set up the labs", "term", "Set up"], ["home", "About this course", "info", "About", "about"]];
   function frame() {
     const here = route().split("/")[0];
     app.innerHTML = `
@@ -145,12 +156,13 @@
       <button class="iconbtn" data-act="menu" aria-label="Show or hide contents">${icon.menu}</button>
       <button class="brand" data-go="home" aria-label="JVM Workbench home">${brandMark}<b>JVM <i>Workbench</i></b></button>
       <span class="spacer"></span>
-      <nav class="topnav" aria-label="Pages">${[["home", "Course map", "map"], ...(PL.length ? [["videos", "Videos"]] : []), ["diagrams", "Diagrams"], ["sheets", "Cheat sheets"], ["glossary", "Glossary"], ["setup", "Set up"]].map(([go, label, sub]) => `<button data-go="${go}"${sub ? ` data-sub="${sub}"` : ""} class="${here === go ? "on" : ""}">${label}</button>`).join("")}</nav>
+      <nav class="topnav" aria-label="Pages">${PAGES.map(([go, label, ic, short, sub]) => `<button data-go="${go}"${sub ? ` data-sub="${sub}"` : ""} class="tip${here === go && !(sub && go === "home") ? " on" : ""}" aria-label="${label}" data-tip="${label}">${icon[ic]}<span class="tn-l">${short}</span></button>`).join("")}</nav>
+      <button class="iconbtn tip" data-act="search" aria-label="Search" data-tip="Search (/)" aria-controls="gsearch-box" aria-expanded="false">${icon.search}</button>
       <div class="gsearch" id="gsearch-box"><span class="gs-ic">${icon.search}</span>
         <input id="gsearch" type="search" autocomplete="off" spellcheck="false" placeholder="Search everything" aria-label="Search lessons, labs, quizzes, cheat sheets and terms" aria-controls="gres" aria-expanded="false">
         <kbd class="gs-k hide-sm">/</kbd><div class="gres" id="gres" role="listbox" hidden></div></div>
-      <button class="iconbtn" data-act="timer" aria-label="Focus timer" title="35-minute focus timer">${icon.timer}</button>
-      <button class="iconbtn" data-act="style" aria-label="Style" title="Style: theme, accent, paper and fonts" aria-haspopup="dialog">${icon.look}</button>
+      <button class="iconbtn tip" data-act="timer" aria-label="Focus timer" data-tip="Focus timer">${icon.timer}</button>
+      <button class="iconbtn tip tip-end" data-act="style" aria-label="Style" data-tip="Style" aria-haspopup="dialog">${icon.look}</button>
     </header>
     <div class="scrim ${mobileOpen ? "on" : ""}" data-act="close-menu"></div>
     <nav class="side ${(isDesk() ? !deskOpen : !mobileOpen) ? "closed" : ""}" aria-label="Contents" id="side"></nav>
@@ -409,20 +421,29 @@
       if (ev.key === "ArrowDown") { ev.preventDefault(); gsel = Math.min(gsel + 1, gres.length - 1); gsRender(); }
       else if (ev.key === "ArrowUp") { ev.preventDefault(); gsel = Math.max(gsel - 1, 0); gsRender(); }
       else if (ev.key === "Enter") { ev.preventDefault(); gsOpen(gsel); }
-      else if (ev.key === "Escape") { inp.value = ""; gsRender(); inp.blur(); }
+      else if (ev.key === "Escape") { inp.value = ""; gsRender(); inp.blur(); gsShow(false); }
       return;
     }
     if (ev.target.closest && ev.target.closest("input,textarea,select,[contenteditable]")) return;
-    if ((ev.key === "/" && !ev.metaKey && !ev.ctrlKey) || (ev.key.toLowerCase() === "k" && (ev.metaKey || ev.ctrlKey))) { ev.preventDefault(); if (inp) inp.focus(); }
+    if ((ev.key === "/" && !ev.metaKey && !ev.ctrlKey) || (ev.key.toLowerCase() === "k" && (ev.metaKey || ev.ctrlKey))) { ev.preventDefault(); gsShow(true); }
   });
+  function gsShow(on) {
+    const top = $(".top"), inp = $("#gsearch"), b = $('[data-act="search"]'); if (!top || !inp) return;
+    top.classList.toggle("gs-open", on); if (b) b.setAttribute("aria-expanded", String(on));
+    if (on) inp.focus(); else { const box = $("#gres"); if (box) box.hidden = true; }
+  }
   document.addEventListener("mousedown", (ev) => {
     const it = ev.target.closest && ev.target.closest("[data-gs]");
     if (it) { ev.preventDefault(); gsOpen(+it.dataset.gs); return; }
-    if (!ev.target.closest || !ev.target.closest("#gsearch-box")) { const box = $("#gres"); if (box) box.hidden = true; }
+    if (!ev.target.closest || !ev.target.closest("#gsearch-box, [data-act=search]")) { const box = $("#gres"); if (box) box.hidden = true; gsShow(false); }
   });
 
   /* ---------------- router ---------------- */
   const route = () => (location.hash.slice(1) || "home");
+  function keyMount(run) {
+    const el = $("#keyfig");
+    JWStage.mount(el, C.key, { id: "key:" + run, parts: [], autoplay: run > 0, onEnd: () => setTimeout(() => { if ($("#keyfig") === el && el.isConnected) keyMount(run + 1); }, 2600) });
+  }
   function render(keepScroll) {
     const cur = route();
     const onPl = PL.length > 0 && cur.split("/")[0] === "videos";
@@ -450,6 +471,7 @@
       const sg = $("#stage[data-stage]");
       if (sg && L[cur] && L[cur].stage) JWStage.mount(sg, L[cur].stage, { id: cur, parts: L[cur].sections.map((x) => x.h) });
       else if (onDg) dgMount();
+      else if (C.key && $("#keyfig")) keyMount(0);
       else JWStage.drop();
     }
     $$(".sim[data-sim]").forEach((el) => simRender(el));
@@ -645,7 +667,8 @@
         </div>
         <p class="hero2-note">${ORDER.length} lessons in ${C.tracks.length} tracks. Every lab runs on your own machine with JDK 25 and Gradle. Progress stays in this browser.</p>
       </div>
-      <figure class="specimen">${specimen()}<figcaption>Each mark is one lesson, each column one track, each band one part. Filled marks are done.</figcaption></figure>
+      ${C.key ? `<figure class="keyfig"><div id="keyfig" role="img" aria-label="${esc(C.key.alt)}"></div><figcaption>Your code runs on the JVM. Each part of the course adds one piece of this picture.</figcaption></figure>`
+        : `<figure class="specimen">${specimen()}<figcaption>Each mark is one lesson, each column one track, each band one part. Filled marks are done.</figcaption></figure>`}
     </section>
 
     <section class="prog">
@@ -669,7 +692,14 @@
     </section>
 
     <section class="cmap" id="map"><h2>The course map</h2>
-      <p class="sub">Five parts, in course order. Do them in order, or open the track you need.</p>
+      <p class="sub">The roadmap shows the tracks in course order. The lessons of a track are on its two sides. Select a lesson to open it, or a track to see its overview.</p>
+      <div class="mv" data-view="${S.mapview === "list" ? "list" : "road"}">
+      <div class="mv-bar"><div class="mv-seg" role="group" aria-label="View of the map">
+        <button type="button" class="tip" data-act="mapview" data-v="road" aria-pressed="${S.mapview !== "list"}" aria-label="Roadmap" data-tip="Roadmap">${icon.road}</button>
+        <button type="button" class="tip" data-act="mapview" data-v="list" aria-pressed="${S.mapview === "list"}" aria-label="List" data-tip="List">${icon.toc}</button></div>
+        <span class="rm-parts">${(PARTS.length ? PARTS : []).map((p, i) => `<span class="rm-chip" style="--stg:${PART_TINT[i % PART_TINT.length]}">${esc(p.title)}</span>`).join("")}</span></div>
+      <div class="mv-road">${roadmap()}</div>
+      <div class="mv-list">
       ${(PARTS.length ? PARTS : [{ idx: 0, title: "All tracks", short: "", tracks: C.tracks.map((t) => t.id) }]).map((p) => `
       <div class="cmap-part">
         <div class="cmap-head"><h3>${esc(p.title)}</h3><span class="lmeta">${lessonsIn(p)} lessons</span>${p.short ? `<p>${esc(p.short)}</p>` : ""}</div>
@@ -677,7 +707,40 @@
           <span class="tn">${pad(t.idx)}</span><span class="tt"><b>${esc(t.title)}</b><span>${esc(t.short)}</span></span>
           <span class="tc">${trackDone(t) ? `${trackDone(t)} of ${t.lessons.length}` : `${t.lessons.length} lessons`}</span></button>`).join("")}</div>
       </div>`).join("")}
-    </section>`;
+      </div></div>
+    </section>
+    ${aboutBlock()}`;
+  }
+
+  /* The roadmap, as on AI Engineer from Zero: one line from Start to the end, a node for each track in course order, and
+     the lessons of a track on its two sides (the first half on the left). The colour of a node is the tint of its part.
+     Marks: done, and the next lesson (the one accent of the drawing). */
+  const PART_TINT = ["#d6ecd2", "#d5e4f5", "#e6ddf4", "#f7ddcc", "#f5eab9", "#dbe9e6", "#efdbe6"];
+  function roadmap() {
+    const nx = nextUp(), parts = PARTS.length ? PARTS : [{ title: "", tracks: C.tracks.map((t) => t.id) }];
+    const hours = (lids) => { const m = lids.reduce((n, id) => n + (L[id].minutes || 0), 0); return m ? ` · about ${m < 90 ? `${m} min` : `${Math.round(m / 60)} h`}` : ""; };
+    const les = (id) => `<li><button class="rm-les${S.done[id] ? " is-done" : ""}${id === nx ? " is-next" : ""}" data-go="${id}"><span class="rm-no">${ORDER.indexOf(id) + 1}</span><span class="rm-t">${esc(L[id].title)}${S.done[id] ? '<span class="vh"> (done)</span>' : id === nx ? '<span class="vh"> (next lesson)</span>' : ""}</span></button></li>`;
+    let h = `<span class="rm-pill">Start</span>`;
+    parts.forEach((p, pi) => {
+      if (p.title && parts.length > 1) h += `<span class="rm-pill rm-pill--part">${esc(p.title)}</span>`;
+      p.tracks.map((id) => T[id]).forEach((t) => {
+        const ls = t.lessons, half = Math.ceil(ls.length / 2), d = ls.filter((id) => S.done[id]).length;
+        h += `<section class="rm-row${d && d === ls.length ? " is-done" : ""}" style="--stg:${PART_TINT[pi % PART_TINT.length]}">
+          <ol class="rm-side rm-l">${ls.slice(0, half).map(les).join("")}</ol>
+          <button class="rm-node" data-go="track-${t.id}"><span class="rm-k">Track ${pad(t.idx)}</span><b>${esc(t.title)}</b><small>${ls.length} lessons${hours(ls)}</small>${d ? `<span class="rm-prog">${d} of ${ls.length} done</span>` : ""}</button>
+          <ol class="rm-side rm-r">${ls.slice(half).map(les).join("")}</ol></section>`;
+      });
+    });
+    return `<p class="rm-legend" aria-label="Marks of the roadmap"><span class="rm-key rm-key--done">Done</span><span class="rm-key rm-key--next">Next lesson</span></p>
+      <div class="rm" role="group" aria-label="Roadmap of the course">${h}<span class="rm-pill">Done</span></div>`;
+  }
+
+  /* About this course, as on AI Engineer from Zero: a list of short entries, each a term and its text (course.json "about") */
+  function aboutBlock() {
+    const A = C.about || [];
+    if (!A.length) return "";
+    return `<section class="about2" id="about" aria-labelledby="about-h"><h2 id="about-h">About this course</h2>
+      <dl class="about">${A.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${d}</dd>`).join("")}</dl></section>`;
   }
 
   // The course as one specimen sheet: a column of marks for each track, a band for each part, and the next lesson in the
@@ -1204,6 +1267,8 @@
     switch (act) {
       case "menu": if (isDesk()) deskOpen = !deskOpen; else mobileOpen = !mobileOpen; render(true); break;
       case "close-menu": mobileOpen = false; render(true); break;
+      case "mapview": S.mapview = a.dataset.v; save(); { const mv = $(".mv"); if (mv) mv.dataset.view = S.mapview; } $$('[data-act="mapview"]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === S.mapview))); break;
+      case "search": ev.stopImmediatePropagation(); gsShow(!$(".top").classList.contains("gs-open")); break;
       case "style": ev.stopImmediatePropagation(); styleBtn.click(); break;   // the menu must not see this click as a click outside it
       case "toc-toggle": {
         S.tocHide = !S.tocHide; save();
