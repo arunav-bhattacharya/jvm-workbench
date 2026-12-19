@@ -49,9 +49,20 @@
     ['Cause', 'Hand', 'wght@400..800'], ['Delius', 'Hand', ''], ['Iansui', 'Hand', '']
   ];
   FONTS.push(['Grandstander', 'Rounded', 'wght@400..800'], ['Bricolage Grotesque', 'Sans', 'opsz,wght@12..96,400..800']);
+  // Added on the owner's request. A fifth field x describes a face that is not a plain Google Fonts family:
+  // x.family is the family to load and name (Recursive for "Recursive Mono Casual"), x.fvs the variation axes to set,
+  // x.faces the @font-face files of a face from another open host ([weight, style, url, format]).
+  FONTS.push(
+    ['Mandali', 'Sans', ''], ['Huninn', 'Rounded', ''], ['Sono', 'Mono', 'wght@200..800'],
+    ['Comic Mono', 'Mono', '', null, { faces: [[400, 'normal', 'https://cdn.jsdelivr.net/fontsource/fonts/comic-mono@latest/latin-400-normal.woff2', 'woff2'], [700, 'normal', 'https://cdn.jsdelivr.net/fontsource/fonts/comic-mono@latest/latin-700-normal.woff2', 'woff2']] }],
+    ['Serious Shanns', 'Mono', '', null, { faces: [[400, 'normal', 'https://cdn.jsdelivr.net/gh/kaBeech/serious-shanns@main/SeriousShanns/otf/SeriousShanns-Regular.otf', 'opentype'], [700, 'normal', 'https://cdn.jsdelivr.net/gh/kaBeech/serious-shanns@main/SeriousShanns/otf/SeriousShanns-Bold.otf', 'opentype']] }],
+    ['Fantasque Sans Mono', 'Mono', '', null, { faces: [[400, 'normal', 'https://cdn.jsdelivr.net/fontsource/fonts/fantasque-sans-mono@latest/latin-400-normal.woff2', 'woff2'], [400, 'italic', 'https://cdn.jsdelivr.net/fontsource/fonts/fantasque-sans-mono@latest/latin-400-italic.woff2', 'woff2'], [700, 'normal', 'https://cdn.jsdelivr.net/fontsource/fonts/fantasque-sans-mono@latest/latin-700-normal.woff2', 'woff2']] }],
+    ['Recursive Mono Casual', 'Mono', 'wght,CASL,MONO@300..1000,0..1,0..1', null, { family: 'Recursive', fvs: '"MONO" 1, "CASL" 1' }]
+  );
   var FALLBACK = { Mono: 'ui-monospace, monospace', Sans: 'system-ui, sans-serif', Rounded: 'system-ui, sans-serif', Serif: 'Georgia, serif', Hand: '"Atkinson Hyperlegible Next", system-ui, sans-serif' };
   var info = function (name) { for (var i = 0; i < FONTS.length; i++) if (FONTS[i][0] === name) return FONTS[i]; return null; };
-  var stack = function (name) { var f = info(name); return f[3] || '"' + name + '", ' + FALLBACK[f[1]]; };
+  var fam = function (name) { var f = info(name); return (f && f[4] && f[4].family) || name; };   // the family to load and to name
+  var stack = function (name) { var f = info(name); return f[3] || '"' + fam(name) + '", ' + FALLBACK[f[1]]; };
 
   // How a title face fits: weight, tracking factor, extra line height, size factor. By group, then by face.
   var FIT_GROUP = { Hand: [700, 0, 0.16, 0.94], Rounded: [700, 0.3, 0.08, 1], Sans: [700, 1, 0, 1], Serif: [600, 0.6, 0.04, 1], Mono: [700, 0, 0.1, 0.84] };
@@ -121,13 +132,18 @@
     if (!f || f[3] || !document.fonts) return Promise.resolve();
     if (!loaded[name]) {
       loaded[name] = 1;
-      var l = document.createElement('link'); l.rel = 'stylesheet';
-      l.href = 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') + (f[2] ? ':' + f[2] : '') + '&display=swap';
-      document.head.appendChild(l);
-      loaded[name] = new Promise(function (res) { l.onload = res; l.onerror = res; });
+      if (f[4] && f[4].faces) {   // a face from another open host: write its @font-face rules
+        var css = f[4].faces.map(function (x) { return "@font-face{font-family:'" + name + "';font-weight:" + x[0] + ';font-style:' + x[1] + ";font-display:swap;src:url('" + x[2] + "') format('" + x[3] + "')}"; }).join('');
+        var sEl = document.createElement('style'); sEl.textContent = css; document.head.appendChild(sEl);
+      } else {
+        var l = document.createElement('link'); l.rel = 'stylesheet';
+        l.href = 'https://fonts.googleapis.com/css2?family=' + fam(name).replace(/ /g, '+') + (f[2] ? ':' + f[2] : '') + '&display=swap';
+        document.head.appendChild(l);
+        loaded[name] = new Promise(function (res) { l.onload = res; l.onerror = res; });
+      }
     }
     return Promise.resolve(loaded[name]).then(function () {
-      return Promise.all([400, 500, 600, 700].map(function (w) { return document.fonts.load(w + ' 16px "' + name + '"'); }));
+      return Promise.all([400, 500, 600, 700].map(function (w) { return document.fonts.load(w + ' 16px "' + fam(name) + '"'); }));
     }).catch(function () { /* the fallback in the stack shows */ });
   }
 
@@ -146,6 +162,8 @@
     for (var job in VARS) {
       if (st[job] === BASE[job]) html.style.removeProperty(VARS[job]);
       else html.style.setProperty(VARS[job], stack(st[job]) + (job === 'title' ? ', "Atkinson Hyperlegible Next", system-ui, sans-serif' : ''));
+      var fx = (info(st[job]) || [])[4];   // variation axes of the face, for example Recursive with Mono and Casual on
+      if (fx && fx.fvs) html.style.setProperty('--fvs-' + job, fx.fvs); else html.style.removeProperty('--fvs-' + job);
     }
     var ft = fit(st.title);
     ['--dw', '--dt', '--dlh', '--ds'].forEach(function (v, i) { if (st.title === BASE.title) html.style.removeProperty(v); else html.style.setProperty(v, ft[i]); });
@@ -187,7 +205,8 @@
   function previews() {
     if (previewOn) return;
     previewOn = true;
-    var names = FONTS.filter(function (f) { return !f[3] && !loaded[f[0]]; }).map(function (f) { return f[0]; }), chars = {};
+    FONTS.forEach(function (f) { if (f[4] && f[4].faces) loadFont(f[0]); });
+    var names = FONTS.filter(function (f) { return !f[3] && !loaded[f[0]] && !(f[4] && f[4].faces); }).map(function (f) { return fam(f[0]); }).filter(function (n, i, a) { return a.indexOf(n) === i; }), chars = {};
     if (!names.length) return;
     FONTS.forEach(function (f) { f[0].split('').forEach(function (c) { chars[c] = 1; }); });
     var l = document.createElement('link'); l.rel = 'stylesheet';
