@@ -323,6 +323,8 @@
       parts.groups[j[0]] = h('div', { class: 'o-style__group' }, g);
       kids.push(parts.groups[j[0]]);
     });
+    // A site can add its own block before the reset button: init({ extra: function (h) { return [nodes]; } })
+    if (extraBlock) extraBlock(h).forEach(function (n) { kids.push(n); });
     var r = h('button', { type: 'button', class: 'o-style__reset', text: 'Reset to the Origin defaults' });
     r.addEventListener('click', reset);
     kids.push(r);
@@ -341,7 +343,9 @@
     }
     pickers.forEach(function (pk) { pk.show(); });
   }
+  var extraBlock = null;
   function init(o) {
+    extraBlock = (o && o.extra) || null;
     var btn = o && o.button;
     if (btn) {
       (btn.parentNode || document.body).appendChild(build());

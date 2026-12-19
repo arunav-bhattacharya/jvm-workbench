@@ -240,9 +240,12 @@ def compile_course():
         if (ROOT / "web/video/spot" / f"{v['slug']}.vtt").exists():
             sp["vtt"] = f"video/spot/{v['slug']}.vtt"
         cur = vids.setdefault(v["lesson"], {}).get(v["section"])
-        # "replaces": true takes the Manim version off the page, for a Manim video with a wrong spoken line
-        if cur and not v.get("replaces"):
+        # The Manim version stays as the backup ("replaces" only puts Spotlight first): the reader picks
+        # Iso 3D or Manim in the Style menu, under Audio and video
+        if cur:
             cur["spot"] = sp
+            if v.get("replaces"):
+                cur["manim_old"] = True
         else:
             vids[v["lesson"]][v["section"]] = dict(sp, slug=v["slug"], voices={}, only="spot")
     # The concept video (brief/STORY.md, brief/CONCEPT-VIDEOS.md): a story video for each concept lesson of
@@ -262,6 +265,8 @@ def compile_course():
               "secs": json.loads(meta.read_text())["secs"], "title": inline(v["title"]), "voices": {}, "only": "story", "concept": True}
         if (ROOT / "web/video/story" / f"{v['slug']}.vtt").exists():
             st["vtt"] = f"video/story/{v['slug']}.vtt"
+        if (ROOT / "web/video/story/score" / f"{v['slug']}.mp3").exists():   # the background score, a track of its own
+            st["score"] = f"video/story/score/{v['slug']}.mp3"
         concepts[v["lesson"]] = st
     for t in C["tracks"]:
         tp = ROOT / "content/tracks" / f"{t['id']}.json"

@@ -1257,3 +1257,18 @@ video::cue { font-family: var(--font-text); font-variation-settings: var(--fvs-t
 .pl-tabs button:hover { color: var(--ink); background: var(--hair); }
 .pl-tabs button.on { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(23, 35, 63, .08); }
 .pl-list[hidden] { display: none; }
+
+/* The font lists are tinted blue, so they read as a list to open, apart from the switches around them (as on AI Engineer, from zero) */
+.o-pick { --pick: color-mix(in srgb, #3f6fc4 9%, var(--paper)); --pick-hi: color-mix(in srgb, #3f6fc4 17%, var(--paper)); --pick-ink: #2f5aa8; }
+html[data-theme="dark"] .o-pick { --pick: color-mix(in srgb, #6f9be8 14%, var(--paper)); --pick-hi: color-mix(in srgb, #6f9be8 26%, var(--paper)); --pick-ink: #9dbcf2; }
+.o-pick__btn { background: var(--pick); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pick-ink) 28%, transparent); }
+.o-pick__btn i { color: var(--pick-ink); }
+.o-pick__box { background: var(--pick); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pick-ink) 28%, transparent); }
+.o-pick__box input { border-bottom-color: color-mix(in srgb, var(--pick-ink) 22%, transparent); }
+.o-pick__box input:focus { box-shadow: inset 0 -2px 0 var(--pick-ink); }
+.o-pick__box li:hover, .o-pick__box li.is-active { background: var(--pick-hi); }
+/* Audio and video: the label column is wider, so "Background score" fits next to its switch */
+.o-style .av-row { grid-template-columns: 128px 1fr; }
+.o-style .av-level { grid-template-columns: 128px minmax(0, 1fr) 76px; }
+.o-style .av-row .o-style__seg { grid-column: 2 / -1; }
+.o-style .av-level output { white-space: nowrap; }
