@@ -882,5 +882,31 @@
         "cap5"
       ]
     }
+  ],
+  "about": [
+    [
+      "What the labs need",
+      "<p>A JDK from 21 up. JDK 25, the current long-term-support release, runs every example in the lessons. The labs are one Gradle project with the Gradle wrapper, so you do not install Gradle. The first build downloads Kotlin and the libraries, which takes a few minutes.</p><p>IntelliJ IDEA is optional. You need no account and no API key. <a href=\"#setup\">Set up the labs</a> has the steps.</p>"
+    ],
+    [
+      "Your data",
+      "<p>The site keeps no data about you. This browser keeps your progress, your quiz answers and your style in its local storage, so another browser or device starts from zero.</p><p>To move your progress, copy it on the <a href=\"#progress\">progress page</a> and import it in the other browser. An import adds to the marks that are there.</p><p>Some fonts of the Style menu load from Google Fonts when you pick them.</p>"
+    ],
+    [
+      "The voice and the code",
+      "<p>A synthetic voice reads the lesson diagrams and the videos. The labs and this site are in a <a href=\"https://github.com/arunav-bhattacharya/jvm-workbench\">public repository</a>.</p>"
+    ],
+    [
+      "Questions and problems",
+      "<p><a href=\"https://github.com/arunav-bhattacharya/jvm-workbench/issues\">Report a problem</a> when a step does not work, a fact is wrong or a link is broken.</p><p>Do not paste passwords, keys or personal data in a report.</p>"
+    ],
+    [
+      "Facts",
+      "<p>The outputs and the times in a lesson come from runs of its lab. Your numbers can be different on other hardware, with another JDK or under another load.</p>"
+    ],
+    [
+      "Licence",
+      "<p>The repository has no licence file yet, so all rights are reserved.</p>"
+    ]
   ]
 }

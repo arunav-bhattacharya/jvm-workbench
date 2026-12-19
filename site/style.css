@@ -1272,3 +1272,112 @@ html[data-theme="dark"] .o-pick { --pick: color-mix(in srgb, #6f9be8 14%, var(--
 .o-style .av-level { grid-template-columns: 128px minmax(0, 1fr) 76px; }
 .o-style .av-row .o-style__seg { grid-column: 2 / -1; }
 .o-style .av-level output { white-space: nowrap; }
+
+/* ---------- the top bar: one row, as on AI Engineer from Zero ----------
+   The pages are icons; the label shows on hover and on keyboard focus (data-tip). Search sits behind an icon and opens
+   under the bar. On a phone the page icons move to a second row, each with a short word under it. */
+.top .topnav { margin: 0 6px 0 0; gap: 2px; position: static; height: auto; padding: 0; border: 0; overflow: visible; }
+.top .topnav button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: var(--r-2); color: var(--muted); }
+.top .topnav button:hover, .top .iconbtn:hover { color: var(--ink); background: var(--sheet); }
+.top .topnav button.on { color: var(--ink); background: var(--sheet); box-shadow: inset 0 -2px 0 var(--accent); }
+.top .topnav .tn-l { display: none; }
+.top .iconbtn { width: 36px; height: 36px; padding: 0; }
+.tip { position: relative; }
+.tip::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 50%; transform: translate(-50%, -2px); z-index: 60;
+  padding: 5px 9px; border-radius: var(--r-2); background: var(--ink); color: var(--paper); white-space: nowrap; pointer-events: none;
+  font: 500 12.5px/1.2 var(--font-text); font-variation-settings: var(--fvs-text, normal); opacity: 0; transition: opacity .12s .25s, transform .12s .25s; }
+.tip:hover::after, .tip:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+.tip-end::after { left: auto; right: 0; transform: translate(0, -2px); }
+.tip-end:hover::after, .tip-end:focus-visible::after { transform: none; }
+.top .gsearch { display: none; position: absolute; top: calc(100% + 6px); right: max(16px, env(safe-area-inset-right, 0px)); margin: 0; z-index: 61; }
+.top.gs-open .gsearch { display: flex; }
+.top.gs-open .gsearch input, .top.gs-open .gsearch input:focus { width: min(420px, calc(100vw - 32px)); height: 40px; background: var(--paper); box-shadow: 0 0 0 1px var(--hair), 0 8px 24px rgba(23, 35, 63, .14); }
+.top.gs-open [data-act="search"]::after { display: none; }
+@media (max-width: 1139px) {
+  :root { --top: 52px; }
+  .top { padding-bottom: 0; }
+}
+@media (max-width: 600px) {
+  :root { --top: 98px; }
+  .top { flex-wrap: wrap; height: var(--top); align-content: flex-start; gap: 0 2px; padding-top: 4px; padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+  .top .brand { padding: 4px; }
+  .top .topnav { order: 9; flex: 1 0 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 2px 0 0; border-top: 1px solid var(--hair); }
+  .top .topnav button { width: auto; height: 44px; }
+  .top .topnav .tip::after { display: none; }
+  .top .gsearch { top: 50px; left: 12px; right: 12px; }
+  .top .gsearch input, .top .gsearch input:focus { position: static; width: 100%; height: 40px; background: var(--paper); padding-left: 34px; color: var(--ink); cursor: text; }
+  .top .gsearch input::placeholder { color: var(--muted); }
+  .top .gsearch .gs-ic, .top .gsearch:focus-within .gs-ic { position: absolute; top: 11px; left: 10px; }
+  .top .gsearch .gres { position: absolute; top: calc(100% + 6px); left: 0; right: 0; max-height: calc(100vh - 120px); }
+}
+
+/* ---------- the home page, as on AI Engineer from Zero ---------- */
+/* the key diagram: the stage of the course, with no controls and no facts; the caption shows the sentence of now */
+.keyfig { margin: 0; display: grid; gap: 10px; }
+#keyfig.jw-stage { background: none; padding: 0; box-shadow: none; border: 0; min-height: 0 !important; }
+#keyfig .ido-stage__top, #keyfig .ido-stage__hud, #keyfig .ido-stage__foot, #keyfig .jw-part, #keyfig .ido-rule { display: none; }
+/* the key diagram needs the full column: under the text of the hero, as wide as the text column allows */
+.hero2:has(.keyfig) { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.hero2:has(.keyfig) .hero2-lede, .hero2:has(.keyfig) .hero2-note { max-width: 40em; }
+.keyfig { max-width: 760px; width: 100%; justify-self: center; }
+#keyfig .ido-stage__cap { min-height: 3.2em; text-align: center; font-size: 15px; }
+#keyfig .ido-stage__cap p { margin: 0; }
+#keyfig .ido-stage__cap p:has(.is-now) span:not(.is-now) { display: none; }
+#keyfig .ido-stage__cap .is-now { background: none; box-shadow: none; color: var(--ink); }
+.keyfig figcaption { font-size: 13px; color: var(--muted); text-align: center; }
+/* the course map: the roadmap and the list, in one switch */
+.mv-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 0 0 14px; }
+.mv-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-2); background: var(--sheet); }
+.mv-seg button { display: grid; place-items: center; width: 34px; height: 30px; padding: 0; border: 0; border-radius: calc(var(--r-2) - 2px); background: none; color: var(--muted); cursor: pointer; }
+.mv-seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(23, 35, 63, .1); }
+.rm-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.rm-chip { padding: 3px 9px; border-radius: 6px; border: 1.25px solid #17233F; background: var(--stg); color: #17233F; font: 500 12.5px/1.3 var(--font-text); font-variation-settings: var(--fvs-text, normal); }
+.mv[data-view="road"] .mv-list, .mv[data-view="list"] .mv-road { display: none; }
+.rm-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.rm-key { display: inline-flex; align-items: center; gap: 7px; }
+.rm-key::before { content: ""; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--ink); }
+.rm-key--done::before { background: #BFE2B6; }
+.rm-key--next::before { background: var(--accent); }
+.rm { --rm-gap: 30px; position: relative; display: grid; justify-items: center; gap: 22px; margin: 14px auto 10px; }
+.rm::before { content: ""; position: absolute; left: 50%; top: 12px; bottom: 12px; width: 2px; margin-left: -1px; background: var(--ink); }
+.rm-pill { position: relative; z-index: 1; padding: 7px 16px; border-radius: 999px; background: var(--ink); color: var(--paper); font: 600 12px/1.2 var(--font-text); font-variation-settings: var(--fvs-text, normal); letter-spacing: .08em; text-transform: uppercase; }
+.rm-pill--part { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); text-transform: none; letter-spacing: 0; font-size: 13px; }
+.rm-row { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 200px) minmax(0, 1fr); column-gap: var(--rm-gap); align-items: center; width: 100%; }
+.rm-node { display: grid; gap: 3px; padding: 11px 10px; border: 1.5px solid #17233F; border-radius: 12px; background: var(--stg); color: #17233F; text-align: center; cursor: pointer; font-family: var(--font-text); font-variation-settings: var(--fvs-text, normal); }
+.rm-node:hover { outline: 2px solid var(--ink); outline-offset: 2px; }
+.rm-node b { font: 600 14.5px/1.25 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: #17233F; }
+.rm-k { font: 600 12px/1.2 var(--font-text); letter-spacing: .08em; text-transform: uppercase; opacity: .72; }
+.rm-node small { font-size: 12px; line-height: 1.3; opacity: .85; }
+.rm-prog { font: 600 12px/1.3 var(--font-text); }
+.rm-row.is-done .rm-prog::before { content: "\2713\00a0"; }
+.rm-side { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rm-side:not(:empty)::after { content: ""; position: absolute; top: 50%; width: var(--rm-gap); border-top: 2px dotted color-mix(in srgb, var(--ink) 55%, transparent); }
+.rm-l::after { right: calc(-1 * var(--rm-gap)); }
+.rm-r::after { left: calc(-1 * var(--rm-gap)); }
+.rm-side li { margin: 0; padding: 0; }
+.rm-les { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 6px 9px; border: 1.25px solid color-mix(in srgb, var(--ink) 40%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--stg) 30%, var(--paper)); color: var(--ink); font: 500 13px/1.3 var(--font-text); font-variation-settings: var(--fvs-text, normal); text-align: left; cursor: pointer; }
+.rm-les:hover { border-color: var(--ink); }
+.rm-no { flex: none; display: inline-grid; place-items: center; min-width: 24px; height: 18px; padding: 0 5px; border-radius: 999px; font: 600 12px/1 var(--font-text); font-variant-numeric: tabular-nums; color: var(--muted); }
+.rm-les.is-done { background: color-mix(in srgb, #BFE2B6 62%, var(--paper)); }
+.rm-les.is-done .rm-no { font-size: 0; }
+.rm-les.is-done .rm-no::after { content: ""; width: 5px; height: 9px; margin-top: -2px; border: solid var(--ink); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
+.rm-les.is-next { border: 1.5px solid var(--ink); font-weight: 600; }
+.rm-les.is-next .rm-no { background: var(--accent); color: var(--on-accent, #17233F); }
+@media (max-width: 720px) {
+  .rm { justify-items: stretch; gap: 18px; padding-left: 30px; }
+  .rm::before { left: 11px; }
+  .rm-pill { justify-self: start; margin-left: -30px; }
+  .rm-row { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
+  .rm-node { order: -1; text-align: left; position: relative; }
+  .rm-node::before { content: ""; position: absolute; left: -21px; top: 22px; width: 19px; border-top: 2px solid var(--ink); }
+  .rm-side::after { display: none; }
+}
+/* About this course: a term and its text, side by side */
+.about2 { margin: 0 0 64px; scroll-margin-top: calc(var(--top) + 16px); }
+.about { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px 28px; margin: 18px 0 0; }
+.about dt { font-weight: 600; font-size: 15px; }
+.about dd { margin: 0; color: var(--ink-2, var(--ink)); font-size: 15px; line-height: 1.6; }
+.about dd p { margin: 0 0 8px; } .about dd p:last-child { margin: 0; }
+@media (max-width: 760px) { .about { grid-template-columns: minmax(0, 1fr); gap: 4px; } .about dd { margin-bottom: 16px; } }
+/* words for a screen reader only */
+.vh { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
