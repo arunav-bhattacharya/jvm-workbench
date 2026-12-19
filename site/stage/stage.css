@@ -11,9 +11,9 @@
 /* the top row: the step number over the title of the step, and the controls */
 .jw-stage .ido-stage__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 18px 14px 0 20px; }
 .jw-stage .ido-stage__title { display: grid; gap: 5px; min-width: 0; }
-.jw-stage .ido-stage__no { font: 600 12px/1.3 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.jw-stage .ido-stage__name { font: var(--dwt) calc(22px * var(--ds))/calc(1.2 + var(--dlh)) var(--font-display); letter-spacing: calc(-0.015em * var(--dt)); color: var(--ink); text-wrap: balance; }
-.jw-stage code { font: 500 .86em/1 var(--font-mono); font-variant-ligatures: none; padding: 2px 5px; border-radius: var(--r-1); background: var(--hair); color: var(--ink); }
+.jw-stage .ido-stage__no { font: 600 12px/1.3 var(--font-text); font-variation-settings: var(--fvs-text, normal); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.jw-stage .ido-stage__name { font: var(--dwt) calc(22px * var(--ds))/calc(1.2 + var(--dlh)) var(--font-display); font-variation-settings: var(--fvs-title, normal); letter-spacing: calc(-0.015em * var(--dt)); color: var(--ink); text-wrap: balance; }
+.jw-stage code { font: 500 .86em/1 var(--font-mono); font-variation-settings: var(--fvs-code, normal); font-variant-ligatures: none; padding: 2px 5px; border-radius: var(--r-1); background: var(--hair); color: var(--ink); }
 .jw-stage .ido-stage__name code { white-space: nowrap; }
 /* long code in a fact goes to a second line: a fact never hides a part of its code. The player puts the good places for a break */
 .jw-stage .ido-chip code { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -33,7 +33,7 @@
 .jw-stage .ido-ctl:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .jw-stage .ido-ctl:is([data-k="back"], [data-k="next"]):focus-visible { outline-color: var(--accent-ink); }
 .jw-stage .ido-pace { display: flex; align-items: center; gap: 0; margin-left: 6px; }
-.jw-stage .ido-pace output { min-width: 40px; text-align: center; font: 600 13px/1 var(--font-text); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.jw-stage .ido-pace output { min-width: 40px; text-align: center; font: 600 13px/1 var(--font-text); font-variation-settings: var(--fvs-text, normal); font-variant-numeric: tabular-nums; color: var(--ink-2); }
 
 /* the three facts of the step: a question and its answer. The level is a bar and a colour, and the question says it in words */
 .jw-stage .ido-stage__hud { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 20px 0; }
@@ -41,8 +41,8 @@
 .jw-stage .ido-chip::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--good); }
 .jw-stage .ido-chip[data-level="warn"]::before { background: var(--warn); }
 .jw-stage .ido-chip[data-level="bad"]::before { background: var(--bad); }
-.jw-stage .ido-chip__label { font: 500 13px/1.3 var(--font-text); color: var(--muted); }
-.jw-stage .ido-chip__value { font: 600 15.5px/1.3 var(--font-text); color: var(--ink); text-wrap: balance; }
+.jw-stage .ido-chip__label { font: 500 13px/1.3 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--muted); }
+.jw-stage .ido-chip__value { font: 600 15.5px/1.3 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--ink); text-wrap: balance; }
 .jw-stage .ido-chip[data-level="warn"] .ido-chip__value { color: var(--warn); }
 .jw-stage .ido-chip[data-level="bad"] .ido-chip__value { color: var(--bad); }
 .jw-stage .ido-chip.is-changed { animation: jw-chip 1.4s ease-out; }
@@ -51,8 +51,8 @@
 /* the scene. The floor is larger than the canvas, so it fills the sheet behind the rows above and under it */
 .jw-stage .ido-stage__canvas { position: relative; width: 100%; margin: 0 auto; }
 .jw-stage.is-phone .ido-stage__canvas { max-width: 440px; }
-.jw-stage .ido-stage-svg { width: 100%; height: 100%; display: block; overflow: visible; font-family: var(--font-diagram); }
-.jw-stage .ido-stage-svg text { white-space: pre; font-family: var(--font-diagram); font-variant-numeric: normal; }
+.jw-stage .ido-stage-svg { width: 100%; height: 100%; display: block; overflow: visible; font-family: var(--font-diagram); font-variation-settings: var(--fvs-diagram, normal); }
+.jw-stage .ido-stage-svg text { white-space: pre; font-family: var(--font-diagram); font-variation-settings: var(--fvs-diagram, normal); font-variant-numeric: normal; }
 .jw-stage .ido-t-pill { font-weight: calc(var(--dtw) + 200); }
 /* the player measures a label with the plain digits of the font, so a label does not take the digits of one width of the page */
 .jw-stage .ido-stage-svg text { font-variant-numeric: normal; }
@@ -62,18 +62,18 @@
 .jw-stage .jw-name.is-dim { opacity: .45; }
 
 /* the caption: the sentences of the step, the one that the picture shows now is marked; then the rule and the link to the part */
-.jw-stage .ido-stage__cap { padding: 6px 20px 0; font: var(--tw) 17px/1.55 var(--font-text); color: var(--muted); }
+.jw-stage .ido-stage__cap { padding: 6px 20px 0; font: var(--tw) 17px/1.55 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--muted); }
 .jw-stage .ido-stage__cap p { margin: 0; min-height: 3.1em; }
 .jw-stage .ido-stage__cap p > span { transition: color .2s; }
 .jw-stage .ido-stage__cap .is-said { color: var(--ink-2); }
 /* the sentence that the voice says now has the accent as its fill, made lighter with the paper, so the text stays easy to read */
 .jw-stage .ido-stage__cap .is-now { color: var(--ink); background: color-mix(in srgb, var(--accent) 50%, var(--paper)); border-radius: 5px; padding: 1px 5px; margin: 0 -5px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .jw-stage .ido-stage__cap .is-now code { color: inherit; background: none; }
-.jw-stage .ido-rule { display: flex; gap: 12px; align-items: baseline; margin-top: 10px; font: var(--tw) 16px/1.5 var(--font-text); color: var(--ink-2); }
-.jw-stage .ido-rule b { flex: none; font: 600 12px/1.3 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+.jw-stage .ido-rule { display: flex; gap: 12px; align-items: baseline; margin-top: 10px; font: var(--tw) 16px/1.5 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--ink-2); }
+.jw-stage .ido-rule b { flex: none; font: 600 12px/1.3 var(--font-text); font-variation-settings: var(--fvs-text, normal); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
 .jw-stage .ido-rule--warn b { color: var(--bad); }
-.jw-stage .jw-part { display: flex; align-items: baseline; gap: 10px; max-width: 100%; margin: 12px 0 0; padding: 0; border: 0; background: none; font: var(--tw) 15px/1.4 var(--font-text); color: var(--ink); text-align: left; cursor: pointer; }
-.jw-stage .jw-part b { flex: none; font: 600 12px/1.3 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.jw-stage .jw-part { display: flex; align-items: baseline; gap: 10px; max-width: 100%; margin: 12px 0 0; padding: 0; border: 0; background: none; font: var(--tw) 15px/1.4 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--ink); text-align: left; cursor: pointer; }
+.jw-stage .jw-part b { flex: none; font: 600 12px/1.3 var(--font-text); font-variation-settings: var(--fvs-text, normal); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .jw-stage .jw-part span { min-width: 0; text-decoration: underline; text-decoration-thickness: 1.5px; text-decoration-color: var(--accent-ink); text-underline-offset: 3px; }
 .jw-stage .jw-part:hover span { background: var(--accent-wash); }
 .jw-stage .jw-part svg { flex: none; align-self: center; width: 14px; height: 14px; color: var(--muted); }
@@ -89,7 +89,7 @@
 .jw-stage .ido-dots button i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: var(--accent); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .jw-stage .ido-dots button:not(.is-now) i { display: none; }
 .jw-stage .ido-dots button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.jw-stage .ido-stage__legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 500 13px/1.3 var(--font-text); color: var(--muted); }
+.jw-stage .ido-stage__legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 500 13px/1.3 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--muted); }
 .jw-stage .ido-stage__legend span { display: inline-flex; align-items: center; gap: 6px; }
 .jw-stage .ido-stage__legend .jw-key { width: 14px; height: 14px; flex: none; overflow: visible; }
 
