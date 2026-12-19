@@ -18,7 +18,7 @@
 
   /* ---------------- storage ---------------- */
   const KEY = "jvmwb-v1";
-  const blank = () => ({ v: 1, theme: null, code: "both", done: {}, undone: {}, paceAt: "", quiz: {}, tquiz: {}, explain: {}, days: {}, pace: 5, open: {}, timer: null, seenSetup: false, vseen: {}, vlast: null });
+  const blank = () => ({ v: 1, theme: null, code: "both", done: {}, undone: {}, paceAt: "", quiz: {}, tquiz: {}, explain: {}, days: {}, pace: 5, open: {}, timer: null, seenSetup: false, vseen: {}, vlast: null, vstyle: "iso", score: "on", sdb: 0 });
   let S = blank();
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* private window or blocked storage */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
@@ -172,18 +172,20 @@
   const VER_LABEL = { story: "Story", spot: "Spotlight", manim: "Manim" };
   const capsOn = () => S.vcap !== "off";   // captions are a track that the reader can switch off; on by default
   const versOf = (v) => ["story", "spot", "manim"].filter((k) => (k === "manim" ? !v.only : v.only === k || v[k]));
-  const verOf = (v) => { const vs = versOf(v); return vs.includes(S.vver) ? S.vver : vs[0]; };
+  // The Style menu (Audio and video) chooses Iso 3D or Manim for every video. Iso 3D plays the story or the Spotlight
+  // version; Manim plays the Manim version, the backup that each short video keeps. A video with one version plays it.
+  const verOf = (v) => { const vs = versOf(v); return S.vstyle === "manim" && vs.includes("manim") ? "manim" : vs.find((k) => k !== "manim") || vs[0]; };
+  const hasManim = (l) => (l.sections || []).some((x) => x.video && versOf(x.video).includes("manim"));
   const verData = (v0, ver) => (ver === "manim" || ver === v0.only ? v0 : Object.assign({ voices: {} }, v0[ver]));
   const videoFig = (v0) => {
     const ver = verOf(v0), vers = versOf(v0);
     const v = verData(v0, ver);
     const vs = vidVoices(v.voices), cur = pickVoice(v.voices), rate = S.vrate || "1";
     const sel = (key, label, opts) => `<label class="vpick"><span>${label}</span><select class="field" data-vset="${key}" aria-label="${label} for all videos">${opts}</select></label>`;
-    return `<figure class="vid" data-slug="${esc(v0.slug)}" data-voices="${esc(JSON.stringify(v.voices || {}))}">
+    return `<figure class="vid" data-slug="${esc(v0.slug)}" data-voices="${esc(JSON.stringify(v.voices || {}))}" data-score="${esc(v.score || "")}">
       <video controls preload="none" playsinline poster="${v.poster}">
       <source src="${v.src}" type="video/mp4">${v.vtt ? `<track kind="captions" srclang="en" label="English" src="${v.vtt}"${capsOn() ? " default" : ""}>` : ""}</video>
       <figcaption><b>WATCH · ${mmss(v.secs)}</b><span class="vt">${v.title}</span><span class="vpicks">
-        ${vers.length > 1 ? sel("vver", "Version", vers.map((k) => `<option value="${k}"${k === ver ? " selected" : ""}>${VER_LABEL[k]}</option>`).join("")) : ""}
         ${vs.length > 1 ? sel("narrator", "Voice", vs.map((k) => `<option value="${k}"${k === cur ? " selected" : ""}>${VOICE_LABEL[k]}</option>`).join("")) : ""}
         ${v.vtt ? sel("vcap", "Captions", [["on", "On"], ["off", "Off"]].map(([k, w]) => `<option value="${k}"${(capsOn() ? "on" : "off") === k ? " selected" : ""}>${w}</option>`).join("")) : ""}
         ${sel("vrate", "Speed", RATES.map((r) => `<option value="${r}"${r === rate ? " selected" : ""}>${r}×</option>`).join(""))}</span></figcaption></figure>`;
@@ -204,15 +206,54 @@
       return true;
     } catch (e) { if (!own) video.muted = true; return false; }
   }
+  /* The background score of a story video: a track of its own (tools/scores.sh), played in step with the video.
+     It dips about 9 dB under each spoken line (the caption cues give the times; lines less than 1.6 s apart share one
+     dip, so the score does not pump), and the reader sets its level from 12 dB softer to 12 dB louder (S.sdb). */
+  const SDUCK = 0.35, SBRIDGE = 1.6, SDB = [-12, 12];
+  function playScore(video, src) {
+    const a = new Audio(); a.preload = "auto"; a.crossOrigin = "anonymous"; a.src = src;
+    let g = null, lv = null;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      const n = AC.createMediaElementSource(a); lv = AC.createGain(); g = AC.createGain();
+      n.connect(g); g.connect(lv); lv.connect(AC.destination);
+    } catch (e) { g = null; }
+    const level = () => { const k = Math.pow(10, (+S.sdb || 0) / 20); if (lv) lv.gain.value = k; else a.volume = Math.min(1, k); };
+    const dips = () => {   // the spoken spans, joined across short gaps
+      const tr = [...video.textTracks].find((x) => x.cues && x.cues.length); if (!tr) return [];
+      const out = [];
+      [...tr.cues].forEach((c) => { const l = out[out.length - 1]; if (l && c.startTime - l[1] < SBRIDGE) l[1] = Math.max(l[1], c.endTime); else out.push([c.startTime, c.endTime]); });
+      return out;
+    };
+    let D = null;
+    const duck = () => {
+      if (!D || !D.length) D = dips();
+      const t = video.currentTime, on = D.some(([s, e]) => t >= s - 0.25 && t <= e + 0.2), k = on ? SDUCK : 1;
+      if (g) g.gain.setTargetAtTime(k, AC.currentTime, on ? 0.08 : 0.35); else a.volume = Math.min(1, Math.pow(10, (+S.sdb || 0) / 20)) * k;
+    };
+    const sync = (force) => { if (force || Math.abs(a.currentTime - video.currentTime) > 0.3) { try { a.currentTime = video.currentTime; } catch (e) { /* not ready */ } } };
+    const vol = () => { a.muted = video.muted; if (lv) lv.gain.value = video.muted ? 0 : Math.pow(10, (+S.sdb || 0) / 20) * video.volume; };
+    const play = () => { if (AC && AC.resume) AC.resume().catch(() => {}); level(); vol(); a.playbackRate = video.playbackRate; sync(true); duck(); a.play().catch(() => {}); };
+    const pause = () => a.pause();
+    const ev = [["play", play], ["pause", pause], ["ended", pause], ["waiting", pause], ["seeked", () => { sync(true); duck(); }],
+      ["timeupdate", () => { if (!video.paused) { sync(); duck(); } }], ["ratechange", () => { a.playbackRate = video.playbackRate; }],
+      ["volumechange", vol], ["playing", () => { sync(true); a.play().catch(() => {}); }]];
+    ev.forEach(([k, f]) => video.addEventListener(k, f));
+    if (!video.paused) play();
+    const stop = () => { ev.forEach(([k, f]) => video.removeEventListener(k, f)); a.pause(); a.removeAttribute("src"); a.load(); };
+    stop.level = () => { level(); vol(); };
+    return stop;
+  }
   let liveVids = [];
   function wireVideo(fig) {
     const video = fig.querySelector("video");
     const setRate = () => { const r = parseFloat(S.vrate) || 1; video.defaultPlaybackRate = r; video.playbackRate = r; video.preservesPitch = true; };
     video.addEventListener("loadedmetadata", setRate);
     ["timeupdate", "pause", "ended"].forEach((k) => video.addEventListener(k, () => seenVideo(fig)));
-    let stop = null;
+    let stop = null, scoreStop = null;
     const apply = () => {
       if (stop) stop(); stop = null;
+      if (scoreStop) scoreStop(); scoreStop = fig.dataset.score && S.score !== "off" ? playScore(video, fig.dataset.score) : null;
       setRate();
       [...video.textTracks].forEach((x) => { x.mode = capsOn() ? "showing" : "hidden"; });
       const voices = JSON.parse(fig.dataset.voices || "{}");   // read here: the playlist puts the next video in the same figure
@@ -232,7 +273,7 @@
       stop = () => { ev.forEach(([k, f]) => video.removeEventListener(k, f)); a.pause(); a.src = ""; };
     };
     apply();
-    return { apply, stop: () => { if (stop) stop(); video.pause(); } };
+    return { apply, stop: () => { if (stop) stop(); if (scoreStop) scoreStop(); scoreStop = null; video.pause(); }, level: () => scoreStop && scoreStop.level() };
   }
   // A video is watched when 90% of it has played. A jump does not count. The video is cut in 50 parts, and the parts that
   // played stay in this browser (S.vseen), so two visits add up. A watched video keeps only a 1.
@@ -534,7 +575,7 @@
     plI = i;
     const box = document.createElement("template"); box.innerHTML = videoFig(v);
     const nf = $("figure", box.content), nv = $("video", nf);
-    Object.assign(fig.dataset, { slug: v.slug, voices: nf.dataset.voices });
+    Object.assign(fig.dataset, { slug: v.slug, voices: nf.dataset.voices, score: nf.dataset.score });
     $("figcaption", fig).replaceWith($("figcaption", nf));
     video.poster = nv.getAttribute("poster"); video.src = $("source", nv).getAttribute("src"); video.replaceChildren(...$$("track", nv));
     liveVids[0].apply(); video.muted = muted;
@@ -701,7 +742,7 @@
     // the stage: the lesson in steps, as the first thing under the head (site/stage/player.js fills it after the page is drawn)
     if (l.stage && window.JWStage) { contents.push(["stage", "Lesson diagram"]); h += `<div id="stage" data-stage="${l.id}"></div>`; }
     // the concept video: a story video that explains the whole page, after the stage and before the first part. Nothing loads before play
-    if (l.concept) { contents.push(["concept", "Concept video"]); h += `<section class="block concept" id="concept"><span class="label">Concept video</span>${videoFig(l.concept)}</section>`; }
+    if (l.concept && !(S.vstyle === "manim" && hasManim(l))) { contents.push(["concept", "Concept video"]); h += `<section class="block concept" id="concept"><span class="label">Concept video</span>${videoFig(l.concept)}</section>`; }
     const top = h;
     h = "";
     if (l.opening) {
@@ -1225,7 +1266,33 @@
   const styleHost = document.createElement("div"), styleBtn = document.createElement("button");
   styleHost.id = "style-host"; styleBtn.type = "button"; styleBtn.setAttribute("aria-label", "Style"); styleBtn.tabIndex = -1;
   styleHost.appendChild(styleBtn); document.body.appendChild(styleHost);
-  if (window.OriginStyle) OriginStyle.init({ button: styleBtn, bar: false });
+  // The Audio and video block of the Style menu, as on AI Engineer, from zero: the video style, the background score and
+  // its level. These choices are the course's own, so they live in its store (S), not in the Origin store.
+  const avBlock = (h) => {
+    const row = (key, label, opts) => {
+      const btns = opts.map(([k, w]) => { const b = h("button", { type: "button", text: w, "aria-pressed": String(S[key] === k) });
+        b.addEventListener("click", () => avSet(key, k)); return b; });
+      return h("div", { class: "o-style__row o-style__row--seg av-row", "data-av": key }, [h("span", { text: label }), h("div", { class: "o-style__seg", role: "group", "aria-label": label }, btns)]);
+    };
+    const out = h("output", { text: sdbName(+S.sdb || 0) });
+    const inp = h("input", { type: "range", min: SDB[0], max: SDB[1], step: 1, "aria-label": "Background score level" }); inp.value = +S.sdb || 0;
+    const fill = () => inp.style.setProperty("--p", `calc(9px + (100% - 18px) * ${((inp.value - SDB[0]) / (SDB[1] - SDB[0])).toFixed(4)})`);
+    fill();
+    inp.addEventListener("input", () => { S.sdb = +inp.value; save(); out.textContent = sdbName(S.sdb); fill(); liveVids.forEach((w) => w.level && w.level()); });
+    return [h("h3", { text: "Audio and video" }), row("vstyle", "Video style", [["iso", "Iso 3D"], ["manim", "Manim"]]),
+      row("score", "Background score", [["on", "On"], ["off", "Off"]]),
+      h("label", { class: "o-style__row av-level" }, [h("span", { text: "Score level" }), inp, out]),
+      h("p", { class: "o-style__note", text: "The score plays under the concept videos. Manim keeps the first version of each short video." })];
+  };
+  const sdbName = (d) => (d === 0 ? "As mixed" : `${Math.abs(d)} dB ${d < 0 ? "softer" : "louder"}`);
+  function avSet(key, v) {
+    if (S[key] === v) return;
+    S[key] = v; save();
+    $$(`[data-av="${key}"] button`).forEach((b, i) => b.setAttribute("aria-pressed", String((key === "vstyle" ? ["iso", "manim"] : ["on", "off"])[i] === v)));
+    if (key === "vstyle") { if (!plEl) render(true); else plShow(plI, 0, !$("video", plEl).paused); return; }
+    liveVids.forEach((w) => w.apply());
+  }
+  if (window.OriginStyle) OriginStyle.init({ button: styleBtn, bar: false, extra: avBlock });
   document.documentElement.setAttribute("data-pair", S.code || "both");
   render();
   setTimeout(() => { const nx = nextUp(); if (nx && L[nx].remote && !L[nx].sections) loadLesson(L[nx]); }, 1200);
