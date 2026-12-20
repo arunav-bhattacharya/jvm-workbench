@@ -1267,11 +1267,6 @@ html[data-theme="dark"] .o-pick { --pick: color-mix(in srgb, #6f9be8 14%, var(--
 .o-pick__box input { border-bottom-color: color-mix(in srgb, var(--pick-ink) 22%, transparent); }
 .o-pick__box input:focus { box-shadow: inset 0 -2px 0 var(--pick-ink); }
 .o-pick__box li:hover, .o-pick__box li.is-active { background: var(--pick-hi); }
-/* Audio and video: the label column is wider, so "Background score" fits next to its switch */
-.o-style .av-row { grid-template-columns: 128px 1fr; }
-.o-style .av-level { grid-template-columns: 128px minmax(0, 1fr) 76px; }
-.o-style .av-row .o-style__seg { grid-column: 2 / -1; }
-.o-style .av-level output { white-space: nowrap; }
 
 /* ---------- the top bar: one row, as on AI Engineer from Zero ----------
    The pages are icons; the label shows on hover and on keyboard focus (data-tip). Search sits behind an icon and opens
@@ -1381,3 +1376,38 @@ html[data-theme="dark"] .o-pick { --pick: color-mix(in srgb, #6f9be8 14%, var(--
 @media (max-width: 760px) { .about { grid-template-columns: minmax(0, 1fr); gap: 4px; } .about dd { margin-bottom: 16px; } }
 /* words for a screen reader only */
 .vh { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* lesson pages: where the reader is in the course, as on AI Engineer from Zero */
+.top .lesson-at { margin-right: 10px; font: 500 13.5px/1 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--muted); white-space: nowrap; }
+@media (max-width: 600px) { .top .lesson-at { display: none; } }
+
+/* ---------- the Style card, clean (owner): a head with Reset, three sections, one form of row ---------- */
+.o-style { width: 344px; padding: 6px 20px 18px; font-size: 14px; scrollbar-width: thin; }
+.o-style__head { position: sticky; top: -6px; z-index: 2; display: flex; align-items: center; justify-content: space-between; margin: 0 -20px; padding: 14px 20px 10px; background: var(--raised); }
+.o-style__head h2 { margin: 0; font: 600 16px/1.2 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--ink); }
+.o-style .o-style__reset { margin: 0; padding: 4px 8px; border-radius: 6px; font: 500 13px/1 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--muted); text-decoration: none; cursor: pointer; }
+.o-style .o-style__reset:hover { background: var(--sheet); color: var(--ink); }
+.o-style__sec { display: grid; gap: 12px; padding: 14px 0 16px; border-top: 1px solid var(--hair); }
+.o-style__sec:first-of-type { border-top: 0; padding-top: 4px; }
+.o-style__sec:last-child { padding-bottom: 0; }
+.o-style .o-style__sec h3 { margin: 0; font: 600 12px/1.3 var(--font-text); font-variation-settings: var(--fvs-text, normal); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.o-style__lbl { font: 500 13.5px/1.2 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--ink-2, var(--ink)); }
+.o-style__line, .o-style .av-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 12px; margin: 0; }
+.o-style__stack { display: grid; gap: 8px; }
+.o-style .o-style__seg { padding: 2px; gap: 2px; }
+.o-style .o-style__seg button { height: 28px; font-weight: 500; font-size: 13px; }
+.o-style .o-style__sw { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; justify-items: center; }
+.o-style .o-style__sw button { width: 24px; height: 24px; border-width: 1px; }
+.o-style .o-style__paper { gap: 6px; }
+.o-style .o-style__paper button { font-size: 12px; }
+.o-style .o-style__paper button b { height: 30px; margin-bottom: 4px; }
+.o-style .o-style__paper button[aria-pressed="true"] { font-weight: 600; }
+.o-style__group { display: grid; gap: 12px; margin: 0; }
+.o-style .o-style__row, .o-style .av-level { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "l o" "i i"; align-items: center; gap: 2px 12px; margin: 0; }
+.o-style .o-style__row > .o-style__lbl { grid-area: l; }
+.o-style .o-style__row > output { grid-area: o; font: 500 13px/1 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--muted); white-space: nowrap; }
+.o-style .o-style__row > input { grid-area: i; }
+.o-style .o-style__note { margin: 0; font-size: 12.5px; line-height: 1.45; }
+.o-style .o-pick__btn { height: 38px; font-size: 16px; }
+@media (max-width: 560px) { .o-style { width: auto; padding: 6px 20px max(18px, env(safe-area-inset-bottom, 0px)); } }
+

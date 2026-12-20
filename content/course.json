@@ -890,7 +890,7 @@
     ],
     [
       "Your data",
-      "<p>The site keeps no data about you. This browser keeps your progress, your quiz answers and your style in its local storage, so another browser or device starts from zero.</p><p>To move your progress, copy it on the <a href=\"#progress\">progress page</a> and import it in the other browser. An import adds to the marks that are there.</p><p>Some fonts of the Style menu load from Google Fonts when you pick them.</p>"
+      "<p>The site keeps no data about you. This browser keeps your progress, your quiz answers and your style in its local storage, so another browser or device starts from zero.</p><p>To move your progress, copy it on the <a href=\"#progress\">progress page</a> and import it in the other browser. An import adds to the marks that are there.</p><p>The default font, Playpen Sans, loads from Google Fonts, and so do some other fonts of the Style menu when you pick them.</p>"
     ],
     [
       "The voice and the code",

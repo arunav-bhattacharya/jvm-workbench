@@ -156,6 +156,7 @@
       <button class="iconbtn" data-act="menu" aria-label="Show or hide contents">${icon.menu}</button>
       <button class="brand" data-go="home" aria-label="JVM Workbench home">${brandMark}<b>JVM <i>Workbench</i></b></button>
       <span class="spacer"></span>
+      ${L[route()] ? `<span class="lesson-at tnum" aria-label="Lesson ${ORDER.indexOf(route()) + 1} of ${ORDER.length}">Lesson ${ORDER.indexOf(route()) + 1} of ${ORDER.length}</span>` : ""}
       <nav class="topnav" aria-label="Pages">${PAGES.map(([go, label, ic, short, sub]) => `<button data-go="${go}"${sub ? ` data-sub="${sub}"` : ""} class="tip${here === go && !(sub && go === "home") ? " on" : ""}" aria-label="${label}" data-tip="${label}">${icon[ic]}<span class="tn-l">${short}</span></button>`).join("")}</nav>
       <button class="iconbtn tip" data-act="search" aria-label="Search" data-tip="Search (/)" aria-controls="gsearch-box" aria-expanded="false">${icon.search}</button>
       <div class="gsearch" id="gsearch-box"><span class="gs-ic">${icon.search}</span>
@@ -1337,7 +1338,7 @@
     const row = (key, label, opts) => {
       const btns = opts.map(([k, w]) => { const b = h("button", { type: "button", text: w, "aria-pressed": String(S[key] === k) });
         b.addEventListener("click", () => avSet(key, k)); return b; });
-      return h("div", { class: "o-style__row o-style__row--seg av-row", "data-av": key }, [h("span", { text: label }), h("div", { class: "o-style__seg", role: "group", "aria-label": label }, btns)]);
+      return h("div", { class: "o-style__line av-row", "data-av": key }, [h("span", { class: "o-style__lbl", text: label }), h("div", { class: "o-style__seg", role: "group", "aria-label": label }, btns)]);
     };
     const out = h("output", { text: sdbName(+S.sdb || 0) });
     const inp = h("input", { type: "range", min: SDB[0], max: SDB[1], step: 1, "aria-label": "Background score level" }); inp.value = +S.sdb || 0;
@@ -1345,8 +1346,8 @@
     fill();
     inp.addEventListener("input", () => { S.sdb = +inp.value; save(); out.textContent = sdbName(S.sdb); fill(); liveVids.forEach((w) => w.level && w.level()); });
     return [h("h3", { text: "Audio and video" }), row("vstyle", "Video style", [["iso", "Iso 3D"], ["manim", "Manim"]]),
-      row("score", "Background score", [["on", "On"], ["off", "Off"]]),
-      h("label", { class: "o-style__row av-level" }, [h("span", { text: "Score level" }), inp, out]),
+      row("score", "Score", [["on", "On"], ["off", "Off"]]),
+      h("label", { class: "o-style__row av-level" }, [h("span", { class: "o-style__lbl", text: "Score level" }), out, inp]),
       h("p", { class: "o-style__note", text: "The score plays under the concept videos. Manim keeps the first version of each short video." })];
   };
   const sdbName = (d) => (d === 0 ? "As mixed" : `${Math.abs(d)} dB ${d < 0 ? "softer" : "louder"}`);

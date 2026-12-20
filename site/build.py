@@ -354,10 +354,10 @@ def page(course, mode, data=None):
     fonts = f"<style>{font_css(mode == 'preview')}</style>"
     body = (f'<title>JVM Workbench</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
             f'<meta name="description" content="{html.escape(course["tagline"])}">\n{fonts}\n<style>{css}</style>\n'
-            # the defaults of this course for the Style menu: Inter, and the theme of the system until the reader picks one
+            # the defaults of this course for the Style menu: Playpen Sans at weight 350 (owner), and the theme of the system until the reader picks one
             f'<script>(function(){{var t;try{{t=JSON.parse(localStorage.getItem("jvmwb-v1")||"{{}}").theme}}catch(e){{}}'
             f'window.OriginLocalFonts={json.dumps(LOCAL_FONTS)};'
-            f'window.OriginDefaults={{text:"Inter",title:"Inter",diagram:"Inter",theme:t||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}}}})();</script>\n'
+            f'window.OriginDefaults={{text:"Playpen Sans",title:"Playpen Sans",diagram:"Playpen Sans",weight:350,dweight:350,theme:t||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}}}})();</script>\n'
             f'<script>{style_js}</script>\n'
             f'<div id="app"></div>\n'
             f'<script type="application/json" id="course">{data}</script>\n'
