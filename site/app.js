@@ -88,6 +88,8 @@
   // the copy button is an icon: two sheets, and a check mark for a moment after a click
   const copyIcon = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="a"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M3.5 10.5 H3.3 A0.8 0.8 0 0 1 2.5 9.7 V3.3 A0.8 0.8 0 0 1 3.3 2.5 H9.7 A0.8 0.8 0 0 1 10.5 3.3 V3.5"/></g><path class="b" d="M3.5 8.5 L6.5 11.5 L12.5 4.5"/></svg>';
   const icon = {
+    lplay: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
+    lpause: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13M15 5.5v13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>',
     info: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v4.8"/><circle cx="10" cy="6.4" r=".6" fill="currentColor"/></svg>',
     road: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 1.5v13"/><rect x="5.6" y="3" width="4.8" height="3" rx="1" fill="currentColor" stroke="none"/><rect x="5.6" y="10" width="4.8" height="3" rx="1" fill="currentColor" stroke="none"/><path d="M1.5 4.5h2.6M11.9 4.5h2.6M1.5 11.5h2.6M11.9 11.5h2.6"/></svg>',
     map: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5 2.5 5.3v11.2L7 14.7l6 1.8 4.5-1.8V3.5L13 5.3z"/><path d="M7 3.5v11.2M13 5.3v11.2"/></svg>',
@@ -441,6 +443,63 @@
 
   /* ---------------- router ---------------- */
   const route = () => (location.hash.slice(1) || "home");
+  // ---------------- Listen to this lesson (as on AI Engineer from Zero) ----------------
+  // One <audio> for the site, outside #app, so a new drawing of the page does not stop it. It stops when the reader opens
+  // another page. Speed, place and "listened" stay in this browser (S.lrate, S.lpos, S.lheard).
+  const LRATES = [[0.9, "Slow"], [1, "Medium"], [1.15, "Fast"]];
+  let lsA = null, lsId = null;
+  const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  function listenBlock(l) {
+    const r = +S.lrate || 1;
+    return `<div class="listen" id="listen"><button class="listen-play" id="lsPlay" aria-label="Play the lesson audio">${icon.lplay}</button>
+      <div class="listen-what"><b>Listen to this lesson</b><small id="lsSub">Male voice · ${clock(l.listen.dur)}</small></div>
+      <span class="listen-done" id="lsDone"${S.lheard && S.lheard[l.id] ? "" : " hidden"}>Listened</span>
+      <input class="listen-bar" id="lsBar" type="range" min="0" max="1000" value="0" aria-label="Position in the lesson audio">
+      <span class="listen-time tnum" id="lsTime">0:00 / ${clock(l.listen.dur)}</span>
+      <div class="listen-rate" role="group" aria-label="Speed">${LRATES.map(([v, n]) => `<button data-rate="${v}" aria-pressed="${v === r}">${n}</button>`).join("")}</div></div>`;
+  }
+  function lsMount(l) {
+    if (!l) { if (lsA && !lsA.paused) lsA.pause(); lsId = null; return; }
+    if (!lsA) { lsA = document.createElement("audio"); lsA.preload = "none"; document.body.appendChild(lsA); }
+    S.lpos = S.lpos || {};
+    if (lsId !== l.id) {
+      lsA.pause(); lsA.src = l.listen.src; lsId = l.id;
+      const at = +S.lpos[l.id] || 0; if (at) lsA.addEventListener("loadedmetadata", () => { lsA.currentTime = at; }, { once: true });
+    }
+    const L0 = l.listen, play = $("#lsPlay"), bar = $("#lsBar"), time = $("#lsTime"), sub = $("#lsSub"), done = $("#lsDone");
+    const rate = () => { lsA.defaultPlaybackRate = lsA.playbackRate = +S.lrate || 1; };
+    const show = () => {
+      if (!play.isConnected) return;
+      const t = lsA.currentTime || +S.lpos[l.id] || 0, on = !lsA.paused;
+      play.innerHTML = on ? icon.lpause : icon.lplay; play.setAttribute("aria-label", on ? "Pause the lesson audio" : "Play the lesson audio");
+      bar.value = Math.round((t / L0.dur) * 1000); bar.style.setProperty("--p", `${(t / L0.dur) * 100}%`);
+      time.textContent = `${clock(t)} / ${clock(L0.dur)}`;
+      const ci = L0.chapters.reduce((k, c, i) => (t + 0.05 >= c.t ? i : k), 0);
+      sub.textContent = on || t > 1 ? `Part ${ci + 1} of ${L0.chapters.length} · ${L0.chapters[ci].h}` : `Male voice · ${clock(L0.dur)}`;
+    };
+    rate(); show();
+    lsA.ontimeupdate = () => {
+      S.lpos[l.id] = Math.floor(lsA.currentTime);
+      if (lsA.currentTime > 0.9 * L0.dur && !(S.lheard && S.lheard[l.id])) { S.lheard = S.lheard || {}; S.lheard[l.id] = 1; if (done.isConnected) done.hidden = false; }
+      save(); show();
+    };
+    lsA.onplay = lsA.onpause = show;
+    lsA.onended = () => { S.lpos[l.id] = 0; save(); show(); };
+    play.onclick = () => {
+      if (lsA.paused) {
+        document.querySelectorAll("video, audio").forEach((m) => { if (m !== lsA && !m.paused) m.pause(); });   // one sound at a time
+        const sp = $('.jw-stage [data-k="play"][aria-label="Pause"]'); if (sp) sp.click();
+        rate(); lsA.play().catch(() => {});
+      } else lsA.pause();
+    };
+    bar.oninput = () => {
+      const t = (bar.value / 1000) * L0.dur;
+      if (lsA.readyState) lsA.currentTime = t;
+      else { S.lpos[l.id] = Math.floor(t); lsA.addEventListener("loadedmetadata", () => { lsA.currentTime = t; }, { once: true }); }
+      save(); show();
+    };
+    $$("#listen [data-rate]").forEach((b) => { b.onclick = () => { S.lrate = +b.dataset.rate; save(); rate(); $$("#listen [data-rate]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }; });
+  }
   function keyMount(run) {
     const el = $("#keyfig");
     JWStage.mount(el, C.key, { id: "key:" + run, parts: [], autoplay: run > 0, onEnd: () => setTimeout(() => { if ($("#keyfig") === el && el.isConnected) keyMount(run + 1); }, 2600) });
@@ -475,6 +534,7 @@
       else if (C.key && $("#keyfig")) keyMount(0);
       else JWStage.drop();
     }
+    lsMount(L[cur] && L[cur].listen && $("#listen") ? L[cur] : null);
     $$(".sim[data-sim]").forEach((el) => simRender(el));
     if (onPl) plMount(page, cur.split("/")[1]);
     else { plEl = null; liveVids = $$("figure.vid").map(wireVideo); }
@@ -802,7 +862,7 @@
       return `<section class="group" id="${id}" aria-labelledby="${id}-h"><div class="group__head"><h2 class="group__title" id="${id}-h">${title}</h2><span class="group__meta">${meta}</span></div>${body}</section>`;
     };
     let h = `<div class="lgrid ${S.tocHide ? "toc-off" : ""}"><article>
-      <header class="lhead">${crumb}<h1>${esc(l.title)}</h1>${meta}<p class="goal">${l.goal}</p></header>`;
+      <header class="lhead">${crumb}<h1>${esc(l.title)}</h1>${meta}<p class="goal">${l.goal}</p>${l.listen ? listenBlock(l) : ""}</header>`;
     // the stage: the lesson in steps, as the first thing under the head (site/stage/player.js fills it after the page is drawn)
     if (l.stage && window.JWStage) { contents.push(["stage", "Lesson diagram"]); h += `<div id="stage" data-stage="${l.id}"></div>`; }
     // the concept video: a story video that explains the whole page, after the stage and before the first part. Nothing loads before play
