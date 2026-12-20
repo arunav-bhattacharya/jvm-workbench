@@ -8,6 +8,6 @@
   "assets": {
     "directory": "./web",
     "binding": "ASSETS",
-    "run_worker_first": ["/video/*", "/vvoice/*", "/stage/*"]
+    "run_worker_first": ["/video/*", "/vvoice/*", "/stage/*", "/audio/*"]
   }
 }
