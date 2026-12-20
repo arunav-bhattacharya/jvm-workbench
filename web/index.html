@@ -1482,6 +1482,11 @@ html[data-theme="dark"] .hero2 h1 mark::after { background: color-mix(in srgb, v
 /* the hero column is under 600 px, so the stage shows its phone drawing (340 × 470): hold it to the height of the text
    beside it; the drawing keeps its shape and sits in the middle, and its labels stay over 13 px */
 .hero2 #keyfig .ido-stage__canvas { max-height: min(500px, 64vh); }
+/* "Workbench" in the top bar: ink on one highlighter swipe of the accent, the same mark as the hero title
+   (as "from zero" in AI Engineer, from zero) */
+.brand b i { position: relative; display: inline-block; isolation: isolate; color: var(--ink); font-weight: inherit; padding: 0 .08em; margin-left: .04em; }
+.brand b i::after { content: ""; position: absolute; z-index: -1; left: -.08em; right: -.12em; top: .3em; bottom: -.12em; border-radius: .12em .3em .2em .35em; background: color-mix(in srgb, var(--accent) 50%, var(--paper)); transform: rotate(-1deg); pointer-events: none; }
+html[data-theme="dark"] .brand b i::after { background: color-mix(in srgb, var(--accent) 42%, var(--paper)); }
 /* ---- the lesson stage: the lesson in steps, at the top of a lesson page (site/stage/player.js) ----
    The parts and their class names come from the stage of ai-engineer-from-zero (redo/site/ds.css and lesson.css).
    Each rule here starts with .jw-stage, so it changes nothing else on the page. The look is Origin: the stage is one
