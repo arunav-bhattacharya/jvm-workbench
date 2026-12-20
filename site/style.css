@@ -790,7 +790,7 @@ h1 code, h2 code, h3 code { font-weight: 500; }
 .shead { gap: 8px; }
 
 /* ---- frame: no border under the bar or beside the contents ---- */
-.top { backdrop-filter: none; border-bottom: 0; box-shadow: 0 1px 0 var(--hair); }   /* the one hairline: the bar lies over the text */
+.top { backdrop-filter: none; border-bottom: 0; box-shadow: none; }   /* no line under the bar, as in AI Engineer, from zero */
 .brand b { font-weight: 700; }
 .iconbtn, .toc-x { border: 0; border-radius: var(--r-2); }
 .chip { border: 0; background: var(--sheet); border-radius: var(--r-2); }
@@ -1312,9 +1312,6 @@ html[data-theme="dark"] .o-pick { --pick: color-mix(in srgb, #6f9be8 14%, var(--
 #keyfig.jw-stage { background: none; padding: 0; box-shadow: none; border: 0; min-height: 0 !important; }
 #keyfig .ido-stage__top, #keyfig .ido-stage__hud, #keyfig .ido-stage__foot, #keyfig .jw-part, #keyfig .ido-rule { display: none; }
 /* the key diagram needs the full column: under the text of the hero, as wide as the text column allows */
-.hero2:has(.keyfig) { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-.hero2:has(.keyfig) .hero2-lede, .hero2:has(.keyfig) .hero2-note { max-width: 40em; }
-.keyfig { max-width: 760px; width: 100%; justify-self: center; }
 #keyfig .ido-stage__cap { min-height: 3.2em; text-align: center; font-size: 15px; }
 #keyfig .ido-stage__cap p { margin: 0; }
 #keyfig .ido-stage__cap p:has(.is-now) span:not(.is-now) { display: none; }
@@ -1434,3 +1431,44 @@ html[data-theme="dark"] .o-pick { --pick: color-mix(in srgb, #6f9be8 14%, var(--
   .listen { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "play what done" "bar bar time" "rate rate rate"; }
 }
 
+
+/* ---- the course list: no hamburger. It hides with the button in its head; the "Course" tab at the left edge brings it
+   back (wide), the "Course contents" row over the page opens it (phone). The landing page has no list. ---- */
+.side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px 8px 20px; }
+.navsec .side-head > .label { padding: 0; }
+.side-fold { width: 28px; height: 28px; padding: 0; }
+.side-rail { position: fixed; left: max(0px, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + var(--top) + 24px); z-index: 40; width: 36px; padding: 14px 0; border: 0; background: none; cursor: pointer; color: var(--muted); font: 600 11px/1 var(--font-text); font-variation-settings: var(--fvs-text, normal); letter-spacing: .1em; text-transform: uppercase; }
+.side-rail span { writing-mode: vertical-rl; display: inline-block; }
+.side-rail:hover { color: var(--ink); }
+.main.wide { margin-left: 36px; }
+.main.no-side { margin-left: 0; }
+.side-row { display: none; }
+@media (max-width: 1023px) {
+  .main.wide { margin-left: 0; }
+  .side-row { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 14px max(20px, env(safe-area-inset-right, 0px)) 4px max(20px, env(safe-area-inset-left, 0px)); border: 0; background: none; cursor: pointer; color: var(--muted); font: 600 12px/1.3 var(--font-text); font-variation-settings: var(--fvs-text, normal); letter-spacing: .1em; text-transform: uppercase; }
+  .side-row:hover { color: var(--ink); }
+  .side-row + .wrap { padding-top: 18px; }
+}
+@media (max-width: 1023px) { .side-rail { display: none; } }
+
+/* ---- the hero, as in AI Engineer, from zero: text on the left, the key diagram on the right ---- */
+.hero2 { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 34px; align-items: center; margin: 4px 0 56px; }
+.hero2-text { gap: 0; }
+.hero2 .eyebrow { margin: 0; }
+.hero2 h1 { font-size: calc(clamp(34px, 5vw, 52px) * var(--ds)); line-height: 1.08; letter-spacing: -0.02em; margin: 10px 0 16px; }
+.hero2 h1 mark { position: relative; display: inline-block; white-space: nowrap; background: none; isolation: isolate; color: var(--ink); padding: 0 .08em; }
+.hero2 h1 mark::after { content: ""; position: absolute; z-index: -1; left: -.1em; right: -.16em; top: .3em; bottom: -.04em; border-radius: .12em .3em .2em .35em; background: color-mix(in srgb, var(--accent) 50%, var(--paper)); transform: rotate(-1deg); pointer-events: none; }
+html[data-theme="dark"] .hero2 h1 mark::after { background: color-mix(in srgb, var(--accent) 42%, var(--paper)); }
+.hero2-lede { font-size: 17px; max-width: 34em; margin: 0 0 22px; }
+.hero2-cta { gap: 12px; margin: 0 0 14px; }
+.hero2-cta .btn { height: 42px; font-size: 14.5px; padding: 0 18px; }
+.hero2-cta .btn:not(.ghost) { background: var(--accent); color: var(--on-accent, var(--ink)); box-shadow: 0 0 0 1.5px var(--d-ink, var(--ink)); }
+.hero2-cta .btn:not(.ghost):hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+.hero2-cta .btn.ghost { background: transparent; color: var(--ink); font-weight: 500; padding: 0 10px; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.hero2-cta .btn.ghost:hover { background: transparent; text-decoration-thickness: 2.5px; }
+.hero2-note { font-size: 13px; max-width: 38em; }
+.keyfig { width: 100%; align-self: center; }
+@media (max-width: 900px) { .hero2 { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+/* the hero column is under 600 px, so the stage shows its phone drawing (340 × 470): hold it to the height of the text
+   beside it; the drawing keeps its shape and sits in the middle, and its labels stay over 13 px */
+.hero2 #keyfig .ido-stage__canvas { max-height: min(500px, 64vh); }
