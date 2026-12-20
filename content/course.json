@@ -906,7 +906,7 @@
     ],
     [
       "Licence",
-      "<p>The repository has no licence file yet, so all rights are reserved.</p>"
+      "<p>The code (labs, site and tools) is under the <a href=\"https://github.com/arunav-bhattacharya/jvm-workbench/blob/main/LICENSE\">MIT licence</a>. The lesson text, figures, audio and videos are under <a href=\"https://creativecommons.org/licenses/by-nc-sa/4.0/\">CC BY-NC-SA 4.0</a>: share and adapt them for non-commercial use, with credit and under the same licence.</p>"
     ]
   ]
 }
