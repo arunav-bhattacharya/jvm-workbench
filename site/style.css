@@ -1411,3 +1411,26 @@ html[data-theme="dark"] .o-pick { --pick: color-mix(in srgb, #6f9be8 14%, var(--
 .o-style .o-pick__btn { height: 38px; font-size: 16px; }
 @media (max-width: 560px) { .o-style { width: auto; padding: 6px 20px max(18px, env(safe-area-inset-bottom, 0px)); } }
 
+/* Listen to this lesson: under the summary, as on AI Engineer from Zero */
+.listen { display: grid; grid-template-columns: 44px auto auto minmax(80px, 1fr) auto; grid-template-areas: "play what done bar time" ". rate rate rate rate"; align-items: center; gap: 10px 14px; margin-top: 20px; }
+.listen-play { grid-area: play; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--accent); color: var(--on-accent, var(--ink)); cursor: pointer; }
+.listen-play:hover { filter: brightness(.97); }
+.listen-what { grid-area: what; display: grid; gap: 3px; min-width: 0; }
+.listen-what b { font: 600 15px/1.2 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--ink); }
+.listen-what small { font: 400 13px/1.3 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--muted); max-width: 240px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.listen-done { grid-area: done; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, #2CC5A0 22%, var(--paper)); font: 600 12px/1.2 var(--font-text); color: var(--ink); }
+.listen-done[hidden] { display: none; }
+.listen-bar { grid-area: bar; -webkit-appearance: none; appearance: none; width: 100%; height: 20px; margin: 0; background: transparent; cursor: pointer; --p: 0%; }
+.listen-bar::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ink) var(--p), var(--hair-2) var(--p)); }
+.listen-bar::-moz-range-track { height: 4px; border-radius: 2px; background: var(--hair-2); }
+.listen-bar::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--ink); }
+.listen-bar::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--ink); border: 0; }
+.listen-bar::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 0; }
+.listen-time { grid-area: time; font: 400 13px/1 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--muted); white-space: nowrap; }
+.listen-rate { grid-area: rate; justify-self: start; display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-2); background: var(--sheet); }
+.listen-rate button { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: 500 13px/1 var(--font-text); font-variation-settings: var(--fvs-text, normal); color: var(--muted); cursor: pointer; }
+.listen-rate button[aria-pressed="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 0 0 1px var(--hair); }
+@media (max-width: 600px) {
+  .listen { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "play what done" "bar bar time" "rate rate rate"; }
+}
+

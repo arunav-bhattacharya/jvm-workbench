@@ -1,0 +1,34 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "dur": 524.79,
+ "sha": "3fd1316a77",
+ "text": "c97da248e8",
+ "chapters": [
+  {
+   "h": "Two threads lose updates on one counter",
+   "t": 0.4
+  },
+  {
+   "h": "Inside count plus plus: a read, an add and a write",
+   "t": 93.16
+  },
+  {
+   "h": "A thread-safe map still loses deposits",
+   "t": 178.71
+  },
+  {
+   "h": "Check-then-act records one payment two times",
+   "t": 263.21
+  },
+  {
+   "h": "Three fixes, and the limit of one call",
+   "t": 351.4
+  },
+  {
+   "h": "Fix the counter, then measure the time",
+   "t": 436.54
+  }
+ ]
+}

@@ -171,6 +171,7 @@ def lesson(L, n, track):
         "sources": [{"title": inline(s["title"]), "url": s["url"]} for s in L.get("sources", [])],
         # the stage: the lesson in steps, at the top of the page (brief/LESSON2.md). The player reads the record as it is.
         **stage_of(L),
+        **listen_of(L),
     }
 
 
@@ -194,6 +195,33 @@ def stage_of(L):
             print(f"stage of {L['id']}: the audio does not fit the steps, so the page gets no voice (run site/stagevoice.py)", file=sys.stderr)
     S = dict(S, steps=[dict(st, beats=[{k: v for k, v in b.items() if k != "voice"} for b in st["beats"]]) for st in S["steps"]])
     return {"stage": S}
+
+
+def listen_of(L):
+    """Listen to this lesson: content/listen/<id>.audio.json and <id>.mp3, made by site/listenvoice.py from content/listen/<id>.json.
+    A track made from an older script is left out, so the page never plays a text that is not the text of the script."""
+    import hashlib
+    d = ROOT / "content/listen"; mf, sf = d / f"{L['id']}.audio.json", d / f"{L['id']}.json"
+    if not (mf.exists() and sf.exists() and (d / f"{L['id']}.mp3").exists()):
+        return {}
+    M, S = json.loads(mf.read_text()), json.loads(sf.read_text())
+    if M.get("text") != hashlib.sha1(json.dumps(S["chapters"]).encode()).hexdigest()[:10]:
+        print(f"listen of {L['id']}: the audio was made from an older script, so the page gets none (run site/listenvoice.py)", file=sys.stderr)
+        return {}
+    return {"listen": {"src": f"audio/{L['id']}.mp3?v={M['sha']}", "dur": M["dur"], "chapters": M["chapters"]}}
+
+
+def copy_listen_audio():
+    """content/listen/<id>.mp3 -> web/audio/<id>.mp3. An MP3 in web/audio/ with no source is a lesson with no track now."""
+    import shutil
+    src = ROOT / "content/listen"
+    have = {f.name for f in src.glob("*.mp3")} if src.exists() else set()
+    (WEB / "audio").mkdir(exist_ok=True)
+    for f in (WEB / "audio").glob("*.mp3"):
+        if f.name not in have:
+            f.unlink()
+    for n in sorted(have):
+        shutil.copyfile(src / n, WEB / "audio" / n)
 
 
 def copy_stage_audio():
@@ -374,7 +402,7 @@ def page(course, mode, data=None):
             + "</body>\n</html>\n")
 
 
-CORE = {"id", "track", "n", "title", "ready", "minutes", "goal", "quiz", "terms", "vid"}
+CORE = {"id", "track", "n", "title", "ready", "minutes", "goal", "quiz", "terms", "vid", "listen"}
 
 
 SKIP_KEYS = {"concept", "svg", "phone", "spot", "story", "src", "url", "poster", "vtt", "voices", "sim", "secs", "lang", "answer", "from", "id", "track", "n", "ready", "minutes"}
@@ -492,6 +520,7 @@ def main():
     shutil.rmtree(WEB / "art", ignore_errors=True)  # the old cover plate is no longer used
     copy_fonts()
     copy_stage_audio()
+    copy_listen_audio()
     core, bodies = split(course)
     les = WEB / "lessons"
     les.mkdir(exist_ok=True)
