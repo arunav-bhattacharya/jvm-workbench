@@ -98,11 +98,9 @@ Then commit the new files in `web/video/story/` and run `tools/ship.sh`. Each MP
 
 ## Deploy to Cloudflare
 
-Step-by-step instructions are in [DEPLOY.md](DEPLOY.md). In short, the site is a static Cloudflare Worker (`wrangler.jsonc`, assets only). Either:
+Step-by-step instructions are in [DEPLOY.md](DEPLOY.md). In short, the site is a static Cloudflare Worker (`wrangler.jsonc`, the `web/` folder and one small script). `tools/ship.sh` puts a change live (see "Ship a change" above).
 
-- connect this repo in the Cloudflare dashboard (Workers & Pages, Create, Import a repository) with deploy command `npx wrangler deploy`, so every push to `main` deploys (DEPLOY.md explains how to start a build by hand if pushes don't trigger one); or
-- add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as repository secrets, and the `ci` workflow deploys after the content and lab checks pass; or
-- run `npx wrangler deploy` from the repo root.
+A push alone puts nothing live. The builds of Cloudflare itself are off since 30 December 2026, and the `ci` workflow skips its deploy step as long as the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not set.
 
 ## What is in this repo
 

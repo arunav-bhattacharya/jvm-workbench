@@ -6,40 +6,28 @@ One small Worker script, `site/worker.js`, runs first for `/video/*` and `/vvoic
 
 The live site is https://jvm-workbench.ai-arunav.workers.dev.
 
-## How it is connected now
+## How a change goes live
 
-The `jvm-workbench` Worker is connected to this GitHub repo in the Cloudflare dashboard (Workers Builds), with deploy command `npx wrangler deploy` on branch `main`.
+Run one script on your computer, from the repo root:
 
-Pushes to `main` have not been starting builds on their own. Until that is fixed, start a build by hand after a push:
+```bash
+tools/ship.sh "Build: <what changed>" conc-03
+```
 
-1. Open https://dash.cloudflare.com and go to **Workers & Pages**, then **jvm-workbench**.
-2. Open the **Deployments** tab (or **Settings**, then **Build**) and start a new build of `main`.
+Commit your changes in `content/` and `site/` first, because the script builds from the last commit. It checks all lessons, builds `web/`, commits and pushes it, sends the site to Cloudflare with `npx wrangler deploy`, and reads the lesson back from the live site.
 
-To make pushes deploy on their own, check two things:
+**A push alone puts nothing live.** Two other ways exist, and both are off:
 
-- In Cloudflare, **jvm-workbench → Settings → Build** shows the GitHub repo connected and automatic builds for the `main` branch turned on.
-- In GitHub, **Settings → Applications** (or the repo's **Settings → GitHub Apps**) shows the **Cloudflare Workers and Pages** app with access to `jvm-workbench`.
+| Way | State | Why |
+|---|---|---|
+| The builds of Cloudflare itself (Workers Builds) | Off since 30 December 2026: **jvm-workbench → Settings → Builds → Disable builds** | They use the free build minutes of the full account (3,000 for each month), and the script does the same work. With no minutes left, Cloudflare skips the build, and GitHub shows a red check |
+| The `deploy` job of the `ci` workflow on GitHub | Its deploy step is skipped, also when the job is green | The repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not set. If you set both, each push to `main` goes live after the checks |
 
-## Set it up from scratch (if the Worker is ever deleted)
+Use only one automatic way at a time. Do not turn on the Cloudflare builds and the GitHub deploy together.
 
-1. Sign in at https://dash.cloudflare.com.
-2. Open **Workers & Pages**, click **Create**, then **Import a repository**. Connect GitHub if asked, and give Cloudflare access to `arunav-bhattacharya/jvm-workbench`.
-3. Fill in:
+## Deploy without the script
 
-   | Setting | Value |
-   |---|---|
-   | Project name | `jvm-workbench` (must match `"name"` in `wrangler.jsonc`) |
-   | Production branch | `main` |
-   | Build command | leave empty |
-   | Deploy command | `npx wrangler deploy` |
-   | Root directory | `/` |
-   | API token | any token with Workers edit rights in this account, or **Create new token** |
-
-4. Click **Create and deploy**.
-
-## Deploy from your laptop instead
-
-You need Node.js 18 or newer.
+You need Node.js 18 or newer. This sends the `web/` folder as it is, with no build and no check. It also makes the Worker again if somebody deleted it: the name comes from `wrangler.jsonc`.
 
 ```bash
 git clone https://github.com/arunav-bhattacharya/jvm-workbench.git
@@ -61,13 +49,3 @@ Progress is saved in each browser. To move it to another device, open **Plan and
 ## Optional: your own domain
 
 If the domain is on Cloudflare: open the Worker, then **Settings**, **Domains & Routes**, **Add**, **Custom domain**, and enter something like `jvm.yourdomain.com`.
-
-## Updating the site
-
-```bash
-python3 site/validate.py --all   # every lesson passes the brief
-python3 site/build.py            # rebuilds web/
-git add -A && git commit -m "Update lessons" && git push
-```
-
-Then start a build in Cloudflare if pushes are not deploying on their own (see above).
